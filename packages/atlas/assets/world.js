@@ -820,6 +820,7 @@ function placeNature(world,{w,h,at,extendY,rand,noise,flowMap,farmland,S,mountai
   if(c==='p'||c==='h'&&(!count('h')||r(54)>.55||count('~'))){
    const herdSize=3+Math.floor(2*r(24));
    const phase=r(634)*Math.PI*2;
+   const lookout=Math.floor(r(635)*herdSize)
    const cx=x+((near[0]==='~')-(near[1]==='~'))*.09+(r(601)-.5)*.12,cy=y+.12+(r(602)-.5)*.13;
    // A foreground summit can project across the pasture two rows behind it.
    const peaks=[]
@@ -847,7 +848,9 @@ function placeNature(world,{w,h,at,extendY,rand,noise,flowMap,farmland,S,mountai
      if(score>best){best=score;choice=[u,v]}
     }
     taken.push(choice);
-    add(c==='p'?'cow':'sheep',(c==='p'?50:48)+(r(34+n)>.5),...choice,(c==='p'?.43:.33)*(.92+.15*r(333+n)),1,2)
+    // One raised head per flock. Most cattle face their herd's main direction.
+    const pose=c==='p'?50+Number((n===lookout)!==(r(636)>.5)):48+Number(n===lookout)
+    add(c==='p'?'cow':'sheep',pose,...choice,(c==='p'?.43:.33)*(.92+.15*r(333+n)),1,2)
    }
   }
   if(c==='r')add('horse',15,x,y+.3,.82,1,2);
