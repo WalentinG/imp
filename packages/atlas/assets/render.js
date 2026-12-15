@@ -39,11 +39,11 @@ uniform sampler2D meadow,hill,deep,shoal;
 out vec4 color;
 // Contour-aligned bands terrain detail, sampled in world space.
 float foldAt(vec2 p){
- return texture(hill,p*vec2(.53,1.84)).g;
+ return texture(hill,p*vec2(.13,.37),1.45).g;
 }
 void main(){
  vec2 drift=texture(hill,uv/9.).rg-.35;
- vec3 grass=texture(meadow,uv/6.+drift*.085).rgb;
+ vec3 grass=texture(meadow,uv/6.+drift*.085,.75).rgb;
  vec3 rough=texture(hill,uv/4.+drift*.053).rgb;
  // Keep swells and breaking water anchored to the map at every zoom.
  vec2 swell=mat2(.8,.6,-.6,.8)*uv;
@@ -65,15 +65,16 @@ void main(){
  float lace=1.-smoothstep(.024,.17,abs(shore+.64+(turbulence-.4)*1.32));
  float spray=smoothstep(.29,.47,turbulence)*lace;
  ocean=mix(ocean,vec3(.89,.98,.96),clamp(wash*crest*.86+spray*.9,0.,1.));
- float detail=texture(hill,uv/1.8).g-.36;
+ float detail=texture(hill,uv/1.8,.95).g-.36;
  vec2 crags=vec2(dFdx(detail),dFdy(detail));
- vec3 n=normalize(vec3(normal.xy*1.49+vec2(detail,grain)*.39+clamp(crags*1.32,-.135,.135),1.));
+ vec3 n=normalize(vec3(normal.xy*1.49+vec2(detail,grain)*.39+clamp(crags*.48,-.135,.135),1.));
  float stone=smoothstep(.32,.8,1.-n.z+grain*.35+relief.x*.005);
- vec2 foldUV=mat2(.86,-.5,.5,.86)*uv*vec2(.64,1.29)+drift*.125;
- float folds=texture(hill,foldUV).g;
- float grit=texture(meadow,foldUV*1.88).g-.33;
- n=normalize(n+vec3(clamp(vec2(dFdx(folds),dFdy(folds))*1.6,-.14,.14),0.));
- vec3 soil=mix(grass,rough,clamp(.66+drift.g*1.6,.38,.94))+detail*.11+(folds-.37)*.28+grit*.065;
+ // Broad turf folds, warped by the terrain rather than by screen derivatives.
+ vec2 foldUV=mat2(.86,-.5,.5,.86)*uv*vec2(.16,.46)+drift*.09;
+ float folds=texture(hill,foldUV,1.2).g;
+ float grit=texture(meadow,foldUV*2.8,.7).g-.33;
+ vec3 soil=mix(grass,rough,clamp(.64+drift.g*1.3,.38,.91));
+ soil=mix(soil,grass,.24)*vec3(.98,1.,1.06)+detail*.07+(folds-.37)*.34+grit*.12;
  // Exposed scree and forest litter continue beyond the sprite footprints.
  float variation=detail*.54+grain*.31+drift.g*.27;
  float foothill=smoothstep(.04,.8,cover.x+variation);
@@ -92,14 +93,14 @@ void main(){
  soil=mix(soil,vec3(.085,.173,.151)+wave*.28,puddle*.76);
  soil+=vec3(.22,.26,.18)*puddle*smoothstep(.02,.11,grain);
  soil=mix(soil,vec3(.94,.92,.88),smoothstep(48.,64.,relief.x+grain*18.)*n.z);
- vec2 ridgeUV=mat2(.86,-.51,.51,.86)*uv+drift*.27+vec2(.07,-.12)*folds;
+ vec2 ridgeUV=mat2(.86,-.51,.51,.86)*uv+drift*.12+vec2(.06,-.09)*folds;
  float f0=foldAt(ridgeUV);
  float fx=foldAt(ridgeUV+vec2(.014,0.));
  float fy=foldAt(ridgeUV+vec2(0.,.014));
  float reliefMask=(1.-.74*wet)*(.57+.43*smoothstep(.04,.29,length(normal.xy)));
  vec2 gradients=mat2(.86,.51,-.51,.86)*vec2(f0-fx,f0-fy);
- n=normalize(n+vec3(clamp(gradients*1.55,-.24,.24)*reliefMask,0.));
- soil+=vec3(.14,.126,.058)*(f0-.35)*reliefMask;
+ n=normalize(n+vec3(clamp(gradients*2.65,-.32,.32)*reliefMask,0.));
+ soil+=vec3(.29,.25,.11)*(f0-.35)*reliefMask;
  vec3 sun=normalize(vec3(${SUN.x},${SUN.y},${SUN.z}));
  float fine=dot(n-normalize(vec3(normal.xy*1.49,1.)),sun);
  float exposure=clamp(normal.z+.86*fine,.41,1.72);
