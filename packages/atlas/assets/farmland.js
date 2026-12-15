@@ -77,18 +77,62 @@ function fitPlots(world,S){
   const u=Math.floor((x-shift(Math.floor(y)))*8),v=Math.floor(y*8);
   return u>=0&&u<w*8&&v>=0&&v<h*8&&coastDist[v*8*w+u]>.026
  }
- const result=[];
+ // Test the centre and the four real fence edges, including the long sides.
+ function fits(o,x,y,size){
+  const [a,b,d,e]=o.axes
+  const nearWater=flowMap.distance(x,y)<size*.65+.11
+  const clear=(x,y)=>land(x,y)&&(!nearWater||flowMap.distance(x,y)>.066)
+  if(!clear(x,y))return false
+  for(let side of [-.5,.5])for(let k=0;k<=8;k++){
+   const t=k/8-.5
+   if(!clear(x+size*(a*t+d*side),y+size*(b*t+e*side))||
+      !clear(x+size*(a*side+d*t),y+size*(b*side+e*t)))return false
+  }
+  return true
+ }
+ const result=[],plots=new Map();
  for(const o of world.objects){
   if(o.kind!=='field'){result.push(o);continue}
   const [i,j]=o.cell,x=i+.5+shift(j),y=j+.5;
-  for(const t of [0,.18,.34,.49,.65,.82]){
-   const size=o.scale*(1-.44*t),a=mix(o.x/S,x,t),b=mix(o.y/S,y+.19,t);
-   const center=b-size*.246;
-   if(!land(a,center)||!land(a-.46*size,center)||!land(a+.46*size,center)||!land(a,b)||!land(a,center-size*.28))continue;
-   result.push({...o,x:a*S,y:b*S,scale:size});break
+  const u=o.x/S,v=o.y/S-o.scale*.246
+  const dx=flowMap.distance(u+.08,v)-flowMap.distance(u-.08,v)
+  const dy=flowMap.distance(u,v+.08)-flowMap.distance(u,v-.08)
+  const norm=Math.hypot(dx,dy)||1
+  search:for(const t of [0,.16,.32,.48,.64,.80,1,1.2]){
+   const size=o.scale*(1-.47*t)
+   const candidates=[[u+t*.32*dx/norm,v+t*.32*dy/norm]]
+   if(t>0)candidates.push([mix(u,x,Math.min(t,1)),mix(v,y,Math.min(t,1))])
+   if(t>=1)for(let k=0;k<8;k++){
+    const angle=k*Math.PI/4
+    candidates.push([x+.31*Math.cos(angle),y+.31*Math.sin(angle)])
+   }
+   for(const [a,b] of candidates){
+    if(Math.abs(a-x)>.68||Math.abs(b-y)>.65||!fits(o,a,b,size))continue
+    const field={...o,x:a*S,y:(b+size*.246)*S,scale:size}
+    result.push(field)
+    const key=j*w+i
+    if(!plots.has(key))plots.set(key,[])
+    plots.get(key).push(field)
+    break search
+   }
   }
  }
- return result
+ // A small bush can belong to an adjacent cell but still sit inside a fence.
+ return result.filter(o=>{
+  if(!['willow','shrub','scrub'].includes(o.kind))return true
+  const [i,j]=o.cell
+  if(o.kind==='willow'&&at(i,j)==='g'&&plots.has(j*w+i))return false
+  for(let y=Math.max(0,j-1);y<=Math.min(h-1,j+1);y++)for(let x=Math.max(0,i-2);x<=Math.min(w-1,i+2);x++){
+   const group=plots.get(y*w+x)
+   if(!group)continue
+   for(const p of group){
+    const [a,b,d,e]=p.axes,det=a*e-b*d
+    const u=(o.x-p.x)/(S*p.scale),v=(o.y-p.y)/(S*p.scale)+.246
+    if(Math.abs(u*e-v*d)<(.52+o.scale*.24/p.scale)*det&&Math.abs(v*a-u*b)<(.52+o.scale*.24/p.scale)*det)return false
+   }
+  }
+  return true
+ })
 }
  return {plan,fitPlots}
 }
