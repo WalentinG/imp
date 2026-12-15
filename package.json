@@ -1,14 +1,10 @@
 {
   "name": "imp",
   "private": true,
-  "description": "Пошаговая стратегия по мотивам Imperialism II. Этот репозиторий: модуль карты мира (генератор и отрисовка) и графика к нему.",
-  "type": "module",
+  "description": "Пошаговая стратегия по мотивам Imperialism II. Генератор и отрисовка карты: пакет @imp/atlas.",
   "workspaces": ["packages/*"],
   "scripts": {
-    "build": "npm run build -w @imp/world && npm run build -w @imp/view",
-    "test": "npm test -w @imp/world",
-    "scenes": "npm run scene -w @imp/world && npm run scene -w @imp/view",
-    "catalog": "python3 tools/build_catalog.py",
-    "serve": "python3 -m http.server 8000"
+    "build": "npm run build -w @imp/atlas",
+    "test": "npm test -w @imp/atlas"
   }
 }
