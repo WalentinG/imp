@@ -56,12 +56,14 @@ test('П4: порт не в столице и дорога, ведущая в н
 });
 
 test('П5: уровень перевозки 0 — не связана, 1 — дорога, 4 — порт; из нескольких путей берётся лучший', () => {
-  const game = built(solo(), { ...PORT, roads: [[4, 4, 3, 4], [3, 4, 2, 4]], levels: [[2, 4, 3]] });
+  const game = built(solo(), { ...PORT, roads: [[4, 4, 3, 4], [3, 4, 2, 4]], levels: [...PORT.levels, [2, 4, 3]] });
   assert.deepEqual(link(game, 6, 6), { land: 0, water: 0 });
   assert.deepEqual(link(game, 2, 4), { land: 1, water: 4 }); // дорога из столицы и порт рядом
+  // Кустарник (2,4) поднят до 3 только в тесте. Он и кустарник порта (1,4) стоят у дороги из столицы:
+  // по 1 древесине уходит по суше бесплатно, ещё 2 с (2,4) добирает порт, ничего не пропадает.
   const result = shipped(game);
-  assert.equal(result.byLand.timber, 1); // по дороге бесплатно
-  assert.equal(result.byWater.timber, 2 + 1); // остальное с (2,4) и кустарник порта — морем
+  assert.equal(result.byLand.timber, 2);
+  assert.equal(result.byWater.timber, 2);
   assert.equal(result.lost.timber, undefined);
 });
 
