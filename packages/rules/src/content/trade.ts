@@ -10,7 +10,7 @@ export const TRADE_GOODS = [
 export type TradeGood = (typeof TRADE_GOODS)[number];
 export const isTradeGood = (name: string): name is TradeGood => (TRADE_GOODS as readonly string[]).includes(name);
 
-/** Т4: на сколько разных товаров держава подаёт заявки за ход [М]. */
+/** Т4: на сколько разных товаров держава подаёт заявки за ход без наук [М]. */
 export const MAX_BIDS = 3;
 
 /** Ц1: стартовая цена: сырьё $100, материалы и лошади $250 [И]. */

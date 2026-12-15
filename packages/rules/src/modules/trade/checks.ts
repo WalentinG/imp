@@ -2,9 +2,10 @@
 // Трюмы, занятые перевозкой, здесь ещё не известны: они урезают план уже в ходе.
 
 import { OK, no, type Order, type Verdict } from '../../core/index.ts';
-import { MAX_BIDS, isGood, isTradeGood } from '../../content/index.ts';
+import { isGood, isTradeGood } from '../../content/index.ts';
 import type { ReadCtx } from '../../engine/index.ts';
 import { STOCK, type StockState } from '../stock/api.ts';
+import { TECHNOLOGY, bidLimit, type TechnologyState } from '../technology/api.ts';
 import { TRANSPORT, type TransportState } from '../transport/api.ts';
 import type { Lots, TradePlan } from './api.ts';
 
@@ -29,7 +30,8 @@ export function checkTrade(order: Order, ctx: ReadCtx): Verdict {
   const wrong = lotsError(order.bids ?? {}) ?? lotsError(order.offers ?? {});
   if (wrong) return no(wrong);
   const { bids, offers } = planOf(order);
-  if (Object.keys(bids).length > MAX_BIDS) return no(`заявок больше ${MAX_BIDS}`);
+  const most = bidLimit(ctx.read<TechnologyState>(TECHNOLOGY), order.power);
+  if (Object.keys(bids).length > most) return no(`заявок больше ${most}`);
   const both = Object.keys(bids).find((good) => good in offers);
   if (both) return no(`${both} нельзя и покупать, и продавать`);
   const shelf = ctx.read<StockState>(STOCK)[order.power]!;

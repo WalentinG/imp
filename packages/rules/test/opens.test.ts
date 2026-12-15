@@ -2,10 +2,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { RECIPE_IDS, TECHS, TECH_IDS, type Good, type Ore, type TechId } from '../src/content/index.ts';
-import { validate, type Game, type Order } from '../src/index.ts';
+import { resolveTurn, validate, type Game, type Order } from '../src/index.ts';
 import { yieldOf } from '../src/modules/civilians/api.ts';
 import { levelCap } from '../src/modules/technology/api.ts';
-import { BUILDER, at, built, civ, cmd, duo, patch, pol, solo, staff, studying, tec, turn } from './helpers.ts';
+import { links, type Shipment } from '../src/modules/transport/api.ts';
+import { BUILDER, at, built, civ, cmd, deal, duo, patch, pol, shelf, solo, staff, studying, tec, turn } from './helpers.ts';
 
 const P = 'portugal';
 const reason = (game: Game, order: Order): string | null => {
@@ -72,4 +73,33 @@ test('У18: обучение на каждый уровень рабочих о�
   // Подмастерья учеников не требуют: у наук разные предшественники.
   assert.deepEqual(open(...upTo('trainedJourneymen')), ['journeyman']);
   assert.deepEqual(open(...upTo('masterArtisans')), ['apprentice', 'journeyman', 'master']);
+});
+
+test('У19: после своей науки все дороги державы, старые и новые, возят с уровнем 2, сразу и бесплатно', () => {
+  const ROADS: TechId[] = ['roadConstruction'];
+  /** Сколько зерна привезут по суше с пашен у столицы (1 + 1) и с пашни (5,3) уровня 3 у дороги. */
+  const grain = (game: Game): number =>
+    (resolveTurn(game, []).events.find((e) => e.type === 'transport/shipped' && (e.data as Shipment).power === P)!.data as Shipment).byLand.grain!;
+  const levels: [number, number, number][] = [[5, 3, 3]];
+  const old = built(solo(), { levels, roads: [[4, 4, 4, 3]] });
+  assert.equal(grain(old), 2 + 1);
+  const learned = studying(old, { known: ROADS });
+  assert.equal(grain(learned), 2 + 2);
+  assert.equal(resolveTurn(learned, []).events.some((e) => e.type === 'stock/spent' && 'lumber' in (e.data as { cost: object }).cost), false);
+  // Дорога, построенная уже после открытия, стоит столько же и возит так же.
+  const fresh = turn(studying(built(solo(), { levels }), { known: ROADS }), [cmd('road', 'portugal-engineer-1', 4, 3)]);
+  assert.deepEqual([shelf(fresh).lumber, shelf(fresh).castIron, grain(fresh)], [9, 9, 2 + 2]);
+  // К порту — тоже 2, по воде; чужая наука дорог не улучшает.
+  const level = (game: Game, x: number, y: number) => links(game.board, pol(game), civ(game), tec(game), P).get(at(game, x, y))!;
+  const port = built(solo(), { ports: [[1, 4]], roads: [[1, 4, 1, 5]] });
+  assert.deepEqual([level(port, 2, 6).water, level(studying(port, { known: ROADS }), 2, 6).water], [1, 2]);
+  const two = built(duo(), { roads: [[4, 4, 4, 3], [4, 3, 4, 2]] });
+  assert.deepEqual([level(studying(two, { known: ROADS }, 'spain'), 4, 2).land, level(studying(two, { known: ROADS }), 4, 2).land], [1, 2]);
+});
+
+test('У20: после своей науки заявок на торгах — до 6 разных товаров вместо 3', () => {
+  const bids = (n: number): Order => deal(P, Object.fromEntries(['coal', 'iron', 'tin', 'wool', 'copper', 'timber', 'cotton'].slice(0, n).map((good) => [good, 1])));
+  const fairs = studying(solo(), { known: ['tradeFairs'] });
+  assert.deepEqual([reason(solo(), bids(3)), reason(solo(), bids(4))], [null, 'заявок больше 3']);
+  assert.deepEqual([reason(fairs, bids(6)), reason(fairs, bids(7))], [null, 'заявок больше 6']);
 });

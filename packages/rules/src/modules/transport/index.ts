@@ -12,6 +12,7 @@ import { no, OK, type DeepReadonly } from '../../core/index.ts';
 import { CIVILIANS, yieldOf, type CiviliansState } from '../civilians/api.ts';
 import { POLITICS, capitalOf, type PoliticsState } from '../politics/api.ts';
 import { deposit } from '../stock/api.ts';
+import { TECHNOLOGY, type TechnologyState } from '../technology/api.ts';
 import { TRANSPORT, links, portsOf, type Booking, type Shipment, type TransportState } from './api.ts';
 
 export interface TransportSettings {
@@ -44,11 +45,11 @@ function load(waiting: Tally, holds: number, split: Bundle | null): Tally {
   return loaded;
 }
 
-function ship(board: Board, politics: DeepReadonly<PoliticsState>, land: DeepReadonly<CiviliansState>, power: PowerId, holds: number, split: Bundle | null): Shipment {
+function ship(board: Board, politics: DeepReadonly<PoliticsState>, land: DeepReadonly<CiviliansState>, science: DeepReadonly<TechnologyState>, power: PowerId, holds: number, split: Bundle | null): Shipment {
   const byLand: Tally = {};
   const waiting: Tally = {};
   const lost: Tally = {};
-  for (const [cell, link] of links(board, politics, land, power)) {
+  for (const [cell, link] of links(board, politics, land, science, power)) {
     const made = yieldOf(board, land, cell);
     if (!made) continue;
     // П5, П6: по суше бесплатно, сколько даёт её уровень; до лучшего уровня добирает вода.
@@ -81,7 +82,8 @@ function splitNow(ctx: PhaseCtx<TransportState>): TransportState['split'] {
 function shipments(ctx: PhaseCtx<TransportState>, split: TransportState['split']): Shipment[] {
   const politics = ctx.read<PoliticsState>(POLITICS);
   const land = ctx.read<CiviliansState>(CIVILIANS);
-  return ctx.settings.powers.map((power) => ship(ctx.board, politics, land, power, ctx.self.holds[power]!, split[power] ?? null));
+  const science = ctx.read<TechnologyState>(TECHNOLOGY);
+  return ctx.settings.powers.map((power) => ship(ctx.board, politics, land, science, power, ctx.self.holds[power]!, split[power] ?? null));
 }
 
 export const transport = defineModule<TransportState>({

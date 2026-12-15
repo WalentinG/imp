@@ -5,6 +5,7 @@ import type { Board, CellId } from '../../board/index.ts';
 import { CARRY, type Bundle } from '../../content/index.ts';
 import type { CiviliansState } from '../civilians/api.ts';
 import { capitalOf, cellsOf, type PoliticsState } from '../politics/api.ts';
+import { roadLevel, type TechnologyState } from '../technology/api.ts';
 
 export const TRANSPORT = 'transport';
 
@@ -48,12 +49,13 @@ export function freeHolds(state: DeepReadonly<TransportState>, events: readonly 
 
 /**
  * П1–П5, П7, П12: связь клеток державы со столицей. Дороги считаются только
- * по своей земле, поэтому захват области на пути рвёт связь сам.
+ * по своей земле, поэтому захват области на пути рвёт связь сам. Уровень дорог — у науки (У19).
  */
 export function links(
   board: Board,
   politics: DeepReadonly<PoliticsState>,
   land: DeepReadonly<CiviliansState>,
+  science: DeepReadonly<TechnologyState>,
   power: PowerId,
 ): Map<CellId, Link> {
   const own = new Set(cellsOf(board, politics, power));
@@ -86,15 +88,16 @@ export function links(
     return [...seen];
   };
 
+  const road = roadLevel(science, power);
   const capital = capitalOf(politics, power);
   if (own.has(capital)) {
     raise([capital], 'land', CARRY.capital);
-    raise(roadFrom(capital), 'land', CARRY.road);
+    raise(roadFrom(capital), 'land', road);
   }
   for (const port of land.ports)
     if (own.has(port)) {
       raise([port], 'water', CARRY.port);
-      raise(roadFrom(port), 'water', CARRY.road);
+      raise(roadFrom(port), 'water', road);
     }
   return result;
 }

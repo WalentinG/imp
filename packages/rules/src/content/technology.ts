@@ -16,6 +16,10 @@ interface Row {
   readonly recipe?: RecipeId;
   /** У18: уровень рабочих, на который она разрешает учить [М]. */
   readonly training?: WorkerLevel;
+  /** У19: уровень перевозки всех дорог державы [М]. */
+  readonly roads?: number;
+  /** У20: на сколько разных товаров можно подать заявки [М]. */
+  readonly bids?: number;
 }
 
 /** Порядок — как в разделе 4 свода. */
@@ -50,9 +54,9 @@ const TABLE = {
   apprenticeWorkers: { needs: ['landEnclosure', 'sugarRefining'], training: 'apprentice' },
   trainedJourneymen: { needs: ['cigarProduction', 'printingPress'], training: 'journeyman' },
   masterArtisans: { needs: ['trainedJourneymen', 'university', 'hatProduction'], training: 'master' },
-  roadConstruction: { needs: ['sawMill', 'landEnclosure', 'ironMining'] },
+  roadConstruction: { needs: ['sawMill', 'landEnclosure', 'ironMining'], roads: 2 },
   merchantCompanies: { needs: [] },
-  tradeFairs: { needs: ['merchantCompanies', 'sugarRefining'] },
+  tradeFairs: { needs: ['merchantCompanies', 'sugarRefining'], bids: 6 },
   moneyLending: { needs: ['landEnclosure'] },
   banking: { needs: ['masterArtisans', 'tradeFairs'] },
   printingPress: { needs: ['sawMill'], boost: 25 },
@@ -76,6 +80,8 @@ export interface Tech {
   readonly levels: Bundle;
   readonly recipe?: RecipeId;
   readonly training?: WorkerLevel;
+  readonly roads?: number;
+  readonly bids?: number;
 }
 
 /** У4: долларов за ярус [Н]. */

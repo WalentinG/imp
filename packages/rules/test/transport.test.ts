@@ -4,9 +4,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { resolveTurn, validate, type Game, type Order } from '../src/index.ts';
 import { links, type Booking, type Shipment, type TransportState } from '../src/modules/transport/api.ts';
-import { ENGINEER, at, built, civ, cmd, patch, pol, shelf, solo, staff, turn } from './helpers.ts';
+import { ENGINEER, at, built, civ, cmd, patch, pol, shelf, solo, staff, tec, turn } from './helpers.ts';
 
-const link = (game: Game, x: number, y: number) => links(game.board, pol(game), civ(game), 'portugal').get(at(game, x, y))!;
+const link = (game: Game, x: number, y: number) => links(game.board, pol(game), civ(game), tec(game), 'portugal').get(at(game, x, y))!;
 const shipped = (game: Game, orders: Order[] = []): Shipment =>
   resolveTurn(game, orders).events.find((e) => e.type === 'transport/shipped')!.data as Shipment;
 const booked = (game: Game, orders: Order[] = []): Booking =>
