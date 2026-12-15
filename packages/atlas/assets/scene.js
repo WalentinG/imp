@@ -37,7 +37,7 @@ function install(data){
  });
  for(const {points,width} of data.rivers)for(let i=1;i<points.length;i++){
   const path=line(points.slice(i-1,i+1)),[u,v]=path.center;
-  const h=width[i]*S/L,glint=Math.sin(u*371+v*291),span=h*(.91+.08*Math.sin(u*1.7+v*.8)+.05*glint);
+  const h=width[i]*S/L,glint=Math.sin(u*371+v*291),span=h*(.72+.095*Math.sin(u*.14+v*.08)+.05*glint);
   const [x,y]=project(points[i][0]/L,points[i][1]/L),angle=Math.atan2(y-v,x-u),a=angle+(glint>0?1:-1)*Math.PI/2;
   channels.push({path,u,v,width:span,glint,angle,x:u+Math.cos(a)*span*.48,y:v+Math.sin(a)*span*.48})
  }
@@ -46,13 +46,21 @@ function install(data){
 function project(x,y){return [x*S,(y*S-world.height(x,y))*K]}
 function drawChannels(ctx,visible){
  const reach=channels.filter(s=>visible(s.u,s.v));
- for(const [color,extra] of [['#322b1c73',2.5],['#635538b0',1.25],['#132f37',.38],['#19455b',-.39]]){
+ for(const [color,extra] of [['#281f1480',2.7],['#786844bf',1.32],['#172e30',.46],['#305361',-.38]]){
   ctx.strokeStyle=color;
   for(const s of reach){
-   ctx.lineWidth=s.width+extra;ctx.stroke(s.path);
+   ctx.lineWidth=Math.max(.18,s.width+extra);ctx.stroke(s.path);
   }
  }
- for(const s of reach)if(Math.abs(s.glint)>.77){
+ // Sky reflection follows the channel and breaks up behind bends.
+ for(const s of reach){
+  const light=.5+.5*Math.sin(s.u*.23+s.v*.17+Math.sin(s.angle*2));
+  if(light<.24)continue;
+  ctx.strokeStyle=light>.81?'#a4c1bb85':'#779eaa63';
+  ctx.lineWidth=Math.max(.22,s.width*(.13+.24*light));
+  ctx.stroke(s.path)
+ }
+ for(const s of reach)if(Math.abs(s.glint)>.69){
   ctx.fillStyle=Math.abs(s.glint)>.965?'#ffeac5cc':'#90b5b1aa';
   ctx.beginPath();ctx.ellipse(s.x,s.y,.47+.55*Math.abs(Math.sin(s.v)),.36,s.angle+s.glint*.36,0,Math.PI*2);ctx.fill()
  }
