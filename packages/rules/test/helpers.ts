@@ -59,6 +59,7 @@ import type { Credit, CreditState } from '../src/modules/credit/api.ts';
 import type { Crew, IndustryState } from '../src/modules/industry/api.ts';
 import type { PoliticsState } from '../src/modules/politics/api.ts';
 import type { Shelf, StockState } from '../src/modules/stock/api.ts';
+import type { Science, TechnologyState } from '../src/modules/technology/api.ts';
 import type { Lots, TradeState } from '../src/modules/trade/api.ts';
 
 export const PORTUGAL = loadExample('portugal');
@@ -105,6 +106,12 @@ export const cred = (game: Game, power = 'portugal'): Credit => (game.state.modu
 /** Кредит Португалии с подменой: owing(game, { rate: 12 }). */
 export const owing = (game: Game, part: Partial<Credit>): Game =>
   patch(game, 'credit', { ...(game.state.modules.credit as CreditState), portugal: { ...cred(game), ...part } });
+export const sci = (game: Game, power = 'portugal'): Science => (game.state.modules.technology as TechnologyState)[power]!;
+/** Наука державы с подменой: studying(game, { known: ['sawMill'], saved: { seedDrill: 100 } }). */
+export const studying = (game: Game, part: Partial<Science>, power = 'portugal'): Game =>
+  patch(game, 'technology', { ...(game.state.modules.technology as TechnologyState), [power]: { ...sci(game, power), ...part } });
+/** Приказ науки: research({ sawMill: 40 }). */
+export const research = (plan: object, power = 'portugal'): Order => ({ power, order: 'research', plan });
 export const unit = (game: Game, id: string) => civ(game).units.find((u) => u.id === id);
 
 export const BUILDER = 'portugal-builder-1';

@@ -21,6 +21,7 @@ import { credit } from './modules/credit/index.ts';
 import { industry } from './modules/industry/index.ts';
 import { politics } from './modules/politics/index.ts';
 import { stock } from './modules/stock/index.ts';
+import { technology } from './modules/technology/index.ts';
 import { trade } from './modules/trade/index.ts';
 import { transport } from './modules/transport/index.ts';
 import { viewFor as view, type BoardView } from './view/index.ts';
@@ -32,12 +33,13 @@ import { viewFor as view, type BoardView } from './view/index.ts';
  *
  * civilians раньше industry: стройки и отряды оплачиваются раньше промышленности (Х1);
  * industry после transport: рабочие едят и привезённое в этот ход (Е3).
+ * technology после industry: наука платит последней (У6);
  * trade после transport и до stock: ему нужны свободные трюмы, а склад списывает проданное в той же фазе;
  * credit до stock: казну и предел долга меняет склад по его просьбе в той же фазе;
  * stock стоит последним: в фазе 0 он списывает то, что запросили модули перед ним,
  * в фазе поступления принимает то, что они привезли.
  */
-export const MODULES: readonly RulesModule<any>[] = [politics, civilians, transport, industry, trade, credit, stock];
+export const MODULES: readonly RulesModule<any>[] = [politics, civilians, transport, industry, technology, trade, credit, stock];
 
 export interface GameOptions {
   readonly powers: readonly PowerId[];
