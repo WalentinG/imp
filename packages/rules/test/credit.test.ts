@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { resolveTurn, validate, type Game, type Order, type TurnResult } from '../src/index.ts';
 import type { Deal } from '../src/modules/trade/api.ts';
-import { cred, deal, duo, owing, shelf, stocked, turn } from './helpers.ts';
+import { cred, deal, duo, owing, patch, shelf, stocked, trd, turn } from './helpers.ts';
 
 const P = 'portugal';
 const S = 'spain';
@@ -66,4 +66,46 @@ test('Д9: пока долг больше предела, за деньги ни
   assert.deepEqual(data(result, 'engine/orderRejected'), []);
   assert.deepEqual(data(result, 'trade/deal'), [{ seller: P, buyer: S, good: 'cloth', count: 2, price: 250 }]);
   assert.equal(shelf(result.game).cloth, 0);
+});
+
+/** Ставка после хода без дохода; предел останется таким, какой задан доходом прошлых ходов. */
+const rateAfter = (money: number, limit: number, part: object = {}): number =>
+  cred(turn(owing(game(money, limit), { incomes: [0, limit * 5, 0, 0, 0], ...part }))).rate;
+
+test('Д10: проценты — долг после выручки на ставку, вверх до доллара; раз в ход, без долга их нет', () => {
+  const idle = resolveTurn(game(-341, 400), []);
+  assert.deepEqual(data(idle, 'credit/interest'), [{ power: P, debt: 341, rate: 10, sum: 35 }]);
+  assert.equal(shelf(idle.game).money, -376);
+  const sale = [deal(P, {}, { cloth: 1 }), deal(S, { cloth: 1 })];
+  assert.deepEqual(data(resolveTurn(game(-350, 400), sale), 'credit/interest'), [{ power: P, debt: 100, rate: 10, sum: 10 }]);
+  const paid = resolveTurn(game(-250, 400), sale);
+  assert.deepEqual([data(paid, 'credit/interest'), shelf(paid.game).money], [[], 0]);
+});
+
+test('Д11: ставка у каждой державы своя, в начале 10%, всегда от 5% до 20%', () => {
+  assert.deepEqual([cred(duo()).rate, cred(duo(), S).rate], [10, 10]);
+  const after = turn(game(-500, 0));
+  assert.deepEqual([cred(after).rate, cred(after, S).rate], [11, 10]);
+  assert.equal(rateAfter(-500, 0, { rate: 20 }), 20);
+  assert.equal(rateAfter(0, 0, { rate: 5, inDebt: true }), 5);
+});
+
+test('Д12: долг в конце хода больше половины предела — ставка на 1 пункт выше', () => {
+  // Долг 200 с процентами — 220.
+  assert.deepEqual([rateAfter(-200, 440), rateAfter(-200, 439)], [10, 11]);
+});
+
+test('Д13: прошлый ход кончился с долгом, этот без долга — ставка на 1 пункт ниже', () => {
+  assert.equal(rateAfter(0, 400, { inDebt: true }), 9);
+  assert.equal(rateAfter(0, 400, { inDebt: false }), 10);
+  assert.equal(rateAfter(-10, 400, { inDebt: true }), 10);
+  assert.equal(cred(turn(game(-10, 400))).inDebt, true);
+});
+
+test('Д10–Д13: пример раздела 2 — трата в долг, ход без выручки, возврат', () => {
+  const idle = turn(owing(game(100 - 450, 400), { incomes: [400, 400, 400, 400, 400] }));
+  assert.deepEqual([shelf(idle).money, shelf(idle).limit, cred(idle).rate, ok(idle, train)], [-385, 320, 11, false]);
+  const { prices } = trd(idle);
+  const back = turn(patch(idle, 'trade', { ...trd(idle), prices: { ...prices, cloth: 200 } }), [deal(P, {}, { cloth: 2 }), deal(S, { cloth: 2 })]);
+  assert.deepEqual([shelf(back).money, cred(back).rate], [15, 10]);
 });
