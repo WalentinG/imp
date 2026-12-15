@@ -17,13 +17,17 @@ import {
   type TurnOutcome,
 } from './engine/index.ts';
 import { politics } from './modules/politics/index.ts';
+import { stock } from './modules/stock/index.ts';
 
 /**
  * Модули партии в порядке работы внутри фазы. Порядок важен там, где в одной фазе
  * несколько модулей (фаза 3: trade → navy → treasury). Новые модули добавляются сюда
  * по этапам из «Архитектуры игрового движка».
+ *
+ * stock стоит последним: в фазе 0 он списывает то, что запросили модули перед ним,
+ * в фазе поступления принимает то, что они привезли.
  */
-export const MODULES: readonly RulesModule<any>[] = [politics];
+export const MODULES: readonly RulesModule<any>[] = [politics, stock];
 
 export interface GameOptions {
   readonly powers: readonly PowerId[];

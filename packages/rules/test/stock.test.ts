@@ -1,0 +1,68 @@
+// Склад: правила С1–С3 свода и фаза 0 «приём приказов».
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { OK } from '../src/core/index.ts';
+import type { Bundle } from '../src/content/index.ts';
+import { defineModule } from '../src/engine/index.ts';
+import { createGame, resolveTurn, type Game } from '../src/index.ts';
+import { claim, deposit, granted, has, type StockState } from '../src/modules/stock/api.ts';
+import { stock } from '../src/modules/stock/index.ts';
+import { loadExample } from './helpers.ts';
+
+const grid = loadExample('portugal');
+
+/** Заказчик для тестов: приказ `buy` запрашивает расход в фазе 0, `bring` привозит товар в фазе поступления. */
+const buyer = defineModule<string[]>({
+  id: 'buyer',
+  init: () => [],
+  orders: { buy: () => OK, bring: () => OK },
+  phases: {
+    orders: ({ orders }) => ({
+      events: orders.filter((o) => o.order === 'buy').map((o, i) => claim(`buy:${i}`, o.power, o.cost as Bundle)),
+    }),
+    delivery: ({ orders }) => ({ events: orders.filter((o) => o.order === 'bring').map((o) => deposit(o.power, o.goods as Bundle)) }),
+    civilians: ({ orders, events }) => ({ state: orders.filter((o) => o.order === 'buy').map((_, i) => `${i}:${granted(events, `buy:${i}`)}`) }),
+  },
+});
+
+const newGame = (settings?: unknown) => createGame(grid, { powers: ['portugal', 'spain'], modules: { stock: settings } }, 1, [buyer, stock]);
+const shelf = (game: Game, power = 'portugal') => (game.state.modules.stock as StockState)[power]!;
+const buy = (cost: Bundle, power = 'portugal') => ({ power, order: 'buy', cost });
+
+test('С1: у державы один склад, количество не уходит ниже нуля', () => {
+  const game = newGame();
+  assert.deepEqual(Object.keys(game.state.modules.stock as StockState), ['portugal', 'spain']);
+  const after = resolveTurn(game, [buy({ lumber: 7 }), buy({ lumber: 7 }), buy({ lumber: 3 })]);
+  assert.equal(shelf(after.game).lumber, 0);
+  assert.ok(Object.values(shelf(after.game)).every((n) => n >= 0));
+  assert.equal(shelf(after.game, 'spain').lumber, 10);
+});
+
+test('С2: стартовый склад — 10 досок и 10 чугуна, остальное 0; меняется настройкой', () => {
+  const start = shelf(newGame());
+  assert.equal(start.lumber, 10);
+  assert.equal(start.castIron, 10);
+  assert.equal(Object.values(start).reduce((a, b) => a + b, 0), 20);
+  assert.equal(shelf(newGame({ start: { lumber: 3 } })).castIron, 0);
+  assert.throws(() => newGame({ start: { gold: 1 } }), /стартовый склад/);
+});
+
+test('С3: доски и чугун только тратятся; привезённое приходит в фазе поступления', () => {
+  let game = newGame();
+  for (let turn = 0; turn < 5; turn++) {
+    const before = shelf(game);
+    game = resolveTurn(game, [buy({ lumber: 1, castIron: 1 }), { power: 'portugal', order: 'bring', goods: { grain: 2 } }]).game;
+    assert.equal(shelf(game).lumber, before.lumber - 1);
+    assert.equal(shelf(game).castIron, before.castIron - 1);
+    assert.equal(shelf(game).grain, before.grain + 2);
+  }
+});
+
+test('фаза 0: склад списывает по порядку приказов и отклоняет то, на что не хватило', () => {
+  const result = resolveTurn(newGame(), [buy({ lumber: 6, castIron: 1 }), buy({ lumber: 6 }), buy({ lumber: 4 })]);
+  assert.deepEqual(result.events.map((e) => e.type).filter((t) => t !== 'stock/claim'), ['stock/spent', 'stock/refused', 'stock/spent']);
+  assert.deepEqual(result.game.state.modules.buyer, ['0:true', '1:false', '2:true']);
+  assert.deepEqual([shelf(result.game).lumber, shelf(result.game).castIron], [0, 9]);
+  assert.equal(has(result.game.state.modules.stock as StockState, 'portugal', { castIron: 9 }), true);
+  assert.equal(has(result.game.state.modules.stock as StockState, 'portugal', { castIron: 10 }), false);
+});
