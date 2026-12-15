@@ -16,6 +16,7 @@ import {
   type Settings,
   type TurnOutcome,
 } from './engine/index.ts';
+import { civilians } from './modules/civilians/index.ts';
 import { politics } from './modules/politics/index.ts';
 import { stock } from './modules/stock/index.ts';
 
@@ -27,7 +28,7 @@ import { stock } from './modules/stock/index.ts';
  * stock стоит последним: в фазе 0 он списывает то, что запросили модули перед ним,
  * в фазе поступления принимает то, что они привезли.
  */
-export const MODULES: readonly RulesModule<any>[] = [politics, stock];
+export const MODULES: readonly RulesModule<any>[] = [politics, civilians, stock];
 
 export interface GameOptions {
   readonly powers: readonly PowerId[];

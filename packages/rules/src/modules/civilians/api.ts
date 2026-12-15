@@ -1,0 +1,71 @@
+// Что другие модули видят у civilians: гражданские отряды и всё, что они оставляют
+// на земле, — уровни клеток, дороги, порты, месторождения, идущие стройки.
+
+import type { DeepReadonly, PowerId } from '../../core/index.ts';
+import type { Board, CellId } from '../../board/index.ts';
+import type { Good, Ore, UnitKind } from '../../content/index.ts';
+
+export const CIVILIANS = 'civilians';
+
+export interface Unit {
+  /** "portugal-builder-1". */
+  id: string;
+  power: PowerId;
+  kind: UnitKind;
+  cell: CellId;
+  asleep: boolean;
+}
+
+export type WorkKind = 'level' | 'road' | 'port' | 'survey';
+
+export interface Work {
+  unit: string;
+  power: PowerId;
+  kind: WorkKind;
+  cell: CellId;
+  /** Второй конец дороги; у остальных работ null. */
+  to: CellId | null;
+  turnsLeft: number;
+}
+
+export interface CiviliansState {
+  units: Unit[];
+  works: Work[];
+  /** Уровень клетки; клеток уровня 0 здесь нет. */
+  levels: Record<CellId, number>;
+  /** Дороги между соседними клетками, меньший номер первым. */
+  roads: [CellId, CellId][];
+  /** Порты, кроме столиц: столица порт всегда (П3). */
+  ports: CellId[];
+  /** Где что лежит на самом деле (К6). Державы этого не видят, см. surveys. */
+  deposits: Record<CellId, Ore>;
+  /** Что разведала держава: вид руды или null — пусто (Г30, Г31). */
+  surveys: Record<PowerId, Record<CellId, Ore | null>>;
+  /** Г12: предел уровня до этапа науки. */
+  maxLevel: number;
+}
+
+type State = DeepReadonly<CiviliansState>;
+
+export const levelOf = (state: State, cell: CellId): number => state.levels[cell] ?? 0;
+
+export const hasRoad = (state: State, a: CellId, b: CellId): boolean =>
+  state.roads.some(([u, v]) => (u === a && v === b) || (u === b && v === a));
+
+export const unitAt = (state: State, cell: CellId): DeepReadonly<Unit> | undefined => state.units.find((u) => u.cell === cell);
+
+/** К2–К5: что клетка вырабатывает за ход; null — ничего. Рыба сюда не входит (К7, её собирает порт). */
+export function yieldOf(board: Board, state: State, cell: CellId): { good: Good; amount: number } | null {
+  const terrain = board.cells[cell]?.terrain;
+  const amount = levelOf(state, cell);
+  if (!terrain || terrain.water || !terrain.resource || amount === 0) return null;
+  const good = terrain.needsSurvey ? state.deposits[cell] : (terrain.resource as Good);
+  return good ? { good, amount } : null;
+}
+
+/** Г31: месторождения, которые держава нашла. */
+export function knownDeposits(state: State, power: PowerId): Record<CellId, Ore> {
+  const found: Record<CellId, Ore> = {};
+  for (const [cell, ore] of Object.entries(state.surveys[power] ?? {})) if (ore) found[Number(cell)] = ore;
+  return found;
+}

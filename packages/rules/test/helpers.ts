@@ -49,3 +49,45 @@ export function play(game: Game, turns: number): Game {
   for (let i = 0; i < turns; i++) game = playTurn(game, [{ power: 'portugal', order: 'ping', n: i }]).game;
   return game;
 }
+
+// ── Партии с модулями правил ────────────────────────────────────────────────
+import { cellAt } from '../src/board/index.ts';
+import { createGame, type Order } from '../src/index.ts';
+import type { CiviliansState } from '../src/modules/civilians/api.ts';
+import type { PoliticsState } from '../src/modules/politics/api.ts';
+import type { StockState } from '../src/modules/stock/api.ts';
+
+export const PORTUGAL = loadExample('portugal');
+/** Две державы на карте Португалии: Испании отдана область 3 со столицей в Алексе. */
+export const TWO = { politics: { powers: { portugal: { provinces: [1, 2, 4, 5] }, spain: { provinces: [3], capital: [9, 4] } } } };
+
+export const solo = (modules: Record<string, unknown> = {}, seed = 1): Game => createGame(PORTUGAL, { powers: ['portugal'], modules }, seed);
+export const duo = (modules: Record<string, unknown> = {}, seed = 1): Game =>
+  createGame(PORTUGAL, { powers: ['portugal', 'spain'], modules: { ...TWO, ...modules } }, seed);
+
+export const at = (game: Game, x: number, y: number): number => cellAt(game.board, x, y)!.id;
+export const civ = (game: Game): CiviliansState => game.state.modules.civilians as CiviliansState;
+export const pol = (game: Game): PoliticsState => game.state.modules.politics as PoliticsState;
+export const shelf = (game: Game, power = 'portugal') => (game.state.modules.stock as StockState)[power]!;
+export const unit = (game: Game, id: string) => civ(game).units.find((u) => u.id === id);
+
+export const BUILDER = 'portugal-builder-1';
+export const ENGINEER = 'portugal-engineer-1';
+export const EXPLORER = 'portugal-explorer-1';
+
+/** Приказ Португалии: cmd('move', BUILDER, 5, 3), cmd('improve', BUILDER). */
+export const cmd = (order: string, unitId: string, x?: number, y?: number): Order => ({ power: 'portugal', order, unit: unitId, ...(x === undefined ? {} : { x, y }) });
+
+/** Ход с приказами; ни один не должен быть отклонён, если не сказано иначе. */
+export function turn(game: Game, orders: Order[] = [], strict = true): Game {
+  const result = resolveTurn(game, orders);
+  const bad = result.events.filter((e) => e.type === 'engine/orderRejected' || e.type === 'civilians/orderDropped');
+  if (strict && bad.length) throw new Error(`отклонено: ${JSON.stringify(bad.map((e) => e.data))}`);
+  return result.game;
+}
+
+/** Подменяет часть состояния модуля: так тесты изображают то, чего правила ещё не умеют (захват области). */
+export const patch = (game: Game, module: string, part: unknown): Game => ({
+  ...game,
+  state: { ...game.state, modules: { ...game.state.modules, [module]: part } },
+});
