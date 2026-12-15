@@ -5,7 +5,7 @@ import { no, OK, type DeepReadonly, type Order, type Verdict } from '../../core/
 import { cellAt, type Board, type Cell, type CellId } from '../../board/index.ts';
 import { FORT_WORK, LEVEL_WORK, NO_PORT_TERRAIN, NO_RAIL_TERRAIN, PORT_WORK, RAIL_WORK, TOWN_WORK, roadWork, type Bundle, type Good, type UnitKind } from '../../content/index.ts';
 import type { ReadCtx } from '../../engine/index.ts';
-import { POLITICS, ownerOf, type PoliticsState } from '../politics/api.ts';
+import { POLITICS, capitalCells, ownerOf, type PoliticsState } from '../politics/api.ts';
 import { STOCK, has, type StockState } from '../stock/api.ts';
 import { TECHNOLOGY, fortCap, levelCap, railTerrain, townsOpen, type TechnologyState } from '../technology/api.ts';
 import { links } from '../transport/api.ts';
@@ -115,14 +115,14 @@ function inspect(order: Order, env: Env): Task | string {
     }
     case 'port': {
       if (!mine(here)) return 'чужая клетка';
-      if (state.ports.includes(here.id) || Object.values(politics.capitals).includes(here.id)) return 'порт уже есть';
+      if (state.ports.includes(here.id) || capitalCells(board, politics).includes(here.id)) return 'порт уже есть';
       if (NO_PORT_TERRAIN.includes(here.code)) return 'холмы или горы';
       return nearWater(board, here) ? task(here.id, 'port', PORT_WORK) : 'нет воды рядом';
     }
     case 'town': {
       if (!mine(here)) return 'чужая клетка';
       if (!board.towns.some((t) => t.cell === here.id)) return 'не город';
-      if (Object.values(politics.capitals).includes(here.id)) return 'столица';
+      if (capitalCells(board, politics).includes(here.id)) return 'столица';
       if (state.towns.includes(here.id)) return 'город уже улучшен';
       if (!townsOpen(env.science, unit.power)) return 'нужна наука';
       const link = links(board, politics, state, env.science, unit.power).get(here.id)!;

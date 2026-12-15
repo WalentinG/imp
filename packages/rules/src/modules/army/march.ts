@@ -34,13 +34,11 @@ export function checkAttack(order: Order, ctx: ReadCtx): Verdict {
   const { power } = order;
   const to = order.to as ProvinceId;
   if (typeof to !== 'number' || !ctx.board.provinces.has(to)) return no('нет такой области');
-  const { owners, capitals } = ctx.read<PoliticsState>(POLITICS);
-  const owner = owners[to];
+  const owner = ctx.read<PoliticsState>(POLITICS).owners[to];
   if (owner === power) return no('область своя');
   if (!going.every((r) => borders(ctx.board, r.province, to))) return no('область не граничит');
   if (owner === undefined) return OK; // Э9: ничья
-  if (!atWar(ctx.read<DiplomacyState>(DIPLOMACY), power, owner)) return no(`войны с ${owner} нет`);
-  return ctx.board.cells[capitals[owner]!]!.province === to ? no('падение столицы — часть 7в') : OK;
+  return atWar(ctx.read<DiplomacyState>(DIPLOMACY), power, owner) ? OK : no(`войны с ${owner} нет`);
 }
 
 /** Переход или атака, которые состоятся. */

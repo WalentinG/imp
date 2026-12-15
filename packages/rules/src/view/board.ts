@@ -7,7 +7,7 @@ import type { Ore, UnitKind } from '../content/index.ts';
 import type { GameState } from '../engine/index.ts';
 import { ARMY, type ArmyState } from '../modules/army/api.ts';
 import { CIVILIANS, knownDeposits, type CiviliansState } from '../modules/civilians/api.ts';
-import { POLITICS, type PoliticsState } from '../modules/politics/api.ts';
+import { POLITICS, capitalCells, type PoliticsState } from '../modules/politics/api.ts';
 
 export interface TownView {
   x: number;
@@ -98,8 +98,8 @@ export function viewFor(board: Board, state: GameState, power: PowerId): BoardVi
   const politics = state.modules[POLITICS] as PoliticsState;
   const land = state.modules[CIVILIANS] as CiviliansState;
   const { regiments } = state.modules[ARMY] as ArmyState;
-  // Контракт: столица — порт всегда и в ports не входит. Столица присоединённой страны — обычный город (А13).
-  const capitals = new Set(Object.values(politics.capitals));
+  // Контракт: столица — порт всегда и в ports не входит. Столица присоединённой (А13) или павшей (Э5) страны — обычный город.
+  const capitals = new Set(capitalCells(board, politics));
   const cell = (id: number): Cell => board.cells[id]!;
   const xy = (id: number): { x: number; y: number } => ({ x: cell(id).x, y: cell(id).y });
   const section = ([a, b]: readonly [number, number]): RoadView => [cell(a).x, cell(a).y, cell(b).x, cell(b).y];

@@ -1,6 +1,6 @@
 // civilians — строитель, инженер, старатель, путеец и их работа на земле (К1–К8, Г1–Г32, Ж1–Ж5, Ж8–Ж10), форты (Г25–Г27), покупка отрядов (О1–О5).
 //
-// Ход: в фазе 0 модуль объявляет складу расход по принятым приказам; в сухопутной фазе форты теряют уровни (Ч21); в фазе гражданских
+// Ход: в фазе 0 модуль объявляет складу расход по принятым приказам; в сухопутной фазе форты теряют уровни (Ч21), столицы павших держав становятся городами с портом (Э5); в фазе гражданских
 // отряды на потерянной земле гибнут, оплаченные приказы исполняются, стройки продвигаются
 // на ход, законченные вступают в силу, последними появляются купленные отряды.
 
@@ -9,7 +9,7 @@ import type { CellId } from '../../board/index.ts';
 import { DEPOSITS, START_FORT, START_UNITS, UNIT_COST, type Ore } from '../../content/index.ts';
 import { defineModule } from '../../engine/index.ts';
 import type { Battle } from '../army/api.ts';
-import { POLITICS, capitalOf, cellsOf, minorsOnMap, ownerOf, startingPolitics, type PoliticsState } from '../politics/api.ts';
+import { POLITICS, capitalOf, cellsOf, fallenIn, minorsOnMap, ownerOf, startingPolitics, type PoliticsState } from '../politics/api.ts';
 import { claim, granted } from '../stock/api.ts';
 import { CIVILIANS, fortOf, levelOf, unitAt, type CiviliansState, type Work } from './api.ts';
 import { check, envOf, forUnits, plan } from './checks.ts';
@@ -79,8 +79,10 @@ export const civilians = defineModule<CiviliansState>({
       };
     },
 
-    // Ч21: в бою разбиты все пушки — форт теряет уровень.
-    land: ({ self, board, events }) => {
+    // Ч21: в бою разбиты все пушки — форт теряет уровень. Э5: столица павшей державы — обычный город, порт в ней остаётся (П3).
+    land: ({ self, board, settings, events, read }) => {
+      const lost = fallenIn(events).filter((c) => settings.powers.includes(c)).map((c) => capitalOf(read<PoliticsState>(POLITICS), c));
+      const ports = [...self.ports, ...lost].sort((a, b) => a - b);
       const forts = { ...self.forts };
       const out: GameEvent[] = [];
       for (const { type, data } of events) {
@@ -92,7 +94,7 @@ export const civilians = defineModule<CiviliansState>({
         else delete forts[cell];
         out.push({ type: 'civilians/fortBroken', data: { province, cell, level: fort.to } });
       }
-      return out.length ? { state: { ...(self as CiviliansState), forts }, events: out } : {};
+      return out.length || lost.length ? { state: { ...(self as CiviliansState), forts, ports }, events: out } : {};
     },
 
     civilians: (ctx) => {

@@ -37,9 +37,7 @@ test('Ч1: атаковать можно область по соседству:
   assert.deepEqual(validate(start, hit(3, 'portugal-knights-9')), refuse('нет такого полка'));
   assert.deepEqual(validate(start, { ...hit(3, P), regiments: [] }), refuse('нужен regiments: список имён полков'));
   for (const to of [0, 9, '3', undefined]) assert.deepEqual(validate(start, { ...hit(3, P), to }), refuse('нет такой области'));
-  // До части 7в столицу не взять.
-  const near = front([['portugal', 'knights', 1], ['spain', 'knights', 3]]);
-  assert.deepEqual(validate(near, hit(5, P)), refuse('падение столицы — часть 7в'));
+  assert.equal(validate(front([['portugal', 'knights', 1]]), hit(5, P)).ok, true); // и столицу
   // Приказ у полка один: из перехода и атаки действует первый.
   const { events } = step(start, [go(1, P), hit(3, P)]);
   assert.deepEqual(said(events, 'army/orderDropped'), [{ order: hit(3, P), reason: 'полку уже отдан приказ' }]);

@@ -1,5 +1,5 @@
 // Что другие модули видят у politics: кто владеет областью и где столица.
-import type { DeepReadonly, PowerId } from '../../core/index.ts';
+import type { DeepReadonly, GameEvent, PowerId } from '../../core/index.ts';
 import { cellAt, type Board, type CellId, type ProvinceId } from '../../board/index.ts';
 import type { Settings } from '../../engine/index.ts';
 
@@ -8,7 +8,7 @@ export const POLITICS = 'politics';
 export interface PoliticsState {
   /** Владелец области: держава или малая страна (З1). Области без записи ничьи. */
   owners: Record<ProvinceId, string>;
-  /** Клетка столицы державы или малой страны; у присоединённой записи нет (А13). */
+  /** Клетка столицы державы или малой страны. У страны, которая присоединилась (А13) или пала, записи нет; у павшей державы остаётся. */
   capitals: Record<string, CellId>;
   /** Я3: кто победил; null — пока никто. */
   winner: PowerId | null;
@@ -32,6 +32,28 @@ export function capitalOf(state: State, owner: string): CellId {
 export function cellsOf(board: Board, state: State, owner: string): CellId[] {
   return board.cells.filter((c) => state.owners[c.province] === owner).map((c) => c.id);
 }
+
+/** Э4: стоит ли столица державы или малой страны на её земле; у павшей — нет. */
+const stands = (board: Board, state: State, owner: string): boolean => ownerOf(board, state, capitalOf(state, owner)) === owner;
+
+/** Э7: державы, которые ещё играют, в порядке настройки. */
+export const playing = (board: Board, settings: Settings, state: State): PowerId[] => settings.powers.filter((p) => stands(board, state, p));
+
+/** Клетки нынешних столиц: столица павшей державы — обычный город (Э5). */
+export const capitalCells = (board: Board, state: State): CellId[] => Object.keys(state.capitals).filter((owner) => stands(board, state, owner)).map((owner) => capitalOf(state, owner));
+
+/** Данные события politics/fallen: страна пала (Э4). */
+export interface Fallen {
+  /** Держава или малая страна. */
+  readonly country: string;
+  /** Кто взял столицу. */
+  readonly power: PowerId;
+  /** Области, которые стали ничьими (Э5). */
+  readonly provinces: readonly ProvinceId[];
+}
+
+/** Страны, павшие в этот ход. Спрашивать после фазы `land`. */
+export const fallenIn = (events: readonly GameEvent[]): string[] => events.filter((e) => e.type === 'politics/fallen').map((e) => (e.data as Fallen).country);
 
 /** Данные события politics/won. */
 export interface Won {
@@ -67,7 +89,7 @@ const given = (settings: Settings): PoliticsSettings => (settings.modules[POLITI
 /** З1: имена малых стран, которые стоят на карте, в порядке настройки. */
 export const minorsOnMap = (settings: Settings): readonly string[] => Object.keys(given(settings).minors ?? {});
 
-/** Малые страны, которые ещё независимы: присоединённая теряет столицу (А13). */
+/** Малые страны, которые ещё независимы: у присоединённой (А13) и у павшей (Э8) столицы нет. */
 export const minorsLeft = (settings: Settings, state: State): string[] => minorsOnMap(settings).filter((m) => m in state.capitals);
 
 function capitalIn(board: Board, owner: string, provinces: readonly ProvinceId[], given?: readonly [number, number]): CellId {

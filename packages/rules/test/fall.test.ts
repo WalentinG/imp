@@ -1,0 +1,81 @@
+// Падение страны: правила Э4–Э8 свода «Армия и бой», по одному тесту на правило. Карта держав — front.ts, малых стран — lands.ts.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { applyChanges, boardChanges, validate, viewFor, type Game } from '../src/index.ts';
+import { arm, at, built, civ, patch, pol } from './helpers.ts';
+import { dip, foe, lands, said, step, ties, to, warring } from './lands.ts';
+import { front, hit, post } from './front.ts';
+
+const refuse = (reason: string) => ({ ok: false, reason });
+type Posts = Parameters<typeof front>[0];
+/** Пять лучников Португалии в области 1 берут столицу Франции — область 5 с фортом уровня 1. */
+const ARCHERS: Posts = Array.from({ length: 5 }, () => ['portugal', 'bowmen', 1]);
+const STORM = hit(5, ...ARCHERS.map((_, i) => `portugal-bowmen-${i + 1}`));
+
+test('Э4: страна падает, когда её столица захвачена; падения считаются после всех боёв хода', () => {
+  // Область без столицы — ещё не падение.
+  const field = step(front([['portugal', 'knights', 2]]), [hit(6, 'portugal-knights-1')]);
+  assert.deepEqual([said(field.events, 'politics/captured').length, said(field.events, 'politics/fallen')], [1, []]);
+  // Столица Франции взята, но её кулеврина ещё бьётся и берёт область 2; после боёв и эта область ничья.
+  const { game, events } = step(front([...ARCHERS, ['france', 'culverin', 6]]), [STORM, hit(2, 'france-culverin-1')]);
+  assert.deepEqual(said(events, 'politics/captured'), [{ power: 'portugal', from: 'france', province: 5 }, { power: 'france', from: 'portugal', province: 2 }]);
+  assert.deepEqual(said(events, 'politics/fallen'), [{ country: 'france', power: 'portugal', provinces: [2, 6, 7] }]);
+  assert.deepEqual(pol(game).owners, { 1: 'portugal', 3: 'spain', 4: 'spain', 5: 'portugal' });
+  // Один раз: на следующий ход о падении уже не говорят.
+  assert.deepEqual(said(step(game).events, 'politics/fallen'), []);
+  // Взяли столицы друг у друга — пали обе.
+  const both = step(front([...ARCHERS, ...ARCHERS.map((): Posts[number] => ['france', 'bowmen', 5])]), [STORM, hit(1, ...ARCHERS.map((_, i) => `france-bowmen-${i + 1}`))]);
+  assert.deepEqual(said(both.events, 'politics/fallen').map((f) => [f.country, f.power]), [['portugal', 'france'], ['france', 'portugal']]);
+  assert.deepEqual(pol(both.game).owners, { 3: 'spain', 4: 'spain' });
+  // Малая страна падает так же.
+  const bern = step(warring(post(lands(), [['portugal', 'knights', 1]]), ['portugal', 'bern']), [hit(4, 'portugal-knights-1')]);
+  assert.deepEqual(said(bern.events, 'politics/fallen'), [{ country: 'bern', power: 'portugal', provinces: [5] }]);
+});
+
+test('Э5: столица остаётся у победителя обычным городом с портом, остальные области ничьи, с тем, что на них стоит', () => {
+  const start = built(front(ARCHERS), { levels: [[4, 3, 2]], roads: [[3, 3, 4, 3]], ports: [[4, 3]] });
+  const { game, events } = step(start, [STORM]);
+  assert.equal(said(events, 'politics/fallen').length, 1);
+  assert.deepEqual(pol(game).owners, { 1: 'portugal', 2: 'portugal', 3: 'spain', 4: 'spain', 5: 'portugal' });
+  assert.deepEqual([civ(game).levels, civ(game).roads], [civ(start).levels, civ(start).roads]);
+  assert.deepEqual(civ(game).ports, [at(game, 0, 3), at(game, 4, 3)]);
+  const [before, after] = [viewFor(start, 'spain'), viewFor(game, 'spain')];
+  assert.deepEqual([before, after].map((b) => b.towns.find((t) => t.name === 'F')!.type), ['capital', 'town']);
+  assert.deepEqual([before, after].map((b) => b.ports.length), [1, 2]);
+  assert.deepEqual(applyChanges(before, boardChanges(before, after)), after);
+  // Обычный город: второго порта не поставить, а улучшать можно — мешает только наука.
+  const stand = (kind: string): Game => patch(game, 'civilians', { ...civ(game), units: civ(game).units.map((u) => (u.id === `portugal-${kind}-1` ? { ...u, cell: at(game, 0, 3) } : u)) });
+  assert.deepEqual(validate(stand('engineer'), { power: 'portugal', order: 'port', unit: 'portugal-engineer-1' }), refuse('порт уже есть'));
+  assert.deepEqual(validate(stand('builder'), { power: 'portugal', order: 'town', unit: 'portugal-builder-1' }), refuse('нужна наука'));
+  // Ничью область берут без войны (Э9).
+  assert.equal(validate(warring(game), hit(6, 'portugal-bowmen-5')).ok, true);
+});
+
+test('Э6: полки и гражданские отряды павшей страны исчезают, её войны и предложения мира кончаются', () => {
+  const start = front([...ARCHERS, ['france', 'levies', 7], ['france', 'knights', 6], ['spain', 'levies', 4]]);
+  // Рыцари Франции в этот же ход берут область 2 и там исчезают.
+  const { game, events } = step(start, [STORM, hit(2, 'france-knights-1'), foe('portugal', 'peace', 'france'), foe('france', 'peace', 'spain'), foe('spain', 'peace')]);
+  assert.deepEqual(arm(game).map((r) => r.owner), [...ARCHERS.map(() => 'portugal'), 'spain']);
+  assert.ok(civ(start).units.some((u) => u.power === 'france') && !civ(game).units.some((u) => u.power === 'france'));
+  assert.deepEqual([dip(game).wars, dip(game).offers], [[['portugal', 'spain']], [['portugal', 'spain']]]);
+  assert.equal(said(events, 'civilians/died').length, 3);
+});
+
+test('Э8: павшая малая страна уходит с торгов и из дипломатии, как присоединённая', () => {
+  const modules = { trade: { minors: [{ id: 'bern', buys: { cloth: 3 } }, { id: 'alba', buys: { cloth: 1 } }] } };
+  const open = { portugal: { alba: 'consulate' }, spain: { bern: 'embassy' } } as const;
+  const start = ties(warring(post(lands(modules), [['portugal', 'knights', 1]]), ['portugal', 'bern']), { missions: open, relations: { portugal: { alba: 9, bern: 0 }, spain: { alba: 3, bern: 40 } }, aid: { spain: { bern: 300 } } });
+  const { game, events } = step(start, [hit(4, 'portugal-knights-1')]);
+  assert.deepEqual(dip(game), { relations: { portugal: { alba: 4 }, spain: { alba: 3 } }, missions: { portugal: { alba: 'consulate' }, spain: {} }, aid: { portugal: {}, spain: {} }, wars: [], offers: [] });
+  assert.deepEqual(said(events, 'diplomacy/relation'), [{ power: 'portugal', minor: 'alba', from: 9, to: 4 }]);
+  for (const order of [to('bern', 'consulate', 'spain'), to('bern', 'join', 'spain')]) assert.deepEqual(validate(game, order), refuse('нет такой малой страны на карте'));
+  assert.deepEqual(validate(game, foe('bern')), refuse('нет такой страны'));
+  // Ткань теперь берёт одна Альба.
+  const sell = { power: 'spain', order: 'trade', offers: { cloth: 4 } };
+  const buyers = (from: Game): string[] => said(step(from, [sell]).events, 'trade/deal').map((d) => d.buyer);
+  assert.deepEqual([buyers(start), buyers(game)], [['bern', 'alba'], ['alba']]);
+  // Консульство, заказанное в ход падения, не открывают.
+  const shut = ties(start, { missions: { portugal: {}, spain: {} } });
+  const order = to('bern', 'consulate', 'spain');
+  assert.deepEqual(said(step(shut, [hit(4, 'portugal-knights-1'), order]).events, 'diplomacy/orderDropped'), [{ order, reason: 'страна пала в этот ход' }]);
+});

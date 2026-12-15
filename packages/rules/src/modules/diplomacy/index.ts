@@ -1,14 +1,14 @@
-// diplomacy — державы и малые страны на карте (А1–А16), война и мир (Ю1–Ю4, Ю7).
+// diplomacy — державы и малые страны на карте (А1–А16), война и мир (Ю1–Ю4, Ю7), павшие страны (Э6, Э8).
 // Фаза 0: запоминает план помощи, просит у склада деньги на представительства и помощь. Дипломатия: присоединения, войны, мир.
-// Сводка: меняет отношения, потом открывает оплаченные представительства.
+// Сводка: забывает павшие страны, меняет отношения, потом открывает оплаченные представительства.
 // Проверки приказов — checks.ts, война и мир — war.ts, счёт отношений — relations.ts.
 
 import type { DeepReadonly, GameEvent, Order, PowerId } from '../../core/index.ts';
 import { GIFTS, MISSIONS, MISSION_COST, type Mission } from '../../content/index.ts';
 import { defineModule } from '../../engine/index.ts';
-import { minorsOnMap } from '../politics/api.ts';
-import { claim, granted } from '../stock/api.ts';
-import { DIPLOMACY, atWar, type AidPlan, type Aided, type DiplomacyState, type Joined, type Opened, type Relation, type Ties } from './api.ts';
+import { fallenIn, minorsOnMap } from '../politics/api.ts';
+import { claim, granted, type Claim } from '../stock/api.ts';
+import { DIPLOMACY, type AidPlan, type Aided, type DiplomacyState, type Joined, type Opened, type Relation, type Ties } from './api.ts';
 import { checkAid, checkConsulate, checkEmbassy, checkJoin } from './checks.ts';
 import { fromDeals, penalty } from './relations.ts';
 import { checkPeace, checkWar, declare, reconcile } from './war.ts';
@@ -42,9 +42,15 @@ const joins = (orders: readonly Order[]): Joined[] =>
 const wars = (orders: readonly Order[], gone: readonly Joined[]): Order[] =>
   orders.filter((o, i) => o.order === 'war' && isFirst(o, i, orders) && !gone.some((j) => j.minor === o.to));
 
-/** Записи без ушедших стран. */
-const without = <T>(ties: Ties<T>, gone: readonly Joined[]): Ties<T> =>
-  Object.fromEntries(Object.entries(ties).map(([power, tie]) => [power, Object.fromEntries(Object.entries(tie).filter(([minor]) => !gone.some((j) => j.minor === minor)))]));
+/** Записи без ушедших и павших стран; у павшей державы записей не остаётся. */
+const without = <T>(ties: Ties<T>, gone: readonly string[]): Ties<T> =>
+  Object.fromEntries(Object.entries(ties).map(([power, tie]) => [power, Object.fromEntries(Object.entries(tie).filter(([minor]) => !gone.includes(minor) && !gone.includes(power)))]));
+
+/** Э6, Э8: павших стран в дипломатии нет: ни отношений, ни представительств, ни войн с предложениями мира. */
+const forget = ({ relations, missions, aid, wars, offers }: DiplomacyState, fallen: readonly string[]): DiplomacyState => {
+  const alive = (pair: [string, string]): boolean => !pair.some((country) => fallen.includes(country));
+  return { relations: without(relations, fallen), missions: without(missions, fallen), aid: without(aid, fallen), wars: wars.filter(alive), offers: offers.filter(alive) };
+};
 
 /** А8: подарки этого хода по планам всех держав. */
 const gifts = (aid: DeepReadonly<DiplomacyState['aid']>): Aided[] =>
@@ -69,7 +75,7 @@ export const diplomacy = defineModule<DiplomacyState>({
       const why = (o: Opening): string | null => (left(o) ? GONE : enemy(o.power, o.minor) ? 'война объявлена в этот ход' : null);
       const plans = { ...self.aid } as DiplomacyState['aid'];
       for (const order of orders.filter(isFirst)) if (order.order === 'aid') plans[order.power] = { ...(order.plan as AidPlan) };
-      const aid = without(plans, gone); // А14: за ушедшую страну не платят
+      const aid = without(plans, gone.map((j) => j.minor)); // А14: за ушедшую страну не платят
       for (const { power, to } of start) delete aid[power]![to as string]; // Ю7
       return {
         state: { ...(self as DiplomacyState), aid },
@@ -85,12 +91,13 @@ export const diplomacy = defineModule<DiplomacyState>({
     // Порядок: присоединения, объявления войны, мир.
     diplomacy: ({ self, orders, settings }) => {
       const gone = joins(orders);
+      const left = gone.map((j) => j.minor);
       const { wars: going, offers } = structuredClone(self) as DiplomacyState;
       const state: DiplomacyState = {
-        relations: without(self.relations, gone),
-        missions: without(self.missions, gone),
-        aid: without(self.aid, gone),
-        wars: going.filter(([, to]) => !gone.some((j) => j.minor === to)),
+        relations: without(self.relations, left),
+        missions: without(self.missions, left),
+        aid: without(self.aid, left),
+        wars: going.filter(([, to]) => !left.includes(to)),
         offers,
       };
       const peace = orders.filter((o, i) => o.order === 'peace' && isFirst(o, i, orders) && !gone.some((j) => j.minor === o.to));
@@ -101,7 +108,8 @@ export const diplomacy = defineModule<DiplomacyState>({
     },
 
     summary: ({ self, orders, events }) => {
-      const state = structuredClone(self) as DiplomacyState;
+      const fallen = fallenIn(events);
+      const state = forget(structuredClone(self) as DiplomacyState, fallen);
       const out: GameEvent[] = [];
       const given = gifts(self.aid).filter((g) => granted(events, claimId('aid', g.power, g.minor)));
       out.push(...given.map((data) => ({ type: 'diplomacy/aided', data })));
@@ -114,11 +122,14 @@ export const diplomacy = defineModule<DiplomacyState>({
           if (to !== from) out.push({ type: 'diplomacy/relation', data: { power, minor, from, to } satisfies Relation });
         }
       }
-      for (const { order, power, minor, mission, claim } of openings(orders))
-        if (granted(events, claim)) {
+      for (const { order, power, minor, mission, claim } of openings(orders)) {
+        if (!events.some((e) => e.type === 'stock/claim' && (e.data as Claim).id === claim)) continue; // отпало ещё в фазе 0
+        if ([power, minor].some((country) => fallen.includes(country))) out.push(dropped(order, 'страна пала в этот ход'));
+        else if (granted(events, claim)) {
           state.missions[power]![minor] = mission;
           out.push({ type: 'diplomacy/opened', data: { power, minor, mission } satisfies Opened });
-        } else if (minor in state.relations[power]! && !atWar(state, power, minor)) out.push(dropped(order, 'не хватило денег')); // об ушедшей стране и о войне сказано в фазе 0
+        } else out.push(dropped(order, 'не хватило денег'));
+      }
       return { state, events: out };
     },
   },

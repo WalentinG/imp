@@ -73,9 +73,9 @@ test('Э10: за каждую захваченную область отноше
   assert.equal(said(events, 'politics/captured').length, 1);
   assert.deepEqual(dip(game).relations, { portugal: { alba: 15, bern: 0 }, spain: { alba: 30, bern: 9 } });
   assert.deepEqual(said(events, 'diplomacy/relation'), [{ power: 'portugal', minor: 'alba', from: 20, to: 15 }]);
-  // Столицу Берна пока не взять; без войны нельзя и остальное.
+  // Столицу Берна можно; без войны нельзя ничего.
   assert.deepEqual(validate(warring(start), hit(5, P)), refuse('войны с bern нет'));
-  assert.deepEqual(validate(game, hit(4, P)), refuse('падение столицы — часть 7в'));
+  assert.equal(validate(game, hit(4, P)).ok, true);
 });
 
 test('Э11: победа проверяется раньше боёв: завоёванное большинство объявляют на следующий ход', () => {

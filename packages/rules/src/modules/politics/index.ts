@@ -1,14 +1,15 @@
 // politics: державы и малые страны (З1), их области и столицы. Берутся из настроек партии.
-// В фазе victory — передача областей присоединённых стран (А13), потом победа по областям (Я1–Я4); в фазе land — захваты (Э1).
+// В фазе victory — передача областей присоединённых стран (А13), потом победа по областям (Я1–Я4); в фазе land — захваты (Э1) и падения стран (Э4, Э5).
 //
 // Настройки: modules.politics = { powers: { portugal: { provinces: [1, 2], capital?: [x, y] } }, minors: { alba: { provinces: [3] } } }.
 // Если держава одна и настроек нет, ей принадлежат все области карты.
 
 import type { DeepReadonly, GameEvent } from '../../core/index.ts';
-import { defineModule } from '../../engine/index.ts';
+import type { Board } from '../../board/index.ts';
+import { defineModule, type Settings } from '../../engine/index.ts';
 import type { Captured } from '../army/api.ts';
 import type { Joined } from '../diplomacy/api.ts';
-import { POLITICS, provincesToWin, startingPolitics, type Annexed, type PoliticsState, type Won } from './api.ts';
+import { POLITICS, capitalOf, minorsLeft, playing, provincesToWin, startingPolitics, type Annexed, type Fallen, type PoliticsState, type Won } from './api.ts';
 
 export type { PoliticsSettings } from './api.ts';
 
@@ -18,6 +19,21 @@ function annex(state: DeepReadonly<PoliticsState>, { power, minor }: Joined, out
   const { [minor]: _, ...capitals } = state.capitals;
   out.push({ type: 'politics/annexed', data: { power, minor, provinces } satisfies Annexed });
   return { ...state, owners: { ...state.owners, ...Object.fromEntries(provinces.map((p) => [p, power])) }, capitals };
+}
+
+/** Э4, Э5: кто после боёв хода остался без столицы. Остальные области павших — ничьи; запись о столице державы остаётся. */
+function fall(board: Board, settings: Settings, before: DeepReadonly<PoliticsState>, owners: PoliticsState['owners'], out: GameEvent[]): PoliticsState {
+  const minors = minorsLeft(settings, before);
+  const capital = (country: string): number => board.cells[capitalOf(before, country)]!.province;
+  const fallen = [...playing(board, settings, before), ...minors].filter((country) => owners[capital(country)] !== country);
+  const provinces = Object.keys(owners).map(Number);
+  for (const country of fallen)
+    out.push({ type: 'politics/fallen', data: { country, power: owners[capital(country)]!, provinces: provinces.filter((p) => owners[p] === country) } satisfies Fallen });
+  return {
+    ...before,
+    owners: Object.fromEntries(provinces.filter((p) => !fallen.includes(owners[p]!)).map((p) => [p, owners[p]!])),
+    capitals: Object.fromEntries(Object.entries(before.capitals).filter(([country]) => !(minors.includes(country) && fallen.includes(country)))),
+  };
 }
 
 export const politics = defineModule<PoliticsState>({
@@ -41,11 +57,12 @@ export const politics = defineModule<PoliticsState>({
     },
 
     // Э1: область переходит со всем, что на ней: земля у civilians записана по клеткам и не меняется.
-    land: ({ self, events }) => {
+    land: ({ self, board, settings, events }) => {
       const taken = events.filter((e) => e.type === 'army/captured').map((e) => e.data as Captured);
       if (!taken.length) return {};
       const owners = { ...self.owners, ...Object.fromEntries(taken.map((c) => [c.province, c.power])) };
-      return { state: { ...(self as PoliticsState), owners }, events: taken.map((data) => ({ type: 'politics/captured', data })) };
+      const out: GameEvent[] = taken.map((data) => ({ type: 'politics/captured', data }));
+      return { state: fall(board, settings, self, owners, out), events: out };
     },
   },
 });
