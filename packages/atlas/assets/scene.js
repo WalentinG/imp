@@ -24,7 +24,7 @@ function install(data){
     return Math.hypot(dx,dy)<o.scale*.31
    })
    const anchor=o.anchor||(['rock','spur'].includes(o.kind)?[o.x/L,o.y/L-.44]:null)
-   objects.push({anchor,light:lightAt(active.mesh,o.x/L,o.y/L),id:o.variant,u,v,w:o.scale*S,h:o.ratio,layer:o.layer,farmEdge})
+   objects.push({anchor,pasture:o.kind==='cow'?o.cell:null,light:lightAt(active.mesh,o.x/L,o.y/L),id:o.variant,u,v,w:o.scale*S,h:o.ratio,layer:o.layer,farmEdge})
   }
  }
  objects.sort((a,b)=>a.layer-b.layer||a.v-b.v);
@@ -102,10 +102,49 @@ function drawCrossings(visible){
 }
 
 let naturalSprites,sceneRevision;
+// A capital extends beyond its grid cell. Keep nearby cattle and their shadows
+// clear of its walls and caption, without modifying the generated terrain.
+function clearPastures(g){
+ const capitals=(g.towns||[]).filter(t=>t.type==='capital')
+ if(!capitals.length)return
+ const groups=new Map()
+ objects.forEach((o,index)=>{
+  if(!o.pasture)return
+  const [i,j]=o.pasture,key=j*g.w+i
+  if(!groups.has(key))groups.set(key,[])
+  groups.get(key).push(index)
+ })
+ for(const group of groups.values()){
+  const [i,j]=objects[group[0]].pasture,x=i+shift(j)+.5,y=j+.5
+  const nearby=capitals.filter(t=>Math.abs(x-t.x-shift(t.y)-.5)<1.55&&Math.abs(y-t.y-.5)<1.55)
+  if(!nearby.length)continue
+  const walls=nearby.map(t=>project(t.x+shift(t.y)+.5+(t.dx||0),t.y+.88+(t.dy||0)))
+  const taken=[]
+  for(const index of group){
+   const o=objects[index]
+   let best=Infinity,choice=o
+   for(let a=0;a<9;a++)for(let b=0;b<8;b++){
+    const gx=x+(a-4)*.09,gy=y-.19+b*.086
+    if(world.coast(gx,gy)<.33)continue
+    const [u,v]=project(gx,gy)
+    let cost=.055*Math.hypot(o.u-u,o.v-v)
+    for(const [cx,cy] of walls){
+     const dx=Math.abs(cx-u)/S,dy=(v-cy)/S
+     const overlap=Math.min(1.05-dx,dy+1.13,.22-dy)
+     cost+=S*(3*Math.max(0,overlap)+2*Math.max(0,Math.min(.70-dx,.64-dy,dy+.08)))
+    }
+    for(const p of taken)cost+=3*Math.max(0,.45*S-Math.hypot(u-p.u,1.34*(v-p.v)))
+    if(cost<best){best=cost;choice={...o,u,v}}
+   }
+   objects[index]=choice;taken.push(choice)
+  }
+ }
+}
 function refreshGame(){
  const g=active.grid,L=g.cellSize??128;
  world.cities=(g.towns||[]).map(t=>({city:t.name,x:t.x+shift(t.y)+.5+(t.dx||0),y:t.y+.5+(t.dy||0)}))
  objects=naturalSprites.slice()
+ clearPastures(g)
  for(const o of siteSprites(g,L)){
   const [u,v]=project(o.x/L,o.y/L)
   objects.push({light:lightAt(active.mesh,o.x/L,o.y/L),id:o.variant,u,v,w:o.scale*S,h:1,layer:o.layer})
