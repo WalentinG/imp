@@ -43,9 +43,9 @@ export const PORT_WORK = spec(5, 5, 2);
 export const TOWN_WORK = spec(8, 8, 3);
 /** Г25: форт у каждого города на карте в начале партии [М]. */
 export const START_FORT = 1;
-/** Г26: подъём форта НА этот уровень. Цена [М], срок [Н]. */
+/** Г26: подъём форта НА этот уровень. Цена [М], срок [И]. */
 export const FORT_WORK: Readonly<Record<number, WorkSpec>> = Object.freeze({
-  1: Object.freeze({ cost: Object.freeze({ lumber: 3, bronze: 3 }), turns: 1 }),
+  1: Object.freeze({ cost: Object.freeze({ lumber: 3, bronze: 3 }), turns: 2 }),
   2: Object.freeze({ cost: Object.freeze({ lumber: 4, bronze: 4 }), turns: 2 }),
 });
 /** Г21: на холмах и в горах порт не ставится. */

@@ -23,9 +23,11 @@ test('Г25: в начале партии форт уровня 1 стоит у �
   assert.equal(reason(field, FORT), 'не город');
 });
 
-test('Г26: инженер в своём городе поднимает форт на уровень: 3 доски и 3 бронзы за ход, потом 4 и 4 за два', () => {
-  const first = resolveTurn(walled(0), [FORT]);
-  const lisbon = at(first.game, 4, 4);
+test('Г26: инженер в своём городе поднимает форт на уровень: 3 доски и 3 бронзы, потом 4 и 4, каждый за 2 хода', () => {
+  const started = resolveTurn(walled(0), [FORT]);
+  const lisbon = at(started.game, 4, 4);
+  assert.equal(civ(started.game).forts[lisbon], 0);
+  const first = resolveTurn(started.game, []);
   assert.equal(civ(first.game).forts[lisbon], 1);
   assert.deepEqual([shelf(first.game).lumber, shelf(first.game).bronze], [17, 17]);
   assert.deepEqual(said(first.events, 'civilians/fortBuilt'), [{ power: 'portugal', province: 1, cell: lisbon, level: 1 }]);
@@ -54,4 +56,4 @@ test('Г27: форт уровня 2 открывает «горное дело»
   assert.equal(reason(walled(2, ['mineEngineering']), FORT), 'нужна наука');
 });
 
-test('Г26, Г27: форт уровня 3 — 5 досок и 5 стали, 3 хода, по «современным фортам»', { todo: 'часть 7г' }, () => {});
+test('Г26, Г27: форт уровня 3 — 5 досок и 5 стали, 2 хода, по «современным фортам»', { todo: 'часть 7г' }, () => {});
