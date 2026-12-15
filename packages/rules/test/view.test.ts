@@ -1,9 +1,11 @@
-// Слой view: снимок board по контракту версии 3, changes как разница снимков, и приёмка этапа 2.
+// Слой view: снимок board по контракту версии 4, changes как разница снимков, и приёмка этапа 2.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { applyChanges, boardChanges, loadGame, resolveTurn, saveGame, viewFor, type Change, type Game, type Order } from '../src/index.ts';
+import { EMPTY_BOARD } from '../src/view/index.ts';
 import type { Shipment } from '../src/modules/transport/api.ts';
 import { BUILDER, ENGINEER, EXPLORER, at, civ, cmd, duo, shelf, solo, staff } from './helpers.ts';
+import { lands } from './lands.ts';
 
 /** Приказы приёмочной партии по ходам: ферма (5,3), потом дорога к ней, потом порт на (1,4). */
 const SCRIPT: Order[][] = [
@@ -16,14 +18,15 @@ const SCRIPT: Order[][] = [
   [{ power: 'portugal', order: 'holds', split: { timber: 1 } }],
 ];
 
-test('снимок на начало партии: поля контракта версии 3', () => {
+test('снимок на начало партии: поля контракта версии 4', () => {
   const board = viewFor(solo(), 'portugal');
-  assert.deepEqual(Object.keys(board), ['levels', 'towns', 'roads', 'rails', 'ports', 'forts', 'units', 'owners', 'deposits', 'works']);
+  assert.deepEqual(Object.keys(board), ['levels', 'towns', 'roads', 'rails', 'ports', 'forts', 'armies', 'units', 'owners', 'deposits', 'works']);
   assert.deepEqual(board.levels, { '4,3': 1, '3,4': 1, '5,4': 1, '3,5': 1, '4,5': 1 });
   assert.deepEqual(board.towns.map((t) => `${t.name}:${t.type}:${t.x},${t.y}:${t.province}`), ['Oporto:town:5,1:2', 'Lisbon:capital:4,4:1', 'Alex:town:9,4:3']);
   assert.deepEqual(board.units, [{ x: 3, y: 4, kind: 'builder' }, { x: 4, y: 4, kind: 'engineer' }, { x: 5, y: 4, kind: 'explorer' }]);
   assert.deepEqual(board.owners, { 1: 'portugal', 2: 'portugal', 3: 'portugal', 4: 'portugal', 5: 'portugal' });
-  assert.deepEqual([board.roads, board.rails, board.ports, board.forts, board.works, board.deposits], [[], [], [], [], [], {}]);
+  assert.deepEqual([board.roads, board.rails, board.ports, board.armies, board.works, board.deposits], [[], [], [], [], [], {}]);
+  assert.deepEqual(board.forts, [{ x: 5, y: 1, level: 1 }, { x: 4, y: 4, level: 1 }, { x: 9, y: 4, level: 1 }]);
   assert.throws(() => viewFor(solo(), 'spain'), /Нет державы/);
 });
 
@@ -59,6 +62,32 @@ test('перемещение отряда — пара операций unit, к
     { op: 'unit', x: 3, y: 4, kind: null },
     { op: 'unit', x: 5, y: 3, kind: 'builder' },
   ]);
+});
+
+test('форты с уровнем и полки приходят в снимке и операциями fort и army', () => {
+  const start = solo({ technology: { known: ['mineEngineering'] }, stock: { start: { cloth: 3, lumber: 4, bronze: 4, grain: 30 } } });
+  const turns: Order[][] = [
+    [cmd('fort', ENGINEER), { power: 'portugal', order: 'enlist', kind: 'levies', count: 3 }],
+    // В области 4 города нет: полк виден на её первой клетке. Форт достроен в этот же ход.
+    [{ power: 'portugal', order: 'march', regiments: ['portugal-levies-1'], to: 4 }],
+    [{ power: 'portugal', order: 'march', regiments: ['portugal-levies-2', 'portugal-levies-3'], to: 2 }],
+  ];
+  const boards = [viewFor(start, 'portugal')];
+  let game = start;
+  for (const orders of turns) boards.push(viewFor((game = resolveTurn(game, orders).game), 'portugal'));
+  const steps = boards.slice(1).map((board, i) => boardChanges(boards[i]!, board));
+  const army = (x: number, y: number, size: number): Change => ({ op: 'army', x, y, owner: 'portugal', size });
+  assert.deepEqual(steps, [
+    [army(4, 4, 3), { op: 'work', x: 4, y: 4, kind: 'fort', turnsLeft: 1 }],
+    [{ op: 'fort', x: 4, y: 4, on: true, level: 2 }, army(4, 4, 2), army(3, 7, 1), { op: 'work', x: 4, y: 4, kind: 'fort', turnsLeft: 0 }],
+    [army(4, 4, 0), army(5, 1, 2)],
+  ]);
+  assert.deepEqual(boards[3]!.armies, [{ x: 5, y: 1, owner: 'portugal', size: 2 }, { x: 3, y: 7, owner: 'portugal', size: 1 }]);
+  assert.deepEqual(applyChanges(null, [...boardChanges(null, boards[0]!), ...steps.flat()]), boards[3]);
+  // Обратно: снесённый форт уходит операцией с on: false.
+  assert.deepEqual(applyChanges(boards[3]!, boardChanges(boards[3]!, EMPTY_BOARD)), EMPTY_BOARD);
+  // Чужие полки видны всем (вопрос 10): гарнизоны Альбы и Берна.
+  assert.deepEqual(viewFor(lands(), 'spain').armies, [{ x: 5, y: 1, owner: 'alba', size: 4 }, { x: 3, y: 7, owner: 'bern', size: 4 }]);
 });
 
 test('приёмка этапа 2: дорога к ферме даёт зерно на следующий ход; снимок и накопленные changes совпадают', () => {

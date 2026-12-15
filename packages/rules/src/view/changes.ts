@@ -11,7 +11,8 @@ export type Change =
   | { op: 'town'; x: number; y: number; town: TownView | null }
   | { op: 'road' | 'rail'; x: number; y: number; u: number; v: number; on: boolean }
   | { op: 'port'; x: number; y: number; on: boolean }
-  | { op: 'fort'; x: number; y: number; on: boolean }
+  | { op: 'fort'; x: number; y: number; on: boolean; level: number }
+  | { op: 'army'; x: number; y: number; owner: string; size: number }
   | { op: 'deposit'; x: number; y: number; kind: Ore | null }
   | { op: 'unit'; x: number; y: number; kind: UnitKind | null }
   | { op: 'work'; x: number; y: number; kind: WorkView['kind']; turnsLeft: number };
@@ -45,7 +46,8 @@ export function boardChanges(before: BoardView | null, after: BoardView): Change
       out.push({ op, x, y, u, v, on: !!now });
     }
   for (const [key, , port] of changed(index(a.ports), index(b.ports))) out.push({ op: 'port', ...at(key), on: !!port });
-  for (const [key, , fort] of changed(index(a.forts), index(b.forts))) out.push({ op: 'fort', ...at(key), on: !!fort });
+  for (const [key, , fort] of changed(index(a.forts), index(b.forts))) out.push({ op: 'fort', ...at(key), on: !!fort, level: fort?.level ?? 0 });
+  for (const [key, was, army] of changed(index(a.armies), index(b.armies))) out.push({ op: 'army', ...at(key), owner: (army ?? was)!.owner, size: army?.size ?? 0 });
   for (const [key, , kind] of changed(a.deposits, b.deposits)) out.push({ op: 'deposit', ...at(key), kind: kind ?? null });
   for (const [key, , unit] of changed(index(a.units), index(b.units))) out.push({ op: 'unit', ...at(key), kind: unit?.kind ?? null });
   for (const [key, was, work] of changed(index(a.works), index(b.works)))
@@ -70,7 +72,8 @@ export function applyChanges(board: BoardView | null, changes: readonly Change[]
       next[field] = next[field].filter((r) => r.join() !== [c.x, c.y, c.u, c.v].join() && r.join() !== [c.u, c.v, c.x, c.y].join());
       if (c.on) next[field].push([c.x, c.y, c.u, c.v]);
     } else if (c.op === 'port') next.ports = put(next.ports, c.x, c.y, c.on ? { x: c.x, y: c.y } : null);
-    else if (c.op === 'fort') next.forts = put(next.forts, c.x, c.y, c.on ? { x: c.x, y: c.y } : null);
+    else if (c.op === 'fort') next.forts = put(next.forts, c.x, c.y, c.on ? { x: c.x, y: c.y, level: c.level } : null);
+    else if (c.op === 'army') next.armies = put(next.armies, c.x, c.y, c.size > 0 ? { x: c.x, y: c.y, owner: c.owner, size: c.size } : null);
     else if (c.op === 'deposit') c.kind === null ? delete next.deposits[key] : (next.deposits[key] = c.kind);
     else if (c.op === 'unit') next.units = put(next.units, c.x, c.y, c.kind ? { x: c.x, y: c.y, kind: c.kind } : null);
     else if (c.op === 'work') next.works = put(next.works, c.x, c.y, c.turnsLeft > 0 ? { x: c.x, y: c.y, kind: c.kind, turnsLeft: c.turnsLeft } : null);

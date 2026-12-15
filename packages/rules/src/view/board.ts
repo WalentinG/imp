@@ -1,10 +1,11 @@
-// Снимок игровых слоёв для мира и UI: поля Grid v1 по docs/board-contract.md, версия 3.
+// Снимок игровых слоёв для мира и UI: поля Grid v1 по docs/board-contract.md, версия 4.
 // Собирается из частей состояния модулей только через их api.ts.
 
 import type { PowerId } from '../core/index.ts';
 import type { Board, Cell } from '../board/index.ts';
 import type { Ore, UnitKind } from '../content/index.ts';
 import type { GameState } from '../engine/index.ts';
+import { ARMY, type ArmyState } from '../modules/army/api.ts';
 import { CIVILIANS, knownDeposits, type CiviliansState } from '../modules/civilians/api.ts';
 import { POLITICS, type PoliticsState } from '../modules/politics/api.ts';
 
@@ -28,6 +29,19 @@ export interface WorkView {
   kind: 'level' | 'road' | 'rail' | 'port' | 'town' | 'fort';
   turnsLeft: number;
 }
+export interface FortView {
+  x: number;
+  y: number;
+  level: number;
+}
+/** Полки одной области; клетка — её город, без города — первая клетка области. */
+export interface ArmyView {
+  x: number;
+  y: number;
+  owner: string;
+  /** Число полков. */
+  size: number;
+}
 export type RoadView = [x: number, y: number, u: number, v: number];
 
 /** `board` контракта. Порядок внутри полей постоянный: по рядам сверху вниз, в ряду слева направо. */
@@ -38,14 +52,15 @@ export interface BoardView {
   /** Участок с рельсами стоит и в roads. */
   rails: RoadView[];
   ports: { x: number; y: number }[];
-  forts: { x: number; y: number }[];
+  forts: FortView[];
+  armies: ArmyView[];
   units: UnitView[];
   owners: Record<string, PowerId>;
   deposits: Record<string, Ore>;
   works: WorkView[];
 }
 
-export const EMPTY_BOARD: BoardView = Object.freeze({ levels: {}, towns: [], roads: [], rails: [], ports: [], forts: [], units: [], owners: {}, deposits: {}, works: [] });
+export const EMPTY_BOARD: BoardView = Object.freeze({ levels: {}, towns: [], roads: [], rails: [], ports: [], forts: [], armies: [], units: [], owners: {}, deposits: {}, works: [] });
 
 const byCell = (a: { x: number; y: number }, b: { x: number; y: number }): number => a.y - b.y || a.x - b.x;
 const bySection = (a: RoadView, b: RoadView): number => a[1] - b[1] || a[0] - b[0] || a[3] - b[3] || a[2] - b[2];
@@ -66,6 +81,7 @@ export function canonical(board: BoardView): BoardView {
     rails: [...board.rails].sort(bySection),
     ports: [...board.ports].sort(byCell),
     forts: [...board.forts].sort(byCell),
+    armies: [...board.armies].sort(byCell),
     units: [...board.units].sort(byCell),
     owners: sortKeys(board.owners, (a, b) => Number(a) - Number(b)),
     deposits: sortKeys(board.deposits, keyOrder),
@@ -75,12 +91,13 @@ export function canonical(board: BoardView): BoardView {
 
 /**
  * Что держава видит на карте. Скрыто то, чего она знать не должна: месторождения,
- * которые не разведала (Г31). Тумана войны пока нет — чужие отряды и стройки видны.
+ * которые не разведала (Г31). Тумана войны нет — чужие отряды, стройки и полки видны.
  */
 export function viewFor(board: Board, state: GameState, power: PowerId): BoardView {
   if (!state.settings.powers.includes(power)) throw new Error(`Нет державы ${power}`);
   const politics = state.modules[POLITICS] as PoliticsState;
   const land = state.modules[CIVILIANS] as CiviliansState;
+  const { regiments } = state.modules[ARMY] as ArmyState;
   // Контракт: столица — порт всегда и в ports не входит. Столица присоединённой страны — обычный город (А13).
   const capitals = new Set(Object.values(politics.capitals));
   const cell = (id: number): Cell => board.cells[id]!;
@@ -90,13 +107,20 @@ export function viewFor(board: Board, state: GameState, power: PowerId): BoardVi
   const keyed = <T>(record: Readonly<Record<number, T>>): Record<string, T> =>
     Object.fromEntries(Object.entries(record).map(([id, value]) => [key(id), value as T]));
 
+  /** Ш1: в области полки одного владельца. */
+  const armies = [...board.provinces.values()].flatMap(({ id, cells, town }): ArmyView[] => {
+    const here = regiments.filter((r) => r.province === id);
+    return here.length ? [{ ...xy(town ?? cells[0]!), owner: here[0]!.owner, size: here.length }] : [];
+  });
+
   return canonical({
     levels: keyed(land.levels),
     towns: board.towns.map((t) => ({ ...xy(t.cell), type: t.capital && capitals.has(t.cell) ? 'capital' : 'town', name: t.name, province: t.province, ...(land.towns.includes(t.cell) ? { upgraded: true as const } : {}) })),
     roads: land.roads.map(section),
     rails: land.rails.map(section),
     ports: land.ports.filter((id) => !capitals.has(id)).map(xy),
-    forts: [],
+    forts: Object.entries(land.forts).map(([id, level]) => ({ ...xy(Number(id)), level })),
+    armies,
     units: land.units.map((u) => ({ ...xy(u.cell), kind: u.kind })),
     owners: Object.fromEntries(Object.entries(politics.owners)),
     deposits: keyed(knownDeposits(land, power)),

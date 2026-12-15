@@ -1,2 +1,2 @@
-export { EMPTY_BOARD, canonical, viewFor, type BoardView, type RoadView, type TownView, type UnitView, type WorkView } from './board.ts';
+export { EMPTY_BOARD, canonical, viewFor, type ArmyView, type BoardView, type FortView, type RoadView, type TownView, type UnitView, type WorkView } from './board.ts';
 export { applyChanges, boardChanges, type Change } from './changes.ts';
