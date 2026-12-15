@@ -59,7 +59,12 @@ void main(){
  float surge=texture(shoal,swell/1.36+drift*.14).g;
  float wash=1.-smoothstep(.08,.93,abs(shore+.34+grain*.72));
  float crest=smoothstep(.45,.71,surge*.62+shallows.g*.38+grain*.27);
- ocean=mix(ocean,vec3(.87,.97,.96),wash*crest*.86);
+ // Foam follows the irregular shelf instead of repeating with each rock sprite.
+ float breaker=texture(shoal,swell/.59+drift*.26).g;
+ float turbulence=breaker*.44+surge*.36+shallows.g*.20;
+ float lace=1.-smoothstep(.024,.17,abs(shore+.64+(turbulence-.4)*1.32));
+ float spray=smoothstep(.29,.47,turbulence)*lace;
+ ocean=mix(ocean,vec3(.89,.98,.96),clamp(wash*crest*.86+spray*.9,0.,1.));
  float detail=texture(hill,uv/1.8).g-.36;
  vec2 crags=vec2(dFdx(detail),dFdy(detail));
  vec3 n=normalize(vec3(normal.xy*1.49+vec2(detail,grain)*.39+clamp(crags*1.32,-.135,.135),1.));
@@ -301,17 +306,9 @@ function draw(){
 
  for(const [u,v,theta,id,len,rock,depth] of rocks)if(visible(u,v*K)){
   ctx.save();ctx.translate(u,v*K);ctx.scale(1,K);ctx.rotate(theta);
-  const width=len*((id<4?.46:.35)+.09*rock+.035*depth);
+  const width=len*((id<4?.51:.40)+.09*rock+.035*depth);
   ctx.drawImage(spriteAt(coastStart+id,width*zoom*dpr),-width*.54,-len/2,width,len);
   ctx.globalCompositeOperation='source-over';
-  const surf=.5+.5*Math.sin(u*.074+v*.093);
-  for(let i=0;i<34;i++){
-   const t=Math.sin(u*121+v*217+i*95.1),y=(i/34-.5)*len;
-   if(Math.sin(y*.29+u*.31)+surf<.18)continue;
-   const x=-width*(.43+.075*Math.sin(y*.34)+.14*t);
-   ctx.fillStyle=t>.6?'#ffffffd9':'#ffffff77';
-   ctx.beginPath();ctx.ellipse(x,y,.41+.29*t+.22*surf,.88+.4*t,.45*t,0,Math.PI*2);ctx.fill()
-  }
   if(depth>.26&&Math.sin(u*.57+v*.34)>.78){
    const q=2.3+1.15*depth;ctx.translate(-width*.76-depth*4,0);ctx.rotate(-theta);
    ctx.drawImage(spriteAt(59,14*zoom*dpr),-q*1.32,-q*1.18,q*2.64,q*2.05)
