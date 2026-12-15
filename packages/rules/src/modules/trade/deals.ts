@@ -1,4 +1,4 @@
-// Сделки хода по одному товару (Т5–Т7, Ф1–Ф3, Б2–Б6). Порядок товаров и расчёт со складом — index.ts.
+// Сделки хода по одному товару (Т5–Т7, Ф1–Ф3, Б2–Б6, Ц6). Порядок товаров и расчёт со складом — index.ts.
 
 import type { DeepReadonly, PowerId } from '../../core/index.ts';
 import type { Good, TradeGood } from '../../content/index.ts';
@@ -27,6 +27,9 @@ interface Side {
 export interface GoodResult {
   readonly deals: Deal[];
   readonly cuts: Cut[];
+  /** Ц6: сколько могли купить и продать до сделок. */
+  readonly demand: number;
+  readonly supply: number;
 }
 
 /** Б3: ряд держав этого хода: по кругу, в нечётный ход с конца. */
@@ -64,5 +67,6 @@ export function tradeGood(good: TradeGood, price: number, traders: readonly Trad
   };
   for (const s of sellers) cut(s, 'offer', s.trader.plan.offers[good]!, s.trader.shelf[good] <= s.trader.free ? 'stock' : 'holds');
   for (const b of buyers) cut(b, 'bid', b.trader.plan.bids[good]!, b.able < affordable.get(b.trader)! ? 'holds' : 'money');
-  return { deals, cuts };
+  const total = (sides: readonly Side[]): number => sides.reduce((sum, s) => sum + s.able, 0);
+  return { deals, cuts, demand: total(buyers), supply: total(sellers) };
 }

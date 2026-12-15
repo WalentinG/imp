@@ -1,4 +1,4 @@
-// Что другие модули видят у trade: планы торговли держав.
+// Что другие модули видят у trade: планы торговли держав и мировые цены.
 
 import type { PowerId } from '../../core/index.ts';
 import type { TradeGood } from '../../content/index.ts';
@@ -17,6 +17,8 @@ export interface TradePlan {
 
 export interface TradeState {
   plans: Record<PowerId, TradePlan>;
+  /** Ц2: цены, по которым пойдут сделки ближайшего хода. */
+  prices: Record<TradeGood, number>;
 }
 
 /** Данные события trade/deal. */
@@ -36,4 +38,13 @@ export interface Cut {
   readonly planned: number;
   readonly count: number;
   readonly reason: 'stock' | 'holds' | 'money' | 'market';
+}
+
+/** Данные события trade/priced: товар просили или предлагали. `to` — цена следующего хода. */
+export interface Priced {
+  readonly good: TradeGood;
+  readonly from: number;
+  readonly to: number;
+  readonly demand: number;
+  readonly supply: number;
 }

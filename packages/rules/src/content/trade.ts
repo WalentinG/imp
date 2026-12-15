@@ -20,3 +20,8 @@ export const START_PRICE: Readonly<Record<TradeGood, number>> = Object.freeze({
   cloth: MADE, lumber: MADE, paper: MADE, bronze: MADE, castIron: MADE, steel: MADE, sugar: MADE, cigars: MADE, hats: MADE,
   wool: RAW, cotton: RAW, timber: RAW, iron: RAW, coal: RAW, copper: RAW, tin: RAW, horses: MADE, sugarCane: RAW, tobacco: RAW, furs: RAW,
 });
+
+/** Ц4: шаг цены за ход, доля стартовой [Н]. */
+export const PRICE_STEP = 0.04;
+/** Ц5: цена держится между этими долями стартовой [Н]. */
+export const PRICE_LIMITS = Object.freeze({ min: 0.5, max: 2 });
