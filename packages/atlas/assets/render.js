@@ -45,12 +45,21 @@ void main(){
  vec2 drift=texture(hill,uv/9.).rg-.35;
  vec3 grass=texture(meadow,uv/6.+drift*.085).rgb;
  vec3 rough=texture(hill,uv/4.+drift*.053).rgb;
- vec3 wave=texture(deep,uv/7.).rgb;
+ // Keep swells and breaking water anchored to the map at every zoom.
+ vec2 swell=mat2(.8,.6,-.6,.8)*uv;
+ vec3 wave=texture(deep,uv/8.6+drift*.06).rgb;
+ vec3 ripples=texture(deep,swell/3.7).rgb;
  float grain=rough.g-.36;
  float shore=relief.y+.43*grain;
  vec3 shallows=texture(shoal,uv/4.8).rgb;
- float shelf=smoothstep(-2.18,.14,shore+drift.r*.75);
- vec3 ocean=mix(wave*vec3(1.02,1.02,1.04),shallows*vec3(.94,1.04,1.09),pow(shelf,.84));
+ float shelf=smoothstep(-2.12,.12,shore+drift.r*.85);
+ vec3 ocean=mix(mix(wave,ripples,.26)*vec3(1.13,.95,.94),
+                shallows*vec3(.78,1.14,1.06),shelf);
+ // Broken crests in the shallows, fading out offshore.
+ float surge=texture(shoal,swell/1.36+drift*.14).g;
+ float wash=1.-smoothstep(.08,.93,abs(shore+.34+grain*.72));
+ float crest=smoothstep(.45,.71,surge*.62+shallows.g*.38+grain*.27);
+ ocean=mix(ocean,vec3(.87,.97,.96),wash*crest*.86);
  float detail=texture(hill,uv/1.8).g-.36;
  vec2 crags=vec2(dFdx(detail),dFdy(detail));
  vec3 n=normalize(vec3(normal.xy*1.49+vec2(detail,grain)*.39+clamp(crags*1.32,-.135,.135),1.));
@@ -295,11 +304,13 @@ function draw(){
   const width=len*((id<4?.46:.35)+.09*rock+.035*depth);
   ctx.drawImage(spriteAt(coastStart+id,width*zoom*dpr),-width*.54,-len/2,width,len);
   ctx.globalCompositeOperation='source-over';
+  const surf=.5+.5*Math.sin(u*.074+v*.093);
   for(let i=0;i<34;i++){
    const t=Math.sin(u*121+v*217+i*95.1),y=(i/34-.5)*len;
-   const x=-width*(.41+.075*Math.sin(y*.34)+.095*t);
+   if(Math.sin(y*.29+u*.31)+surf<.18)continue;
+   const x=-width*(.43+.075*Math.sin(y*.34)+.14*t);
    ctx.fillStyle=t>.6?'#ffffffd9':'#ffffff77';
-   ctx.beginPath();ctx.ellipse(x,y,.36+.32*t,.87+.35*t,.45*t,0,Math.PI*2);ctx.fill()
+   ctx.beginPath();ctx.ellipse(x,y,.41+.29*t+.22*surf,.88+.4*t,.45*t,0,Math.PI*2);ctx.fill()
   }
   if(depth>.26&&Math.sin(u*.57+v*.34)>.78){
    const q=2.3+1.15*depth;ctx.translate(-width*.76-depth*4,0);ctx.rotate(-theta);
@@ -375,7 +386,7 @@ function draw(){
   }
   ctx.restore()
  }
- ctx.font='bold 15px Georgia';ctx.textAlign='center';ctx.fillStyle='#fff9e8';ctx.strokeStyle='#20170f';ctx.lineWidth=3;
+ ctx.font='bold 13px Georgia';ctx.textAlign='center';ctx.fillStyle='#fff9e8';ctx.strokeStyle='#20170fdb';ctx.lineWidth=2.2;
  for(const t of world.cities){
   let [x,y]=project(t.x,t.y+.48);
   ctx.strokeText(t.city,x,y+11);ctx.fillText(t.city,x,y+11);
