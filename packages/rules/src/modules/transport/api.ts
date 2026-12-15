@@ -48,7 +48,7 @@ export function freeHolds(state: DeepReadonly<TransportState>, events: readonly 
 }
 
 /**
- * П1–П5, П7, П12: связь клеток державы со столицей. Дороги считаются только
+ * П1–П5, П7, П12, Ж6, Ж7: связь клеток державы со столицей. Дороги считаются только
  * по своей земле, поэтому захват области на пути рвёт связь сам. Уровень дорог — у науки (У19).
  */
 export function links(
@@ -89,15 +89,22 @@ export function links(
   };
 
   const road = roadLevel(science, power);
+  const railed = new Set(land.rails.filter(([a, b]) => own.has(a!) && own.has(b!)).flat());
+  /** Дорога от `start` и рельсы на ней. Рельсы лежат только на дорогах, поэтому путь ищется по дорогам. */
+  const raiseRoad = (start: CellId, way: keyof Link): void => {
+    const path = roadFrom(start);
+    raise(path, way, road);
+    raise(path.filter((id) => railed.has(id)), way, CARRY.rail);
+  };
   const capital = capitalOf(politics, power);
   if (own.has(capital)) {
     raise([capital], 'land', CARRY.capital);
-    raise(roadFrom(capital), 'land', road);
+    raiseRoad(capital, 'land');
   }
   for (const port of land.ports)
     if (own.has(port)) {
       raise([port], 'water', CARRY.port);
-      raise(roadFrom(port), 'water', road);
+      raiseRoad(port, 'water');
     }
   return result;
 }

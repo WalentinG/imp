@@ -3,7 +3,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { applyChanges, boardChanges, loadGame, resolveTurn, saveGame, validate, viewFor, type Game, type Order } from '../src/index.ts';
-import { ENGINEER, RAILMAN, at, built, civ, cmd, patch, pol, shelf, solo, turn, unit } from './helpers.ts';
+import { links, type Shipment } from '../src/modules/transport/api.ts';
+import { ENGINEER, RAILMAN, at, built, civ, cmd, patch, pol, shelf, solo, tec, turn, unit } from './helpers.ts';
 
 const reason = (game: Game, order: Order): string | null => {
   const verdict = validate(game, order);
@@ -90,6 +91,39 @@ test('Ж5: закончив участок, путеец переходит на
   // Инженер в тот же ход занял дальний конец: рельсы лежат, путеец остался.
   const met = turn(game, [cmd('rail', RAILMAN, 5, 2), cmd('move', ENGINEER, 5, 2)]);
   assert.deepEqual([civ(met).rails.length, unit(met, RAILMAN)!.cell], [1, at(game, 4, 3)]);
+});
+
+const link = (game: Game, x: number, y: number) => links(game.board, pol(game), civ(game), tec(game), 'portugal').get(at(game, x, y))!;
+const shipped = (game: Game): Shipment => resolveTurn(game, []).events.find((e) => e.type === 'transport/shipped')!.data as Shipment;
+/** Три лесные клетки у дороги до Порту, из примера раздела 1. */
+const forest = (level: number): [number, number, number][] => [[4, 1, level], [4, 2, level], [5, 2, level]];
+
+test('Ж6: клетка рельсов и 6 соседних возят с уровнем 4, если путь до столицы без разрывов, рельсами или дорогой', () => {
+  const timber = (land: Parameters<typeof built>[1], known: string[] = []): number =>
+    shipped(built(solo({ technology: { known } }), { levels: forest(4), ...land })).byLand.timber ?? 0;
+  assert.equal(timber({ roads: ROAD }), 3);
+  assert.equal(timber({ roads: ROAD }, ['roadConstruction']), 6);
+  assert.equal(timber({ roads: ROAD, rails: ROAD }), 12);
+  assert.equal(timber({ roads: ROAD, rails: [[4, 3, 5, 2]] }), 12); // хватает среднего участка
+  assert.equal(timber({ roads: ROAD.slice(1), rails: ROAD.slice(1) }), 0); // до столицы не доходит
+  const game = built(solo(), { roads: ROAD, rails: [[5, 2, 5, 1]] });
+  assert.deepEqual([link(game, 5, 1).land, link(game, 6, 1).land, link(game, 5, 3).land], [4, 4, 4]); // на рельсах и рядом
+  assert.equal(link(built(solo(), { roads: ROAD, rails: [[4, 4, 4, 3]] }), 6, 1).land, 1); // рядом только дорога
+  // Область на другом конце участка захвачена: рельсов больше нет, остаётся дорога до границы.
+  const lost = patch(game, 'politics', { ...pol(game), owners: { ...pol(game).owners, 2: 'spain' } });
+  assert.deepEqual([link(game, 5, 3).land, link(lost, 5, 3).land], [4, 1]);
+});
+
+test('Ж7: рельсы, ведущие в порт, а не в столицу, дают уровень 4 по воде и занимают трюмы', () => {
+  // Порт (1,4), дорога (1,4) – (1,5) – (2,5); холмы (3,6) уровня 4 рядом с её концом.
+  const roads: Section[] = [[1, 4, 1, 5], [1, 5, 2, 5]];
+  const port = (rails: Section[]): Game => built(solo(), { ports: [[1, 4]], roads, rails, levels: [[3, 6, 4]] });
+  assert.deepEqual(link(port([]), 3, 6), { land: 0, water: 1 });
+  const game = port([roads[1]!]);
+  assert.deepEqual(link(game, 3, 6), { land: 0, water: 4 });
+  assert.equal(shipped(port([])).byWater.wool, 1);
+  assert.equal(shipped(game).byWater.wool, 4);
+  assert.equal(shipped(game).holdsUsed, 4 + 2); // и две рыбы порта
 });
 
 test('рельсы в снимке: участок и в roads, и в rails, rail в changes идёт сразу после road', () => {
