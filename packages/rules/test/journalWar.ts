@@ -58,6 +58,7 @@ function lines(events: readonly GameEvent[]): string[] {
     ...said(events, 'politics/won').map((d) => `ПОБЕДА: ${d.power}, областей ${d.provinces} из нужных ${d.needed}`),
     ...(said(events, 'army/battle') as Battle[]).map(battleLine),
     ...said(events, 'politics/fallen').map((d) => `ПАЛА ${d.country}: столицу взяла ${d.power}, ничьи области: ${d.provinces.join(', ') || 'нет'}`),
+    ...said(events, 'stock/plundered').map((d) => `добыча: ${d.power} у ${d.from} $${d.money}`),
     ...(hungry.length ? [`от голода погибли полки: ${hungry.join(', ')}`] : []),
     ...(starved.length ? [`от голода умерли рабочие: ${starved.join(', ')}`] : []),
     ...said(events, 'engine/orderRejected').map((d) => `ОТКЛОНЕНО: ${d.order.power} ${d.order.order} — ${d.reason}`),

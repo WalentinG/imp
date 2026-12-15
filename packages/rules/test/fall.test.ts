@@ -1,8 +1,8 @@
-// Падение страны: правила Э4–Э8 свода «Армия и бой», по одному тесту на правило. Карта держав — front.ts, малых стран — lands.ts.
+// Падение страны: правила Э4–Э8 и Э13 свода «Армия и бой», по одному тесту на правило. Карта держав — front.ts, малых стран — lands.ts.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { applyChanges, boardChanges, validate, viewFor, type Game, type GameEvent } from '../src/index.ts';
-import { arm, at, built, civ, patch, pol, stocked } from './helpers.ts';
+import { arm, at, built, civ, patch, pol, shelf, stocked } from './helpers.ts';
 import { dip, foe, lands, said, step, ties, to, warring } from './lands.ts';
 import { front, hit, post } from './front.ts';
 
@@ -112,4 +112,24 @@ test('Э8: павшая малая страна уходит с торгов и 
   const shut = ties(start, { missions: { portugal: {}, spain: {} } });
   const order = to('bern', 'consulate', 'spain');
   assert.deepEqual(said(step(shut, [hit(4, 'portugal-knights-1'), order]).events, 'diplomacy/orderDropped'), [{ order, reason: 'страна пала в этот ход' }]);
+});
+
+test('Э13: захватчик столицы державы получает половину её казны, вниз до доллара; долг не переходит, за обычную область и малую страну добычи нет', () => {
+  const taken = (money: number, posts: Posts = ARCHERS, orders = [STORM]) => {
+    const start = stocked(front(posts), { france: { money, limit: 900 }, portugal: { money: -30, limit: 900 }, spain: { money: 100 } });
+    const { game, events } = step(start, orders);
+    return { left: ['portugal', 'france', 'spain'].map((p) => shelf(game, p).money), plunder: said(events, 'stock/plundered') };
+  };
+  // $901: $450 захватчику, $451 остаётся; вместе денег столько же, сколько было.
+  const { left, plunder } = taken(901);
+  assert.deepEqual(plunder, [{ power: 'portugal', from: 'france', money: 450 }]);
+  assert.deepEqual(left, [420, 451, 100]);
+  for (const money of [-200, 0, 1]) assert.deepEqual([taken(money).plunder, taken(money).left[1]], [[], money]);
+  // Обычная область.
+  assert.deepEqual(taken(901, [['portugal', 'knights', 2]], [hit(6, 'portugal-knights-1')]).plunder, []);
+  // Взяли столицы друг у друга: пали обе, казны замерли.
+  const both = taken(901, [...ARCHERS, ...ARCHERS.map((): Posts[number] => ['france', 'bowmen', 5])], [STORM, hit(1, ...ARCHERS.map((_, i) => `france-bowmen-${i + 1}`))]);
+  assert.deepEqual([both.plunder, both.left], [[], [-30, 901, 100]]);
+  const bern = step(warring(post(lands(), [['portugal', 'knights', 1]]), ['portugal', 'bern']), [hit(4, 'portugal-knights-1')]);
+  assert.deepEqual([said(bern.events, 'politics/fallen').length, said(bern.events, 'stock/plundered')], [1, []]);
 });

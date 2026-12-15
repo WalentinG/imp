@@ -41,6 +41,15 @@ export interface Account {
   readonly limit: number;
 }
 
+/** Данные события stock/plundered: добыча за столицу державы (Э13). */
+export interface Plunder {
+  /** Захватчик столицы. */
+  readonly power: PowerId;
+  /** Павшая держава. */
+  readonly from: PowerId;
+  readonly money: number;
+}
+
 export const claim = (id: string, power: PowerId, cost: Bundle): GameEvent => ({ type: 'stock/claim', data: { id, power, cost } });
 export const deposit = (power: PowerId, goods: Bundle): GameEvent => ({ type: 'stock/deposit', data: { power, goods } });
 export const account = (power: PowerId, change: number, limit: number): GameEvent => ({ type: 'stock/account', data: { power, change, limit } });

@@ -1,14 +1,15 @@
 // stock — склад державы (С1–С3). В конце фазы 0 списывает по запросам в порядке их
 // объявления и отказывает тому, на что не хватило; в фазе торговли — то же самое. В фазе поступления сначала принимает
 // весь приход хода, потом так же отвечает на новые запросы (еда рабочих), в фазе гражданских — на еду полков. В финансах отвечает на запросы
-// и меняет казну и предел долга, как объявлено.
+// и меняет казну и предел долга, как объявлено. В фазе суши делит казну павшей державы (Э13).
 //
 // Настройки: modules.stock = { start: { lumber: 10, castIron: 10 } } — заменяет стартовый склад целиком.
 
 import type { GameEvent } from '../../core/index.ts';
-import { GOODS, START_STOCK, isGood, type Bundle, type Good } from '../../content/index.ts';
+import { GOODS, PLUNDER, START_STOCK, isGood, type Bundle, type Good } from '../../content/index.ts';
 import { defineModule, type PhaseCtx, type PhaseResult } from '../../engine/index.ts';
-import { STOCK, has, type Account, type Claim, type Deposit, type Refusal, type StockState } from './api.ts';
+import { fallenIn, type Fallen } from '../politics/api.ts';
+import { STOCK, has, type Account, type Claim, type Deposit, type Plunder, type Refusal, type StockState } from './api.ts';
 
 export interface StockSettings {
   readonly start?: Bundle;
@@ -70,6 +71,20 @@ function adjust(state: StockState, events: readonly GameEvent[]): StockState {
   return state;
 }
 
+/** Э13: доля казны павшей державы — захватчику столицы. Долг не переходит; кто пал в тот же ход сам, добычи не получает. */
+function plunder(state: StockState, events: readonly GameEvent[], out: GameEvent[]): StockState {
+  const fallen = fallenIn(events);
+  for (const event of events) {
+    if (event.type !== 'politics/fallen') continue;
+    const { country: from, power } = event.data as Fallen;
+    const money = Math.floor((Math.max(0, state[from]?.money ?? 0) * PLUNDER) / 100);
+    if (!money || fallen.includes(power)) continue;
+    state = add(add(state, from, { money }, -1, 'добыча'), power, { money }, 1, 'добыча');
+    out.push({ type: 'stock/plundered', data: { power, from, money } satisfies Plunder });
+  }
+  return state;
+}
+
 const answerClaims = ({ self, events }: PhaseCtx<StockState>): PhaseResult<StockState> => {
   const out: GameEvent[] = [];
   return { state: settle(self as StockState, events, out), events: out };
@@ -87,6 +102,10 @@ export const stock = defineModule<StockState>({
     orders: answerClaims,
     // Проданное уходит сразу: до поступления его успели бы съесть рабочие.
     trade: answerClaims,
+    land: ({ self, events }) => {
+      const out: GameEvent[] = [];
+      return { state: plunder(self as StockState, events, out), events: out };
+    },
     delivery: ({ self, events }) => {
       const out: GameEvent[] = [];
       const full = receive(self as StockState, events, out);
