@@ -57,6 +57,7 @@ import type { CiviliansState } from '../src/modules/civilians/api.ts';
 import type { Crew, IndustryState } from '../src/modules/industry/api.ts';
 import type { PoliticsState } from '../src/modules/politics/api.ts';
 import type { StockState } from '../src/modules/stock/api.ts';
+import type { Lots, TradeState } from '../src/modules/trade/api.ts';
 
 export const PORTUGAL = loadExample('portugal');
 /** Две державы на карте Португалии: Испании отдана область 3 со столицей в Алексе. */
@@ -87,6 +88,9 @@ export function staff(game: Game, crews: Partial<Record<keyof IndustryState['wor
   const workers = { peasant: crew(crews.peasant), apprentice: crew(crews.apprentice), journeyman: crew(crews.journeyman), master: crew(crews.master) };
   return patch(game, 'industry', { ...ind(game), workers: { ...ind(game).workers, portugal: workers } });
 }
+export const trd = (game: Game): TradeState => game.state.modules.trade as TradeState;
+/** Приказ торговли: deal('spain', { coal: 3 }, { cloth: 2 }) — заявки, предложения. */
+export const deal = (power: string, bids: Lots = {}, offers: Lots = {}): Order => ({ power, order: 'trade', bids, offers });
 export const unit = (game: Game, id: string) => civ(game).units.find((u) => u.id === id);
 
 export const BUILDER = 'portugal-builder-1';
