@@ -70,8 +70,13 @@ export const REST = 10;
 export const BROKEN = 50;
 /** Э13: сколько процентов казны павшей державы забирает захватчик столицы [Н]; подбирается на балансе. */
 export const PLUNDER = 50;
-/** Г28: королевская пушка форта [М]. */
-export const GUN = Object.freeze({ fire: 9, range: 9, armor: 2 });
+/** Г28, У25: пушки фортов от слабых к сильным [М]. */
+export const GUNS = Object.freeze({
+  royal: { fire: 9, range: 9, armor: 2 },
+  heavy: { fire: 13, range: 11, armor: 2 },
+  siege: { fire: 17, range: 13, armor: 3 },
+});
+export type GunKind = keyof typeof GUNS;
 /** Ч7: дистанции раундов под стенами и в поле [Н]. */
 export const SIEGE_ROUNDS: readonly number[] = [13, 11, 9, 7, 5, 3, 1, 1, 1, 1];
 export const FIELD_ROUNDS: readonly number[] = [6, 3, 1, 1, 1, 1, 1, 1];

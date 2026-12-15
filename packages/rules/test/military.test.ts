@@ -1,10 +1,12 @@
-// Военные науки: правила У23, У24 и У26 свода «Армия и бой», по одному тесту на правило.
+// Военные науки: правила У23–У26 свода «Армия и бой», по одному тесту на правило.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { REGIMENTS, TECHS, TECH_IDS, type Bundle, type RegimentKind, type TechId } from '../src/content/index.ts';
+import { GUNS, REGIMENTS, TECHS, TECH_IDS, type Bundle, type GunKind, type RegimentKind, type TechId } from '../src/content/index.ts';
 import { resolveTurn, validate, type Game, type Order } from '../src/index.ts';
 import { battle } from '../src/modules/army/battle.ts';
-import { levelCap, railTerrain } from '../src/modules/technology/api.ts';
+import { gunsOf, levelCap, railTerrain } from '../src/modules/technology/api.ts';
+import { front, hit } from './front.ts';
+import { said } from './lands.ts';
 import { arm, duo, solo, staff, studying, tec } from './helpers.ts';
 import { CIVIL } from './scholar.ts';
 
@@ -67,6 +69,35 @@ test('У24: с новым видом рода прежний не нанять; 
   assert.deepEqual(open(['improvedIronWeapons']), ['levies', 'arquebusiers', 'bowmen', 'squires', 'knights', 'culverin', 'halberdiers']);
   // Всё дерево: лучники и уланы остались последними в своём роде.
   assert.deepEqual(open(TECH_IDS), ['bowmen', 'lancers', 'sharpshooters', 'rifleInfantry', 'guards', 'scouts', 'carbineers', 'fieldArtillery', 'siegeArtillery']);
+});
+
+test('У25: пушки меняются сразу во всех фортах державы, бесплатно; у малых стран и ничьих областей — королевские', () => {
+  assert.deepEqual([GUNS.heavy, GUNS.siege], [{ fire: 13, range: 11, armor: 2 }, { fire: 17, range: 13, armor: 3 }]);
+  // Область 3 Испании с фортом уровня 1 и ничья область 8: пять лучников берут королевскую пушку, тяжёлую — уже нет.
+  const storm = (to: number, from: number, known: TechId[], wise = 'spain'): boolean => {
+    const game = studying(front(Array.from({ length: 5 }, (): ['portugal', 'bowmen', number] => ['portugal', 'bowmen', from]), { fort: 1 }), { known }, wise);
+    return said(resolveTurn(game, [hit(to, ...[1, 2, 3, 4, 5].map((n) => `portugal-bowmen-${n}`))]).events, 'army/battle')[0].won;
+  };
+  const HEAVY: TechId[] = ['heavyEmplacedArtillery'];
+  assert.deepEqual([storm(3, 2, []), storm(3, 2, HEAVY), storm(3, 2, HEAVY, 'france')], [true, false, true]);
+  assert.equal(storm(8, 7, HEAVY), true);
+  const science = tec(studying(duo(), { known: [...HEAVY, 'emplacedSiegeGuns'] }));
+  assert.deepEqual([gunsOf(science, P), gunsOf(science, 'spain'), gunsOf(science, 'alba'), gunsOf(science, null)], ['siege', 'royal', 'royal', 'royal']);
+});
+
+test('таблица раздела 12: сколько полков на какой форт', () => {
+  const taken = (fort: number, guns: GunKind, army: Partial<Record<RegimentKind, number>>): boolean =>
+    battle(Object.entries(army).flatMap(([kind, n]) => Array.from({ length: n }, (_, i) => ({ id: `${kind}-${i}`, kind: kind as RegimentKind, losses: 0 }))), [], fort, guns).won;
+  const rows: [number, GunKind, Partial<Record<RegimentKind, number>>, boolean][] = [
+    [1, 'royal', { horseArtillery: 2, calivermen: 1 }, true], [1, 'heavy', { lightArtillery: 2, calivermen: 2 }, true], [1, 'heavy', { horseArtillery: 3, skirmishers: 1 }, true],
+    [2, 'royal', { horseArtillery: 3, calivermen: 2 }, true], [2, 'heavy', { lightArtillery: 3, calivermen: 4 }, true], [2, 'heavy', { horseArtillery: 6, skirmishers: 2 }, true],
+    [2, 'siege', { fieldArtillery: 3, skirmishers: 2 }, true], [2, 'siege', { lightArtillery: 6, skirmishers: 2 }, true],
+    [3, 'royal', { horseArtillery: 5, calivermen: 3 }, true], [3, 'heavy', { horseArtillery: 8, calivermen: 6 }, true], [3, 'heavy', { lightArtillery: 4, skirmishers: 3 }, true],
+    [3, 'siege', { lightArtillery: 8, skirmishers: 3 }, true], [3, 'siege', { fieldArtillery: 4, skirmishers: 3 }, false], [3, 'siege', { fieldArtillery: 5, skirmishers: 3 }, true],
+    // Без прикрытия две конные артиллерии форт не берут, три берут.
+    [1, 'royal', { horseArtillery: 2 }, false], [1, 'royal', { horseArtillery: 3 }, true],
+  ];
+  for (const [fort, guns, army, won] of rows) assert.equal(taken(fort, guns, army), won, `${fort} ${guns} ${JSON.stringify(army)}`);
 });
 
 test('У26: динамит открывает рельсы в горах, безопасная лампа — уголь 4', () => {

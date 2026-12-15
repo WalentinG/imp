@@ -45,6 +45,7 @@ export const START_FORT = 1;
 export const FORT_WORK: Readonly<Record<number, WorkSpec>> = Object.freeze({
   1: Object.freeze({ cost: Object.freeze({ lumber: 3, bronze: 3 }), turns: 2 }),
   2: Object.freeze({ cost: Object.freeze({ lumber: 4, bronze: 4 }), turns: 2 }),
+  3: Object.freeze({ cost: Object.freeze({ lumber: 5, steel: 5 }), turns: 2 }),
 });
 /** Г21: на холмах и в горах порт не ставится. */
 export const NO_PORT_TERRAIN: readonly string[] = ['h', 'b', 'M'];

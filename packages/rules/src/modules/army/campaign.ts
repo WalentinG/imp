@@ -8,6 +8,7 @@ import type { PhaseCtx } from '../../engine/index.ts';
 import { CIVILIANS, fortOf, type CiviliansState } from '../civilians/api.ts';
 import { DIPLOMACY, atWar, type DiplomacyState, type Pact } from '../diplomacy/api.ts';
 import { POLITICS, playing, type PoliticsState } from '../politics/api.ts';
+import { TECHNOLOGY, gunsOf, type TechnologyState } from '../technology/api.ts';
 import { turnOrder } from '../trade/api.ts';
 import type { ArmyState, Battle, Captured, Died, Regiment } from './api.ts';
 import { battle } from './battle.ts';
@@ -65,7 +66,7 @@ export function campaign(ctx: PhaseCtx<ArmyState>, start: readonly Regiment[], a
     const names = new Set(moves.flatMap((m) => m.names));
     const defends = (r: Regiment): boolean => r.province === to && !away.has(r.id);
     const fort = forts.get(to)!;
-    const { won, rounds, losses, silenced } = battle(regiments.filter((r) => names.has(r.id)), regiments.filter(defends), fort);
+    const { won, rounds, losses, silenced } = battle(regiments.filter((r) => names.has(r.id)), regiments.filter(defends), fort, gunsOf(ctx.read<TechnologyState>(TECHNOLOGY), owner));
     forts.set(to, silenced ? fort - 1 : fort); // Ч21
     const after = new Map(losses.map((l) => [l.regiment, l.to]));
     regiments = regiments.map((r) => ({ ...r, losses: after.get(r.id) ?? r.losses }));

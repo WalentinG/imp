@@ -1,7 +1,7 @@
 // Расчёт боя: правила Ч7–Ч18 и Г28 свода «Армия и бой», по одному тесту на правило.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { FIELD_ROUNDS, GUN, REGIMENTS, SIEGE_ROUNDS, type RegimentKind } from '../src/content/index.ts';
+import { FIELD_ROUNDS, GUNS, REGIMENTS, SIEGE_ROUNDS, type RegimentKind } from '../src/content/index.ts';
 import { deepFreeze } from '../src/engine/index.ts';
 import { battle, type BattleResult, type Fighter } from '../src/modules/army/battle.ts';
 
@@ -104,7 +104,7 @@ test('Ч18: бой кончается, когда некому биться ил
 });
 
 test('Г28: в форте столько пушек, какой у него уровень, и в каждом бою они целы', () => {
-  assert.deepEqual(GUN, { fire: 9, range: 9, armor: 2 });
+  assert.deepEqual(GUNS.royal, { fire: 9, range: 9, armor: 2 });
   // Пушка разбивает лучника за раунд, начиная с третьего: трёх лучников одна пушка — к пятому, три — сразу.
   assert.deepEqual([1, 2, 3].map((fort) => fight({ bowmen: 3 }, {}, fort).rounds), [5, 4, 3]);
   assert.deepEqual([fight({ bowmen: 7 }, {}, 1).silenced, fight({ bowmen: 3 }, {}, 1).silenced, fight({ bowmen: 7 }).silenced], [true, false, false]);

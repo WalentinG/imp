@@ -1,7 +1,7 @@
 // Науки: предшественники, ярусы, цены, числа проектов и что наука открывает. Источник: «Свод правил — наука», разделы 1–5; «Железные дороги и города», раздел 3; «Дипломатия», раздел 3; «Армия и бой», разделы 3 и 7.
 // Проценты целые, чтобы деньги считались без дробей.
 
-import type { RegimentKind } from './army.ts';
+import type { GunKind, RegimentKind } from './army.ts';
 import type { Bundle, Good } from './goods.ts';
 import type { RecipeId, WorkerLevel } from './industry.ts';
 
@@ -27,6 +27,8 @@ interface Row {
   readonly fort?: number;
   /** У23: вид полка, который открывает наука [М]. */
   readonly regiment?: RegimentKind;
+  /** У25: пушки во всех фортах державы [М]. */
+  readonly guns?: GunKind;
   /** А3: разрешает посольства [М]. */
   readonly embassies?: true;
   /** У20: на сколько разных товаров можно подать заявки [М]. */
@@ -97,10 +99,10 @@ const TABLE = {
   hussars: { needs: ['improvedCavalryTactics', 'recruitSteppeHorsemen'], regiment: 'hussars' },
   improvedCavalryWeapons: { needs: ['industrialMachinery', 'crucibleProcess', 'improvedCavalryTactics'], regiment: 'cuirassiers' },
   artilleryTactics: { needs: ['crucibleProcess', 'university', 'horseArtillery'], regiment: 'lightArtillery' },
-  modernForts: { needs: ['siegeEngineering', 'university'] },
+  modernForts: { needs: ['siegeEngineering', 'university'], fort: 3 },
   heavyArtillery: { needs: ['modernForts', 'crucibleProcess'], regiment: 'heavyArtillery' },
-  heavyEmplacedArtillery: { needs: ['roadConstruction', 'nationalBureaucracy', 'siegeEngineering'] },
-  emplacedSiegeGuns: { needs: ['heavyArtillery', 'heavyEmplacedArtillery'] },
+  heavyEmplacedArtillery: { needs: ['roadConstruction', 'nationalBureaucracy', 'siegeEngineering'], guns: 'heavy' },
+  emplacedSiegeGuns: { needs: ['heavyArtillery', 'heavyEmplacedArtillery'], guns: 'siege' },
   modernMilitaryFunding: { needs: ['banking', 'modernForts'] },
   longRangeRifles: { needs: ['earlyRifles', 'crucibleProcess'], regiment: 'sharpshooters' },
   needleGun: { needs: ['industrialFunding', 'bayonet', 'earlyRifles'], regiment: 'rifleInfantry' },
@@ -133,6 +135,7 @@ export interface Tech {
   readonly towns?: true;
   readonly fort?: number;
   readonly regiment?: RegimentKind;
+  readonly guns?: GunKind;
   readonly embassies?: true;
   readonly bids?: number;
   readonly credit: number;

@@ -56,4 +56,12 @@ test('Г27: форт уровня 2 открывает «горное дело»
   assert.equal(reason(walled(2, ['mineEngineering']), FORT), 'нужна наука');
 });
 
-test('Г26, Г27: форт уровня 3 — 5 досок и 5 стали, 2 хода, по «современным фортам»', { todo: 'часть 7г' }, () => {});
+test('Г26, Г27: форт уровня 3 — 5 досок и 5 стали, 2 хода, по «современным фортам»; выше уровня нет', () => {
+  const known = ['modernForts'];
+  const begun = resolveTurn(walled(2, known), [FORT]);
+  assert.deepEqual([shelf(begun.game).lumber, shelf(begun.game).steel, shelf(begun.game).bronze], [15, 15, 20]);
+  const { game } = resolveTurn(begun.game, []);
+  assert.equal(civ(game).forts[at(game, 4, 4)], 3);
+  assert.equal(reason(game, FORT), 'предел уровня');
+  assert.equal(reason(walled(2, known, { stock: { start: { lumber: 5, steel: 4 } } }), FORT), 'не хватает материалов');
+});

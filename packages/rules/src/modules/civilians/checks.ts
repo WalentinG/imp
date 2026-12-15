@@ -131,6 +131,7 @@ function inspect(order: Order, env: Env): Task | string {
       if (!mine(here)) return 'чужая клетка';
       if (!board.towns.some((t) => t.cell === here.id)) return 'не город';
       const level = fortOf(state, here.id);
+      if (!FORT_WORK[level + 1]) return 'предел уровня';
       return level >= fortCap(env.science, unit.power) ? 'нужна наука' : task(here.id, 'fort', FORT_WORK[level + 1]!);
     }
     case 'prospect': {

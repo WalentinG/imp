@@ -1,6 +1,6 @@
 // Расчёт одного боя (Ч7–Ч18, Г28): чистая функция, без состояния партии и без случайности (Ч17).
 
-import { BROKEN, COVER, FIELD_ROUNDS, GUN, LINE, REGIMENTS, SIEGE_ROUNDS, type RegimentKind } from '../../content/index.ts';
+import { BROKEN, COVER, FIELD_ROUNDS, GUNS, LINE, REGIMENTS, SIEGE_ROUNDS, type GunKind, type RegimentKind } from '../../content/index.ts';
 import type { Toll } from './api.ts';
 
 /** Полк на входе в бой. */
@@ -60,9 +60,9 @@ function score(piece: Piece, distance: number, round: number, wall: boolean): nu
   return piece.artillery ? piece.melee : Math.max(fire, piece.melee);
 }
 
-/** Бой за область; `fort` — уровень форта, 0 — поле. */
-export function battle(attackers: readonly Fighter[], defenders: readonly Fighter[], fort: number): BattleResult {
-  const guns = Array.from({ length: fort }, (): Piece => ({ ...GUN, id: null, attacker: false, place: -1, artillery: true, heavy: true, melee: 0, before: 0, losses: 0 }));
+/** Бой за область; `fort` — уровень форта, 0 — поле; `kind` — какие в нём пушки (У25). */
+export function battle(attackers: readonly Fighter[], defenders: readonly Fighter[], fort: number, kind: GunKind = 'royal'): BattleResult {
+  const guns = Array.from({ length: fort }, (): Piece => ({ ...GUNS[kind], id: null, attacker: false, place: -1, artillery: true, heavy: true, melee: 0, before: 0, losses: 0 }));
   const ours = lineUp(attackers, true);
   const theirs = [...guns, ...lineUp(defenders, false)];
   let rounds = 0;

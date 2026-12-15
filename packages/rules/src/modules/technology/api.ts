@@ -1,8 +1,8 @@
-// Что другие модули видят у technology: что держава знает и изучает и что ей открыто (У15–У22, Ж1, Ж3, Ж8, Г27, У23, А3).
+// Что другие модули видят у technology: что держава знает и изучает и что ей открыто (У15–У22, Ж1, Ж3, Ж8, Г27, У23, У25, А3).
 // Имён наук здесь и в других модулях нет: что даёт наука, записано в её строке таблицы.
 
 import type { DeepReadonly, PowerId } from '../../core/index.ts';
-import { CARRY, MAX_BIDS, START_FORT, TECHS, TECH_IDS, levelWithoutScience, type Good, type RecipeId, type RegimentKind, type Tech, type TechId, type WorkerLevel } from '../../content/index.ts';
+import { CARRY, GUNS, MAX_BIDS, START_FORT, TECHS, TECH_IDS, levelWithoutScience, type Good, type GunKind, type RecipeId, type RegimentKind, type Tech, type TechId, type WorkerLevel } from '../../content/index.ts';
 
 export const TECHNOLOGY = 'technology';
 
@@ -66,6 +66,12 @@ export const fortCap = (state: State, power: PowerId): number => Math.max(START_
 /** У23: открыт ли вид полка; тот, которого нет ни у одной науки, открыт всегда. */
 export const regimentOpen = (state: State, power: PowerId, kind: RegimentKind): boolean =>
   !TECH_IDS.some((id) => TECHS[id].regiment === kind) || learned(state, power).some((tech) => tech.regiment === kind);
+
+/** У25: какие пушки стоят в фортах владельца области; у малой страны и в ничьей области (null) — королевские. */
+export function gunsOf(state: State, owner: string | null): GunKind {
+  const open = owner !== null && state[owner] ? learned(state, owner).map((tech) => tech.guns) : [];
+  return (Object.keys(GUNS) as GunKind[]).filter((kind) => open.includes(kind)).at(-1) ?? 'royal';
+}
 
 /** А3: можно ли открывать посольства. */
 export const embassiesOpen = (state: State, power: PowerId): boolean => learned(state, power).some((tech) => tech.embassies);
