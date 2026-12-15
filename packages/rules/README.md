@@ -6,6 +6,7 @@
 cd packages/rules
 npm test        # проверка типов (tsc) + тесты node:test
 npm run journal # партия на 20 ходов журналом, текстом
+npm run journal:bots # шесть ботов, 100 ходов: цены, сделки, итог
 ```
 
 TypeScript запускается напрямую (Node 22.18+, удаление типов), сборки нет. Единственная зависимость — `typescript` для проверки типов.
@@ -86,5 +87,7 @@ export const transport = defineModule<TransportState>({
 Настройки партии, все необязательные: `politics.powers` (области и столица державы; для одной державы — вся карта), `stock.start`, `civilians.maxLevel`, `transport.holds`, `industry.recipes`, `industry.maxWorkerLevel`, `trade.minors` (малые страны: что продают и покупают за ход). Числа правил лежат в `src/content`.
 
 Тесты названы номерами правил свода: `К2`, `Г11`, `П6`, `С1`, `Р7`, `Е5`, `Б3`, `Ц6`. Правила, отложенные на другие этапы, стоят в тестах как `todo`.
+
+Шесть ботов — только в тестах: карта на шесть держав `test/six.ts`, бот `test/bot.ts` (партия, держава → приказы), партия и журнал `test/journal4.ts`.
 
 Новый модуль: папка в `src/modules`, строка в `MODULES`, тесты в `test/<имя>.test.ts` — по одному на правило свода.
