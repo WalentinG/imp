@@ -6,13 +6,14 @@
 
 import type { GameEvent } from '../../core/index.ts';
 import type { CellId } from '../../board/index.ts';
-import { CAPITAL_RING_LEVEL, DEPOSITS, START_UNITS, UNIT_COST, type Ore } from '../../content/index.ts';
+import { DEPOSITS, START_UNITS, UNIT_COST, type Ore } from '../../content/index.ts';
 import { defineModule } from '../../engine/index.ts';
-import { POLITICS, capitalOf, cellsOf, ownerOf, startingPolitics, type PoliticsState } from '../politics/api.ts';
+import { POLITICS, capitalOf, cellsOf, minorsOnMap, ownerOf, startingPolitics, type PoliticsState } from '../politics/api.ts';
 import { claim, granted } from '../stock/api.ts';
 import { CIVILIANS, levelOf, unitAt, type CiviliansState, type Work } from './api.ts';
 import { check, envOf, forUnits, plan } from './checks.ts';
 import { checkHire, freePlaces, hires, newUnit } from './hire.ts';
+import { raise, settleMinor } from './start.ts';
 
 const claimId = (unit: string): string => `${CIVILIANS}:${unit}`;
 
@@ -49,11 +50,7 @@ export const civilians = defineModule<CiviliansState>({
       state.surveys[power] = {};
       const capital = board.cells[capitalOf(politics, power)]!;
       const ring = capital.neighbors.filter((n) => ownerOf(board, politics, n) === power);
-      for (const id of ring) {
-        const terrain = board.cells[id]!.terrain!;
-        if (terrain.resource && !terrain.water && !terrain.needsSurvey && terrain.maxLevel > 0)
-          state.levels[id] = Math.min(CAPITAL_RING_LEVEL, terrain.maxLevel);
-      }
+      raise(state, board, ring, false);
       const land = (id: CellId): boolean => !board.cells[id]!.terrain!.water && !unitAt(state, id);
       const places = [capital.id, ...ring, ...cellsOf(board, politics, power)];
       START_UNITS.forEach((kind) => {
@@ -62,6 +59,7 @@ export const civilians = defineModule<CiviliansState>({
         state.units.push(newUnit(state, power, kind, cell));
       });
     }
+    for (const minor of minorsOnMap(settings)) settleMinor(state, board, politics, minor);
     return state;
   },
 

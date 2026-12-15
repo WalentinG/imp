@@ -81,6 +81,8 @@ export function viewFor(board: Board, state: GameState, power: PowerId): BoardVi
   if (!state.settings.powers.includes(power)) throw new Error(`Нет державы ${power}`);
   const politics = state.modules[POLITICS] as PoliticsState;
   const land = state.modules[CIVILIANS] as CiviliansState;
+  // Контракт: столица — порт всегда и в ports не входит.
+  const capitals = new Set(Object.values(politics.capitals));
   const cell = (id: number): Cell => board.cells[id]!;
   const xy = (id: number): { x: number; y: number } => ({ x: cell(id).x, y: cell(id).y });
   const section = ([a, b]: readonly [number, number]): RoadView => [cell(a).x, cell(a).y, cell(b).x, cell(b).y];
@@ -93,7 +95,7 @@ export function viewFor(board: Board, state: GameState, power: PowerId): BoardVi
     towns: board.towns.map((t) => ({ ...xy(t.cell), type: t.capital ? 'capital' : 'town', name: t.name, province: t.province, ...(land.towns.includes(t.cell) ? { upgraded: true as const } : {}) })),
     roads: land.roads.map(section),
     rails: land.rails.map(section),
-    ports: land.ports.map(xy),
+    ports: land.ports.filter((id) => !capitals.has(id)).map(xy),
     forts: [],
     units: land.units.map((u) => ({ ...xy(u.cell), kind: u.kind })),
     owners: Object.fromEntries(Object.entries(politics.owners)),
