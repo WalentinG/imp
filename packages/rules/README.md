@@ -7,6 +7,7 @@ cd packages/rules
 npm test        # проверка типов (tsc) + тесты node:test
 npm run journal # партия на 20 ходов журналом, текстом
 npm run journal:bots # шесть ботов, 100 ходов: цены, сделки, итог
+npm run journal:science # шесть держав, 60 ходов: кто какую науку открыл
 ```
 
 TypeScript запускается напрямую (Node 22.18+, удаление типов), сборки нет. Единственная зависимость — `typescript` для проверки типов.
@@ -32,10 +33,10 @@ applyChanges(board, changes)   → board: то же, что мир делает 
 ```
  root     game.ts, index.ts — список модулей партии и открытый API
  view     снимок board для мира и UI, changes как разница снимков
- modules  modules/<имя>/ — правила: politics, civilians, transport, industry, trade, credit, stock; дальше navy, …
+ modules  modules/<имя>/ — правила: politics, civilians, transport, industry, technology, trade, credit, stock; дальше navy, …
  engine   договор модуля, фаза 0 и 12 фаз, реестр модулей, расчёт хода, вопросы посреди хода
  board    неизменная карта из Grid v1: клетки, 6 соседей, области, города, реки
- content  таблицы чисел: местность, товары, рецепты, рабочие, цены и сроки работ, месторождения, трюмы, торговля, кредит
+ content  таблицы чисел: местность, товары, рецепты, рабочие, цены и сроки работ, месторождения, трюмы, науки, торговля, кредит
  core     типы приказов, событий, вопросов; случайность по потокам
 ```
 
@@ -83,14 +84,15 @@ export const transport = defineModule<TransportState>({
 | `civilians` | отряды и их покупка, стройки, уровни клеток, дороги, порты, месторождения и разведка | `move`, `improve`, `road`, `port`, `prospect`, `sleep`, `disband`, `hire` | `orders`, `civilians` |
 | `transport` | трюмы и их деление; связь клеток со столицей считает на лету | `holds` | `orders`, `delivery` |
 | `industry` | рабочие, план производства, открытые рецепты и уровни | `produce`, `recruit`, `train` | `orders`, `production`, `delivery` |
+| `technology` | известные науки, план и накопленное по проектам; другим модулям пока ничего не открывает (часть 5б) | `research` | `orders`, `research` |
 | `trade` | планы торговли держав, мировые цены; малые страны — из настройки | `trade` | `trade` |
 | `credit` | доход последних ходов, ставка, счёт ходов за пределом долга | — | `finance` |
 | `stock` | склад, казна (`money`) и предел долга (`limit`) каждой державы | — | `orders`, `trade`, `delivery`, `finance` |
 
-Настройки партии, все необязательные: `politics.powers` (области и столица державы; для одной державы — вся карта), `stock.start`, `civilians.maxLevel`, `transport.holds`, `industry.recipes`, `industry.maxWorkerLevel`, `trade.minors` (малые страны: что продают и покупают за ход). Числа правил лежат в `src/content`.
+Настройки партии, все необязательные: `politics.powers` (области и столица державы; для одной державы — вся карта), `stock.start`, `civilians.maxLevel`, `transport.holds`, `industry.recipes`, `industry.maxWorkerLevel`, `technology.known` (науки, известные всем с начала), `trade.minors` (малые страны: что продают и покупают за ход). Числа правил лежат в `src/content`.
 
-Тесты названы номерами правил свода: `К2`, `Г11`, `П6`, `С1`, `Р7`, `Е5`, `Б3`, `Ц6`, `Д15`. Правила, отложенные на другие этапы, стоят в тестах как `todo`.
+Тесты названы номерами правил свода: `К2`, `Г11`, `П6`, `С1`, `Р7`, `Е5`, `Б3`, `Ц6`, `Д15`, `У8`. Правила, отложенные на другие этапы, стоят в тестах как `todo`.
 
-Шесть ботов — только в тестах: карта на шесть держав `test/six.ts`, бот `test/bot.ts` (партия, держава → приказы), партия и журнал `test/journal4.ts`.
+Шесть ботов — только в тестах: карта на шесть держав `test/six.ts`, бот `test/bot.ts` (партия, держава → приказы), партия и журнал `test/journal4.ts`. Партия науки на той же карте — `test/journal5.ts`.
 
 Новый модуль: папка в `src/modules`, строка в `MODULES`, тесты в `test/<имя>.test.ts` — по одному на правило свода.

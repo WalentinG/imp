@@ -9,6 +9,7 @@
     "typecheck": "tsc -p .",
     "journal": "node --disable-warning=ExperimentalWarning test/journal.ts",
     "journal:bots": "node --disable-warning=ExperimentalWarning test/journal4.ts",
+    "journal:science": "node --disable-warning=ExperimentalWarning test/journal5.ts",
     "test": "tsc -p . && node --disable-warning=ExperimentalWarning --test test/*.test.ts"
   },
   "devDependencies": {
