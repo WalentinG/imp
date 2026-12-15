@@ -396,8 +396,8 @@ function draw(){
   if(!boundaries&&o.layer>=3){boundaryLayer();boundaries=true}
   const {id,u,h:ratio}=o;
   const city=id===69||id===70
-  const width=o.w*(id===69?1.085:id===70?1.06:1)
-  const v=o.v+(id===69?.085*S:0)
+  const width=o.w*(id===69?1.015:id===70?1.035:1)
+  const v=o.v+(id===69?.055*S:0)
   if(id===-2||o.anchor)continue
   if(!visible(u,v))continue;
   const img=images[id+4],height=width*img.height/img.width*ratio*(city?1.065:1);
@@ -435,10 +435,12 @@ function draw(){
   }
   ctx.restore()
  }
- ctx.font='bold 13px Georgia';ctx.textAlign='center';ctx.fillStyle='#fff9e8';ctx.strokeStyle='#20170fdb';ctx.lineWidth=2.2;
- for(const t of world.cities){
+ ctx.font='bold 12px Georgia';ctx.textAlign='center';ctx.fillStyle='#fff9e8';ctx.strokeStyle='#20170fdb';ctx.lineWidth=2.2;
+ for(const [index,t] of world.cities.entries()){
   let [x,y]=project(t.x,t.y+.48);
-  ctx.strokeText(t.city,x,y+11);ctx.fillText(t.city,x,y+11);
+  // Leave the foreground free for grazing animals below the gate.
+  const baseline=y+(active.grid.towns[index].type==='capital'?5:11)
+  ctx.strokeText(t.city,x,baseline);ctx.fillText(t.city,x,baseline);
  }
  if(showGrid){
 
@@ -553,12 +555,27 @@ function finishTown(id){
  for(let y=2;y<h-2;y++)for(let x=2;x<w-2;x++){
   const k=4*(y*w+x)
   if(raw[k+3]<215)continue
-  const light=1.055-.095*x/w-.12*smooth(clamp((y/h-.69)/.22))
+  // Separate terracotta from stone. Warm sun catches the upper edges
+  // of cornices, leaving the recesses immediately below in shade.
+  const roof=clamp((raw[k]-raw[k+1]-30)/50)
+  const edge=clamp((raw[k+4*w+1]-raw[k-4*w+1])*.13,-8,8)
+  const light=1.08-.14*x/w-.085*smooth(clamp((y/h-.69)/.22))
   for(let n=0;n<3;n++){
    const i=k+n
    const avg=(raw[i-8]+raw[i+8]+raw[i-8*w]+raw[i+8*w])*.25
    const relief=clamp((raw[i]-avg)*.47,-19,19)
-   d[i]=(raw[i]+relief+(raw[i]-108)*.095)*light
+   d[i]=(raw[i]+relief+(raw[i]-108)*.073+edge*.59+roof*[7,-3,-6][n])*light
+  }
+ }
+ // Break up the straight cut at the foot of each wall. Follow the
+ // alpha contour so tower roofs and openings retain their sharp edges.
+ for(let x=0;x<w;x++){
+  let y=h-1
+  while(y>h*.54&&raw[4*(y*w+x)+3]<96)y--
+  const depth=h*(.026+.012*Math.sin(x*.71)+.006*Math.sin(x*.16))
+  for(let n=0;y>h*.54&&n<depth;n++){
+   const i=4*((y-n)*w+x)
+   d[i+3]*=smooth(n/depth)
   }
  }
  c.putImageData(frame,0,0)
