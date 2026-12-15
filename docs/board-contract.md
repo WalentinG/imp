@@ -128,6 +128,9 @@ UI не меняет `board` сам. Касание клетки превращ�
 {"power": "portugal", "order": "fort", "unit": "portugal-engineer-1"}
 {"power": "portugal", "order": "enlist", "kind": "pikemen", "count": 2}
 {"power": "portugal", "order": "march", "regiments": ["portugal-pikemen-1"], "to": 2}
+{"power": "portugal", "order": "attack", "regiments": ["portugal-bowmen-1", "portugal-bowmen-2"], "to": 3}
+{"power": "portugal", "order": "war", "to": "spain"}
+{"power": "portugal", "order": "peace", "to": "spain"}
 {"power": "portugal", "order": "holds", "split": {"grain": 2, "fish": 1}}
 {"power": "portugal", "order": "hire", "kind": "builder"}
 {"power": "portugal", "order": "produce", "plan": {"paper": 2, "clothWool": 1}}
@@ -135,7 +138,7 @@ UI не меняет `board` сам. Касание клетки превращ�
 {"power": "portugal", "order": "train", "plan": {"apprentice": 1}}
 ```
 
-Перед отправкой UI может спросить `validate(приказ)`: можно ли и почему нет. `improve`, `port`, `town`, `fort` и `prospect` выполняются на клетке, где стоит отряд; `road` и `rail` ведут из клетки отряда в соседнюю `x, y`. Полный список приказов и причин отказа — «Свод правил — земля и перевозки», раздел 6, «Свод правил — железные дороги и города», раздел 4, и «Свод правил — армия и бой», раздел 8. У `march` поле `to` — номер области.
+Перед отправкой UI может спросить `validate(приказ)`: можно ли и почему нет. `improve`, `port`, `town`, `fort` и `prospect` выполняются на клетке, где стоит отряд; `road` и `rail` ведут из клетки отряда в соседнюю `x, y`. Полный список приказов и причин отказа — «Свод правил — земля и перевозки», раздел 6, «Свод правил — железные дороги и города», раздел 4, и «Свод правил — армия и бой», раздел 8. У `march` и `attack` поле `to` — номер области, у `war` и `peace` — держава или малая страна.
 
 Пробел: приказу нужно имя отряда (`unit`) или полка (`regiments`), а в `board` имён нет. Решить до экрана: добавить `id` в `units` или принимать приказ по клетке отряда.
 
