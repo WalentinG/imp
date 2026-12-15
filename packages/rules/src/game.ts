@@ -1,0 +1,94 @@
+// Корень сборки: какие модули входят в партию и открытый API движка.
+// Только здесь модули перечисляются вместе; друг о друге они не знают.
+
+import type { Answer, GameEvent, ModuleId, Order, PowerId, Question, Verdict } from './core/index.ts';
+import { buildBoard, type Board, type Grid } from './board/index.ts';
+import {
+  answerQuestions,
+  buildRegistry,
+  deepFreeze,
+  initialState,
+  resolveTurn as resolve,
+  validateOrder,
+  type GameState,
+  type Registry,
+  type RulesModule,
+  type Settings,
+  type TurnOutcome,
+} from './engine/index.ts';
+
+/**
+ * Модули партии в порядке работы внутри фазы. Порядок важен там, где в одной фазе
+ * несколько модулей (фаза 3: trade → navy → treasury). Новые модули добавляются сюда
+ * по этапам из «Архитектуры игрового движка».
+ */
+export const MODULES: readonly RulesModule<any>[] = [];
+
+export interface GameOptions {
+  readonly powers: readonly PowerId[];
+  readonly startYear?: number;
+  /** Настройки модулей по id модуля. */
+  readonly modules?: Readonly<Record<ModuleId, unknown>>;
+}
+
+export interface Game {
+  readonly grid: Grid;
+  readonly board: Board;
+  readonly registry: Registry;
+  readonly state: GameState;
+}
+
+export interface TurnResult {
+  readonly game: Game;
+  readonly status: TurnOutcome['status'];
+  readonly questions: readonly Question[];
+  readonly events: readonly GameEvent[];
+}
+
+export function createGame(grid: Grid, options: GameOptions, seed: number, modules: readonly RulesModule<any>[] = MODULES): Game {
+  const board = buildBoard(grid);
+  const registry = buildRegistry(modules);
+  const settings: Settings = { powers: [...options.powers], startYear: options.startYear ?? 1500, modules: { ...options.modules } };
+  return { grid: deepFreeze(structuredClone(grid)), board, registry, state: initialState(board, registry, settings, seed) };
+}
+
+export function validate(game: Game, order: Order): Verdict {
+  return validateOrder(game.board, game.registry, game.state, order);
+}
+
+const wrap = (game: Game, outcome: TurnOutcome): TurnResult => ({
+  game: { ...game, state: outcome.state },
+  status: outcome.status,
+  questions: outcome.questions,
+  events: outcome.events,
+});
+
+export function resolveTurn(game: Game, orders: readonly Order[]): TurnResult {
+  return wrap(game, resolve(game.board, game.registry, game.state, orders));
+}
+
+export function answer(game: Game, answers: readonly Answer[]): TurnResult {
+  return wrap(game, answerQuestions(game.board, game.registry, game.state, answers));
+}
+
+interface SaveFile {
+  readonly format: 'imp-save';
+  readonly version: 1;
+  readonly modules: readonly ModuleId[];
+  readonly grid: Grid;
+  readonly state: GameState;
+}
+
+/** Сохранение — JSON с сеткой и состоянием. Можно и посреди хода, пока он ждёт ответов. */
+export function saveGame(game: Game): string {
+  const file: SaveFile = { format: 'imp-save', version: 1, modules: game.registry.modules.map((m) => m.id), grid: game.grid, state: game.state };
+  return JSON.stringify(file);
+}
+
+export function loadGame(text: string, modules: readonly RulesModule<any>[] = MODULES): Game {
+  const file = JSON.parse(text) as SaveFile;
+  if (file.format !== 'imp-save' || file.version !== 1) throw new Error('Не сохранение imp или неизвестная версия');
+  const ids = modules.map((m) => m.id);
+  if (ids.join() !== file.modules.join()) throw new Error(`Модули сохранения ${file.modules.join()} не совпадают с ${ids.join()}`);
+  return { grid: deepFreeze(file.grid), board: buildBoard(file.grid), registry: buildRegistry(modules), state: deepFreeze(file.state) };
+}

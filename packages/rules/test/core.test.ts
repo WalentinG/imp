@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { Rng, streamSeed } from '../src/core/index.ts';
+import { buildBoard, cellAt, neighborCoords } from '../src/board/index.ts';
+import { loadExample } from './helpers.ts';
+
+test('случайность: тот же номер и поток дают ту же последовательность, разные потоки — разную', () => {
+  const draw = (seed: number, name: string) => {
+    const rng = new Rng(streamSeed(seed, name));
+    return Array.from({ length: 50 }, () => rng.int(1000));
+  };
+  assert.deepEqual(draw(7, 'trade'), draw(7, 'trade'));
+  assert.notDeepEqual(draw(7, 'trade'), draw(7, 'combat'));
+  assert.notDeepEqual(draw(7, 'trade'), draw(8, 'trade'));
+  const rng = new Rng(1);
+  for (let i = 0; i < 1000; i++) {
+    const v = rng.float();
+    assert.ok(v >= 0 && v < 1);
+  }
+});
+
+test('соседи по Grid v1: чётный и нечётный ряд', () => {
+  assert.deepEqual(neighborCoords(2, 2), [[1, 2], [3, 2], [1, 1], [2, 1], [1, 3], [2, 3]]);
+  assert.deepEqual(neighborCoords(2, 1), [[1, 1], [3, 1], [2, 0], [3, 0], [2, 2], [3, 2]]);
+});
+
+test('карта Португалии: клетки, соседи, области, города', () => {
+  const board = buildBoard(loadExample('portugal'));
+  assert.equal(board.cells.length, 80);
+  const lisbon = board.towns.find((t) => t.capital);
+  assert.equal(lisbon?.name, 'Lisbon');
+  assert.equal(board.cells[lisbon!.cell]?.province, 1);
+  assert.deepEqual([...board.provinces.keys()], [1, 2, 3, 4, 5]);
+  assert.equal(board.provinces.get(1)?.town, lisbon!.cell);
+
+  // соседство симметрично, клеток "?" нет ни среди соседей, ни у них самих
+  for (const cell of board.cells) {
+    if (!cell.terrain) assert.equal(cell.neighbors.length, 0);
+    for (const n of cell.neighbors) {
+      assert.ok(board.cells[n]?.terrain);
+      assert.ok(board.cells[n]!.neighbors.includes(cell.id));
+    }
+  }
+  const inner = cellAt(board, 4, 4)!;
+  assert.equal(inner.neighbors.length, 6);
+  assert.ok(inner.river);
+  assert.equal(cellAt(board, 9, 1)?.terrain, null);
+});
+
+test('сетка с ошибкой отклоняется', () => {
+  const grid = loadExample('basic');
+  assert.throws(() => buildBoard({ ...grid, cells: ['~~..', '~.gX', '~.MM'] }), /cells/);
+  assert.throws(() => buildBoard({ ...grid, layout: 'square' as 'staggered' }), /staggered/);
+});

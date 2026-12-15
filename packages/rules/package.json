@@ -1,0 +1,16 @@
+{
+  "name": "@imp/rules",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Движок правил: чистые функции, без экрана и картинок",
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "tsc -p . && node --disable-warning=ExperimentalWarning --test test/*.test.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "^5.9.0"
+  }
+}

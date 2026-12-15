@@ -7,6 +7,6 @@
   ],
   "scripts": {
     "build": "npm run build -w @imp/atlas",
-    "test": "npm test -w @imp/atlas && npm test -w @imp/gridtools"
+    "test": "npm test -w @imp/rules && npm test -w @imp/atlas && npm test -w @imp/gridtools"
   }
 }
