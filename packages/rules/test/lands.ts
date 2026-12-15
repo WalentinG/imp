@@ -27,7 +27,7 @@ export const ties = (game: Game, part: Part): Game =>
   patch(game, 'diplomacy', Object.fromEntries(Object.entries(dip(game)).map(([key, all]) => [key, { ...all, ...part[key as keyof Part] }])));
 
 /** Приказ о стране: to('alba', 'embassy', 'spain'). */
-export const to = (minor: string, order: Mission, power = 'portugal'): Order => ({ power, order, minor });
+export const to = (minor: string, order: Mission | 'join', power = 'portugal'): Order => ({ power, order, minor });
 
 /** Приказ помощи: aid({ alba: 300 }). */
 export const aid = (plan: object, power = 'portugal'): Order => ({ power, order: 'aid', plan });

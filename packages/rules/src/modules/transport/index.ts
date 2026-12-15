@@ -90,7 +90,7 @@ function splitNow(ctx: PhaseCtx<TransportState>): TransportState['split'] {
   return split;
 }
 
-/** Перевозка хода по всем державам. Между фазой 0 и поступлением ничего из этого не меняется. */
+/** Перевозка хода по всем державам: по земле и дорогам на начало хода. */
 function shipments(ctx: PhaseCtx<TransportState>, split: TransportState['split']): Shipment[] {
   const politics = ctx.read<PoliticsState>(POLITICS);
   const land = ctx.read<CiviliansState>(CIVILIANS);
@@ -127,15 +127,16 @@ export const transport = defineModule<TransportState>({
   phases: {
     // Ф1: торговле нужно знать занятые трюмы раньше, чем перевозка пройдёт.
     orders: (ctx) => ({
-      events: shipments(ctx, splitNow(ctx)).map(({ power, holdsUsed }) => ({ type: 'transport/booked', data: { power, holds: holdsUsed } satisfies Booking })),
+      events: shipments(ctx, splitNow(ctx)).map((shipment) => ({ type: 'transport/booked', data: { power: shipment.power, holds: shipment.holdsUsed, shipment } satisfies Booking })),
     }),
 
     delivery: (ctx) => {
       const split = splitNow(ctx);
       const used: TransportState['used'] = {};
       const events: GameEvent[] = [];
-      for (const shipment of shipments(ctx, split)) {
-        const { power } = shipment;
+      for (const { type, data } of ctx.events) {
+        if (type !== 'transport/booked') continue;
+        const { power, shipment } = data as Booking;
         used[power] = shipment.holdsUsed;
         const goods: Tally = {};
         for (const good of GOODS) put(goods, good, (shipment.byLand[good] ?? 0) + (shipment.byWater[good] ?? 0));

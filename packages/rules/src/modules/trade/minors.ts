@@ -6,7 +6,7 @@ import type { Board } from '../../board/index.ts';
 import { START_PRICE, isTradeGood, type TradeGood } from '../../content/index.ts';
 import type { ReadCtx, Settings } from '../../engine/index.ts';
 import { CIVILIANS, yieldOf, type CiviliansState } from '../civilians/api.ts';
-import { POLITICS, cellsOf, minorsOnMap, type PoliticsState } from '../politics/api.ts';
+import { POLITICS, cellsOf, minorsLeft, minorsOnMap, type PoliticsState } from '../politics/api.ts';
 import { TRADE, type Lots } from './api.ts';
 import { lotsError } from './checks.ts';
 
@@ -35,11 +35,14 @@ function harvest(board: Board, politics: DeepReadonly<PoliticsState>, land: Deep
   return lots;
 }
 
-/** Страны на торгах этого хода: с карты — со своей землёй (В6), остальные — по настройке (В8). */
+/** Страны на торгах этого хода: с карты — со своей землёй (В6), если ещё не присоединились (А14); остальные — по настройке (В8). */
 export function minorsAt(ctx: ReadCtx): readonly Minor[] {
   const onMap = minorsOnMap(ctx.settings);
   const [politics, land] = [ctx.read<PoliticsState>(POLITICS), ctx.read<CiviliansState>(CIVILIANS)];
-  return minorsOf(ctx.settings).map((m) => (onMap.includes(m.id) ? { ...m, sells: harvest(ctx.board, politics, land, m.id) } : m));
+  const left = minorsLeft(ctx.settings, politics);
+  return minorsOf(ctx.settings)
+    .filter((m) => !onMap.includes(m.id) || left.includes(m.id))
+    .map((m) => (onMap.includes(m.id) ? { ...m, sells: harvest(ctx.board, politics, land, m.id) } : m));
 }
 
 /** Проверка настройки на старте партии. Имя отличает страну в событиях, поэтому не повторяется. */

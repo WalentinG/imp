@@ -1,12 +1,12 @@
 // Проверка приказов дипломатии по состоянию на начало хода (раздел 7 свода).
 
 import { OK, no, type DeepReadonly, type Order, type Verdict } from '../../core/index.ts';
-import { GIFTS, MISSION_COST, type Mission } from '../../content/index.ts';
+import { GIFTS, JOIN_RELATION, MISSION_COST, type Mission } from '../../content/index.ts';
 import type { ReadCtx } from '../../engine/index.ts';
 import { POLITICS, minorsLeft, type PoliticsState } from '../politics/api.ts';
 import { STOCK, has, type StockState } from '../stock/api.ts';
 import { TECHNOLOGY, embassiesOpen, type TechnologyState } from '../technology/api.ts';
-import { DIPLOMACY, missionOf, type DiplomacyState } from './api.ts';
+import { DIPLOMACY, missionOf, relationOf, type DiplomacyState } from './api.ts';
 
 const own = (ctx: ReadCtx): DeepReadonly<DiplomacyState> => ctx.read<DiplomacyState>(DIPLOMACY);
 
@@ -48,4 +48,15 @@ export function checkAid(order: Order, ctx: ReadCtx): Verdict {
     total += sum as number;
   }
   return has(ctx.read<StockState>(STOCK), order.power, { money: total }) ? OK : no('не хватает денег');
+}
+
+/** А10, А11: { order: 'join', minor: 'alba' }. Считается по началу хода, поэтому принятый приказ исполнится всегда (А12). */
+export function checkJoin(order: Order, ctx: ReadCtx): Verdict {
+  const { power, minor } = order;
+  if (!known(ctx, minor)) return no(NO_MINOR);
+  if (missionOf(own(ctx), power, minor) !== 'embassy') return no('нет посольства');
+  const mine = relationOf(own(ctx), power, minor);
+  if (mine < JOIN_RELATION) return no(`отношения ${mine}, а нужно ${JOIN_RELATION}`);
+  const rival = ctx.settings.powers.find((p) => p !== power && relationOf(own(ctx), p, minor) >= mine);
+  return rival ? no(`у ${rival} отношения не хуже`) : OK;
 }

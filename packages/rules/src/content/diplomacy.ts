@@ -16,3 +16,8 @@ export const MISSION_COST: Readonly<Record<Mission, Bundle>> = Object.freeze({
 export const DEAL_RELATION = 1;
 /** А8: подарок за ход в долларах → сколько отношений он даёт [Н]. */
 export const GIFTS: ReadonlyMap<number, number> = new Map([[100, 1], [300, 2], [1000, 4], [3000, 7]]);
+
+/** А10: отношения, с которых страну можно звать в империю [Н]. */
+export const JOIN_RELATION = 100;
+/** А16: на сколько падают отношения с остальными странами за каждую присоединённую область [Н]. */
+export const PROVINCE_PENALTY = 5;

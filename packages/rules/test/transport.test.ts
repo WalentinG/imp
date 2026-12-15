@@ -114,10 +114,10 @@ test('П10: трюм перевозит 1 единицу за ход; занят
 
 test('фаза 0: transport/booked называет трюмы, которые займёт перевозка этого хода, с учётом приказа holds', () => {
   const game = built(solo(), PORT);
-  assert.deepEqual(booked(solo()), { power: 'portugal', holds: 0 });
-  assert.deepEqual(booked(game), { power: 'portugal', holds: 6 });
+  assert.deepEqual(booked(solo()), { power: 'portugal', holds: 0, shipment: shipped(solo()) });
+  assert.deepEqual(booked(game), { power: 'portugal', holds: 6, shipment: shipped(game) });
   const order = holds({ wool: 2, timber: 1 });
-  assert.deepEqual(booked(game, [order]), { power: 'portugal', holds: 3 });
+  assert.deepEqual(booked(game, [order]), { power: 'portugal', holds: 3, shipment: shipped(game, [order]) });
   assert.equal(shipped(game, [order]).holdsUsed, 3);
   assert.equal(booked(turn(game, [order])).holds, 3); // деление держится
 });

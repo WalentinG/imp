@@ -48,3 +48,9 @@ export interface Aided {
   readonly minor: string;
   readonly sum: number;
 }
+
+/** Данные события diplomacy/joined: страна согласилась; области передаёт politics (А13). */
+export interface Joined {
+  readonly power: PowerId;
+  readonly minor: string;
+}

@@ -34,10 +34,12 @@ export interface Shipment {
   readonly holdsUsed: number;
 }
 
-/** Данные события transport/booked (фаза 0): сколько трюмов займёт перевозка этого хода. */
+/** Данные события transport/booked (фаза 0): сколько трюмов займёт перевозка этого хода и что она повезёт. */
 export interface Booking {
   readonly power: PowerId;
   readonly holds: number;
+  /** Поступление отгрузит ровно это: земля, присоединённая посреди хода, возит со следующего (А15). */
+  readonly shipment: Shipment;
 }
 
 /** Ф1: трюмы державы, которые перевозка этого хода не займёт. Спрашивать после фазы 0. */

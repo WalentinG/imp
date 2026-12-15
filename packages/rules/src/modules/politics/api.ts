@@ -8,7 +8,7 @@ export const POLITICS = 'politics';
 export interface PoliticsState {
   /** Владелец области: держава или малая страна (З1). Области без записи ничьи. */
   owners: Record<ProvinceId, string>;
-  /** Клетка столицы державы или малой страны. */
+  /** Клетка столицы державы или малой страны; у присоединённой записи нет (А13). */
   capitals: Record<string, CellId>;
   /** Я3: кто победил; null — пока никто. */
   winner: PowerId | null;
@@ -38,6 +38,13 @@ export interface Won {
   readonly power: PowerId;
   readonly provinces: number;
   readonly needed: number;
+}
+
+/** Данные события politics/annexed: области малой страны перешли державе (А13). */
+export interface Annexed {
+  readonly power: PowerId;
+  readonly minor: string;
+  readonly provinces: readonly ProvinceId[];
 }
 
 /** Я1: сколько областей нужно для победы: больше половины всех, ничьи тоже в счёт. */
