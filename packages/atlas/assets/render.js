@@ -56,15 +56,20 @@ void main(){
  vec3 ocean=mix(mix(wave,ripples,.26)*vec3(1.13,.95,.94),
                 shallows*vec3(.78,1.14,1.06),shelf);
  // Broken crests in the shallows, fading out offshore.
- float surge=texture(shoal,swell/1.36+drift*.14).g;
+ float surge=texture(shoal,swell/2.7+drift*.045).g;
  float wash=1.-smoothstep(.08,.93,abs(shore+.34+grain*.72));
- float crest=smoothstep(.45,.71,surge*.62+shallows.g*.38+grain*.27);
+ float crest=smoothstep(.368,.485,surge*.62+shallows.g*.38+grain*.27);
  // Foam follows the irregular shelf instead of repeating with each rock sprite.
- float breaker=texture(shoal,swell/.59+drift*.26).g;
+ float breaker=texture(shoal,swell/1.65+drift*.065).g;
  float turbulence=breaker*.44+surge*.36+shallows.g*.20;
- float lace=1.-smoothstep(.024,.17,abs(shore+.64+(turbulence-.4)*1.32));
- float spray=smoothstep(.29,.47,turbulence)*lace;
- ocean=mix(ocean,vec3(.89,.98,.96),clamp(wash*crest*.86+spray*.9,0.,1.));
+ float lace=1.-smoothstep(.018,.142,abs(shore+.69+(turbulence-.36)*2.28));
+ float backwash=1.-smoothstep(.04,.88,abs(shore+.57));
+ ocean+=vec3(.048,.115,.098)*backwash;
+ float streak=texture(shoal,swell/vec2(4.5,2.8)).r;
+ float glint=smoothstep(.12,.34,streak)*smoothstep(.32,.43,surge);
+ ocean+=vec3(.47,.50,.48)*glint*shelf;
+ float spray=smoothstep(.335,.4,turbulence)*lace;
+ ocean=mix(ocean,vec3(.89,.98,.96),clamp(wash*crest*.84+spray*.95,0.,1.));
  float detail=texture(hill,uv/1.8,.95).g-.36;
  vec2 crags=vec2(dFdx(detail),dFdy(detail));
  vec3 n=normalize(vec3(normal.xy*1.49+vec2(detail,grain)*.39+clamp(crags*.48,-.135,.135),1.));
@@ -328,13 +333,8 @@ function draw(){
 
  for(const [u,v,theta,id,len,rock,depth] of rocks)if(visible(u,v*K)){
   ctx.save();ctx.translate(u,v*K);ctx.scale(1,K);ctx.rotate(theta);
-  const width=len*((id<4?.51:.40)+.09*rock+.035*depth);
-  ctx.drawImage(spriteAt(coastStart+id,width*zoom*dpr),-width*.54,-len/2,width,len);
-  ctx.globalCompositeOperation='source-over';
-  if(depth>.26&&Math.sin(u*.57+v*.34)>.78){
-   const q=2.3+1.15*depth;ctx.translate(-width*.76-depth*4,0);ctx.rotate(-theta);
-   ctx.drawImage(spriteAt(59,14*zoom*dpr),-q*1.32,-q*1.18,q*2.64,q*2.05)
-  }
+  const width=len*((id<4?.61:.39)+.07*rock+.044*depth);
+  ctx.drawImage(spriteAt(coastStart+id,width*zoom*dpr),-width*.54,-len*.63,width,len*1.26);
   ctx.restore()
  }
  for(const [u,v] of marshes)if(visible(u,v)){
@@ -622,6 +622,23 @@ function prepareLivestock(){
  c.putImageData(frame,0,0)
  images[51+4]=cow
 }
+// Taper overlapping cliff ends and fade the inland grass into the ground.
+function featherShore(src){
+ const tile=document.createElement('canvas')
+ const w=tile.width=src.width,h=tile.height=src.height
+ const c=tile.getContext('2d')
+ c.drawImage(src,0,0)
+ const frame=c.getImageData(0,0,w,h),p=frame.data
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const k=4*(y*w+x)
+  const edge=smooth(clamp(Math.min(y,h-1-y)/(.17*h)))
+  const turf=smooth(clamp((x/w-.48)/.36))
+  p[k+3]*=edge*(1-turf)
+  p[k]*=1.06;p[k+1]*=1.02;p[k+2]*=.9
+ }
+ c.putImageData(frame,0,0)
+ return tile
+}
 async function initialize(){
  images=await Promise.all(sources.map(async entry=>{
   const img=new Image();img.src=entry[2];await img.decode();return img;
@@ -656,6 +673,7 @@ async function initialize(){
 
  for(const id of [3,4,5,6,80,81,82])shadeCanopy(id);
  coastStart=images.length;images.push(...await Promise.all(coastAtlas.map(async url=>{const item=new Image();item.src=url;await item.decode();return item;})));
+ for(let i=coastStart;i<images.length;i++)images[i]=featherShore(images[i]);
  ['meadow','hill','deep','shoal'].forEach((name,i)=>{
   gl.activeTexture(gl.TEXTURE0+i);
   gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
