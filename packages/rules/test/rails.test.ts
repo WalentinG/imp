@@ -50,10 +50,10 @@ test('Ж2: рельсы кладут из своей клетки в сосед�
   assert.deepEqual(civ(result.game).roads, civ(game).roads);
   assert.deepEqual(result.events.find((e) => e.type === 'civilians/railBuilt')!.data, { power: 'portugal', from: at(game, 4, 3), to: at(game, 5, 2) });
   assert.equal(reason(result.game, cmd('rail', RAILMAN, 4, 3)), 'рельсы уже есть');
-  // Чужим может быть любой конец.
-  const owned = (province: number): Game => patch(game, 'politics', { ...pol(game), owners: { ...pol(game).owners, [province]: 'spain' } });
-  assert.equal(reason(owned(2), cmd('rail', RAILMAN, 5, 2)), 'чужая клетка');
-  assert.equal(reason(owned(1), cmd('rail', RAILMAN, 5, 2)), 'чужая клетка');
+  // Чужим может быть любой конец. Столица стоит в другой области: без неё держава пала бы (Э7).
+  const owned = (province: number, x: number, y: number): Game => patch(game, 'politics', { ...pol(game), owners: { ...pol(game).owners, [province]: 'spain' }, capitals: { portugal: at(game, x, y) } });
+  assert.equal(reason(owned(2, 4, 4), cmd('rail', RAILMAN, 5, 2)), 'чужая клетка');
+  assert.equal(reason(owned(1, 5, 1), cmd('rail', RAILMAN, 5, 2)), 'чужая клетка');
   assert.equal(reason(crew(1, 4), cmd('rail', RAILMAN, 0, 3)), 'море');
 });
 

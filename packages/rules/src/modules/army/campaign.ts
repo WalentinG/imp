@@ -7,7 +7,7 @@ import { BROKEN, REGIMENTS } from '../../content/index.ts';
 import type { PhaseCtx } from '../../engine/index.ts';
 import { CIVILIANS, fortOf, type CiviliansState } from '../civilians/api.ts';
 import { DIPLOMACY, atWar, type DiplomacyState, type Pact } from '../diplomacy/api.ts';
-import { POLITICS, type PoliticsState } from '../politics/api.ts';
+import { POLITICS, playing, type PoliticsState } from '../politics/api.ts';
 import { turnOrder } from '../trade/api.ts';
 import type { ArmyState, Battle, Captured, Died, Regiment } from './api.ts';
 import { battle } from './battle.ts';
@@ -55,7 +55,7 @@ export function campaign(ctx: PhaseCtx<ArmyState>, start: readonly Regiment[], a
     return pact ? 'мир' : 'область сменила владельца';
   };
 
-  for (const { power, to, moves } of armiesOf(attacks, regiments, turnOrder(ctx.settings.powers, ctx.turn))) {
+  for (const { power, to, moves } of armiesOf(attacks, regiments, turnOrder(playing(ctx.board, ctx.settings, ctx.read<PoliticsState>(POLITICS)), ctx.turn))) {
     const owner = owners[to] ?? null;
     const reason = called(power, owner);
     if (reason) {

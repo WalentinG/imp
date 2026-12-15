@@ -9,7 +9,7 @@ import type { CellId } from '../../board/index.ts';
 import { DEPOSITS, START_FORT, START_UNITS, UNIT_COST, type Ore } from '../../content/index.ts';
 import { defineModule } from '../../engine/index.ts';
 import type { Battle } from '../army/api.ts';
-import { POLITICS, capitalOf, cellsOf, fallenIn, minorsOnMap, ownerOf, startingPolitics, type PoliticsState } from '../politics/api.ts';
+import { POLITICS, capitalOf, cellsOf, fallenIn, ifPlaying, minorsOnMap, ownerOf, startingPolitics, type PoliticsState } from '../politics/api.ts';
 import { claim, granted } from '../stock/api.ts';
 import { CIVILIANS, fortOf, levelOf, unitAt, type CiviliansState, type Work } from './api.ts';
 import { check, envOf, forUnits, plan } from './checks.ts';
@@ -65,7 +65,7 @@ export const civilians = defineModule<CiviliansState>({
     return state;
   },
 
-  orders: { move: check, improve: check, road: check, rail: check, port: check, town: check, fort: check, prospect: check, sleep: check, disband: check, hire: checkHire },
+  orders: ifPlaying({ move: check, improve: check, road: check, rail: check, port: check, town: check, fort: check, prospect: check, sleep: check, disband: check, hire: checkHire }),
 
   phases: {
     orders: (ctx) => {

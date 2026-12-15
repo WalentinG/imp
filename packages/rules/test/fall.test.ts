@@ -1,8 +1,8 @@
 // Падение страны: правила Э4–Э8 свода «Армия и бой», по одному тесту на правило. Карта держав — front.ts, малых стран — lands.ts.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { applyChanges, boardChanges, validate, viewFor, type Game } from '../src/index.ts';
-import { arm, at, built, civ, patch, pol } from './helpers.ts';
+import { applyChanges, boardChanges, validate, viewFor, type Game, type GameEvent } from '../src/index.ts';
+import { arm, at, built, civ, patch, pol, stocked } from './helpers.ts';
 import { dip, foe, lands, said, step, ties, to, warring } from './lands.ts';
 import { front, hit, post } from './front.ts';
 
@@ -59,6 +59,40 @@ test('Э6: полки и гражданские отряды павшей стр
   assert.ok(civ(start).units.some((u) => u.power === 'france') && !civ(game).units.some((u) => u.power === 'france'));
   assert.deepEqual([dip(game).wars, dip(game).offers], [[['portugal', 'spain']], [['portugal', 'spain']]]);
   assert.equal(said(events, 'civilians/died').length, 3);
+});
+
+test('Э7: павшая держава не играет: приказам отказ, нет сделок, производства, еды, науки и процентов, склад замер', () => {
+  // У Франции долг, сырьё, планы производства, торговли и науки и полк в очереди на наём.
+  const plans = [
+    { power: 'france', order: 'produce', plan: { lumber: 2 } },
+    { power: 'france', order: 'trade', bids: { coal: 1 }, offers: { cloth: 1 } },
+    { power: 'france', order: 'research', plan: { sawMill: 20 } },
+  ];
+  const rich = stocked(front(ARCHERS), { france: { timber: 20, cloth: 9, money: 900 }, spain: { money: 900 } });
+  const busy = step(rich, plans).game;
+  const enlist = { power: 'france', order: 'enlist', kind: 'levies', count: 1 };
+  const owing = stocked(busy, { france: { money: -100, limit: 500 } });
+  const { game, events } = step(owing, [STORM, enlist]);
+  const about = (list: readonly GameEvent[], type: string): any[] => said(list, type).filter((d) => [d.power, d.seller, d.buyer].includes('france'));
+  // В ход падения сделки и заявки фазы 0 уже прошли, остального нет.
+  assert.deepEqual(said(events, 'army/orderDropped'), [{ order: enlist, reason: 'держава пала' }]);
+  const LATER = ['transport/shipped', 'industry/produced', 'industry/fed', 'credit/interest'];
+  for (const type of LATER) assert.deepEqual([type, about(step(owing).events, type).length, about(events, type).length], [type, 1, 0]);
+  assert.deepEqual(events.filter((e) => e.type.startsWith('technology/')), []);
+
+  // Дальше её нет ни в чём, хотя планы записаны; обычные события остаются у других держав.
+  const trading = [{ power: 'spain', order: 'trade', bids: { cloth: 1 }, offers: {} }];
+  const next = step(game, trading);
+  assert.deepEqual(next.events.filter((e) => JSON.stringify(e).includes('france')), []);
+  assert.deepEqual(next.events.filter((e) => e.type === 'industry/fed').length, 2);
+  for (const part of ['stock', 'industry', 'credit', 'technology'] as const) {
+    const of = (from: Game): unknown => { const state = from.state.modules[part] as any; return (state.workers ?? state).france; };
+    assert.deepEqual(of(next.game), of(game), part);
+  }
+  // Приказы отклоняют все модули, войну ей не объявить.
+  const all = [...plans, enlist, hit(2, 'france-levies-1'), { power: 'france', order: 'hire', kind: 'builder' }, { power: 'france', order: 'holds', split: null }, foe('spain', 'war', 'france')];
+  for (const order of all) assert.deepEqual(validate(game, order), refuse('держава пала'), order.order);
+  assert.deepEqual(validate(warring(game), foe('france')), refuse('нет такой страны'));
 });
 
 test('Э8: павшая малая страна уходит с торгов и из дипломатии, как присоединённая', () => {

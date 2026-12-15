@@ -11,7 +11,7 @@ import { GARRISON, REGIMENTS } from '../../content/index.ts';
 import { defineModule } from '../../engine/index.ts';
 import type { Joined } from '../diplomacy/api.ts';
 import { draft } from '../industry/api.ts';
-import { POLITICS, capitalOf, fallenIn, minorsOnMap, startingPolitics, type PoliticsState } from '../politics/api.ts';
+import { POLITICS, capitalOf, fallenIn, ifPlaying, minorsOnMap, startingPolitics, type PoliticsState } from '../politics/api.ts';
 import { STOCK, claim, granted, type StockState } from '../stock/api.ts';
 import { ARMY, type ArmyState, type Battle, type Died, type Enlisted, type Fed, type GarrisonJoined, type Marched, type Regiment } from './api.ts';
 import { campaign } from './campaign.ts';
@@ -32,7 +32,7 @@ export const army = defineModule<ArmyState>({
     return state;
   },
 
-  orders: { enlist: checkEnlist, march: checkMarch, attack: checkAttack },
+  orders: ifPlaying({ enlist: checkEnlist, march: checkMarch, attack: checkAttack }),
 
   phases: {
     orders: (ctx) => ({

@@ -15,6 +15,7 @@ import {
   type WorkerLevel,
 } from '../../content/index.ts';
 import { defineModule } from '../../engine/index.ts';
+import { POLITICS, ifPlaying, playing, type PoliticsState } from '../politics/api.ts';
 import { STOCK, claim, deposit, granted, type Deposit, type StockState } from '../stock/api.ts';
 import { INDUSTRY, laborOf, type Crew, type IndustryState, type Plan, type Workers } from './api.ts';
 import { sum, times } from './bundle.ts';
@@ -66,15 +67,15 @@ export const industry = defineModule<IndustryState>({
     };
   },
 
-  orders: { produce: checkProduce, recruit: checkRecruit, train: checkTrain },
+  orders: ifPlaying({ produce: checkProduce, recruit: checkRecruit, train: checkTrain }),
 
   phases: {
-    orders: ({ self, orders, events: before, settings, read }) => {
+    orders: ({ self, orders, events: before, board, settings, read }) => {
       const events: GameEvent[] = orders
         .filter((order) => first(orders, order.power, order.order) !== order)
         .map((order) => ({ type: 'industry/orderDropped', data: { order, reason: 'такой приказ уже отдан' } }));
       const plans = { ...self.plans } as Record<PowerId, Plan>;
-      for (const power of settings.powers) {
+      for (const power of playing(board, settings, read<PoliticsState>(POLITICS))) {
         const leaving = drafts(before, power).length;
         const asked = lessons(orders, power);
         // Ш5: на полки и обучение вместе крестьян не хватает — в подмастерья не берут никого.
@@ -100,20 +101,20 @@ export const industry = defineModule<IndustryState>({
       return { state: { ...(self as IndustryState), plans }, events };
     },
 
-    production: ({ events, settings }) => {
+    production: ({ events, board, settings, read }) => {
       const out: GameEvent[] = [];
       const started = events.filter((e) => e.type === 'industry/started').map((e) => e.data as { power: PowerId; recipe: RecipeId; count: number; claim: string });
-      for (const power of settings.powers) {
+      for (const power of playing(board, settings, read<PoliticsState>(POLITICS))) {
         const goods = sum(started.filter((s) => s.power === power && granted(events, s.claim)).map((s) => ({ [RECIPES[s.recipe].output]: s.count })));
         if (Object.keys(goods).length) out.push({ type: 'industry/produced', data: { power, goods } }, deposit(power, goods));
       }
       return { events: out };
     },
 
-    delivery: ({ self, orders, events, settings, read }) => {
+    delivery: ({ self, orders, events, board, settings, read }) => {
       const out: GameEvent[] = [];
-      const all: Record<PowerId, Workers> = {};
-      for (const power of settings.powers) {
+      const all = { ...self.workers } as Record<PowerId, Workers>;
+      for (const power of playing(board, settings, read<PoliticsState>(POLITICS))) {
         // Ш4: ушедший в полк ест уже там.
         const staff = self.workers[power]!;
         const total = staff.peasant.total - drafts(events, power).filter((id) => granted(events, id)).length;

@@ -6,7 +6,7 @@
 import type { DeepReadonly, GameEvent, Order, PowerId } from '../../core/index.ts';
 import { GIFTS, MISSIONS, MISSION_COST, type Mission } from '../../content/index.ts';
 import { defineModule } from '../../engine/index.ts';
-import { fallenIn, minorsOnMap } from '../politics/api.ts';
+import { fallenIn, ifPlaying, minorsOnMap } from '../politics/api.ts';
 import { claim, granted, type Claim } from '../stock/api.ts';
 import { DIPLOMACY, type AidPlan, type Aided, type DiplomacyState, type Joined, type Opened, type Relation, type Ties } from './api.ts';
 import { checkAid, checkConsulate, checkEmbassy, checkJoin } from './checks.ts';
@@ -64,7 +64,7 @@ export const diplomacy = defineModule<DiplomacyState>({
     return { relations: each(() => Object.fromEntries(minorsOnMap(settings).map((m) => [m, 0]))), missions: each(() => ({})), aid: each(() => ({})), wars: [], offers: [] };
   },
 
-  orders: { consulate: checkConsulate, embassy: checkEmbassy, aid: checkAid, join: checkJoin, war: checkWar, peace: checkPeace },
+  orders: ifPlaying({ consulate: checkConsulate, embassy: checkEmbassy, aid: checkAid, join: checkJoin, war: checkWar, peace: checkPeace }),
 
   phases: {
     orders: ({ self, orders }) => {

@@ -5,6 +5,7 @@
 import type { GameEvent, PowerId } from '../../core/index.ts';
 import { BANKRUPT_TURNS, INCOME_TURNS, RATE } from '../../content/index.ts';
 import { defineModule } from '../../engine/index.ts';
+import { POLITICS, playing, type PoliticsState } from '../politics/api.ts';
 import { STOCK, account, claim, type Deposit, type StockState } from '../stock/api.ts';
 import { TECHNOLOGY, creditPercent, rateDiscount, type TechnologyState } from '../technology/api.ts';
 import { TRADE, type TradeState } from '../trade/api.ts';
@@ -30,11 +31,11 @@ export const credit = defineModule<CreditState>({
   id: CREDIT,
   init: ({ settings }) => Object.fromEntries(settings.powers.map((p) => [p, { incomes: Array<number>(INCOME_TURNS).fill(0), rate: RATE.start, inDebt: false, over: 0 }])),
   phases: {
-    finance: ({ self, events, settings, read }) => {
-      const state: CreditState = {};
+    finance: ({ self, events, board, settings, read }) => {
+      const state = { ...self } as CreditState;
       const science = read<TechnologyState>(TECHNOLOGY);
       const out: GameEvent[] = [];
-      for (const power of settings.powers) {
+      for (const power of playing(board, settings, read<PoliticsState>(POLITICS))) {
         const old = self[power]!;
         const shelf = read<StockState>(STOCK)[power]!;
         const incomes = [...old.incomes.slice(1), incomeOf(events, power)];

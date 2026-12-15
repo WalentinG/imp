@@ -10,7 +10,7 @@ import { GOODS, START_HOLDS, isGood, type Bundle, type Good } from '../../conten
 import { defineModule, type PhaseCtx } from '../../engine/index.ts';
 import { no, OK, type DeepReadonly } from '../../core/index.ts';
 import { CIVILIANS, yieldOf, type CiviliansState } from '../civilians/api.ts';
-import { POLITICS, capitalOf, type PoliticsState } from '../politics/api.ts';
+import { POLITICS, capitalOf, ifPlaying, playing, type PoliticsState } from '../politics/api.ts';
 import { deposit } from '../stock/api.ts';
 import { TECHNOLOGY, type TechnologyState } from '../technology/api.ts';
 import { TRANSPORT, links, portsOf, type Booking, type Shipment, type TransportState } from './api.ts';
@@ -95,7 +95,7 @@ function shipments(ctx: PhaseCtx<TransportState>, split: TransportState['split']
   const politics = ctx.read<PoliticsState>(POLITICS);
   const land = ctx.read<CiviliansState>(CIVILIANS);
   const science = ctx.read<TechnologyState>(TECHNOLOGY);
-  return ctx.settings.powers.map((power) => ship(ctx.board, politics, land, science, power, ctx.self.holds[power]!, split[power] ?? null));
+  return playing(ctx.board, ctx.settings, politics).map((power) => ship(ctx.board, politics, land, science, power, ctx.self.holds[power]!, split[power] ?? null));
 }
 
 export const transport = defineModule<TransportState>({
@@ -108,7 +108,7 @@ export const transport = defineModule<TransportState>({
     return { holds: each(holds), split: each(null), used: each(0) };
   },
 
-  orders: {
+  orders: ifPlaying({
     /** { order: 'holds', split: { grain: 2, fish: 1 } }; split: null — вернуть деление движку. */
     holds: (order, ctx) => {
       if (order.split === null) return OK;
@@ -122,7 +122,7 @@ export const transport = defineModule<TransportState>({
       const holds = ctx.read<TransportState>(TRANSPORT).holds[order.power] ?? 0;
       return sum > holds ? no(`трюмов всего ${holds}, а роздано ${sum}`) : OK;
     },
-  },
+  }),
 
   phases: {
     // Ф1: торговле нужно знать занятые трюмы раньше, чем перевозка пройдёт.
@@ -132,11 +132,13 @@ export const transport = defineModule<TransportState>({
 
     delivery: (ctx) => {
       const split = splitNow(ctx);
-      const used: TransportState['used'] = {};
+      const used = { ...ctx.self.used } as TransportState['used'];
+      const powers = playing(ctx.board, ctx.settings, ctx.read<PoliticsState>(POLITICS));
       const events: GameEvent[] = [];
       for (const { type, data } of ctx.events) {
         if (type !== 'transport/booked') continue;
         const { power, shipment } = data as Booking;
+        if (!powers.includes(power)) continue; // Э7: пала в этот ход
         used[power] = shipment.holdsUsed;
         const goods: Tally = {};
         for (const good of GOODS) put(goods, good, (shipment.byLand[good] ?? 0) + (shipment.byWater[good] ?? 0));

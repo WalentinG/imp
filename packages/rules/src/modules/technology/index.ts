@@ -6,6 +6,7 @@
 import type { GameEvent, Order, PowerId } from '../../core/index.ts';
 import { isTech, type TechId } from '../../content/index.ts';
 import { defineModule } from '../../engine/index.ts';
+import { POLITICS, ifPlaying, playing, type PoliticsState } from '../politics/api.ts';
 import { claim, granted } from '../stock/api.ts';
 import { TECHNOLOGY, type Advanced, type Learned, type ResearchPlan, type Science, type TechnologyState } from './api.ts';
 import { checkResearch } from './checks.ts';
@@ -27,15 +28,15 @@ export const technology = defineModule<TechnologyState>({
     return Object.fromEntries(settings.powers.map((p) => [p, { known: [...known], plan: {}, saved: {} }]));
   },
 
-  orders: { research: checkResearch },
+  orders: ifPlaying({ research: checkResearch }),
 
   phases: {
-    orders: ({ self, orders, settings }) => {
+    orders: ({ self, orders, board, settings, read }) => {
       const state = { ...self } as TechnologyState;
       const events: GameEvent[] = [];
       const first = (power: PowerId): Order | undefined => orders.find((o) => o.power === power);
       for (const order of orders) if (first(order.power) !== order) events.push({ type: 'technology/orderDropped', data: { order, reason: 'такой приказ уже отдан' } });
-      for (const power of settings.powers) {
+      for (const power of playing(board, settings, read<PoliticsState>(POLITICS))) {
         const order = first(power);
         if (order) {
           const plan = { ...(order.plan as ResearchPlan) };
@@ -48,16 +49,17 @@ export const technology = defineModule<TechnologyState>({
       return { state, events };
     },
 
-    research: ({ self, events, settings, rng }) => {
-      const state: TechnologyState = {};
+    research: ({ self, events, board, settings, read, rng }) => {
+      const state = { ...self } as TechnologyState;
+      const powers = playing(board, settings, read<PoliticsState>(POLITICS));
       const out: GameEvent[] = [];
-      for (const power of settings.powers) {
+      for (const power of powers) {
         // У10: что известно самой державе и другим, берётся из self — на начало фазы.
         const { known } = self[power]!;
         const next = structuredClone(self[power]!) as Science;
         for (const [tech, money] of projects(self[power]!.plan)) {
           const paid = granted(events, claimId(power, tech)) ? money : 0;
-          const others = settings.powers.filter((p) => self[p]!.known.includes(tech)).length;
+          const others = powers.filter((p) => self[p]!.known.includes(tech)).length;
           const gain = gainOf(tech, paid, known, others);
           if (!gain) continue;
           const before = next.saved[tech] ?? 0;

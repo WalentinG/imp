@@ -39,7 +39,7 @@ test('Я3: победитель объявлен один раз и не мен�
   assert.equal(first.status, 'done');
   assert.equal(first.game.state.turn, start().state.turn + 1);
   // Большинство ушло к Испании — победитель прежний, нового события нет.
-  const turned = given(first.game, { 1: 'spain', 4: 'spain', 5: 'spain' });
+  const turned = given(first.game, { 2: 'spain', 4: 'spain', 5: 'spain' });
   const order = deal('portugal', { coal: 1 });
   assert.deepEqual(validate(turned, order), { ok: true });
   const next = resolveTurn(turned, [order]);

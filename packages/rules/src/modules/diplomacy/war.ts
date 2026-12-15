@@ -2,14 +2,15 @@
 
 import { OK, no, type GameEvent, type Order, type Verdict } from '../../core/index.ts';
 import type { ReadCtx } from '../../engine/index.ts';
-import { POLITICS, minorsLeft, type PoliticsState } from '../politics/api.ts';
+import { POLITICS, minorsLeft, playing, type PoliticsState } from '../politics/api.ts';
 import { DIPLOMACY, atWar, type DiplomacyState, type Pact, type Relation } from './api.ts';
 
 /** { order: 'war', to: 'spain' } — держава или малая страна на карте. */
 export function checkWar(order: Order, ctx: ReadCtx): Verdict {
   const { power, to } = order;
   if (to === power) return no('это ты сам');
-  if (typeof to !== 'string' || ![...ctx.settings.powers, ...minorsLeft(ctx.settings, ctx.read<PoliticsState>(POLITICS))].includes(to)) return no('нет такой страны');
+  const politics = ctx.read<PoliticsState>(POLITICS);
+  if (typeof to !== 'string' || ![...playing(ctx.board, ctx.settings, politics), ...minorsLeft(ctx.settings, politics)].includes(to)) return no('нет такой страны');
   return atWar(ctx.read<DiplomacyState>(DIPLOMACY), power, to) ? no('война уже идёт') : OK;
 }
 

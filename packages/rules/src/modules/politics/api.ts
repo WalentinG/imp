@@ -1,7 +1,7 @@
 // Что другие модули видят у politics: кто владеет областью и где столица.
-import type { DeepReadonly, GameEvent, PowerId } from '../../core/index.ts';
+import { no, type DeepReadonly, type GameEvent, type PowerId } from '../../core/index.ts';
 import { cellAt, type Board, type CellId, type ProvinceId } from '../../board/index.ts';
-import type { Settings } from '../../engine/index.ts';
+import type { OrderCheck, Settings } from '../../engine/index.ts';
 
 export const POLITICS = 'politics';
 
@@ -38,6 +38,10 @@ const stands = (board: Board, state: State, owner: string): boolean => ownerOf(b
 
 /** Э7: державы, которые ещё играют, в порядке настройки. */
 export const playing = (board: Board, settings: Settings, state: State): PowerId[] => settings.powers.filter((p) => stands(board, state, p));
+
+/** Э7: проверки приказов модуля, которые сначала отказывают павшей державе. */
+export const ifPlaying = (checks: Readonly<Record<string, OrderCheck>>): Record<string, OrderCheck> =>
+  Object.fromEntries(Object.entries(checks).map(([name, check]): [string, OrderCheck] => [name, (order, ctx) => (stands(ctx.board, ctx.read<PoliticsState>(POLITICS), order.power) ? check(order, ctx) : no('держава пала'))]));
 
 /** Клетки нынешних столиц: столица павшей державы — обычный город (Э5). */
 export const capitalCells = (board: Board, state: State): CellId[] => Object.keys(state.capitals).filter((owner) => stands(board, state, owner)).map((owner) => capitalOf(state, owner));
