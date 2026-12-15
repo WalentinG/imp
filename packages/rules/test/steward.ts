@@ -86,9 +86,9 @@ function pave(game: Game, power: PowerId): Order[] {
 }
 const laid = (game: Game, a: number, b: number): boolean => civ(game).roads.some(([u, v]) => (u === a && v === b) || (u === b && v === a));
 
-/** Порядок советов: еда, люди, стройка; торговля оставляет запас на них. */
-export function steward(game: Game, power: PowerId): Order[] {
-  const spare = foodIncome(game, power) - workersOf(game, power);
+/** Порядок советов: еда, люди, стройка; торговля оставляет запас на них. `regiments` — сколько полков ест из того же прихода. */
+export function steward(game: Game, power: PowerId, regiments = 0): Order[] {
+  const spare = foodIncome(game, power) - workersOf(game, power) - regiments;
   const own = shelf(game, power);
   const holds = (game.state.modules.transport as TransportState).holds[power]!;
   const builder = build(game, power, spare <= 2);
