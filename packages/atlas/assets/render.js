@@ -512,6 +512,26 @@ function prepareCapital(){
  c.closePath();c.fill();
  images[73]=tile
 }
+// Bake crown self-shading once, before the zoom cache samples the sprites.
+function shadeCanopy(id){
+ const source=images[id+4],tile=document.createElement('canvas')
+ const w=tile.width=source.width,h=tile.height=source.height
+ const c=tile.getContext('2d')
+ c.drawImage(source,0,0)
+ const pixels=c.getImageData(0,0,w,h),d=pixels.data
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const k=4*(y*w+x)
+  if(!d[k+3])continue
+  const depth=smooth(clamp(.72*y/h+.28*x/w))
+  const sun=smooth(clamp((d[k+1]-80)/120))
+  const shade=.94-.48*depth+.11*sun
+  d[k]*=shade*.93
+  d[k+1]*=shade
+  d[k+2]=d[k+2]*shade+depth*5
+ }
+ c.putImageData(pixels,0,0)
+ images[id+4]=tile
+}
 async function initialize(){
  images=await Promise.all(sources.map(async entry=>{
   const img=new Image();img.src=entry[2];await img.decode();return img;
@@ -542,6 +562,7 @@ async function initialize(){
   images.push(tile);sources.push([.5,.96]);
  }
 
+ for(const id of [3,4,5,80,81,82])shadeCanopy(id);
  coastStart=images.length;images.push(...await Promise.all(coastAtlas.map(async url=>{const item=new Image();item.src=url;await item.decode();return item;})));
  ['meadow','hill','deep','shoal'].forEach((name,i)=>{
   gl.activeTexture(gl.TEXTURE0+i);
