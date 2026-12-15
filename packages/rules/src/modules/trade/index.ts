@@ -1,9 +1,10 @@
-// trade — торговля (Т1–Т8, Ф1–Ф5, Б1–Б7, Ц1–Ц6, В1–В5).
+// trade — торговля (Т1–Т8, Ф1–Ф5, Б1–Б7, Ц1–Ц6, В1–В8).
 // Вся работа — в фазе trade: принять план, провести сделки, сдвинуть цены, рассчитаться со складом.
 // Проверка приказа — checks.ts, сделки по одному товару — deals.ts, цены — prices.ts,
 // малые страны — minors.ts.
 //
 // Настройки: modules.trade = { minors: [{ id: 'saxony', sells: { coal: 5 }, buys: { cloth: 3 } }] }.
+// У страны с карты (politics.minors) поля sells нет: она продаёт сырьё со своей земли.
 
 import type { GameEvent, Order, PowerId } from '../../core/index.ts';
 import { START_PRICE, TRADE_GOODS, type Good } from '../../content/index.ts';
@@ -13,7 +14,7 @@ import { TRANSPORT, freeHolds, type TransportState } from '../transport/api.ts';
 import { TRADE, type Deal, type Priced, type TradePlan, type TradeState } from './api.ts';
 import { checkTrade, planOf } from './checks.ts';
 import { tradeGood, turnOrder, type Trader } from './deals.ts';
-import { checkMinors, minorsOf } from './minors.ts';
+import { checkMinors, minorsAt } from './minors.ts';
 import { nextPrice } from './prices.ts';
 
 type Plans = Record<PowerId, TradePlan>;
@@ -61,7 +62,7 @@ export const trade = defineModule<TradeState>({
   id: TRADE,
 
   init: ({ settings }) => {
-    checkMinors(minorsOf(settings), settings.powers);
+    checkMinors(settings);
     return { plans: Object.fromEntries(settings.powers.map((p) => [p, { bids: {}, offers: {} }])), prices: { ...START_PRICE } };
   },
 
@@ -72,7 +73,7 @@ export const trade = defineModule<TradeState>({
       const events: GameEvent[] = [];
       const plans = newPlans(ctx.self.plans as Plans, ctx.orders, events);
       const row = traders(ctx, plans);
-      const minors = minorsOf(ctx.settings);
+      const minors = minorsAt(ctx);
       const prices = { ...ctx.self.prices };
       const book: Deal[] = [];
       for (const good of TRADE_GOODS) {
