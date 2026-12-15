@@ -45,8 +45,10 @@ function siteSprites(g,L){
  for(const [key,n] of Object.entries(g.levels||{})){
   if(!n)continue
   const [x,y]=key.split(',').map(Number)
-  add(x,y,[0,24,25,25,26][n],.35+.115*n,.12,.23,3)
-  if(n>=3)add(x,y,24,.29,-.15,.31,3)
+  // Third level is a pair of barns, so it never reads as a larger second level.
+  if(n===3){add(x,y,25,.5,-.2,.1,3);add(x,y,25,.58,.2,.27,3);continue}
+  add(x,y,[0,24,25,0,26][n],.35+.115*n,.12,.23,3)
+  if(n===4)add(x,y,24,.29,-.15,.31,3)
  }
  for(const t of g.towns||[]){
   const cap=t.type==='capital'

@@ -40,6 +40,47 @@ selectBrush(15); click(4,2);click(1,1);
 assert.deepEqual(active.grid.cells,reference.cells);
 assert.equal(active.grid.units[2].kind,'wood');assert.equal(active.grid.units[2].x,1);
 get('#undo').onclick();assert.deepEqual(active.grid.units,demoUnits);
+// Клик в режиме «Двигать» меняет уровень клетки по кругу.
+{
+ selectBrush(-1);
+ const land=active.land,builds=landBuilds,level=(x,y)=>active.grid.levels[x+','+y]??0;
+ const cycle=(x,y,n)=>Array.from({length:n},()=>{click(x,y);return level(x,y)});
+ const at=(i,j,dx=0,type='pointerup',button=0,pointerId=1)=>({type,x:195+((i+.5+shift(j))*S-cx)*zoom+dx,y:422+((j+.5)*S*K-cy)*zoom,pointerType:'mouse',button,pointerId});
+ const set=(x,y,n)=>{setBuilding(active,x,y,n);invalidate()};
+ assert.equal(level(5,4),1);
+ assert.deepEqual(cycle(5,4,5),[2,3,4,0,1]);
+ for(const n of [0,4,3,2,1]){get('#undo').onclick();assert.equal(level(5,4),n)}
+ // Кустарник, а затем та же клетка как конный выгон.
+ const cells=active.grid.cells.slice();
+ for(const c of ['s','r']){
+  put(active.grid,1,3,c);
+  assert.deepEqual(cycle(1,3,3),[1,0,1]);
+  set(1,3,3);assert.deepEqual(cycle(1,3,1),[0])
+ }
+ active.grid.cells=cells;
+ const before=structuredClone(active.grid),steps=undoStack.length;
+ const same=()=>{assert.deepEqual(active.grid,before);assert.equal(undoStack.length,steps)};
+ assert.equal(active.grid.cells[0][0],'~');assert.equal(active.grid.cells[4][4],'.');assert.equal(active.grid.cells[1][9],'?');
+ click(0,0);click(4,4);click(9,1);click(-2,3);same();
+ // Перетаскивание, в том числе с возвратом в точку нажатия.
+ const view=[cx,cy,zoom];
+ const reset=()=>{[cx,cy,zoom]=view};
+ for(const back of [false,true]){
+  const down=at(5,4),far=at(5,4,40),up=back?down:far;
+  canvas.onpointerdown(down);canvas.onpointermove(far);if(back)canvas.onpointermove(up);canvas.onpointerup(up);same();reset()
+ }
+ // Правая кнопка, pointercancel, два пальца.
+ canvas.onpointerdown(at(5,4,0,'pointerdown',2));canvas.onpointerup(at(5,4,0,'pointerup',2));same();
+ canvas.onpointerdown(at(5,4));canvas.onpointercancel(at(5,4,0,'pointercancel'));same();
+ canvas.onpointerdown(at(5,4));canvas.onpointerdown(at(5,4,30,'pointerdown',0,2));
+ canvas.onpointerup(at(5,4,30,'pointerup',0,2));canvas.onpointerup(at(5,4));same();
+ for(diagnostic of [1,2]){click(5,4);same()}
+ diagnostic=0;
+ // Дрожание до 6 пикселей остаётся кликом.
+ canvas.onpointerdown(at(5,4));const shaky=at(5,4,6);canvas.onpointermove(shaky);canvas.onpointerup(shaky);
+ assert.equal(level(5,4),2);get('#undo').onclick();same();
+ assert.equal(active.land,land);assert.equal(landBuilds,builds)
+}
 selectBrush(9);click(3,3);assert.equal(active.grid.cells[3][3],'M');
 toggle.onclick();assert(showGrid);toggle.onclick();assert(labels);toggle.onclick();assert(!showGrid);
 for(let i=0;i<13;i++){
