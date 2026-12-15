@@ -1,0 +1,53 @@
+// Война и мир (Ю1–Ю4, Ю7): проверка приказов `war` и `peace`, объявления и мир хода.
+
+import { OK, no, type GameEvent, type Order, type Verdict } from '../../core/index.ts';
+import type { ReadCtx } from '../../engine/index.ts';
+import { POLITICS, minorsLeft, type PoliticsState } from '../politics/api.ts';
+import { DIPLOMACY, atWar, type DiplomacyState, type Pact, type Relation } from './api.ts';
+
+/** { order: 'war', to: 'spain' } — держава или малая страна на карте. */
+export function checkWar(order: Order, ctx: ReadCtx): Verdict {
+  const { power, to } = order;
+  if (to === power) return no('это ты сам');
+  if (typeof to !== 'string' || ![...ctx.settings.powers, ...minorsLeft(ctx.settings, ctx.read<PoliticsState>(POLITICS))].includes(to)) return no('нет такой страны');
+  return atWar(ctx.read<DiplomacyState>(DIPLOMACY), power, to) ? no('война уже идёт') : OK;
+}
+
+/** { order: 'peace', to: 'spain' } */
+export function checkPeace(order: Order, ctx: ReadCtx): Verdict {
+  return atWar(ctx.read<DiplomacyState>(DIPLOMACY), order.power, order.to as string) ? OK : no('войны нет');
+}
+
+/** Ю1, Ю7: объявления хода. Меняет `state`. */
+export function declare(state: DiplomacyState, orders: readonly Order[]): GameEvent[] {
+  const events: GameEvent[] = [];
+  for (const order of orders) {
+    const [power, to] = [order.power, order.to as string];
+    if (atWar(state, power, to)) {
+      events.push({ type: 'diplomacy/orderDropped', data: { order, reason: 'война уже объявлена' } });
+      continue;
+    }
+    state.wars.push([power, to]);
+    events.push({ type: 'diplomacy/war', data: { power, to } satisfies Pact });
+    const from = state.relations[power]![to];
+    if (from === undefined) continue; // держава: отношений с ней нет
+    state.relations[power]![to] = 0;
+    delete state.missions[power]![to];
+    delete state.aid[power]![to];
+    if (from) events.push({ type: 'diplomacy/relation', data: { power, minor: to, from, to: 0 } satisfies Relation });
+  }
+  return events;
+}
+
+/** Ю3, Ю4: мир с малой страной сразу, между державами — когда предложили обе, в этот ход или в прошлый. Меняет `state`. */
+export function reconcile(state: DiplomacyState, orders: readonly Order[], powers: readonly string[]): GameEvent[] {
+  const now = orders.map((o): [string, string] => [o.power, o.to as string]);
+  const all = [...state.offers, ...now];
+  const offered = (from: string, to: string): boolean => !powers.includes(from) || all.some(([a, b]) => a === from && b === to);
+  const events: GameEvent[] = now.filter(([, to]) => powers.includes(to)).map(([power, to]) => ({ type: 'diplomacy/peaceOffered', data: { power, to } satisfies Pact }));
+  const over = state.wars.filter(([a, b]) => offered(a, b) && offered(b, a));
+  events.push(...over.map(([power, to]) => ({ type: 'diplomacy/peace', data: { power, to } satisfies Pact })));
+  state.wars = state.wars.filter((w) => !over.includes(w));
+  state.offers = now.filter(([a, b]) => atWar(state, a, b));
+  return events;
+}

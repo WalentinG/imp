@@ -1,4 +1,4 @@
-// trade — торговля (Т1–Т8, Ф1–Ф5, Б1–Б8, Ц1–Ц6, В1–В8).
+// trade — торговля (Т1–Т8, Ф1–Ф5, Б1–Б8, Ц1–Ц6, В1–В8), воюющие не торгуют (Ю6).
 // Вся работа — в фазе trade: принять план, провести сделки, сдвинуть цены, рассчитаться со складом.
 // Проверка приказа — checks.ts, сделки по одному товару — deals.ts, цены — prices.ts,
 // малые страны — minors.ts.
@@ -9,7 +9,7 @@
 import type { GameEvent, Order, PowerId } from '../../core/index.ts';
 import { START_PRICE, TRADE_GOODS, type Good } from '../../content/index.ts';
 import { defineModule, type PhaseCtx } from '../../engine/index.ts';
-import { DIPLOMACY, relationOf, type DiplomacyState } from '../diplomacy/api.ts';
+import { DIPLOMACY, atWar, relationOf, type DiplomacyState } from '../diplomacy/api.ts';
 import { STOCK, available, claim, deposit, type StockState } from '../stock/api.ts';
 import { TRANSPORT, freeHolds, type TransportState } from '../transport/api.ts';
 import { TRADE, type Deal, type Priced, type TradePlan, type TradeState } from './api.ts';
@@ -76,11 +76,12 @@ export const trade = defineModule<TradeState>({
       const row = traders(ctx, plans);
       const minors = minorsAt(ctx);
       const relation = (power: PowerId, minor: string): number => relationOf(ctx.read<DiplomacyState>(DIPLOMACY), power, minor);
+      const enemies = (a: string, b: string): boolean => atWar(ctx.read<DiplomacyState>(DIPLOMACY), a, b);
       const prices = { ...ctx.self.prices };
       const book: Deal[] = [];
       for (const good of TRADE_GOODS) {
         const from = prices[good];
-        const { deals, cuts, demand, supply } = tradeGood(good, from, row, minors, relation);
+        const { deals, cuts, demand, supply } = tradeGood(good, from, row, minors, relation, enemies);
         prices[good] = nextPrice(good, from, demand, supply);
         book.push(...deals);
         events.push(...deals.map((data) => ({ type: 'trade/deal', data })), ...cuts.map((data) => ({ type: 'trade/cut', data })));

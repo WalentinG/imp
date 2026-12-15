@@ -21,10 +21,16 @@ export const lands = (modules: Record<string, unknown> = {}): Game =>
 
 export const dip = (game: Game): DiplomacyState => game.state.modules.diplomacy as DiplomacyState;
 
-type Part = { [K in keyof DiplomacyState]?: Record<string, DiplomacyState[K][string]> };
+type Tied = 'relations' | 'missions' | 'aid';
+type Part = { [K in Tied]?: Record<string, DiplomacyState[K][string]> };
 /** Дипломатия с подменой: ties(game, { missions: { spain: { alba: 'embassy' } } }). */
 export const ties = (game: Game, part: Part): Game =>
-  patch(game, 'diplomacy', Object.fromEntries(Object.entries(dip(game)).map(([key, all]) => [key, { ...all, ...part[key as keyof Part] }])));
+  patch(game, 'diplomacy', { ...dip(game), ...Object.fromEntries((['relations', 'missions', 'aid'] as const).map((key) => [key, { ...dip(game)[key], ...part[key] }])) });
+
+/** Войны идут с самого начала: warring(game, ['spain', 'portugal']). */
+export const warring = (game: Game, ...wars: [string, string][]): Game => patch(game, 'diplomacy', { ...dip(game), wars });
+/** Приказы `war` и `peace`: foe('spain'), foe('spain', 'peace'). */
+export const foe = (to: string, order: 'war' | 'peace' = 'war', power = 'portugal'): Order => ({ power, order, to });
 
 /** Приказ о стране: to('alba', 'embassy', 'spain'). */
 export const to = (minor: string, order: Mission | 'join', power = 'portugal'): Order => ({ power, order, minor });

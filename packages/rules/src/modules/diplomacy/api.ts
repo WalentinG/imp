@@ -1,4 +1,4 @@
-// Что другие модули видят у diplomacy: отношения держав с малыми странами на карте и представительства.
+// Что другие модули видят у diplomacy: отношения держав с малыми странами на карте, представительства, войны.
 
 import type { DeepReadonly, PowerId } from '../../core/index.ts';
 import type { Mission } from '../../content/index.ts';
@@ -15,6 +15,10 @@ export interface DiplomacyState {
   missions: Ties<Mission>;
   /** А9: план помощи — сколько долларов за ход дарить стране; держится, пока его не сменят. */
   aid: Ties<number>;
+  /** Ю1: идущие войны: кто объявил и кому. Объявляет всегда держава. */
+  wars: [PowerId, string][];
+  /** Ю3: предложения мира прошлого хода, на которые ещё можно ответить: от кого и кому. */
+  offers: [PowerId, PowerId][];
 }
 
 /** Приказ `aid`: страна → сумма (А8). */
@@ -26,6 +30,15 @@ type State = DeepReadonly<DiplomacyState>;
 export const relationOf = (state: State, power: PowerId, minor: string): number => state.relations[power]?.[minor] ?? 0;
 
 export const missionOf = (state: State, power: PowerId, minor: string): Mission | null => state.missions[power]?.[minor] ?? null;
+
+/** Ю1: идёт ли война между двумя странами; порядок имён не важен. */
+export const atWar = (state: State, a: string, b: string): boolean => state.wars.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
+
+/** Данные событий diplomacy/war, diplomacy/peaceOffered и diplomacy/peace; в peace `power` — кто объявлял войну. */
+export interface Pact {
+  readonly power: PowerId;
+  readonly to: string;
+}
 
 /** Данные события diplomacy/opened: представительство работает со следующего хода (А4). */
 export interface Opened {
