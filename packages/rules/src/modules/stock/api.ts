@@ -4,6 +4,7 @@
 //   фаза 0:      claim(id, power, cost)  →  stock/spent {id} или stock/refused {id, reason}
 //   торговля:    claim(…), как в фазе 0
 //   поступление: deposit(power, goods)   →  stock/received, потом claim(…), как в фазе 0
+//   гражданские: claim(…), как в фазе 0
 //   финансы:     claim(…), как в фазе 0; account(power, change, limit) — без ответа, отказа не бывает
 //
 // Приход можно объявить и раньше, например в производстве: склад примет его в поступлении, один раз.

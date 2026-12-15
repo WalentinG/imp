@@ -1,7 +1,10 @@
 // Что другие модули видят у industry: рабочие державы и план производства; просьба отдать крестьянина.
 
 import type { DeepReadonly, GameEvent, PowerId } from '../../core/index.ts';
-import { WORKERS, WORKER_LEVELS, type RecipeId, type WorkerLevel } from '../../content/index.ts';
+import { WORKERS, WORKER_LEVELS, type Good, type RecipeId, type WorkerLevel } from '../../content/index.ts';
+import type { Tally } from './bundle.ts';
+
+export type { Tally };
 
 export const INDUSTRY = 'industry';
 
@@ -34,3 +37,14 @@ export function laborOf(workers: DeepReadonly<Workers>, away: Readonly<Partial<R
  * Крестьянин не работает весь ход, а уходит, только если склад запрос оплатил. Просить не больше, чем есть крестьян.
  */
 export const draft = (claim: string, power: PowerId): GameEvent => ({ type: 'industry/draft', data: { claim, power } });
+
+/** Берёт до n единиц по одной, каждый раз ту, которой больше; при равенстве — первую в списке (Е2). Так едят рабочие и полки (Ш7). */
+export function take(from: Tally, goods: readonly Good[], n: number, eaten: Tally): number {
+  for (let got = 0; got < n; got++) {
+    const good = goods.reduce((a, b) => ((from[b] ?? 0) > (from[a] ?? 0) ? b : a));
+    if (!from[good]) return got;
+    from[good]!--;
+    eaten[good] = (eaten[good] ?? 0) + 1;
+  }
+  return n;
+}

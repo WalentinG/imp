@@ -17,3 +17,8 @@ export const isRegiment = (name: unknown): name is RegimentKind => typeof name =
 
 /** Ш2: полки в столице малой страны в начале партии [Н]. */
 export const GARRISON: readonly RegimentKind[] = ['pikemen', 'pikemen', 'arquebusiers', 'arquebusiers'];
+
+/** Ш8: потери полка за ход без еды; на 100 полк погибает [Н]. */
+export const HUNGER_LOSS = 25;
+/** Ш9: сколько потерь восстанавливает за ход сытый полк [Н]. */
+export const REST = 10;

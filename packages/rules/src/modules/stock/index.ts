@@ -1,6 +1,6 @@
 // stock — склад державы (С1–С3). В конце фазы 0 списывает по запросам в порядке их
 // объявления и отказывает тому, на что не хватило; в фазе торговли — то же самое. В фазе поступления сначала принимает
-// весь приход хода, потом так же отвечает на новые запросы (еда рабочих). В финансах отвечает на запросы
+// весь приход хода, потом так же отвечает на новые запросы (еда рабочих), в фазе гражданских — на еду полков. В финансах отвечает на запросы
 // и меняет казну и предел долга, как объявлено.
 //
 // Настройки: modules.stock = { start: { lumber: 10, castIron: 10 } } — заменяет стартовый склад целиком.
@@ -92,6 +92,8 @@ export const stock = defineModule<StockState>({
       const full = receive(self as StockState, events, out);
       return { state: settle(full, events, out), events: out };
     },
+    // Полки едят то, что осталось после рабочих (Ш7).
+    civilians: answerClaims,
     finance: ({ self, events }) => {
       const out: GameEvent[] = [];
       return { state: adjust(settle(self as StockState, events, out), events), events: out };

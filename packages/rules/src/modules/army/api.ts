@@ -3,6 +3,7 @@
 import type { ProvinceId } from '../../board/index.ts';
 import type { PowerId } from '../../core/index.ts';
 import type { RegimentKind } from '../../content/index.ts';
+import type { Tally } from '../industry/api.ts';
 
 export const ARMY = 'army';
 
@@ -28,4 +29,19 @@ export interface Enlisted {
   readonly power: PowerId;
   readonly regiment: string;
   readonly kind: RegimentKind;
+}
+
+/** Данные события army/fed. */
+export interface Fed {
+  readonly power: PowerId;
+  readonly eaten: Tally;
+  /** Сколько полков осталось без еды. */
+  readonly hungry: number;
+}
+
+/** Данные события army/died. */
+export interface Died {
+  readonly power: PowerId;
+  readonly regiment: string;
+  readonly reason: string;
 }

@@ -1,20 +1,9 @@
 // Еда и роскошь рабочих одной державы за ход (Е1–Е10): что есть → кто поел и что съедено.
 
-import { FOODS, LUXURIES, WORKERS, WORKER_LEVELS, type Bundle, type Good, type WorkerLevel } from '../../content/index.ts';
+import { FOODS, LUXURIES, WORKERS, WORKER_LEVELS, type Bundle, type WorkerLevel } from '../../content/index.ts';
 import type { DeepReadonly } from '../../core/index.ts';
-import type { Workers } from './api.ts';
+import { take, type Workers } from './api.ts';
 import { sum, type Tally } from './bundle.ts';
-
-/** Берёт до n единиц по одной, каждый раз ту, которой больше; при равенстве — первую в списке (Е2). */
-function take(from: Tally, goods: readonly Good[], n: number, eaten: Tally): number {
-  for (let got = 0; got < n; got++) {
-    const good = goods.reduce((a, b) => ((from[b] ?? 0) > (from[a] ?? 0) ? b : a));
-    if (!from[good]) return got;
-    from[good]!--;
-    eaten[good] = (eaten[good] ?? 0) + 1;
-  }
-  return n;
-}
 
 export function feed(before: DeepReadonly<Workers>, brought: Bundle, shelf: Bundle): { workers: Workers; eaten: Tally; died: number } {
   const workers = structuredClone(before) as Workers;
