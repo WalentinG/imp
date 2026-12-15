@@ -18,3 +18,22 @@ export interface TradePlan {
 export interface TradeState {
   plans: Record<PowerId, TradePlan>;
 }
+
+/** Данные события trade/deal. */
+export interface Deal {
+  readonly seller: string;
+  readonly buyer: string;
+  readonly good: TradeGood;
+  readonly count: number;
+  readonly price: number;
+}
+
+/** Данные события trade/cut: план выполнен не целиком. `market` — не нашлось другой стороны. */
+export interface Cut {
+  readonly power: PowerId;
+  readonly side: 'bid' | 'offer';
+  readonly good: TradeGood;
+  readonly planned: number;
+  readonly count: number;
+  readonly reason: 'stock' | 'holds' | 'money' | 'market';
+}

@@ -29,4 +29,4 @@ export {
   type WorkerLevel,
   type WorkerSpec,
 } from './industry.ts';
-export { MAX_BIDS, TRADE_GOODS, isTradeGood, type TradeGood } from './trade.ts';
+export { MAX_BIDS, START_PRICE, TRADE_GOODS, isTradeGood, type TradeGood } from './trade.ts';

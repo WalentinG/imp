@@ -12,3 +12,11 @@ export const isTradeGood = (name: string): name is TradeGood => (TRADE_GOODS as 
 
 /** Т4: на сколько разных товаров держава подаёт заявки за ход [М]. */
 export const MAX_BIDS = 3;
+
+/** Ц1: стартовая цена: сырьё $100, материалы и лошади $250 [И]. */
+const RAW = 100;
+const MADE = 250;
+export const START_PRICE: Readonly<Record<TradeGood, number>> = Object.freeze({
+  cloth: MADE, lumber: MADE, paper: MADE, bronze: MADE, castIron: MADE, steel: MADE, sugar: MADE, cigars: MADE, hats: MADE,
+  wool: RAW, cotton: RAW, timber: RAW, iron: RAW, coal: RAW, copper: RAW, tin: RAW, horses: MADE, sugarCane: RAW, tobacco: RAW, furs: RAW,
+});
