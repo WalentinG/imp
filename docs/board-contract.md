@@ -109,6 +109,10 @@ UI не меняет `board` сам. Касание клетки превращ�
 {"power": "portugal", "order": "improve", "unit": "portugal-builder-1"}
 {"power": "portugal", "order": "road", "unit": "portugal-engineer-1", "x": 4, "y": 3}
 {"power": "portugal", "order": "holds", "split": {"grain": 2, "fish": 1}}
+{"power": "portugal", "order": "hire", "kind": "builder"}
+{"power": "portugal", "order": "produce", "plan": {"paper": 2, "clothWool": 1}}
+{"power": "portugal", "order": "recruit", "count": 1}
+{"power": "portugal", "order": "train", "plan": {"apprentice": 1}}
 ```
 
 Перед отправкой UI может спросить `validate(приказ)`: можно ли и почему нет. `improve`, `port` и `prospect` выполняются на клетке, где стоит отряд; `road` ведёт из клетки инженера в соседнюю `x, y`. Полный список приказов и причин отказа — «Свод правил — земля и перевозки», раздел 6.
