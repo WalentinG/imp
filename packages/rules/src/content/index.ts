@@ -30,3 +30,4 @@ export {
   type WorkerSpec,
 } from './industry.ts';
 export { MAX_BIDS, PRICE_LIMITS, PRICE_STEP, START_PRICE, TRADE_GOODS, isTradeGood, type TradeGood } from './trade.ts';
+export { INCOME_TURNS } from './credit.ts';

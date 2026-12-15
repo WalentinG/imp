@@ -17,6 +17,7 @@ import {
   type TurnOutcome,
 } from './engine/index.ts';
 import { civilians } from './modules/civilians/index.ts';
+import { credit } from './modules/credit/index.ts';
 import { industry } from './modules/industry/index.ts';
 import { politics } from './modules/politics/index.ts';
 import { stock } from './modules/stock/index.ts';
@@ -32,10 +33,11 @@ import { viewFor as view, type BoardView } from './view/index.ts';
  * civilians раньше industry: стройки и отряды оплачиваются раньше промышленности (Х1);
  * industry после transport: рабочие едят и привезённое в этот ход (Е3).
  * trade после transport и до stock: ему нужны свободные трюмы, а склад списывает проданное в той же фазе;
+ * credit до stock: казну и предел долга меняет склад по его просьбе в той же фазе;
  * stock стоит последним: в фазе 0 он списывает то, что запросили модули перед ним,
  * в фазе поступления принимает то, что они привезли.
  */
-export const MODULES: readonly RulesModule<any>[] = [politics, civilians, transport, industry, trade, stock];
+export const MODULES: readonly RulesModule<any>[] = [politics, civilians, transport, industry, trade, credit, stock];
 
 export interface GameOptions {
   readonly powers: readonly PowerId[];

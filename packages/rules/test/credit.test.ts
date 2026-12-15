@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { resolveTurn, validate, type Game, type Order, type TurnResult } from '../src/index.ts';
 import type { Deal } from '../src/modules/trade/api.ts';
-import { deal, duo, shelf, stocked } from './helpers.ts';
+import { cred, deal, duo, owing, shelf, stocked, turn } from './helpers.ts';
 
 const P = 'portugal';
 const S = 'spain';
@@ -20,6 +20,33 @@ const coal = (g: Game): number => {
   const result = resolveTurn(g, [deal(P, { coal: 5 }), deal(S, {}, { coal: 5 })]);
   return (data(result, 'trade/deal') as Deal[]).reduce((sum, d) => sum + d.count, 0);
 };
+
+test('Д5: долг — казна ниже нуля: растёт от трат, гасится любым приходом; приказов «занять» и «вернуть» нет', () => {
+  const borrowed = resolveTurn(game(50, 300), [train]);
+  assert.deepEqual(data(borrowed, 'engine/orderRejected'), []);
+  assert.ok(shelf(borrowed.game).money < 0);
+  const repaid = turn(game(-300, 300), [deal(P, {}, { cloth: 2 }), deal(S, { cloth: 2 })]);
+  assert.equal(shelf(repaid).money, 200);
+  for (const order of ['borrow', 'repay']) assert.equal(ok(game(0, 300), { power: P, order }), false);
+});
+
+test('Д6: доход хода — вся выручка, траты из него не вычитаются', () => {
+  const after = turn(game(2000, 0), [hire, deal(P, { coal: 3 }, { cloth: 2 }), deal(S, { cloth: 2 }, { coal: 3 })]);
+  assert.equal(shelf(after).money, 2000 - 500 - 300 + 500);
+  assert.equal(cred(after).incomes.at(-1), 500);
+  assert.equal(cred(after, S).incomes.at(-1), 300);
+});
+
+test('Д7: предел — средний доход за 5 ходов, вниз; в первый ход 0, новый действует со следующего хода', () => {
+  assert.equal(shelf(duo()).limit, 0);
+  const start = owing(game(0, 70), { incomes: [900, 1, 2, 3, 4] });
+  const sale = [deal(P, {}, { cloth: 2 }), deal(S, { cloth: 2 })];
+  assert.equal(ok(start, train), false); // действует прежний предел, 70
+  const after = turn(start, sale);
+  assert.deepEqual(cred(after).incomes, [1, 2, 3, 4, 500]);
+  assert.equal(shelf(after).limit, 102);
+  assert.equal(shelf(turn(duo(), sale)).limit, 100); // ходы до начала партии — нули
+});
 
 test('Д8: потратить можно казну и предел вместе, до доллара: и по проверке приказа, и на складе, и на торгах', () => {
   assert.deepEqual([ok(game(200, 300), hire), ok(game(199, 300), hire)], [true, false]);
