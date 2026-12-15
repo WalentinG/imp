@@ -2,7 +2,7 @@
 // Строится один раз из Grid v1 и в состоянии партии не хранится (сохраняется сама сетка).
 
 import { OFF_MAP, terrainOf, type Terrain } from '../content/index.ts';
-import { assertGrid, type Grid } from './grid.ts';
+import { assertGrid, provinceNumber, type Grid } from './grid.ts';
 
 /** Номер клетки: y * w + x. */
 export type CellId = number;
@@ -86,7 +86,7 @@ export function buildBoard(grid: Grid): Board {
           y,
           code: c,
           terrain: c === OFF_MAP ? null : terrainOf(c),
-          province: c === OFF_MAP ? 0 : Number(grid.provinces?.[y]?.[x] ?? 0),
+          province: c === OFF_MAP ? 0 : provinceNumber(grid.provinces?.[y]?.[x] ?? '0'),
           river: riverCells.has(id(x, y)),
           neighbors: Object.freeze(
             onMap(x, y) ? neighborCoords(x, y).filter(([u, v]) => onMap(u, v)).map(([u, v]) => id(u, v)) : [],

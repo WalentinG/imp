@@ -61,3 +61,10 @@ test('сетка с ошибкой отклоняется', () => {
   assert.throws(() => buildBoard({ ...grid, cells: ['~~..', '~.gX', '~.MM'] }), /cells/);
   assert.throws(() => buildBoard({ ...grid, layout: 'square' as 'staggered' }), /staggered/);
 });
+
+test('board: номер области — один знак по основанию 36: 9, a, z', () => {
+  const board = buildBoard({ ...loadExample('basic'), w: 4, h: 1, cells: ['gggg'], provinces: ['9az0'], towns: [], rivers: [] });
+  assert.deepEqual(board.cells.map((c) => c.province), [9, 10, 35, 0]);
+  assert.deepEqual([...board.provinces.keys()], [9, 10, 35]);
+  assert.throws(() => buildBoard({ ...loadExample('basic'), w: 1, h: 1, cells: ['g'], provinces: ['A'], towns: [] }), /provinces/);
+});
