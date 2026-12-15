@@ -112,7 +112,10 @@ function placeNature(world,{w,h,at,extendY,rand,noise,flowMap,farmland,S,mountai
   if(c==='s'||c==='F'||c==='.'&&r(9)<.17){
    const forest=c==='F';
    const center=(8*j+4)*8*w+8*i+4;
-   const mixPine=clamp(.44+world.height[center]*1.65-.61*world.moisture[center]+.18*count('F')+.22*m+.12*count('b'),.08,.94);
+   // Stand density controls canopy cover, not species. Broad, continuous
+   // patches follow altitude and moisture, with cool conifers on rock.
+   const mixPine=clamp(.32+world.height[center]*1.42-.67*world.moisture[center]
+     +.18*m+.12*count('b')+.54*noise(x,y,1.72,914),.08,.89);
    // Scrub yields timber at level one only. Keep open grass between low trees.
    const scrub=c==='s'
    // Lean adjoining stands toward shared edges. The two crowns form a loose
@@ -133,8 +136,8 @@ function placeNature(world,{w,h,at,extendY,rand,noise,flowMap,farmland,S,mountai
     let u=x+(n%2-.5)*.5+(r(20+n)-.5)*(forest?.72:.27),v=y+(Math.floor(n/2)%2-.5)*.5+(r(40+n)-.5)*(forest?.7:.2);
     if(scrub){
      const a=angle+(n%2)*Math.PI
-     const radius=n%2?.20:.16
-     const spread=n<2?0:.17+.15*r(1540+n)
+     const radius=n%2?.22:.14
+     const spread=n<2?0:.095+.18*r(1540+n)
      const arc=angle+2.4*n
      u=clamp(gx+Math.cos(a)*radius+Math.cos(arc)*spread,x-.46,x+.46)
      v=clamp(gy+Math.sin(a)*radius+Math.sin(arc)*spread,y-.46,y+.46)
@@ -151,7 +154,7 @@ function placeNature(world,{w,h,at,extendY,rand,noise,flowMap,farmland,S,mountai
      const shelter=smooth(clamp((terrain.coast(u,v)-.10)/1.15))
      const tall=n===0||n===1&&shelter>.42
      const size=tall?(n===0?.57:.43)+.15*r(1320+n):.23+.18*r(1350+n)
-     add(tall?'tree':'shrub',tall?6:7,u,v+size*.32,size,tall?.88+.18*r(1360+n):.74)
+     add(tall?'tree':'shrub',tall?(n===1&&r(1538)<.48?5:6):7,u,v+size*.32,size,tall?.88+.18*r(1360+n):.74)
      continue
     }
     if(!forest){
@@ -159,13 +162,16 @@ function placeNature(world,{w,h,at,extendY,rand,noise,flowMap,farmland,S,mountai
      continue
     }
     const idx=(Math.floor(v*8)*w*8+Math.floor((u-shift(row))*8));
-    const fir=r(65+n)<clamp(mixPine+.68*(world.height[idx]-world.height[center])-.72*(world.moisture[idx]-world.moisture[center])+.18*noise(u,v,.87,381),.03,.97),clump=n<4;
+    const bank=flowMap.distance(u,v)
+    const riparian=1-smooth(clamp((bank-.15)/.57))
+    const fir=r(65+n)<clamp(mixPine-.43*riparian+.68*(world.height[idx]-world.height[center])-.72*(world.moisture[idx]-world.moisture[center])+.18*noise(u,v,.87,381),.03,.97),clump=n<4;
     // Use oblique groups for the canopy and individual silhouettes along its rim.
     const vigor=clamp(.54+.64*noise(u,v,.75,898));
     let width=clump?.78+.22*vigor:(fir?.27:.39)+.13*vigor+.12*r(1250+n);
-    if(hit!=='F')width*=hit==='s'?.45:.7;
+    // Taper the canopy at exposed edges without filling adjoining scrub.
+    if(hit!=='F')width*=hit==='s'?.4:.69;
+    else if(!clump)width*=.79+.29*world.forest[idx];
     if(hit==='h'||hit==='b')width*=.78;
-    const bank=flowMap.distance(u,v);
     width=Math.min(width,bank*2.7);
     const variant=clump?(fir?3:4):fir?chooseFir(u,v+width*.38,r,n):5
     const aspect=fir&&!clump ? .85+.42*r(412+n) : .96+.18*r(412+n)
