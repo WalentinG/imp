@@ -1,4 +1,4 @@
-// Что другие модули видят у technology: что держава знает и изучает и что ей открыто (У15–У22).
+// Что другие модули видят у technology: что держава знает и изучает и что ей открыто (У15–У22, Ж1, Ж3, Ж8).
 // Имён наук здесь и в других модулях нет: что даёт наука, записано в её строке таблицы.
 
 import type { DeepReadonly, PowerId } from '../../core/index.ts';
@@ -53,6 +53,12 @@ export const trainingOpen = (state: State, power: PowerId, level: WorkerLevel): 
 
 /** У19: уровень перевозки дорог державы, старых и новых. */
 export const roadLevel = (state: State, power: PowerId): number => Math.max(CARRY.road, ...learned(state, power).map((tech) => tech.roads ?? 0));
+
+/** Ж3: коды местности, по которой держава кладёт рельсы; пусто — путейца ещё не открыли (Ж1). */
+export const railTerrain = (state: State, power: PowerId): string[] => learned(state, power).flatMap((tech) => tech.rails ?? []);
+
+/** Ж8: можно ли улучшать города. */
+export const townsOpen = (state: State, power: PowerId): boolean => learned(state, power).some((tech) => tech.towns);
 
 /** У20: на сколько разных товаров держава подаёт заявки за ход. */
 export const bidLimit = (state: State, power: PowerId): number => Math.max(MAX_BIDS, ...learned(state, power).map((tech) => tech.bids ?? 0));

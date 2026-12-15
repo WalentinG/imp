@@ -1,4 +1,4 @@
-// Науки: предшественники, ярусы, цены, числа проектов и что наука открывает. Источник: «Свод правил — наука», разделы 1–5.
+// Науки: предшественники, ярусы, цены, числа проектов и что наука открывает. Источник: «Свод правил — наука», разделы 1–5; «Железные дороги и города», раздел 3.
 // Проценты целые, чтобы деньги считались без дробей.
 
 import type { Bundle, Good } from './goods.ts';
@@ -18,6 +18,10 @@ interface Row {
   readonly training?: WorkerLevel;
   /** У19: уровень перевозки всех дорог державы [М]. */
   readonly roads?: number;
+  /** Ж3: коды местности, где наука разрешает рельсы [М]; с ними открывается и путеец (Ж1). */
+  readonly rails?: readonly string[];
+  /** Ж8: разрешает улучшать города [М]. */
+  readonly towns?: true;
   /** У20: на сколько разных товаров можно подать заявки [М]. */
   readonly bids?: number;
   /** У21: на сколько процентов среднего дохода больше предел долга [Н]. */
@@ -67,6 +71,10 @@ const TABLE = {
   university: { needs: ['moneyLending', 'apprenticeWorkers', 'printingPress'], slots: 1 },
   industrialMachinery: { needs: ['trainedJourneymen', 'steamInMining', 'university'] },
   industrialFunding: { needs: ['industrialMachinery', 'crucibleProcess'], boost: 25 },
+  diplomaticExpertise: { needs: [] },
+  nationalBureaucracy: { needs: ['printingPress', 'moneyLending', 'diplomaticExpertise'], towns: true },
+  earlySteamEngine: { needs: ['roadConstruction', 'squareSetTimbering', 'steamInMining'], rails: ['.', 'g', 'p', 'r', 's', 'F'] },
+  laterSteamEngine: { needs: ['earlySteamEngine', 'crucibleProcess'], rails: ['h', 'b', 'w'] },
 } as const satisfies Readonly<Record<string, Row>>;
 
 export type TechId = keyof typeof TABLE;
@@ -85,6 +93,8 @@ export interface Tech {
   readonly recipe?: RecipeId;
   readonly training?: WorkerLevel;
   readonly roads?: number;
+  readonly rails?: readonly string[];
+  readonly towns?: true;
   readonly bids?: number;
   readonly credit: number;
   readonly discount: number;
