@@ -11,7 +11,7 @@ import { SIX, six } from './six.ts';
 export const TURNS = 60;
 /** Держава без денег на науку. */
 export const POOR = 'sweden';
-/** Денег с запасом: больше двух цен всего дерева ($42 400) не потратить. */
+/** Денег с запасом: больше двух цен всего дерева ($47 600) не потратить. */
 export const scienceGame = (): Game => six({ stock: { start: { ...START_STOCK, money: 50_000 } } });
 
 const scholar = (game: Game, power: string): Order[] => study(game, power, power !== POOR);

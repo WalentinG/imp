@@ -1,8 +1,12 @@
-// Железные дороги: правила Ж1–Ж7 свода «Железные дороги и города», по одному тесту на правило.
+// Железные дороги: правила Ж1–Ж7 свода «Железные дороги и города», по одному тесту на правило, и партия путейца.
 // Карта Португалии: Лиссабон (4,4), Порту (5,1); между ними (4,3) и (5,2).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { GOODS } from '../src/content/index.ts';
 import { applyChanges, boardChanges, loadGame, resolveTurn, saveGame, validate, viewFor, type Game, type Order } from '../src/index.ts';
+import type { Claim } from '../src/modules/stock/api.ts';
+import { playScript } from './journal.ts';
+import { SCRIPT, TURNS, railGame } from './journalRails.ts';
 import { links, type Shipment } from '../src/modules/transport/api.ts';
 import { ENGINEER, RAILMAN, at, built, civ, cmd, patch, pol, shelf, solo, tec, turn, unit } from './helpers.ts';
 
@@ -142,4 +146,50 @@ test('рельсы в снимке: участок и в roads, и в rails, rai
 test('сохранение версии 1 отклоняется с понятной причиной', () => {
   const old = JSON.stringify({ ...JSON.parse(saveGame(solo())), version: 1 });
   assert.throws(() => loadGame(old), /Сохранение версии 1, а движок читает только версию 2/);
+});
+
+test('партия путейца: Порту даёт 0, 1 и 3 доски за ход на трёх ступенях, склад сходится до единицы', () => {
+  let game = railGame();
+  let board = viewFor(game, 'portugal');
+  const changes = boardChanges(null, board);
+  const steps: string[] = [];
+  for (let n = 1; n <= TURNS; n++) {
+    const before = shelf(game);
+    const worked = civ(game).towns.length > 0;
+    const step = playScript(game, n, n, SCRIPT);
+    game = step.game;
+    assert.deepEqual(step.events.filter((e) => /Rejected|Dropped|refused/.test(e.type)), [], `ход ${n}`);
+
+    // Было + привезено − потрачено = стало, по каждому товару.
+    const shipment = step.events.find((e) => e.type === 'transport/shipped')!.data as Shipment;
+    const spent = step.events.filter((e) => e.type === 'stock/spent').map((e) => (e.data as Claim).cost);
+    for (const good of GOODS) {
+      const came = (shipment.byLand[good] ?? 0) + (shipment.byWater[good] ?? 0);
+      const gone = spent.reduce((sum, cost) => sum + (cost[good] ?? 0), 0);
+      assert.equal(shelf(game)[good], before[good] + came - gone, `${good}, ход ${n}`);
+    }
+    const now = `${shipment.byLand.timber ?? 0} → ${shipment.byLand.lumber ?? 0}`;
+    if (worked && steps.at(-1) !== now) steps.push(now);
+
+    const next = viewFor(game, 'portugal');
+    changes.push(...boardChanges(board, next));
+    board = next;
+    assert.deepEqual(applyChanges(null, changes), board, `ход ${n}`);
+  }
+  assert.deepEqual(steps, ['3 → 0', '6 → 1', '12 → 3']);
+  assert.equal(board.rails.length, 3);
+  assert.equal(board.towns.find((t) => t.name === 'Oporto')!.upgraded, true);
+});
+
+test('партия путейца через сохранение после каждого хода совпадает точь-в-точь', () => {
+  const straight = playScript(railGame(), 1, TURNS, SCRIPT);
+  let game = railGame();
+  const events: unknown[] = [];
+  for (let n = 1; n <= TURNS; n++) {
+    const step = playScript(loadGame(saveGame(game)), n, n, SCRIPT);
+    game = step.game;
+    events.push(...step.events);
+  }
+  assert.equal(saveGame(game), saveGame(straight.game));
+  assert.deepEqual(events, straight.events);
 });

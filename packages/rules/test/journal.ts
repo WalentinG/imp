@@ -19,7 +19,7 @@ export const TURNS = 20;
 
 const GOODS: Readonly<Record<string, string>> = {
   grain: 'зерно', meat: 'мясо', fish: 'рыба', wool: 'шерсть', timber: 'древесина', lumber: 'доски', castIron: 'чугун', paper: 'бумага', cloth: 'ткань', money: '$',
-  iron: 'железо', copper: 'медь', tin: 'олово', bronze: 'бронза',
+  iron: 'железо', copper: 'медь', tin: 'олово', bronze: 'бронза', steel: 'сталь',
 };
 export const list = (goods: object): string => Object.entries(goods).filter(([, n]) => n).map(([good, n]) => `${GOODS[good] ?? good} ${n}`).join(', ') || 'ничего';
 const at = (game: Game, cell: number): string => `(${game.board.cells[cell]!.x},${game.board.cells[cell]!.y})`;
@@ -34,6 +34,9 @@ function line(game: Game, { type, data }: GameEvent): string | null {
     case 'civilians/moved': return `${d.unit}: ${at(game, d.from)} → ${at(game, d.to)}`;
     case 'civilians/improved': return `клетка ${at(game, d.cell)} поднята до уровня ${d.level}`;
     case 'civilians/roadBuilt': return `дорога ${at(game, d.from)} — ${at(game, d.to)}`;
+    case 'civilians/railBuilt': return `рельсы ${at(game, d.from)} — ${at(game, d.to)}`;
+    case 'civilians/townUpgraded': return `город ${at(game, d.cell)} улучшен`;
+    case 'technology/learned': return `открыта наука ${d.tech}`;
     case 'industry/cut': return `план урезан: ${d.recipe} ${d.count} из ${d.planned}`;
     case 'industry/produced': return `сделано: ${list(d.goods)}`;
     case 'industry/recruited': return `нанято крестьян: ${d.count}`;
@@ -48,12 +51,12 @@ function line(game: Game, { type, data }: GameEvent): string | null {
 export const scriptGame = (): Game => solo({ technology: { known: ['sheepRanching'] } });
 
 /** Играет ходы с `from` по `to` включительно; события и журнал — по порядку. */
-export function playScript(game: Game, from = 1, to = TURNS): { game: Game; events: GameEvent[]; text: string } {
+export function playScript(game: Game, from = 1, to = TURNS, script = SCRIPT): { game: Game; events: GameEvent[]; text: string } {
   const events: GameEvent[] = [];
   const text: string[] = [];
   for (let n = from; n <= to; n++) {
     const year = game.state.year;
-    const result = resolveTurn(game, SCRIPT[n] ?? []);
+    const result = resolveTurn(game, script[n] ?? []);
     game = result.game;
     events.push(...result.events);
     const lines = result.events.map((e) => line(game, e)).filter((l) => l !== null);
