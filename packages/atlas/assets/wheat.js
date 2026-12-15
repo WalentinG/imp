@@ -30,11 +30,15 @@ function wheatTile(variant,rows){
   const gap=clamp((143-pixels[k+1])/105)*.24;
   const tone=(pixels[k+1]-166)*.39+wave*13+noise(u*12,v*9,1,11)*15+chaff*17+9*(variant%4-1.5)+rowShade;
   const edge=Math.min(u*21,(1-u)*21,v*rows*4,(1-v)*rows*4);
-  const lum=.69+.31*clamp(edge+chaff*.61);
+  // Raking light over the standing grain. Bleached tips on the lit
+  // side, intermittent darker stubble at the foot of the hedge.
+  const fringe=clamp(edge+chaff*.84+.25*wave)
+  const lum=(.61+.39*fringe)*(1.065-.074*u-.083*v)
+  const tuft=clamp((1-fringe)*(.69+.52*wave+chaff))
   for(let channel=0;channel<3;channel++){
    const base=gold.straw[channel]+tone*(channel===2?.64:1);
    const straw=mix(base,gold.furrow[channel],gap);
-   p[t+channel]=mix(straw,gold.glint[channel],gleam*.49)*lum
+   p[t+channel]=mix(mix(straw,gold.glint[channel],gleam*.49)*lum,[84,82,29][channel],tuft*.56)
   }
   p[t+3]=255
  }
@@ -67,7 +71,7 @@ function paintWheat(ctx,o){
  ctx.save();ctx.transform(A,B,D,E,x,y);
  ctx.drawImage(wheatTile(variant,rows),0,0,1,1);ctx.restore();
  const hue=variant*31;
- for(let i=0;i<rows*9;i++){
+ for(let i=0;i<rows*14;i++){
   const a=.03+.94*((i*.618+variant*.137)%1),b=.02+.96*((i*.321+variant*.351)%1);
   const sx=x+A*a+D*b,sy=y+B*a+E*b;
   ctx.strokeStyle=i%3?'#fff0a3b0':'#7c4f19a0';ctx.lineWidth=.45;
@@ -75,7 +79,7 @@ function paintWheat(ctx,o){
  }
  for(let j=0;j<4;j++){
   const [a,b]=corners[j],[c,d]=corners[(j+1)%4];
-  const steps=Math.ceil(Math.hypot(c-a,d-b)/10.5);
+  const steps=Math.ceil(Math.hypot(c-a,d-b)/8.6);
   const line=(x,y,u,v,color,w)=>{ctx.strokeStyle=color;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.stroke()};
   const interior=(j===0||j===3)&&(variant+j)%3!==0&&variant!==5&&variant!==7;
   line(a,b,c,d,'#392710a0',.83);
@@ -94,11 +98,13 @@ function paintWheat(ctx,o){
   }
   if(interior)continue;
   line(a+1.4,b+.82,c+1.4,d+.82,'#35210675',1.15);
+  // A second rail sits below the sunlit cap, with gaps between posts.
+  line(a,b-.45,c,d-.45,'#503518ad',.51);
   line(a,b-1.35,c,d-1.35,'#39250f',.91);
   line(a,b-1.7,c,d-1.7,'#d4aa64',.31);
   for(let i=0;i<steps;i++){
    const p=mix(a,c,i/steps),q=mix(b,d,i/steps);
-   line(p,q,p+3.1,q+1.74,'#37251399',.71);
+   line(p,q,p+3.8,q+2.44,'#37251399',.71);
    line(p,q,p+.22*Math.sin(i*38+variant),q-2.66-.38*Math.sin(i+hue),'#36220d',.81);
    line(p-.27,q-.25,p-.27,q-2.81,'#dab671',.32)
   }
