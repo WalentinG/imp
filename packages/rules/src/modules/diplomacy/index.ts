@@ -1,22 +1,22 @@
-// diplomacy — державы и малые страны на карте (А1–А7).
-// Фаза 0: просит у склада деньги. Сводка: меняет отношения, потом открывает оплаченные представительства.
+// diplomacy — державы и малые страны на карте (А1–А9).
+// Фаза 0: запоминает план помощи, просит у склада деньги на представительства и помощь. Сводка: меняет отношения, потом открывает оплаченные представительства.
 // Проверки приказов — checks.ts, счёт отношений — relations.ts.
 
-import type { GameEvent, Order, PowerId } from '../../core/index.ts';
-import { MISSIONS, MISSION_COST, type Mission } from '../../content/index.ts';
+import type { DeepReadonly, GameEvent, Order, PowerId } from '../../core/index.ts';
+import { GIFTS, MISSIONS, MISSION_COST, type Mission } from '../../content/index.ts';
 import { defineModule } from '../../engine/index.ts';
 import { minorsOnMap } from '../politics/api.ts';
 import { claim, granted } from '../stock/api.ts';
-import { DIPLOMACY, type DiplomacyState, type Opened, type Relation, type Ties } from './api.ts';
-import { checkConsulate, checkEmbassy } from './checks.ts';
+import { DIPLOMACY, type AidPlan, type Aided, type DiplomacyState, type Opened, type Relation, type Ties } from './api.ts';
+import { checkAid, checkConsulate, checkEmbassy } from './checks.ts';
 import { fromDeals } from './relations.ts';
 
 const claimId = (what: string, power: PowerId, minor: string): string => `${DIPLOMACY}:${what}:${power}:${minor}`;
 const dropped = (order: Order, reason: string): GameEvent => ({ type: 'diplomacy/orderDropped', data: { order, reason } });
 
-/** Раздел 7: из двух одинаковых приказов державы об одной стране действует первый. */
+/** Раздел 7: из двух одинаковых приказов державы об одной стране действует первый, из двух `aid` — тоже. */
 const isFirst = (order: Order, i: number, orders: readonly Order[]): boolean =>
-  orders.findIndex((o) => o.power === order.power && o.order === order.order && o.minor === order.minor) === i;
+  orders.findIndex((o) => o.power === order.power && o.order === order.order && (o.order === 'aid' || o.minor === order.minor)) === i;
 
 interface Opening extends Opened {
   readonly order: Order;
@@ -31,30 +31,43 @@ const openings = (orders: readonly Order[]): Opening[] =>
       return { order, power, minor, mission, claim: claimId(mission, power, minor) };
     });
 
+/** А8: подарки этого хода по планам всех держав. */
+const gifts = (aid: DeepReadonly<DiplomacyState['aid']>): Aided[] =>
+  Object.entries(aid).flatMap(([power, plan]) => Object.entries(plan).map(([minor, sum]) => ({ power, minor, sum })));
+
 export const diplomacy = defineModule<DiplomacyState>({
   id: DIPLOMACY,
 
   init: ({ settings }) => {
     const each = <T>(tie: () => Record<string, T>): Ties<T> => Object.fromEntries(settings.powers.map((p) => [p, tie()]));
-    return { relations: each(() => Object.fromEntries(minorsOnMap(settings).map((m) => [m, 0]))), missions: each(() => ({})) };
+    return { relations: each(() => Object.fromEntries(minorsOnMap(settings).map((m) => [m, 0]))), missions: each(() => ({})), aid: each(() => ({})) };
   },
 
-  orders: { consulate: checkConsulate, embassy: checkEmbassy },
+  orders: { consulate: checkConsulate, embassy: checkEmbassy, aid: checkAid },
 
   phases: {
-    orders: ({ orders }) => ({
-      events: [
-        ...orders.filter((o, i) => !isFirst(o, i, orders)).map((o) => dropped(o, 'такой приказ уже отдан')),
-        ...openings(orders).map((o) => claim(o.claim, o.power, MISSION_COST[o.mission])),
-      ],
-    }),
+    orders: ({ self, orders }) => {
+      const aid = { ...self.aid } as DiplomacyState['aid'];
+      for (const order of orders.filter(isFirst)) if (order.order === 'aid') aid[order.power] = { ...(order.plan as AidPlan) };
+      return {
+        state: { ...(self as DiplomacyState), aid },
+        events: [
+          ...orders.filter((o, i) => !isFirst(o, i, orders)).map((o) => dropped(o, 'такой приказ уже отдан')),
+          ...openings(orders).map((o) => claim(o.claim, o.power, MISSION_COST[o.mission])),
+          ...gifts(aid).map((g) => claim(claimId('aid', g.power, g.minor), g.power, { money: g.sum })),
+        ],
+      };
+    },
 
     summary: ({ self, orders, events }) => {
       const state = structuredClone(self) as DiplomacyState;
       const out: GameEvent[] = [];
+      const given = gifts(self.aid).filter((g) => granted(events, claimId('aid', g.power, g.minor)));
+      out.push(...given.map((data) => ({ type: 'diplomacy/aided', data })));
+      const gift = (power: PowerId, minor: string): number => GIFTS.get(given.find((g) => g.power === power && g.minor === minor)?.sum ?? 0) ?? 0;
       for (const [power, ties] of Object.entries(state.relations))
         for (const [minor, from] of Object.entries(ties)) {
-          const to = from + fromDeals(self, events, power, minor);
+          const to = from + fromDeals(self, events, power, minor) + gift(power, minor);
           ties[minor] = to;
           if (to !== from) out.push({ type: 'diplomacy/relation', data: { power, minor, from, to } satisfies Relation });
         }

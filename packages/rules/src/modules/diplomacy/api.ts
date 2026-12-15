@@ -13,7 +13,12 @@ export interface DiplomacyState {
   relations: Ties<number>;
   /** А5: что у державы стоит в стране; нет записи — ничего. */
   missions: Ties<Mission>;
+  /** А9: план помощи — сколько долларов за ход дарить стране; держится, пока его не сменят. */
+  aid: Ties<number>;
 }
+
+/** Приказ `aid`: страна → сумма (А8). */
+export type AidPlan = Record<string, number>;
 
 type State = DeepReadonly<DiplomacyState>;
 
@@ -35,4 +40,11 @@ export interface Relation {
   readonly minor: string;
   readonly from: number;
   readonly to: number;
+}
+
+/** Данные события diplomacy/aided: подарок оплачен (А8). */
+export interface Aided {
+  readonly power: PowerId;
+  readonly minor: string;
+  readonly sum: number;
 }

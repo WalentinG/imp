@@ -29,6 +29,9 @@ export const ties = (game: Game, part: Part): Game =>
 /** Приказ о стране: to('alba', 'embassy', 'spain'). */
 export const to = (minor: string, order: Mission, power = 'portugal'): Order => ({ power, order, minor });
 
+/** Приказ помощи: aid({ alba: 300 }). */
+export const aid = (plan: object, power = 'portugal'): Order => ({ power, order: 'aid', plan });
+
 /** Данные событий хода одного вида. */
 export const said = (events: readonly GameEvent[], type: string): any[] => events.filter((e) => e.type === type).map((e) => e.data);
 /** Ход без отклонённых приказов: партия и события. */

@@ -1,7 +1,7 @@
 // Проверка приказов дипломатии по состоянию на начало хода (раздел 7 свода).
 
 import { OK, no, type DeepReadonly, type Order, type Verdict } from '../../core/index.ts';
-import { MISSION_COST, type Mission } from '../../content/index.ts';
+import { GIFTS, MISSION_COST, type Mission } from '../../content/index.ts';
 import type { ReadCtx } from '../../engine/index.ts';
 import { POLITICS, minorsLeft, type PoliticsState } from '../politics/api.ts';
 import { STOCK, has, type StockState } from '../stock/api.ts';
@@ -34,4 +34,18 @@ export function checkEmbassy(order: Order, ctx: ReadCtx): Verdict {
   if (mission === 'embassy') return no('посольство уже есть');
   if (!embassiesOpen(ctx.read<TechnologyState>(TECHNOLOGY), order.power)) return no('нужна наука');
   return pays(ctx, order, 'embassy');
+}
+
+/** { order: 'aid', plan: { alba: 300 } } — план целиком; {} снимает всё. */
+export function checkAid(order: Order, ctx: ReadCtx): Verdict {
+  const { plan } = order;
+  if (typeof plan !== 'object' || plan === null || Array.isArray(plan)) return no('нужен plan: страна → сколько долларов в ход');
+  let total = 0;
+  for (const [minor, sum] of Object.entries(plan as Record<string, unknown>)) {
+    if (!known(ctx, minor)) return no(NO_MINOR);
+    if (missionOf(own(ctx), order.power, minor) !== 'embassy') return no('нет посольства');
+    if (!GIFTS.has(sum as number)) return no(`дарить можно ${[...GIFTS.keys()].map((n) => `$${n}`).join(', ')}`);
+    total += sum as number;
+  }
+  return has(ctx.read<StockState>(STOCK), order.power, { money: total }) ? OK : no('не хватает денег');
 }

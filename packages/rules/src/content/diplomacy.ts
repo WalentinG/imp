@@ -14,3 +14,5 @@ export const MISSION_COST: Readonly<Record<Mission, Bundle>> = Object.freeze({
 
 /** А7: сколько отношений даёт одна сделка за ход [Н]. */
 export const DEAL_RELATION = 1;
+/** А8: подарок за ход в долларах → сколько отношений он даёт [Н]. */
+export const GIFTS: ReadonlyMap<number, number> = new Map([[100, 1], [300, 2], [1000, 4], [3000, 7]]);
