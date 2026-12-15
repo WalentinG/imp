@@ -1,11 +1,11 @@
 // Партия этапа 5а: шесть держав, 60 ходов, пять вкладывают в науку, шестая держит проекты с нулём.
 // Журнал открытий текстом: npm run journal:science.
 import { pathToFileURL } from 'node:url';
-import { MAX_PAYMENT, START_STOCK, TECHS, TECH_IDS } from '../src/content/index.ts';
+import { START_STOCK } from '../src/content/index.ts';
 import { resolveTurn, type Game, type GameEvent, type Order } from '../src/index.ts';
-import type { Learned, ResearchPlan } from '../src/modules/technology/api.ts';
-import { placesOf } from '../src/modules/technology/progress.ts';
-import { research, sci, shelf } from './helpers.ts';
+import type { Learned } from '../src/modules/technology/api.ts';
+import { sci, shelf } from './helpers.ts';
+import { study } from './scholar.ts';
 import { SIX, six } from './six.ts';
 
 export const TURNS = 60;
@@ -14,28 +14,25 @@ export const POOR = 'sweden';
 /** Денег с запасом: больше двух цен всего дерева ($42 400) не потратить. */
 export const scienceGame = (): Game => six({ stock: { start: { ...START_STOCK, money: 50_000 } } });
 
-/** Начатое держит, свободные места занимает самыми дешёвыми доступными науками; вкладывает, сколько можно, или ноль. */
-function scholar(game: Game, power: string): Order[] {
-  const { known, plan } = sci(game, power);
-  const free = placesOf(known) - Object.keys(plan).length;
-  const fresh = TECH_IDS.filter((id) => !known.includes(id) && !(id in plan) && TECHS[id].needs.every((need) => known.includes(need)))
-    .sort((a, b) => TECHS[a].price - TECHS[b].price)
-    .slice(0, free);
-  if (!fresh.length) return [];
-  const next: ResearchPlan = { ...plan };
-  for (const id of fresh) next[id] = power === POOR ? 0 : (TECHS[id].price * MAX_PAYMENT) / 100;
-  return [research(next, power)];
-}
+const scholar = (game: Game, power: string): Order[] => study(game, power, power !== POOR);
 
 const of = (events: readonly GameEvent[], type: string): any[] => events.filter((e) => e.type === type).map((e) => e.data);
 
-/** Играет `turns` ходов; в журнале — ходы, где что-то открыто. `seen` получает партию до и после хода и его события. */
-export function playScience(game: Game, turns = TURNS, seen: (before: Game, after: Game, events: readonly GameEvent[]) => void = () => {}): { game: Game; events: GameEvent[]; text: string } {
+/**
+ * Играет `turns` ходов; в журнале — ходы, где что-то открыто. `seen` получает партию до и после хода и его события,
+ * `orders` — приказы державы на ход.
+ */
+export function playScience(
+  game: Game,
+  turns = TURNS,
+  seen: (before: Game, after: Game, events: readonly GameEvent[]) => void = () => {},
+  orders: (game: Game, power: string) => Order[] = scholar,
+): { game: Game; events: GameEvent[]; text: string } {
   const events: GameEvent[] = [];
   const text: string[] = [];
   for (let i = 0; i < turns; i++) {
     const before = game;
-    const result = resolveTurn(before, SIX.flatMap((power) => scholar(before, power)));
+    const result = resolveTurn(before, SIX.flatMap((power) => orders(before, power)));
     game = result.game;
     events.push(...result.events);
     seen(before, game, result.events);

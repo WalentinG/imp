@@ -5,7 +5,7 @@ import { RECIPES, RECIPE_IDS, type Bundle, type Good, type TechId } from '../src
 import { resolveTurn, validate, type Game, type Order } from '../src/index.ts';
 import { laborOf, type Crew } from '../src/modules/industry/api.ts';
 import { feed } from '../src/modules/industry/feed.ts';
-import { civ, duo, ind, patch, shelf, solo, staff, turn } from './helpers.ts';
+import { civ, duo, ind, patch, research, shelf, solo, staff, turn } from './helpers.ts';
 
 const produce = (plan: Record<string, unknown>): Order => ({ power: 'portugal', order: 'produce', plan });
 const train = (plan: Record<string, unknown>): Order => ({ power: 'portugal', order: 'train', plan });
@@ -247,11 +247,11 @@ test('Е12: гражданские отряды не едят', () => {
   assert.deepEqual(event(game, [], 'industry/fed').eaten, {});
 });
 
-test('Д2: деньги тратятся только на отряды и обучение', () => {
+test('Д2: деньги тратятся на отряды, обучение и науку, а дороги, наём и производство денег не стоят', () => {
   const game = open({ money: 2000, paper: 9, cloth: 4, timber: 4, lumber: 9, castIron: 9 });
   const road = { power: 'portugal', order: 'road', unit: 'portugal-engineer-1', x: 4, y: 3 };
   assert.equal(shelf(turn(game, [road, recruit(2), produce({ paper: 2 })])).money, 2000);
-  assert.equal(shelf(turn(game, [hire, train({ apprentice: 1 })])).money, 2000 - 500 - 100);
+  assert.equal(shelf(turn(game, [hire, train({ apprentice: 1 }), research({ sawMill: 40 })])).money, 2000 - 500 - 100 - 40);
 });
 
 test('Д4: доходов и налогов на этом этапе нет', () => {
