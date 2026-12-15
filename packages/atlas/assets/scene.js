@@ -42,7 +42,7 @@ function install(data){
  });
  for(const {points,width} of data.rivers)for(let i=1;i<points.length;i++){
   const path=line(points.slice(i-1,i+1)),[u,v]=path.center;
-  const h=width[i]*S/L,glint=Math.sin(u*371+v*291),span=h*(.72+.095*Math.sin(u*.14+v*.08)+.05*glint);
+  const h=width[i]*S/L,glint=Math.sin(u*371+v*291),span=h*(.81+.115*Math.sin(u*.14+v*.08)+.065*glint);
   const [x,y]=project(points[i][0]/L,points[i][1]/L),angle=Math.atan2(y-v,x-u),a=angle+(glint>0?1:-1)*Math.PI/2;
   channels.push({path,u,v,width:span,glint,angle,x:u+Math.cos(a)*span*.48,y:v+Math.sin(a)*span*.48})
  }
@@ -51,21 +51,26 @@ function install(data){
 function project(x,y){return [x*S,(y*S-world.height(x,y))*K]}
 function drawChannels(ctx,visible){
  const reach=channels.filter(s=>visible(s.u,s.v));
- for(const [color,extra] of [['#281f1480',2.7],['#786844bf',1.32],['#172e30',.46],['#305361',-.38]]){
+ // Lit outer lip and a recessed channel. Keep all offsets in map units
+ // so adjacent cached tiles sample the same stretch at their common edge.
+ for(const [color,extra,offset] of [['#281f1480',3.1,0],['#c0a76cbd',1.6,.49],
+   ['#392f1f',1.04,-.23],['#112c32',.46,0],['#28566a',-.38,.12]]){
+  ctx.save();ctx.translate(offset,.68*offset)
   ctx.strokeStyle=color;
   for(const s of reach){
    ctx.lineWidth=Math.max(.18,s.width+extra);ctx.stroke(s.path);
   }
+  ctx.restore()
  }
  // Sky reflection follows the channel and breaks up behind bends.
  for(const s of reach){
   const light=.5+.5*Math.sin(s.u*.23+s.v*.17+Math.sin(s.angle*2));
-  if(light<.24)continue;
-  ctx.strokeStyle=light>.81?'#a4c1bb85':'#779eaa63';
-  ctx.lineWidth=Math.max(.22,s.width*(.13+.24*light));
+  if(light<.34)continue;
+  ctx.strokeStyle=light>.81?'#b7dad4be':'#679fb58a';
+  ctx.lineWidth=Math.max(.22,s.width*(.16+.28*light));
   ctx.stroke(s.path)
  }
- for(const s of reach)if(Math.abs(s.glint)>.69){
+ for(const s of reach)if(Math.abs(s.glint)>.59){
   ctx.fillStyle=Math.abs(s.glint)>.965?'#ffeac5cc':'#90b5b1aa';
   ctx.beginPath();ctx.ellipse(s.x,s.y,.47+.55*Math.abs(Math.sin(s.v)),.36,s.angle+s.glint*.36,0,Math.PI*2);ctx.fill()
  }
@@ -84,7 +89,18 @@ function drawCrossings(visible){
   for(const [col,w] of [['#35230980',5],['#b2955eaf',3],['#726038',1.1]]){
    ctx.strokeStyle=col;ctx.lineWidth=w;ctx.stroke()
   }
-  ctx.fillStyle='#170e09aa';ctx.fillRect(-11,-2,23,8);
+  // Bridge shadow falls southeast in world space regardless of deck angle.
+  ctx.save()
+  ctx.translate(2.5*Math.cos(a)+1.7*K*Math.sin(a),1.7*K*Math.cos(a)-2.5*Math.sin(a))
+  ctx.fillStyle='#170e09aa';ctx.fillRect(-11,-3.5,22,7)
+  ctx.restore()
+  for(const side of [-1,1]){
+   for(let i=0;i<4;i++){
+    const y=-4+i*2
+    ctx.fillStyle='#51483c';ctx.fillRect(side*10-1.6,y,3.5,2)
+    ctx.fillStyle=i%2?'#b5a077':'#938469';ctx.fillRect(side*10-1.6,y,3.1,1.54)
+   }
+  }
   ctx.fillStyle='#392518';ctx.fillRect(-11,-3.4,22,6.8);
   for(let n=0;n<16;n++){
    ctx.fillStyle=['#926741','#b18b5b','#866444','#a08561'][n%4];
@@ -166,8 +182,15 @@ function drawInfrastructure(){
  const g=active.grid,pt=(x,y)=>project(x+shift(y)+.5,y+.5)
  ctx.save()
  for(const [x,y,u,v] of g.roads||[]){
-  ctx.beginPath();ctx.moveTo(...pt(x,y));ctx.lineTo(...pt(u,v))
-  for(const [c,w] of [['#59402c',4],['#d6b176',2.6]]){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.stroke()}
+  // Sample the same terrain triangles as the sprites. The center stays
+  // grassy between wheel tracks, including where segments meet.
+  const start=x+shift(y)+.5,end=u+shift(v)+.5
+  ctx.beginPath();ctx.moveTo(...pt(x,y))
+  for(let n=1;n<=12;n++){
+   const t=n/12
+   ctx.lineTo(...project(mix(start,end,t),mix(y,v,t)+.5))
+  }
+  for(const [c,w] of [['#35231187',5.4],['#89673f',4],['#cfaa6d',3.1],['#947841',1.16]]){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.stroke()}
  }
  for(const {x,y} of g.forts||[]){
   const [u,v]=pt(x,y);ctx.fillStyle='#635345';ctx.fillRect(u-10,v-9,20,13)
