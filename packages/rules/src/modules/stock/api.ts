@@ -4,6 +4,7 @@
 //   фаза 0:      claim(id, power, cost)  →  stock/spent {id} или stock/refused {id, reason}
 //   торговля:    claim(…), как в фазе 0
 //   поступление: deposit(power, goods)   →  stock/received, потом claim(…), как в фазе 0
+//   финансы:     claim(…), как в фазе 0; account(power, change, limit) — без ответа, отказа не бывает
 //
 // Приход можно объявить и раньше, например в производстве: склад примет его в поступлении, один раз.
 // Запросы должны быть объявлены раньше, чем stock сработает в этой фазе (он последний в MODULES).
@@ -13,8 +14,9 @@ import type { Bundle, Good } from '../../content/index.ts';
 
 export const STOCK = 'stock';
 
-/** Склад каждой державы: количество каждого товара, не меньше нуля (С1). */
-export type StockState = Record<PowerId, Record<Good, number>>;
+/** Товары державы, не меньше нуля (С1), казна `money` — меньше нуля, когда держава в долгу (Д1, Д5), — и предел долга. */
+export type Shelf = Record<Good, number> & { limit: number };
+export type StockState = Record<PowerId, Shelf>;
 
 export interface Claim {
   /** Номер запроса; по нему заказчик узнаёт ответ. Уникален в пределах хода. */
@@ -30,13 +32,25 @@ export interface Deposit {
   readonly goods: Bundle;
 }
 
+export interface Account {
+  readonly power: PowerId;
+  /** На сколько изменить казну; может увести её и ниже предела долга. */
+  readonly change: number;
+  /** Новый предел долга. */
+  readonly limit: number;
+}
+
 export const claim = (id: string, power: PowerId, cost: Bundle): GameEvent => ({ type: 'stock/claim', data: { id, power, cost } });
 export const deposit = (power: PowerId, goods: Bundle): GameEvent => ({ type: 'stock/deposit', data: { power, goods } });
+export const account = (power: PowerId, change: number, limit: number): GameEvent => ({ type: 'stock/account', data: { power, change, limit } });
+
+/** Сколько можно потратить: товара — сколько есть, денег — казна и предел долга вместе (Д8, Д9). */
+export const available = (shelf: DeepReadonly<Shelf>, good: Good): number => (good === 'money' ? Math.max(0, shelf.money + shelf.limit) : shelf[good]);
 
 /** Хватает ли на складе державы на этот набор. */
 export function has(state: DeepReadonly<StockState>, power: PowerId, cost: Bundle): boolean {
   const shelf = state[power];
-  return !!shelf && Object.entries(cost).every(([good, n]) => shelf[good as Good] >= (n ?? 0));
+  return !!shelf && Object.entries(cost).every(([good, n]) => available(shelf, good as Good) >= (n ?? 0));
 }
 
 /** Списал ли склад запрос `id` в этом ходу. */

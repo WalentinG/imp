@@ -3,7 +3,7 @@
 import { OK, no, type Order, type Verdict } from '../../core/index.ts';
 import { RECIPES, WORKERS, WORKER_LEVELS, isRecipe, type Bundle, type Good, type WorkerLevel } from '../../content/index.ts';
 import type { ReadCtx } from '../../engine/index.ts';
-import { STOCK, type StockState } from '../stock/api.ts';
+import { STOCK, available, type StockState } from '../stock/api.ts';
 import { INDUSTRY, laborOf, type IndustryState } from './api.ts';
 import { sum, times } from './bundle.ts';
 
@@ -18,7 +18,7 @@ export const below = (level: WorkerLevel): WorkerLevel => WORKER_LEVELS[WORKER_L
 /** Первый товар, которого не хватает на складе державы. */
 function lacks(ctx: ReadCtx, order: Order, cost: Bundle): Good | undefined {
   const shelf = ctx.read<StockState>(STOCK)[order.power]!;
-  return (Object.keys(cost) as Good[]).find((good) => shelf[good] < (cost[good] ?? 0));
+  return (Object.keys(cost) as Good[]).find((good) => available(shelf, good) < (cost[good] ?? 0));
 }
 
 /** { order: 'produce', plan: { paper: 2 } } — рецепт → сколько выпускать каждый ход; {} — ничего. */

@@ -57,7 +57,7 @@ import { createGame, type Order } from '../src/index.ts';
 import type { CiviliansState } from '../src/modules/civilians/api.ts';
 import type { Crew, IndustryState } from '../src/modules/industry/api.ts';
 import type { PoliticsState } from '../src/modules/politics/api.ts';
-import type { StockState } from '../src/modules/stock/api.ts';
+import type { Shelf, StockState } from '../src/modules/stock/api.ts';
 import type { Lots, TradeState } from '../src/modules/trade/api.ts';
 
 export const PORTUGAL = loadExample('portugal');
@@ -95,8 +95,8 @@ export const deal = (power: string, bids: Lots = {}, offers: Lots = {}): Order =
 /** Три державы: у Испании область 3, у Франции — 2. */
 export const trio = (modules: Record<string, unknown> = {}): Game =>
   createGame(PORTUGAL, { powers: ['portugal', 'spain', 'france'], modules: { politics: { powers: { portugal: { provinces: [1, 4, 5] }, spain: { provinces: [3], capital: [9, 4] }, france: { provinces: [2], capital: [5, 1] } } }, ...modules } }, 1);
-/** Подмена строк склада: stocked(game, { spain: { coal: 5, money: 0 } }). */
-export const stocked = (game: Game, goods: Record<string, Bundle>): Game =>
+/** Подмена строк склада: stocked(game, { spain: { coal: 5, money: -200, limit: 300 } }). */
+export const stocked = (game: Game, goods: Record<string, Partial<Shelf>>): Game =>
   patch(game, 'stock', { ...(game.state.modules.stock as StockState), ...Object.fromEntries(Object.entries(goods).map(([p, set]) => [p, { ...shelf(game, p), ...set }])) });
 /** Та же партия, но с другим номером хода: от него зависит очередь держав (Б3). */
 export const onTurn = (game: Game, n: number): Game => ({ ...game, state: { ...game.state, turn: n } });

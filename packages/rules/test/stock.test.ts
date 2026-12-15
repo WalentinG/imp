@@ -1,11 +1,11 @@
-// Склад: правила С1–С3 и Д1, Д3 сводов и фаза 0 «приём приказов».
+// Склад: правила С1–С3, Д1, Д3 сводов, фаза 0 «приём приказов» и счёт в финансах.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { OK } from '../src/core/index.ts';
 import type { Bundle } from '../src/content/index.ts';
 import { defineModule } from '../src/engine/index.ts';
 import { createGame, resolveTurn, type Game } from '../src/index.ts';
-import { claim, deposit, granted, has, type StockState } from '../src/modules/stock/api.ts';
+import { account, claim, deposit, granted, has, type StockState } from '../src/modules/stock/api.ts';
 import { stock } from '../src/modules/stock/index.ts';
 import { loadExample } from './helpers.ts';
 
@@ -29,7 +29,7 @@ const newGame = (settings?: unknown) => createGame(grid, { powers: ['portugal', 
 const shelf = (game: Game, power = 'portugal') => (game.state.modules.stock as StockState)[power]!;
 const buy = (cost: Bundle, power = 'portugal') => ({ power, order: 'buy', cost });
 
-test('С1: у державы один склад, количество не уходит ниже нуля', () => {
+test('С1: у державы один склад, товары не уходят ниже нуля', () => {
   const game = newGame();
   assert.deepEqual(Object.keys(game.state.modules.stock as StockState), ['portugal', 'spain']);
   const after = resolveTurn(game, [buy({ lumber: 7 }), buy({ lumber: 7 }), buy({ lumber: 3 })]);
@@ -45,7 +45,7 @@ test('С2: стартовый склад — доски, чугун, зерно,
   assert.throws(() => newGame({ start: { gold: 1 } as Bundle }), /стартовый склад/);
 });
 
-test('Д1: казна — строка money на складе: целое число, не меньше нуля', () => {
+test('Д1: казна — строка money на складе: целое число; без предела долга трата не уводит её ниже нуля', () => {
   assert.throws(() => newGame({ start: { money: 0.5 } }), /стартовый склад/);
   const { game } = resolveTurn(newGame({ start: { money: 100 } }), [buy({ money: 60 }), buy({ money: 60 })]);
   assert.equal(shelf(game).money, 40);
@@ -113,4 +113,20 @@ test('поступление: сначала приход, потом списа
   assert.deepEqual([shelf(result.game).lumber, shelf(result.game).grain], [10 - 3 + 30, 8 + 2 - 10]);
   const answers = result.events.filter((e) => /spent|refused/.test(e.type)).map((e) => `${e.type} ${(e.data as { id: string }).id}`);
   assert.deepEqual(answers, ['stock/spent buy:0', 'stock/refused buy:1', 'stock/spent eat:0', 'stock/refused eat:1']);
+});
+
+test('финансы: склад отвечает на запросы, потом меняет казну и предел; отказа нет, приход не принимается', () => {
+  const bank = defineModule<null>({
+    id: 'bank',
+    init: () => null,
+    phases: { finance: () => ({ events: [claim('sold', 'portugal', { lumber: 4 }), account('portugal', -150, 70), deposit('portugal', { money: 999 })] }) },
+  });
+  const game = createGame(grid, { powers: ['portugal', 'spain'], modules: { stock: { start: { lumber: 10, money: 100 } } } }, 1, [bank, stock]);
+  assert.equal((game.state.modules.stock as StockState).portugal!.limit, 0);
+  const result = resolveTurn(game, []);
+  const { lumber, money, limit } = (result.game.state.modules.stock as StockState).portugal!;
+  assert.deepEqual({ lumber, money, limit }, { lumber: 6, money: -50, limit: 70 });
+  assert.equal(shelf(result.game, 'spain').money, 100);
+  const broken = defineModule<null>({ id: 'bank', init: () => null, phases: { finance: () => ({ events: [account('portugal', 0.5, 0)] }) } });
+  assert.throws(() => resolveTurn(createGame(grid, { powers: ['portugal'] }, 1, [broken, stock]), []), /счёт/);
 });

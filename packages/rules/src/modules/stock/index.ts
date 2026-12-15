@@ -1,13 +1,14 @@
 // stock — склад державы (С1–С3). В конце фазы 0 списывает по запросам в порядке их
 // объявления и отказывает тому, на что не хватило; в фазе торговли — то же самое. В фазе поступления сначала принимает
-// весь приход хода, потом так же отвечает на новые запросы (еда рабочих).
+// весь приход хода, потом так же отвечает на новые запросы (еда рабочих). В финансах отвечает на запросы
+// и меняет казну и предел долга, как объявлено.
 //
 // Настройки: modules.stock = { start: { lumber: 10, castIron: 10 } } — заменяет стартовый склад целиком.
 
 import type { GameEvent } from '../../core/index.ts';
 import { GOODS, START_STOCK, isGood, type Bundle, type Good } from '../../content/index.ts';
 import { defineModule, type PhaseCtx, type PhaseResult } from '../../engine/index.ts';
-import { STOCK, has, type Claim, type Deposit, type Refusal, type StockState } from './api.ts';
+import { STOCK, has, type Account, type Claim, type Deposit, type Refusal, type StockState } from './api.ts';
 
 export interface StockSettings {
   readonly start?: Bundle;
@@ -57,6 +58,18 @@ function settle(state: StockState, events: readonly GameEvent[], out: GameEvent[
   return state;
 }
 
+/** Казна и предел долга: без отказов, казна может уйти и за предел. */
+function adjust(state: StockState, events: readonly GameEvent[]): StockState {
+  for (const event of events) {
+    if (event.type !== 'stock/account') continue;
+    const { power, change, limit } = event.data as Account;
+    const shelf = state[power];
+    if (!shelf || !Number.isSafeInteger(change) || !Number.isSafeInteger(limit) || limit < 0) throw new Error(`stock: счёт ${power}: ${change}, предел ${limit}`);
+    state = { ...state, [power]: { ...shelf, money: shelf.money + change, limit } };
+  }
+  return state;
+}
+
 const answerClaims = ({ self, events }: PhaseCtx<StockState>): PhaseResult<StockState> => {
   const out: GameEvent[] = [];
   return { state: settle(self as StockState, events, out), events: out };
@@ -68,7 +81,7 @@ export const stock = defineModule<StockState>({
     const start = (settings.modules[STOCK] as StockSettings | undefined)?.start ?? START_STOCK;
     const shelf = Object.fromEntries(GOODS.map((g) => [g, 0])) as Record<Good, number>;
     for (const [good, n] of checked(start, 'стартовый склад')) shelf[good] = n;
-    return Object.fromEntries(settings.powers.map((p) => [p, { ...shelf }]));
+    return Object.fromEntries(settings.powers.map((p) => [p, { ...shelf, limit: 0 }]));
   },
   phases: {
     orders: answerClaims,
@@ -78,6 +91,10 @@ export const stock = defineModule<StockState>({
       const out: GameEvent[] = [];
       const full = receive(self as StockState, events, out);
       return { state: settle(full, events, out), events: out };
+    },
+    finance: ({ self, events }) => {
+      const out: GameEvent[] = [];
+      return { state: adjust(settle(self as StockState, events, out), events), events: out };
     },
   },
 });

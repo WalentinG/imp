@@ -8,7 +8,7 @@
 import type { GameEvent, Order, PowerId } from '../../core/index.ts';
 import { START_PRICE, TRADE_GOODS, type Good } from '../../content/index.ts';
 import { defineModule, type PhaseCtx } from '../../engine/index.ts';
-import { STOCK, claim, deposit, type StockState } from '../stock/api.ts';
+import { STOCK, available, claim, deposit, type StockState } from '../stock/api.ts';
 import { TRANSPORT, freeHolds, type TransportState } from '../transport/api.ts';
 import { TRADE, type Deal, type Priced, type TradePlan, type TradeState } from './api.ts';
 import { checkTrade, planOf } from './checks.ts';
@@ -28,12 +28,12 @@ function newPlans(old: Plans, orders: readonly Order[], out: GameEvent[]): Plans
   return plans;
 }
 
-/** Б3, Б6, Ф1: державы в порядке хода; склад и казна — какими их оставила фаза 0. */
+/** Б3, Б6, Ф1: державы в порядке хода; склад и казна — какими их оставила фаза 0, с пределом долга. */
 function traders(ctx: PhaseCtx<TradeState>, plans: Plans): Trader[] {
   return turnOrder(ctx.settings.powers, ctx.turn).map((power) => {
     const shelf = ctx.read<StockState>(STOCK)[power]!;
     const free = freeHolds(ctx.read<TransportState>(TRANSPORT), ctx.events, power);
-    return { power, plan: plans[power]!, shelf, free, holds: free, money: shelf.money };
+    return { power, plan: plans[power]!, shelf, free, holds: free, money: available(shelf, 'money') };
   });
 }
 
