@@ -1,0 +1,12 @@
+{
+  "name": "@imp/gridtools",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Построение сетки Grid v1: страница разметки, перевод разметки в сетку, проверка по правилам, черновое распознавание скриншота",
+  "type": "commonjs",
+  "main": "src/convert.js",
+  "scripts": {
+    "test": "node test/run.cjs",
+    "build": "node build.cjs"
+  }
+}

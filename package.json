@@ -2,9 +2,11 @@
   "name": "imp",
   "private": true,
   "description": "Пошаговая стратегия по мотивам Imperialism II. Генератор и отрисовка карты: пакет @imp/atlas.",
-  "workspaces": ["packages/*"],
+  "workspaces": [
+    "packages/*"
+  ],
   "scripts": {
     "build": "npm run build -w @imp/atlas",
-    "test": "npm test -w @imp/atlas"
+    "test": "npm test -w @imp/atlas && npm test -w @imp/gridtools"
   }
 }
