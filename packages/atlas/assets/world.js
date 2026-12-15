@@ -668,6 +668,7 @@ function shoreline(nx,ny,steps){
 
 function placeNature(world,{w,h,at,extendY,rand,noise,flowMap,farmland,S,mountains}){
  const terrain=terrainSampler(world)
+ const longFlanks=new Set()
  for(const {p,q,dx,dy,len2} of mountains.edges){
   const u=p.u+dx*.5,v=p.v+dy*.5
   const z=terrain.height(u,v)/21
@@ -677,8 +678,10 @@ function placeNature(world,{w,h,at,extendY,rand,noise,flowMap,farmland,S,mountai
    world.objects.push({kind:'saddle',variant:10,x:u*S,y:(v+.78)*S,scale:1.78,
     ratio:1.39,cell:[p.i,p.j],layer:.48,anchor:[u,v]})
   }
-  world.objects.push({kind:'ridge',variant:55,x:u*S,y:(v+.46)*S,scale:clamp(Math.sqrt(len2)+.74,1.2,2.05),
-   ratio:(narrow?1.31:.83)+.32*z,cell:[p.i,p.j],layer:.52,anchor:[u,v]})
+  const diagonal=dx*dy<-.14
+  if(diagonal){longFlanks.add(p);longFlanks.add(q)}
+  world.objects.push({kind:'ridge',variant:diagonal?10:55,x:u*S,y:(v+.46)*S,scale:clamp(Math.sqrt(len2)+.74,1.2,2.05),
+   ratio:(diagonal?1.27:narrow?1.31:.76)+.32*z,cell:[p.i,p.j],layer:.52,anchor:[u,v]})
  }
  // One-cell buckets also cover crowns placed across a staggered cell edge.
  const firs=new Map()
@@ -728,20 +731,23 @@ function placeNature(world,{w,h,at,extendY,rand,noise,flowMap,farmland,S,mountai
    const peakSite=mountains.nodes.get(j*w+i)
    const {u,v}=peakSite
    const elevation=terrain.height(u,v)/21
-   const orient=near[3]==='M'||near[4]==='M',east=near[1]==='M'||near[0]==='M';
+   const east=near[1]==='M'||near[0]==='M';
    const shoulder=peakSite.power<.846&&m>=2
    // Preserve the ridge profile, avoiding identical adjacent silhouettes.
-   const variants=!m||shoulder?[61,62,63]:m>=3?[65,66,67,68]:
-     east?[63,61,62,68]:orient?[66,62,67,68]:[61,68,62,67]
+   // Extended flanks run southwest from the crest of variants 66 and 67.
+   const along=longFlanks.has(peakSite)
+   const variants=!m?[61,62,63]:along?(shoulder?[62,66,67]:[66,67,68]):
+     shoulder?[63,62,61]:m>=3?[65,66,67,68]:east?[63,61,62,68]:[61,68,62,67]
    const used=new Set(adj.map(([a,b])=>summits.get(a+','+b)))
    const free=variants.filter(id=>!used.has(id))
    const options=free.length?free:variants
    const peak=options[Math.floor(r(1701)*options.length)]
    summits.set(i+','+j,peak)
    const low=peak<65;
-   const width=(low?1.76:m<=2?2.25:2.02+m*.065)*(.71+.33*elevation)*(.96+.08*r(1702))
+   const width=(low?1.76:m<=2?2.25:2.06+m*.068)*(.71+.33*elevation)*(.96+.08*r(1702))
    const ratio=(low?1.14:1.01)*(.88+.23*elevation)*(.56+.5*peakSite.power)*(shoulder?.89:1)*(.94+.12*r(1703))
-   add('peak',peak,u,v+(low?.57:.62)+.12*elevation,width,ratio)
+   const stretch=along&&(peak===66||peak===67)?1.14:1
+   add('peak',peak,u,v+(low?.57:.62)+.12*elevation,width*stretch,ratio/stretch)
    part.objects.at(-1).anchor=[u,v]
   }
   if(c==='b'||c==='h'&&m){
