@@ -3,14 +3,11 @@
 // Ход: в фазе 0 модуль объявляет складу расход по принятым приказам; в фазе гражданских
 // отряды на потерянной земле гибнут, оплаченные приказы исполняются, стройки продвигаются
 // на ход, законченные вступают в силу, последними появляются купленные отряды.
-//
-// Настройки: modules.civilians = { maxLevel: 1–4 } — предел уровня до этапа науки (Г12).
 
 import type { DeepReadonly, GameEvent, Order } from '../../core/index.ts';
 import { cellAt, type Board, type Cell, type CellId } from '../../board/index.ts';
 import {
   CAPITAL_RING_LEVEL,
-  DEFAULT_MAX_LEVEL,
   DEPOSITS,
   LEVEL_WORK,
   NO_PORT_TERRAIN,
@@ -19,18 +16,16 @@ import {
   START_UNITS,
   UNIT_COST,
   type Bundle,
+  type Good,
   type Ore,
   type UnitKind,
 } from '../../content/index.ts';
 import { defineModule, type ReadCtx } from '../../engine/index.ts';
 import { POLITICS, capitalOf, cellsOf, ownerOf, startingPolitics, type PoliticsState } from '../politics/api.ts';
 import { STOCK, claim, granted, has, type StockState } from '../stock/api.ts';
+import { TECHNOLOGY, levelCap, type TechnologyState } from '../technology/api.ts';
 import { CIVILIANS, hasRoad, levelOf, unitAt, type CiviliansState, type Unit, type Work, type WorkKind } from './api.ts';
 import { checkHire, freePlaces, hires, newUnit } from './hire.ts';
-
-export interface CiviliansSettings {
-  readonly maxLevel?: number;
-}
 
 type State = DeepReadonly<CiviliansState>;
 
@@ -38,6 +33,7 @@ interface Env {
   readonly board: Board;
   readonly politics: DeepReadonly<PoliticsState>;
   readonly state: State;
+  readonly science: DeepReadonly<TechnologyState>;
   /** null — материалы не проверять (их уже списал или не списал склад). */
   readonly stock: DeepReadonly<StockState> | null;
 }
@@ -100,13 +96,16 @@ function inspect(order: Order, env: Env): Task | string {
       const terrain = here.terrain!;
       if (!mine(here)) return 'чужая клетка';
       if (!terrain.resource) return 'клетка без ресурса';
+      let good = terrain.resource as Good;
       if (terrain.needsSurvey) {
         const found = state.surveys[unit.power]?.[here.id];
         if (found === undefined) return 'руда не разведана';
         if (found === null) return 'месторождения нет';
+        good = found;
       }
       const level = levelOf(state, here.id);
-      if (level >= Math.min(terrain.maxLevel, state.maxLevel)) return 'предел уровня';
+      if (level >= terrain.maxLevel) return 'предел уровня';
+      if (level >= levelCap(env.science, unit.power, good)) return 'нужна наука';
       return task(here.id, 'level', LEVEL_WORK[level + 1]!);
     }
     case 'road': {
@@ -166,6 +165,7 @@ const envOf = (ctx: ReadCtx, state: State, withStock: boolean): Env => ({
   board: ctx.board,
   politics: ctx.read<PoliticsState>(POLITICS),
   state,
+  science: ctx.read<TechnologyState>(TECHNOLOGY),
   stock: withStock ? ctx.read<StockState>(STOCK) : null,
 });
 
@@ -186,9 +186,7 @@ export const civilians = defineModule<CiviliansState>({
   id: CIVILIANS,
 
   init: ({ board, settings, rng }) => {
-    const maxLevel = (settings.modules[CIVILIANS] as CiviliansSettings | undefined)?.maxLevel ?? DEFAULT_MAX_LEVEL;
-    if (!Number.isInteger(maxLevel) || maxLevel < 1 || maxLevel > 4) throw new Error(`civilians: maxLevel ${maxLevel}`);
-    const state: CiviliansState = { units: [], works: [], levels: {}, roads: [], ports: [], deposits: {}, surveys: {}, maxLevel };
+    const state: CiviliansState = { units: [], works: [], levels: {}, roads: [], ports: [], deposits: {}, surveys: {} };
 
     // К6: месторождения по всей карте, от номера партии.
     for (const cell of board.cells) {
@@ -251,7 +249,7 @@ export const civilians = defineModule<CiviliansState>({
           events.push({ type: 'civilians/died', data: { unit: unit.id, power: unit.power, cell: unit.cell } });
         }
 
-      const { tasks, dropped } = plan(forUnits(ctx.orders), { board: ctx.board, politics, state, stock: null });
+      const { tasks, dropped } = plan(forUnits(ctx.orders), envOf(ctx, state, false));
       for (const task of tasks) {
         const unit = state.units.find((u) => u.id === task.unit.id)!;
         if (task.cost && !granted(ctx.events, claimId(unit.id))) {

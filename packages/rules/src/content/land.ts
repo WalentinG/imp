@@ -37,8 +37,6 @@ export const NO_PORT_TERRAIN: readonly string[] = ['h', 'b', 'M'];
 
 /** К8: уровень клеток вокруг столицы в начале партии [Н]. */
 export const CAPITAL_RING_LEVEL = 1;
-/** Г12: предел уровня до этапа науки, если настройка партии не говорит иначе [Н]. */
-export const DEFAULT_MAX_LEVEL = 4;
 
 /** К5, К6: шанс месторождения на клетке и веса видов руды [Н]. Ключ — код клетки. */
 export const DEPOSITS: Readonly<Record<string, { readonly chance: number; readonly kinds: readonly (readonly [Ore, number])[] }>> = Object.freeze({

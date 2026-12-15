@@ -44,6 +44,9 @@ function line(game: Game, { type, data }: GameEvent): string | null {
   }
 }
 
+/** Холмы (4,5) поднимают до уровня 2: науку об этом держава знает с начала. */
+export const scriptGame = (): Game => solo({ technology: { known: ['sheepRanching'] } });
+
 /** Играет ходы с `from` по `to` включительно; события и журнал — по порядку. */
 export function playScript(game: Game, from = 1, to = TURNS): { game: Game; events: GameEvent[]; text: string } {
   const events: GameEvent[] = [];
@@ -59,4 +62,4 @@ export function playScript(game: Game, from = 1, to = TURNS): { game: Game; even
   return { game, events, text: text.join('\n') };
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) console.log(playScript(solo()).text);
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) console.log(playScript(scriptGame()).text);

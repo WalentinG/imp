@@ -1,5 +1,7 @@
-// Науки: предшественники, ярусы, цены и числа проектов. Источник: «Свод правил — наука», разделы 1–4.
+// Науки: предшественники, ярусы, цены, числа проектов и что наука открывает. Источник: «Свод правил — наука», разделы 1–5.
 // Проценты целые, чтобы деньги считались без дробей.
+
+import type { Bundle, Good } from './goods.ts';
 
 interface Row {
   readonly needs: readonly string[];
@@ -7,32 +9,34 @@ interface Row {
   readonly boost?: number;
   /** У13: сколько мест для проектов добавляет [М]. */
   readonly slots?: number;
+  /** У15: до какого уровня строитель поднимает клетку с этим товаром [М]. */
+  readonly levels?: Bundle;
 }
 
 /** Порядок — как в разделе 4 свода. */
 const TABLE = {
-  landEnclosure: { needs: [] },
-  seedDrill: { needs: ['landEnclosure'] },
-  moldboardPlow: { needs: ['seedDrill'] },
-  cropRotation: { needs: [] },
-  animalHusbandry: { needs: ['cropRotation'] },
-  cattleBreeding: { needs: ['animalHusbandry', 'university'] },
-  sheepRanching: { needs: ['cropRotation'] },
-  sheepBreeding: { needs: ['sheepRanching', 'university'] },
-  spinningJenny: { needs: ['sheepBreeding', 'industrialMachinery'] },
-  sawMill: { needs: [] },
-  windSawMill: { needs: ['sawMill'] },
-  circularSaw: { needs: ['windSawMill', 'university'] },
+  landEnclosure: { needs: [], levels: { grain: 2 } },
+  seedDrill: { needs: ['landEnclosure'], levels: { grain: 3 } },
+  moldboardPlow: { needs: ['seedDrill'], levels: { grain: 4 } },
+  cropRotation: { needs: [], levels: { meat: 2 } },
+  animalHusbandry: { needs: ['cropRotation'], levels: { meat: 3 } },
+  cattleBreeding: { needs: ['animalHusbandry', 'university'], levels: { meat: 4 } },
+  sheepRanching: { needs: ['cropRotation'], levels: { wool: 2 } },
+  sheepBreeding: { needs: ['sheepRanching', 'university'], levels: { wool: 3 } },
+  spinningJenny: { needs: ['sheepBreeding', 'industrialMachinery'], levels: { wool: 4 } },
+  sawMill: { needs: [], levels: { timber: 2 } },
+  windSawMill: { needs: ['sawMill'], levels: { timber: 3 } },
+  circularSaw: { needs: ['windSawMill', 'university'], levels: { timber: 4 } },
   mineEngineering: { needs: [] },
-  ironMining: { needs: ['mineEngineering'] },
-  steamInMining: { needs: ['ironMining'] },
-  industrialIronMining: { needs: ['industrialFunding', 'steamInMining'] },
-  copperTinMining: { needs: ['mineEngineering'] },
-  largeCopperTinMines: { needs: ['copperTinMining'] },
-  efficientExtraction: { needs: ['largeCoalMines', 'largeCopperTinMines'] },
-  coalMining: { needs: ['mineEngineering'] },
-  squareSetTimbering: { needs: ['coalMining'] },
-  largeCoalMines: { needs: ['squareSetTimbering', 'steamInMining'] },
+  ironMining: { needs: ['mineEngineering'], levels: { iron: 2 } },
+  steamInMining: { needs: ['ironMining'], levels: { iron: 3 } },
+  industrialIronMining: { needs: ['industrialFunding', 'steamInMining'], levels: { iron: 4 } },
+  copperTinMining: { needs: ['mineEngineering'], levels: { copper: 2, tin: 2 } },
+  largeCopperTinMines: { needs: ['copperTinMining'], levels: { copper: 3, tin: 3 } },
+  efficientExtraction: { needs: ['largeCoalMines', 'largeCopperTinMines'], levels: { copper: 4, tin: 4 } },
+  coalMining: { needs: ['mineEngineering'], levels: { coal: 1 } },
+  squareSetTimbering: { needs: ['coalMining'], levels: { coal: 2 } },
+  largeCoalMines: { needs: ['squareSetTimbering', 'steamInMining'], levels: { coal: 3 } },
   crucibleProcess: { needs: ['squareSetTimbering', 'steamInMining'] },
   cottonWeaving: { needs: [] },
   sugarRefining: { needs: [] },
@@ -64,6 +68,7 @@ export interface Tech {
   readonly price: number;
   readonly boost: number;
   readonly slots: number;
+  readonly levels: Bundle;
 }
 
 /** У4: долларов за ярус [Н]. */
@@ -76,9 +81,9 @@ const tierOf = (id: TechId): number => 1 + Math.max(0, ...ROWS[id].needs.map(tie
 export const TECHS = Object.freeze(
   Object.fromEntries(
     TECH_IDS.map((id) => {
-      const { needs, boost = 0, slots = 0 } = ROWS[id];
+      const { needs, boost = 0, slots = 0, levels = {} } = ROWS[id];
       const tier = tierOf(id);
-      return [id, Object.freeze({ needs, tier, price: TIER_PRICE * tier, boost, slots })];
+      return [id, Object.freeze({ needs, tier, price: TIER_PRICE * tier, boost, slots, levels: Object.freeze(levels) })];
     }),
   ),
 ) as Readonly<Record<TechId, Tech>>;
@@ -89,3 +94,6 @@ export const PROJECTS = 3;
 export const MAX_PAYMENT = 20;
 /** У9: сколько процентов цены за ход даёт каждая держава, которая науку уже знает [Н]. */
 export const FOREIGN_KNOWLEDGE = 1;
+
+/** У15, У16: предел уровня без наук — 1, а уголь не строится вовсе [М]. */
+export const levelWithoutScience = (good: Good): number => (good === 'coal' ? 0 : 1);

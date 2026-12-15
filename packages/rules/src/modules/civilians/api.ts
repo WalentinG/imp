@@ -41,8 +41,6 @@ export interface CiviliansState {
   deposits: Record<CellId, Ore>;
   /** Что разведала держава: вид руды или null — пусто (Г30, Г31). */
   surveys: Record<PowerId, Record<CellId, Ore | null>>;
-  /** Г12: предел уровня до этапа науки. */
-  maxLevel: number;
 }
 
 type State = DeepReadonly<CiviliansState>;

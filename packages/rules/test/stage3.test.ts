@@ -2,11 +2,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { loadGame, saveGame } from '../src/index.ts';
-import { TURNS, playScript } from './journal.ts';
-import { ind, solo, unit } from './helpers.ts';
+import { TURNS, playScript, scriptGame } from './journal.ts';
+import { ind, unit } from './helpers.ts';
 
 test('приёмка этапа 3: бумага и ткань выпущены, строитель куплен, крестьянин нанят, голода нет', () => {
-  const { game, events } = playScript(solo());
+  const { game, events } = playScript(scriptGame());
   const of = (type: string): any[] => events.filter((e) => e.type === type).map((e) => e.data);
   assert.deepEqual(events.filter((e) => /Rejected|Dropped|refused/.test(e.type)), []);
   const made = of('industry/produced').map((d) => d.goods);
@@ -18,8 +18,8 @@ test('приёмка этапа 3: бумага и ткань выпущены, 
 });
 
 test('приёмка этапа 3: партия через сохранение после каждого хода совпадает точь-в-точь', () => {
-  const straight = playScript(solo());
-  let game = solo();
+  const straight = playScript(scriptGame());
+  let game = scriptGame();
   let text: string[] = [];
   for (let n = 1; n <= TURNS; n++) {
     const step = playScript(loadGame(saveGame(game)), n, n);

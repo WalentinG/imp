@@ -12,7 +12,8 @@ const reason = (game: Game, order: ReturnType<typeof cmd>): string | null => {
   return verdict.ok ? null : verdict.reason;
 };
 const hire = (kind: string, power = 'portugal'): Order => ({ power, order: 'hire', kind });
-const RICH = { stock: { start: { lumber: 40, castIron: 40 } } };
+/** Материалов вдоволь, пашня открыта до уровня 4, пастбище — до 2. */
+const RICH = { stock: { start: { lumber: 40, castIron: 40 } }, technology: { known: ['landEnclosure', 'seedDrill', 'moldboardPlow', 'cropRotation'] } };
 /** Номер партии, в которой на клетке (2,5) руда есть (true) или её нет (false). */
 const seedWhere = (lies: boolean): number => {
   for (let seed = 1; seed < 200; seed++) if (at(solo(), 2, 5) in civ(solo({}, seed)).deposits === lies) return seed;
@@ -181,10 +182,12 @@ test('Г11: цена уровней 1–4 — 1, 4, 8 и 16 досок и чуг
   assert.deepEqual(climb().spent, [1, 4, 8, 16]);
 });
 
-test('Г12: до этапа науки предел уровня задаёт настройка партии', () => {
-  const game = solo({ civilians: { maxLevel: 1 } });
-  assert.equal(reason(game, cmd('improve', BUILDER)), 'предел уровня');
-  assert.equal(reason(solo({ civilians: { maxLevel: 2 } }), cmd('improve', BUILDER)), null);
+test('Г12: уровни 2–4 открывает наука, по каждому ресурсу отдельно', () => {
+  // Строитель стоит на пастбище уровня 1.
+  const knowing = (...known: string[]) => reason(solo({ technology: { known } }), cmd('improve', BUILDER));
+  assert.equal(knowing(), 'нужна наука');
+  assert.equal(knowing('landEnclosure'), 'нужна наука'); // она про зерно
+  assert.equal(knowing('cropRotation'), null);
 });
 
 test('Г13: срок работы — 1, 2, 3 и 4 хода для уровней 1–4', () => {
@@ -195,10 +198,11 @@ test('Г14: нельзя улучшать чужую клетку, клетку 
   let game = turn(solo(), [cmd('move', BUILDER, 5, 3)]);
   const lost = patch(game, 'politics', { ...pol(game), owners: { ...pol(game).owners, 3: 'spain' } });
   assert.equal(reason(lost, cmd('improve', BUILDER)), 'чужая клетка');
-  assert.equal(reason(solo({ civilians: { maxLevel: 1 } }), cmd('improve', BUILDER)), 'предел уровня');
+  const full = solo(RICH);
+  assert.equal(reason(patch(full, 'civilians', { ...civ(full), levels: { [at(full, 3, 4)]: 4 } }), cmd('improve', BUILDER)), 'предел уровня');
   assert.equal(reason(turn(solo(), [cmd('move', BUILDER, 3, 3)]), cmd('improve', BUILDER)), 'руда не разведана');
   assert.equal(reason(turn(solo(), [cmd('move', BUILDER, 6, 2)]), cmd('improve', BUILDER)), 'клетка без ресурса');
-  assert.equal(reason(solo({ stock: { start: { lumber: 3, castIron: 9 } } }), cmd('improve', BUILDER)), 'не хватает материалов');
+  assert.equal(reason(solo({ ...RICH, stock: { start: { lumber: 3, castIron: 9 } } }), cmd('improve', BUILDER)), 'не хватает материалов');
   // Два приказа проходят проверку порознь, а на оба материалов нет: второму отказывает склад.
   game = turn(solo({ stock: { start: { lumber: 1, castIron: 1 } } }), [cmd('move', BUILDER, 5, 3)]);
   const result = resolveTurn(game, [cmd('road', ENGINEER, 4, 3), cmd('improve', BUILDER)]);

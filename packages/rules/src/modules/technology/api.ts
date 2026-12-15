@@ -1,7 +1,8 @@
-// Что другие модули видят у technology: что держава знает и что изучает.
+// Что другие модули видят у technology: что держава знает и изучает и что ей открыто (У15–У22).
+// Имён наук здесь и в других модулях нет: что даёт наука, записано в её строке таблицы.
 
-import type { PowerId } from '../../core/index.ts';
-import type { TechId } from '../../content/index.ts';
+import type { DeepReadonly, PowerId } from '../../core/index.ts';
+import { TECHS, levelWithoutScience, type Good, type Tech, type TechId } from '../../content/index.ts';
 
 export const TECHNOLOGY = 'technology';
 
@@ -35,3 +36,10 @@ export interface Learned {
   readonly power: PowerId;
   readonly tech: TechId;
 }
+
+type State = DeepReadonly<TechnologyState>;
+const learned = (state: State, power: PowerId): Tech[] => state[power]!.known.map((id) => TECHS[id]);
+
+/** У15, У16: до какого уровня строитель державы поднимает клетку с этим товаром; предел местности — отдельно. */
+export const levelCap = (state: State, power: PowerId, good: Good): number =>
+  Math.max(levelWithoutScience(good), ...learned(state, power).map((tech) => tech.levels[good] ?? 0));
