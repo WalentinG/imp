@@ -75,6 +75,24 @@ test('фаза 0: склад списывает по порядку приказ
   assert.equal(has(result.game.state.modules.stock as StockState, 'portugal', { castIron: 10 }), false);
 });
 
+test('торговля: склад списывает сразу, а приход этой фазы принимает только в поступлении', () => {
+  const dealer = defineModule<number[]>({
+    id: 'dealer',
+    init: () => [],
+    phases: {
+      trade: ({ events }) => ({ events: [claim('sell', 'portugal', { lumber: 4 }), claim('dear', 'portugal', { money: 9999 }), deposit('portugal', { money: 50 })], state: [events.length] }),
+      naval: ({ self, read }) => {
+        const { lumber, money } = read<StockState>('stock').portugal!;
+        return { state: [...self, lumber, money] };
+      },
+    },
+  });
+  const { game, events } = resolveTurn(createGame(grid, { powers: ['portugal'] }, 1, [dealer, stock]), []);
+  assert.deepEqual(game.state.modules.dealer, [0, 6, 2500]);
+  assert.deepEqual([shelf(game).lumber, shelf(game).money], [6, 2550]);
+  assert.deepEqual(events.filter((e) => /spent|refused/.test(e.type)).map((e) => e.type), ['stock/spent', 'stock/refused']);
+});
+
 /** Заказчик поступления: приказ `eat` просит расход, `make` объявляет приход ещё в производстве. */
 const eater = defineModule<null>({
   id: 'eater',

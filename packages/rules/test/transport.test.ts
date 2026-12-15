@@ -3,12 +3,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { resolveTurn, validate, type Game, type Order } from '../src/index.ts';
-import { links, type Shipment, type TransportState } from '../src/modules/transport/api.ts';
+import { links, type Booking, type Shipment, type TransportState } from '../src/modules/transport/api.ts';
 import { ENGINEER, at, built, civ, cmd, patch, pol, shelf, solo, staff, turn } from './helpers.ts';
 
 const link = (game: Game, x: number, y: number) => links(game.board, pol(game), civ(game), 'portugal').get(at(game, x, y))!;
 const shipped = (game: Game, orders: Order[] = []): Shipment =>
   resolveTurn(game, orders).events.find((e) => e.type === 'transport/shipped')!.data as Shipment;
+const booked = (game: Game, orders: Order[] = []): Booking =>
+  resolveTurn(game, orders).events.find((e) => e.type === 'transport/booked')!.data as Booking;
 const holds = (split: unknown): Order => ({ power: 'portugal', order: 'holds', split });
 
 /** Порт на кустарнике у моря (1,4), вдали от столицы: рядом кустарник (2,4) и холмы (1,5), у порта две клетки моря. */
@@ -85,7 +87,7 @@ test('П7: клетки вокруг столицы перевозятся с у
 test('П8: перевезённое приходит на склад в конце хода и доступно со следующего', () => {
   const result = resolveTurn(staff(solo(), {}), []); // без рабочих: никто не ест
   const types = result.events.map((e) => e.type).filter((type) => !type.startsWith('industry/'));
-  assert.deepEqual(types, ['transport/shipped', 'stock/deposit', 'stock/received']);
+  assert.deepEqual(types, ['transport/booked', 'transport/shipped', 'stock/deposit', 'stock/received']);
   const start = shelf(solo()).grain;
   assert.equal(shelf(result.game).grain, start + 2);
   assert.equal(shelf(turn(result.game)).grain, start + 4);
@@ -108,6 +110,16 @@ test('П10: трюм перевозит 1 единицу за ход; занят
   assert.equal(Object.values(result.byWater).reduce((a, b) => a + b, 0), 4);
   assert.equal((turn(game).state.modules.transport as TransportState).used.portugal, 4);
   assert.equal((turn(solo()).state.modules.transport as TransportState).used.portugal, 0);
+});
+
+test('фаза 0: transport/booked называет трюмы, которые займёт перевозка этого хода, с учётом приказа holds', () => {
+  const game = built(solo(), PORT);
+  assert.deepEqual(booked(solo()), { power: 'portugal', holds: 0 });
+  assert.deepEqual(booked(game), { power: 'portugal', holds: 6 });
+  const order = holds({ wool: 2, timber: 1 });
+  assert.deepEqual(booked(game, [order]), { power: 'portugal', holds: 3 });
+  assert.equal(shipped(game, [order]).holdsUsed, 3);
+  assert.equal(booked(turn(game, [order])).holds, 3); // деление держится
 });
 
 test('П11: число трюмов задано настройкой партии, по умолчанию 6', () => {

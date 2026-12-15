@@ -4,15 +4,15 @@
 //
 // Настройки: modules.transport = { holds: 6 }.
 
-import type { PowerId } from '../../core/index.ts';
+import type { GameEvent, PowerId } from '../../core/index.ts';
 import type { Board } from '../../board/index.ts';
 import { GOODS, START_HOLDS, isGood, type Bundle, type Good } from '../../content/index.ts';
-import { defineModule } from '../../engine/index.ts';
+import { defineModule, type PhaseCtx } from '../../engine/index.ts';
 import { no, OK, type DeepReadonly } from '../../core/index.ts';
 import { CIVILIANS, yieldOf, type CiviliansState } from '../civilians/api.ts';
 import { POLITICS, capitalOf, type PoliticsState } from '../politics/api.ts';
 import { deposit } from '../stock/api.ts';
-import { TRANSPORT, links, portsOf, type Shipment, type TransportState } from './api.ts';
+import { TRANSPORT, links, portsOf, type Booking, type Shipment, type TransportState } from './api.ts';
 
 export interface TransportSettings {
   readonly holds?: number;
@@ -70,6 +70,20 @@ function ship(board: Board, politics: DeepReadonly<PoliticsState>, land: DeepRea
   return { power, byLand: ordered(byLand), byWater: ordered(byWater), lost: ordered(lost), holdsUsed };
 }
 
+/** П9: деление трюмов с учётом приказов `holds` этого хода. */
+function splitNow(ctx: PhaseCtx<TransportState>): TransportState['split'] {
+  const split = { ...ctx.self.split } as TransportState['split'];
+  for (const order of ctx.orders) split[order.power] = order.split as Bundle | null;
+  return split;
+}
+
+/** Перевозка хода по всем державам. Между фазой 0 и поступлением ничего из этого не меняется. */
+function shipments(ctx: PhaseCtx<TransportState>, split: TransportState['split']): Shipment[] {
+  const politics = ctx.read<PoliticsState>(POLITICS);
+  const land = ctx.read<CiviliansState>(CIVILIANS);
+  return ctx.settings.powers.map((power) => ship(ctx.board, politics, land, power, ctx.self.holds[power]!, split[power] ?? null));
+}
+
 export const transport = defineModule<TransportState>({
   id: TRANSPORT,
 
@@ -97,15 +111,17 @@ export const transport = defineModule<TransportState>({
   },
 
   phases: {
+    // Ф1: торговле нужно знать занятые трюмы раньше, чем перевозка пройдёт.
+    orders: (ctx) => ({
+      events: shipments(ctx, splitNow(ctx)).map(({ power, holdsUsed }) => ({ type: 'transport/booked', data: { power, holds: holdsUsed } satisfies Booking })),
+    }),
+
     delivery: (ctx) => {
-      const politics = ctx.read<PoliticsState>(POLITICS);
-      const land = ctx.read<CiviliansState>(CIVILIANS);
-      const split = { ...ctx.self.split } as TransportState['split'];
-      for (const order of ctx.orders) split[order.power] = order.split as Bundle | null;
+      const split = splitNow(ctx);
       const used: TransportState['used'] = {};
-      const events = [];
-      for (const power of ctx.settings.powers) {
-        const shipment = ship(ctx.board, politics, land, power, ctx.self.holds[power]!, split[power] ?? null);
+      const events: GameEvent[] = [];
+      for (const shipment of shipments(ctx, split)) {
+        const { power } = shipment;
         used[power] = shipment.holdsUsed;
         const goods: Tally = {};
         for (const good of GOODS) put(goods, good, (shipment.byLand[good] ?? 0) + (shipment.byWater[good] ?? 0));

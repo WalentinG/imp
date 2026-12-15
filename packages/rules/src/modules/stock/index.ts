@@ -1,12 +1,12 @@
 // stock — склад державы (С1–С3). В конце фазы 0 списывает по запросам в порядке их
-// объявления и отказывает тому, на что не хватило. В фазе поступления сначала принимает
+// объявления и отказывает тому, на что не хватило; в фазе торговли — то же самое. В фазе поступления сначала принимает
 // весь приход хода, потом так же отвечает на новые запросы (еда рабочих).
 //
 // Настройки: modules.stock = { start: { lumber: 10, castIron: 10 } } — заменяет стартовый склад целиком.
 
 import type { GameEvent } from '../../core/index.ts';
 import { GOODS, START_STOCK, isGood, type Bundle, type Good } from '../../content/index.ts';
-import { defineModule } from '../../engine/index.ts';
+import { defineModule, type PhaseCtx, type PhaseResult } from '../../engine/index.ts';
 import { STOCK, has, type Claim, type Deposit, type Refusal, type StockState } from './api.ts';
 
 export interface StockSettings {
@@ -57,6 +57,11 @@ function settle(state: StockState, events: readonly GameEvent[], out: GameEvent[
   return state;
 }
 
+const answerClaims = ({ self, events }: PhaseCtx<StockState>): PhaseResult<StockState> => {
+  const out: GameEvent[] = [];
+  return { state: settle(self as StockState, events, out), events: out };
+};
+
 export const stock = defineModule<StockState>({
   id: STOCK,
   init: ({ settings }) => {
@@ -66,10 +71,9 @@ export const stock = defineModule<StockState>({
     return Object.fromEntries(settings.powers.map((p) => [p, { ...shelf }]));
   },
   phases: {
-    orders: ({ self, events }) => {
-      const out: GameEvent[] = [];
-      return { state: settle(self as StockState, events, out), events: out };
-    },
+    orders: answerClaims,
+    // Проданное уходит сразу: до поступления его успели бы съесть рабочие.
+    trade: answerClaims,
     delivery: ({ self, events }) => {
       const out: GameEvent[] = [];
       const full = receive(self as StockState, events, out);

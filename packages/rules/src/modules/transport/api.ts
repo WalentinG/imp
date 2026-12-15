@@ -1,6 +1,6 @@
 // Что другие модули видят у transport: трюмы державы и связь клеток со столицей.
 
-import type { DeepReadonly, PowerId } from '../../core/index.ts';
+import type { DeepReadonly, GameEvent, PowerId } from '../../core/index.ts';
 import type { Board, CellId } from '../../board/index.ts';
 import { CARRY, type Bundle } from '../../content/index.ts';
 import type { CiviliansState } from '../civilians/api.ts';
@@ -31,6 +31,19 @@ export interface Shipment {
   /** Выработано, но не вывезено: нет пути, мал уровень перевозки или не хватило трюмов (П6). */
   readonly lost: Bundle;
   readonly holdsUsed: number;
+}
+
+/** Данные события transport/booked (фаза 0): сколько трюмов займёт перевозка этого хода. */
+export interface Booking {
+  readonly power: PowerId;
+  readonly holds: number;
+}
+
+/** Ф1: трюмы державы, которые перевозка этого хода не займёт. Спрашивать после фазы 0. */
+export function freeHolds(state: DeepReadonly<TransportState>, events: readonly GameEvent[], power: PowerId): number {
+  const booked = events.find((e) => e.type === 'transport/booked' && (e.data as Booking).power === power);
+  if (!booked) throw new Error(`transport: трюмы ${power} в этом ходу ещё не посчитаны`);
+  return state.holds[power]! - (booked.data as Booking).holds;
 }
 
 /**
