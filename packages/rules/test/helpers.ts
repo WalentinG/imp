@@ -54,6 +54,7 @@ export function play(game: Game, turns: number): Game {
 import { cellAt } from '../src/board/index.ts';
 import type { Bundle } from '../src/content/index.ts';
 import { createGame, type Order } from '../src/index.ts';
+import type { ArmyState, Regiment } from '../src/modules/army/api.ts';
 import type { CiviliansState } from '../src/modules/civilians/api.ts';
 import type { Credit, CreditState } from '../src/modules/credit/api.ts';
 import type { Crew, IndustryState } from '../src/modules/industry/api.ts';
@@ -85,6 +86,7 @@ export function built(game: Game, land: { levels?: [number, number, number][]; r
 }
 export const pol = (game: Game): PoliticsState => game.state.modules.politics as PoliticsState;
 export const shelf = (game: Game, power = 'portugal') => (game.state.modules.stock as StockState)[power]!;
+export const arm = (game: Game): Regiment[] => (game.state.modules.army as ArmyState).regiments;
 export const ind = (game: Game): IndustryState => game.state.modules.industry as IndustryState;
 /** Рабочие Португалии с подменой: staff(game, { peasant: 2, master: [3, 1] }) — всего и больных; остальных уровней нет. */
 export function staff(game: Game, crews: Partial<Record<keyof IndustryState['workers'][string], number | [number, number]>>): Game {

@@ -1,6 +1,6 @@
-// Что другие модули видят у industry: рабочие державы и план производства.
+// Что другие модули видят у industry: рабочие державы и план производства; просьба отдать крестьянина.
 
-import type { DeepReadonly, PowerId } from '../../core/index.ts';
+import type { DeepReadonly, GameEvent, PowerId } from '../../core/index.ts';
 import { WORKERS, WORKER_LEVELS, type RecipeId, type WorkerLevel } from '../../content/index.ts';
 
 export const INDUSTRY = 'industry';
@@ -28,3 +28,9 @@ export function laborOf(workers: DeepReadonly<Workers>, away: Readonly<Partial<R
     return sum + WORKERS[level].labor * (total - Math.max(sick, away[level] ?? 0));
   }, 0);
 }
+
+/**
+ * Ш3, Ш4: просьба отдать крестьянина за то, что оплачивает запрос `claim` к складу. Объявляется в фазе 0 раньше industry.
+ * Крестьянин не работает весь ход, а уходит, только если склад запрос оплатил. Просить не больше, чем есть крестьян.
+ */
+export const draft = (claim: string, power: PowerId): GameEvent => ({ type: 'industry/draft', data: { claim, power } });

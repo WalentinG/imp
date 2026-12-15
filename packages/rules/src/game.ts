@@ -16,6 +16,7 @@ import {
   type Settings,
   type TurnOutcome,
 } from './engine/index.ts';
+import { army } from './modules/army/index.ts';
 import { civilians } from './modules/civilians/index.ts';
 import { credit } from './modules/credit/index.ts';
 import { diplomacy } from './modules/diplomacy/index.ts';
@@ -32,6 +33,7 @@ import { viewFor as view, type BoardView } from './view/index.ts';
  * несколько модулей (фаза 3: trade → navy → treasury). Новые модули добавляются сюда
  * по этапам из «Архитектуры игрового движка».
  *
+ * army первый: полки оплачиваются раньше строек и промышленности (Ш3);
  * civilians раньше industry: стройки и отряды оплачиваются раньше промышленности (Х1);
  * industry после transport: рабочие едят и привезённое в этот ход (Е3).
  * technology после industry: наука платит после промышленности (У6);
@@ -41,7 +43,7 @@ import { viewFor as view, type BoardView } from './view/index.ts';
  * stock стоит последним: в фазе 0 он списывает то, что запросили модули перед ним,
  * в фазе поступления принимает то, что они привезли.
  */
-export const MODULES: readonly RulesModule<any>[] = [politics, civilians, transport, industry, technology, diplomacy, trade, credit, stock];
+export const MODULES: readonly RulesModule<any>[] = [army, politics, civilians, transport, industry, technology, diplomacy, trade, credit, stock];
 
 export interface GameOptions {
   readonly powers: readonly PowerId[];
@@ -95,8 +97,8 @@ export function viewFor(game: Game, power: PowerId): BoardView {
   return view(game.board, game.state, power);
 }
 
-/** Растёт, когда меняется состояние модулей: 2 — рельсы и улучшенные города, 3 — малые страны на карте и победитель, 4 — дипломатия. */
-const SAVE_VERSION = 4;
+/** Растёт, когда меняется состояние модулей: 2 — рельсы и улучшенные города, 3 — малые страны на карте и победитель, 4 — дипломатия, 5 — полки и форты. */
+const SAVE_VERSION = 5;
 
 interface SaveFile {
   readonly format: 'imp-save';

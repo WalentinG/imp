@@ -1,0 +1,31 @@
+// Что другие модули видят у army: полки держав и малых стран.
+
+import type { ProvinceId } from '../../board/index.ts';
+import type { PowerId } from '../../core/index.ts';
+import type { RegimentKind } from '../../content/index.ts';
+
+export const ARMY = 'army';
+
+export interface Regiment {
+  /** "portugal-pikemen-1"; имя остаётся и у полка, который сменил владельца. */
+  id: string;
+  /** Держава или малая страна. */
+  owner: string;
+  kind: RegimentKind;
+  /** Ш1: полк стоит в области, а не на клетке. */
+  province: ProvinceId;
+  /** Потери, 0–99; на 100 полка уже нет. */
+  losses: number;
+}
+
+export interface ArmyState {
+  /** В порядке появления. */
+  regiments: Regiment[];
+}
+
+/** Данные события army/enlisted. */
+export interface Enlisted {
+  readonly power: PowerId;
+  readonly regiment: string;
+  readonly kind: RegimentKind;
+}
