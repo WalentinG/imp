@@ -120,3 +120,18 @@ console.log('ranges, projection, valley breaks passed')
   assert.ok(stand(3,1).length>scrub.length)
  }
 }
+
+// Check the river centreline against the actual parallelogram, not its bounding box.
+for(const [input,expected] of [[portugalGrid(),31],[w.randomInput(1055),692],[w.randomInput(1056),259],[w.randomInput(1057),674]]){
+ const g=w.generateWorld(input), S=input.cellSize||128
+ const plots=g.objects.filter(o=>o.kind==='field')
+ assert.equal(plots.length,expected,'lost parcels on seed '+input.seed)
+ for(const p of plots){
+  const [a,b,d,e]=p.axes,halfDet=Math.abs(a*e-b*d)*.5
+  for(const river of g.rivers)for(const [x,y] of river.points){
+   const u=(x-p.x)/(S*p.scale),v=(y-p.y)/(S*p.scale)+.246
+   assert.ok(Math.abs(u*e-v*d)>=halfDet||Math.abs(v*a-u*b)>=halfDet,
+    'river inside plot on seed '+input.seed+' cell '+p.cell)
+  }
+ }
+}
