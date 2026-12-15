@@ -1,9 +1,9 @@
-// Клетки и гражданские отряды: правила К1–К8 и Г1–Г32 свода, по одному тесту на правило.
+// Клетки и гражданские отряды: правила К1–К8, Г1–Г32 и О1–О5 сводов, по одному тесту на правило.
 // К7 (рыба) проверяется в transport.test.ts: её собирает порт.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DEPOSITS } from '../src/content/index.ts';
-import { resolveTurn, validate, type Game } from '../src/index.ts';
+import { resolveTurn, validate, type Game, type Order } from '../src/index.ts';
 import { knownDeposits, levelOf, yieldOf } from '../src/modules/civilians/api.ts';
 import { BUILDER, ENGINEER, EXPLORER, PORTUGAL, at, civ, cmd, duo, patch, pol, shelf, solo, turn, unit } from './helpers.ts';
 
@@ -11,6 +11,7 @@ const reason = (game: Game, order: ReturnType<typeof cmd>): string | null => {
   const verdict = validate(game, order);
   return verdict.ok ? null : verdict.reason;
 };
+const hire = (kind: string, power = 'portugal'): Order => ({ power, order: 'hire', kind });
 const RICH = { stock: { start: { lumber: 40, castIron: 40 } } };
 /** Номер партии, в которой на клетке (2,5) руда есть (true) или её нет (false). */
 const seedWhere = (lies: boolean): number => {
@@ -108,7 +109,13 @@ test('Г2: на клетке один гражданский отряд', () => 
   assert.deepEqual(result.events.find((e) => e.type === 'civilians/orderDropped')!.data, { order: cmd('move', EXPLORER, 4, 3), reason: 'клетка занята' });
 });
 
-test('Г3: отряд не ест; новый покупается за деньги и бумагу', { todo: 'этап 3: производство и деньги' }, () => {});
+test('Г3: отряд не ест; новый покупается за деньги и бумагу и появляется на следующий ход', () => {
+  const bought = turn(solo(), [hire('builder')]);
+  assert.equal(unit(bought, 'portugal-builder-2')!.kind, 'builder');
+  // Через три хода партия с лишним отрядом отличается складом только на его цену.
+  const [a, b] = [bought, turn(solo())].map((game) => shelf(turn(turn(turn(game)))));
+  assert.deepEqual(a, { ...b, money: b!.money - 500, paper: b!.paper - 3 });
+});
 
 test('Г4: отряд ходит только по своей земле; переход на любую свою клетку занимает ход', () => {
   const game = duo();
@@ -265,3 +272,65 @@ test('Г31: найденное видит только держава, кото�
 });
 
 test('Г32: открытие Нового Света тем же отрядом', { todo: 'этап 9' }, () => {});
+
+test('О1: строитель, инженер и старатель стоят одинаково: $500 и 3 бумаги', () => {
+  for (const kind of ['builder', 'engineer', 'explorer']) {
+    const game = solo();
+    const spent = turn(game, [hire(kind)]);
+    assert.deepEqual([shelf(game).money - shelf(spent).money, shelf(game).paper - shelf(spent).paper], [500, 3], kind);
+  }
+  assert.equal(reason(solo(), hire('spy')), 'нет такого вида отряда');
+  assert.equal(reason(solo({ stock: { start: { money: 499, paper: 3 } } }), hire('builder')), 'не хватает денег');
+  assert.equal(reason(solo({ stock: { start: { money: 500, paper: 2 } } }), hire('builder')), 'не хватает бумаги');
+});
+
+test('О2: отряд не занимает рабочего: купить его можно и без ткани, цена — только деньги и бумага', () => {
+  const game = turn(solo({ stock: { start: { money: 500, paper: 3 } } }), [hire('engineer')]);
+  assert.equal(civ(game).units.length, 4);
+  assert.deepEqual([shelf(game).money, shelf(game).paper], [0, 0]);
+});
+
+test('О3: цена списывается при приказе, отряд появляется в конце хода и слушается со следующего', () => {
+  const early = cmd('move', 'portugal-builder-2', 5, 3);
+  assert.equal(reason(solo(), early), 'нет такого отряда');
+  const result = resolveTurn(solo(), [hire('builder'), early]);
+  const order = result.events.map((e) => e.type);
+  assert.ok(order.indexOf('stock/spent') < order.indexOf('transport/shipped'));
+  assert.ok(order.indexOf('civilians/hired') > order.indexOf('stock/received'));
+  assert.equal(unit(turn(result.game, [early]), 'portugal-builder-2')!.cell, at(result.game, 5, 3));
+});
+
+test('О4: отряд встаёт в столицу, а если занята — на ближайшую свободную свою клетку суши, выше и левее', () => {
+  const second = 'portugal-builder-2';
+  // Инженер уходит в тот же ход: место выбирается после переходов.
+  const left = turn(solo(), [hire('builder'), cmd('move', ENGINEER, 5, 3)]);
+  assert.equal(unit(left, second)!.cell, at(left, 4, 4));
+  // Столица занята инженером; из соседей свободны (3,3), (4,3), (3,5), (4,5).
+  const busy = turn(solo(), [hire('builder')]);
+  assert.equal(unit(busy, second)!.cell, at(busy, 3, 3));
+  // Чужая клетка не годится: единственная область Испании — 3, и отряд остаётся в ней.
+  const spain = turn(duo(), [hire('builder', 'spain')]);
+  assert.equal(spain.board.cells[unit(spain, 'spain-builder-2')!.cell]!.province, 3);
+  // Вся земля занята: отказ до хода, а в ходе лишний приказ отпадает и ничего не стоит.
+  const full = (free: number): Game => {
+    const game = duo({ stock: { start: { money: 2000, paper: 12 } } });
+    const state = structuredClone(civ(game));
+    const land = game.board.cells.filter((c) => [1, 2, 4, 5].includes(c.province) && !state.units.some((u) => u.cell === c.id));
+    land.slice(free).forEach((c, i) => state.units.push({ id: `portugal-explorer-${i + 10}`, power: 'portugal', kind: 'explorer', cell: c.id, asleep: true }));
+    return patch(game, 'civilians', state);
+  };
+  assert.equal(reason(full(0), hire('builder')), 'нет свободной своей клетки');
+  const tight = resolveTurn(full(1), [hire('builder'), hire('engineer')]);
+  assert.deepEqual(tight.events.filter((e) => e.type === 'civilians/orderDropped').map((e) => e.data), [{ order: hire('engineer'), reason: 'нет свободной своей клетки' }]);
+  assert.equal(shelf(tight.game).money, 1500);
+});
+
+test('О5: за ход можно купить сколько угодно отрядов, один приказ — один отряд', () => {
+  const result = resolveTurn(solo(), [hire('builder'), hire('builder'), hire('explorer')]);
+  // Бумаги 6: хватило на два.
+  assert.deepEqual(civ(result.game).units.map((u) => u.id).slice(3), ['portugal-builder-2', 'portugal-builder-3']);
+  assert.deepEqual(result.events.filter((e) => e.type === 'civilians/orderDropped').map((e) => e.data), [{ order: hire('explorer'), reason: 'не хватило денег или бумаги' }]);
+  // Имя распущенного первого строителя не достаётся новому, пока есть строители с номером больше.
+  const next = turn(patch(result.game, 'stock', { portugal: { ...shelf(result.game), money: 500, paper: 3 } }), [cmd('disband', BUILDER), hire('builder')]);
+  assert.deepEqual(civ(next).units.filter((u) => u.kind === 'builder').map((u) => u.id), ['portugal-builder-2', 'portugal-builder-3', 'portugal-builder-4']);
+});

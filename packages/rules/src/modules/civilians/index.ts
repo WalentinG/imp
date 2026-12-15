@@ -1,8 +1,8 @@
-// civilians — строитель, инженер, старатель и их работа на земле (К1–К8, Г1–Г32).
+// civilians — строитель, инженер, старатель и их работа на земле (К1–К8, Г1–Г32), покупка отрядов (О1–О5).
 //
 // Ход: в фазе 0 модуль объявляет складу расход по принятым приказам; в фазе гражданских
 // отряды на потерянной земле гибнут, оплаченные приказы исполняются, стройки продвигаются
-// на ход, законченные вступают в силу.
+// на ход, законченные вступают в силу, последними появляются купленные отряды.
 //
 // Настройки: modules.civilians = { maxLevel: 1–4 } — предел уровня до этапа науки (Г12).
 
@@ -17,6 +17,7 @@ import {
   PORT_WORK,
   ROAD_WORK,
   START_UNITS,
+  UNIT_COST,
   type Bundle,
   type Ore,
   type UnitKind,
@@ -25,6 +26,7 @@ import { defineModule, type ReadCtx } from '../../engine/index.ts';
 import { POLITICS, capitalOf, cellsOf, ownerOf, startingPolitics, type PoliticsState } from '../politics/api.ts';
 import { STOCK, claim, granted, has, type StockState } from '../stock/api.ts';
 import { CIVILIANS, hasRoad, levelOf, unitAt, type CiviliansState, type Unit, type Work, type WorkKind } from './api.ts';
+import { checkHire, freePlaces, hires, newUnit } from './hire.ts';
 
 export interface CiviliansSettings {
   readonly maxLevel?: number;
@@ -172,6 +174,8 @@ const check = (order: Order, ctx: ReadCtx) => {
   return typeof result === 'string' ? ({ ok: false, reason: result } as const) : ({ ok: true } as const);
 };
 
+const forUnits = (orders: readonly Order[]): Order[] => orders.filter((o) => o.order !== 'hire');
+
 function pickOre(kinds: readonly (readonly [Ore, number])[], roll: number): Ore {
   let left = roll * kinds.reduce((sum, [, weight]) => sum + weight, 0);
   for (const [ore, weight] of kinds) if ((left -= weight) < 0) return ore;
@@ -210,20 +214,25 @@ export const civilians = defineModule<CiviliansState>({
       const places = [capital.id, ...ring, ...cellsOf(board, politics, power)];
       START_UNITS.forEach((kind) => {
         const cell = places.find(land);
-        const n = state.units.filter((u) => u.power === power && u.kind === kind).length + 1;
         if (cell === undefined) throw new Error(`civilians: державе ${power} негде поставить отряд`);
-        state.units.push({ id: `${power}-${kind}-${n}`, power, kind, cell, asleep: false });
+        state.units.push(newUnit(state, power, kind, cell));
       });
     }
     return state;
   },
 
-  orders: { move: check, improve: check, road: check, port: check, prospect: check, sleep: check, disband: check },
+  orders: { move: check, improve: check, road: check, port: check, prospect: check, sleep: check, disband: check, hire: checkHire },
 
   phases: {
     orders: (ctx) => {
-      const { tasks } = plan(ctx.orders, envOf(ctx, ctx.self, false));
-      return { events: tasks.flatMap((t) => (t.cost ? [claim(claimId(t.unit.id), t.unit.power, t.cost)] : [])) };
+      const { tasks } = plan(forUnits(ctx.orders), envOf(ctx, ctx.self, false));
+      const bought = hires(ctx.orders, ctx.board, ctx.read<PoliticsState>(POLITICS), ctx.self);
+      return {
+        events: [
+          ...tasks.flatMap((t) => (t.cost ? [claim(claimId(t.unit.id), t.unit.power, t.cost)] : [])),
+          ...bought.filter((h) => !h.crowded).map((h) => claim(h.claim, h.order.power, UNIT_COST)),
+        ],
+      };
     },
 
     civilians: (ctx) => {
@@ -242,7 +251,7 @@ export const civilians = defineModule<CiviliansState>({
           events.push({ type: 'civilians/died', data: { unit: unit.id, power: unit.power, cell: unit.cell } });
         }
 
-      const { tasks, dropped } = plan(ctx.orders, { board: ctx.board, politics, state, stock: null });
+      const { tasks, dropped } = plan(forUnits(ctx.orders), { board: ctx.board, politics, state, stock: null });
       for (const task of tasks) {
         const unit = state.units.find((u) => u.id === task.unit.id)!;
         if (task.cost && !granted(ctx.events, claimId(unit.id))) {
@@ -261,8 +270,6 @@ export const civilians = defineModule<CiviliansState>({
           state.works.push({ unit: unit.id, power: unit.power, kind: task.work.kind, cell: unit.cell, to: road ? task.target : null, turnsLeft: task.work.turns });
         }
       }
-      for (const { order, reason } of dropped) events.push({ type: 'civilians/orderDropped', data: { order, reason } });
-
       // Стройки продвигаются на ход; законченные вступают в силу.
       const going: Work[] = [];
       for (const work of state.works) {
@@ -288,6 +295,21 @@ export const civilians = defineModule<CiviliansState>({
         }
       }
       state.works = going;
+
+      // О3, О4: купленные отряды встают после всех переходов этого хода.
+      for (const hire of hires(ctx.orders, ctx.board, politics, ctx.self)) {
+        const { order, kind } = hire;
+        const { power } = order;
+        const cell = freePlaces(ctx.board, politics, state, power)[0];
+        if (hire.crowded || cell === undefined) dropped.push({ order, reason: 'нет свободной своей клетки' });
+        else if (!granted(ctx.events, hire.claim)) dropped.push({ order, reason: 'не хватило денег или бумаги' });
+        else {
+          const unit = newUnit(state, power, kind, cell);
+          state.units.push(unit);
+          events.push({ type: 'civilians/hired', data: { unit: unit.id, power, kind, cell } });
+        }
+      }
+      for (const { order, reason } of dropped) events.push({ type: 'civilians/orderDropped', data: { order, reason } });
       return { state, events };
     },
   },

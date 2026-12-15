@@ -2,6 +2,7 @@ export {
   buildBoard,
   cellAt,
   cellKey,
+  distance,
   neighborCoords,
   type Board,
   type Cell,

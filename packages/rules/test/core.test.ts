@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Rng, streamSeed } from '../src/core/index.ts';
-import { buildBoard, cellAt, neighborCoords } from '../src/board/index.ts';
+import { buildBoard, cellAt, distance, neighborCoords } from '../src/board/index.ts';
 import { loadExample } from './helpers.ts';
 
 test('случайность: тот же номер и поток дают ту же последовательность, разные потоки — разную', () => {
@@ -22,6 +22,15 @@ test('случайность: тот же номер и поток дают ту
 test('соседи по Grid v1: чётный и нечётный ряд', () => {
   assert.deepEqual(neighborCoords(2, 2), [[1, 2], [3, 2], [1, 1], [2, 1], [1, 3], [2, 3]]);
   assert.deepEqual(neighborCoords(2, 1), [[1, 1], [3, 1], [2, 0], [3, 0], [2, 2], [3, 2]]);
+});
+
+test('расстояние между клетками совпадает с обходом по соседям', () => {
+  const board = buildBoard(loadExample('portugal'));
+  const from = cellAt(board, 4, 4)!;
+  const steps = new Map([[from.id, 0]]);
+  for (const id of steps.keys()) for (const n of board.cells[id]!.neighbors) if (!steps.has(n)) steps.set(n, steps.get(id)! + 1);
+  assert.equal(steps.size, board.cells.filter((c) => c.terrain).length);
+  for (const [id, n] of steps) assert.equal(distance(from, board.cells[id]!), n, `клетка ${id}`);
 });
 
 test('карта Португалии: клетки, соседи, области, города', () => {

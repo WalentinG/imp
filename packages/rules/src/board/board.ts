@@ -57,6 +57,14 @@ export function neighborCoords(x: number, y: number): [number, number][] {
   ];
 }
 
+/** Сколько шагов по соседям между клетками на сплошной карте. */
+export function distance(a: Cell, b: Cell): number {
+  const q = (c: Cell): number => c.x - (c.y - (c.y & 1)) / 2;
+  const dq = q(a) - q(b);
+  const dr = a.y - b.y;
+  return (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2;
+}
+
 export function buildBoard(grid: Grid): Board {
   assertGrid(grid);
   const { w, h } = grid;
