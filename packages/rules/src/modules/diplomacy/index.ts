@@ -1,13 +1,15 @@
-// diplomacy — державы и малые страны на карте (А1–А5).
-// Фаза 0: просит у склада деньги. Сводка: открывает оплаченные представительства.
-// Проверки приказов — checks.ts.
+// diplomacy — державы и малые страны на карте (А1–А7).
+// Фаза 0: просит у склада деньги. Сводка: меняет отношения, потом открывает оплаченные представительства.
+// Проверки приказов — checks.ts, счёт отношений — relations.ts.
 
 import type { GameEvent, Order, PowerId } from '../../core/index.ts';
 import { MISSIONS, MISSION_COST, type Mission } from '../../content/index.ts';
 import { defineModule } from '../../engine/index.ts';
+import { minorsOnMap } from '../politics/api.ts';
 import { claim, granted } from '../stock/api.ts';
-import { DIPLOMACY, type DiplomacyState, type Opened, type Ties } from './api.ts';
+import { DIPLOMACY, type DiplomacyState, type Opened, type Relation, type Ties } from './api.ts';
 import { checkConsulate, checkEmbassy } from './checks.ts';
+import { fromDeals } from './relations.ts';
 
 const claimId = (what: string, power: PowerId, minor: string): string => `${DIPLOMACY}:${what}:${power}:${minor}`;
 const dropped = (order: Order, reason: string): GameEvent => ({ type: 'diplomacy/orderDropped', data: { order, reason } });
@@ -29,12 +31,13 @@ const openings = (orders: readonly Order[]): Opening[] =>
       return { order, power, minor, mission, claim: claimId(mission, power, minor) };
     });
 
-const each = <T>(powers: readonly PowerId[]): Ties<T> => Object.fromEntries(powers.map((p) => [p, {}]));
-
 export const diplomacy = defineModule<DiplomacyState>({
   id: DIPLOMACY,
 
-  init: ({ settings }) => ({ missions: each(settings.powers) }),
+  init: ({ settings }) => {
+    const each = <T>(tie: () => Record<string, T>): Ties<T> => Object.fromEntries(settings.powers.map((p) => [p, tie()]));
+    return { relations: each(() => Object.fromEntries(minorsOnMap(settings).map((m) => [m, 0]))), missions: each(() => ({})) };
+  },
 
   orders: { consulate: checkConsulate, embassy: checkEmbassy },
 
@@ -49,6 +52,12 @@ export const diplomacy = defineModule<DiplomacyState>({
     summary: ({ self, orders, events }) => {
       const state = structuredClone(self) as DiplomacyState;
       const out: GameEvent[] = [];
+      for (const [power, ties] of Object.entries(state.relations))
+        for (const [minor, from] of Object.entries(ties)) {
+          const to = from + fromDeals(self, events, power, minor);
+          ties[minor] = to;
+          if (to !== from) out.push({ type: 'diplomacy/relation', data: { power, minor, from, to } satisfies Relation });
+        }
       for (const { order, power, minor, mission, claim } of openings(orders))
         if (granted(events, claim)) {
           state.missions[power]![minor] = mission;

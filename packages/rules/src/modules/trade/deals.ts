@@ -1,4 +1,4 @@
-// Сделки хода по одному товару (Т5–Т7, Ф1–Ф5, Б2–Б6, Ц6, В2–В4). Порядок товаров и расчёт со складом — index.ts.
+// Сделки хода по одному товару (Т5–Т7, Ф1–Ф5, Б2–Б6, Б8, Ц6, В2–В4). Порядок товаров и расчёт со складом — index.ts.
 
 import type { DeepReadonly, PowerId } from '../../core/index.ts';
 import type { Good, TradeGood } from '../../content/index.ts';
@@ -44,28 +44,37 @@ export function turnOrder(powers: readonly PowerId[], turn: number): PowerId[] {
 const side = (trader: Trader, able: number): Side => ({ id: trader.power, trader, able, left: able });
 const minorSide = (minor: Minor, able: number): Side => ({ id: minor.id, trader: null, able, left: able });
 
-/** Торги одним товаром; `traders` стоят в порядке Б3, малые страны — после них (Б4). Тратит их трюмы и деньги. */
-export function tradeGood(good: TradeGood, price: number, traders: readonly Trader[], minors: readonly Minor[]): GoodResult {
+/**
+ * Торги одним товаром; `traders` стоят в порядке Б3. Сначала державы между собой (Б4), потом продают странам,
+ * потом покупают у них. `relation` — отношения державы со страной: по ним страна выбирает, с кем торговать раньше (Б8).
+ * Тратит трюмы и деньги держав.
+ */
+export function tradeGood(good: TradeGood, price: number, traders: readonly Trader[], minors: readonly Minor[], relation: (power: PowerId, minor: string) => number): GoodResult {
   const affordable = new Map(traders.map((t) => [t, Math.floor(t.money / price)]));
   // Т6, Т7: больше, чем есть на складе и в свободных трюмах, не предложить.
   const ourSellers = traders.filter((t) => t.plan.offers[good]).map((t) => side(t, Math.min(t.plan.offers[good]!, t.shelf[good], t.free)));
   const ourBuyers = traders.filter((t) => t.plan.bids[good]).map((t) => side(t, Math.min(t.plan.bids[good]!, t.holds, affordable.get(t)!)));
-  const sellers = [...ourSellers, ...minors.map((m) => minorSide(m, m.sells?.[good] ?? 0))];
-  const buyers = [...ourBuyers, ...minors.map((m) => minorSide(m, wants(m, good, price)))];
+  const minorSellers = minors.map((m) => minorSide(m, m.sells?.[good] ?? 0));
+  const minorBuyers = minors.map((m) => minorSide(m, wants(m, good, price)));
+  const [sellers, buyers] = [[...ourSellers, ...minorSellers], [...ourBuyers, ...minorBuyers]];
 
   const deals: Deal[] = [];
-  for (const seller of sellers)
-    for (const buyer of buyers) {
-      const carrier = buyer.trader ?? seller.trader; // Ф3, Ф4
-      if (!carrier) continue; // Ф5
-      const count = Math.min(seller.left, buyer.left, carrier.holds);
-      if (count === 0) continue;
-      seller.left -= count;
-      buyer.left -= count;
-      carrier.holds -= count;
-      if (buyer.trader) buyer.trader.money -= count * price;
-      deals.push({ seller: seller.id, buyer: buyer.id, good, count, price });
-    }
+  const sell = (seller: Side, buyer: Side): void => {
+    const carrier = buyer.trader ?? seller.trader!; // Ф3, Ф4
+    const count = Math.min(seller.left, buyer.left, carrier.holds);
+    if (count === 0) return;
+    seller.left -= count;
+    buyer.left -= count;
+    carrier.holds -= count;
+    if (buyer.trader) buyer.trader.money -= count * price;
+    deals.push({ seller: seller.id, buyer: buyer.id, good, count, price });
+  };
+  // Б8: сортировка устойчива, при равных отношениях остаётся порядок Б3.
+  const favored = (ours: readonly Side[], minor: Side): Side[] => [...ours].sort((a, b) => relation(b.id, minor.id) - relation(a.id, minor.id));
+  for (const seller of ourSellers) for (const buyer of ourBuyers) sell(seller, buyer);
+  for (const buyer of minorBuyers) for (const seller of favored(ourSellers, buyer)) sell(seller, buyer);
+  for (const seller of minorSellers) for (const buyer of favored(ourBuyers, seller)) sell(seller, buyer);
+  // Ф5: страны между собой не торгуют.
 
   const cuts: Cut[] = [];
   /** `limit` — что урезало план до торгов, `rest` — почему не разошлось остальное. */

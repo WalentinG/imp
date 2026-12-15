@@ -1,4 +1,4 @@
-// Что другие модули видят у diplomacy: представительства держав в малых странах на карте.
+// Что другие модули видят у diplomacy: отношения держав с малыми странами на карте и представительства.
 
 import type { DeepReadonly, PowerId } from '../../core/index.ts';
 import type { Mission } from '../../content/index.ts';
@@ -9,11 +9,16 @@ export const DIPLOMACY = 'diplomacy';
 export type Ties<T> = Record<PowerId, Record<string, T>>;
 
 export interface DiplomacyState {
+  /** А6: отношения, целые, не меньше нуля; есть у каждой державы с каждой независимой страной на карте. */
+  relations: Ties<number>;
   /** А5: что у державы стоит в стране; нет записи — ничего. */
   missions: Ties<Mission>;
 }
 
 type State = DeepReadonly<DiplomacyState>;
+
+/** А6: отношения державы со страной; у страны не с карты их нет — ноль. */
+export const relationOf = (state: State, power: PowerId, minor: string): number => state.relations[power]?.[minor] ?? 0;
 
 export const missionOf = (state: State, power: PowerId, minor: string): Mission | null => state.missions[power]?.[minor] ?? null;
 
@@ -22,4 +27,12 @@ export interface Opened {
   readonly power: PowerId;
   readonly minor: string;
   readonly mission: Mission;
+}
+
+/** Данные события diplomacy/relation: отношения за ход изменились. */
+export interface Relation {
+  readonly power: PowerId;
+  readonly minor: string;
+  readonly from: number;
+  readonly to: number;
 }
