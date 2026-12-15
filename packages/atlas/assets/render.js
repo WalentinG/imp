@@ -268,9 +268,9 @@ function rockTile(o){
   const direct=lightAt(active.mesh,x,y)
   const face=clamp(tx*2*SUN.x+.52*SUN.y*(ty-.45),-.48,.48)
   const top=clamp((.56-ty)*2.7)
-  const exposure=mix(direct,1.25,top*.8)+face*.52
+  const exposure=mix(direct,1.25,top*.8)+face*.77
   const k=(j*32+i)*4,lit=exposure>1
-  pixels.data.set(lit?[255,207,129,Math.min(34,(exposure-1)*48)]:[17,30,46,Math.min(108,(1-exposure)*158)],k)
+  pixels.data.set(lit?[255,207,129,Math.min(29,(exposure-1)*44)]:[16,24,33,Math.min(123,(1-exposure)*170)],k)
  }
  pen.putImageData(pixels,0,0)
  c.globalCompositeOperation='source-atop'
@@ -475,11 +475,14 @@ function blendFootprint(id){
   if(id===55||id>=61&&id<=68){
    const foot=smooth(clamp((v-.43+rough)/.48))
    const luma=.25*data[k]+.62*data[k+1]+.13*data[k+2]
-   const delta=(100-luma)*.079
+   // Lift snow and sunlit facets, keeping fissures dark and mossy feet soft.
+   const summit=id>=61&&id!==64
+   const snow=summit?smooth(clamp((luma-111)/92))*(1-foot):0
+   const delta=summit?(luma-97)*.085+snow*17:(91-luma)*.13
    data[k]+=delta+foot*6;data[k+1]+=delta+foot*9;data[k+2]+=delta-foot*7
-   data[k+3]*=1-.38*foot
+   data[k+3]*=1-(summit?.24:.52)*foot
   }
-  const warmth=low ? .21 : forest ? .055 : .086;
+  const warmth=low ? .23 : forest ? .055 : id>=61&&id<=68 ? .025 : .086;
   const shade=1-warmth*(.6+.4*v);
   data[k]*=shade;data[k+1]*=shade;data[k+2]*=shade;
  }
