@@ -18,16 +18,19 @@ function wheatTile(variant,rows){
  for(let j=0;j<tile.height;j++)for(let i=0;i<tile.width;i++){
   const u=i/tile.width,v=j/tile.height;
   const wave=noise(u*2.3,v,1,2);
-  const f=(v*(rows/5)+.012*wave)%1;
+  const f=(1+v*(rows/5)+.012*wave)%1;
+  const band=v*rows+.08*wave+.025*noise(6*u,3*v,1,18);
+  const crest=Math.sin(band*Math.PI*2);
+  const rowShade=13*crest-19*Math.pow(Math.max(0,-crest),4);
   const a=Math.floor(16+159*u+88*f),b=Math.floor(124-99*u+56*f);
   const k=(b*src.width+a)*4,t=(i+j*tile.width)*4;
   const chaff=rand(i,j,13)-.5;
   const rowLight=clamp((pixels[k+1]-164)/85);
   const gleam=rowLight*rowLight*clamp(.68+.53*wave+chaff);
   const gap=clamp((143-pixels[k+1])/105)*.24;
-  const tone=(pixels[k+1]-166)*.52+wave*14+noise(u*12,v*9,1,11)*18+chaff*29+7*(variant%4-1.5);
+  const tone=(pixels[k+1]-166)*.39+wave*13+noise(u*12,v*9,1,11)*15+chaff*17+9*(variant%4-1.5)+rowShade;
   const edge=Math.min(u*21,(1-u)*21,v*rows*4,(1-v)*rows*4);
-  const lum=.78+.22*clamp(edge+chaff*.83);
+  const lum=.69+.31*clamp(edge+chaff*.61);
   for(let channel=0;channel<3;channel++){
    const base=gold.straw[channel]+tone*(channel===2?.64:1);
    const straw=mix(base,gold.furrow[channel],gap);
@@ -59,7 +62,7 @@ function paintWheat(ctx,o){
  const corners=[[x,y],[x+A,y+B],[x+A+D,y+B+E],[x+D,y+E]];
  ctx.save();
  ctx.beginPath();for(const pt of corners)ctx.lineTo(pt[0]+2,pt[1]+2);ctx.closePath();
- ctx.fillStyle='#23180882';ctx.fill();ctx.lineWidth=3.1;ctx.strokeStyle='#261c1068';ctx.stroke();
+ ctx.fillStyle='#231808ad';ctx.fill();ctx.lineWidth=3.6;ctx.strokeStyle='#261c107b';ctx.stroke();
  const rows=clamp(Math.round(Math.hypot(D,E)*.205),3,11);
  ctx.save();ctx.transform(A,B,D,E,x,y);
  ctx.drawImage(wheatTile(variant,rows),0,0,1,1);ctx.restore();
@@ -90,7 +93,8 @@ function paintWheat(ctx,o){
    line(px,py+.3,px+.54*f,py-1.19-f*.85,f>0?'#f8c957e1':'#b47a30cb',.58)
   }
   if(interior)continue;
-  line(a,b-1.35,c,d-1.35,'#442b13',.75);
+  line(a+1.4,b+.82,c+1.4,d+.82,'#35210675',1.15);
+  line(a,b-1.35,c,d-1.35,'#39250f',.91);
   line(a,b-1.7,c,d-1.7,'#d4aa64',.31);
   for(let i=0;i<steps;i++){
    const p=mix(a,c,i/steps),q=mix(b,d,i/steps);
