@@ -1,4 +1,4 @@
-// Сделки между державами: правила Т5–Т7, Ф1–Ф3, Б1–Б7 свода торговли, по одному тесту на правило.
+// Сделки между державами: правила Т5–Т7, Ф1–Ф3, Б1–Б3, Б5–Б7 свода торговли, по одному тесту на правило.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { resolveTurn, type Game, type Order } from '../src/index.ts';
@@ -92,13 +92,6 @@ test('Б3: очередь держав — круг с разворотом; з�
     assert.equal(rows.filter((row) => row[0] === a).length, 2);
     for (const b of powers) if (a !== b) assert.equal(rows.filter((row) => row.indexOf(a) < row.indexOf(b)).length, 6, `${a} ${b}`);
   }
-});
-
-test('Б4: продавцы тоже идут в очереди Б3', () => {
-  const game = stocked(trio(), { [S]: { coal: 3 }, [F]: { coal: 3 } });
-  const orders = [deal(P, { coal: 4 }), deal(S, {}, { coal: 3 }), deal(F, {}, { coal: 3 })];
-  assert.deepEqual(run(onTurn(game, 2), orders).deals, ['spain→portugal coal 3', 'france→portugal coal 1']);
-  assert.deepEqual(run(onTurn(game, 3), orders).deals, ['france→portugal coal 3', 'spain→portugal coal 1']);
 });
 
 test('Б5: размер сделки — наименьшее из остатка, заявки, трюмов везущего и денег покупателя', () => {

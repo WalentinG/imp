@@ -1,6 +1,9 @@
-// trade — торговля держав (Т1–Т8, Ф1–Ф3, Б1–Б7, Ц1–Ц6).
+// trade — торговля (Т1–Т8, Ф1–Ф5, Б1–Б7, Ц1–Ц6, В1–В5).
 // Вся работа — в фазе trade: принять план, провести сделки, сдвинуть цены, рассчитаться со складом.
-// Проверка приказа — checks.ts, сделки по одному товару — deals.ts, цены — prices.ts.
+// Проверка приказа — checks.ts, сделки по одному товару — deals.ts, цены — prices.ts,
+// малые страны — minors.ts.
+//
+// Настройки: modules.trade = { minors: [{ id: 'saxony', sells: { coal: 5 }, buys: { cloth: 3 } }] }.
 
 import type { GameEvent, Order, PowerId } from '../../core/index.ts';
 import { START_PRICE, TRADE_GOODS, type Good } from '../../content/index.ts';
@@ -10,6 +13,7 @@ import { TRANSPORT, freeHolds, type TransportState } from '../transport/api.ts';
 import { TRADE, type Deal, type Priced, type TradePlan, type TradeState } from './api.ts';
 import { checkTrade, planOf } from './checks.ts';
 import { tradeGood, turnOrder, type Trader } from './deals.ts';
+import { checkMinors, minorsOf } from './minors.ts';
 import { nextPrice } from './prices.ts';
 
 type Plans = Record<PowerId, TradePlan>;
@@ -56,7 +60,10 @@ function payment(power: PowerId, deals: readonly Deal[]): GameEvent[] {
 export const trade = defineModule<TradeState>({
   id: TRADE,
 
-  init: ({ settings }) => ({ plans: Object.fromEntries(settings.powers.map((p) => [p, { bids: {}, offers: {} }])), prices: { ...START_PRICE } }),
+  init: ({ settings }) => {
+    checkMinors(minorsOf(settings), settings.powers);
+    return { plans: Object.fromEntries(settings.powers.map((p) => [p, { bids: {}, offers: {} }])), prices: { ...START_PRICE } };
+  },
 
   orders: { trade: checkTrade },
 
@@ -65,11 +72,12 @@ export const trade = defineModule<TradeState>({
       const events: GameEvent[] = [];
       const plans = newPlans(ctx.self.plans as Plans, ctx.orders, events);
       const row = traders(ctx, plans);
+      const minors = minorsOf(ctx.settings);
       const prices = { ...ctx.self.prices };
       const book: Deal[] = [];
       for (const good of TRADE_GOODS) {
         const from = prices[good];
-        const { deals, cuts, demand, supply } = tradeGood(good, from, row);
+        const { deals, cuts, demand, supply } = tradeGood(good, from, row, minors);
         prices[good] = nextPrice(good, from, demand, supply);
         book.push(...deals);
         events.push(...deals.map((data) => ({ type: 'trade/deal', data })), ...cuts.map((data) => ({ type: 'trade/cut', data })));
