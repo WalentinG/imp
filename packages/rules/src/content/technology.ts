@@ -20,6 +20,10 @@ interface Row {
   readonly roads?: number;
   /** У20: на сколько разных товаров можно подать заявки [М]. */
   readonly bids?: number;
+  /** У21: на сколько процентов среднего дохода больше предел долга [Н]. */
+  readonly credit?: number;
+  /** У22: на сколько пунктов меньше проценты [Н]. */
+  readonly discount?: number;
 }
 
 /** Порядок — как в разделе 4 свода. */
@@ -57,8 +61,8 @@ const TABLE = {
   roadConstruction: { needs: ['sawMill', 'landEnclosure', 'ironMining'], roads: 2 },
   merchantCompanies: { needs: [] },
   tradeFairs: { needs: ['merchantCompanies', 'sugarRefining'], bids: 6 },
-  moneyLending: { needs: ['landEnclosure'] },
-  banking: { needs: ['masterArtisans', 'tradeFairs'] },
+  moneyLending: { needs: ['landEnclosure'], credit: 25, discount: 2 },
+  banking: { needs: ['masterArtisans', 'tradeFairs'], credit: 25, discount: 2 },
   printingPress: { needs: ['sawMill'], boost: 25 },
   university: { needs: ['moneyLending', 'apprenticeWorkers', 'printingPress'], slots: 1 },
   industrialMachinery: { needs: ['trainedJourneymen', 'steamInMining', 'university'] },
@@ -82,6 +86,8 @@ export interface Tech {
   readonly training?: WorkerLevel;
   readonly roads?: number;
   readonly bids?: number;
+  readonly credit: number;
+  readonly discount: number;
 }
 
 /** У4: долларов за ярус [Н]. */
@@ -94,9 +100,9 @@ const tierOf = (id: TechId): number => 1 + Math.max(0, ...ROWS[id].needs.map(tie
 export const TECHS = Object.freeze(
   Object.fromEntries(
     TECH_IDS.map((id) => {
-      const { needs, boost = 0, slots = 0, levels = {}, ...opens } = ROWS[id];
+      const { needs, boost = 0, slots = 0, levels = {}, credit = 0, discount = 0, ...opens } = ROWS[id];
       const tier = tierOf(id);
-      return [id, Object.freeze({ ...opens, needs, tier, price: TIER_PRICE * tier, boost, slots, levels: Object.freeze(levels) })];
+      return [id, Object.freeze({ ...opens, needs, tier, price: TIER_PRICE * tier, boost, slots, levels: Object.freeze(levels), credit, discount })];
     }),
   ),
 ) as Readonly<Record<TechId, Tech>>;

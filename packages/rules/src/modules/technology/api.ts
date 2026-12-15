@@ -56,3 +56,9 @@ export const roadLevel = (state: State, power: PowerId): number => Math.max(CARR
 
 /** У20: на сколько разных товаров держава подаёт заявки за ход. */
 export const bidLimit = (state: State, power: PowerId): number => Math.max(MAX_BIDS, ...learned(state, power).map((tech) => tech.bids ?? 0));
+
+/** У21: предел долга в процентах среднего дохода. */
+export const creditPercent = (state: State, power: PowerId): number => learned(state, power).reduce((sum, tech) => sum + tech.credit, 100);
+
+/** У22: на сколько пунктов проценты меньше ставки державы. */
+export const rateDiscount = (state: State, power: PowerId): number => learned(state, power).reduce((sum, tech) => sum + tech.discount, 0);

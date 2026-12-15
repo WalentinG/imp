@@ -6,6 +6,7 @@ import type { GameEvent, PowerId } from '../../core/index.ts';
 import { BANKRUPT_TURNS, INCOME_TURNS, RATE } from '../../content/index.ts';
 import { defineModule } from '../../engine/index.ts';
 import { STOCK, account, claim, type Deposit, type StockState } from '../stock/api.ts';
+import { TECHNOLOGY, creditPercent, rateDiscount, type TechnologyState } from '../technology/api.ts';
 import { TRADE, type TradeState } from '../trade/api.ts';
 import { CREDIT, type Bankrupt, type CreditState, type Interest, type Sold, type Warning } from './api.ts';
 import { sellOff } from './sale.ts';
@@ -16,8 +17,8 @@ const incomeOf = (events: readonly GameEvent[], power: PowerId): number =>
     .filter((e) => e.type === 'stock/received' && (e.data as Deposit).power === power)
     .reduce((sum, e) => sum + ((e.data as Deposit).goods.money ?? 0), 0);
 
-/** Д7: средний доход. */
-const limitOf = (incomes: readonly number[]): number => Math.floor(incomes.reduce((sum, n) => sum + n, 0) / INCOME_TURNS);
+/** Д7, У21: средний доход с прибавкой науки; вниз один раз. */
+const limitOf = (incomes: readonly number[], percent: number): number => Math.floor((incomes.reduce((sum, n) => sum + n, 0) * percent) / (INCOME_TURNS * 100));
 
 /** Д11–Д13: ставка на следующий ход по долгу в конце этого. */
 function nextRate(rate: number, debt: number, limit: number, wasInDebt: boolean): number {
@@ -31,16 +32,18 @@ export const credit = defineModule<CreditState>({
   phases: {
     finance: ({ self, events, settings, read }) => {
       const state: CreditState = {};
+      const science = read<TechnologyState>(TECHNOLOGY);
       const out: GameEvent[] = [];
       for (const power of settings.powers) {
         const old = self[power]!;
         const shelf = read<StockState>(STOCK)[power]!;
         const incomes = [...old.incomes.slice(1), incomeOf(events, power)];
-        const limit = limitOf(incomes);
+        const limit = limitOf(incomes, creditPercent(science, power));
 
         const owed = Math.max(0, -shelf.money);
-        const interest = old.over >= BANKRUPT_TURNS ? 0 : Math.ceil((owed * old.rate) / 100); // Д10, Д18
-        if (interest) out.push({ type: 'credit/interest', data: { power, debt: owed, rate: old.rate, sum: interest } satisfies Interest });
+        const rate = old.rate - rateDiscount(science, power); // У22
+        const interest = old.over >= BANKRUPT_TURNS ? 0 : Math.ceil((owed * rate) / 100); // Д10, Д18
+        if (interest) out.push({ type: 'credit/interest', data: { power, debt: owed, rate, sum: interest } satisfies Interest });
 
         // Д14, Д15: первый ход за пределом — только предупреждение, дальше распродажа.
         const excess = owed + interest - limit;

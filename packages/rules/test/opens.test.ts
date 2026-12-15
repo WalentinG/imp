@@ -5,8 +5,9 @@ import { RECIPE_IDS, TECHS, TECH_IDS, type Good, type Ore, type TechId } from '.
 import { resolveTurn, validate, type Game, type Order } from '../src/index.ts';
 import { yieldOf } from '../src/modules/civilians/api.ts';
 import { levelCap } from '../src/modules/technology/api.ts';
+import type { Interest } from '../src/modules/credit/api.ts';
 import { links, type Shipment } from '../src/modules/transport/api.ts';
-import { BUILDER, at, built, civ, cmd, deal, duo, patch, pol, shelf, solo, staff, studying, tec, turn } from './helpers.ts';
+import { BUILDER, at, built, civ, cmd, cred, deal, duo, owing, patch, pol, shelf, solo, staff, stocked, studying, tec, turn } from './helpers.ts';
 
 const P = 'portugal';
 const reason = (game: Game, order: Order): string | null => {
@@ -102,4 +103,28 @@ test('У20: после своей науки заявок на торгах — 
   const fairs = studying(solo(), { known: ['tradeFairs'] });
   assert.deepEqual([reason(solo(), bids(3)), reason(solo(), bids(4))], [null, 'заявок больше 3']);
   assert.deepEqual([reason(fairs, bids(6)), reason(fairs, bids(7))], [null, 'заявок больше 6']);
+});
+
+/** Португалия с таким долгом и доходом последних ходов; торговли нет, рабочих тоже. */
+const debtor = (debt: number, incomes: number[], known: TechId[], rate = 10): Game =>
+  studying(owing(stocked(staff(solo(), {}), { [P]: { money: -debt, limit: 9999 } }), { incomes, rate, inDebt: true }), { known });
+
+test('У21: ссудное дело и банки поднимают предел долга, каждая на 25% среднего дохода, вниз один раз', () => {
+  // За пять ходов с нынешним нулевым — 1004, в среднем 200,8: округли его до прибавки, вышло бы 250 и 300.
+  const incomes = [77, 1000, 2, 1, 1];
+  const limit = (...known: TechId[]): number => shelf(turn(debtor(0, incomes, known))).limit;
+  assert.deepEqual([limit(), limit('moneyLending'), limit('banking'), limit('moneyLending', 'banking')], [200, 251, 251, 301]);
+  // Наука, открытая в этом же ходу, действует сразу: research идёт раньше finance. До открытия остался $1.
+  const result = resolveTurn(studying(debtor(0, incomes, ['landEnclosure']), { plan: { moneyLending: 80 }, saved: { moneyLending: 799 } }), []);
+  assert.equal(result.events.some((e) => e.type === 'technology/learned'), true);
+  assert.equal(shelf(result.game).limit, 251);
+});
+
+test('У22: они же снижают проценты, каждая на 2 пункта; сама ставка державы меняется как раньше', () => {
+  const interest = (known: TechId[], rate = 10): Interest => resolveTurn(debtor(1000, [0, 0, 0, 0, 0], known, rate), []).events.find((e) => e.type === 'credit/interest')!.data as Interest;
+  const both: TechId[] = ['moneyLending', 'banking'];
+  assert.deepEqual([interest([]), interest(['moneyLending']), interest(['banking']), interest(both)].map(({ rate, sum }) => [rate, sum]), [[10, 100], [8, 80], [8, 80], [6, 60]]);
+  assert.equal(interest(both, 5).sum, 10); // и при наименьшей ставке
+  // Д12: долг больше половины предела — ставка выросла с 10 до 11, со скидкой и без неё.
+  for (const known of [[], both]) assert.equal(cred(turn(debtor(1000, [0, 0, 0, 0, 0], known))).rate, 11);
 });

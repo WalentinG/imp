@@ -8,7 +8,7 @@ export const CREDIT = 'credit';
 export interface Credit {
   /** Д6, Д7: доход последних ходов, свежий в конце. */
   incomes: number[];
-  /** Д11: ставка следующих процентов, в процентах за ход. */
+  /** Д11: ставка следующих процентов, в процентах за ход, без скидки науки (У22). */
   rate: number;
   /** Д13: кончился ли прошлый ход с долгом. */
   inDebt: boolean;
@@ -22,6 +22,7 @@ export interface Interest {
   readonly power: PowerId;
   /** Долг до процентов. */
   readonly debt: number;
+  /** Со скидкой науки (У22). */
   readonly rate: number;
   readonly sum: number;
 }
