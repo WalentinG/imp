@@ -176,21 +176,84 @@ function refreshGame(){
   
  }
 
+ tracks=planTracks(g)
  sceneRevision=active.revision
+}
+// Plan once per revision. A shared junction keeps adjoining roads connected
+// when the center of a farm cell is occupied by a fenced parcel.
+let tracks=[]
+function planTracks(g){
+ if(!g.roads?.length)return []
+ const bins=new Map(),nodes=new Map()
+ const key=(x,y)=>Math.floor(x/S)+','+Math.floor(y/S)
+ for(const o of naturalSprites){
+  if(o.id!==-2)continue
+  const k=key(o.u,o.v)
+  if(!bins.has(k))bins.set(k,[])
+  bins.get(k).push(o)
+ }
+ function near(x,y){
+  const plots=[]
+  for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){
+   const group=bins.get(key(x+i*S,y+j*S))
+   if(group)plots.push(...group)
+  }
+  return plots
+ }
+ // Signed clearance to the two pairs of parallel fence lines.
+ function blocked(plots,x,y){
+  return plots.some(({u,v,A,B,D,E})=>{
+   const h=Math.abs(A*E-D*B)*.5
+   return Math.abs((x-u)*E-(y-v)*D)<h+3.5*Math.hypot(D,E)
+     &&Math.abs((y-v)*A-(x-u)*B)<h+3.5*Math.hypot(A,B)
+  })
+ }
+ function junction(i,j){
+  const id=i+','+j
+  if(nodes.has(id))return nodes.get(id)
+  const x=i+shift(j)+.5,y=j+.5,plots=near(...project(x,y))
+  let point=[x,y]
+  search:for(let r=0;r<=7;r++)for(let a=0;a<16;a++){
+   const t=a*Math.PI/8,u=x+.065*r*Math.cos(t),v=y+.065*r*Math.sin(t)
+   if(!blocked(plots,...project(u,v))&&world.coast(u,v)>.05){
+    point=[u,v];break search
+   }
+  }
+  nodes.set(id,point)
+  return point
+ }
+ return g.roads.map(([i,j,k,l])=>{
+  const [x,y]=junction(i,j),[u,v]=junction(k,l)
+  const plots=near(...project((x+u)/2,(y+v)/2))
+  let best=Infinity,points
+  // Search both sides of the chord. Prefer short bends, and leave the
+  // route intact even in a solid block of farmland with no free corridor.
+  for(let n=0;n<17;n++){
+   const bend=Math.ceil(n/2)*.082*(n%2?1:-1)
+   const path=[]
+   let score=Math.abs(bend)
+   for(let m=0;m<=24;m++){
+    const t=m/24,q=4*t*(1-t)*bend
+    const a=mix(x,u,t)+(v-y)*q,b=mix(y,v,t)-(u-x)*q
+    const p=project(a,b)
+    if(blocked(plots,...p))score+=1
+    if(world.coast(a,b)<0)score+=5
+    path.push(p)
+   }
+   if(score<best){best=score;points=path}
+   if(best<1)break
+  }
+  const path=new Path2D()
+  points.forEach((p,n)=>path[n?'lineTo':'moveTo'](...p))
+  return path
+ })
 }
 function drawInfrastructure(){
  const g=active.grid,pt=(x,y)=>project(x+shift(y)+.5,y+.5)
  ctx.save()
- for(const [x,y,u,v] of g.roads||[]){
-  // Sample the same terrain triangles as the sprites. The center stays
-  // grassy between wheel tracks, including where segments meet.
-  const start=x+shift(y)+.5,end=u+shift(v)+.5
-  ctx.beginPath();ctx.moveTo(...pt(x,y))
-  for(let n=1;n<=12;n++){
-   const t=n/12
-   ctx.lineTo(...project(mix(start,end,t),mix(y,v,t)+.5))
-  }
-  for(const [c,w] of [['#35231187',5.4],['#89673f',4],['#cfaa6d',3.1],['#947841',1.16]]){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.stroke()}
+ for(const [c,w] of [['#35231187',5.4],['#89673f',4],['#cfaa6d',3.1],['#947841',1.16]]){
+  ctx.strokeStyle=c;ctx.lineWidth=w
+  for(const path of tracks)ctx.stroke(path)
  }
  for(const {x,y} of g.forts||[]){
   const [u,v]=pt(x,y);ctx.fillStyle='#635345';ctx.fillRect(u-10,v-9,20,13)
