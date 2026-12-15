@@ -114,8 +114,18 @@ void main(){
  soil+=vec3(.29,.25,.11)*(f0-.35)*reliefMask;
  vec3 sun=normalize(vec3(${SUN.x},${SUN.y},${SUN.z}));
  float fine=dot(n-normalize(vec3(normal.xy*1.49,1.)),sun);
- float exposure=clamp(normal.z+.86*fine,.41,1.72);
- soil*=mix(vec3(1.03,1.085,.88),vec3(1.19,1.16,.80),smoothstep(.46,1.26,exposure))*exposure;
+ // Fine meadow relief in world coordinates. Sample at a fixed world
+ // distance so the highlights do not reverse or slide as the camera pans.
+ vec2 turf=uv*vec2(.54,.86)+.038*drift;
+ float blade=texture(meadow,turf).g;
+ float lee=texture(meadow,turf+sun.xy*.009).g;
+ float coverLight=(1.-wet*.76)*(1.-ridgeRock*.84)*(1.-canopy*.62);
+ float raking=clamp((blade-lee)*1.24,-.18,.19)*coverLight;
+ float exposure=clamp(normal.z+.86*fine+raking,.41,1.72);
+ float daylight=smoothstep(.52,1.23,exposure);
+ soil*=mix(vec3(.93,1.015,1.06),vec3(1.18,1.14,.88),daylight)*exposure;
+ soil+=vec3(.008,.013,.021)*(1.-daylight);
+ soil+=vec3(.19,.165,.09)*(blade-.36)*coverLight;
  if(diagnostic!=0){
   vec3 clay=vec3(.62,.55,.43)*normal.z;
   vec3 illumination=vec3(.54*normal.z);
