@@ -1,14 +1,15 @@
 // technology — наука державы (У1–У14). Фаза 0: запоминает план и просит у склада деньги на каждый проект.
-// Проверка приказа — checks.ts.
+// Фаза research: вклад, бросок, открытие или накопление. Проверка приказа — checks.ts, числа проекта — progress.ts.
 //
 // Настройки: modules.technology = { known: ['sawMill', …] } — что все державы знают с начала (У14).
 
 import type { GameEvent, Order, PowerId } from '../../core/index.ts';
 import { isTech, type TechId } from '../../content/index.ts';
 import { defineModule } from '../../engine/index.ts';
-import { claim } from '../stock/api.ts';
-import { TECHNOLOGY, type ResearchPlan, type TechnologyState } from './api.ts';
+import { claim, granted } from '../stock/api.ts';
+import { TECHNOLOGY, type Advanced, type Learned, type ResearchPlan, type Science, type TechnologyState } from './api.ts';
 import { checkResearch } from './checks.ts';
+import { gainOf, restOf } from './progress.ts';
 
 export interface TechnologySettings {
   readonly known?: readonly TechId[];
@@ -45,6 +46,35 @@ export const technology = defineModule<TechnologyState>({
         for (const [id, money] of projects(state[power]!.plan)) if (money) events.push(claim(claimId(power, id), power, { money }));
       }
       return { state, events };
+    },
+
+    research: ({ self, events, settings, rng }) => {
+      const state: TechnologyState = {};
+      const out: GameEvent[] = [];
+      for (const power of settings.powers) {
+        // У10: что известно самой державе и другим, берётся из self — на начало фазы.
+        const { known } = self[power]!;
+        const next = structuredClone(self[power]!) as Science;
+        for (const [tech, money] of projects(self[power]!.plan)) {
+          const paid = granted(events, claimId(power, tech)) ? money : 0;
+          const others = settings.powers.filter((p) => self[p]!.known.includes(tech)).length;
+          const gain = gainOf(tech, paid, known, others);
+          if (!gain) continue;
+          const before = next.saved[tech] ?? 0;
+          if (rng.int(restOf(tech, before)) < gain) {
+            next.known.push(tech);
+            delete next.plan[tech];
+            delete next.saved[tech];
+            out.push({ type: 'technology/learned', data: { power, tech } satisfies Learned });
+          } else {
+            const saved = before + gain;
+            next.saved[tech] = saved;
+            out.push({ type: 'technology/advanced', data: { power, tech, paid, gain, saved } satisfies Advanced });
+          }
+        }
+        state[power] = next;
+      }
+      return { state, events: out };
     },
   },
 });

@@ -17,3 +17,21 @@ export interface Science {
   saved: Partial<Record<TechId, number>>;
 }
 export type TechnologyState = Record<PowerId, Science>;
+
+/** Данные события technology/advanced: проект не закончен, но вклад был. */
+export interface Advanced {
+  readonly power: PowerId;
+  readonly tech: TechId;
+  /** Сколько долларов списал склад. */
+  readonly paid: number;
+  /** Вклад хода: деньги с прибавкой У12 и чужие знания У9. */
+  readonly gain: number;
+  /** Накоплено после хода. */
+  readonly saved: number;
+}
+
+/** Данные события technology/learned. */
+export interface Learned {
+  readonly power: PowerId;
+  readonly tech: TechId;
+}

@@ -1,6 +1,6 @@
 // Тестовые модули: проверяют механизм ядра, в игру не входят.
 import { readFileSync } from 'node:fs';
-import { no, OK } from '../src/core/index.ts';
+import { Rng, no, OK } from '../src/core/index.ts';
 import { defineModule } from '../src/engine/index.ts';
 import { answer, resolveTurn, type Game, type Grid, type TurnResult } from '../src/index.ts';
 
@@ -112,6 +112,12 @@ export const studying = (game: Game, part: Partial<Science>, power = 'portugal')
   patch(game, 'technology', { ...(game.state.modules.technology as TechnologyState), [power]: { ...sci(game, power), ...part } });
 /** Приказ науки: research({ sawMill: 40 }). */
 export const research = (plan: object, power = 'portugal'): Order => ({ power, order: 'research', plan });
+/** Та же партия, но ближайшие четыре броска науки больше 0,7: проект с меньшим шансом не откроется. */
+export function unlucky(game: Game): Game {
+  let state = 0;
+  for (let rng = new Rng(state); ![0, 0, 0, 0].every(() => rng.float() > 0.7); rng = new Rng(state)) state++;
+  return { ...game, state: { ...game.state, rng: { ...game.state.rng, technology: state } } };
+}
 export const unit = (game: Game, id: string) => civ(game).units.find((u) => u.id === id);
 
 export const BUILDER = 'portugal-builder-1';

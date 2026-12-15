@@ -1,10 +1,11 @@
 // Проверка приказа research по состоянию на начало хода (раздел 7 свода).
 
 import { OK, no, type Order, type Verdict } from '../../core/index.ts';
-import { MAX_PAYMENT, PROJECTS, TECHS, isTech } from '../../content/index.ts';
+import { MAX_PAYMENT, TECHS, isTech } from '../../content/index.ts';
 import type { ReadCtx } from '../../engine/index.ts';
 import { STOCK, has, type StockState } from '../stock/api.ts';
 import { TECHNOLOGY, type TechnologyState } from './api.ts';
+import { placesOf } from './progress.ts';
 
 /** { order: 'research', plan: { sawMill: 40 } } — наука → сколько долларов в ход; {} — снять всё. */
 export function checkResearch(order: Order, ctx: ReadCtx): Verdict {
@@ -22,6 +23,6 @@ export function checkResearch(order: Order, ctx: ReadCtx): Verdict {
     if ((money as number) * 100 > TECHS[id].price * MAX_PAYMENT) return no(`на ${id} больше пятой части цены за ход`);
     total += money as number;
   }
-  if (entries.length > PROJECTS) return no('проектов больше, чем мест');
+  if (entries.length > placesOf(science.known)) return no('проектов больше, чем мест');
   return has(ctx.read<StockState>(STOCK), order.power, { money: total }) ? OK : no('не хватает денег');
 }
