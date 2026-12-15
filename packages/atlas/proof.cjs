@@ -10,8 +10,9 @@ initialize().then(()=>{
  for(let n=9;n<10;n++){
   const seed=process.argv[2]||'Portugal';
   install(generateWorld(seed==='Portugal'?portugalGrid():randomInput(+seed)));
-  cx=seed==='Portugal'?4.97*S:world.cities[0].x*S;cy=seed==='Portugal'?4.06*S:world.cities[0].y*S;
-  zoom=2.25;provinceView=(process.argv[3]||'').startsWith("provinces");showGrid=labels=(process.argv[3]||'').startsWith('grid');
+  const matchReference=process.argv[3]==='reference';
+  cx=seed==='Portugal'?(matchReference?5.12:4.97)*S:world.cities[0].x*S;cy=seed==='Portugal'?4.06*S:world.cities[0].y*S;
+  zoom=matchReference?2.12:2.25;provinceView=(process.argv[3]||'').startsWith("provinces");showGrid=labels=(process.argv[3]||'').startsWith('grid');
   diagnostic=Number(process.argv[4]||0)
   resize();
   if(diagnostic){fs.writeFileSync("overlay.png",canvas.toBuffer("image/png"));require("child_process").execFileSync("python",["gles.py","mode"+diagnostic,String(diagnostic)]);return}
