@@ -672,7 +672,7 @@ function shoreline(nx,ny,steps){
 
 function placeNature(world,{w,h,at,extendY,rand,noise,flowMap,farmland,S,mountains}){
  const terrain=terrainSampler(world)
- const longFlanks=new Set()
+ const longFlanks=new Set(),interior=new Set()
  for(const {p,q,dx,dy,len2} of mountains.edges){
   const u=p.u+dx*.5,v=p.v+dy*.5
   const z=terrain.height(u,v)/21
@@ -684,6 +684,8 @@ function placeNature(world,{w,h,at,extendY,rand,noise,flowMap,farmland,S,mountai
   }
   const diagonal=dx*dy<-.14
   if(diagonal){longFlanks.add(p);longFlanks.add(q)}
+  // Only a summit with a neighbour on its eastern side can hide a secondary crest.
+  if(Math.abs(dx)>.72 && Math.abs(dy)<.4)interior.add(dx>0?p:q)
   world.objects.push({kind:'ridge',variant:diagonal?10:55,x:u*S,y:(v+.46)*S,scale:clamp(Math.sqrt(len2)+.74,1.2,2.05),
    ratio:(diagonal?1.27:narrow?1.31:.76)+.32*z,cell:[p.i,p.j],layer:.52,anchor:[u,v]})
  }
@@ -740,8 +742,10 @@ function placeNature(world,{w,h,at,extendY,rand,noise,flowMap,farmland,S,mountai
    // Preserve the ridge profile, avoiding identical adjacent silhouettes.
    // Extended flanks run southwest from the crest of variants 66 and 67.
    const along=longFlanks.has(peakSite)
-   const variants=!m?[61,62,63]:along?(shoulder?[62,66,67]:[66,67,68]):
-     shoulder?[63,62,61]:m>=3?[65,66,67,68]:east?[63,61,62,68]:[61,68,62,67]
+   // Keep the exposed end of a range single. Reserve compound silhouettes
+   // for its interior, where the next flank overlaps the smaller peak.
+   const variants=!m?[62,68]:shoulder?[62,68,61]:
+     interior.has(peakSite)&&along?[66,62,67,68]:east?[68,62,61]:[62,68]
    const used=new Set(adj.map(([a,b])=>summits.get(a+','+b)))
    const free=variants.filter(id=>!used.has(id))
    const options=free.length?free:variants
@@ -750,8 +754,11 @@ function placeNature(world,{w,h,at,extendY,rand,noise,flowMap,farmland,S,mountai
    const low=peak<65;
    const width=(low?1.76:m<=2?2.25:2.06+m*.068)*(.71+.33*elevation)*(.96+.08*r(1702))
    const ratio=(low?1.14:1.01)*(.88+.23*elevation)*(.56+.5*peakSite.power)*(shoulder?.89:1)*(.94+.12*r(1703))
-   const stretch=along&&(peak===66||peak===67)?1.14:1
-   add('peak',peak,u,v+(low?.57:.62)+.12*elevation,width*stretch,ratio/stretch)
+   // A long western spur and a shorter eastern face leave a shaded saddle.
+   // Offset the artwork so the main summit stays above its terrain node.
+   const stretch=along?(low?1.32:1.12):low?1.13:1
+   const inset=peak===62?.073:peak===66?.106:peak===67?.064:0
+   add('peak',peak,u-inset*width*stretch,v+(low?.57:.62)+.12*elevation,width*stretch,ratio*(low?1.16:1)/stretch)
    part.objects.at(-1).anchor=[u,v]
   }
   if(c==='b'||c==='h'&&m){
@@ -777,7 +784,10 @@ function placeNature(world,{w,h,at,extendY,rand,noise,flowMap,farmland,S,mountai
   if(c==='s'||c==='F'||c==='.'&&r(9)<.17){
    const forest=c==='F';
    const center=(8*j+4)*8*w+8*i+4;
-   const mixPine=clamp(.44+world.height[center]*1.65-.61*world.moisture[center]+.18*count('F')+.22*m+.12*count('b'),.08,.94);
+   // Stand density controls canopy cover, not species. Broad, continuous
+   // patches follow altitude and moisture, with cool conifers on rock.
+   const mixPine=clamp(.32+world.height[center]*1.42-.67*world.moisture[center]
+     +.18*m+.12*count('b')+.54*noise(x,y,1.72,914),.08,.89);
    // Scrub yields timber at level one only. Keep open grass between low trees.
    const scrub=c==='s'
    // Lean adjoining stands toward shared edges. The two crowns form a loose
@@ -798,8 +808,8 @@ function placeNature(world,{w,h,at,extendY,rand,noise,flowMap,farmland,S,mountai
     let u=x+(n%2-.5)*.5+(r(20+n)-.5)*(forest?.72:.27),v=y+(Math.floor(n/2)%2-.5)*.5+(r(40+n)-.5)*(forest?.7:.2);
     if(scrub){
      const a=angle+(n%2)*Math.PI
-     const radius=n%2?.20:.16
-     const spread=n<2?0:.17+.15*r(1540+n)
+     const radius=n%2?.22:.14
+     const spread=n<2?0:.095+.18*r(1540+n)
      const arc=angle+2.4*n
      u=clamp(gx+Math.cos(a)*radius+Math.cos(arc)*spread,x-.46,x+.46)
      v=clamp(gy+Math.sin(a)*radius+Math.sin(arc)*spread,y-.46,y+.46)
@@ -824,13 +834,16 @@ function placeNature(world,{w,h,at,extendY,rand,noise,flowMap,farmland,S,mountai
      continue
     }
     const idx=(Math.floor(v*8)*w*8+Math.floor((u-shift(row))*8));
-    const fir=r(65+n)<clamp(mixPine+.68*(world.height[idx]-world.height[center])-.72*(world.moisture[idx]-world.moisture[center])+.18*noise(u,v,.87,381),.03,.97),clump=n<4;
+    const bank=flowMap.distance(u,v)
+    const riparian=1-smooth(clamp((bank-.15)/.57))
+    const fir=r(65+n)<clamp(mixPine-.43*riparian+.68*(world.height[idx]-world.height[center])-.72*(world.moisture[idx]-world.moisture[center])+.18*noise(u,v,.87,381),.03,.97),clump=n<4;
     // Use oblique groups for the canopy and individual silhouettes along its rim.
     const vigor=clamp(.54+.64*noise(u,v,.75,898));
     let width=clump?.78+.22*vigor:(fir?.27:.39)+.13*vigor+.12*r(1250+n);
-    if(hit!=='F')width*=hit==='s'?.45:.7;
+    // Taper the canopy at exposed edges without filling adjoining scrub.
+    if(hit!=='F')width*=hit==='s'?.4:.69;
+    else if(!clump)width*=.79+.29*world.forest[idx];
     if(hit==='h'||hit==='b')width*=.78;
-    const bank=flowMap.distance(u,v);
     width=Math.min(width,bank*2.7);
     const variant=clump?(fir?3:4):fir?chooseFir(u,v+width*.38,r,n):5
     const aspect=fir&&!clump ? .85+.42*r(412+n) : .96+.18*r(412+n)
