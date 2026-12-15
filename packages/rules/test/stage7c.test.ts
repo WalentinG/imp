@@ -1,4 +1,4 @@
-// Приёмка части 7в: шесть ботов-воинов, 150 ходов, партии 1, 2 и 3 («Свод правил — армия и бой», раздел 11).
+// Приёмка частей 7в и 7г: шесть ботов-воинов, 150 ходов, партии 1, 2 и 3 («Свод правил — армия и бой», раздел 11).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { loadGame, saveGame } from '../src/index.ts';
@@ -6,7 +6,7 @@ import type { Died } from '../src/modules/army/api.ts';
 import type { Fallen } from '../src/modules/politics/api.ts';
 import { border } from './border.ts';
 import { pol, shelf } from './helpers.ts';
-import { SEEDS, TURNS, alive, playWar } from './journalWar.ts';
+import { SEEDS, TURNS, alive, gunned, playWar } from './journalWar.ts';
 import { said } from './lands.ts';
 
 const wars = SEEDS.map((seed) => playWar(border(seed)));
@@ -55,4 +55,10 @@ test('приёмка 7в: партия через сохранение посл�
     assert.deepEqual(saved.turns, wars[i]!.turns);
     assert.equal(saveGame(saved.game), saveGame(wars[i]!.game));
   }
+});
+
+test('приёмка 7г: форт берут с конной артиллерией, полки улучшают и получают медали', () => {
+  const events = wars.flatMap((war) => war.turns.flat());
+  for (const type of ['army/upgraded', 'army/medal', 'stock/plundered']) assert.ok(said(events, type).length > 0, type);
+  assert.ok(gunned(events).length > 0);
 });

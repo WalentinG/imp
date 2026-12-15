@@ -2,7 +2,7 @@
 import { pathToFileURL } from 'node:url';
 import type { ProvinceId } from '../src/board/index.ts';
 import { resolveTurn, type Game, type GameEvent } from '../src/index.ts';
-import { isBroken, type Battle, type Captured, type Died, type Regiment } from '../src/modules/army/api.ts';
+import { isBroken, type Battle, type Captured, type Died, type Enlisted, type Regiment } from '../src/modules/army/api.ts';
 import { playing } from '../src/modules/politics/api.ts';
 import { links } from '../src/modules/transport/api.ts';
 import { border } from './border.ts';
@@ -101,6 +101,10 @@ export function playWar(game: Game, pass: (game: Game) => Game = (g) => g, turns
   return { game, turns: all, cuts, text: text.join('\n') };
 }
 
+/** Взятые форты, под которыми у атакующего была конная артиллерия. Полк зовётся по виду, с которым нанят; на этой карте новее неё ничего не открывают. */
+export const gunned = (events: readonly GameEvent[]): Battle[] =>
+  (said(events, 'army/battle') as Battle[]).filter((b) => b.won && b.fort.from > 0 && b.losses.some((l) => l.regiment.startsWith(`${b.attacker}-horseArtillery-`)));
+
 /** Числа партии для раздела «Как сделано». */
 export function tally({ turns, cuts, game }: War): string {
   const events = turns.flat();
@@ -110,11 +114,14 @@ export function tally({ turns, cuts, game }: War): string {
   const back = cuts.filter((c) => c.back);
   const won = said(events, 'politics/won')[0];
   const hungry = (said(events, 'army/died') as Died[]).filter((d) => d.reason === 'голод').length;
+  const kinds: Record<string, number> = {};
+  for (const { kind } of said(events, 'army/enlisted') as Enlisted[]) kinds[kind] = (kinds[kind] ?? 0) + 1;
   return [
     `  войн ${said(events, 'diplomacy/war').length}, первая на ${turnOf('diplomacy/war')[0]}-м ходу; боёв ${battles.length}, взято областей ${battles.filter((b) => b.won).length}, отбито атак ${battles.filter((b) => !b.won).length}, из боёв без защитников-полков ${battles.filter((b) => !b.losses.some((l) => !l.regiment.startsWith(`${b.attacker}-`))).length}`,
     `  связь порвана ${cuts.length} раз, восстановлена ${back.length}: у прежнего владельца ${back.filter((c) => c.back!.power === c.from).length}, у нового ${back.filter((c) => c.back!.power !== c.from).length}`,
     `  пали: ${falls.join('; ') || 'никто'}`,
     `  победа: ${won ? `${won.power} на ${turnOf('politics/won')[0]}-м ходу` : 'нет'}; нанято полков ${said(events, 'army/enlisted').length}, от голода погибло ${hungry}`,
+    `  нанято по видам: ${Object.entries(kinds).map(([kind, n]) => `${kind} ${n}`).join(', ')}; улучшено ${said(events, 'army/upgraded').length}, медалей ${said(events, 'army/medal').length}, фортов взято с конной артиллерией ${gunned(events).length}`,
     `  играют: ${alive(game).map((p) => `${p} ${Object.values(pol(game).owners).filter((o) => o === p).length}`).join(', ')}; ничьих областей ${game.board.provinces.size - Object.keys(pol(game).owners).length}`,
   ].join('\n');
 }
