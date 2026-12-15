@@ -362,13 +362,14 @@ function draw(){
  for(const {tile,x,y} of waterTiles.values())if(visible(x+128,y+128))ctx.drawImage(tile,x,y,256,256)
 
  drawInfrastructure();
- drawCrossings(visible);
 
  function boundaryLayer(){
  if(showBorders){
-  stroke(borders,'#251b10aa',1.48);
-  stroke(borders,'#fffce7f5',.76)
+  stroke(borders,'#251b1099',1.29);
+  stroke(borders,'#fffce7ec',.68)
  }
+ // A provincial boundary passes underneath the bridge deck.
+ drawCrossings(visible)
  }
  let boundaries=false
  for(const o of objects){
