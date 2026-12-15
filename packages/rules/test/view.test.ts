@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { applyChanges, boardChanges, loadGame, resolveTurn, saveGame, viewFor, type Change, type Game, type Order } from '../src/index.ts';
 import type { Shipment } from '../src/modules/transport/api.ts';
-import { BUILDER, ENGINEER, EXPLORER, at, civ, cmd, duo, shelf, solo } from './helpers.ts';
+import { BUILDER, ENGINEER, EXPLORER, at, civ, cmd, duo, shelf, solo, staff } from './helpers.ts';
 
 /** Приказы приёмочной партии по ходам: ферма (5,3), потом дорога к ней, потом порт на (1,4). */
 const SCRIPT: Order[][] = [
@@ -62,7 +62,7 @@ test('перемещение отряда — пара операций unit, к
 });
 
 test('приёмка этапа 2: дорога к ферме даёт зерно на следующий ход; снимок и накопленные changes совпадают', () => {
-  let game: Game = solo();
+  let game: Game = staff(solo(), {}); // без рабочих: зерно на складе — ровно привезённое
   let board = viewFor(game, 'portugal');
   const changes: Change[] = boardChanges(null, board);
   const grain: number[] = [];
@@ -99,9 +99,10 @@ test('партия с модулями правил повторяется то�
     for (let i = from; i < to; i++) game = resolveTurn(game, SCRIPT[i] ?? []).game;
     return game;
   };
-  const straight = play(solo({}, 9), 0, 40);
-  assert.equal(saveGame(play(solo({}, 9), 0, 40)), saveGame(straight));
-  assert.equal(saveGame(play(loadGame(saveGame(play(solo({}, 9), 0, 5))), 5, 40)), saveGame(straight));
+  const start = staff(solo({}, 9), {});
+  const straight = play(start, 0, 40);
+  assert.equal(saveGame(play(start, 0, 40)), saveGame(straight));
+  assert.equal(saveGame(play(loadGame(saveGame(play(start, 0, 5))), 5, 40)), saveGame(straight));
   assert.deepEqual(viewFor(loadGame(saveGame(straight)), 'portugal'), viewFor(straight, 'portugal'));
   assert.equal(shelf(straight).grain, shelf(solo()).grain + 2 * 3 + 3 * 37);
 });

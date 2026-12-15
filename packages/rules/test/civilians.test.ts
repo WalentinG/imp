@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { DEPOSITS } from '../src/content/index.ts';
 import { resolveTurn, validate, type Game, type Order } from '../src/index.ts';
 import { knownDeposits, levelOf, yieldOf } from '../src/modules/civilians/api.ts';
-import { BUILDER, ENGINEER, EXPLORER, PORTUGAL, at, civ, cmd, duo, patch, pol, shelf, solo, turn, unit } from './helpers.ts';
+import { BUILDER, ENGINEER, EXPLORER, PORTUGAL, at, civ, cmd, duo, ind, patch, pol, shelf, solo, turn, unit } from './helpers.ts';
 
 const reason = (game: Game, order: ReturnType<typeof cmd>): string | null => {
   const verdict = validate(game, order);
@@ -288,6 +288,7 @@ test('О2: отряд не занимает рабочего: купить ег�
   const game = turn(solo({ stock: { start: { money: 500, paper: 3 } } }), [hire('engineer')]);
   assert.equal(civ(game).units.length, 4);
   assert.deepEqual([shelf(game).money, shelf(game).paper], [0, 0]);
+  assert.equal(ind(game).workers.portugal!.peasant.total, 4);
 });
 
 test('О3: цена списывается при приказе, отряд появляется в конце хода и слушается со следующего', () => {

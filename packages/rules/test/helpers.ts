@@ -54,6 +54,7 @@ export function play(game: Game, turns: number): Game {
 import { cellAt } from '../src/board/index.ts';
 import { createGame, type Order } from '../src/index.ts';
 import type { CiviliansState } from '../src/modules/civilians/api.ts';
+import type { Crew, IndustryState } from '../src/modules/industry/api.ts';
 import type { PoliticsState } from '../src/modules/politics/api.ts';
 import type { StockState } from '../src/modules/stock/api.ts';
 
@@ -79,6 +80,13 @@ export function built(game: Game, land: { levels?: [number, number, number][]; r
 }
 export const pol = (game: Game): PoliticsState => game.state.modules.politics as PoliticsState;
 export const shelf = (game: Game, power = 'portugal') => (game.state.modules.stock as StockState)[power]!;
+export const ind = (game: Game): IndustryState => game.state.modules.industry as IndustryState;
+/** Рабочие Португалии с подменой: staff(game, { peasant: 2, master: [3, 1] }) — всего и больных; остальных уровней нет. */
+export function staff(game: Game, crews: Partial<Record<keyof IndustryState['workers'][string], number | [number, number]>>): Game {
+  const crew = (n: number | [number, number] = 0): Crew => (typeof n === 'number' ? { total: n, sick: 0 } : { total: n[0], sick: n[1] });
+  const workers = { peasant: crew(crews.peasant), apprentice: crew(crews.apprentice), journeyman: crew(crews.journeyman), master: crew(crews.master) };
+  return patch(game, 'industry', { ...ind(game), workers: { ...ind(game).workers, portugal: workers } });
+}
 export const unit = (game: Game, id: string) => civ(game).units.find((u) => u.id === id);
 
 export const BUILDER = 'portugal-builder-1';

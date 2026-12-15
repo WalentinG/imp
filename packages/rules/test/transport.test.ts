@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { resolveTurn, validate, type Game, type Order } from '../src/index.ts';
 import { links, type Shipment, type TransportState } from '../src/modules/transport/api.ts';
-import { ENGINEER, at, built, civ, cmd, patch, pol, shelf, solo, turn } from './helpers.ts';
+import { ENGINEER, at, built, civ, cmd, patch, pol, shelf, solo, staff, turn } from './helpers.ts';
 
 const link = (game: Game, x: number, y: number) => links(game.board, pol(game), civ(game), 'portugal').get(at(game, x, y))!;
 const shipped = (game: Game, orders: Order[] = []): Shipment =>
@@ -17,7 +17,7 @@ const PORT = { ports: [[1, 4]] as [number, number][], levels: [[1, 4, 1], [2, 4,
 test('К7: море и клетка с рекой дают по 1 рыбе в ход каждому порту рядом', () => {
   assert.equal(shipped(solo()).byLand.fish, 3); // столица и две соседние клетки стоят на реке
   assert.equal(shipped(built(solo(), PORT)).byWater.fish, 2); // у порта две клетки моря
-  assert.equal(shelf(turn(turn(solo()))).fish, 6);
+  assert.equal(shelf(turn(turn(staff(solo(), {})))).fish, 6);
 });
 
 test('П1: клетка столицы и 6 соседних связаны со столицей сразу, по суше', () => {
@@ -83,8 +83,8 @@ test('П7: клетки вокруг столицы перевозятся с у
 });
 
 test('П8: перевезённое приходит на склад в конце хода и доступно со следующего', () => {
-  const result = resolveTurn(solo(), []);
-  const types = result.events.map((e) => e.type);
+  const result = resolveTurn(staff(solo(), {}), []); // без рабочих: никто не ест
+  const types = result.events.map((e) => e.type).filter((type) => !type.startsWith('industry/'));
   assert.deepEqual(types, ['transport/shipped', 'stock/deposit', 'stock/received']);
   const start = shelf(solo()).grain;
   assert.equal(shelf(result.game).grain, start + 2);

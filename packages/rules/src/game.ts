@@ -17,6 +17,7 @@ import {
   type TurnOutcome,
 } from './engine/index.ts';
 import { civilians } from './modules/civilians/index.ts';
+import { industry } from './modules/industry/index.ts';
 import { politics } from './modules/politics/index.ts';
 import { stock } from './modules/stock/index.ts';
 import { transport } from './modules/transport/index.ts';
@@ -27,10 +28,12 @@ import { viewFor as view, type BoardView } from './view/index.ts';
  * несколько модулей (фаза 3: trade → navy → treasury). Новые модули добавляются сюда
  * по этапам из «Архитектуры игрового движка».
  *
+ * civilians раньше industry: стройки и отряды оплачиваются раньше промышленности (Х1);
+ * industry после transport: рабочие едят и привезённое в этот ход (Е3).
  * stock стоит последним: в фазе 0 он списывает то, что запросили модули перед ним,
  * в фазе поступления принимает то, что они привезли.
  */
-export const MODULES: readonly RulesModule<any>[] = [politics, civilians, transport, stock];
+export const MODULES: readonly RulesModule<any>[] = [politics, civilians, transport, industry, stock];
 
 export interface GameOptions {
   readonly powers: readonly PowerId[];

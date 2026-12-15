@@ -7,6 +7,7 @@
   "exports": "./src/index.ts",
   "scripts": {
     "typecheck": "tsc -p .",
+    "journal": "node --disable-warning=ExperimentalWarning test/journal.ts",
     "test": "tsc -p . && node --disable-warning=ExperimentalWarning --test test/*.test.ts"
   },
   "devDependencies": {
