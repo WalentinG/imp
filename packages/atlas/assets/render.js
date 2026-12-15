@@ -230,7 +230,7 @@ function castShadow(id,u,v,w,h,ax,ay,light){
   ctx.globalAlpha=.55;
   ctx.translate(w*.029,h*.065)
  }else{
-  const reach=id===6?.72:tree?.54:herd?.69:unit?.68:.44;
+  const reach=(id===69||id===70)?.32:id===6?.72:tree?.54:herd?.69:unit?.68:.44;
   ctx.globalAlpha=(herd?.60:tree?.47:.49)*clamp(light,.47,1.12);
   ctx.transform(1,0,-reach,-reach*SUN.y/SUN.x*K,0,0)
  }
@@ -374,14 +374,23 @@ function draw(){
  let boundaries=false
  for(const o of objects){
   if(!boundaries&&o.layer>=3){boundaryLayer();boundaries=true}
-  const {id,u,v,w:width,h:ratio,layer}=o;
+  const {id,u,h:ratio}=o;
+  const city=id===69||id===70
+  const width=o.w*(id===69?1.085:id===70?1.06:1)
+  const v=o.v+(id===69?.085*S:0)
   if(id===-2||o.anchor)continue
   if(!visible(u,v))continue;
-  const img=images[id+4],height=width*img.height/img.width*ratio;
+  const img=images[id+4],height=width*img.height/img.width*ratio*(city?1.065:1);
   const [ax,ay]=sources[id+4];
+  if(city){
+   ctx.save()
+   ctx.globalAlpha=.68
+   ctx.drawImage(silhouettesForTown.get(id),u-width*ax+width*.015,v-height*ay+height*.032,width,height)
+   ctx.restore()
+  }
   if(!o.farmEdge)castShadow(id,u,v,width,height,ax,ay,o.light);
   if(id>=56&&id<=57||id>=16&&id<20||id===69||id===70||id>=73&&id<=79){
-   ctx.globalAlpha=o.farmEdge?.32:.84;
+   ctx.globalAlpha=city?.54:o.farmEdge?.32:.84;
    ctx.drawImage(shadow,u-width*.29,v-height*.52,width*1.21,height*.76);
   }
   const ridge=id===10||id>=61&&id<=68||id===55;
@@ -513,6 +522,35 @@ function blendFootprint(id){
 }
 // Recover the visible wall base and exclude background left inside the atlas cutout.
 // Coordinates are sprite-local, independent of the town's map position.
+const silhouettesForTown=new Map()
+function finishTown(id){
+ const src=images[id+4],tile=document.createElement('canvas')
+ const w=tile.width=src.width,h=tile.height=src.height
+ const c=tile.getContext('2d')
+ c.drawImage(src,0,0)
+ const frame=c.getImageData(0,0,w,h),d=frame.data,raw=d.slice()
+ // Restrict relief sharpening to opaque masonry and roof details.
+ for(let y=2;y<h-2;y++)for(let x=2;x<w-2;x++){
+  const k=4*(y*w+x)
+  if(raw[k+3]<215)continue
+  const light=1.055-.095*x/w-.12*smooth(clamp((y/h-.69)/.22))
+  for(let n=0;n<3;n++){
+   const i=k+n
+   const avg=(raw[i-8]+raw[i+8]+raw[i-8*w]+raw[i+8*w])*.25
+   const relief=clamp((raw[i]-avg)*.47,-19,19)
+   d[i]=(raw[i]+relief+(raw[i]-108)*.095)*light
+  }
+ }
+ c.putImageData(frame,0,0)
+ images[id+4]=tile
+ const contact=document.createElement('canvas')
+ contact.width=w;contact.height=h
+ const shadow=contact.getContext('2d')
+ shadow.drawImage(tile,0,0)
+ shadow.globalCompositeOperation='source-in'
+ shadow.fillStyle='#201909';shadow.fillRect(0,0,w,h)
+ silhouettesForTown.set(id,contact)
+}
 function prepareCapital(){
  const src=images[73],tile=document.createElement('canvas');
  tile.width=540;tile.height=410;
@@ -594,6 +632,7 @@ async function initialize(){
  for(const img of extra){images.push(img);sources.push([.5,.91])}
  drawWheat=createWheatPainter({source:images[24],makeCanvas:()=>document.createElement('canvas'),randomField,mix,clamp});
  prepareCapital();
+ finishTown(69);finishTown(70);
  prepareLivestock();
  for(const id of [10,52,53,54,55,56,57,61,62,63,64,65,66,67,68,73,74,75,76])blendFootprint(id);
  sources[68+4]=[.49,.71];
