@@ -280,12 +280,33 @@ function rockTile(o){
  rockTiles.set(o,tile)
  return tile
 }
+// Draw foothill trees with their parent slope, before nearer ridges and water.
+function drawTreeline(o){
+ if(o.id<61||o.id>68||o.id===64||o.w*zoom<68)return
+ const [x,y]=o.anchor
+ const phase=Math.sin(x*83+y*119)
+ const flank=phase>0?1:-1
+ const base=o.v-o.w*(.07+.035*Math.abs(phase))
+ for(let i=0;i<5;i++){
+  const jitter=Math.sin(i*53+x*16+y*7)
+  const u=o.u+flank*o.w*(.16+.041*i+.025*jitter)
+  const v=base+i*.016*o.w+jitter*.034*o.w
+  const gx=u/S,gy=v/(S*K)
+  if(world.coast(gx,gy)<.34||world.field(gx,gy,'scree')<.28)continue
+  const id=80+(i+Math.floor(2+phase))%3
+  const w=S*(.082+.049*(1-jitter)),img=spriteAt(id+4,w*zoom*dpr)
+  const h=w*img.height/img.width
+  ctx.drawImage(shadow,u-w*.6,v-h*.24,w*1.45,h*.38)
+  ctx.drawImage(illuminate(img,o.light*.8),u-w*.5,v-h*.96,w,h)
+ }
+}
 function drawRanges(visible){
  for(const o of naturalSprites){
   if(!o.anchor||!visible(o.u,o.v))continue
   const tile=rockTile(o),[ax,ay]=sources[o.id+4]
   const h=o.w*tile.height/tile.width*o.h
   ctx.drawImage(tile,o.u-o.w*ax,o.v-h*ay,o.w,h)
+  drawTreeline(o)
  }
 }
 
