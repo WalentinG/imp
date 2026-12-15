@@ -680,6 +680,24 @@ function placeNature(world,{w,h,at,extendY,rand,noise,flowMap,farmland,S,mountai
   world.objects.push({kind:'ridge',variant:55,x:u*S,y:(v+.46)*S,scale:clamp(Math.sqrt(len2)+.74,1.2,2.05),
    ratio:(narrow?1.31:.83)+.32*z,cell:[p.i,p.j],layer:.52,anchor:[u,v]})
  }
+ // One-cell buckets also cover crowns placed across a staggered cell edge.
+ const firs=new Map()
+ function chooseFir(u,v,random,n){
+  const scores=[0,1,2].map(k=>.32+.08*random(1400+3*n+k))
+  const key=Math.floor(v)*(w+4)+Math.floor(u)
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+   const group=firs.get(key+dy*(w+4)+dx)
+   if(!group)continue
+   for(const t of group){
+    const d=(u-t.u)**2+(v-t.v)**2
+    scores[t.k]=Math.min(scores[t.k],d)
+   }
+  }
+  const k=scores.indexOf(Math.max(...scores))
+  if(!firs.has(key))firs.set(key,[])
+  firs.get(key).push({u,v,k})
+  return 80+k
+ }
  const summits=new Map()
  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
   const x=i+shift(j)+.5,y=j+.5;
@@ -780,14 +798,15 @@ function placeNature(world,{w,h,at,extendY,rand,noise,flowMap,farmland,S,mountai
     const idx=(Math.floor(v*8)*w*8+Math.floor((u-shift(row))*8));
     const fir=r(65+n)<clamp(mixPine+.68*(world.height[idx]-world.height[center])-.72*(world.moisture[idx]-world.moisture[center])+.18*noise(u,v,.87,381),.03,.97),clump=n<4;
     // Use oblique groups for the canopy and individual silhouettes along its rim.
-    const variant=clump?(fir?3:4):fir?80+Math.floor(3*r(1210+n)):5;
     const vigor=clamp(.54+.64*noise(u,v,.75,898));
     let width=clump?.78+.22*vigor:(fir?.27:.39)+.13*vigor+.12*r(1250+n);
     if(hit!=='F')width*=.7;
     if(hit==='h'||hit==='b')width*=.78;
     const bank=flowMap.distance(u,v);
     width=Math.min(width,bank*2.7);
-    add('tree',variant,u,v+width*.38,width,.96+.18*r(412+n))
+    const variant=clump?(fir?3:4):fir?chooseFir(u,v+width*.38,r,n):5
+    const aspect=fir&&!clump ? .85+.42*r(412+n) : .96+.18*r(412+n)
+    add('tree',variant,u,v+width*.38,width,aspect)
 
    }
   }
