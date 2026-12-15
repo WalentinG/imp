@@ -9,7 +9,7 @@ import { POLITICS, type PoliticsState } from '../politics/api.ts';
 import { ARMY, type ArmyState, type Regiment } from './api.ts';
 
 /** Полки, названные в приказе; строка — причина отказа. */
-function named({ power, regiments: names }: Order, ctx: ReadCtx): DeepReadonly<Regiment>[] | string {
+export function named({ power, regiments: names }: Order, ctx: ReadCtx): DeepReadonly<Regiment>[] | string {
   if (!Array.isArray(names) || !names.length) return 'нужен regiments: список имён полков';
   const own = ctx.read<ArmyState>(ARMY).regiments.filter((r) => r.owner === power);
   const going = names.flatMap((id) => own.find((r) => r.id === id) ?? []);
@@ -41,27 +41,34 @@ export function checkAttack(order: Order, ctx: ReadCtx): Verdict {
   return atWar(ctx.read<DiplomacyState>(DIPLOMACY), power, owner) ? OK : no(`войны с ${owner} нет`);
 }
 
-/** Переход или атака, которые состоятся. */
-export interface Move {
+/** Приказ полкам, который состоится. */
+export interface Task {
   readonly order: Order;
   readonly power: PowerId;
   readonly names: readonly string[];
+}
+
+/** Переход или атака. */
+export interface Move extends Task {
   readonly to: ProvinceId;
 }
 
 /** У полка один приказ за ход: приказ, где хоть один полк уже занят, отменяется целиком. */
-export function assign(orders: readonly Order[]): { marches: Move[]; attacks: Move[]; dropped: Order[] } {
+export function assign(orders: readonly Order[]): { marches: Move[]; attacks: Move[]; upgrades: Task[]; dropped: Order[] } {
   const busy = new Set<string>();
   const marches: Move[] = [];
   const attacks: Move[] = [];
+  const upgrades: Task[] = [];
   const dropped: Order[] = [];
-  for (const order of orders.filter((o) => o.order === 'march' || o.order === 'attack')) {
+  for (const order of orders.filter((o) => ['march', 'attack', 'upgrade'].includes(o.order))) {
     const names = order.regiments as readonly string[];
     if (names.some((id) => busy.has(id))) dropped.push(order);
     else {
       for (const id of names) busy.add(id);
-      (order.order === 'march' ? marches : attacks).push({ order, power: order.power, names, to: order.to as ProvinceId });
+      const task: Task = { order, power: order.power, names };
+      if (order.order === 'upgrade') upgrades.push(task);
+      else (order.order === 'march' ? marches : attacks).push({ ...task, to: order.to as ProvinceId });
     }
   }
-  return { marches, attacks, dropped };
+  return { marches, attacks, upgrades, dropped };
 }

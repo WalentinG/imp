@@ -1,9 +1,9 @@
-// army — полки держав и малых стран (Ш1–Ш11, Э6, Э12), атаки и бой (Ч1–Ч21, Ю5).
+// army — полки держав и малых стран (Ш1–Ш12, Э6, Э12), атаки и бой (Ч1–Ч21, Ю5).
 //
-// Фаза 0: просит у склада материалы на полки, у industry — крестьян. Производство: полки
+// Фаза 0: просит у склада материалы на полки и улучшения, у industry — крестьян. Производство: полки
 // павших стран исчезают, оплаченные встают в столицу. Победа: гарнизоны присоединённых стран переходят державам. Суша: переходы, атаки.
 // Фаза гражданских: полки держав едят то, что осталось после рабочих.
-// Наём — enlist.ts, приказы полкам — march.ts, атаки хода — campaign.ts, один бой — battle.ts, еда — feed.ts.
+// Наём — enlist.ts, улучшение — upgrade.ts, приказы полкам — march.ts, атаки хода — campaign.ts, один бой — battle.ts, еда — feed.ts.
 
 import type { GameEvent } from '../../core/index.ts';
 import type { ProvinceId } from '../../board/index.ts';
@@ -18,6 +18,7 @@ import { campaign } from './campaign.ts';
 import { checkEnlist, musters, newRegiment } from './enlist.ts';
 import { feed } from './feed.ts';
 import { assign, checkAttack, checkMarch } from './march.ts';
+import { checkUpgrade, payUpgrades, upgrade } from './upgrade.ts';
 
 export const army = defineModule<ArmyState>({
   id: ARMY,
@@ -32,13 +33,16 @@ export const army = defineModule<ArmyState>({
     return state;
   },
 
-  orders: ifPlaying({ enlist: checkEnlist, march: checkMarch, attack: checkAttack }),
+  orders: ifPlaying({ enlist: checkEnlist, march: checkMarch, attack: checkAttack, upgrade: checkUpgrade }),
 
   phases: {
     orders: (ctx) => ({
-      events: musters(ctx.orders, ctx)
-        .filter((m) => !m.short)
-        .flatMap((m) => [claim(m.claim, m.order.power, REGIMENTS[m.kind].cost), draft(m.claim, m.order.power)]),
+      events: [
+        ...musters(ctx.orders, ctx)
+          .filter((m) => !m.short)
+          .flatMap((m) => [claim(m.claim, m.order.power, REGIMENTS[m.kind].cost), draft(m.claim, m.order.power)]),
+        ...payUpgrades(ctx.orders, ctx),
+      ],
     }),
 
     victory: ({ self, events }) => {
@@ -71,9 +75,8 @@ export const army = defineModule<ArmyState>({
     },
 
     production: (ctx) => {
-      const events: GameEvent[] = [];
       const fallen = fallenIn(ctx.events);
-      const regiments = ctx.self.regiments.filter((r) => !fallen.includes(r.owner)); // Э6
+      const { regiments, events } = upgrade(ctx.self.regiments.filter((r) => !fallen.includes(r.owner)), ctx.orders, ctx, fallen); // Э6, Ш12
       const capital = (power: string): ProvinceId => ctx.board.cells[capitalOf(ctx.read<PoliticsState>(POLITICS), power)]!.province;
       for (const { order, kind, claim: id, short } of musters(ctx.orders, ctx)) {
         const { power } = order;

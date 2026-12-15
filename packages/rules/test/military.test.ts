@@ -1,13 +1,13 @@
-// Военные науки: правила У23–У26 свода «Армия и бой», по одному тесту на правило.
+// Военные науки: правила У23–У26 и Ш12 свода «Армия и бой», по одному тесту на правило.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { GUNS, REGIMENTS, TECHS, TECH_IDS, type Bundle, type GunKind, type RegimentKind, type TechId } from '../src/content/index.ts';
 import { resolveTurn, validate, type Game, type Order } from '../src/index.ts';
 import { battle } from '../src/modules/army/battle.ts';
 import { gunsOf, levelCap, railTerrain } from '../src/modules/technology/api.ts';
-import { front, hit } from './front.ts';
+import { front, go, hit } from './front.ts';
 import { said } from './lands.ts';
-import { arm, duo, solo, staff, studying, tec } from './helpers.ts';
+import { arm, duo, ind, shelf, solo, staff, stocked, studying, tec } from './helpers.ts';
 import { CIVIL } from './scholar.ts';
 
 const P = 'portugal';
@@ -105,6 +105,32 @@ test('У26: динамит открывает рельсы в горах, без
   const without = (id: TechId): TechId[] => TECH_IDS.filter((t) => t !== id);
   assert.deepEqual([railTerrain(known(without('dynamite')), P).includes('M'), railTerrain(known(TECH_IDS), P).includes('M')], [false, true]);
   assert.deepEqual([levelCap(known(without('safetyLamp')), P, 'coal'), levelCap(known(TECH_IDS), P, 'coal')], [3, 4]);
+});
+
+test('Ш12: улучшение — до новейшего вида рода за цену без ткани и крестьянина; потери остаются, платят в фазе 0, вид меняется в production', () => {
+  const upgrade = (...regiments: string[]): Order => ({ power: P, order: 'upgrade', regiments });
+  const [pike, bow] = ['portugal-pikemen-1', 'portugal-bowmen-1'];
+  const RIFLES: TechId[] = ['improvedIronWeapons', 'bayonet'];
+  const stand = (known: TechId[], steel = 9): Game => stocked(studying(front([[P, 'pikemen', 1, 40], [P, 'bowmen', 1], [P, 'pikemen', 2]]), { known }), { [P]: { steel, cloth: 0 } });
+  const { game, events } = resolveTurn(stand(RIFLES), [upgrade(pike)]);
+  // Сразу через вид; сыт и отдохнул: 40 − 10. Имя прежнее.
+  assert.deepEqual(arm(game)[0], { ...arm(stand(RIFLES))[0], kind: 'regulars', losses: 30 });
+  assert.deepEqual(said(events, 'stock/spent')[0].cost, { steel: 2 });
+  assert.deepEqual(said(events, 'army/upgraded'), [{ power: P, regiment: pike, kind: 'regulars' }]);
+  assert.equal(ind(game).workers[P]!.peasant.total, ind(resolveTurn(stand(RIFLES), []).game).workers[P]!.peasant.total);
+  assert.deepEqual([why(stand([]), upgrade(pike)), why(stand(RIFLES), upgrade(bow)), why(game, upgrade(pike))], Array(3).fill('новее вида нет'));
+  assert.equal(why(stand(RIFLES), upgrade('portugal-knights-1')), 'нет такого полка');
+  assert.equal(why(stand(RIFLES), upgrade(pike, pike)), 'полк повторяется');
+  assert.equal(why(stand(RIFLES, 3), upgrade(pike, 'portugal-pikemen-2')), 'не хватает материалов');
+  // Один приказ на полк: первый — переход, улучшение отпадает, денег за него не берут.
+  const busy = resolveTurn(stand(RIFLES), [go(2, pike), upgrade(pike)]);
+  assert.deepEqual([said(busy.events, 'army/orderDropped').map((d) => d.reason), said(busy.events, 'army/upgraded'), shelf(busy.game).steel], [['полку уже отдан приказ'], [], 9]);
+  // Два приказа, а стали на один; полк погиб в бою этого хода — материалы пропали.
+  const poor = resolveTurn(stand(RIFLES, 3), [upgrade(pike), upgrade('portugal-pikemen-2')]);
+  assert.deepEqual([said(poor.events, 'army/orderDropped').map((d) => d.reason), arm(poor.game).map((r) => r.kind)], [['не хватило материалов'], ['regulars', 'bowmen', 'pikemen']]);
+  const raid = front([[P, 'pikemen', 2], ['spain', 'knights', 3], ['spain', 'knights', 3], ['spain', 'knights', 3]]);
+  const lost = resolveTurn(stocked(studying(raid, { known: RIFLES }), { [P]: { steel: 9 } }), [upgrade(pike), hit(2, 'spain-knights-1', 'spain-knights-2', 'spain-knights-3')]);
+  assert.deepEqual([said(lost.events, 'army/orderDropped').map((d) => d.reason), shelf(lost.game).steel], [['полк погиб'], 7]);
 });
 
 test('учёные боты учат прежние 43 науки: военных в их списке нет', () => {

@@ -8,7 +8,7 @@ import type { Tally } from '../industry/api.ts';
 export const ARMY = 'army';
 
 export interface Regiment {
-  /** "portugal-pikemen-1"; имя остаётся и у полка, который сменил владельца. */
+  /** "portugal-pikemen-1"; имя остаётся и у полка, который сменил владельца или вид (Ш12). */
   id: string;
   /** Держава или малая страна. */
   owner: string;
@@ -26,6 +26,13 @@ export interface ArmyState {
 
 /** Данные события army/enlisted. */
 export interface Enlisted {
+  readonly power: PowerId;
+  readonly regiment: string;
+  readonly kind: RegimentKind;
+}
+
+/** Данные события army/upgraded: у полка новый вид (Ш12), имя прежнее. */
+export interface Upgraded {
   readonly power: PowerId;
   readonly regiment: string;
   readonly kind: RegimentKind;
