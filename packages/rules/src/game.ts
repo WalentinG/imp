@@ -16,13 +16,14 @@ import {
   type Settings,
   type TurnOutcome,
 } from './engine/index.ts';
+import { politics } from './modules/politics/index.ts';
 
 /**
  * Модули партии в порядке работы внутри фазы. Порядок важен там, где в одной фазе
  * несколько модулей (фаза 3: trade → navy → treasury). Новые модули добавляются сюда
  * по этапам из «Архитектуры игрового движка».
  */
-export const MODULES: readonly RulesModule<any>[] = [];
+export const MODULES: readonly RulesModule<any>[] = [politics];
 
 export interface GameOptions {
   readonly powers: readonly PowerId[];

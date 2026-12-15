@@ -9,7 +9,7 @@ const modules = [dice, market];
 const newGame = (seed = 42) => createGame(grid, { powers: ['portugal', 'spain'] }, seed, modules);
 
 test('пустая партия без модулей: 100 ходов, год 1500 → 1700', () => {
-  let game = createGame(grid, { powers: ['portugal'] }, 1);
+  let game = createGame(grid, { powers: ['portugal'] }, 1, []);
   for (let i = 0; i < 100; i++) game = resolveTurn(game, []).game;
   assert.equal(game.state.turn, 101);
   assert.equal(game.state.year, 1700);
