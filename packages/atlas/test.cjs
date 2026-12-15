@@ -91,3 +91,16 @@ for(const [scene,n,links] of [[0,1,0],[1,5,4],[2,9,16]]){
 for(const a of [world,dry,wet,w.generateWorld(w.randomInput(1055))])verifyRanges(a)
 assert(wet.ranges.links.length<dry.ranges.links.length)
 console.log('ranges, projection, valley breaks passed')
+
+// The summit south of Alex projects into the grazing cell at (8,4).
+{
+ const g=portugalGrid(), S=g.cellSize
+ const flock=w.generateWorld(g).objects.filter(o=>o.kind==='sheep'&&String(o.cell)==='8,4')
+ assert.equal(flock.length,3)
+ for(const [i,o] of flock.entries()){
+  const x=o.x/S,y=o.y/S
+  assert.ok(x>=8&&x<9&&y>=4&&y<5)
+  assert.ok(y<4.62||x>8.69,'sheep on snowy summit near Alex')
+  for(const p of flock.slice(0,i))assert.ok(Math.hypot(x-p.x/S,y-p.y/S)>.24,'crowded flock near Alex')
+ }
+}
