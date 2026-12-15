@@ -212,7 +212,7 @@ test('Г14: нельзя улучшать чужую клетку, клетку 
   assert.equal((result.events.find((e) => e.type === 'civilians/orderDropped')!.data as { reason: string }).reason, 'не хватило материалов');
 });
 
-test('Г20: инженер строит дорогу из своей клетки в соседнюю за 1 доску и 1 чугун, срок 1 ход', () => {
+test('Г20: инженер строит дорогу из своей клетки в соседнюю за 1 доску и 1 чугун; срок 1 ход, через холмы и болото 2, через горы 3', () => {
   const game = turn(solo(), [cmd('road', ENGINEER, 4, 3)]);
   assert.deepEqual(civ(game).roads, [[at(game, 4, 3), at(game, 4, 4)]]);
   assert.deepEqual([shelf(game).lumber, shelf(game).castIron], [9, 9]);
@@ -220,6 +220,18 @@ test('Г20: инженер строит дорогу из своей клетк�
   assert.equal(reason(game, cmd('road', ENGINEER, 4, 3)), 'дорога уже есть');
   assert.equal(reason(game, cmd('road', ENGINEER, 4, 2)), 'не соседняя клетка');
   assert.equal(reason(game, cmd('road', BUILDER, 4, 3)), 'это делает инженер');
+  // Откуда, куда и за сколько ходов: срок по более трудной из двух клеток, в обе стороны одинаково.
+  const cases = [[5, 3, 4, 3, 1], [4, 4, 4, 5, 2], [4, 5, 4, 4, 2], [3, 3, 4, 3, 2], [5, 3, 6, 4, 3], [6, 4, 5, 3, 3], [4, 5, 5, 5, 3]] as const;
+  for (const [x, y, u, v, turns] of cases) {
+    let hard = x === 4 && y === 4 ? solo() : turn(solo(), [cmd('move', ENGINEER, x, y)]);
+    hard = turn(hard, [cmd('road', ENGINEER, u, v)]);
+    assert.deepEqual([shelf(hard).lumber, shelf(hard).castIron], [9, 9]);
+    for (let left = turns - 1; left > 0; left--) {
+      assert.deepEqual([civ(hard).roads.length, civ(hard).works[0]!.turnsLeft], [0, left]);
+      hard = turn(hard);
+    }
+    assert.deepEqual([civ(hard).roads.length, civ(hard).works.length], [1, 0], `(${x},${y}) — (${u},${v})`);
+  }
 });
 
 test('Г21: порт ставится у моря или реки, кроме холмов и гор, за 5 досок и 5 чугуна, срок 2 хода', () => {

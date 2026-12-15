@@ -10,7 +10,6 @@ export {
   NO_RAIL_TERRAIN,
   PORT_WORK,
   RAIL_WORK,
-  ROAD_WORK,
   START_FORT,
   START_HOLDS,
   START_UNITS,
@@ -18,6 +17,7 @@ export {
   UNIT_COST,
   UNIT_KINDS,
   type UnitKind,
+  roadWork,
   type WorkSpec,
 } from './land.ts';
 export {

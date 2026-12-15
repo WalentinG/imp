@@ -3,7 +3,7 @@
 
 import { no, OK, type DeepReadonly, type Order, type Verdict } from '../../core/index.ts';
 import { cellAt, type Board, type Cell, type CellId } from '../../board/index.ts';
-import { FORT_WORK, LEVEL_WORK, NO_PORT_TERRAIN, NO_RAIL_TERRAIN, PORT_WORK, RAIL_WORK, ROAD_WORK, TOWN_WORK, type Bundle, type Good, type UnitKind } from '../../content/index.ts';
+import { FORT_WORK, LEVEL_WORK, NO_PORT_TERRAIN, NO_RAIL_TERRAIN, PORT_WORK, RAIL_WORK, TOWN_WORK, roadWork, type Bundle, type Good, type UnitKind } from '../../content/index.ts';
 import type { ReadCtx } from '../../engine/index.ts';
 import { POLITICS, ownerOf, type PoliticsState } from '../politics/api.ts';
 import { STOCK, has, type StockState } from '../stock/api.ts';
@@ -99,7 +99,7 @@ function inspect(order: Order, env: Env): Task | string {
       if (typeof to === 'string') return to;
       if (!here.neighbors.includes(to.id)) return 'не соседняя клетка';
       if (!mine(here)) return 'чужая клетка';
-      return hasRoad(state, here.id, to.id) ? 'дорога уже есть' : task(to.id, 'road', ROAD_WORK);
+      return hasRoad(state, here.id, to.id) ? 'дорога уже есть' : task(to.id, 'road', roadWork(here.code, to.code));
     }
     case 'rail': {
       const to = there();

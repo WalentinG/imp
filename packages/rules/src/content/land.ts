@@ -29,8 +29,10 @@ export const LEVEL_WORK: Readonly<Record<number, WorkSpec>> = Object.freeze({
   3: spec(8, 8, 3),
   4: spec(16, 16, 4),
 });
-/** Г20: дорога в соседнюю клетку. */
-export const ROAD_WORK = spec(1, 1, 1);
+/** Г20: сколько ходов инженер ведёт дорогу через трудную местность; через остальную — 1 [И]. */
+const ROAD_TURNS: Readonly<Record<string, number>> = Object.freeze({ h: 2, b: 2, w: 2, M: 3 });
+/** Г20: дорога между клетками с такими кодами. Срок — по более трудной из двух. */
+export const roadWork = (from: string, to: string): WorkSpec => spec(1, 1, Math.max(ROAD_TURNS[from] ?? 1, ROAD_TURNS[to] ?? 1));
 /** Ж4: участок рельсов поверх дороги. Сталь и доски [М], числа [Н]. */
 export const RAIL_WORK: WorkSpec = Object.freeze({ cost: Object.freeze({ lumber: 1, steel: 1 }), turns: 1 });
 /** Ж3: в горах рельсы не кладут до «динамита» (этап 7). */
