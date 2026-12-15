@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { cellAt } from '../src/board/index.ts';
 import { createGame } from '../src/index.ts';
-import { capitalOf, cellsOf, ownerOf, type PoliticsState } from '../src/modules/politics/api.ts';
+import { capitalOf, cellsOf, minorsOnMap, ownerOf, type PoliticsState } from '../src/modules/politics/api.ts';
 import { politics } from '../src/modules/politics/index.ts';
 import { loadExample } from './helpers.ts';
 
@@ -34,4 +34,19 @@ test('politics: ошибки настроек', () => {
   assert.throws(make(['portugal'], { powers: { portugal: { provinces: [9] } } }), /нет на карте/);
   assert.throws(make(['portugal'], { powers: { portugal: { provinces: [2] } } }), /нет столицы/);
   assert.throws(make(['portugal'], { powers: { portugal: { provinces: [1], capital: [5, 1] } } }), /не в её областях/);
+});
+
+test('З1: малая страна владеет своими областями с начала партии; столица — из настройки или город-столица', () => {
+  const make = (minors: object, powers: object = { spain: { provinces: [3], capital: [9, 4] } }) =>
+    createGame(grid, { powers: Object.keys(powers), modules: { politics: { powers, minors } } }, 1, [politics]);
+  const game = make({ alba: { provinces: [1, 4] }, porto: { provinces: [2], capital: [5, 1] } });
+  assert.deepEqual(state(game).owners, { 1: 'alba', 2: 'porto', 3: 'spain', 4: 'alba' }); // область 5 ничья
+  const at = (x: number, y: number) => cellAt(game.board, x, y)!.id;
+  assert.deepEqual(state(game).capitals, { spain: at(9, 4), alba: at(4, 4), porto: at(5, 1) });
+  assert.equal(ownerOf(game.board, state(game), at(5, 1)), 'porto');
+  assert.deepEqual(minorsOnMap(game.state.settings), ['alba', 'porto']);
+  assert.throws(() => make({ alba: { provinces: [1, 3] } }), /дважды/);
+  assert.throws(() => make({ alba: { provinces: [1] }, porto: { provinces: [1] } }), /дважды/);
+  assert.throws(() => make({ alba: { provinces: [2] } }), /в областях alba нет столицы/);
+  assert.throws(() => make({ spain: { provinces: [1] } }), /занято/);
 });

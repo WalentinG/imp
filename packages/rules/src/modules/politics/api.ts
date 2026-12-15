@@ -6,43 +6,56 @@ import type { Settings } from '../../engine/index.ts';
 export const POLITICS = 'politics';
 
 export interface PoliticsState {
-  /** Владелец области. Области без записи ничьи. */
-  owners: Record<ProvinceId, PowerId>;
-  /** Клетка столицы державы. */
-  capitals: Record<PowerId, CellId>;
+  /** Владелец области: держава или малая страна (З1). Области без записи ничьи. */
+  owners: Record<ProvinceId, string>;
+  /** Клетка столицы державы или малой страны. */
+  capitals: Record<string, CellId>;
 }
 
 type State = DeepReadonly<PoliticsState>;
 
 /** Владелец клетки; null — море или ничья область. */
-export function ownerOf(board: Board, state: State, cell: CellId): PowerId | null {
+export function ownerOf(board: Board, state: State, cell: CellId): string | null {
   const province = board.cells[cell]?.province ?? 0;
   return state.owners[province] ?? null;
 }
 
-export function capitalOf(state: State, power: PowerId): CellId {
-  const cell = state.capitals[power];
-  if (cell === undefined) throw new Error(`У державы ${power} нет столицы`);
+export function capitalOf(state: State, owner: string): CellId {
+  const cell = state.capitals[owner];
+  if (cell === undefined) throw new Error(`У ${owner} нет столицы`);
   return cell;
 }
 
-/** Клетки державы по возрастанию номера. */
-export function cellsOf(board: Board, state: State, power: PowerId): CellId[] {
-  return board.cells.filter((c) => state.owners[c.province] === power).map((c) => c.id);
+/** Клетки державы или малой страны по возрастанию номера. */
+export function cellsOf(board: Board, state: State, owner: string): CellId[] {
+  return board.cells.filter((c) => state.owners[c.province] === owner).map((c) => c.id);
+}
+
+/** Области и столица на старте; без `capital` столица — город-столица в этих областях. */
+interface Realm {
+  readonly provinces: readonly ProvinceId[];
+  readonly capital?: readonly [number, number];
 }
 
 export interface PoliticsSettings {
-  readonly powers?: Readonly<Record<PowerId, { readonly provinces: readonly ProvinceId[]; readonly capital?: readonly [number, number] }>>;
+  readonly powers?: Readonly<Record<PowerId, Realm>>;
+  /** З1: малые страны на карте. */
+  readonly minors?: Readonly<Record<string, Realm>>;
 }
 
-function capitalIn(board: Board, power: PowerId, provinces: readonly ProvinceId[], given?: readonly [number, number]): CellId {
+const given = (settings: Settings): PoliticsSettings => (settings.modules[POLITICS] as PoliticsSettings | undefined) ?? {};
+
+/** З1: имена малых стран, которые стоят на карте, в порядке настройки. */
+export const minorsOnMap = (settings: Settings): readonly string[] => Object.keys(given(settings).minors ?? {});
+
+function capitalIn(board: Board, owner: string, provinces: readonly ProvinceId[], given?: readonly [number, number]): CellId {
   if (given) {
     const cell = cellAt(board, given[0], given[1]);
-    if (!cell || !provinces.includes(cell.province)) throw new Error(`politics: столица ${power} (${given}) не в её областях`);
+    if (!cell || !provinces.includes(cell.province)) throw new Error(`politics: столица ${owner} (${given}) не в её областях`);
     return cell.id;
   }
   const town = board.towns.find((t) => t.capital && provinces.includes(t.province));
-  if (!town) throw new Error(`politics: в областях ${power} нет столицы, укажите capital`);
+  if (!town) throw new Error(`politics: в областях ${owner} нет столицы, укажите capital`);
   return town.cell;
 }
 
@@ -52,21 +65,28 @@ function capitalIn(board: Board, power: PowerId, provinces: readonly ProvinceId[
  * а расставить отряды и стартовые постройки без столиц и областей нельзя.
  */
 export function startingPolitics(board: Board, settings: Settings): PoliticsState {
-  const given = (settings.modules[POLITICS] as PoliticsSettings | undefined)?.powers;
+  const { powers, minors = {} } = given(settings);
   const all = [...board.provinces.keys()];
-  if (!given && settings.powers.length > 1) throw new Error('politics: для нескольких держав нужны настройки областей');
+  if (!powers && settings.powers.length > 1) throw new Error('politics: для нескольких держав нужны настройки областей');
   const state: PoliticsState = { owners: {}, capitals: {} };
-  for (const power of settings.powers) {
-    const own = given ? given[power] : { provinces: all };
-    if (!own) throw new Error(`politics: нет областей для ${power}`);
+  const settle = (owner: string, own: Realm): void => {
     for (const province of own.provinces) {
       if (!board.provinces.has(province)) throw new Error(`politics: области ${province} нет на карте`);
       if (state.owners[province]) throw new Error(`politics: область ${province} отдана дважды`);
-      state.owners[province] = power;
+      state.owners[province] = owner;
     }
-    state.capitals[power] = capitalIn(board, power, own.provinces, own.capital);
+    state.capitals[owner] = capitalIn(board, owner, own.provinces, own.capital);
+  };
+  for (const power of settings.powers) {
+    const own = powers ? powers[power] : { provinces: all };
+    if (!own) throw new Error(`politics: нет областей для ${power}`);
+    settle(power, own);
   }
-  for (const power of Object.keys(given ?? {}))
+  for (const [minor, own] of Object.entries(minors)) {
+    if (!minor || settings.powers.includes(minor)) throw new Error(`politics: имя малой страны пустое или занято: ${minor}`);
+    settle(minor, own);
+  }
+  for (const power of Object.keys(powers ?? {}))
     if (!settings.powers.includes(power)) throw new Error(`politics: области заданы для ${power}, а такой державы нет`);
   return state;
 }
