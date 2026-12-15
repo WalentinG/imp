@@ -154,7 +154,7 @@ function placeNature(world,{w,h,at,extendY,rand,noise,flowMap,farmland,S,mountai
      const shelter=smooth(clamp((terrain.coast(u,v)-.10)/1.15))
      const tall=n===0||n===1&&shelter>.42
      const size=tall?(n===0?.57:.43)+.15*r(1320+n):.23+.18*r(1350+n)
-     add(tall?'tree':'shrub',tall?(n===1&&r(1538)<.48?5:6):7,u,v+size*.32,size,tall?.88+.18*r(1360+n):.74)
+     add(tall?'tree':'shrub',tall?6:7,u,v+size*.32,size,tall?.88+.18*r(1360+n):.74)
      continue
     }
     if(!forest){
