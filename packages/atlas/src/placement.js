@@ -12,6 +12,7 @@ function placeNature(world,{w,h,at,extendY,rand,noise,flowMap,farmland,S,mountai
   world.objects.push({kind:'ridge',variant:55,x:u*S,y:(v+.46)*S,scale:clamp(Math.sqrt(len2)+.74,1.2,2.05),
    ratio:(narrow?1.31:.83)+.32*z,cell:[p.i,p.j],layer:.52,anchor:[u,v]})
  }
+ const summits=new Map()
  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
   const x=i+shift(j)+.5,y=j+.5;
   const part={objects:world.objects},cell=[i,j],c=at(i,j),r=n=>rand(i,j,n),adj=neighbors(i,j),near=adj.map(a=>at(...a)),count=t=>near.filter(v=>v===t).length,m=count('M');
@@ -42,12 +43,18 @@ function placeNature(world,{w,h,at,extendY,rand,noise,flowMap,farmland,S,mountai
    const {u,v}=peakSite
    const elevation=terrain.height(u,v)/21
    const orient=near[3]==='M'||near[4]==='M',east=near[1]==='M'||near[0]==='M';
-   const pick=(i+2*j+Math.floor(rand(1,1)*4))%4
    const shoulder=peakSite.power<.846&&m>=2
-   const peak=!m?61:shoulder?[63,62,61,63][pick]:m>=3?[65,66,67,68][pick]:east?[63,61,62,68][pick]:orient?[66,62,67,68][pick]:[61,68,62,67][pick];
+   // Preserve the ridge profile, avoiding identical adjacent silhouettes.
+   const variants=!m||shoulder?[61,62,63]:m>=3?[65,66,67,68]:
+     east?[63,61,62,68]:orient?[66,62,67,68]:[61,68,62,67]
+   const used=new Set(adj.map(([a,b])=>summits.get(a+','+b)))
+   const free=variants.filter(id=>!used.has(id))
+   const options=free.length?free:variants
+   const peak=options[Math.floor(r(1701)*options.length)]
+   summits.set(i+','+j,peak)
    const low=peak<65;
-   const width=(low?1.76:m<=2?2.25:2.02+m*.065)*(.71+.33*elevation)
-   const ratio=(low?1.14:1.01)*(.88+.23*elevation)*(.56+.5*peakSite.power)*(shoulder?.89:1)
+   const width=(low?1.76:m<=2?2.25:2.02+m*.065)*(.71+.33*elevation)*(.96+.08*r(1702))
+   const ratio=(low?1.14:1.01)*(.88+.23*elevation)*(.56+.5*peakSite.power)*(shoulder?.89:1)*(.94+.12*r(1703))
    add('peak',peak,u,v+(low?.57:.62)+.12*elevation,width,ratio)
    part.objects.at(-1).anchor=[u,v]
   }
