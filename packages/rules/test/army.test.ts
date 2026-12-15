@@ -2,9 +2,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { REGIMENTS } from '../src/content/index.ts';
-import { resolveTurn, validate, type Game, type Order } from '../src/index.ts';
+import { createGame, resolveTurn, validate, type Game, type Grid, type Order } from '../src/index.ts';
 import { arm, civ, duo, ind, patch, pol, shelf, solo, staff } from './helpers.ts';
-import { lands, said } from './lands.ts';
+import { lands, said, ties, to } from './lands.ts';
 
 const refuse = (reason: string) => ({ ok: false, reason });
 const enlist = (kind: unknown, count: unknown = 1, power = 'portugal'): Order => ({ power, order: 'enlist', kind, count });
@@ -90,6 +90,10 @@ test('Ш6: полк появляется в столице в фазе прои�
   assert.deepEqual(arm(game), [{ id: 'portugal-knights-1', owner: 'portugal', kind: 'knights', province: 1, losses: 0 }]);
   assert.deepEqual(said(events, 'army/enlisted'), [{ power: 'portugal', regiment: 'portugal-knights-1', kind: 'knights' }]);
   const order = events.map((e) => e.type);
+  // В ход найма приказать полку нельзя, в следующий — можно.
+  const march: Order = { power: 'portugal', order: 'march', regiments: ['portugal-knights-1'], to: 2 };
+  assert.deepEqual(validate(rich(), march), refuse('нет такого полка'));
+  assert.equal(validate(game, march).ok, true);
   assert.ok(order.indexOf('stock/spent') < order.indexOf('army/enlisted') && order.indexOf('army/enlisted') < order.indexOf('transport/shipped'));
 });
 
@@ -138,4 +142,49 @@ test('Ш8: полк без еды теряет 25; на 100 полк погиб�
 test('Ш9: сытый полк восстанавливает 10 потерь; голодный — нет', () => {
   assert.deepEqual(losses(resolveTurn(troops([0, 4, 10, 60], { grain: 10 }), []).game), [0, 0, 0, 50]);
   assert.deepEqual(losses(resolveTurn(troops([60, 60], { grain: 1 }), []).game), [50, 85]);
+});
+
+const march = (to: unknown, ...names: string[]): Order => ({ power: 'portugal', order: 'march', regiments: names, to });
+
+test('Ш10: полк переходит в любую свою область за один ход, и через море; у полка один приказ за ход', () => {
+  // Двое в столичной области 1, третий в области 3.
+  const [a, b, c] = ['portugal-levies-1', 'portugal-levies-2', 'portugal-levies-3'] as const;
+  const base = troops([0, 0, 0], { grain: 50 });
+  const start = patch(base, 'army', { regiments: arm(base).map((r) => (r.id === c ? { ...r, province: 3 } : r)) });
+  const { game, events } = resolveTurn(start, [march(5, a, c), march(2, b, a), march(4, b)]);
+  assert.deepEqual(arm(game).map((r) => r.province), [5, 4, 5]);
+  assert.deepEqual(said(events, 'army/marched'), [
+    { power: 'portugal', regiments: [a], from: 1, to: 5 },
+    { power: 'portugal', regiments: [c], from: 3, to: 5 },
+    { power: 'portugal', regiments: [b], from: 1, to: 4 },
+  ]);
+  assert.deepEqual(said(events, 'army/orderDropped'), [{ order: march(2, b, a), reason: 'полку уже отдан приказ' }]);
+
+  assert.deepEqual(validate(start, march(1, c, a)), refuse('полк уже там'));
+  assert.deepEqual(validate(start, march(2, a, a)), refuse('полк повторяется'));
+  assert.deepEqual(validate(start, march(2, 'spain-levies-1')), refuse('нет такого полка'));
+  assert.deepEqual(validate(start, { ...march(2, a), power: 'spain' }), refuse('нет державы spain'));
+  assert.deepEqual(validate(start, march(2)), refuse('нужен regiments: список имён полков'));
+  for (const to of [9, 0, '2', undefined]) assert.deepEqual(validate(start, march(to, a)), refuse('область не своя'));
+  const spain = patch(start, 'politics', { ...pol(start), owners: { ...pol(start).owners, 2: 'spain' } });
+  assert.deepEqual(validate(spain, march(2, a)), refuse('область не своя'));
+
+  // Через море: в область 2 пути по суше нет.
+  const grid: Grid = { version: 1, layout: 'staggered', w: 7, h: 3, seed: 1, cells: ['ggg~~gg', 'ggg~~gg', 'ggg~~gg'], provinces: ['1110022', '1110022', '1110022'], towns: [{ x: 1, y: 1, type: 'capital', name: 'A' }] };
+  const hired = resolveTurn(createGame(grid, { powers: ['portugal'] }, 1), [enlist('levies')]).game;
+  assert.deepEqual(arm(resolveTurn(hired, [march(2, 'portugal-levies-1')]).game).map((r) => r.province), [2]);
+});
+
+test('Э12: гарнизон присоединённой страны переходит державе и ест со следующего хода', () => {
+  const start = ties(lands(), { missions: { portugal: { alba: 'embassy' } }, relations: { portugal: { alba: 100, bern: 0 } } });
+  const first = resolveTurn(start, [to('alba', 'join')]);
+  const names = ['alba-pikemen-1', 'alba-pikemen-2', 'alba-arquebusiers-1', 'alba-arquebusiers-2'];
+  assert.deepEqual(said(first.events, 'army/joined'), [{ power: 'portugal', minor: 'alba', regiments: names }]);
+  assert.deepEqual(arm(first.game).map((r) => r.owner), [...Array(4).fill('portugal'), ...Array(4).fill('bern')]);
+  assert.ok(arm(first.game).slice(0, 4).every((r) => r.province === 2));
+  assert.deepEqual([said(first.events, 'army/fed'), losses(first.game)], [[], Array(8).fill(0)]);
+  // Дальше это обычные полки державы: едят и слушаются приказов.
+  const next = resolveTurn(first.game, [march(1, names[0]!)]);
+  assert.deepEqual(said(next.events, 'army/fed').map((d) => [d.power, d.hungry, Object.values(d.eaten).reduce((x: number, y) => x + (y as number), 0)]), [['portugal', 0, 4]]);
+  assert.equal(arm(next.game)[0]!.province, 1);
 });

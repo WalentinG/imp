@@ -45,3 +45,18 @@ export interface Died {
   readonly regiment: string;
   readonly reason: string;
 }
+
+/** Данные события army/marched: полки одного приказа, вышедшие из одной области. */
+export interface Marched {
+  readonly power: PowerId;
+  readonly regiments: readonly string[];
+  readonly from: ProvinceId;
+  readonly to: ProvinceId;
+}
+
+/** Данные события army/joined: гарнизон присоединённой страны перешёл державе (Э12). */
+export interface GarrisonJoined {
+  readonly power: PowerId;
+  readonly minor: string;
+  readonly regiments: readonly string[];
+}
