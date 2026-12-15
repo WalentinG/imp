@@ -1,0 +1,107 @@
+// Слой view: снимок board по контракту версии 2, changes как разница снимков, и приёмка этапа 2.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { applyChanges, boardChanges, loadGame, resolveTurn, saveGame, viewFor, type Change, type Game, type Order } from '../src/index.ts';
+import type { Shipment } from '../src/modules/transport/api.ts';
+import { BUILDER, ENGINEER, EXPLORER, at, civ, cmd, duo, shelf, solo } from './helpers.ts';
+
+/** Приказы приёмочной партии по ходам: ферма (5,3), потом дорога к ней, потом порт на (1,4). */
+const SCRIPT: Order[][] = [
+  [cmd('move', BUILDER, 5, 3), cmd('move', EXPLORER, 2, 5)],
+  [cmd('improve', BUILDER), cmd('prospect', EXPLORER)],
+  [cmd('road', ENGINEER, 4, 3)],
+  [cmd('move', ENGINEER, 1, 4), cmd('sleep', EXPLORER)],
+  [cmd('port', ENGINEER), cmd('disband', EXPLORER)],
+  [],
+  [{ power: 'portugal', order: 'holds', split: { timber: 1 } }],
+];
+
+test('снимок на начало партии: поля контракта версии 2', () => {
+  const board = viewFor(solo(), 'portugal');
+  assert.deepEqual(Object.keys(board), ['levels', 'towns', 'roads', 'ports', 'forts', 'units', 'owners', 'deposits', 'works']);
+  assert.deepEqual(board.levels, { '4,3': 1, '3,4': 1, '5,4': 1, '3,5': 1, '4,5': 1 });
+  assert.deepEqual(board.towns.map((t) => `${t.name}:${t.type}:${t.x},${t.y}:${t.province}`), ['Oporto:town:5,1:2', 'Lisbon:capital:4,4:1', 'Alex:town:9,4:3']);
+  assert.deepEqual(board.units, [{ x: 3, y: 4, kind: 'builder' }, { x: 4, y: 4, kind: 'engineer' }, { x: 5, y: 4, kind: 'explorer' }]);
+  assert.deepEqual(board.owners, { 1: 'portugal', 2: 'portugal', 3: 'portugal', 4: 'portugal', 5: 'portugal' });
+  assert.deepEqual([board.roads, board.ports, board.forts, board.works, board.deposits], [[], [], [], [], {}]);
+  assert.throws(() => viewFor(solo(), 'spain'), /Нет державы/);
+});
+
+test('стройка в процессе видна в works и пропадает, когда закончена', () => {
+  let game = resolveTurn(solo(), [cmd('move', ENGINEER, 1, 4)]).game;
+  game = resolveTurn(game, [cmd('port', ENGINEER)]).game;
+  assert.deepEqual(viewFor(game, 'portugal').works, [{ x: 1, y: 4, kind: 'port', turnsLeft: 1 }]);
+  const before = viewFor(game, 'portugal');
+  game = resolveTurn(game, []).game;
+  assert.deepEqual(viewFor(game, 'portugal').works, []);
+  assert.deepEqual(boardChanges(before, viewFor(game, 'portugal')), [
+    { op: 'port', x: 1, y: 4, on: true },
+    { op: 'work', x: 1, y: 4, kind: 'port', turnsLeft: 0 },
+  ]);
+});
+
+test('Г31 в снимке: разведанное месторождение видит только своя держава', () => {
+  let seed = 1;
+  while (!(at(duo(), 2, 5) in civ(duo({}, seed)).deposits)) seed++;
+  let game = resolveTurn(duo({}, seed), [cmd('move', EXPLORER, 2, 5)]).game;
+  const before = viewFor(game, 'portugal');
+  game = resolveTurn(game, [cmd('prospect', EXPLORER)]).game;
+  const ore = civ(game).deposits[at(game, 2, 5)];
+  assert.deepEqual(viewFor(game, 'portugal').deposits, { '2,5': ore });
+  assert.deepEqual(viewFor(game, 'spain').deposits, {});
+  assert.deepEqual(boardChanges(before, viewFor(game, 'portugal')), [{ op: 'deposit', x: 2, y: 5, kind: ore }]);
+});
+
+test('перемещение отряда — пара операций unit, как в контракте', () => {
+  const game = solo();
+  const next = resolveTurn(game, [cmd('move', BUILDER, 5, 3)]).game;
+  assert.deepEqual(boardChanges(viewFor(game, 'portugal'), viewFor(next, 'portugal')), [
+    { op: 'unit', x: 3, y: 4, kind: null },
+    { op: 'unit', x: 5, y: 3, kind: 'builder' },
+  ]);
+});
+
+test('приёмка этапа 2: дорога к ферме даёт зерно на следующий ход; снимок и накопленные changes совпадают', () => {
+  let game: Game = solo();
+  let board = viewFor(game, 'portugal');
+  const changes: Change[] = boardChanges(null, board);
+  const grain: number[] = [];
+  const lost: (number | undefined)[] = [];
+  for (const orders of SCRIPT) {
+    const before = shelf(game).grain;
+    const result = resolveTurn(game, orders);
+    assert.deepEqual(result.events.filter((e) => /Rejected|Dropped/.test(e.type)), []);
+    game = result.game;
+    grain.push(shelf(game).grain - before);
+    lost.push((result.events.find((e) => e.type === 'transport/shipped')!.data as Shipment).lost.grain);
+    const next = viewFor(game, 'portugal');
+    changes.push(...boardChanges(board, next));
+    assert.deepEqual(applyChanges(null, changes), next, `ход ${game.state.turn - 1}`);
+    board = next;
+  }
+  // Ход 2: ферма (5,3) построена. Ход 3: она уже даёт зерно, но дороги нет — оно пропадает;
+  // в этот же ход инженер кладёт дорогу. Ход 4: зерно фермы на складе.
+  assert.deepEqual(grain, [2, 2, 2, 3, 3, 3, 3]);
+  assert.deepEqual(lost, [undefined, undefined, 1, undefined, undefined, undefined, undefined]);
+  assert.deepEqual([shelf(game).lumber, shelf(game).castIron], [7, 7]);
+
+  assert.equal(JSON.stringify(applyChanges(null, changes)), JSON.stringify(board));
+  assert.deepEqual(board.roads, [[4, 3, 4, 4]]);
+  assert.deepEqual(board.ports, [{ x: 1, y: 4 }]);
+  assert.equal(board.levels['5,3'], 1);
+  assert.deepEqual(board.units, [{ x: 5, y: 3, kind: 'builder' }, { x: 1, y: 4, kind: 'engineer' }]);
+  const ops = new Set(changes.map((c) => c.op));
+  for (const op of ['owner', 'level', 'town', 'road', 'port', 'unit', 'work']) assert.ok(ops.has(op as Change['op']), op);
+});
+
+test('партия с модулями правил повторяется точь-в-точь, в том числе через сохранение', () => {
+  const play = (game: Game, from: number, to: number): Game => {
+    for (let i = from; i < to; i++) game = resolveTurn(game, SCRIPT[i] ?? []).game;
+    return game;
+  };
+  const straight = play(solo({}, 9), 0, 40);
+  assert.equal(saveGame(play(solo({}, 9), 0, 40)), saveGame(straight));
+  assert.equal(saveGame(play(loadGame(saveGame(play(solo({}, 9), 0, 5))), 5, 40)), saveGame(straight));
+  assert.deepEqual(viewFor(loadGame(saveGame(straight)), 'portugal'), viewFor(straight, 'portugal'));
+  assert.equal(shelf(straight).grain, 2 * 3 + 3 * 37);
+});

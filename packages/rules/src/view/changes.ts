@@ -1,0 +1,77 @@
+// `changes` контракта: разница двух снимков. Отдельного учёта изменений в модулях нет,
+// поэтому снимок и накопленные изменения не могут разойтись.
+
+import type { PowerId } from '../core/index.ts';
+import type { Ore, UnitKind } from '../content/index.ts';
+import { EMPTY_BOARD, canonical, type BoardView, type TownView, type WorkView } from './board.ts';
+
+export type Change =
+  | { op: 'owner'; province: number; owner: PowerId | null }
+  | { op: 'level'; x: number; y: number; level: number }
+  | { op: 'town'; x: number; y: number; town: TownView | null }
+  | { op: 'road'; x: number; y: number; u: number; v: number; on: boolean }
+  | { op: 'port'; x: number; y: number; on: boolean }
+  | { op: 'fort'; x: number; y: number; on: boolean }
+  | { op: 'deposit'; x: number; y: number; kind: Ore | null }
+  | { op: 'unit'; x: number; y: number; kind: UnitKind | null }
+  | { op: 'work'; x: number; y: number; kind: WorkView['kind']; turnsLeft: number };
+
+const at = (key: string): { x: number; y: number } => {
+  const [x, y] = key.split(',').map(Number);
+  return { x: x!, y: y! };
+};
+const cellKey = (item: { x: number; y: number }): string => `${item.x},${item.y}`;
+const index = <T extends { x: number; y: number }>(list: readonly T[]): Record<string, T> => Object.fromEntries(list.map((item) => [cellKey(item), item]));
+const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+
+/** Для каждого ключа, значение которого изменилось: было → стало (undefined — нет). Сначала пропавшие, потом новые. */
+function* changed<T>(before: Record<string, T>, after: Record<string, T>): Generator<[string, T | undefined, T | undefined]> {
+  for (const key of Object.keys(before)) if (!(key in after)) yield [key, before[key], undefined];
+  for (const key of Object.keys(after)) if (!same(before[key], after[key])) yield [key, before[key], after[key]];
+}
+
+/** Изменения, которые превращают снимок `before` в `after`. before = null — партия с пустой карты. */
+export function boardChanges(before: BoardView | null, after: BoardView): Change[] {
+  const a = before ?? EMPTY_BOARD;
+  const b = after;
+  const out: Change[] = [];
+  for (const [province, , owner] of changed(a.owners, b.owners)) out.push({ op: 'owner', province: Number(province), owner: owner ?? null });
+  for (const [key, , level] of changed(a.levels, b.levels)) out.push({ op: 'level', ...at(key), level: level ?? 0 });
+  for (const [key, , town] of changed(index(a.towns), index(b.towns))) out.push({ op: 'town', ...at(key), town: town ?? null });
+  const roads = (board: BoardView) => Object.fromEntries(board.roads.map((r) => [r.join(), r]));
+  for (const [, was, now] of changed(roads(a), roads(b))) {
+    const [x, y, u, v] = (now ?? was)!;
+    out.push({ op: 'road', x, y, u, v, on: !!now });
+  }
+  for (const [key, , port] of changed(index(a.ports), index(b.ports))) out.push({ op: 'port', ...at(key), on: !!port });
+  for (const [key, , fort] of changed(index(a.forts), index(b.forts))) out.push({ op: 'fort', ...at(key), on: !!fort });
+  for (const [key, , kind] of changed(a.deposits, b.deposits)) out.push({ op: 'deposit', ...at(key), kind: kind ?? null });
+  for (const [key, , unit] of changed(index(a.units), index(b.units))) out.push({ op: 'unit', ...at(key), kind: unit?.kind ?? null });
+  for (const [key, was, work] of changed(index(a.works), index(b.works)))
+    out.push({ op: 'work', ...at(key), kind: (work ?? was)!.kind, turnsLeft: work?.turnsLeft ?? 0 });
+  return out;
+}
+
+/** Применяет изменения к снимку — то же, что мир делает своими вызовами. Неизвестная операция пропускается. */
+export function applyChanges(board: BoardView | null, changes: readonly Change[]): BoardView {
+  const next = structuredClone(board ?? EMPTY_BOARD) as BoardView;
+  const put = <T extends { x: number; y: number }>(list: T[], x: number, y: number, item: T | null): T[] => [
+    ...list.filter((it) => it.x !== x || it.y !== y),
+    ...(item ? [item] : []),
+  ];
+  for (const c of changes) {
+    const key = 'x' in c ? `${c.x},${c.y}` : '';
+    if (c.op === 'owner') c.owner === null ? delete next.owners[c.province] : (next.owners[c.province] = c.owner);
+    else if (c.op === 'level') c.level === 0 ? delete next.levels[key] : (next.levels[key] = c.level);
+    else if (c.op === 'town') next.towns = put(next.towns, c.x, c.y, c.town);
+    else if (c.op === 'road') {
+      next.roads = next.roads.filter((r) => r.join() !== [c.x, c.y, c.u, c.v].join() && r.join() !== [c.u, c.v, c.x, c.y].join());
+      if (c.on) next.roads.push([c.x, c.y, c.u, c.v]);
+    } else if (c.op === 'port') next.ports = put(next.ports, c.x, c.y, c.on ? { x: c.x, y: c.y } : null);
+    else if (c.op === 'fort') next.forts = put(next.forts, c.x, c.y, c.on ? { x: c.x, y: c.y } : null);
+    else if (c.op === 'deposit') c.kind === null ? delete next.deposits[key] : (next.deposits[key] = c.kind);
+    else if (c.op === 'unit') next.units = put(next.units, c.x, c.y, c.kind ? { x: c.x, y: c.y, kind: c.kind } : null);
+    else if (c.op === 'work') next.works = put(next.works, c.x, c.y, c.turnsLeft > 0 ? { x: c.x, y: c.y, kind: c.kind, turnsLeft: c.turnsLeft } : null);
+  }
+  return canonical(next);
+}

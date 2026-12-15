@@ -20,6 +20,7 @@ import { civilians } from './modules/civilians/index.ts';
 import { politics } from './modules/politics/index.ts';
 import { stock } from './modules/stock/index.ts';
 import { transport } from './modules/transport/index.ts';
+import { viewFor as view, type BoardView } from './view/index.ts';
 
 /**
  * Модули партии в порядке работы внутри фазы. Порядок важен там, где в одной фазе
@@ -76,6 +77,11 @@ export function resolveTurn(game: Game, orders: readonly Order[]): TurnResult {
 
 export function answer(game: Game, answers: readonly Answer[]): TurnResult {
   return wrap(game, answerQuestions(game.board, game.registry, game.state, answers));
+}
+
+/** `board` контракта с миром: что держава видит на карте после последнего посчитанного хода. */
+export function viewFor(game: Game, power: PowerId): BoardView {
+  return view(game.board, game.state, power);
 }
 
 interface SaveFile {

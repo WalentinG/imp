@@ -1,0 +1,95 @@
+// Снимок игровых слоёв для мира и UI: поля Grid v1 по docs/board-contract.md, версия 2.
+// Собирается из частей состояния модулей только через их api.ts.
+
+import type { PowerId } from '../core/index.ts';
+import type { Board, Cell } from '../board/index.ts';
+import type { Ore, UnitKind } from '../content/index.ts';
+import type { GameState } from '../engine/index.ts';
+import { CIVILIANS, knownDeposits, type CiviliansState } from '../modules/civilians/api.ts';
+import { POLITICS, type PoliticsState } from '../modules/politics/api.ts';
+
+export interface TownView {
+  x: number;
+  y: number;
+  type: 'capital' | 'town';
+  name: string;
+  province: number;
+}
+export interface UnitView {
+  x: number;
+  y: number;
+  kind: UnitKind;
+}
+export interface WorkView {
+  x: number;
+  y: number;
+  kind: 'level' | 'road' | 'port';
+  turnsLeft: number;
+}
+export type RoadView = [x: number, y: number, u: number, v: number];
+
+/** `board` контракта. Порядок внутри полей постоянный: по рядам сверху вниз, в ряду слева направо. */
+export interface BoardView {
+  levels: Record<string, number>;
+  towns: TownView[];
+  roads: RoadView[];
+  ports: { x: number; y: number }[];
+  forts: { x: number; y: number }[];
+  units: UnitView[];
+  owners: Record<string, PowerId>;
+  deposits: Record<string, Ore>;
+  works: WorkView[];
+}
+
+export const EMPTY_BOARD: BoardView = Object.freeze({ levels: {}, towns: [], roads: [], ports: [], forts: [], units: [], owners: {}, deposits: {}, works: [] });
+
+const byCell = (a: { x: number; y: number }, b: { x: number; y: number }): number => a.y - b.y || a.x - b.x;
+const keyOrder = (a: string, b: string): number => {
+  const [ax, ay] = a.split(',').map(Number);
+  const [bx, by] = b.split(',').map(Number);
+  return ay! - by! || ax! - bx!;
+};
+const sortKeys = <T>(record: Record<string, T>, order: (a: string, b: string) => number): Record<string, T> =>
+  Object.fromEntries(Object.keys(record).sort(order).map((k) => [k, record[k]!]));
+
+/** Приводит снимок к постоянному порядку: два снимка с одним содержимым равны и как JSON. */
+export function canonical(board: BoardView): BoardView {
+  return {
+    levels: sortKeys(board.levels, keyOrder),
+    towns: [...board.towns].sort(byCell),
+    roads: [...board.roads].sort((a, b) => a[1] - b[1] || a[0] - b[0] || a[3] - b[3] || a[2] - b[2]),
+    ports: [...board.ports].sort(byCell),
+    forts: [...board.forts].sort(byCell),
+    units: [...board.units].sort(byCell),
+    owners: sortKeys(board.owners, (a, b) => Number(a) - Number(b)),
+    deposits: sortKeys(board.deposits, keyOrder),
+    works: [...board.works].sort(byCell),
+  };
+}
+
+/**
+ * Что держава видит на карте. Скрыто то, чего она знать не должна: месторождения,
+ * которые не разведала (Г31). Тумана войны пока нет — чужие отряды и стройки видны.
+ */
+export function viewFor(board: Board, state: GameState, power: PowerId): BoardView {
+  if (!state.settings.powers.includes(power)) throw new Error(`Нет державы ${power}`);
+  const politics = state.modules[POLITICS] as PoliticsState;
+  const land = state.modules[CIVILIANS] as CiviliansState;
+  const cell = (id: number): Cell => board.cells[id]!;
+  const xy = (id: number): { x: number; y: number } => ({ x: cell(id).x, y: cell(id).y });
+  const key = (id: number | string): string => `${cell(Number(id)).x},${cell(Number(id)).y}`;
+  const keyed = <T>(record: Readonly<Record<number, T>>): Record<string, T> =>
+    Object.fromEntries(Object.entries(record).map(([id, value]) => [key(id), value as T]));
+
+  return canonical({
+    levels: keyed(land.levels),
+    towns: board.towns.map((t) => ({ ...xy(t.cell), type: t.capital ? 'capital' : 'town', name: t.name, province: t.province })),
+    roads: land.roads.map(([a, b]) => [cell(a).x, cell(a).y, cell(b).x, cell(b).y]),
+    ports: land.ports.map(xy),
+    forts: [],
+    units: land.units.map((u) => ({ ...xy(u.cell), kind: u.kind })),
+    owners: Object.fromEntries(Object.entries(politics.owners)),
+    deposits: keyed(knownDeposits(land, power)),
+    works: land.works.flatMap((w) => (w.kind === 'survey' ? [] : [{ ...xy(w.cell), kind: w.kind, turnsLeft: w.turnsLeft }])),
+  });
+}
