@@ -67,9 +67,13 @@ test('А13: страна исчезает: области, города, уро�
 });
 
 test('порядок хода: области, взятые в этот ход, сразу считаются для победы', () => {
-  const { game, events } = step(friends(0, 0, 100), [to('bern', 'join')]);
+  const { game, events } = step(friends(110, 0, 100), [to('bern', 'join')]);
   assert.deepEqual(said(events, 'politics/won'), [{ power: 'portugal', provinces: 3, needed: 3 }]);
   assert.equal(pol(game).winner, 'portugal');
+  // Партия идёт дальше: присоединять можно и после победы, второй раз её не объявляют (Я3).
+  const next = step(game, [join]);
+  assert.equal(pol(next.game).owners[2], 'portugal');
+  assert.deepEqual(said(next.events, 'politics/won'), []);
 });
 
 test('А14: с того же хода страна не торгует, приказов о ней нет, деньги на неё не списываются', () => {
