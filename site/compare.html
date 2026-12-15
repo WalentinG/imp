@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>imp · сравнение с эталоном</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0c1f26;color:#fff8e7;font:14px system-ui}
+body{display:flex;flex-direction:column}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:6px 8px;background:#111e20;border-bottom:1px solid #f3d18c33}
+button{color:inherit;font:inherit;border:none;background:#ffffff0d;min-height:34px;padding:0 11px;border-radius:7px;cursor:pointer}
+button:hover{background:#ffffff20}
+button[aria-pressed=true]{background:#f3d18c;color:#231f13}
+label{display:flex;align-items:center;gap:6px;padding:0 8px}
+[hidden]{display:none!important}
+input[type=range]{width:160px}
+.hint{opacity:.55;font-size:12px;margin-left:auto}
+#area{flex:1;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:8px}
+.box{position:relative;width:calc(1319px*var(--s));height:calc(1193px*var(--s));flex:none}
+.box>iframe,.box>img{position:absolute;left:0;top:0;width:1319px;height:1193px;transform:scale(var(--s));transform-origin:0 0;border:0;display:block}
+.tag{position:absolute;left:8px;top:6px;z-index:3;background:#111e20cc;padding:3px 8px;border-radius:6px;font-size:12px;pointer-events:none}
+#current{pointer-events:none}
+#line{position:absolute;top:0;bottom:0;width:2px;background:#f3d18c;z-index:2;pointer-events:none;transform:none}
+</style>
+</head>
+<body>
+<header>
+ <button data-mode="side">Рядом</button>
+ <button data-mode="swipe">Шторка</button>
+ <button data-mode="fade">Наложение</button>
+ <button data-mode="diff">Разница</button>
+ <button data-mode="current">Текущий</button>
+ <button data-mode="reference">Эталон</button>
+ <label id="amountLabel"><span id="amountName">Положение</span><input id="amount" type="range" min="0" max="100" value="50"></label>
+ <button id="reload" title="Перегенерировать кадр">⟳</button>
+ <span class="hint">Пробел — быстро переключить текущий ↔ эталон</span>
+</header>
+<div id="area">
+ <div class="box" id="main">
+  <iframe id="current" src="atlas/?view=proof" title="Текущий рендер"></iframe>
+  <img id="reference" src="atlas/reference.png" alt="Эталон">
+  <div id="line"></div>
+  <span class="tag" id="tag"></span>
+ </div>
+ <div class="box" id="side"><span class="tag">Эталон</span></div>
+</div>
+<script>
+// Кадр совпадает с node proof.cjs: Португалия, окно 1319×1193, центр (4.97, 4.06) клетки, zoom 2.25.
+const $=s=>document.querySelector(s)
+const area=$('#area'),main=$('#main'),side=$('#side'),ref=$('#reference'),cur=$('#current'),line=$('#line'),amount=$('#amount')
+let mode=localStorage.getItem('imp-compare-mode')||'side',blink=false
+function fit(){
+ const n=mode==='side'?2:1,s=Math.min((area.clientWidth-16-(n-1)*8)/(1319*n),(area.clientHeight-16)/1193)
+ document.body.style.setProperty('--s',Math.max(.05,s))
+}
+function apply(){
+ const a=amount.value/100,m=blink?(mode==='reference'?'current':'reference'):mode
+ document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode))
+ side.hidden=m!=='side'
+ if(m==='side')side.append(ref);else if(ref.parentNode!==main)main.insertBefore(ref,line)
+ cur.style.visibility=m==='reference'?'hidden':''
+ ref.style.display=m==='current'?'none':''
+ ref.style.opacity=m==='fade'?a:1
+ ref.style.mixBlendMode=m==='diff'?'difference':''
+ ref.style.clipPath=m==='swipe'?`inset(0 0 0 ${a*100}%)`:''
+ line.hidden=m!=='swipe';line.style.left=a*100+'%'
+ $('#amountLabel').hidden=!['swipe','fade'].includes(m)
+ $('#amountName').textContent=m==='fade'?'Прозрачность эталона':'Положение шторки'
+ $('#tag').textContent={side:'Текущий',swipe:'← текущий | эталон →',fade:'Текущий + эталон',diff:'Разница: чёрное — совпадает',current:'Текущий',reference:'Эталон'}[m]
+ fit()
+}
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;localStorage.setItem('imp-compare-mode',mode);apply()})
+amount.oninput=apply
+$('#reload').onclick=()=>{cur.src=cur.src}
+main.onpointermove=e=>{if(mode==='swipe'&&e.buttons){const r=main.getBoundingClientRect();amount.value=Math.round(100*(e.clientX-r.left)/r.width);apply()}}
+main.onpointerdown=e=>{main.setPointerCapture(e.pointerId);main.onpointermove(e)}
+addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat){e.preventDefault();blink=true;apply()}})
+addEventListener('keyup',e=>{if(e.code==='Space'){blink=false;apply()}})
+addEventListener('resize',fit)
+apply()
+</script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>imp · стенд</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#112c36;color:#fff8e7;font:14px system-ui}
+body{display:flex;flex-direction:column}
+nav{display:flex;align-items:center;gap:4px;padding:6px max(8px,env(safe-area-inset-left));background:#111e20;border-bottom:1px solid #f3d18c52;overflow-x:auto;flex:none}
+nav strong{font:bold 18px Georgia;color:#f3d18c;padding:0 10px 0 4px}
+nav a{color:inherit;text-decoration:none;padding:8px 12px;border-radius:7px;white-space:nowrap;background:#ffffff0d}
+nav a:hover{background:#ffffff20}
+nav a[aria-current=page]{background:#f3d18c;color:#231f13}
+nav .grow{flex:1}
+nav small{opacity:.6;white-space:nowrap;font:12px monospace}
+nav .out{background:none;opacity:.75}
+main{flex:1;position:relative}
+iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#112c36}
+iframe[hidden]{display:none}
+@media(max-width:700px){nav strong,nav small{display:none}}
+</style>
+</head>
+<body>
+<nav>
+ <strong>imp</strong>
+ <a href="#compare">Сравнение с эталоном</a>
+ <a href="#world">Генератор мира</a>
+ <a href="#grid">Разметка сетки</a>
+ <span class="grow"></span>
+ <small id="version"></small>
+ <a class="out" id="open" target="_blank" rel="noopener">Открыть отдельно ↗</a>
+</nav>
+<main id="frames"></main>
+<script>
+const panels={compare:'compare.html',world:'atlas/',grid:'grid/'}
+const frames={},main=document.getElementById('frames'),open=document.getElementById('open')
+function show(){
+ const key=panels[location.hash.slice(1)]?location.hash.slice(1):'compare'
+ // Панель грузится при первом открытии и дальше живёт, чтобы не терять состояние генератора.
+ if(!frames[key]){const f=document.createElement('iframe');f.src=panels[key];f.title=key;f.allow='fullscreen';main.append(f);frames[key]=f}
+ for(const [k,f] of Object.entries(frames))f.hidden=k!==key
+ document.querySelectorAll('nav a[href^="#"]').forEach(a=>a.setAttribute('aria-current',a.hash==='#'+key?'page':'false'))
+ open.href=panels[key];frames[key].focus()
+}
+addEventListener('hashchange',show);show()
+fetch('version.json').then(r=>r.json()).then(v=>{
+ document.getElementById('version').textContent=v.sha.slice(0,7)+' · '+new Date(v.date).toLocaleString('ru',{dateStyle:'short',timeStyle:'short'})
+}).catch(()=>{})
+</script>
+</body>
+</html>
