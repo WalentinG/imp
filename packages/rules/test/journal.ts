@@ -19,8 +19,9 @@ export const TURNS = 20;
 
 const GOODS: Readonly<Record<string, string>> = {
   grain: 'зерно', meat: 'мясо', fish: 'рыба', wool: 'шерсть', timber: 'древесина', lumber: 'доски', castIron: 'чугун', paper: 'бумага', cloth: 'ткань', money: '$',
+  iron: 'железо', copper: 'медь', tin: 'олово', bronze: 'бронза',
 };
-const list = (goods: object): string => Object.entries(goods).filter(([, n]) => n).map(([good, n]) => `${GOODS[good] ?? good} ${n}`).join(', ') || 'ничего';
+export const list = (goods: object): string => Object.entries(goods).filter(([, n]) => n).map(([good, n]) => `${GOODS[good] ?? good} ${n}`).join(', ') || 'ничего';
 const at = (game: Game, cell: number): string => `(${game.board.cells[cell]!.x},${game.board.cells[cell]!.y})`;
 
 /** Строка журнала для события; null — служебное. */
