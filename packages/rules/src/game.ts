@@ -19,6 +19,7 @@ import {
 import { civilians } from './modules/civilians/index.ts';
 import { politics } from './modules/politics/index.ts';
 import { stock } from './modules/stock/index.ts';
+import { transport } from './modules/transport/index.ts';
 
 /**
  * Модули партии в порядке работы внутри фазы. Порядок важен там, где в одной фазе
@@ -28,7 +29,7 @@ import { stock } from './modules/stock/index.ts';
  * stock стоит последним: в фазе 0 он списывает то, что запросили модули перед ним,
  * в фазе поступления принимает то, что они привезли.
  */
-export const MODULES: readonly RulesModule<any>[] = [politics, civilians, stock];
+export const MODULES: readonly RulesModule<any>[] = [politics, civilians, transport, stock];
 
 export interface GameOptions {
   readonly powers: readonly PowerId[];

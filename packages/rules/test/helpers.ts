@@ -67,6 +67,16 @@ export const duo = (modules: Record<string, unknown> = {}, seed = 1): Game =>
 
 export const at = (game: Game, x: number, y: number): number => cellAt(game.board, x, y)!.id;
 export const civ = (game: Game): CiviliansState => game.state.modules.civilians as CiviliansState;
+/** Клетки по координатам: cells(game, [4, 4], [4, 3]). */
+export const cells = (game: Game, ...xy: [number, number][]): number[] => xy.map(([x, y]) => at(game, x, y));
+/** Состояние civilians с подменой: уровни, дороги и порты ставятся сразу, без ходов стройки. */
+export function built(game: Game, land: { levels?: [number, number, number][]; roads?: [number, number, number, number][]; ports?: [number, number][] }): Game {
+  const state = structuredClone(civ(game));
+  for (const [x, y, level] of land.levels ?? []) state.levels[at(game, x, y)] = level;
+  for (const [x, y, u, v] of land.roads ?? []) state.roads.push([at(game, x, y), at(game, u, v)].sort((a, b) => a - b) as [number, number]);
+  for (const [x, y] of land.ports ?? []) state.ports.push(at(game, x, y));
+  return patch(game, 'civilians', state);
+}
 export const pol = (game: Game): PoliticsState => game.state.modules.politics as PoliticsState;
 export const shelf = (game: Game, power = 'portugal') => (game.state.modules.stock as StockState)[power]!;
 export const unit = (game: Game, id: string) => civ(game).units.find((u) => u.id === id);
@@ -87,7 +97,6 @@ export function turn(game: Game, orders: Order[] = [], strict = true): Game {
 }
 
 /** Подменяет часть состояния модуля: так тесты изображают то, чего правила ещё не умеют (захват области). */
-export const patch = (game: Game, module: string, part: unknown): Game => ({
-  ...game,
-  state: { ...game.state, modules: { ...game.state.modules, [module]: part } },
-});
+export function patch(game: Game, module: string, part: unknown): Game {
+  return { ...game, state: { ...game.state, modules: { ...game.state.modules, [module]: part } } };
+}
