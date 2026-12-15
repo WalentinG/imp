@@ -74,3 +74,25 @@ test('фаза 0: склад списывает по порядку приказ
   assert.equal(has(result.game.state.modules.stock as StockState, 'portugal', { castIron: 9 }), true);
   assert.equal(has(result.game.state.modules.stock as StockState, 'portugal', { castIron: 10 }), false);
 });
+
+/** Заказчик поступления: приказ `eat` просит расход, `make` объявляет приход ещё в производстве. */
+const eater = defineModule<null>({
+  id: 'eater',
+  init: () => null,
+  orders: { eat: () => OK, make: () => OK },
+  phases: {
+    production: ({ orders }) => ({ events: orders.filter((o) => o.order === 'make').map((o) => deposit(o.power, o.goods as Bundle)) }),
+    delivery: ({ orders }) => ({ events: orders.filter((o) => o.order === 'eat').map((o, i) => claim(`eat:${i}`, o.power, o.cost as Bundle)) }),
+  },
+});
+
+test('поступление: сначала приход, потом списание; запросы фазы 0 второй раз не трогаются', () => {
+  const game = createGame(grid, { powers: ['portugal'] }, 1, [buyer, eater, stock]);
+  const eat = (cost: Bundle) => ({ power: 'portugal', order: 'eat', cost });
+  const make = { power: 'portugal', order: 'make', goods: { grain: 2, lumber: 30 } };
+  // На 20 досок в фазе 0 не хватило. В поступлении доски пришли, но отказ остаётся отказом.
+  const result = resolveTurn(game, [buy({ lumber: 3 }), buy({ lumber: 20 }), make, eat({ grain: 10 }), eat({ grain: 1 })]);
+  assert.deepEqual([shelf(result.game).lumber, shelf(result.game).grain], [10 - 3 + 30, 8 + 2 - 10]);
+  const answers = result.events.filter((e) => /spent|refused/.test(e.type)).map((e) => `${e.type} ${(e.data as { id: string }).id}`);
+  assert.deepEqual(answers, ['stock/spent buy:0', 'stock/refused buy:1', 'stock/spent eat:0', 'stock/refused eat:1']);
+});

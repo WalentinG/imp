@@ -2,8 +2,9 @@
 // объявляют событиями из этого файла, ответ он даёт событиями же.
 //
 //   фаза 0:      claim(id, power, cost)  →  stock/spent {id} или stock/refused {id, reason}
-//   поступление: deposit(power, goods)   →  stock/received
+//   поступление: deposit(power, goods)   →  stock/received, потом claim(…), как в фазе 0
 //
+// Приход можно объявить и раньше, например в производстве: склад примет его в поступлении, один раз.
 // Запросы должны быть объявлены раньше, чем stock сработает в этой фазе (он последний в MODULES).
 
 import type { DeepReadonly, GameEvent, PowerId } from '../../core/index.ts';
