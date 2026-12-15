@@ -815,16 +815,29 @@ function placeNature(world,{w,h,at,extendY,rand,noise,flowMap,farmland,S,mountai
    const herdSize=3+Math.floor(2*r(24));
    const phase=r(634)*Math.PI*2;
    const cx=x+((near[0]==='~')-(near[1]==='~'))*.09+(r(601)-.5)*.12,cy=y+.12+(r(602)-.5)*.13;
+   // A foreground summit can project across the pasture two rows behind it.
+   const peaks=[]
+   for(let b=j;b<=Math.min(j+2,h-1);b++)for(let a=Math.max(0,i-1);a<=Math.min(w-1,i+1);a++){
+    const peak=mountains.nodes.get(b*w+a)
+    if(peak)peaks.push(peak)
+   }
    const taken=[];
    for(let n=0;n<herdSize;n++){
     let best=-Infinity,choice;
-    for(let q=0;q<12;q++){
+    for(let q=0;q<(peaks.length?30:12);q++){
      const k=n*32+q,angle=phase+k*2.39996,radius=.17+.21*r(831+k);
      const u=clamp(cx+Math.cos(angle)*radius,x-.365,x+.365),v=clamp(cy+Math.sin(angle)*radius*.79,y-.21,y+.448);
      const idx=(j*8+Math.floor((v-y+.5)*8))*8*w+i*8+Math.floor((u-x+.5)*8);
      let space=.44;
      for(const [a,b] of taken)space=Math.min(space,Math.hypot(u-a,(v-b)*1.39));
-     const score=space-.46*world.stone[idx]+.24*flowMap.distance(u,v)-Math.max(0,.17-world.coastDist[idx])*3-(c==='p'&&u<x-.11&&v>y+.04?.44:0);
+     let overlap=0
+     for(const peak of peaks){
+      const dy=peak.v-v
+      const radius=.71-.27*Math.max(0,dy-.46)
+      const intrusion=Math.min(radius-Math.abs(peak.u-u),1.98-dy,dy+.48)
+      overlap=Math.max(overlap,intrusion)
+     }
+     const score=space-overlap*1.75-(peaks.length?3.5*Math.max(0,.35-space):0)-.46*world.stone[idx]+.24*flowMap.distance(u,v)-Math.max(0,.17-world.coastDist[idx])*3-(c==='p'&&u<x-.11&&v>y+.04?.44:0);
      if(score>best){best=score;choice=[u,v]}
     }
     taken.push(choice);
