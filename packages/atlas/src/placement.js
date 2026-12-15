@@ -100,31 +100,37 @@ function placeNature(world,{w,h,at,extendY,rand,noise,flowMap,farmland,S,mountai
    const forest=c==='F';
    const center=(8*j+4)*8*w+8*i+4;
    const mixPine=clamp(.44+world.height[center]*1.65-.61*world.moisture[center]+.18*count('F')+.22*m+.12*count('b'),.08,.94);
-   const sheltered=count('s')+count('F')>=2;
+   // Scrub yields timber at level one only. Keep open grass between low trees.
+   const scrub=c==='s'
+   const side=r(1530)<.5?-1:1
    // On exposed headlands keep low scrub on the rim and taller crowns inland.
    const coastalScrub=c==='s'&&near.includes('~');
-   const amount=forest?16+count('F'):c==='s'?4+count('F'):1;
+   const amount=forest?16+count('F'):scrub?7:1;
    for(let n=0;n<amount;n++){
     let u=x+(n%2-.5)*.5+(r(20+n)-.5)*(forest?.72:.27),v=y+(Math.floor(n/2)%2-.5)*.5+(r(40+n)-.5)*(forest?.7:.2);
+    if(scrub){
+     const a=(n===1?3.14:2.4*n)+6.28*r(1531)
+     const radius=n===0?.27:n===1?.31:.29+.16*r(1540+n)
+     u=x+side*Math.cos(a)*radius
+     v=y+Math.sin(a)*radius
+    }
     if(coastalScrub){
      const dx=terrain.coast(u+.12,v)-terrain.coast(u-.12,v)
      const dy=terrain.coast(u,v+.12)-terrain.coast(u,v-.12)
-     u=mix(u,x,.37)+.21*clamp(dx,-1,1);v=mix(v,y,.28)+.21*clamp(dy,-1,1)
+     u=mix(u,x,.09)+.13*clamp(dx,-1,1);v=mix(v,y,.06)+.12*clamp(dy,-1,1)
     }
     if(!safe(u,v)||flowMap.distance(u,v)<.145||forest&&count('F')>=5&&noise(u,v,.85,77)>.43)continue;
     const row=Math.floor(v),col=Math.floor(u-shift(row)),hit=at(col,row);
     if(hit==='g'||hit==='p'||hit==='M')continue;
+    if(scrub){
+     const shelter=smooth(clamp((terrain.coast(u,v)-.10)/1.15))
+     const tall=n===0||n===1&&shelter>.42
+     const size=tall?.46+.20*r(1320+n):.19+.19*r(1350+n)
+     add(tall?'tree':'shrub',tall?6:7,u,v+size*.32,size,tall?.88+.18*r(1360+n):.74)
+     continue
+    }
     if(!forest){
-     if(coastalScrub){
-      const shelter=smooth(clamp((terrain.coast(u,v)-.12)/1.18))
-      const tall=n%2===0&&shelter>.22
-      const size=(.37+.35*shelter)*(.88+.23*r(1320+n))
-      const crown=tall?(n===0?4:5):7
-      add(tall?'tree':'shrub',crown,u,v+size*.35,size,tall?1.18:.86)
-      continue
-     }
-     const sparse=c==='s'&&n%2===0;
-     add(sparse?'tree':'shrub',sparse?(sheltered&&n===0?5:6):7,u,v+.23,sparse?.47+.25*r(86+n):.57+.24*r(80+n));
+     add('shrub',7,u,v+.23,.57+.24*r(80+n))
      continue
     }
     const idx=(Math.floor(v*8)*w*8+Math.floor((u-shift(row))*8));
@@ -132,7 +138,7 @@ function placeNature(world,{w,h,at,extendY,rand,noise,flowMap,farmland,S,mountai
     // Use oblique groups for the canopy and individual silhouettes along its rim.
     const vigor=clamp(.54+.64*noise(u,v,.75,898));
     let width=clump?.78+.22*vigor:(fir?.27:.39)+.13*vigor+.12*r(1250+n);
-    if(hit!=='F')width*=.7;
+    if(hit!=='F')width*=hit==='s'?.45:.7;
     if(hit==='h'||hit==='b')width*=.78;
     const bank=flowMap.distance(u,v);
     width=Math.min(width,bank*2.7);
