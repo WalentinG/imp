@@ -1,0 +1,11 @@
+node_modules/
+Atlas-*.html
+world-*.png
+texture-*.png
+overlay.png
+baseline-*.png
+/verts
+/ids
+/vs
+/fs
+/view

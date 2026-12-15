@@ -1,0 +1,93 @@
+const assert=require('node:assert/strict')
+const w=require('./assets/world')
+const old=process.argv[2]?require(process.argv[2]):null
+const pt=JSON.parse(require('fs').readFileSync('Portugal-75.json'))
+global.portugalGrid=new Function(require("fs").readFileSync("assets/portugal.js","utf8")+";return portugalGrid")()
+for(const input of [pt,w.randomInput(1055),...Array.from({length:13},(_,i)=>w.sampleScene(i))]){
+ const copy=structuredClone(input)
+ const a=w.generateWorld(input)
+ if(old)assert.deepEqual(a,old.generateWorld(input))
+ const b=w.updateCell(a,4,3,'M')
+ assert.deepEqual(b,w.generateWorld(b.grid))
+ assert.deepEqual(input,copy)
+ assert.deepEqual(a.grid,copy)
+}
+assert.throws(()=>w.generateWorld({...pt,riverSquares:[[[0,0],[4,4]]]}))
+console.log('15 worlds passed')
+const grid=portugalGrid(),world=w.generateWorld(grid)
+const land=structuredClone(world.land),count=w.buildCount()
+assert.equal(grid.cells[4][5],'g')
+assert.equal(grid.levels['5,4'],1)
+w.setBuilding(world,5,4,4)
+assert.equal(world.grid.levels['5,4'],4)
+for(const invalid of [-1,1.1,5,NaN])assert.throws(()=>w.setBuilding(world,5,4,invalid))
+for(const on of [true,false]){
+ w.setCity(world,3,3,on?{type:'town',name:'Test'}:null)
+ w.setRoad(world,3,3,4,3,on)
+ w.setPort(world,3,3,on)
+ w.setFort(world,3,3,on)
+ assert.equal(world.grid.towns.length,on?4:3)
+ for(const key of ['ports','forts','roads'])assert.equal(world.grid[key].length,Number(on))
+ assert.deepEqual(world.land,land)
+}
+assert.equal(w.buildCount(),count)
+const reopened=w.generateWorld(JSON.parse(JSON.stringify(world.grid)))
+assert.deepEqual(reopened.land,land)
+assert.equal(reopened.grid.levels['5,4'],4)
+w.setBuilding(world,5,4,0)
+assert.equal(world.grid.levels['5,4'],undefined)
+assert.deepEqual(world.land,land)
+const m={version:1,layout:'staggered',w:6,h:6,seed:1055,cells:Array(6).fill('MMMMMM')}
+const dry=w.generateWorld(m),wet=w.generateWorld({...m,riverSquares:[Array.from({length:12},(_,i)=>[5,i])]})
+for(let row=8;row<40;row++){
+ const k=row*48+26-4*((row>>3)&1)
+ assert(wet.height[k]<dry.height[k]&&wet.height[k]<wet.height[k+4]&&wet.height[k]<wet.height[k-4])
+ assert(wet.moisture[k]>dry.moisture[k])
+ assert.equal(wet.height[k+10],dry.height[k+10])
+}
+for(const a of [dry,wet,world,reopened])assert(a.mesh.verts.every(Number.isFinite))
+console.log('layers, persistence and mountain valley passed')
+// A planar surface should have uniform exposure, and a blocking ridge
+// should shade the south-east side only.
+const {lightField,terrainSampler}=new Function(require("fs").readFileSync("assets/world.js","utf8")+";return {lightField,terrainSampler}")()
+const e=new Float32Array(43*43).fill(3)
+const plane=lightField(e,43,40,40,8)
+assert(plane.light.every(x=>x===plane.light[0]))
+assert(plane.cavity.every(x=>x===0))
+for(let i=0;i<43;i++)e[i*43+21]=22
+const ridge=lightField(e,43,40,40,8)
+assert(ridge.horizon[20*41+22]>.9)
+assert.equal(ridge.horizon[20*41+18],0)
+assert(ridge.light[20*41+22]<ridge.light[20*41+18])
+const s=terrainSampler(world)
+let checks=0,max=0
+for(let i=1;i<world.grid.w;i++)for(let j=1;j<world.grid.h;j++){
+ for(let t=0;t<8;t++){
+  const x=i+(j%2)*.5,y=j+t/8,eps=1e-6
+  max=Math.max(max,Math.abs(s.height(x-eps,y)-s.height(x+eps,y)),Math.abs(s.height(i+t/8,j-eps)-s.height(i+t/8,j+eps)))
+  checks+=2
+ }
+}
+assert(max<.001)
+console.log({checks,max})
+const {projectedHeight}=new Function(require('fs').readFileSync('assets/world.js','utf8')+';return {projectedHeight}')()
+function verifyRanges(a){
+ const {summits,links}=a.ranges
+ const peaks=a.objects.filter(o=>o.kind==='peak')
+ assert.equal(peaks.length,summits.length)
+ assert.equal(new Set(peaks.map(o=>String(o.cell))).size,peaks.length)
+ assert.equal(a.objects.filter(o=>o.kind==='ridge').length,links.length)
+ const {verts,cols}=a.mesh
+ assert(verts.every(Number.isFinite))
+ for(let k=2;k<verts.length-10*cols;k+=10)assert(verts[k+cols*10]-verts[k]<8)
+ for(const {u,v} of summits)assert(Number.isFinite(projectedHeight(a.mesh,u,v)))
+}
+for(const [scene,n,links] of [[0,1,0],[1,5,4],[2,9,16]]){
+ const a=w.generateWorld(w.sampleScene(scene))
+ verifyRanges(a)
+ assert.equal(a.ranges.summits.length,n)
+ assert.equal(a.ranges.links.length,links)
+}
+for(const a of [world,dry,wet,w.generateWorld(w.randomInput(1055))])verifyRanges(a)
+assert(wet.ranges.links.length<dry.ranges.links.length)
+console.log('ranges, projection, valley breaks passed')

@@ -1,0 +1,543 @@
+'use strict';
+const canvas=document.querySelector('#map'),ground=document.querySelector('#land');
+const ctx=canvas.getContext('2d'),gl=ground.getContext('webgl2',{alpha:false,antialias:false});
+const field=document.querySelector('input'),toggle=document.querySelector('#grid');
+let provinceView=false;
+let world,images,zoom=1,cx,cy,dpr,showGrid=false,count,scheduled=false;
+if(gl===null){document.querySelector('#status').textContent='Для карты нужен WebGL 2';throw Error('WebGL 2')}
+const program=gl.createProgram();
+function shader(type,code){
+ const s=gl.createShader(type);
+ gl.shaderSource(s,'#version 300 es\nprecision highp float;\n'+code);
+ gl.compileShader(s);
+ if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));
+ gl.attachShader(program,s);
+}
+shader(gl.VERTEX_SHADER,`
+layout(location=0) in vec4 vertex;
+layout(location=1) in vec3 slope;
+layout(location=2) in vec3 habitat;
+out vec3 cover;
+uniform vec4 view;
+out vec2 uv;
+out vec2 relief;
+out vec3 normal;
+void main(){
+ uv=vertex.xy;
+ relief=vertex.zw;
+ normal=slope;cover=habitat;
+ vec2 pos=vec2(uv.x*64.,uv.y*64.-vertex.z);
+ gl_Position=vec4((pos-view.xy)*view.zw,0.,1.);
+}`);
+shader(gl.FRAGMENT_SHADER,`
+in vec2 uv;
+in vec2 relief;
+in vec3 normal;
+uniform int diagnostic;
+in vec3 cover;
+uniform sampler2D meadow,hill,deep,shoal;
+out vec4 color;
+// Contour-aligned bands terrain detail, sampled in world space.
+float foldAt(vec2 p){
+ return texture(hill,p*vec2(.53,1.84)).g;
+}
+void main(){
+ vec2 drift=texture(hill,uv/9.).rg-.35;
+ vec3 grass=texture(meadow,uv/6.+drift*.085).rgb;
+ vec3 rough=texture(hill,uv/4.+drift*.053).rgb;
+ vec3 wave=texture(deep,uv/7.).rgb;
+ float grain=rough.g-.36;
+ float shore=relief.y+.43*grain;
+ vec3 shallows=texture(shoal,uv/4.8).rgb;
+ float shelf=smoothstep(-2.18,.14,shore+drift.r*.75);
+ vec3 ocean=mix(wave*vec3(1.02,1.02,1.04),shallows*vec3(.94,1.04,1.09),pow(shelf,.84));
+ float detail=texture(hill,uv/1.8).g-.36;
+ vec2 crags=vec2(dFdx(detail),dFdy(detail));
+ vec3 n=normalize(vec3(normal.xy*1.49+vec2(detail,grain)*.39+clamp(crags*1.32,-.135,.135),1.));
+ float stone=smoothstep(.32,.8,1.-n.z+grain*.35+relief.x*.005);
+ vec2 foldUV=mat2(.86,-.5,.5,.86)*uv*vec2(.64,1.29)+drift*.125;
+ float folds=texture(hill,foldUV).g;
+ float grit=texture(meadow,foldUV*1.88).g-.33;
+ n=normalize(n+vec3(clamp(vec2(dFdx(folds),dFdy(folds))*1.6,-.14,.14),0.));
+ vec3 soil=mix(grass,rough,clamp(.66+drift.g*1.6,.38,.94))+detail*.11+(folds-.37)*.28+grit*.065;
+ // Exposed scree and forest litter continue beyond the sprite footprints.
+ float variation=detail*.54+grain*.31+drift.g*.27;
+ float foothill=smoothstep(.04,.8,cover.x+variation);
+ float canopy=smoothstep(.045,.9,cover.y+variation);
+ float wet=smoothstep(.12,.95,cover.z+variation);
+ vec3 moss=vec3(.275,.285,.102)+vec3(.56,.54,.31)*(folds+detail-.37);
+ vec3 slate=vec3(.345,.325,.28)+grain*.56+detail*.44;
+ soil=mix(soil,moss,foothill*.48);
+ soil=mix(soil,slate,max(stone*.79,foothill*smoothstep(.22,.8,variation*2.5+.34)));
+ // Carry stone through the saddles, even below the faded sprite edges.
+ float ridgeRock=smoothstep(.56,.96,cover.x)*smoothstep(6.,14.,relief.x);
+ soil=mix(soil,slate*vec3(.94,.93,.92),.72*ridgeRock);
+ soil=mix(soil,soil*vec3(.65,.76,.57)+vec3(.016,.017,.004),canopy);
+ float puddle=smoothstep(.51,.68,wet*.62+grain*.82+detail*.9-drift.g*.28);
+ soil=mix(soil,vec3(.197,.239,.115)+detail*.28,wet*.62);
+ soil=mix(soil,vec3(.085,.173,.151)+wave*.28,puddle*.76);
+ soil+=vec3(.22,.26,.18)*puddle*smoothstep(.02,.11,grain);
+ soil=mix(soil,vec3(.94,.92,.88),smoothstep(48.,64.,relief.x+grain*18.)*n.z);
+ vec2 ridgeUV=mat2(.86,-.51,.51,.86)*uv+drift*.27+vec2(.07,-.12)*folds;
+ float f0=foldAt(ridgeUV);
+ float fx=foldAt(ridgeUV+vec2(.014,0.));
+ float fy=foldAt(ridgeUV+vec2(0.,.014));
+ float reliefMask=(1.-.74*wet)*(.57+.43*smoothstep(.04,.29,length(normal.xy)));
+ vec2 gradients=mat2(.86,.51,-.51,.86)*vec2(f0-fx,f0-fy);
+ n=normalize(n+vec3(clamp(gradients*1.55,-.24,.24)*reliefMask,0.));
+ soil+=vec3(.14,.126,.058)*(f0-.35)*reliefMask;
+ vec3 sun=normalize(vec3(${SUN.x},${SUN.y},${SUN.z}));
+ float fine=dot(n-normalize(vec3(normal.xy*1.49,1.)),sun);
+ float exposure=clamp(normal.z+.86*fine,.41,1.72);
+ soil*=mix(vec3(1.03,1.085,.88),vec3(1.19,1.16,.80),smoothstep(.46,1.26,exposure))*exposure;
+ if(diagnostic!=0){
+  vec3 clay=vec3(.62,.55,.43)*normal.z;
+  vec3 illumination=vec3(.54*normal.z);
+  color=vec4(mix(vec3(.06,.16,.21),diagnostic==1?clay:illumination,smoothstep(-.03,.03,relief.y)),1.);
+  return;
+ }
+ vec3 rgb=mix(ocean,soil,smoothstep(-.035,.02,shore));
+ color=vec4(clamp((rgb-.32)*1.045+.32+vec3(.009,.002,-.003),0.,1.),1.);
+}`);
+gl.linkProgram(program);
+if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+gl.useProgram(program);
+let diagnostic=0;
+const debugUniform=gl.getUniformLocation(program,'diagnostic')
+const view=gl.getUniformLocation(program,'view');
+const buffer=gl.createBuffer(),indices=gl.createBuffer();
+async function prepareAtlas(atlas,cols=3){
+ const size=atlas.width/cols;
+ for(let i=0;i<cols*cols;i++){
+  const tile=document.createElement('canvas');
+  tile.width=tile.height=size;
+  const c=tile.getContext('2d');
+  c.drawImage(atlas,-(i%cols)*size,-Math.floor(i/cols)*size);
+  const pixels=c.getImageData(0,0,size,size),rgba=pixels.data;
+  for(let j=0;j<rgba.length;j+=4){
+   if(cols===3&&(i===5||i===4)&&rgba[j+1]>rgba[j+2]){
+    rgba[j]*=.75;rgba[j+1]*=.86;rgba[j+2]*=.81;
+   }
+   const spill=Math.min(rgba[j],rgba[j+2])-rgba[j+1];
+   if(spill>10){
+    rgba[j+3]=255*clamp(1-(spill-10)/105);
+    rgba[j+2]=Math.min(rgba[j+2],rgba[j+1]+8);
+    rgba[j]=Math.min(rgba[j],rgba[j+1]+42);
+   }
+  }
+  if(cols===2)for(let j=0;j<rgba.length;j+=4){
+   const x=(j/4)%size,y=Math.floor(j/4/size);
+   const end=.748+.022*Math.sin(x*.072)+.012*Math.cos(x*.127);
+   rgba[j+3]*=clamp((end-y/size)*8)*clamp(Math.min(x,size-x)/size*9);
+  }
+  c.putImageData(pixels,0,0);
+  images.push(tile);
+  sources.push([.5,cols===2?.74:.94]);
+ }
+}
+
+// Downsample oversized assets in stages to preserve fine foliage at map scale.
+const reduced=new Map();
+function spriteAt(index,span){
+ let image=images[index],step=0;
+ while(image.width>span*2.15&&image.width>60){
+  const key=index*16+(++step);
+  if(!reduced.has(key)){
+   const tile=document.createElement('canvas');
+   tile.width=Math.ceil(image.width/2);
+   tile.height=Math.ceil(image.height/2);
+   tile.getContext('2d').drawImage(image,0,0,tile.width,tile.height);
+   reduced.set(key,tile);
+  }
+  image=reduced.get(key);
+ }
+ return image;
+}
+
+let coastStart;
+function terrain(){
+ const {verts:base,ids}=active.mesh,verts=K===1?base:base.slice();
+ if(K!==1)for(let i=0;i<verts.length;i+=10){verts[i+1]*=K;verts[i+2]*=K}
+ gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+ gl.bufferData(gl.ARRAY_BUFFER,verts,gl.STATIC_DRAW);
+ gl.enableVertexAttribArray(0);gl.enableVertexAttribArray(1);
+ gl.vertexAttribPointer(0,4,gl.FLOAT,false,40,0);
+ gl.vertexAttribPointer(1,3,gl.FLOAT,false,40,16);
+ gl.enableVertexAttribArray(2);gl.vertexAttribPointer(2,3,gl.FLOAT,false,40,28);
+
+ gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,indices);
+ gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,ids,gl.STATIC_DRAW);
+ count=ids.length;
+}
+function stroke(paths,color,width){
+ ctx.strokeStyle=color;ctx.lineWidth=width;
+ for(const path of paths)if(!path.center||Math.abs(path.center[0]-cx)<innerWidth/zoom/2+90&&Math.abs(path.center[1]-cy)<innerHeight/zoom/2+90)ctx.stroke(path);
+}
+// Cache a soft alpha silhouette per sprite, shared by all instances and zooms.
+const silhouettes=new Map();
+const litCache=new WeakMap()
+function illuminate(source,light){
+ const level=Math.round(clamp(1.1-light,-.42,.6)*10)
+ if(!level)return source
+ let cache=litCache.get(source)
+ if(!cache){cache=new Map();litCache.set(source,cache)}
+ if(cache.has(level))return cache.get(level)
+ const tile=document.createElement('canvas')
+ tile.width=source.width;tile.height=source.height
+ const c=tile.getContext('2d');c.drawImage(source,0,0)
+ c.globalCompositeOperation='source-atop'
+ c.globalAlpha=level>0?level*.048:-level*.024
+ c.fillStyle=level>0?'#142234':'#ffe0a0'
+ c.fillRect(0,0,tile.width,tile.height)
+ cache.set(level,tile)
+ return tile
+}
+function castShadow(id,u,v,w,h,ax,ay,light){
+ const tree=id===5||id===6||id===7||id===56||id===57||id>=73&&id<=76||id>=80;
+ const herd=id>=48&&id<=51||id===15,unit=id===29||id>=77&&id<=79;
+ const field=id>=20&&id<=23||id===58||id===59;
+ if(!(tree||herd||unit||field||id===69||id===70||id>=24&&id<=27))return;
+ if(!silhouettes.has(id)){
+  const tile=document.createElement('canvas');
+  tile.width=tile.height=96;
+  const c=tile.getContext('2d');
+  const source=spriteAt(id+4,84);
+  for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){
+    c.globalAlpha=.15/(1+.24*(i*i+j*j));
+    c.drawImage(source,5+i,5+j,86,86)
+  }
+  c.globalAlpha=1;c.globalCompositeOperation='source-in';
+  c.fillStyle='#10100b';c.fillRect(0,0,96,96);silhouettes.set(id,tile)
+ }
+ ctx.save();
+ ctx.translate(u,v);
+ if(field){
+  ctx.globalAlpha=.55;
+  ctx.translate(w*.029,h*.065)
+ }else{
+  const reach=tree?.63:herd?.69:unit?.68:.44;
+  ctx.globalAlpha=(herd?.60:tree?.39:.49)*clamp(light,.47,1.12);
+  ctx.transform(1,0,-reach,-reach*SUN.y/SUN.x*K,0,0)
+ }
+ ctx.drawImage(silhouettes.get(id),-w*(ax+5/86),-h*(ay+5/86),w*96/86,h*96/86);
+ ctx.restore();
+ if(herd||unit||tree){
+  ctx.globalAlpha=.88;
+  ctx.drawImage(shadow,u-w*.49,v-h*.12,w*1.07,h*.26);
+  ctx.globalAlpha=1
+ }
+}
+let drawWheat;
+// Keep the alpha and fine detail of the atlas. A local light map spans the
+// summit, flanks and foot. Only visible ranges need a composited texture.
+const rockTiles=new Map()
+function rockTile(o){
+ const source=images[o.id+4], [ax,ay]=sources[o.id+4]
+ // Reuse shared atlas levels at strategic zoom, avoiding cache churn.
+ if(zoom<.95||o.w*zoom<54||o.id===55)return illuminate(spriteAt(o.id+4,o.w*zoom*dpr),o.light)
+ const cap=zoom<1.7?192:432
+ const width=Math.min(source.width,cap)
+ if(rockTiles.get(o)?.width===width)return rockTiles.get(o)
+ const tile=document.createElement('canvas')
+ tile.width=width;tile.height=Math.ceil(width*source.height/source.width)
+ const c=tile.getContext('2d')
+ c.drawImage(source,0,0,width,tile.height)
+ const mask=document.createElement('canvas')
+ mask.width=mask.height=32
+ const pen=mask.getContext('2d'),pixels=pen.createImageData(32,32)
+ const [cx,cy]=o.anchor
+ const span=o.w/S
+ for(let j=0;j<32;j++)for(let i=0;i<32;i++){
+  const tx=(i+.5)/32-ax,ty=(j+.5)/32/ay
+  const x=cx+tx*span*.82,y=cy+(ty-.34)*span*.51
+  const direct=lightAt(active.mesh,x,y)
+  const face=clamp(tx*2*SUN.x+.52*SUN.y*(ty-.45),-.48,.48)
+  const top=clamp((.56-ty)*2.7)
+  const exposure=mix(direct,1.25,top*.8)+face*.52
+  const k=(j*32+i)*4,lit=exposure>1
+  pixels.data.set(lit?[255,207,129,Math.min(34,(exposure-1)*48)]:[17,30,46,Math.min(108,(1-exposure)*158)],k)
+ }
+ pen.putImageData(pixels,0,0)
+ c.globalCompositeOperation='source-atop'
+ c.drawImage(mask,0,0,width,tile.height)
+ c.globalCompositeOperation='source-over'
+ if(rockTiles.size>=128)rockTiles.delete(rockTiles.keys().next().value)
+ rockTiles.set(o,tile)
+ return tile
+}
+function drawRanges(visible){
+ for(const o of naturalSprites){
+  if(!o.anchor||!visible(o.u,o.v))continue
+  const tile=rockTile(o),[ax,ay]=sources[o.id+4]
+  const h=o.w*tile.height/tile.width*o.h
+  ctx.drawImage(tile,o.u-o.w*ax,o.v-h*ay,o.w,h)
+ }
+}
+
+function draw(){
+ scheduled=false;
+
+ if(sceneRevision!==active.revision)refreshGame();
+ const w=innerWidth,h=innerHeight;
+ zoom=clamp(zoom,.04,8);
+ cx=clamp(cx,0,(W+.5)*S);gl.clearColor(.025,.14,.21,1);gl.clear(gl.COLOR_BUFFER_BIT);
+ cy=clamp(cy,0,H*S*K);
+ gl.uniform1i(debugUniform,diagnostic);
+ gl.uniform4f(view,cx,cy,zoom*2/w,-zoom*2/h);
+ gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_INT,0);
+ ctx.resetTransform();ctx.lineCap=ctx.lineJoin='round';ctx.lineWidth=1;ctx.clearRect(0,0,canvas.width,canvas.height);
+ if(diagnostic)return;
+ ctx.scale(dpr,dpr);ctx.translate(w/2,h/2);ctx.scale(zoom,zoom);ctx.translate(-cx,-cy);
+ const visible=(u,v)=>Math.abs(u-cx)<w/2/zoom+160&&Math.abs(v-cy)<h/2/zoom+160;
+
+ for(const [u,v,theta,id,len,rock,depth] of rocks)if(visible(u,v*K)){
+  ctx.save();ctx.translate(u,v*K);ctx.scale(1,K);ctx.rotate(theta);
+  const width=len*((id<4?.46:.35)+.09*rock+.035*depth);
+  ctx.drawImage(spriteAt(coastStart+id,width*zoom*dpr),-width*.54,-len/2,width,len);
+  ctx.globalCompositeOperation='source-over';
+  for(let i=0;i<34;i++){
+   const t=Math.sin(u*121+v*217+i*95.1),y=(i/34-.5)*len;
+   const x=-width*(.41+.075*Math.sin(y*.34)+.095*t);
+   ctx.fillStyle=t>.6?'#ffffffd9':'#ffffff77';
+   ctx.beginPath();ctx.ellipse(x,y,.36+.32*t,.87+.35*t,.45*t,0,Math.PI*2);ctx.fill()
+  }
+  if(depth>.26&&Math.sin(u*.57+v*.34)>.78){
+   const q=2.3+1.15*depth;ctx.translate(-width*.76-depth*4,0);ctx.rotate(-theta);
+   ctx.drawImage(spriteAt(59,14*zoom*dpr),-q*1.32,-q*1.18,q*2.64,q*2.05)
+  }
+  ctx.restore()
+ }
+ for(const [u,v] of marshes)if(visible(u,v)){
+  for(let n=0;n<10;n++){
+   const t=n*2.4+v,r=4+Math.sqrt(n)*6;
+   const x=u+Math.cos(t)*r,y=v+Math.sin(t)*r*.84;
+   if(world.coast(x/S,y/(S*K))<.45)continue;
+   const w=3+3*(1+Math.sin(t*3+u));
+   ctx.beginPath();ctx.ellipse(x,y,w,w*.32,.21*Math.cos(t),0,Math.PI*2);
+   ctx.fillStyle='#21362837';ctx.fill();
+   ctx.beginPath();ctx.ellipse(x,y,w*.86,w*.25,.21*Math.cos(t),0,Math.PI*2);
+   ctx.fillStyle='#36545844';ctx.fill();
+   ctx.fillStyle='#b9cdbe77';ctx.fillRect(x-w*.5,y+.7,w*.5,.34);
+   for(let m=0;m<10;m++){
+    const f=Math.sin(136*m+t),a=x+w*.73+f*2.5,b=y+Math.cos(47*m+t)*1.1;
+    ctx.strokeStyle=m%3===0?'#ab9d56ae':'#535320bb';ctx.lineWidth=.48;ctx.beginPath();
+    ctx.moveTo(a,b);ctx.lineTo(a+f*1.28,b-2-2.5*Math.abs(Math.cos(m+t)));ctx.stroke()
+   }
+  }
+ }
+ ctx.lineCap=ctx.lineJoin='round';
+
+ drawRanges(visible)
+ for(const o of objects)if(o.id===-2&&visible(o.u,o.v))drawWheat(ctx,o)
+ for(const {tile,x,y} of waterTiles.values())if(visible(x+128,y+128))ctx.drawImage(tile,x,y,256,256)
+
+ drawInfrastructure();
+ drawCrossings(visible);
+
+ function boundaryLayer(){
+ if(showBorders){
+  stroke(borders,'#251b10aa',1.48);
+  stroke(borders,'#fffce7f5',.76)
+ }
+ }
+ let boundaries=false
+ for(const o of objects){
+  if(!boundaries&&o.layer>=3){boundaryLayer();boundaries=true}
+  const {id,u,v,w:width,h:ratio,layer}=o;
+  if(id===-2||o.anchor)continue
+  if(!visible(u,v))continue;
+  const img=images[id+4],height=width*img.height/img.width*ratio;
+  const [ax,ay]=sources[id+4];
+  if(!o.farmEdge)castShadow(id,u,v,width,height,ax,ay,o.light);
+  if(id>=56&&id<=57||id>=16&&id<20||id===69||id===70||id>=73&&id<=79){
+   ctx.globalAlpha=o.farmEdge?.32:.84;
+   ctx.drawImage(shadow,u-width*.29,v-height*.52,width*1.21,height*.76);
+  }
+  const ridge=id===10||id>=61&&id<=68||id===55;
+  ctx.globalAlpha=o.farmEdge?.41:ridge ? .46 : id>=65 ? .79 : id>=52 ? .35 : .82;
+  if(ridge)ctx.drawImage(shadow,u-width*.42,v-height*.47,width*1.1,height*.65);
+  else ctx.drawImage(shadow,u-width*.45,v-height*.34,width*1.22,height*.59);
+  ctx.globalAlpha=1;
+  ctx.drawImage(illuminate(spriteAt(id+4,width*zoom*dpr),o.light),u-width*ax,v-height*ay,width,height);
+ }
+ if(!boundaries)boundaryLayer()
+ if(provinceView){
+  ctx.save();ctx.textAlign='center';ctx.font='bold 9px sans-serif';
+  for(let j=0;j<2*H;j++)for(let i=0;i<=2*W;i++){
+   const id=active.provinceSquares[j][i],x=i*S/2,y=j*S*K/2;
+   if(id==='0'||!visible(x,y))continue;
+   ctx.fillStyle='hsla('+(parseInt(id,36)*137.508%360)+',72%,51%,.34)';
+   ctx.fillRect(x,y,S/2,S*K/2);
+   ctx.strokeStyle='#111a';ctx.lineWidth=1/zoom;
+   ctx.strokeRect(x,y,S/2,S*K/2);
+   ctx.lineWidth=2;ctx.strokeStyle='#141a20';ctx.fillStyle='#fff';
+   ctx.strokeText(id,x+S/4,y+S*K/4+3);ctx.fillText(id,x+S/4,y+S*K/4+3)
+  }
+  ctx.restore()
+ }
+ ctx.font='bold 15px Georgia';ctx.textAlign='center';ctx.fillStyle='#fff9e8';ctx.strokeStyle='#20170f';ctx.lineWidth=3;
+ for(const t of world.cities){
+  let [x,y]=project(t.x,t.y+.48);
+  ctx.strokeText(t.city,x,y+11);ctx.fillText(t.city,x,y+11);
+ }
+ if(showGrid){
+
+  ctx.lineWidth=1/zoom;ctx.strokeStyle='#fff9daaa';
+  ctx.font='bold 10px monospace';ctx.textAlign='left';
+  for(let j=0;j<H;j++)for(let i=0;i<W;i++){
+   const x=(i+shift(j))*S,y=j*S*K;
+   if(!visible(x,y))continue;
+   if(labels){
+    const t=active.grid.cells[j][i],n=codes.indexOf(t);
+    ctx.fillStyle=(['#215acc','#a8e770','#ffda00','#ff8822','#00c680','#bd5923','#b19938','#007022','#996f59','#eeeef8','#664499'][n]||'#777777')+'65';
+    ctx.fillRect(x,y,S,S*K);
+    ctx.save();ctx.fillStyle='white';ctx.strokeStyle='black';ctx.lineWidth=2;
+    for(let [str,v] of [[t,12],[i+','+j,S*K-3]]){ctx.strokeText(str,x+3,y+v);ctx.fillText(str,x+3,y+v)}
+    if(active.grid.towns?.some(t=>t.x===i&&t.y===j)){ctx.strokeStyle='#ff3838';ctx.strokeRect(x+2,y+2,S-4,S*K-4)}
+    ctx.restore()
+   }
+   ctx.strokeRect(x,y,S,S*K)
+  }
+  if(labels)for(const [n,path] of (active.grid.riverSquares||[]).entries()){
+   ctx.save();ctx.beginPath();
+   ctx.fillStyle='#00e8ff44';
+   for(const [i,j] of path){
+    ctx.fillRect((i*.5+.5)*S,j*.5*S*K,S*.5,S*.5*K);
+    ctx.lineTo((i*.5+.75)*S,(j*.5+.25)*S*K)
+   }
+   ctx.lineJoin='round';ctx.lineCap='butt';
+   ctx.strokeStyle='#052031';ctx.lineWidth=4.7;ctx.stroke();
+   ctx.strokeStyle='#00dcff';ctx.lineWidth=3;ctx.stroke();
+   const u=(path[0][0]*.5+.75)*S,v=(path[0][1]*.5+.25)*S*K;
+   ctx.beginPath();ctx.arc(u,v,3.7,0,Math.PI*2);ctx.fillStyle='white';ctx.fill();
+   ctx.font='bold 8px sans-serif';ctx.lineWidth=2;ctx.strokeStyle='#061422';
+   ctx.strokeText('Исток '+(n+1),u+5,v+3);ctx.fillText('Исток '+(n+1),u+5,v+3);ctx.restore()
+  }
+ }
+}
+function renderWorld(data,target,camera={},options={}){
+ const L=data.grid.cellSize??128;
+ K=options.square?1:Math.SQRT1_2;
+ provinceView=!!options.provinces;showGrid=!!options.grid;showBorders=options.borders!==false;labels=!!options.labels;
+ install(data);
+ zoom=(camera.zoom??1)*L/S;cx=(camera.x??W*L/2)*S/L;cy=(camera.y??H*L/2)*S*K/L;
+ draw();
+ if(target&&target!==canvas){
+ const c=target.getContext('2d');for(const layer of [ground,canvas])c.drawImage(layer,0,0,target.width,target.height)
+ }
+}
+const shadow=document.createElement('canvas');
+shadow.width=shadow.height=96;
+const pen=shadow.getContext('2d'),shade=pen.createRadialGradient(48,48,0,48,48,48);
+shade.addColorStop(0,'#110d05bf');shade.addColorStop(1,'#15110300');
+pen.fillStyle=shade;pen.fillRect(0,0,96,96);
+function invalidate(){
+ if(!scheduled){scheduled=true;requestAnimationFrame(draw)}
+}
+function resize(){
+ dpr=Math.min(devicePixelRatio,2);
+ for(const c of [canvas,ground]){c.width=innerWidth*dpr;c.height=innerHeight*dpr}
+ gl.viewport(0,0,ground.width,ground.height);invalidate();
+}
+function scaleAt(x,y,f){
+ const old=zoom;
+ zoom=clamp(old*f,.1,8);
+ cx+=(x-innerWidth/2)*(1/old-1/zoom);cy+=(y-innerHeight/2)*(1/old-1/zoom);invalidate();
+}
+// Blend the bottom of each cutout into its actual ground. Keep summit silhouettes crisp.
+function blendFootprint(id){
+ const source=images[id+4];
+ const tile=document.createElement('canvas');
+ tile.width=source.width;tile.height=source.height;
+ const c=tile.getContext('2d');
+ c.drawImage(source,0,0);
+ const pixels=c.getImageData(0,0,tile.width,tile.height);
+ const data=pixels.data;
+ const forest=id===56||id===57||id>=73;
+ const low=id===55||id===64;
+ for(let y=0;y<tile.height;y++)for(let x=0;x<tile.width;x++){
+  const k=(x+tile.width*y)*4;
+  if(!data[k+3])continue;
+  const u=x/tile.width,v=y/tile.height;
+  const rough=.035*Math.sin(u*38)+.02*Math.sin(u*89+y*.08);
+  const edge=(id===68 ? .75 : id===64 ? .77 : .94)+rough;
+  const blend=smooth(clamp((edge-v)/(forest ? .18 : low ? .31 : .24)));
+  data[k+3]*=blend;
+  if(id===55||id>=61&&id<=68){
+   const foot=smooth(clamp((v-.43+rough)/.48))
+   const luma=.25*data[k]+.62*data[k+1]+.13*data[k+2]
+   const delta=(100-luma)*.079
+   data[k]+=delta+foot*6;data[k+1]+=delta+foot*9;data[k+2]+=delta-foot*7
+   data[k+3]*=1-.38*foot
+  }
+  const warmth=low ? .21 : forest ? .055 : .086;
+  const shade=1-warmth*(.6+.4*v);
+  data[k]*=shade;data[k+1]*=shade;data[k+2]*=shade;
+ }
+ c.putImageData(pixels,0,0);
+ images[id+4]=tile;
+}
+// Recover the visible wall base and exclude background left inside the atlas cutout.
+// Coordinates are sprite-local, independent of the town's map position.
+function prepareCapital(){
+ const src=images[73],tile=document.createElement('canvas');
+ tile.width=540;tile.height=410;
+ const c=tile.getContext('2d');c.drawImage(src,0,0,540,410);
+ const rgba=c.getImageData(0,0,540,410),p=rgba.data;
+ // Continue the last masonry courses along the wall's projected baseline.
+ for(let x=160;x<335;x++){
+  const floor=x<308?351:356;
+  const bottom=x<197?348:Math.min(368,347+(x-197)*.155)+(x>228&&x<270?5:0);
+  for(let y=floor;y<bottom;y++){
+   const to=4*(540*y+x),from=4*(540*(floor-1-(y-floor)%6)+x);
+   for(let i=0;i<3;i++)p[to+i]=p[from+i]*(1-.37*(y-floor)/(bottom-floor));
+   p[to+3]=p[from+3]*clamp((bottom-y)/2)
+  }
+ }
+ c.putImageData(rgba,0,0);
+ const outline=[[30,217],[44,184],[70,178],[78,158],[124,148],[146,121],[182,116],[211,121],[210,94],[239,54],[243,25],[249,27],[249,52],[278,94],[279,135],[314,144],[315,73],[325,75],[390,97],[378,120],[389,140],[353,134],[325,116],[324,144],[402,166],[403,183],[451,205],[443,237],[463,257],[443,276],[449,343],[374,382],[280,374],[226,364],[149,343],[76,306],[34,276]];
+ c.globalCompositeOperation='destination-in';c.beginPath();
+ for(const [x,y] of outline)c.lineTo(x,y);
+ c.closePath();c.fill();
+ images[73]=tile
+}
+async function initialize(){
+ images=await Promise.all(sources.map(async entry=>{
+  const img=new Image();img.src=entry[2];await img.decode();return img;
+ }));
+ const peaks=images.pop();sources.pop();
+ const atlas=images.pop();sources.pop();await prepareAtlas(atlas);await prepareAtlas(peaks,2);
+ const extra=await Promise.all(detailsAtlas.map(async url=>{const item=new Image();item.src=url;await item.decode();return item;}));
+ for(const img of extra){images.push(img);sources.push([.5,.91])}
+ drawWheat=createWheatPainter({source:images[24],makeCanvas:()=>document.createElement('canvas'),randomField,mix,clamp});
+ prepareCapital();
+ for(const id of [10,52,53,54,55,56,57,61,62,63,64,65,66,67,68,73,74,75,76])blendFootprint(id);
+ sources[68+4]=[.49,.71];
+ // Individual firs fill narrow gaps between the forest and open terrain.
+ const tree=images[7];
+ for(const [left,top,width,height] of [[85,0,96,149],[0,54,81,145],[140,121,75,123]]){
+  const tile=document.createElement('canvas');
+  tile.width=width;tile.height=height;
+  const c=tile.getContext('2d');
+  c.drawImage(tree,left,top,width,height,0,0,width,height);
+  const cut=c.getImageData(0,0,width,height);
+  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+   const k=(y*width+x)*4;
+   const depth=y/height,side=Math.abs(x/width-.5);
+   const limit=depth>.86 ? .14 : depth*.52+.12;
+   cut.data[k+3]*=clamp((limit-side)*14);
+  }
+  c.putImageData(cut,0,0);
+  images.push(tile);sources.push([.5,.96]);
+ }
+
+ coastStart=images.length;images.push(...await Promise.all(coastAtlas.map(async url=>{const item=new Image();item.src=url;await item.decode();return item;})));
+ ['meadow','hill','deep','shoal'].forEach((name,i)=>{
+  gl.activeTexture(gl.TEXTURE0+i);
+  gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,images[i]);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.uniform1i(gl.getUniformLocation(program,name),i);
+ });
+
+}
