@@ -81,7 +81,7 @@ void main(){
  // Carry stone through the saddles, even below the faded sprite edges.
  float ridgeRock=smoothstep(.56,.96,cover.x)*smoothstep(6.,14.,relief.x);
  soil=mix(soil,slate*vec3(.94,.93,.92),.72*ridgeRock);
- soil=mix(soil,soil*vec3(.65,.76,.57)+vec3(.016,.017,.004),canopy);
+ soil=mix(soil,soil*vec3(.49,.60,.46)+vec3(.011,.014,.005),canopy);
  float puddle=smoothstep(.51,.68,wet*.62+grain*.82+detail*.9-drift.g*.28);
  soil=mix(soil,vec3(.197,.239,.115)+detail*.28,wet*.62);
  soil=mix(soil,vec3(.085,.173,.151)+wave*.28,puddle*.76);
@@ -224,8 +224,8 @@ function castShadow(id,u,v,w,h,ax,ay,light){
   ctx.globalAlpha=.55;
   ctx.translate(w*.029,h*.065)
  }else{
-  const reach=tree?.63:herd?.69:unit?.68:.44;
-  ctx.globalAlpha=(herd?.60:tree?.39:.49)*clamp(light,.47,1.12);
+  const reach=tree?.54:herd?.69:unit?.68:.44;
+  ctx.globalAlpha=(herd?.60:tree?.47:.49)*clamp(light,.47,1.12);
   ctx.transform(1,0,-reach,-reach*SUN.y/SUN.x*K,0,0)
  }
  ctx.drawImage(silhouettes.get(id),-w*(ax+5/86),-h*(ay+5/86),w*96/86,h*96/86);
