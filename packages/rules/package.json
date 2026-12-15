@@ -13,6 +13,7 @@
     "journal:scholars": "node --disable-warning=ExperimentalWarning test/journal5b.ts",
     "journal:diplomat": "node --disable-warning=ExperimentalWarning test/journalDiplomat.ts",
     "journal:rails": "node --disable-warning=ExperimentalWarning test/journalRails.ts",
+    "journal:war": "node --disable-warning=ExperimentalWarning test/journalWar.ts",
     "test": "tsc -p . && node --disable-warning=ExperimentalWarning --test test/*.test.ts"
   },
   "devDependencies": {
