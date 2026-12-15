@@ -1,11 +1,11 @@
-// transport — перевозка выработки на склад (П1–П12, К7). Своего на карте не держит:
+// transport — перевозка выработки на склад (П1–П12, К7) и материалов городов (Ж11–Ж14). Своего на карте не держит:
 // дороги и порты принадлежат civilians, владельцы — politics. Здесь только трюмы
 // и расчёт: что связано со столицей, каким путём и сколько довезли.
 //
 // Настройки: modules.transport = { holds: 6 }.
 
 import type { GameEvent, PowerId } from '../../core/index.ts';
-import type { Board } from '../../board/index.ts';
+import type { Board, ProvinceId } from '../../board/index.ts';
 import { GOODS, START_HOLDS, isGood, type Bundle, type Good } from '../../content/index.ts';
 import { defineModule, type PhaseCtx } from '../../engine/index.ts';
 import { no, OK, type DeepReadonly } from '../../core/index.ts';
@@ -14,6 +14,7 @@ import { POLITICS, capitalOf, type PoliticsState } from '../politics/api.ts';
 import { deposit } from '../stock/api.ts';
 import { TECHNOLOGY, type TechnologyState } from '../technology/api.ts';
 import { TRANSPORT, links, portsOf, type Booking, type Shipment, type TransportState } from './api.ts';
+import { townGoods } from './towns.ts';
 
 export interface TransportSettings {
   readonly holds?: number;
@@ -49,7 +50,10 @@ function ship(board: Board, politics: DeepReadonly<PoliticsState>, land: DeepRea
   const byLand: Tally = {};
   const waiting: Tally = {};
   const lost: Tally = {};
-  for (const [cell, link] of links(board, politics, land, science, power)) {
+  const ways = links(board, politics, land, science, power);
+  /** Ж12: что отдают клетки области, до деления трюмов. */
+  const carried = new Map<ProvinceId, Tally>();
+  for (const [cell, link] of ways) {
     const made = yieldOf(board, land, cell);
     if (!made) continue;
     // П5, П6: по суше бесплатно, сколько даёт её уровень; до лучшего уровня добирает вода.
@@ -58,6 +62,14 @@ function ship(board: Board, politics: DeepReadonly<PoliticsState>, land: DeepRea
     put(byLand, made.good, dry);
     put(waiting, made.good, wet);
     put(lost, made.good, made.amount - dry - wet);
+    const { province } = board.cells[cell]!;
+    if (!carried.has(province)) carried.set(province, {});
+    put(carried.get(province)!, made.good, dry + wet);
+  }
+  for (const goods of townGoods(board, land, science, power, ways, carried)) {
+    put(byLand, goods.good, goods.dry);
+    put(waiting, goods.good, goods.wet);
+    put(lost, goods.good, goods.lost);
   }
   // К7: море и клетка с рекой дают по 1 рыбе каждому порту рядом.
   const capital = capitalOf(politics, power);

@@ -1,5 +1,5 @@
 // Числа промышленности: рецепты, рабочие, цены найма и обучения.
-// Источник: «Свод правил — промышленность», разделы 2–4. [И] — число с вики, [Н] — наше.
+// Источник: «Свод правил — промышленность», разделы 2–4; город — «Железные дороги и города», раздел 2. [И] — число с вики, [Н] — наше.
 
 import type { Bundle, Good } from './goods.ts';
 
@@ -29,6 +29,11 @@ export const RECIPES = Object.freeze({
 export type RecipeId = keyof typeof RECIPES;
 export const RECIPE_IDS = Object.freeze(Object.keys(RECIPES)) as readonly RecipeId[];
 export const isRecipe = (name: string): name is RecipeId => (RECIPE_IDS as readonly string[]).includes(name);
+
+/** Ж13: что делает улучшенный город, в порядке, в котором рецептам достаются ресурсы области. */
+export const TOWN_RECIPES: readonly RecipeId[] = ['steel', 'bronze', 'clothWool', 'lumber', 'castIron'];
+/** Ж11: на 1 материал города уходит столько закладок обычного рецепта: 4 ресурса вместо 2 [М]. */
+export const TOWN_BATCH = 2;
 
 /** Уровни рабочих от низшего к высшему. */
 export const WORKER_LEVELS = ['peasant', 'apprentice', 'journeyman', 'master'] as const;
