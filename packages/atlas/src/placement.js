@@ -96,11 +96,15 @@ function placeNature(world,{w,h,at,extendY,rand,noise,flowMap,farmland,S,mountai
     }
     const idx=(Math.floor(v*8)*w*8+Math.floor((u-shift(row))*8));
     const fir=r(65+n)<clamp(mixPine+.68*(world.height[idx]-world.height[center])-.72*(world.moisture[idx]-world.moisture[center])+.18*noise(u,v,.87,381),.03,.97),clump=n<4;
-    const variant=clump?(fir?73+n%2:75+n%2):fir?80+n%3:57;
-    let width=clump?.94+.24*r(89+n):.31+.23*r(80+n);
+    // Use oblique groups for the canopy and individual silhouettes along its rim.
+    const variant=clump?(fir?3:4):fir?80+Math.floor(3*r(1210+n)):5;
+    const vigor=clamp(.54+.64*noise(u,v,.75,898));
+    let width=clump?.78+.22*vigor:(fir?.27:.39)+.13*vigor+.12*r(1250+n);
     if(hit!=='F')width*=.7;
     if(hit==='h'||hit==='b')width*=.78;
-    add('tree',variant,u,v+(clump?.36:.21),width,1+.13*r(412+n))
+    const bank=flowMap.distance(u,v);
+    width=Math.min(width,bank*2.7);
+    add('tree',variant,u,v+width*.38,width,.96+.18*r(412+n))
 
    }
   }
