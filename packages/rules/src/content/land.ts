@@ -1,10 +1,11 @@
 // Числа работ на земле. Источник: «Свод правил — земля и перевозки», разделы 2–4;
-// цена отряда — «Свод правил — промышленность», раздел 6.
+// цена отряда — «Свод правил — промышленность», раздел 6;
+// рельсы — «Свод правил — железные дороги и города», раздел 1.
 // [Н] — наше число, в мануале его нет; правится здесь одной строкой.
 
 import type { Bundle, Ore } from './goods.ts';
 
-export const UNIT_KINDS = ['builder', 'engineer', 'explorer'] as const;
+export const UNIT_KINDS = ['builder', 'engineer', 'explorer', 'railBuilder'] as const;
 export type UnitKind = (typeof UNIT_KINDS)[number];
 
 /** Г1: отряды державы в начале партии. Первый встаёт в столицу, остальные — на соседние клетки. */
@@ -30,6 +31,10 @@ export const LEVEL_WORK: Readonly<Record<number, WorkSpec>> = Object.freeze({
 });
 /** Г20: дорога в соседнюю клетку. */
 export const ROAD_WORK = spec(1, 1, 1);
+/** Ж4: участок рельсов поверх дороги. Сталь и доски [М], числа [Н]. */
+export const RAIL_WORK: WorkSpec = Object.freeze({ cost: Object.freeze({ lumber: 1, steel: 1 }), turns: 1 });
+/** Ж3: в горах рельсы не кладут до «динамита» (этап 7). */
+export const NO_RAIL_TERRAIN: readonly string[] = ['M'];
 /** Г21: порт. Цена и срок [Н]. */
 export const PORT_WORK = spec(5, 5, 2);
 /** Г21: на холмах и в горах порт не ставится. */

@@ -1,4 +1,4 @@
-// civilians — строитель, инженер, старатель и их работа на земле (К1–К8, Г1–Г32), покупка отрядов (О1–О5).
+// civilians — строитель, инженер, старатель, путеец и их работа на земле (К1–К8, Г1–Г32, Ж1–Ж5), покупка отрядов (О1–О5).
 //
 // Ход: в фазе 0 модуль объявляет складу расход по принятым приказам; в фазе гражданских
 // отряды на потерянной земле гибнут, оплаченные приказы исполняются, стройки продвигаются
@@ -16,6 +16,12 @@ import { checkHire, freePlaces, hires, newUnit } from './hire.ts';
 
 const claimId = (unit: string): string => `${CIVILIANS}:${unit}`;
 
+/** Кладёт участок в список: меньший номер клетки первым, список по порядку. */
+function lay(sections: [CellId, CellId][], a: CellId, b: CellId): void {
+  sections.push(a < b ? [a, b] : [b, a]);
+  sections.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+}
+
 function pickOre(kinds: readonly (readonly [Ore, number])[], roll: number): Ore {
   let left = roll * kinds.reduce((sum, [, weight]) => sum + weight, 0);
   for (const [ore, weight] of kinds) if ((left -= weight) < 0) return ore;
@@ -26,7 +32,7 @@ export const civilians = defineModule<CiviliansState>({
   id: CIVILIANS,
 
   init: ({ board, settings, rng }) => {
-    const state: CiviliansState = { units: [], works: [], levels: {}, roads: [], ports: [], deposits: {}, surveys: {} };
+    const state: CiviliansState = { units: [], works: [], levels: {}, roads: [], rails: [], ports: [], deposits: {}, surveys: {} };
 
     // К6: месторождения по всей карте, от номера партии.
     for (const cell of board.cells) {
@@ -59,7 +65,7 @@ export const civilians = defineModule<CiviliansState>({
     return state;
   },
 
-  orders: { move: check, improve: check, road: check, port: check, prospect: check, sleep: check, disband: check, hire: checkHire },
+  orders: { move: check, improve: check, road: check, rail: check, port: check, prospect: check, sleep: check, disband: check, hire: checkHire },
 
   phases: {
     orders: (ctx) => {
@@ -104,8 +110,8 @@ export const civilians = defineModule<CiviliansState>({
           events.push({ type: 'civilians/moved', data: { unit: unit.id, power: unit.power, from: unit.cell, to: task.target } });
           unit.cell = task.target!;
         } else if (task.work) {
-          const road = task.work.kind === 'road';
-          state.works.push({ unit: unit.id, power: unit.power, kind: task.work.kind, cell: unit.cell, to: road ? task.target : null, turnsLeft: task.work.turns });
+          const section = task.work.kind === 'road' || task.work.kind === 'rail';
+          state.works.push({ unit: unit.id, power: unit.power, kind: task.work.kind, cell: unit.cell, to: section ? task.target : null, turnsLeft: task.work.turns });
         }
       }
       // Стройки продвигаются на ход; законченные вступают в силу.
@@ -120,9 +126,17 @@ export const civilians = defineModule<CiviliansState>({
           state.levels[cell] = levelOf(state, cell) + 1;
           events.push({ type: 'civilians/improved', data: { power, cell, level: state.levels[cell] } });
         } else if (work.kind === 'road') {
-          state.roads.push(cell < work.to! ? [cell, work.to!] : [work.to!, cell]);
-          state.roads.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+          lay(state.roads, cell, work.to!);
           events.push({ type: 'civilians/roadBuilt', data: { power, from: cell, to: work.to } });
+        } else if (work.kind === 'rail') {
+          const to = work.to!;
+          lay(state.rails, cell, to);
+          events.push({ type: 'civilians/railBuilt', data: { power, from: cell, to } });
+          // Ж5: путеец идёт на дальний конец участка, если там никого нет.
+          if (!unitAt(state, to)) {
+            state.units.find((u) => u.id === work.unit)!.cell = to;
+            events.push({ type: 'civilians/moved', data: { unit: work.unit, power, from: cell, to } });
+          }
         } else if (work.kind === 'port') {
           state.ports = [...state.ports, cell].sort((a, b) => a - b);
           events.push({ type: 'civilians/portBuilt', data: { power, cell } });

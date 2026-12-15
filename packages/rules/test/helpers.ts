@@ -74,11 +74,12 @@ export const at = (game: Game, x: number, y: number): number => cellAt(game.boar
 export const civ = (game: Game): CiviliansState => game.state.modules.civilians as CiviliansState;
 /** Клетки по координатам: cells(game, [4, 4], [4, 3]). */
 export const cells = (game: Game, ...xy: [number, number][]): number[] => xy.map(([x, y]) => at(game, x, y));
-/** Состояние civilians с подменой: уровни, дороги и порты ставятся сразу, без ходов стройки. */
-export function built(game: Game, land: { levels?: [number, number, number][]; roads?: [number, number, number, number][]; ports?: [number, number][] }): Game {
+/** Состояние civilians с подменой: уровни, дороги, рельсы и порты ставятся сразу, без ходов стройки. */
+export function built(game: Game, land: { levels?: [number, number, number][]; roads?: [number, number, number, number][]; rails?: [number, number, number, number][]; ports?: [number, number][] }): Game {
   const state = structuredClone(civ(game));
   for (const [x, y, level] of land.levels ?? []) state.levels[at(game, x, y)] = level;
-  for (const [x, y, u, v] of land.roads ?? []) state.roads.push([at(game, x, y), at(game, u, v)].sort((a, b) => a - b) as [number, number]);
+  for (const list of ['roads', 'rails'] as const)
+    for (const [x, y, u, v] of land[list] ?? []) state[list].push([at(game, x, y), at(game, u, v)].sort((a, b) => a - b) as [number, number]);
   for (const [x, y] of land.ports ?? []) state.ports.push(at(game, x, y));
   return patch(game, 'civilians', state);
 }
@@ -124,6 +125,7 @@ export const unit = (game: Game, id: string) => civ(game).units.find((u) => u.id
 export const BUILDER = 'portugal-builder-1';
 export const ENGINEER = 'portugal-engineer-1';
 export const EXPLORER = 'portugal-explorer-1';
+export const RAILMAN = 'portugal-railBuilder-1';
 
 /** Приказ Португалии: cmd('move', BUILDER, 5, 3), cmd('improve', BUILDER). */
 export const cmd = (order: string, unitId: string, x?: number, y?: number): Order => ({ power: 'portugal', order, unit: unitId, ...(x === undefined ? {} : { x, y }) });

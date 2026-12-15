@@ -3,13 +3,13 @@
 
 import type { PowerId } from '../core/index.ts';
 import type { Ore, UnitKind } from '../content/index.ts';
-import { EMPTY_BOARD, canonical, type BoardView, type TownView, type WorkView } from './board.ts';
+import { EMPTY_BOARD, canonical, type BoardView, type RoadView, type TownView, type WorkView } from './board.ts';
 
 export type Change =
   | { op: 'owner'; province: number; owner: PowerId | null }
   | { op: 'level'; x: number; y: number; level: number }
   | { op: 'town'; x: number; y: number; town: TownView | null }
-  | { op: 'road'; x: number; y: number; u: number; v: number; on: boolean }
+  | { op: 'road' | 'rail'; x: number; y: number; u: number; v: number; on: boolean }
   | { op: 'port'; x: number; y: number; on: boolean }
   | { op: 'fort'; x: number; y: number; on: boolean }
   | { op: 'deposit'; x: number; y: number; kind: Ore | null }
@@ -38,11 +38,12 @@ export function boardChanges(before: BoardView | null, after: BoardView): Change
   for (const [province, , owner] of changed(a.owners, b.owners)) out.push({ op: 'owner', province: Number(province), owner: owner ?? null });
   for (const [key, , level] of changed(a.levels, b.levels)) out.push({ op: 'level', ...at(key), level: level ?? 0 });
   for (const [key, , town] of changed(index(a.towns), index(b.towns))) out.push({ op: 'town', ...at(key), town: town ?? null });
-  const roads = (board: BoardView) => Object.fromEntries(board.roads.map((r) => [r.join(), r]));
-  for (const [, was, now] of changed(roads(a), roads(b))) {
-    const [x, y, u, v] = (now ?? was)!;
-    out.push({ op: 'road', x, y, u, v, on: !!now });
-  }
+  const sections = (list: readonly RoadView[]) => Object.fromEntries(list.map((r) => [r.join(), r]));
+  for (const [op, field] of [['road', 'roads'], ['rail', 'rails']] as const)
+    for (const [, was, now] of changed(sections(a[field]), sections(b[field]))) {
+      const [x, y, u, v] = (now ?? was)!;
+      out.push({ op, x, y, u, v, on: !!now });
+    }
   for (const [key, , port] of changed(index(a.ports), index(b.ports))) out.push({ op: 'port', ...at(key), on: !!port });
   for (const [key, , fort] of changed(index(a.forts), index(b.forts))) out.push({ op: 'fort', ...at(key), on: !!fort });
   for (const [key, , kind] of changed(a.deposits, b.deposits)) out.push({ op: 'deposit', ...at(key), kind: kind ?? null });
@@ -64,9 +65,10 @@ export function applyChanges(board: BoardView | null, changes: readonly Change[]
     if (c.op === 'owner') c.owner === null ? delete next.owners[c.province] : (next.owners[c.province] = c.owner);
     else if (c.op === 'level') c.level === 0 ? delete next.levels[key] : (next.levels[key] = c.level);
     else if (c.op === 'town') next.towns = put(next.towns, c.x, c.y, c.town);
-    else if (c.op === 'road') {
-      next.roads = next.roads.filter((r) => r.join() !== [c.x, c.y, c.u, c.v].join() && r.join() !== [c.u, c.v, c.x, c.y].join());
-      if (c.on) next.roads.push([c.x, c.y, c.u, c.v]);
+    else if (c.op === 'road' || c.op === 'rail') {
+      const field = c.op === 'road' ? 'roads' : 'rails';
+      next[field] = next[field].filter((r) => r.join() !== [c.x, c.y, c.u, c.v].join() && r.join() !== [c.u, c.v, c.x, c.y].join());
+      if (c.on) next[field].push([c.x, c.y, c.u, c.v]);
     } else if (c.op === 'port') next.ports = put(next.ports, c.x, c.y, c.on ? { x: c.x, y: c.y } : null);
     else if (c.op === 'fort') next.forts = put(next.forts, c.x, c.y, c.on ? { x: c.x, y: c.y } : null);
     else if (c.op === 'deposit') c.kind === null ? delete next.deposits[key] : (next.deposits[key] = c.kind);

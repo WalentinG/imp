@@ -1,4 +1,4 @@
-// Покупка гражданских отрядов: приказ `hire` (О1–О5, Г3).
+// Покупка гражданских отрядов: приказ `hire` (О1–О5, Г3, Ж1).
 
 import { OK, no, type DeepReadonly, type Order, type PowerId, type Verdict } from '../../core/index.ts';
 import { distance, type Board, type CellId } from '../../board/index.ts';
@@ -6,6 +6,7 @@ import { UNIT_COST, UNIT_KINDS, type UnitKind } from '../../content/index.ts';
 import type { ReadCtx } from '../../engine/index.ts';
 import { POLITICS, capitalOf, cellsOf, type PoliticsState } from '../politics/api.ts';
 import { STOCK, available, type StockState } from '../stock/api.ts';
+import { TECHNOLOGY, railTerrain, type TechnologyState } from '../technology/api.ts';
 import { CIVILIANS, unitAt, type CiviliansState, type Unit } from './api.ts';
 
 type State = DeepReadonly<CiviliansState>;
@@ -48,6 +49,7 @@ export function hires(orders: readonly Order[], board: Board, politics: DeepRead
 
 export const checkHire = (order: Order, ctx: ReadCtx): Verdict => {
   if (!(UNIT_KINDS as readonly unknown[]).includes(order.kind)) return no('нет такого вида отряда');
+  if (order.kind === 'railBuilder' && !railTerrain(ctx.read<TechnologyState>(TECHNOLOGY), order.power).length) return no('нужна наука');
   const shelf = ctx.read<StockState>(STOCK)[order.power]!;
   if (available(shelf, 'money') < (UNIT_COST.money ?? 0)) return no('не хватает денег');
   if (shelf.paper < (UNIT_COST.paper ?? 0)) return no('не хватает бумаги');

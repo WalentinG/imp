@@ -1,4 +1,4 @@
-// Слой view: снимок board по контракту версии 2, changes как разница снимков, и приёмка этапа 2.
+// Слой view: снимок board по контракту версии 3, changes как разница снимков, и приёмка этапа 2.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { applyChanges, boardChanges, loadGame, resolveTurn, saveGame, viewFor, type Change, type Game, type Order } from '../src/index.ts';
@@ -16,14 +16,14 @@ const SCRIPT: Order[][] = [
   [{ power: 'portugal', order: 'holds', split: { timber: 1 } }],
 ];
 
-test('снимок на начало партии: поля контракта версии 2', () => {
+test('снимок на начало партии: поля контракта версии 3', () => {
   const board = viewFor(solo(), 'portugal');
-  assert.deepEqual(Object.keys(board), ['levels', 'towns', 'roads', 'ports', 'forts', 'units', 'owners', 'deposits', 'works']);
+  assert.deepEqual(Object.keys(board), ['levels', 'towns', 'roads', 'rails', 'ports', 'forts', 'units', 'owners', 'deposits', 'works']);
   assert.deepEqual(board.levels, { '4,3': 1, '3,4': 1, '5,4': 1, '3,5': 1, '4,5': 1 });
   assert.deepEqual(board.towns.map((t) => `${t.name}:${t.type}:${t.x},${t.y}:${t.province}`), ['Oporto:town:5,1:2', 'Lisbon:capital:4,4:1', 'Alex:town:9,4:3']);
   assert.deepEqual(board.units, [{ x: 3, y: 4, kind: 'builder' }, { x: 4, y: 4, kind: 'engineer' }, { x: 5, y: 4, kind: 'explorer' }]);
   assert.deepEqual(board.owners, { 1: 'portugal', 2: 'portugal', 3: 'portugal', 4: 'portugal', 5: 'portugal' });
-  assert.deepEqual([board.roads, board.ports, board.forts, board.works, board.deposits], [[], [], [], [], {}]);
+  assert.deepEqual([board.roads, board.rails, board.ports, board.forts, board.works, board.deposits], [[], [], [], [], [], {}]);
   assert.throws(() => viewFor(solo(), 'spain'), /Нет державы/);
 });
 

@@ -1,14 +1,14 @@
-// Проверка приказов отрядам: каждый отдельно и все приказы хода вместе (раздел 6 свода «Земля и перевозки»).
+// Проверка приказов отрядам: каждый отдельно и все приказы хода вместе (раздел 6 свода «Земля и перевозки», раздел 4 свода «Железные дороги и города»).
 // Покупка отрядов — в hire.ts.
 
 import { no, OK, type DeepReadonly, type Order, type Verdict } from '../../core/index.ts';
 import { cellAt, type Board, type Cell, type CellId } from '../../board/index.ts';
-import { LEVEL_WORK, NO_PORT_TERRAIN, PORT_WORK, ROAD_WORK, type Bundle, type Good, type UnitKind } from '../../content/index.ts';
+import { LEVEL_WORK, NO_PORT_TERRAIN, NO_RAIL_TERRAIN, PORT_WORK, RAIL_WORK, ROAD_WORK, type Bundle, type Good, type UnitKind } from '../../content/index.ts';
 import type { ReadCtx } from '../../engine/index.ts';
 import { POLITICS, ownerOf, type PoliticsState } from '../politics/api.ts';
 import { STOCK, has, type StockState } from '../stock/api.ts';
-import { TECHNOLOGY, levelCap, type TechnologyState } from '../technology/api.ts';
-import { CIVILIANS, hasRoad, levelOf, unitAt, type CiviliansState, type Unit, type WorkKind } from './api.ts';
+import { TECHNOLOGY, levelCap, railTerrain, type TechnologyState } from '../technology/api.ts';
+import { CIVILIANS, hasRail, hasRoad, levelOf, unitAt, type CiviliansState, type Unit, type WorkKind } from './api.ts';
 
 type State = DeepReadonly<CiviliansState>;
 
@@ -36,10 +36,11 @@ const WHO: Readonly<Record<string, UnitKind | null>> = {
   disband: null,
   improve: 'builder',
   road: 'engineer',
+  rail: 'railBuilder',
   port: 'engineer',
   prospect: 'explorer',
 };
-const TITLE: Readonly<Record<UnitKind, string>> = { builder: 'строитель', engineer: 'инженер', explorer: 'старатель' };
+const TITLE: Readonly<Record<UnitKind, string>> = { builder: 'строитель', engineer: 'инженер', explorer: 'старатель', railBuilder: 'путеец' };
 
 const nearWater = (board: Board, cell: Cell): boolean => cell.river || cell.neighbors.some((n) => board.cells[n]!.terrain?.water);
 
@@ -97,6 +98,18 @@ function inspect(order: Order, env: Env): Task | string {
       if (!mine(here)) return 'чужая клетка';
       return hasRoad(state, here.id, to.id) ? 'дорога уже есть' : task(to.id, 'road', ROAD_WORK);
     }
+    case 'rail': {
+      const to = there();
+      if (typeof to === 'string') return to;
+      if (!here.neighbors.includes(to.id)) return 'не соседняя клетка';
+      if (!mine(here)) return 'чужая клетка';
+      if (!hasRoad(state, here.id, to.id)) return 'нет дороги';
+      if (hasRail(state, here.id, to.id)) return 'рельсы уже есть';
+      const codes = [here.code, to.code];
+      if (codes.some((code) => NO_RAIL_TERRAIN.includes(code))) return 'горы';
+      const open = railTerrain(env.science, unit.power);
+      return codes.every((code) => open.includes(code)) ? task(to.id, 'rail', RAIL_WORK) : 'нужна наука';
+    }
     case 'port': {
       if (!mine(here)) return 'чужая клетка';
       if (state.ports.includes(here.id) || Object.values(politics.capitals).includes(here.id)) return 'порт уже есть';
@@ -115,7 +128,7 @@ function inspect(order: Order, env: Env): Task | string {
 /**
  * Приказы хода вместе: каждый проверен сам, но два могут мешать друг другу.
  * Первый по порядку остаётся, второй отпадает: один приказ на отряд (Г22),
- * одна клетка — один отряд (Г2), одна дорога — одна стройка.
+ * одна клетка — один отряд (Г2), один участок дороги или рельсов — одна стройка.
  */
 export function plan(orders: readonly Order[], env: Env): { tasks: Task[]; dropped: { order: Order; reason: string }[] } {
   const tasks: Task[] = [];
@@ -127,10 +140,10 @@ export function plan(orders: readonly Order[], env: Env): { tasks: Task[]; dropp
     const task = inspect(order, env);
     let reason: string | null = typeof task === 'string' ? task : null;
     if (typeof task !== 'string') {
-      const edge = task.work?.kind === 'road' ? [task.unit.cell, task.target].sort().join('-') : null;
+      const edge = task.work?.kind === 'road' || task.work?.kind === 'rail' ? [task.unit.cell, task.target].sort().join('-') : null;
       if (busy.has(task.unit.id)) reason = 'отряду уже отдан приказ';
       else if (order.order === 'move' && taken.has(task.target!)) reason = 'клетка занята';
-      else if (edge && edges.has(edge)) reason = 'эту дорогу уже строят';
+      else if (edge && edges.has(edge)) reason = 'этот участок уже строят';
       else {
         busy.add(task.unit.id);
         if (order.order === 'move') taken.add(task.target!);

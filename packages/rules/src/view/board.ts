@@ -1,4 +1,4 @@
-// Снимок игровых слоёв для мира и UI: поля Grid v1 по docs/board-contract.md, версия 2.
+// Снимок игровых слоёв для мира и UI: поля Grid v1 по docs/board-contract.md, версия 3.
 // Собирается из частей состояния модулей только через их api.ts.
 
 import type { PowerId } from '../core/index.ts';
@@ -23,7 +23,7 @@ export interface UnitView {
 export interface WorkView {
   x: number;
   y: number;
-  kind: 'level' | 'road' | 'port';
+  kind: 'level' | 'road' | 'rail' | 'port';
   turnsLeft: number;
 }
 export type RoadView = [x: number, y: number, u: number, v: number];
@@ -33,6 +33,8 @@ export interface BoardView {
   levels: Record<string, number>;
   towns: TownView[];
   roads: RoadView[];
+  /** Участок с рельсами стоит и в roads. */
+  rails: RoadView[];
   ports: { x: number; y: number }[];
   forts: { x: number; y: number }[];
   units: UnitView[];
@@ -41,9 +43,10 @@ export interface BoardView {
   works: WorkView[];
 }
 
-export const EMPTY_BOARD: BoardView = Object.freeze({ levels: {}, towns: [], roads: [], ports: [], forts: [], units: [], owners: {}, deposits: {}, works: [] });
+export const EMPTY_BOARD: BoardView = Object.freeze({ levels: {}, towns: [], roads: [], rails: [], ports: [], forts: [], units: [], owners: {}, deposits: {}, works: [] });
 
 const byCell = (a: { x: number; y: number }, b: { x: number; y: number }): number => a.y - b.y || a.x - b.x;
+const bySection = (a: RoadView, b: RoadView): number => a[1] - b[1] || a[0] - b[0] || a[3] - b[3] || a[2] - b[2];
 const keyOrder = (a: string, b: string): number => {
   const [ax, ay] = a.split(',').map(Number);
   const [bx, by] = b.split(',').map(Number);
@@ -57,7 +60,8 @@ export function canonical(board: BoardView): BoardView {
   return {
     levels: sortKeys(board.levels, keyOrder),
     towns: [...board.towns].sort(byCell),
-    roads: [...board.roads].sort((a, b) => a[1] - b[1] || a[0] - b[0] || a[3] - b[3] || a[2] - b[2]),
+    roads: [...board.roads].sort(bySection),
+    rails: [...board.rails].sort(bySection),
     ports: [...board.ports].sort(byCell),
     forts: [...board.forts].sort(byCell),
     units: [...board.units].sort(byCell),
@@ -77,6 +81,7 @@ export function viewFor(board: Board, state: GameState, power: PowerId): BoardVi
   const land = state.modules[CIVILIANS] as CiviliansState;
   const cell = (id: number): Cell => board.cells[id]!;
   const xy = (id: number): { x: number; y: number } => ({ x: cell(id).x, y: cell(id).y });
+  const section = ([a, b]: readonly [number, number]): RoadView => [cell(a).x, cell(a).y, cell(b).x, cell(b).y];
   const key = (id: number | string): string => `${cell(Number(id)).x},${cell(Number(id)).y}`;
   const keyed = <T>(record: Readonly<Record<number, T>>): Record<string, T> =>
     Object.fromEntries(Object.entries(record).map(([id, value]) => [key(id), value as T]));
@@ -84,7 +89,8 @@ export function viewFor(board: Board, state: GameState, power: PowerId): BoardVi
   return canonical({
     levels: keyed(land.levels),
     towns: board.towns.map((t) => ({ ...xy(t.cell), type: t.capital ? 'capital' : 'town', name: t.name, province: t.province })),
-    roads: land.roads.map(([a, b]) => [cell(a).x, cell(a).y, cell(b).x, cell(b).y]),
+    roads: land.roads.map(section),
+    rails: land.rails.map(section),
     ports: land.ports.map(xy),
     forts: [],
     units: land.units.map((u) => ({ ...xy(u.cell), kind: u.kind })),

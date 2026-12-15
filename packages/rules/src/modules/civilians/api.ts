@@ -1,5 +1,5 @@
 // Что другие модули видят у civilians: гражданские отряды и всё, что они оставляют
-// на земле, — уровни клеток, дороги, порты, месторождения, идущие стройки.
+// на земле, — уровни клеток, дороги, рельсы, порты, месторождения, идущие стройки.
 
 import type { DeepReadonly, PowerId } from '../../core/index.ts';
 import type { Board, CellId } from '../../board/index.ts';
@@ -16,14 +16,14 @@ export interface Unit {
   asleep: boolean;
 }
 
-export type WorkKind = 'level' | 'road' | 'port' | 'survey';
+export type WorkKind = 'level' | 'road' | 'rail' | 'port' | 'survey';
 
 export interface Work {
   unit: string;
   power: PowerId;
   kind: WorkKind;
   cell: CellId;
-  /** Второй конец дороги; у остальных работ null. */
+  /** Второй конец дороги или рельсов; у остальных работ null. */
   to: CellId | null;
   turnsLeft: number;
 }
@@ -35,6 +35,8 @@ export interface CiviliansState {
   levels: Record<CellId, number>;
   /** Дороги между соседними клетками, меньший номер первым. */
   roads: [CellId, CellId][];
+  /** Ж2: рельсы; лежат только поверх дорог и записаны так же. */
+  rails: [CellId, CellId][];
   /** Порты, кроме столиц: столица порт всегда (П3). */
   ports: CellId[];
   /** Где что лежит на самом деле (К6). Державы этого не видят, см. surveys. */
@@ -47,8 +49,9 @@ type State = DeepReadonly<CiviliansState>;
 
 export const levelOf = (state: State, cell: CellId): number => state.levels[cell] ?? 0;
 
-export const hasRoad = (state: State, a: CellId, b: CellId): boolean =>
-  state.roads.some(([u, v]) => (u === a && v === b) || (u === b && v === a));
+const joined = (pairs: State['roads'], a: CellId, b: CellId): boolean => pairs.some(([u, v]) => (u === a && v === b) || (u === b && v === a));
+export const hasRoad = (state: State, a: CellId, b: CellId): boolean => joined(state.roads, a, b);
+export const hasRail = (state: State, a: CellId, b: CellId): boolean => joined(state.rails, a, b);
 
 export const unitAt = (state: State, cell: CellId): DeepReadonly<Unit> | undefined => state.units.find((u) => u.cell === cell);
 

@@ -93,9 +93,12 @@ export function viewFor(game: Game, power: PowerId): BoardView {
   return view(game.board, game.state, power);
 }
 
+/** Растёт, когда меняется состояние модулей: 2 — рельсы и улучшенные города. */
+const SAVE_VERSION = 2;
+
 interface SaveFile {
   readonly format: 'imp-save';
-  readonly version: 1;
+  readonly version: number;
   readonly modules: readonly ModuleId[];
   readonly grid: Grid;
   readonly state: GameState;
@@ -103,13 +106,14 @@ interface SaveFile {
 
 /** Сохранение — JSON с сеткой и состоянием. Можно и посреди хода, пока он ждёт ответов. */
 export function saveGame(game: Game): string {
-  const file: SaveFile = { format: 'imp-save', version: 1, modules: game.registry.modules.map((m) => m.id), grid: game.grid, state: game.state };
+  const file: SaveFile = { format: 'imp-save', version: SAVE_VERSION, modules: game.registry.modules.map((m) => m.id), grid: game.grid, state: game.state };
   return JSON.stringify(file);
 }
 
 export function loadGame(text: string, modules: readonly RulesModule<any>[] = MODULES): Game {
   const file = JSON.parse(text) as SaveFile;
-  if (file.format !== 'imp-save' || file.version !== 1) throw new Error('Не сохранение imp или неизвестная версия');
+  if (file.format !== 'imp-save') throw new Error('Не сохранение imp');
+  if (file.version !== SAVE_VERSION) throw new Error(`Сохранение версии ${file.version}, а движок читает только версию ${SAVE_VERSION}`);
   const ids = modules.map((m) => m.id);
   if (ids.join() !== file.modules.join()) throw new Error(`Модули сохранения ${file.modules.join()} не совпадают с ${ids.join()}`);
   return { grid: deepFreeze(file.grid), board: buildBoard(file.grid), registry: buildRegistry(modules), state: deepFreeze(file.state) };

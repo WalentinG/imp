@@ -1,0 +1,111 @@
+// Железные дороги: правила Ж1–Ж7 свода «Железные дороги и города», по одному тесту на правило.
+// Карта Португалии: Лиссабон (4,4), Порту (5,1); между ними (4,3) и (5,2).
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { applyChanges, boardChanges, loadGame, resolveTurn, saveGame, validate, viewFor, type Game, type Order } from '../src/index.ts';
+import { ENGINEER, RAILMAN, at, built, civ, cmd, patch, pol, shelf, solo, turn, unit } from './helpers.ts';
+
+const reason = (game: Game, order: Order): string | null => {
+  const verdict = validate(game, order);
+  return verdict.ok ? null : verdict.reason;
+};
+const HIRE: Order = { power: 'portugal', order: 'hire', kind: 'railBuilder' };
+const dropped = (events: readonly { type: string; data?: unknown }[]): string[] =>
+  events.filter((e) => e.type === 'civilians/orderDropped').map((e) => (e.data as { reason: string }).reason);
+
+type Section = [number, number, number, number];
+const ROAD: Section[] = [[4, 4, 4, 3], [4, 3, 5, 2], [5, 2, 5, 1]];
+/** Путеец на клетке (x,y), дорога до Порту готова; доски и сталь есть. */
+function crew(x: number, y: number, { known = ['earlySteamEngine'], roads = ROAD, start = { lumber: 10, steel: 10 } as object } = {}): Game {
+  const game = built(solo({ technology: { known }, stock: { start } }), { roads });
+  const state = structuredClone(civ(game));
+  state.units = state.units.filter((u) => u.cell !== at(game, x, y));
+  state.units.push({ id: RAILMAN, power: 'portugal', kind: 'railBuilder', cell: at(game, x, y), asleep: false });
+  return patch(game, 'civilians', state);
+}
+
+test('Ж1: путейца покупают после «раннего парового двигателя», за $500 и 3 бумаги', () => {
+  assert.equal(reason(solo(), HIRE), 'нужна наука');
+  assert.equal(reason(solo({ technology: { known: ['roadConstruction', 'crucibleProcess'] } }), HIRE), 'нужна наука');
+  const game = solo({ technology: { known: ['earlySteamEngine'] } });
+  const bought = turn(game, [HIRE]);
+  assert.equal(unit(bought, RAILMAN)!.kind, 'railBuilder');
+  assert.deepEqual([shelf(game).money - shelf(bought).money, shelf(game).paper - shelf(bought).paper], [500, 3]);
+  assert.ok(viewFor(bought, 'portugal').units.some((u) => u.kind === 'railBuilder'));
+});
+
+test('Ж2: рельсы кладут из своей клетки в соседнюю и только поверх дороги; дорога остаётся', () => {
+  const game = crew(4, 3);
+  assert.equal(reason(game, cmd('rail', RAILMAN, 5, 3)), 'нет дороги');
+  assert.equal(reason(game, cmd('rail', RAILMAN, 5, 1)), 'не соседняя клетка');
+  assert.equal(reason(game, cmd('rail', ENGINEER, 4, 3)), 'это делает путеец');
+  assert.equal(reason(game, cmd('road', RAILMAN, 5, 3)), 'это делает инженер');
+  const result = resolveTurn(game, [cmd('rail', RAILMAN, 5, 2)]);
+  assert.deepEqual(civ(result.game).rails, [[at(game, 5, 2), at(game, 4, 3)]]);
+  assert.deepEqual(civ(result.game).roads, civ(game).roads);
+  assert.deepEqual(result.events.find((e) => e.type === 'civilians/railBuilt')!.data, { power: 'portugal', from: at(game, 4, 3), to: at(game, 5, 2) });
+  assert.equal(reason(result.game, cmd('rail', RAILMAN, 4, 3)), 'рельсы уже есть');
+  // Чужим может быть любой конец.
+  const owned = (province: number): Game => patch(game, 'politics', { ...pol(game), owners: { ...pol(game).owners, [province]: 'spain' } });
+  assert.equal(reason(owned(2), cmd('rail', RAILMAN, 5, 2)), 'чужая клетка');
+  assert.equal(reason(owned(1), cmd('rail', RAILMAN, 5, 2)), 'чужая клетка');
+  assert.equal(reason(crew(1, 4), cmd('rail', RAILMAN, 0, 3)), 'море');
+});
+
+test('Ж3: ровную землю открывает ранний паровой двигатель, холмы и болото — поздний, горы закрыты; смотрят обе клетки', () => {
+  const EARLY = ['earlySteamEngine'];
+  const BOTH = ['earlySteamEngine', 'laterSteamEngine'];
+  const lay = (known: string[], [x, y, u, v]: Section): string | null => reason(crew(x, y, { known, roads: [[x, y, u, v]] }), cmd('rail', RAILMAN, u, v));
+  // Ровная земля: пашня (4,3), лес (5,2), равнина Порту (5,1), столица (4,4), пастбище (3,4), кустарник (2,4).
+  for (const section of [[4, 3, 5, 2], [5, 2, 5, 1], [4, 4, 3, 4], [3, 4, 2, 4]] as Section[]) assert.equal(lay(EARLY, section), null, section.join());
+  assert.equal(lay([], [4, 3, 5, 2]), 'нужна наука');
+  // Плодородные холмы (4,5), голые холмы (2,5), болото (6,1): закрыт и участок, у которого там только один конец.
+  for (const section of [[4, 4, 4, 5], [4, 5, 4, 4], [2, 4, 2, 5], [5, 1, 6, 1]] as Section[])
+    assert.deepEqual([lay(EARLY, section), lay(BOTH, section)], ['нужна наука', null], section.join());
+  assert.equal(lay(BOTH, [5, 4, 6, 4]), 'горы');
+  assert.equal(lay(BOTH, [6, 4, 5, 4]), 'горы');
+});
+
+test('Ж4: участок стоит 1 доску и 1 сталь и готов за 1 ход; на один участок — одна стройка', () => {
+  const game = crew(4, 3);
+  const laid = turn(game, [cmd('rail', RAILMAN, 5, 2)]);
+  assert.deepEqual([shelf(laid).lumber, shelf(laid).steel, civ(laid).rails.length, civ(laid).works.length], [9, 9, 1, 0]);
+  for (const start of [{ lumber: 1 }, { steel: 1 }]) assert.equal(reason(crew(4, 3, { start }), cmd('rail', RAILMAN, 5, 2)), 'не хватает материалов');
+  // Два путейца навстречу друг другу: остаётся первый приказ, платят за него один раз.
+  const second = 'portugal-railBuilder-2';
+  const state = structuredClone(civ(game));
+  state.units.push({ id: second, power: 'portugal', kind: 'railBuilder', cell: at(game, 5, 2), asleep: false });
+  const both = resolveTurn(patch(game, 'civilians', state), [cmd('rail', RAILMAN, 5, 2), cmd('rail', second, 4, 3)]);
+  assert.deepEqual(dropped(both.events), ['этот участок уже строят']);
+  assert.deepEqual([shelf(both.game).steel, civ(both.game).rails.length], [9, 1]);
+});
+
+test('Ж5: закончив участок, путеец переходит на его дальний конец, если там никого нет; дальше — по новому приказу', () => {
+  const game = crew(4, 3);
+  const laid = turn(game, [cmd('rail', RAILMAN, 5, 2)]);
+  assert.equal(unit(laid, RAILMAN)!.cell, at(game, 5, 2));
+  assert.equal(civ(turn(laid)).rails.length, 1); // без приказа стоит
+  const next = turn(laid, [cmd('rail', RAILMAN, 5, 1)]);
+  assert.deepEqual([civ(next).rails.length, unit(next, RAILMAN)!.cell], [2, at(game, 5, 1)]);
+  // Инженер в тот же ход занял дальний конец: рельсы лежат, путеец остался.
+  const met = turn(game, [cmd('rail', RAILMAN, 5, 2), cmd('move', ENGINEER, 5, 2)]);
+  assert.deepEqual([civ(met).rails.length, unit(met, RAILMAN)!.cell], [1, at(game, 4, 3)]);
+});
+
+test('рельсы в снимке: участок и в roads, и в rails, rail в changes идёт сразу после road', () => {
+  const game = crew(4, 3);
+  const before = viewFor(game, 'portugal');
+  const after = viewFor(turn(game, [cmd('rail', RAILMAN, 5, 2)]), 'portugal');
+  assert.deepEqual(after.rails, [[5, 2, 4, 3]]);
+  assert.deepEqual(after.roads, before.roads);
+  assert.deepEqual(boardChanges(before, after)[0], { op: 'rail', x: 5, y: 2, u: 4, v: 3, on: true });
+  const all = boardChanges(null, after);
+  assert.equal(all.findIndex((c) => c.op === 'rail'), all.map((c) => c.op).lastIndexOf('road') + 1);
+  assert.deepEqual(applyChanges(null, all), after);
+  assert.deepEqual(applyChanges(after, boardChanges(after, before)), before);
+});
+
+test('сохранение версии 1 отклоняется с понятной причиной', () => {
+  const old = JSON.stringify({ ...JSON.parse(saveGame(solo())), version: 1 });
+  assert.throws(() => loadGame(old), /Сохранение версии 1, а движок читает только версию 2/);
+});
