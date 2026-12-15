@@ -102,17 +102,29 @@ function placeNature(world,{w,h,at,extendY,rand,noise,flowMap,farmland,S,mountai
    const mixPine=clamp(.44+world.height[center]*1.65-.61*world.moisture[center]+.18*count('F')+.22*m+.12*count('b'),.08,.94);
    // Scrub yields timber at level one only. Keep open grass between low trees.
    const scrub=c==='s'
-   const side=r(1530)<.5?-1:1
+   // Lean adjoining stands toward shared edges. The two crowns form a loose
+   // pair, with small bushes clustered around their feet and an open flank.
+   let gx=x,gy=y
+   if(scrub){
+    const links=adj.filter(([a,b])=>at(a,b)==='s')
+    for(const [a,b] of links){
+     gx+=(a+shift(b)+.5-x)*.26/links.length
+     gy+=(b+.5-y)*.26/links.length
+    }
+   }
+   const angle=6.28*r(1531)
    // On exposed headlands keep low scrub on the rim and taller crowns inland.
    const coastalScrub=c==='s'&&near.includes('~');
    const amount=forest?16+count('F'):scrub?7:1;
    for(let n=0;n<amount;n++){
     let u=x+(n%2-.5)*.5+(r(20+n)-.5)*(forest?.72:.27),v=y+(Math.floor(n/2)%2-.5)*.5+(r(40+n)-.5)*(forest?.7:.2);
     if(scrub){
-     const a=(n===1?3.14:2.4*n)+6.28*r(1531)
-     const radius=n===0?.27:n===1?.31:.29+.16*r(1540+n)
-     u=x+side*Math.cos(a)*radius
-     v=y+Math.sin(a)*radius
+     const a=angle+(n%2)*Math.PI
+     const radius=n%2?.20:.16
+     const spread=n<2?0:.17+.15*r(1540+n)
+     const arc=angle+2.4*n
+     u=clamp(gx+Math.cos(a)*radius+Math.cos(arc)*spread,x-.46,x+.46)
+     v=clamp(gy+Math.sin(a)*radius+Math.sin(arc)*spread,y-.46,y+.46)
     }
     if(coastalScrub){
      const dx=terrain.coast(u+.12,v)-terrain.coast(u-.12,v)
@@ -125,7 +137,7 @@ function placeNature(world,{w,h,at,extendY,rand,noise,flowMap,farmland,S,mountai
     if(scrub){
      const shelter=smooth(clamp((terrain.coast(u,v)-.10)/1.15))
      const tall=n===0||n===1&&shelter>.42
-     const size=tall?.46+.20*r(1320+n):.19+.19*r(1350+n)
+     const size=tall?(n===0?.57:.43)+.15*r(1320+n):.23+.18*r(1350+n)
      add(tall?'tree':'shrub',tall?6:7,u,v+size*.32,size,tall?.88+.18*r(1360+n):.74)
      continue
     }
