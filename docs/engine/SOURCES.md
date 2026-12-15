@@ -7,7 +7,10 @@
 
 ## Дополнительные источники
 - [GameFAQs — руководство](https://gamefaqs.gamespot.com/pc/188900-imperialism-ii-the-age-of-exploration/faqs/80293)
-- [Архив сообщества The Daily Imperialist](https://archive.kontek.net/dailyimperialist.strategyplanet.gamespy.com/imp2/strategy_guide/index.htm)
+- The Daily Imperialist, раздел Imperialism II, просмотрен 16.12.2026:
+  - [отряды](https://archive.kontek.net/dailyimperialist.strategyplanet.gamespy.com/imp2/units/index.htm) — сроки дорог по местности, фортов и портов (Г20, Г21, Г26);
+  - [стратегии](https://archive.kontek.net/dailyimperialist.strategyplanet.gamespy.com/imp2/strategy/strategy.htm), руководства [Tim Maurer](https://archive.kontek.net/dailyimperialist.strategyplanet.gamespy.com/imp2/strategy/sheepy.htm), [Kevin Allegood](https://archive.kontek.net/dailyimperialist.strategyplanet.gamespy.com/imp2/strategy/riboflavin.htm), [Mike Montgomery](https://archive.kontek.net/dailyimperialist.strategyplanet.gamespy.com/imp2/strategy/mikem.htm), [Inmate 642](https://archive.kontek.net/dailyimperialist.strategyplanet.gamespy.com/imp2/strategy/inmate642.htm) — сведены в `Стратегии для ботов.md`;
+  - внешние ссылки сайта (группы новостей, форумы) не читались.
 
 ## Правила использования
 - ORIGINAL — подтверждено оригинальной документацией, указывать страницу и раздел.
