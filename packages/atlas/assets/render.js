@@ -202,7 +202,7 @@ function illuminate(source,light){
  return tile
 }
 function castShadow(id,u,v,w,h,ax,ay,light){
- const tree=id===5||id===6||id===7||id===56||id===57||id>=73&&id<=76||id>=80;
+ const tree=id===3||id===4||id===5||id===6||id===7||id===56||id===57||id>=73&&id<=76||id>=80;
  const herd=id>=48&&id<=51||id===15,unit=id===29||id>=77&&id<=79;
  const field=id>=20&&id<=23||id===58||id===59;
  if(!(tree||herd||unit||field||id===69||id===70||id>=24&&id<=27))return;
