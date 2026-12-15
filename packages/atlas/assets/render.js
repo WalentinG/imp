@@ -52,9 +52,11 @@ void main(){
  float grain=rough.g-.36;
  float shore=relief.y+.43*grain;
  vec3 shallows=texture(shoal,uv/4.8).rgb;
- float shelf=smoothstep(-2.12,.12,shore+drift.r*.85);
+ // Broad turquoise pools alternate with deep water at exposed headlands.
+ float pool=texture(shoal,uv/6.1+drift*.09).g;
+ float shelf=smoothstep(-2.48,.04,shore+drift.r*.85+1.75*(pool-.32));
  vec3 ocean=mix(mix(wave,ripples,.26)*vec3(1.13,.95,.94),
-                shallows*vec3(.78,1.14,1.06),shelf);
+                shallows*vec3(.68,1.23,1.09),shelf);
  // Broken crests in the shallows, fading out offshore.
  float surge=texture(shoal,swell/2.7+drift*.045).g;
  float wash=1.-smoothstep(.08,.93,abs(shore+.34+grain*.72));
@@ -64,12 +66,16 @@ void main(){
  float turbulence=breaker*.44+surge*.36+shallows.g*.20;
  float lace=1.-smoothstep(.018,.142,abs(shore+.69+(turbulence-.36)*2.28));
  float backwash=1.-smoothstep(.04,.88,abs(shore+.57));
- ocean+=vec3(.048,.115,.098)*backwash;
+ float rip=texture(deep,swell/1.9+drift*.1).g;
+ float runup=shore+1.04+.94*(pool-.32)+1.35*(rip-.24);
+ float curl=1.-smoothstep(.018,.19,abs(runup));
+ float froth=curl*smoothstep(.235,.415,breaker*.56+rip*.44+grain*.5);
+ ocean+=vec3(.035,.121,.099)*backwash;
  float streak=texture(shoal,swell/vec2(4.5,2.8)).r;
  float glint=smoothstep(.12,.34,streak)*smoothstep(.32,.43,surge);
  ocean+=vec3(.47,.50,.48)*glint*shelf;
  float spray=smoothstep(.335,.4,turbulence)*lace;
- ocean=mix(ocean,vec3(.89,.98,.96),clamp(wash*crest*.84+spray*.95,0.,1.));
+ ocean=mix(ocean,vec3(.89,.98,.96),clamp(wash*crest*.87+spray*.97+froth*.82,0.,1.));
  float detail=texture(hill,uv/1.8,.95).g-.36;
  vec2 crags=vec2(dFdx(detail),dFdy(detail));
  vec3 n=normalize(vec3(normal.xy*1.49+vec2(detail,grain)*.39+clamp(crags*.48,-.135,.135),1.));
@@ -334,7 +340,21 @@ function draw(){
  for(const [u,v,theta,id,len,rock,depth] of rocks)if(visible(u,v*K)){
   ctx.save();ctx.translate(u,v*K);ctx.scale(1,K);ctx.rotate(theta);
   const width=len*((id<4?.61:.39)+.07*rock+.044*depth);
-  ctx.drawImage(spriteAt(coastStart+id,width*zoom*dpr),-width*.54,-len*.63,width,len*1.26);
+  const image=spriteAt(coastStart+id,width*zoom*dpr)
+  // Local -X faces the sea. Project the fixed sun onto that face,
+  // independent of the rotation used to follow the coast.
+  const sunward=-(Math.cos(theta)*SUN.x+Math.sin(theta)*SUN.y)
+  const rise=len*(.042+.038*rock+.025*depth)
+  if(width*zoom>12){
+   ctx.save()
+   ctx.rotate(-theta)
+   ctx.translate(.56*rise,rise)
+   ctx.rotate(theta)
+   ctx.globalAlpha=.68
+   ctx.drawImage(cliffFace(image,0),-width*.55,-len*.62,width,len*1.24)
+   ctx.restore()
+  }
+  ctx.drawImage(cliffFace(image,sunward>.24?3:sunward<-.24?1:2),-width*.54,-len*.63,width,len*1.26);
   ctx.restore()
  }
  for(const [u,v] of marshes)if(visible(u,v)){
@@ -623,6 +643,35 @@ function prepareLivestock(){
  images[51+4]=cow
 }
 // Taper overlapping cliff ends and fade the inland grass into the ground.
+// Cache by source mip and exposure, never by world position.
+const shoreLighting=new WeakMap()
+function cliffFace(src,level){
+ let levels=shoreLighting.get(src)
+ if(!levels)shoreLighting.set(src,levels=[])
+ if(levels[level])return levels[level]
+ const tile=document.createElement('canvas')
+ tile.width=src.width;tile.height=src.height
+ const c=tile.getContext('2d')
+ c.drawImage(src,0,0)
+ const w=tile.width,h=tile.height
+ const frame=c.getImageData(0,0,w,h),d=frame.data
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const k=4*(x+y*w)
+  if(!d[k+3])continue
+  // Preserve white spray, grass and transparent fringes. Only the opaque
+  // mineral face beneath the turf receives the directional contrast.
+  const face=smooth(clamp((x/w-.12)*6))*smooth(clamp((.66-x/w)*6))
+  const rock=face*clamp((230-d[k+1])/65)*clamp((d[k+3]-85)/120)
+  if(!level){
+   d[k+3]*=rock;d[k]*=.28;d[k+1]*=.32;d[k+2]*=.4
+  }else{
+   const gain=(level-2)*.23*rock
+   d[k]*=1+gain;d[k+1]*=1+.89*gain;d[k+2]*=1+.57*gain
+  }
+ }
+ c.putImageData(frame,0,0)
+ return levels[level]=tile
+}
 function featherShore(src){
  const tile=document.createElement('canvas')
  const w=tile.width=src.width,h=tile.height=src.height
