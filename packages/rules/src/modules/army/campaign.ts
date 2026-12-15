@@ -1,0 +1,84 @@
+// Атаки хода (Ч3–Ч6, Ч19–Ч21, Ю5): кто с кем и в каком порядке бьётся, кто входит, возвращается и гибнет.
+// Сам бой — battle.ts. Новых владельцев записывает politics, уровень форта — civilians, по событиям отсюда.
+
+import type { GameEvent, PowerId } from '../../core/index.ts';
+import type { ProvinceId } from '../../board/index.ts';
+import { BROKEN, REGIMENTS } from '../../content/index.ts';
+import type { PhaseCtx } from '../../engine/index.ts';
+import { CIVILIANS, fortOf, type CiviliansState } from '../civilians/api.ts';
+import { DIPLOMACY, atWar, type DiplomacyState, type Pact } from '../diplomacy/api.ts';
+import { POLITICS, type PoliticsState } from '../politics/api.ts';
+import { turnOrder } from '../trade/api.ts';
+import type { ArmyState, Battle, Captured, Died, Regiment } from './api.ts';
+import { battle } from './battle.ts';
+import type { Move } from './march.ts';
+
+/** Ч3: все полки державы, идущие в одну область. */
+interface Army {
+  readonly power: PowerId;
+  readonly to: ProvinceId;
+  readonly moves: Move[];
+}
+
+/** Ч3, Ч5: армии хода по инициативе; при равной — по очереди Б3. */
+function armiesOf(attacks: readonly Move[], regiments: readonly Regiment[], row: readonly PowerId[]): Army[] {
+  const armies: Army[] = [];
+  for (const move of attacks) {
+    const army = armies.find((a) => a.power === move.power && a.to === move.to);
+    if (army) army.moves.push(move);
+    else armies.push({ power: move.power, to: move.to, moves: [move] });
+  }
+  const initiative = ({ moves }: Army): number => {
+    const speeds = moves.flatMap((m) => m.names).map((id) => REGIMENTS[regiments.find((r) => r.id === id)!.kind].speed);
+    return Math.floor(speeds.reduce((sum, n) => sum + n, 0) / speeds.length);
+  };
+  return armies.sort((a, b) => initiative(b) - initiative(a) || row.indexOf(a.power) - row.indexOf(b.power));
+}
+
+/** Считает атаки; `start` — полки после переходов (Ш11). */
+export function campaign(ctx: PhaseCtx<ArmyState>, start: readonly Regiment[], attacks: readonly Move[]): { regiments: Regiment[]; events: GameEvent[] } {
+  const events: GameEvent[] = [];
+  let regiments = [...start];
+  const owners: Record<ProvinceId, string> = { ...ctx.read<PoliticsState>(POLITICS).owners };
+  const land = ctx.read<CiviliansState>(CIVILIANS);
+  const forts = new Map([...ctx.board.provinces.values()].map(({ id, town }) => [id, town === null ? 0 : fortOf(land, town)]));
+  /** Ч4: ушли в атаку и области, где записаны, не защищают. */
+  const away = new Set(attacks.flatMap((m) => m.names));
+  const bury = (dead: readonly Regiment[], reason: Died['reason']): void => {
+    for (const { id, owner } of dead) events.push({ type: 'army/died', data: { power: owner, regiment: id, reason } satisfies Died });
+    regiments = regiments.filter((r) => !dead.some((d) => d.id === r.id));
+  };
+  /** Ю5, Ч6: почему атака не состоится. */
+  const called = (power: PowerId, owner: string | null): string | null => {
+    if (owner === null || atWar(ctx.read<DiplomacyState>(DIPLOMACY), power, owner)) return null;
+    const pact = ctx.events.some(({ type, data }) => type === 'diplomacy/peace' && [power, owner].includes((data as Pact).power) && [power, owner].includes((data as Pact).to));
+    return pact ? 'мир' : 'область сменила владельца';
+  };
+
+  for (const { power, to, moves } of armiesOf(attacks, regiments, turnOrder(ctx.settings.powers, ctx.turn))) {
+    const owner = owners[to] ?? null;
+    const reason = called(power, owner);
+    if (reason) {
+      for (const { order } of moves) events.push({ type: 'army/orderDropped', data: { order, reason } });
+      continue;
+    }
+    const names = new Set(moves.flatMap((m) => m.names));
+    const defends = (r: Regiment): boolean => r.province === to && !away.has(r.id);
+    const fort = forts.get(to)!;
+    const { won, rounds, losses, silenced } = battle(regiments.filter((r) => names.has(r.id)), regiments.filter(defends), fort);
+    forts.set(to, silenced ? fort - 1 : fort); // Ч21
+    const after = new Map(losses.map((l) => [l.regiment, l.to]));
+    regiments = regiments.map((r) => ({ ...r, losses: after.get(r.id) ?? r.losses }));
+    events.push({ type: 'army/battle', data: { province: to, attacker: power, defender: owner, won, rounds, losses, fort: { from: fort, to: forts.get(to)! } } satisfies Battle });
+    if (won) {
+      bury(regiments.filter(defends), 'бой');
+      regiments = regiments.map((r) => (names.has(r.id) ? { ...r, province: to } : r));
+      for (const id of names) away.delete(id); // вошли и уже защищают
+      owners[to] = power;
+      events.push({ type: 'army/captured', data: { power, from: owner, province: to } satisfies Captured });
+    } else bury(regiments.filter((r) => names.has(r.id) && r.losses >= BROKEN), 'бой');
+  }
+  // Ч20: возвращаются после всех боёв; дома уже чужие — погибают.
+  bury(regiments.filter((r) => away.has(r.id) && owners[r.province] !== r.owner), 'некуда вернуться');
+  return { regiments, events };
+}

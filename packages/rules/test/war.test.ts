@@ -1,4 +1,4 @@
-// Война и мир: правила Ю1–Ю7 свода «Армия и бой», по одному тесту на правило.
+// Война и мир: правила Ю1–Ю4, Ю6 и Ю7 свода «Армия и бой», по одному тесту на правило. Ю5 — в attack.test.ts.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { loadGame, resolveTurn, saveGame, validate, type Game, type Order } from '../src/index.ts';

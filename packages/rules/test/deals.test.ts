@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { resolveTurn, type Game, type Order } from '../src/index.ts';
 import type { Cut, Deal } from '../src/modules/trade/api.ts';
-import { turnOrder } from '../src/modules/trade/deals.ts';
+import { turnOrder } from '../src/modules/trade/api.ts';
 import { built, deal, duo, ind, onTurn, patch, shelf, stocked, trd, trio, turn } from './helpers.ts';
 
 const P = 'portugal';

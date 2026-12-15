@@ -115,6 +115,12 @@ export function buildBoard(grid: Grid): Board {
   return Object.freeze({ w, h, cells: Object.freeze(cells), provinces, towns: Object.freeze(towns) });
 }
 
+/** Ч2: граничат ли области по суше: есть соседние клетки суши. Река границе не мешает. */
+export function borders(board: Board, a: ProvinceId, b: ProvinceId): boolean {
+  const land = (id: CellId, province: ProvinceId): boolean => board.cells[id]!.province === province && !board.cells[id]!.terrain!.water;
+  return a !== b && (board.provinces.get(a)?.cells ?? []).some((id) => land(id, a) && board.cells[id]!.neighbors.some((n) => land(n, b)));
+}
+
 export function cellAt(board: Board, x: number, y: number): Cell | undefined {
   if (x < 0 || x >= board.w || y < 0 || y >= board.h) return undefined;
   return board.cells[y * board.w + x];

@@ -1,19 +1,13 @@
 // Расчёт одного боя (Ч7–Ч18, Г28): чистая функция, без состояния партии и без случайности (Ч17).
 
 import { BROKEN, COVER, FIELD_ROUNDS, GUN, LINE, REGIMENTS, SIEGE_ROUNDS, type RegimentKind } from '../../content/index.ts';
+import type { Toll } from './api.ts';
 
 /** Полк на входе в бой. */
 export interface Fighter {
   readonly id: string;
   readonly kind: RegimentKind;
   readonly losses: number;
-}
-
-/** Потери одного полка до боя и после. */
-export interface Toll {
-  readonly regiment: string;
-  readonly from: number;
-  readonly to: number;
 }
 
 export interface BattleResult {

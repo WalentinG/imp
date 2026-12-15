@@ -34,13 +34,6 @@ export interface GoodResult {
   readonly supply: number;
 }
 
-/** Б3: ряд держав этого хода: по кругу, в нечётный ход с конца. */
-export function turnOrder(powers: readonly PowerId[], turn: number): PowerId[] {
-  const from = Math.floor(turn / 2) % powers.length;
-  const row = [...powers.slice(from), ...powers.slice(0, from)];
-  return turn % 2 ? row.reverse() : row;
-}
-
 const side = (trader: Trader, able: number): Side => ({ id: trader.power, trader, able, left: able });
 const minorSide = (minor: Minor, able: number): Side => ({ id: minor.id, trader: null, able, left: able });
 

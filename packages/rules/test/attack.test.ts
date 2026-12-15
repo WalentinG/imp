@@ -1,0 +1,151 @@
+// Атаки хода: правила Ш11, Ч1–Ч6, Ч19–Ч21 и Ю5 свода «Армия и бой», по одному тесту на правило. Карта — front.ts.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { borders, buildBoard } from '../src/board/index.ts';
+import { validate, type Game } from '../src/index.ts';
+import { PORTUGAL, arm, at, civ, onTurn } from './helpers.ts';
+import { foe, said, step } from './lands.ts';
+import { front, go, hit } from './front.ts';
+
+const refuse = (reason: string) => ({ ok: false, reason });
+const [P, S, F] = ['portugal-knights-1', 'spain-knights-1', 'france-knights-1'] as const;
+/** Где стоит полк и какие у него потери; undefined — погиб. */
+const where = (game: Game, id: string): [number, number] | undefined => {
+  const r = arm(game).find((x) => x.id === id);
+  return r && [r.province, r.losses];
+};
+
+test('Ш11: переходы раньше боёв: пришедший защищает новую область, а старую не защищает', () => {
+  const start = front([['portugal', 'knights', 1], ['spain', 'levies', 3]]);
+  const came = step(start, [go(2, P), hit(2, 'spain-levies-1')]);
+  assert.deepEqual(said(came.events, 'army/battle').map((b) => [b.won, b.losses.length]), [[false, 2]]);
+  const left = step(front([['portugal', 'knights', 2], ['spain', 'levies', 3]]), [go(1, P), hit(2, 'spain-levies-1')]);
+  assert.deepEqual(said(left.events, 'army/battle').map((b) => [b.won, b.losses.length]), [[true, 1]]);
+  assert.deepEqual(where(left.game, P), [1, 0]);
+});
+
+test('Ч1: атаковать можно область по соседству: врага или ничью', () => {
+  const start = front([['portugal', 'knights', 2], ['portugal', 'knights', 1], ['portugal', 'levies', 2, 50], ['spain', 'knights', 4]], { wars: [['portugal', 'spain']] });
+  assert.equal(validate(start, hit(3, P)).ok, true);
+  assert.equal(validate(start, hit(8, S)).ok, true); // ничья
+  assert.deepEqual(validate(start, hit(6, P)), refuse('войны с france нет'));
+  assert.deepEqual(validate(start, hit(1, P)), refuse('область своя'));
+  assert.deepEqual(validate(start, hit(8, P)), refuse('область не граничит'));
+  assert.deepEqual(validate(start, hit(3, P, 'portugal-knights-2')), refuse('область не граничит')); // второй — из области 1
+  assert.deepEqual(validate(start, hit(3, 'portugal-levies-1')), refuse('полк разбит'));
+  assert.deepEqual(validate(start, hit(3, P, P)), refuse('полк повторяется'));
+  assert.deepEqual(validate(start, hit(3, 'portugal-knights-9')), refuse('нет такого полка'));
+  assert.deepEqual(validate(start, { ...hit(3, P), regiments: [] }), refuse('нужен regiments: список имён полков'));
+  for (const to of [0, 9, '3', undefined]) assert.deepEqual(validate(start, { ...hit(3, P), to }), refuse('нет такой области'));
+  // До части 7в столицу не взять.
+  const near = front([['portugal', 'knights', 1], ['spain', 'knights', 3]]);
+  assert.deepEqual(validate(near, hit(5, P)), refuse('падение столицы — часть 7в'));
+  // Приказ у полка один: из перехода и атаки действует первый.
+  const { events } = step(start, [go(1, P), hit(3, P)]);
+  assert.deepEqual(said(events, 'army/orderDropped'), [{ order: hit(3, P), reason: 'полку уже отдан приказ' }]);
+  assert.deepEqual(said(events, 'army/battle'), []);
+});
+
+test('Ч2: области граничат, если у них есть соседние клетки суши; река не мешает', () => {
+  const board = buildBoard(PORTUGAL);
+  assert.deepEqual([borders(board, 1, 2), borders(board, 2, 1), borders(board, 2, 3), borders(board, 2, 4), borders(board, 1, 1)], [true, true, true, false, false]);
+  const strip = (row: string, provinces: string, rivers: [number, number][][] = []) => buildBoard({ version: 1, layout: 'staggered', w: 5, h: 1, seed: 1, cells: [row], provinces: [provinces], rivers });
+  assert.equal(borders(strip('ggggg', '11122', [[[2, 0], [3, 0]]]), 1, 2), true);
+  assert.equal(borders(strip('gg~gg', '11022'), 1, 2), false);
+  assert.equal(borders(strip('gg~gg', '11122'), 1, 2), false); // море в области — не суша
+});
+
+test('Ч3: все полки державы, идущие в одну область, — одна армия', () => {
+  const start = front([['france', 'knights', 6], ['france', 'levies', 7], ['portugal', 'pikemen', 2]]);
+  const { game, events } = step(start, [hit(2, F), hit(2, 'france-levies-1')]);
+  assert.deepEqual(said(events, 'army/battle').map((b) => b.losses.map((l: { regiment: string }) => l.regiment)), [['france-levies-1', F, 'portugal-pikemen-1']]);
+  assert.deepEqual(arm(game).map((r) => r.province), [2, 2]);
+});
+
+test('Ч4: ушедший в атаку свою область не защищает, остальные защищают без приказа', () => {
+  const start = front([['portugal', 'knights', 2], ['portugal', 'levies', 2], ['spain', 'squires', 3]]);
+  // Оруженосцы быстрее: бьют ополчение, пока рыцари в пути.
+  const { events } = step(start, [hit(6, P), hit(2, 'spain-squires-1')]);
+  const [first] = said(events, 'army/battle');
+  assert.deepEqual([first.attacker, first.losses.map((l: { regiment: string }) => l.regiment)], ['spain', ['spain-squires-1', 'portugal-levies-1']]);
+});
+
+test('Ч5: бои идут от большей инициативы к меньшей — среднему «ходу» полков; при равной — по очереди держав', () => {
+  const order = (game: Game, ...orders: Parameters<typeof step>[1] & object): string[] => said(step(game, orders).events, 'army/battle').map((b) => b.attacker);
+  // Пикинёры 3, рыцари 4, оруженосцы 6.
+  const start = front([['portugal', 'pikemen', 2], ['spain', 'squires', 4], ['france', 'knights', 6]]);
+  assert.deepEqual(order(start, hit(3, 'portugal-pikemen-1'), hit(8, 'spain-squires-1'), hit(2, F)), ['spain', 'france', 'portugal']);
+  // Оруженосцы с двумя аркебузирами: (6 + 2 + 2) / 3 — вниз до 3, медленнее рыцарей.
+  const mixed = front([['spain', 'squires', 4], ['spain', 'arquebusiers', 4], ['spain', 'arquebusiers', 4], ['france', 'knights', 6]]);
+  assert.deepEqual(order(mixed, hit(8, 'spain-squires-1', 'spain-arquebusiers-1', 'spain-arquebusiers-2'), hit(2, F)), ['france', 'spain']);
+  // Равные: второй ход — с Испании, третий — с Португалии назад.
+  const even = front([['spain', 'knights', 4], ['france', 'knights', 6]]);
+  const both = [hit(2, F), hit(8, S)];
+  assert.deepEqual([order(onTurn(even, 2), ...both), order(onTurn(even, 3), ...both)], [['spain', 'france'], ['france', 'spain']]);
+});
+
+test('Ч6: область перешла к тому, с кем войны нет, — атаки нет; к врагу — бой с ним, уже потрёпанным', () => {
+  const posts: Parameters<typeof front>[0] = [['portugal', 'pikemen', 2], ['portugal', 'pikemen', 2], ['france', 'knights', 7], ['spain', 'levies', 3]];
+  const orders = [hit(3, 'portugal-pikemen-1', 'portugal-pikemen-2'), hit(3, F)];
+  const peace = step(front(posts, { wars: [['portugal', 'spain'], ['france', 'spain']] }), orders);
+  assert.deepEqual(said(peace.events, 'army/battle').map((b) => b.attacker), ['france']);
+  assert.deepEqual(said(peace.events, 'army/orderDropped'), [{ order: orders[0], reason: 'область сменила владельца' }]);
+  assert.deepEqual(where(peace.game, 'portugal-pikemen-1'), [2, 0]);
+  const war = said(step(front(posts), orders).events, 'army/battle');
+  assert.deepEqual(war.map((b) => [b.attacker, b.defender]), [['france', 'spain'], ['portugal', 'france']]);
+  const wounds = war[0].losses[0].to;
+  assert.ok(wounds > 0);
+  assert.equal(war[1].losses.find((l: { regiment: string }) => l.regiment === F).from, wounds);
+});
+
+test('Ч19: после победы в область входит вся армия, с разбитыми; полки защитника погибают, и пришедшие разбитыми', () => {
+  const start = front([['portugal', 'pikemen', 2], ['portugal', 'pikemen', 2], ['portugal', 'pikemen', 2], ['spain', 'pikemen', 3], ['spain', 'pikemen', 3], ['spain', 'levies', 3, 60]]);
+  const { game, events } = step(start, [hit(3, 'portugal-pikemen-1', 'portugal-pikemen-2', 'portugal-pikemen-3')]);
+  assert.deepEqual(arm(game).map((r) => [r.owner, r.province, r.losses]), [['portugal', 3, 50], ['portugal', 3, 2], ['portugal', 3, 0]]);
+  assert.deepEqual(said(events, 'army/died').map((d) => [d.power, d.regiment, d.reason]), ['spain-pikemen-1', 'spain-pikemen-2', 'spain-levies-1'].map((id) => ['spain', id, 'бой']));
+  assert.deepEqual(said(events, 'army/captured'), [{ power: 'portugal', from: 'spain', province: 3 }]);
+});
+
+test('Ч20: после неудачи разбитые погибают, остальные возвращаются; вернуться некуда — погибают', () => {
+  // Лучника разбивает пушка форта, ополчение цело.
+  const posts: Parameters<typeof front>[0] = [['portugal', 'bowmen', 2], ['portugal', 'levies', 2], ['france', 'levies', 6]];
+  const orders = [hit(3, 'portugal-bowmen-1', 'portugal-levies-1')];
+  const lost = step(front(posts, { fort: 1 }), orders);
+  assert.deepEqual(said(lost.events, 'army/died'), [{ power: 'portugal', regiment: 'portugal-bowmen-1', reason: 'бой' }]);
+  assert.deepEqual(where(lost.game, 'portugal-levies-1'), [2, 0]);
+  // Тем временем их область взяли, хотя и позже их боя.
+  const homeless = step(front(posts, { fort: 1 }), [...orders, hit(2, 'france-levies-1')]);
+  assert.deepEqual(said(homeless.events, 'army/died').map((d) => [d.regiment, d.reason]), [['portugal-bowmen-1', 'бой'], ['portugal-levies-1', 'некуда вернуться']]);
+  // А победителю дом не нужен.
+  const won = step(front(posts), [...orders, hit(2, 'france-levies-1')]);
+  assert.deepEqual([where(won.game, 'portugal-levies-1'), where(won.game, 'france-levies-1')], [[3, 0], [2, 0]]);
+});
+
+test('Ч21: в бою разбиты все пушки — форт теряет уровень, кто бы ни победил', () => {
+  const fort = (game: Game): number | undefined => civ(game).forts[at(game, 4, 0)];
+  const archers = Array.from({ length: 7 }, (): ['portugal', 'bowmen', number] => ['portugal', 'bowmen', 2]);
+  const attack = hit(3, ...archers.map((_, i) => `portugal-bowmen-${i + 1}`));
+  const won = step(front(archers, { fort: 1 }), [attack]);
+  assert.deepEqual([fort(won.game), said(won.events, 'army/battle')[0].fort], [undefined, { from: 1, to: 0 }]);
+  assert.deepEqual(said(won.events, 'civilians/fortBroken'), [{ province: 3, cell: at(won.game, 4, 0), level: 0 }]);
+  // Пушка разбита, но пикинёры за стеной устояли.
+  const held = step(front([...archers, ['spain', 'pikemen', 3], ['spain', 'pikemen', 3]], { fort: 1 }), [attack]);
+  assert.deepEqual([said(held.events, 'army/battle')[0].won, fort(held.game)], [false, undefined]);
+  // Одна пушка из двух цела — уровень прежний.
+  assert.equal(fort(step(front(archers, { fort: 2 }), [attack]).game), 2);
+});
+
+test('Ю5: мир в этот же ход отменяет атаки между сторонами, полки остаются на месте', () => {
+  const start = front([['portugal', 'knights', 2], ['spain', 'levies', 3]]);
+  const { game, events } = step(start, [hit(3, P), foe('spain', 'peace'), foe('portugal', 'peace', 'spain')]);
+  assert.deepEqual(said(events, 'army/orderDropped'), [{ order: hit(3, P), reason: 'мир' }]);
+  assert.deepEqual([said(events, 'army/battle'), where(game, P)], [[], [2, 0]]);
+  // Одного предложения мало.
+  assert.equal(said(step(start, [hit(3, P), foe('spain', 'peace')]).events, 'army/battle').length, 1);
+});
+
+test('Ш9: полк, который в этот ход был в бою, не восстанавливается', () => {
+  const start = front([['portugal', 'knights', 2, 20], ['portugal', 'pikemen', 2, 20], ['spain', 'levies', 3, 49]]);
+  const { game } = step(start, [hit(3, P)]);
+  assert.deepEqual([where(game, P), where(game, 'portugal-pikemen-1')], [[3, 20], [2, 10]]);
+});

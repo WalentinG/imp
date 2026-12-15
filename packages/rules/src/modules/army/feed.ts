@@ -13,11 +13,11 @@ interface Meal {
   readonly died: string[];
 }
 
-/** Еды не на всех: раньше едят те, кто раньше появился. */
-export function feed(regiments: readonly DeepReadonly<Regiment>[], shelf: Bundle): Meal {
+/** Еды не на всех: раньше едят те, кто раньше появился. `fought` — кто в этот ход был в бою: сытый, но не отдохнул (Ш9). */
+export function feed(regiments: readonly DeepReadonly<Regiment>[], shelf: Bundle, fought: ReadonlySet<string>): Meal {
   const eaten: Tally = {};
   const fed = take({ ...shelf }, FOODS, regiments.length, eaten);
-  const after = regiments.map((r, i) => ({ ...r, losses: i < fed ? Math.max(0, r.losses - REST) : r.losses + HUNGER_LOSS }));
+  const after = regiments.map((r, i) => ({ ...r, losses: i >= fed ? r.losses + HUNGER_LOSS : fought.has(r.id) ? r.losses : Math.max(0, r.losses - REST) }));
   return {
     regiments: after.filter((r) => r.losses < 100),
     eaten,

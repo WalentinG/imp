@@ -12,9 +12,9 @@ import { defineModule, type PhaseCtx } from '../../engine/index.ts';
 import { DIPLOMACY, atWar, relationOf, type DiplomacyState } from '../diplomacy/api.ts';
 import { STOCK, available, claim, deposit, type StockState } from '../stock/api.ts';
 import { TRANSPORT, freeHolds, type TransportState } from '../transport/api.ts';
-import { TRADE, type Deal, type Priced, type TradePlan, type TradeState } from './api.ts';
+import { TRADE, turnOrder, type Deal, type Priced, type TradePlan, type TradeState } from './api.ts';
 import { checkTrade, planOf } from './checks.ts';
-import { tradeGood, turnOrder, type Trader } from './deals.ts';
+import { tradeGood, type Trader } from './deals.ts';
 import { checkMinors, minorsAt } from './minors.ts';
 import { nextPrice } from './prices.ts';
 

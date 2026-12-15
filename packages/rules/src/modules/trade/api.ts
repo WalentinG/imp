@@ -1,4 +1,4 @@
-// Что другие модули видят у trade: планы торговли держав и мировые цены.
+// Что другие модули видят у trade: планы торговли держав, мировые цены, очередь держав.
 
 import type { PowerId } from '../../core/index.ts';
 import type { TradeGood } from '../../content/index.ts';
@@ -19,6 +19,13 @@ export interface TradeState {
   plans: Record<PowerId, TradePlan>;
   /** Ц2: цены, по которым пойдут сделки ближайшего хода. */
   prices: Record<TradeGood, number>;
+}
+
+/** Б3: ряд держав этого хода: по кругу, в нечётный ход с конца. */
+export function turnOrder(powers: readonly PowerId[], turn: number): PowerId[] {
+  const from = Math.floor(turn / 2) % powers.length;
+  const row = [...powers.slice(from), ...powers.slice(0, from)];
+  return turn % 2 ? row.reverse() : row;
 }
 
 /** Данные события trade/deal. */

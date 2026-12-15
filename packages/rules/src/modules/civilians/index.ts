@@ -1,6 +1,6 @@
 // civilians — строитель, инженер, старатель, путеец и их работа на земле (К1–К8, Г1–Г32, Ж1–Ж5, Ж8–Ж10), форты (Г25–Г27), покупка отрядов (О1–О5).
 //
-// Ход: в фазе 0 модуль объявляет складу расход по принятым приказам; в фазе гражданских
+// Ход: в фазе 0 модуль объявляет складу расход по принятым приказам; в сухопутной фазе форты теряют уровни (Ч21); в фазе гражданских
 // отряды на потерянной земле гибнут, оплаченные приказы исполняются, стройки продвигаются
 // на ход, законченные вступают в силу, последними появляются купленные отряды.
 
@@ -8,6 +8,7 @@ import type { GameEvent } from '../../core/index.ts';
 import type { CellId } from '../../board/index.ts';
 import { DEPOSITS, START_FORT, START_UNITS, UNIT_COST, type Ore } from '../../content/index.ts';
 import { defineModule } from '../../engine/index.ts';
+import type { Battle } from '../army/api.ts';
 import { POLITICS, capitalOf, cellsOf, minorsOnMap, ownerOf, startingPolitics, type PoliticsState } from '../politics/api.ts';
 import { claim, granted } from '../stock/api.ts';
 import { CIVILIANS, fortOf, levelOf, unitAt, type CiviliansState, type Work } from './api.ts';
@@ -76,6 +77,22 @@ export const civilians = defineModule<CiviliansState>({
           ...bought.filter((h) => !h.crowded).map((h) => claim(h.claim, h.order.power, UNIT_COST)),
         ],
       };
+    },
+
+    // Ч21: в бою разбиты все пушки — форт теряет уровень.
+    land: ({ self, board, events }) => {
+      const forts = { ...self.forts };
+      const out: GameEvent[] = [];
+      for (const { type, data } of events) {
+        if (type !== 'army/battle') continue;
+        const { province, fort } = data as Battle;
+        if (fort.to === fort.from) continue;
+        const cell = board.provinces.get(province)!.town!;
+        if (fort.to) forts[cell] = fort.to;
+        else delete forts[cell];
+        out.push({ type: 'civilians/fortBroken', data: { province, cell, level: fort.to } });
+      }
+      return out.length ? { state: { ...(self as CiviliansState), forts }, events: out } : {};
     },
 
     civilians: (ctx) => {

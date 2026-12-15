@@ -1,4 +1,5 @@
 export {
+  borders,
   buildBoard,
   cellAt,
   cellKey,
