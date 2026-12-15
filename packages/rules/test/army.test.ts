@@ -32,16 +32,18 @@ test('Ш2: держава начинает без полков; в столиц�
 });
 
 test('Ш3: полк стоит материалов по таблице и крестьянина; платят в фазе 0, раньше строек и промышленности', () => {
-  assert.deepEqual(Object.fromEntries(Object.entries(REGIMENTS).map(([kind, { cost }]) => [kind, cost])), {
+  // Виды эпохи 1; остальные — в test/military.test.ts.
+  const first = Object.entries(REGIMENTS).slice(0, 7);
+  assert.deepEqual(Object.fromEntries(first.map(([kind, { cost }]) => [kind, cost])), {
     levies: { cloth: 1 }, pikemen: { cloth: 1, castIron: 1 }, arquebusiers: { cloth: 1, castIron: 1, bronze: 1 }, bowmen: { cloth: 1, lumber: 1 },
     squires: { cloth: 1, horses: 1 }, knights: { cloth: 1, castIron: 1, horses: 1 }, culverin: { lumber: 1, bronze: 2 },
   });
-  for (const [kind, { cost }] of Object.entries(REGIMENTS)) {
+  for (const [kind, { cost }] of first) {
     const { game, events } = resolveTurn(rich(), [enlist(kind)]);
     assert.deepEqual(said(events, 'stock/spent')[0].cost, cost, kind);
     assert.equal(peasants(game), 9, kind);
   }
-  for (const kind of ['halberdiers', 'toString', undefined]) assert.deepEqual(validate(rich(), enlist(kind)), refuse('нет такого вида полка'));
+  for (const kind of ['dragoons', 'toString', undefined]) assert.deepEqual(validate(rich(), enlist(kind)), refuse('нет такого вида полка'));
   for (const count of [0, 1.5, '2', undefined]) assert.deepEqual(validate(rich(), { ...enlist('levies'), count }), refuse('число не целое или меньше 1'));
   assert.deepEqual(validate(rich(2), enlist('levies', 3)), refuse('не хватает крестьян'));
   assert.deepEqual(validate(rich(20), enlist('culverin', 11)), refuse('не хватает материалов')); // бронзы 20

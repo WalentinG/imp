@@ -35,8 +35,6 @@ const ROAD_TURNS: Readonly<Record<string, number>> = Object.freeze({ h: 2, b: 2,
 export const roadWork = (from: string, to: string): WorkSpec => spec(1, 1, Math.max(ROAD_TURNS[from] ?? 1, ROAD_TURNS[to] ?? 1));
 /** Ж4: участок рельсов поверх дороги. Сталь и доски [М], числа [Н]. */
 export const RAIL_WORK: WorkSpec = Object.freeze({ cost: Object.freeze({ lumber: 1, steel: 1 }), turns: 1 });
-/** Ж3: в горах рельсы не кладут до «динамита» (этап 7). */
-export const NO_RAIL_TERRAIN: readonly string[] = ['M'];
 /** Г21: порт. Цена и срок [Н]. */
 export const PORT_WORK = spec(5, 5, 2);
 /** Ж10: улучшение города. Цена и срок [Н]. */

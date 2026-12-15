@@ -1,8 +1,8 @@
-// Что другие модули видят у technology: что держава знает и изучает и что ей открыто (У15–У22, Ж1, Ж3, Ж8, Г27, А3).
+// Что другие модули видят у technology: что держава знает и изучает и что ей открыто (У15–У22, Ж1, Ж3, Ж8, Г27, У23, А3).
 // Имён наук здесь и в других модулях нет: что даёт наука, записано в её строке таблицы.
 
 import type { DeepReadonly, PowerId } from '../../core/index.ts';
-import { CARRY, MAX_BIDS, START_FORT, TECHS, TECH_IDS, levelWithoutScience, type Good, type RecipeId, type Tech, type TechId, type WorkerLevel } from '../../content/index.ts';
+import { CARRY, MAX_BIDS, START_FORT, TECHS, TECH_IDS, levelWithoutScience, type Good, type RecipeId, type RegimentKind, type Tech, type TechId, type WorkerLevel } from '../../content/index.ts';
 
 export const TECHNOLOGY = 'technology';
 
@@ -62,6 +62,10 @@ export const townsOpen = (state: State, power: PowerId): boolean => learned(stat
 
 /** Г27: до какого уровня держава поднимает форт. */
 export const fortCap = (state: State, power: PowerId): number => Math.max(START_FORT, ...learned(state, power).map((tech) => tech.fort ?? 0));
+
+/** У23: открыт ли вид полка; тот, которого нет ни у одной науки, открыт всегда. */
+export const regimentOpen = (state: State, power: PowerId, kind: RegimentKind): boolean =>
+  !TECH_IDS.some((id) => TECHS[id].regiment === kind) || learned(state, power).some((tech) => tech.regiment === kind);
 
 /** А3: можно ли открывать посольства. */
 export const embassiesOpen = (state: State, power: PowerId): boolean => learned(state, power).some((tech) => tech.embassies);

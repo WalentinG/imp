@@ -50,8 +50,8 @@ test('У16: уголь без своей науки не строится вов
   assert.equal(reason(mine('coal', 0), cmd('improve', BUILDER)), 'нужна наука');
   assert.equal(reason(mine('coal', 0, upTo('coalMining')), cmd('improve', BUILDER)), null);
   assert.equal(reason(mine('coal', 1, upTo('coalMining')), cmd('improve', BUILDER)), 'нужна наука');
-  const caps = (['coalMining', 'squareSetTimbering', 'largeCoalMines'] as const).map((id) => levelCap(tec(studying(solo(), { known: upTo(id) })), P, 'coal'));
-  assert.deepEqual(caps, [1, 2, 3]);
+  const caps = (['coalMining', 'squareSetTimbering', 'largeCoalMines', 'safetyLamp'] as const).map((id) => levelCap(tec(studying(solo(), { known: upTo(id) })), P, 'coal'));
+  assert.deepEqual(caps, [1, 2, 3, 4]); // У26: последний уровень — безопасная лампа
 });
 
 test('У17: пять рецептов открыты всегда, остальные пять — каждый своей наукой', () => {

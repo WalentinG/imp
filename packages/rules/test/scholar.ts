@@ -1,16 +1,19 @@
-// Как боты в тестах выбирают науки: начатое держат, свободные места занимают самыми дешёвыми доступными.
-import { MAX_PAYMENT, TECHS, TECH_IDS } from '../src/content/index.ts';
+// Как боты в тестах выбирают науки: начатое держат, свободные места занимают самыми дешёвыми доступными из своего списка.
+import { MAX_PAYMENT, TECHS, TECH_IDS, type TechId } from '../src/content/index.ts';
 import type { Game, Order, PowerId } from '../src/index.ts';
 import type { ResearchPlan } from '../src/modules/technology/api.ts';
 import { placesOf } from '../src/modules/technology/progress.ts';
 import { bot } from './bot.ts';
 import { research, sci, shelf } from './helpers.ts';
 
+/** Список учёных ботов: 43 науки свода «Наука». Военные стоят в таблице после них, и в список не входят. */
+export const CIVIL: readonly TechId[] = TECH_IDS.slice(0, TECH_IDS.indexOf('organisedRegiments'));
+
 /** Вкладывает во все проекты, сколько можно, или ноль. Приказа нет, если план прежний. */
 export function study(game: Game, power: PowerId, paying: boolean): Order[] {
   const { known, plan } = sci(game, power);
   const begun = TECH_IDS.filter((id) => id in plan);
-  const fresh = TECH_IDS.filter((id) => !known.includes(id) && !(id in plan) && TECHS[id].needs.every((need) => known.includes(need)))
+  const fresh = CIVIL.filter((id) => !known.includes(id) && !(id in plan) && TECHS[id].needs.every((need) => known.includes(need)))
     .sort((a, b) => TECHS[a].price - TECHS[b].price)
     .slice(0, placesOf(known) - begun.length);
   const next: ResearchPlan = { ...plan };

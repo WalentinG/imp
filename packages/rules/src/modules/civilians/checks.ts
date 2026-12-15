@@ -3,7 +3,7 @@
 
 import { no, OK, type DeepReadonly, type Order, type Verdict } from '../../core/index.ts';
 import { cellAt, type Board, type Cell, type CellId } from '../../board/index.ts';
-import { FORT_WORK, LEVEL_WORK, NO_PORT_TERRAIN, NO_RAIL_TERRAIN, PORT_WORK, RAIL_WORK, TOWN_WORK, roadWork, type Bundle, type Good, type UnitKind } from '../../content/index.ts';
+import { FORT_WORK, LEVEL_WORK, NO_PORT_TERRAIN, PORT_WORK, RAIL_WORK, TOWN_WORK, roadWork, type Bundle, type Good, type UnitKind } from '../../content/index.ts';
 import type { ReadCtx } from '../../engine/index.ts';
 import { POLITICS, capitalCells, ownerOf, type PoliticsState } from '../politics/api.ts';
 import { STOCK, has, type StockState } from '../stock/api.ts';
@@ -109,7 +109,6 @@ function inspect(order: Order, env: Env): Task | string {
       if (!hasRoad(state, here.id, to.id)) return 'нет дороги';
       if (hasRail(state, here.id, to.id)) return 'рельсы уже есть';
       const codes = [here.code, to.code];
-      if (codes.some((code) => NO_RAIL_TERRAIN.includes(code))) return 'горы';
       const open = railTerrain(env.science, unit.power);
       return codes.every((code) => open.includes(code)) ? task(to.id, 'rail', RAIL_WORK) : 'нужна наука';
     }

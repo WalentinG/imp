@@ -26,7 +26,10 @@ interface Piece {
   readonly attacker: boolean;
   /** Место в строю; −1 — пушка форта. */
   readonly place: number;
+  /** Ч8: рукопашную артиллерия ведёт только рукопашной оценкой. */
   readonly artillery: boolean;
+  /** Ч15: тяжёлая. */
+  readonly heavy: boolean;
   readonly fire: number;
   readonly melee: number;
   readonly range: number;
@@ -45,13 +48,13 @@ const lineUp = (fighters: readonly Fighter[], attacker: boolean): Piece[] =>
     .filter((f) => f.losses < BROKEN)
     .map(({ id, kind, losses }) => {
       const { arm, fire, melee, range, armor } = REGIMENTS[kind];
-      return { id, attacker, place: LINE.indexOf(arm), artillery: arm === 'heavyArtillery', fire, melee, range, armor, before: losses, losses };
+      return { id, attacker, place: LINE.indexOf(arm), artillery: arm === 'lightArtillery' || arm === 'heavyArtillery', heavy: arm === 'heavyArtillery', fire, melee, range, armor, before: losses, losses };
     })
     .sort((a, b) => a.place - b.place);
 
 /** Ч8, Ч9, Ч15: чем бьёт полк в этом раунде; 0 — не бьёт. */
 function score(piece: Piece, distance: number, round: number, wall: boolean): number {
-  const moving = piece.attacker && piece.artillery && round % 2 === 1;
+  const moving = piece.attacker && piece.heavy && round % 2 === 1;
   const fire = piece.range >= distance && !moving ? piece.fire : 0;
   if (distance > 1 || wall) return fire;
   return piece.artillery ? piece.melee : Math.max(fire, piece.melee);
@@ -59,7 +62,7 @@ function score(piece: Piece, distance: number, round: number, wall: boolean): nu
 
 /** Бой за область; `fort` — уровень форта, 0 — поле. */
 export function battle(attackers: readonly Fighter[], defenders: readonly Fighter[], fort: number): BattleResult {
-  const guns = Array.from({ length: fort }, (): Piece => ({ ...GUN, id: null, attacker: false, place: -1, artillery: true, melee: 0, before: 0, losses: 0 }));
+  const guns = Array.from({ length: fort }, (): Piece => ({ ...GUN, id: null, attacker: false, place: -1, artillery: true, heavy: true, melee: 0, before: 0, losses: 0 }));
   const ours = lineUp(attackers, true);
   const theirs = [...guns, ...lineUp(defenders, false)];
   let rounds = 0;

@@ -57,7 +57,7 @@ test('Ж2: рельсы кладут из своей клетки в сосед�
   assert.equal(reason(crew(1, 4), cmd('rail', RAILMAN, 0, 3)), 'море');
 });
 
-test('Ж3: ровную землю открывает ранний паровой двигатель, холмы и болото — поздний, горы закрыты; смотрят обе клетки', () => {
+test('Ж3: ровную землю открывает ранний паровой двигатель, холмы и болото — поздний, горы — динамит (У26); смотрят обе клетки', () => {
   const EARLY = ['earlySteamEngine'];
   const BOTH = ['earlySteamEngine', 'laterSteamEngine'];
   const lay = (known: string[], [x, y, u, v]: Section): string | null => reason(crew(x, y, { known, roads: [[x, y, u, v]] }), cmd('rail', RAILMAN, u, v));
@@ -67,8 +67,7 @@ test('Ж3: ровную землю открывает ранний парово�
   // Плодородные холмы (4,5), голые холмы (2,5), болото (6,1): закрыт и участок, у которого там только один конец.
   for (const section of [[4, 4, 4, 5], [4, 5, 4, 4], [2, 4, 2, 5], [5, 1, 6, 1]] as Section[])
     assert.deepEqual([lay(EARLY, section), lay(BOTH, section)], ['нужна наука', null], section.join());
-  assert.equal(lay(BOTH, [5, 4, 6, 4]), 'горы');
-  assert.equal(lay(BOTH, [6, 4, 5, 4]), 'горы');
+  for (const section of [[5, 4, 6, 4], [6, 4, 5, 4]] as Section[]) assert.equal(lay(BOTH, section), 'нужна наука');
 });
 
 test('Ж4: участок стоит 1 доску и 1 сталь и готов за 1 ход; на один участок — одна стройка', () => {

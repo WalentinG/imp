@@ -1,9 +1,9 @@
-// Полки и бой. Источник: «Свод правил — армия и бой», разделы 2, 3 и 5. Виды эпохи 1.
+// Полки и бой. Источник: «Свод правил — армия и бой», разделы 2, 3 и 5.
 
 import type { Bundle } from './goods.ts';
 
-/** Ч13: строй рода войск от первых к последним; пушки форта стоят перед всеми [Н]. Роды эпохи 1. */
-export const LINE = ['lightInfantry', 'lineInfantry', 'heavyInfantry', 'archers', 'lanceCavalry', 'lightCavalry', 'heavyArtillery'] as const;
+/** Ч13: строй рода войск от первых к последним; пушки форта стоят перед всеми [Н]. */
+export const LINE = ['lightInfantry', 'lineInfantry', 'heavyInfantry', 'archers', 'heavyCavalry', 'lanceCavalry', 'lightCavalry', 'lightArtillery', 'heavyArtillery'] as const;
 export type Arm = (typeof LINE)[number];
 
 export interface RegimentSpec {
@@ -18,8 +18,9 @@ export interface RegimentSpec {
   readonly cost: Bundle;
 }
 
-/** Таблица полков раздела 2: свойства [М], цены [Н]. */
+/** Таблица полков раздела 2: свойства [М], цены [Н]. Виды одного рода стоят от старого к новому (У24); какая наука открывает вид, записано в её строке. */
 export const REGIMENTS = Object.freeze({
+  // Эпоха 1.
   levies: { arm: 'lightInfantry', fire: 0, melee: 3, range: 1, armor: 3, speed: 3, cost: { cloth: 1 } },
   pikemen: { arm: 'lineInfantry', fire: 0, melee: 5, range: 1, armor: 5, speed: 3, cost: { cloth: 1, castIron: 1 } },
   arquebusiers: { arm: 'heavyInfantry', fire: 5, melee: 1, range: 3, armor: 3, speed: 2, cost: { cloth: 1, castIron: 1, bronze: 1 } },
@@ -27,8 +28,34 @@ export const REGIMENTS = Object.freeze({
   squires: { arm: 'lightCavalry', fire: 0, melee: 4, range: 1, armor: 4, speed: 6, cost: { cloth: 1, horses: 1 } },
   knights: { arm: 'lanceCavalry', fire: 0, melee: 6, range: 1, armor: 6, speed: 4, cost: { cloth: 1, castIron: 1, horses: 1 } },
   culverin: { arm: 'heavyArtillery', fire: 8, melee: 1, range: 5, armor: 2, speed: 2, cost: { lumber: 1, bronze: 2 } },
+  // Эпоха 2.
+  calivermen: { arm: 'lightInfantry', fire: 3, melee: 2, range: 5, armor: 5, speed: 4, cost: { cloth: 1, bronze: 1 } },
+  halberdiers: { arm: 'lineInfantry', fire: 0, melee: 7, range: 1, armor: 6, speed: 4, cost: { cloth: 1, castIron: 1 } },
+  musketeers: { arm: 'heavyInfantry', fire: 7, melee: 2, range: 4, armor: 4, speed: 3, cost: { cloth: 1, bronze: 2 } },
+  cossacks: { arm: 'lightCavalry', fire: 0, melee: 5, range: 1, armor: 5, speed: 8, cost: { cloth: 1, horses: 1 } },
+  lancers: { arm: 'lanceCavalry', fire: 0, melee: 8, range: 1, armor: 5, speed: 6, cost: { cloth: 1, castIron: 1, horses: 1 } },
+  harquebusiers: { arm: 'heavyCavalry', fire: 2, melee: 6, range: 3, armor: 5, speed: 6, cost: { cloth: 1, bronze: 1, horses: 1 } },
+  horseArtillery: { arm: 'lightArtillery', fire: 5, melee: 2, range: 7, armor: 2, speed: 3, cost: { lumber: 1, bronze: 2, horses: 1 } },
+  royalArtillery: { arm: 'heavyArtillery', fire: 9, melee: 2, range: 8, armor: 2, speed: 2, cost: { lumber: 1, bronze: 3 } },
+  // Эпоха 3.
+  skirmishers: { arm: 'lightInfantry', fire: 4, melee: 3, range: 5, armor: 6, speed: 6, cost: { cloth: 2, steel: 1 } },
+  regulars: { arm: 'lineInfantry', fire: 7, melee: 7, range: 5, armor: 5, speed: 4, cost: { cloth: 1, steel: 2 } },
+  grenadiers: { arm: 'heavyInfantry', fire: 10, melee: 8, range: 5, armor: 5, speed: 4, cost: { cloth: 2, steel: 2 } },
+  hussars: { arm: 'lightCavalry', fire: 2, melee: 8, range: 3, armor: 6, speed: 11, cost: { cloth: 1, steel: 1, horses: 1 } },
+  cuirassiers: { arm: 'heavyCavalry', fire: 5, melee: 13, range: 3, armor: 5, speed: 9, cost: { cloth: 1, steel: 2, horses: 1 } },
+  lightArtillery: { arm: 'lightArtillery', fire: 8, melee: 3, range: 9, armor: 3, speed: 4, cost: { lumber: 1, steel: 2, horses: 1 } },
+  heavyArtillery: { arm: 'heavyArtillery', fire: 13, melee: 2, range: 10, armor: 2, speed: 3, cost: { lumber: 1, steel: 4 } },
+  // Эпоха 4.
+  sharpshooters: { arm: 'lightInfantry', fire: 5, melee: 4, range: 7, armor: 7, speed: 7, cost: { cloth: 2, steel: 2 } },
+  rifleInfantry: { arm: 'lineInfantry', fire: 9, melee: 9, range: 6, armor: 6, speed: 4, cost: { cloth: 1, steel: 3 } },
+  guards: { arm: 'heavyInfantry', fire: 12, melee: 10, range: 6, armor: 6, speed: 4, cost: { cloth: 2, steel: 3 } },
+  scouts: { arm: 'lightCavalry', fire: 5, melee: 11, range: 5, armor: 6, speed: 11, cost: { cloth: 1, steel: 1, horses: 1 } },
+  carbineers: { arm: 'heavyCavalry', fire: 7, melee: 17, range: 5, armor: 5, speed: 9, cost: { cloth: 1, steel: 2, horses: 1 } },
+  fieldArtillery: { arm: 'lightArtillery', fire: 10, melee: 3, range: 11, armor: 4, speed: 5, cost: { lumber: 1, steel: 3, horses: 1 } },
+  siegeArtillery: { arm: 'heavyArtillery', fire: 17, melee: 2, range: 12, armor: 3, speed: 3, cost: { lumber: 1, steel: 5 } },
 } as const satisfies Readonly<Record<string, RegimentSpec>>);
 export type RegimentKind = keyof typeof REGIMENTS;
+export const REGIMENT_KINDS = Object.freeze(Object.keys(REGIMENTS)) as readonly RegimentKind[];
 export const isRegiment = (name: unknown): name is RegimentKind => typeof name === 'string' && Object.hasOwn(REGIMENTS, name);
 
 /** Ш2: полки в столице малой страны в начале партии [Н]. */

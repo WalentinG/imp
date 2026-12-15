@@ -1,6 +1,7 @@
-// Науки: предшественники, ярусы, цены, числа проектов и что наука открывает. Источник: «Свод правил — наука», разделы 1–5; «Железные дороги и города», раздел 3; «Дипломатия», раздел 3; «Армия и бой», раздел 3.
+// Науки: предшественники, ярусы, цены, числа проектов и что наука открывает. Источник: «Свод правил — наука», разделы 1–5; «Железные дороги и города», раздел 3; «Дипломатия», раздел 3; «Армия и бой», разделы 3 и 7.
 // Проценты целые, чтобы деньги считались без дробей.
 
+import type { RegimentKind } from './army.ts';
 import type { Bundle, Good } from './goods.ts';
 import type { RecipeId, WorkerLevel } from './industry.ts';
 
@@ -24,6 +25,8 @@ interface Row {
   readonly towns?: true;
   /** Г27: до какого уровня инженер поднимает форт [М]. */
   readonly fort?: number;
+  /** У23: вид полка, который открывает наука [М]. */
+  readonly regiment?: RegimentKind;
   /** А3: разрешает посольства [М]. */
   readonly embassies?: true;
   /** У20: на сколько разных товаров можно подать заявки [М]. */
@@ -34,7 +37,7 @@ interface Row {
   readonly discount?: number;
 }
 
-/** Порядок — как в разделе 4 свода. */
+/** Порядок — как в разделе 4 свода «Наука», потом военные — как в разделе 7 свода «Армия и бой». */
 const TABLE = {
   landEnclosure: { needs: [], levels: { grain: 2 } },
   seedDrill: { needs: ['landEnclosure'], levels: { grain: 3 } },
@@ -79,6 +82,35 @@ const TABLE = {
   nationalBureaucracy: { needs: ['printingPress', 'moneyLending', 'diplomaticExpertise'], towns: true },
   earlySteamEngine: { needs: ['roadConstruction', 'squareSetTimbering', 'steamInMining'], rails: ['.', 'g', 'p', 'r', 's', 'F'] },
   laterSteamEngine: { needs: ['earlySteamEngine', 'crucibleProcess'], rails: ['h', 'b', 'w'] },
+  // Военные науки и две, которые за ними стоят.
+  organisedRegiments: { needs: ['landEnclosure'], regiment: 'lancers' },
+  improvedInfantryTactics: { needs: ['organisedRegiments', 'printingPress'], regiment: 'calivermen' },
+  improvedIronWeapons: { needs: ['organisedRegiments', 'ironMining'], regiment: 'halberdiers' },
+  weaponCraftsmanship: { needs: ['organisedRegiments', 'copperTinMining'], regiment: 'musketeers' },
+  recruitSteppeHorsemen: { needs: ['cropRotation'], regiment: 'cossacks' },
+  improvedCavalryTactics: { needs: ['printingPress', 'animalHusbandry'], regiment: 'harquebusiers' },
+  horseArtillery: { needs: ['animalHusbandry', 'copperTinMining'], regiment: 'horseArtillery' },
+  siegeEngineering: { needs: ['printingPress', 'copperTinMining'], regiment: 'royalArtillery' },
+  earlyRifles: { needs: ['improvedInfantryTactics', 'crucibleProcess'], regiment: 'skirmishers' },
+  bayonet: { needs: ['improvedIronWeapons', 'crucibleProcess'], regiment: 'regulars' },
+  explosives: { needs: ['weaponCraftsmanship', 'industrialMachinery'], regiment: 'grenadiers' },
+  hussars: { needs: ['improvedCavalryTactics', 'recruitSteppeHorsemen'], regiment: 'hussars' },
+  improvedCavalryWeapons: { needs: ['industrialMachinery', 'crucibleProcess', 'improvedCavalryTactics'], regiment: 'cuirassiers' },
+  artilleryTactics: { needs: ['crucibleProcess', 'university', 'horseArtillery'], regiment: 'lightArtillery' },
+  modernForts: { needs: ['siegeEngineering', 'university'] },
+  heavyArtillery: { needs: ['modernForts', 'crucibleProcess'], regiment: 'heavyArtillery' },
+  heavyEmplacedArtillery: { needs: ['roadConstruction', 'nationalBureaucracy', 'siegeEngineering'] },
+  emplacedSiegeGuns: { needs: ['heavyArtillery', 'heavyEmplacedArtillery'] },
+  modernMilitaryFunding: { needs: ['banking', 'modernForts'] },
+  longRangeRifles: { needs: ['earlyRifles', 'crucibleProcess'], regiment: 'sharpshooters' },
+  needleGun: { needs: ['industrialFunding', 'bayonet', 'earlyRifles'], regiment: 'rifleInfantry' },
+  eliteTraining: { needs: ['modernMilitaryFunding', 'needleGun', 'explosives'], regiment: 'guards' },
+  scouting: { needs: ['hussars', 'earlyRifles'], regiment: 'scouts' },
+  repeatingCarbines: { needs: ['industrialFunding', 'improvedCavalryWeapons'], regiment: 'carbineers' },
+  fieldArtillery: { needs: ['artilleryTactics', 'modernMilitaryFunding'], regiment: 'fieldArtillery' },
+  highGradeSteel: { needs: ['heavyArtillery', 'industrialFunding', 'modernMilitaryFunding'], regiment: 'siegeArtillery' },
+  dynamite: { needs: ['laterSteamEngine', 'banking', 'explosives'], rails: ['M'] },
+  safetyLamp: { needs: ['largeCoalMines', 'dynamite'], levels: { coal: 4 } },
 } as const satisfies Readonly<Record<string, Row>>;
 
 export type TechId = keyof typeof TABLE;
@@ -100,6 +132,7 @@ export interface Tech {
   readonly rails?: readonly string[];
   readonly towns?: true;
   readonly fort?: number;
+  readonly regiment?: RegimentKind;
   readonly embassies?: true;
   readonly bids?: number;
   readonly credit: number;

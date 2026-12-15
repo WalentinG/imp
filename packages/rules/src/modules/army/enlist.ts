@@ -1,19 +1,28 @@
-// Наём полков: приказ `enlist` (Ш3–Ш6).
+// Наём полков: приказ `enlist` (Ш3–Ш6), какие виды открыты (У23, У24).
 
 import { OK, no, type DeepReadonly, type Order, type PowerId, type Verdict } from '../../core/index.ts';
 import type { ProvinceId } from '../../board/index.ts';
-import { REGIMENTS, isRegiment, type Bundle, type RegimentKind } from '../../content/index.ts';
+import { REGIMENTS, REGIMENT_KINDS, isRegiment, type Arm, type Bundle, type RegimentKind } from '../../content/index.ts';
 import type { ReadCtx } from '../../engine/index.ts';
 import { INDUSTRY, type IndustryState } from '../industry/api.ts';
 import { STOCK, has, type StockState } from '../stock/api.ts';
+import { TECHNOLOGY, regimentOpen, type TechnologyState } from '../technology/api.ts';
 import { ARMY, type Regiment } from './api.ts';
 
 const peasantsOf = (ctx: ReadCtx, power: PowerId): number => ctx.read<IndustryState>(INDUSTRY).workers[power]!.peasant.total;
+
+/** У24: новейший открытый державе вид рода; undefined — не открыт ни один. */
+export function newest(ctx: ReadCtx, power: PowerId, arm: Arm): RegimentKind | undefined {
+  const science = ctx.read<TechnologyState>(TECHNOLOGY);
+  return REGIMENT_KINDS.filter((kind) => REGIMENTS[kind].arm === arm && regimentOpen(science, power, kind)).at(-1);
+}
 
 /** { order: 'enlist', kind: 'pikemen', count: 2 }. */
 export function checkEnlist(order: Order, ctx: ReadCtx): Verdict {
   const { power, kind, count } = order;
   if (!isRegiment(kind)) return no('нет такого вида полка');
+  if (!regimentOpen(ctx.read<TechnologyState>(TECHNOLOGY), power, kind)) return no('нужна наука');
+  if (newest(ctx, power, REGIMENTS[kind].arm) !== kind) return no('вид устарел');
   if (!Number.isSafeInteger(count) || (count as number) < 1) return no('число не целое или меньше 1');
   if (peasantsOf(ctx, power) < (count as number)) return no('не хватает крестьян');
   const cost: Bundle = Object.fromEntries(Object.entries(REGIMENTS[kind].cost).map(([good, n]) => [good, n * (count as number)]));

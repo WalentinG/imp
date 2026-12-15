@@ -63,7 +63,7 @@ test('Ч12: за целой стеной потери пушек и защитн
 });
 
 test('Ч13: строй по родам войск; удар достаётся первой ещё не разбитой цели, лишнее пропадает', () => {
-  const order: RegimentKind[] = ['levies', 'pikemen', 'arquebusiers', 'bowmen', 'knights', 'squires', 'culverin'];
+  const order: RegimentKind[] = ['levies', 'pikemen', 'arquebusiers', 'bowmen', 'harquebusiers', 'knights', 'squires', 'horseArtillery', 'culverin'];
   const mixed = Object.fromEntries([...order].reverse().map((kind) => [kind, 1]));
   assert.deepEqual(fight({ levies: 1 }, mixed).losses.slice(1).map((l) => l.regiment), order.map((kind) => `${kind}-1`));
   // Три удара рыцарей по 36 — это 108, но на двух ополченцев их мало: лишние 22 с первого на второго не переходят.
@@ -111,7 +111,7 @@ test('Г28: в форте столько пушек, какой у него ур
 });
 
 test('таблица раздела 2: свойства полков эпохи 1', () => {
-  const rows = Object.values(REGIMENTS).map((r) => [r.arm, r.fire, r.melee, r.range, r.armor, r.speed]);
+  const rows = Object.values(REGIMENTS).slice(0, 7).map((r) => [r.arm, r.fire, r.melee, r.range, r.armor, r.speed]);
   assert.deepEqual(rows, [
     ['lightInfantry', 0, 3, 1, 3, 3], ['lineInfantry', 0, 5, 1, 5, 3], ['heavyInfantry', 5, 1, 3, 3, 2], ['archers', 3, 1, 4, 2, 3],
     ['lightCavalry', 0, 4, 1, 4, 6], ['lanceCavalry', 0, 6, 1, 6, 4], ['heavyArtillery', 8, 1, 5, 2, 2],

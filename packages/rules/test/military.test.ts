@@ -1,0 +1,83 @@
+// Военные науки: правила У23, У24 и У26 свода «Армия и бой», по одному тесту на правило.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { REGIMENTS, TECHS, TECH_IDS, type Bundle, type RegimentKind, type TechId } from '../src/content/index.ts';
+import { resolveTurn, validate, type Game, type Order } from '../src/index.ts';
+import { battle } from '../src/modules/army/battle.ts';
+import { levelCap, railTerrain } from '../src/modules/technology/api.ts';
+import { arm, duo, solo, staff, studying, tec } from './helpers.ts';
+import { CIVIL } from './scholar.ts';
+
+const P = 'portugal';
+const PLENTY = { stock: { start: { cloth: 20, castIron: 20, bronze: 20, lumber: 20, horses: 20, steel: 20, grain: 100 } } };
+const camp = (known: TechId[]): Game => studying(staff(solo(PLENTY), { peasant: 10 }), { known });
+const enlist = (kind: RegimentKind, power = P): Order => ({ power, order: 'enlist', kind, count: 1 });
+const why = (game: Game, order: Order): string | null => {
+  const verdict = validate(game, order);
+  return verdict.ok ? null : verdict.reason;
+};
+
+/** Наука → вид полка, по таблицам разделов 2 и 7. */
+const OPENS: Partial<Record<TechId, RegimentKind>> = {
+  organisedRegiments: 'lancers', improvedInfantryTactics: 'calivermen', improvedIronWeapons: 'halberdiers', weaponCraftsmanship: 'musketeers',
+  recruitSteppeHorsemen: 'cossacks', improvedCavalryTactics: 'harquebusiers', horseArtillery: 'horseArtillery', siegeEngineering: 'royalArtillery',
+  earlyRifles: 'skirmishers', bayonet: 'regulars', explosives: 'grenadiers', hussars: 'hussars',
+  improvedCavalryWeapons: 'cuirassiers', artilleryTactics: 'lightArtillery', heavyArtillery: 'heavyArtillery',
+  longRangeRifles: 'sharpshooters', needleGun: 'rifleInfantry', eliteTraining: 'guards', scouting: 'scouts',
+  repeatingCarbines: 'carbineers', fieldArtillery: 'fieldArtillery', highGradeSteel: 'siegeArtillery',
+};
+
+test('таблица раздела 2: свойства и цены полков эпох 2–4', () => {
+  const rows: [RegimentKind, string, number, number, number, number, number, Bundle][] = [
+    ['calivermen', 'lightInfantry', 3, 2, 5, 5, 4, { cloth: 1, bronze: 1 }], ['halberdiers', 'lineInfantry', 0, 7, 1, 6, 4, { cloth: 1, castIron: 1 }],
+    ['musketeers', 'heavyInfantry', 7, 2, 4, 4, 3, { cloth: 1, bronze: 2 }], ['cossacks', 'lightCavalry', 0, 5, 1, 5, 8, { cloth: 1, horses: 1 }],
+    ['lancers', 'lanceCavalry', 0, 8, 1, 5, 6, { cloth: 1, castIron: 1, horses: 1 }], ['harquebusiers', 'heavyCavalry', 2, 6, 3, 5, 6, { cloth: 1, bronze: 1, horses: 1 }],
+    ['horseArtillery', 'lightArtillery', 5, 2, 7, 2, 3, { lumber: 1, bronze: 2, horses: 1 }], ['royalArtillery', 'heavyArtillery', 9, 2, 8, 2, 2, { lumber: 1, bronze: 3 }],
+    ['skirmishers', 'lightInfantry', 4, 3, 5, 6, 6, { cloth: 2, steel: 1 }], ['regulars', 'lineInfantry', 7, 7, 5, 5, 4, { cloth: 1, steel: 2 }],
+    ['grenadiers', 'heavyInfantry', 10, 8, 5, 5, 4, { cloth: 2, steel: 2 }], ['hussars', 'lightCavalry', 2, 8, 3, 6, 11, { cloth: 1, steel: 1, horses: 1 }],
+    ['cuirassiers', 'heavyCavalry', 5, 13, 3, 5, 9, { cloth: 1, steel: 2, horses: 1 }], ['lightArtillery', 'lightArtillery', 8, 3, 9, 3, 4, { lumber: 1, steel: 2, horses: 1 }],
+    ['heavyArtillery', 'heavyArtillery', 13, 2, 10, 2, 3, { lumber: 1, steel: 4 }],
+    ['sharpshooters', 'lightInfantry', 5, 4, 7, 7, 7, { cloth: 2, steel: 2 }], ['rifleInfantry', 'lineInfantry', 9, 9, 6, 6, 4, { cloth: 1, steel: 3 }],
+    ['guards', 'heavyInfantry', 12, 10, 6, 6, 4, { cloth: 2, steel: 3 }], ['scouts', 'lightCavalry', 5, 11, 5, 6, 11, { cloth: 1, steel: 1, horses: 1 }],
+    ['carbineers', 'heavyCavalry', 7, 17, 5, 5, 9, { cloth: 1, steel: 2, horses: 1 }], ['fieldArtillery', 'lightArtillery', 10, 3, 11, 4, 5, { lumber: 1, steel: 3, horses: 1 }],
+    ['siegeArtillery', 'heavyArtillery', 17, 2, 12, 3, 3, { lumber: 1, steel: 5 }],
+  ];
+  assert.deepEqual(Object.entries(REGIMENTS).slice(7).map(([kind, r]) => [kind, r.arm, r.fire, r.melee, r.range, r.armor, r.speed, r.cost]), rows);
+  // Ч15 — только о тяжёлой артиллерии: конная бьёт ополчение на 30 и в первом раунде поля, и во втором.
+  const gun = { id: 'gun', kind: 'horseArtillery', losses: 0 } as const;
+  assert.deepEqual([battle([gun], [{ id: 'foe', kind: 'levies', losses: 0 }], 0).won, battle([gun], [{ id: 'foe', kind: 'levies', losses: 0 }], 0).rounds], [true, 2]);
+});
+
+test('У23: полк эпох 2–4 открывает своя наука', () => {
+  assert.deepEqual(Object.fromEntries(TECH_IDS.filter((id) => TECHS[id].regiment).map((id) => [id, TECHS[id].regiment])), OPENS);
+  for (const [tech, kind] of Object.entries(OPENS) as [TechId, RegimentKind][]) {
+    assert.equal(why(camp(TECH_IDS.filter((id) => id !== tech)), enlist(kind)), 'нужна наука', kind);
+    assert.equal(why(camp([tech]), enlist(kind)), null, kind);
+  }
+  const { game } = resolveTurn(camp(['horseArtillery']), [enlist('horseArtillery')]);
+  assert.deepEqual(arm(game).map((r) => r.id), ['portugal-horseArtillery-1']);
+  // Чужая наука не помогает.
+  assert.equal(why(studying(duo(PLENTY), { known: ['horseArtillery'] }, 'spain'), enlist('horseArtillery')), 'нужна наука');
+});
+
+test('У24: с новым видом рода прежний не нанять; последний вид нанимается всегда', () => {
+  const open = (known: readonly TechId[]): string[] => (Object.keys(REGIMENTS) as RegimentKind[]).filter((kind) => why(camp([...known]), enlist(kind)) === null);
+  assert.deepEqual(open([]), ['levies', 'pikemen', 'arquebusiers', 'bowmen', 'squires', 'knights', 'culverin']);
+  assert.equal(why(camp(['improvedIronWeapons']), enlist('pikemen')), 'вид устарел');
+  assert.deepEqual(open(['improvedIronWeapons']), ['levies', 'arquebusiers', 'bowmen', 'squires', 'knights', 'culverin', 'halberdiers']);
+  // Всё дерево: лучники и уланы остались последними в своём роде.
+  assert.deepEqual(open(TECH_IDS), ['bowmen', 'lancers', 'sharpshooters', 'rifleInfantry', 'guards', 'scouts', 'carbineers', 'fieldArtillery', 'siegeArtillery']);
+});
+
+test('У26: динамит открывает рельсы в горах, безопасная лампа — уголь 4', () => {
+  const known = (list: readonly TechId[]) => tec(camp([...list]));
+  const without = (id: TechId): TechId[] => TECH_IDS.filter((t) => t !== id);
+  assert.deepEqual([railTerrain(known(without('dynamite')), P).includes('M'), railTerrain(known(TECH_IDS), P).includes('M')], [false, true]);
+  assert.deepEqual([levelCap(known(without('safetyLamp')), P, 'coal'), levelCap(known(TECH_IDS), P, 'coal')], [3, 4]);
+});
+
+test('учёные боты учат прежние 43 науки: военных в их списке нет', () => {
+  assert.equal(CIVIL.length, 43);
+  assert.deepEqual(CIVIL.filter((id) => TECHS[id].regiment || TECHS[id].needs.some((need) => !CIVIL.includes(need))), []);
+  assert.deepEqual(TECH_IDS.slice(43)[0], 'organisedRegiments');
+});
