@@ -1,0 +1,12 @@
+{
+  "name": "@imp/atlas",
+  "version": "0.79.0",
+  "private": true,
+  "type": "commonjs",
+  "main": "assets/world.js",
+  "scripts": {
+    "build": "node build.cjs",
+    "test": "node build.cjs && node test.cjs && node interaction.cjs"
+  },
+  "devDependencies": {"@napi-rs/canvas":"0.1.100"}
+}

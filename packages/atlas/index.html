@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Атлас · Grid v1 · 79</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#112c36;color:#fff8e7;font:14px system-ui;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+button,input,select{color:inherit;font:inherit;border:none;background:#ffffff0d;min-height:38px;padding:0 11px;border-radius:7px;cursor:pointer}
+input{width:105px;font:16px monospace;cursor:text}
+button:hover{background:#ffffff20}
+button[aria-pressed=true],.fill{background:#f3d18c;color:#231f13}
+header,aside,details,footer,#status{position:fixed;background:#111e20f5;box-shadow:0 4px 16px #0005;border:1px solid #f3d18c52;padding:7px;border-radius:13px}
+header,footer{display:flex;align-items:center;gap:5px}
+header{top:max(10px,env(safe-area-inset-top));left:12px}
+strong{padding:0 12px;font: bold 20px Georgia;color:#f3d18c}
+aside{left:12px;top:max(76px,calc(env(safe-area-inset-top) + 66px));max-height:calc(100dvh - 155px);overflow:auto;width:199px}
+aside button,details button{text-align:left;width:100%;display:flex;align-items:center;gap:9px}
+aside img{width:34px;height:33px;object-fit:contain}
+aside label{display:block;padding:8px}
+aside select{width:100%}
+option{background:#142425;color:white}
+footer{right:12px;bottom:max(12px,env(safe-area-inset-bottom))}
+details{top:max(10px,env(safe-area-inset-top));right:12px;max-height:75dvh;overflow:auto}
+summary{padding:10px;cursor:pointer}
+#status{left:50%;top:50%;transform:translate(-50%,-50%);padding:20px}
+#paletteToggle{display:none}
+@media(max-width:940px){
+ strong,header label{display:none}
+ header{left:6px;right:6px;top:max(4px,env(safe-area-inset-top));gap:3px;padding:4px}
+ header button{padding:0 7px;font-size:13px;flex:auto}
+ input{min-width:42px;width:20%;padding:0 4px}
+ #paletteToggle{display:block}
+ aside,details{top:max(60px,calc(env(safe-area-inset-top) + 55px));max-height:calc(100dvh - 140px)}
+ aside{left:6px}details{right:6px}
+ footer{right:6px;gap:2px;padding:4px}
+ footer button{padding:0 9px}
+}
+</style>
+</head>
+<body>
+<canvas id="land"></canvas><canvas id="map"></canvas>
+<header><strong>Атлас</strong><button id="paletteToggle">Кисти</button><label for="seed">Seed</label><input id="seed" aria-label="Seed" value="1502" maxlength="64"><button id="random" class="fill">Случайный мир</button><button id="clear">Очистить</button></header>
+<aside><section id="brushes"></section><label>Постройка<select id="level"><option value="0">Без постройки</option><option value="1">Уровень 1</option><option value="2">Уровень 2</option><option value="3">Уровень 3</option><option value="4">Уровень 4</option></select></label></aside>
+<details><summary>Сцены и JSON</summary></details>
+<footer><button id="pan" aria-pressed="true">Двигать</button><button id="grid" aria-pressed="false">Сетка</button><button id="undo">Отменить</button><button id="minus" aria-label="Отдалить">−</button><button id="plus" aria-label="Приблизить">+</button></footer>
+<div id="status">Подготовка карты…</div>
+<script src="assets/images.js"></script>
+<script src="assets/coasts.js"></script><script src="assets/atlas.js"></script><script src="assets/portugal.js"></script><script src="assets/farmland.js"></script><script src="assets/world.js"></script>
+<script src="assets/scene.js"></script>
+<script src="assets/wheat.js"></script><script src="assets/render.js"></script>
+<script src="assets/editor.js"></script>
+</body></html>

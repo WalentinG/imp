@@ -1,0 +1,125 @@
+function placeNature(world,{w,h,at,extendY,rand,noise,flowMap,farmland,S,mountains}){
+ const terrain=terrainSampler(world)
+ for(const {p,q,dx,dy,len2} of mountains.edges){
+  const u=p.u+dx*.5,v=p.v+dy*.5
+  const z=terrain.height(u,v)/21
+  const narrow=[p,q].some(t=>neighbors(t.i,t.j).filter(([a,b])=>at(a,b)==='M').length<=2)
+  if(narrow&&Math.abs(dy)>.48){
+   // A low shoulder fills the exposed section between consecutive summits.
+   world.objects.push({kind:'saddle',variant:10,x:u*S,y:(v+.78)*S,scale:1.78,
+    ratio:1.39,cell:[p.i,p.j],layer:.48,anchor:[u,v]})
+  }
+  world.objects.push({kind:'ridge',variant:55,x:u*S,y:(v+.46)*S,scale:clamp(Math.sqrt(len2)+.74,1.2,2.05),
+   ratio:(narrow?1.31:.83)+.32*z,cell:[p.i,p.j],layer:.52,anchor:[u,v]})
+ }
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+  const x=i+shift(j)+.5,y=j+.5;
+  const part={objects:world.objects},cell=[i,j],c=at(i,j),r=n=>rand(i,j,n),adj=neighbors(i,j),near=adj.map(a=>at(...a)),count=t=>near.filter(v=>v===t).length,m=count('M');
+  function add(kind,variant,u,v,size,ratio=1,layer=1,axes){
+
+   if(['spur','rock'].includes(kind)){
+    const d=flowMap.distance(u,v-.55)
+    if(d<.33)return
+    if(d<.68){
+     const angle=Array.from({length:12},(_,k)=>k*Math.PI/6).sort((a,b)=>flowMap.distance(u+.38*Math.cos(b),v-.55+.38*Math.sin(b))-flowMap.distance(u+.38*Math.cos(a),v-.55+.38*Math.sin(a)))[0]
+     u+=.38*Math.cos(angle);v+=.38*Math.sin(angle);size*=.56+.42*d
+    }
+   }
+   const item={kind,variant,x:u*S,y:v*S,scale:size,cell,ratio,layer};
+   if(axes)item.axes=axes;
+   part.objects.push(item)
+  }
+  for(let n=0;n<9;n++){
+   const u=x+(n%3-1)*.31,v=y+(Math.floor(n/3)-1)*.31
+   const idx=(j*8+Math.floor((v-j)*8))*w*8+i*8+Math.floor((u-i-shift(j))*8)
+   const d=flowMap.distance(u,v)
+   if(d>.12&&d<.36&&world.coastDist[idx]>.05&&world.moisture[idx]>.62&&r(801+n)<world.moisture[idx]*.64)add('willow',7,u,v+.09,.19+.13*r(911+n),.84)
+  }
+  if(c==='~')continue;
+  const safe=(u,v)=>{let b=Math.floor(v),a=Math.floor(u-shift(b));return at(a,b)!=='~'};
+  if(c==='M'){
+   const peakSite=mountains.nodes.get(j*w+i)
+   const {u,v}=peakSite
+   const elevation=terrain.height(u,v)/21
+   const orient=near[3]==='M'||near[4]==='M',east=near[1]==='M'||near[0]==='M';
+   const pick=(i+2*j+Math.floor(rand(1,1)*4))%4
+   const shoulder=peakSite.power<.846&&m>=2
+   const peak=!m?61:shoulder?[63,62,61,63][pick]:m>=3?[65,66,67,68][pick]:east?[63,61,62,68][pick]:orient?[66,62,67,68][pick]:[61,68,62,67][pick];
+   const low=peak<65;
+   const width=(low?1.76:m<=2?2.25:2.02+m*.065)*(.71+.33*elevation)
+   const ratio=(low?1.14:1.01)*(.88+.23*elevation)*(.56+.5*peakSite.power)*(shoulder?.89:1)
+   add('peak',peak,u,v+(low?.57:.62)+.12*elevation,width,ratio)
+   part.objects.at(-1).anchor=[u,v]
+  }
+  if(c==='b'||c==='h'&&m){
+   const foot=c==='h';
+   const dx=foot?((near[1]==='M')-(near[0]==='M'))*.39:0;
+   add('rock',55,x+dx,y+(foot?.64:.54),foot?.64+.16*m:1.05+.22*m,.89,.6)
+  }
+  if(c==='M'&&m>=2){
+   // Short rocky spurs point down the nearest exposed flank.
+   for(let q=0;q<6;q++)if(near[q]==='b'||near[q]==='h'){
+    const [a,b]=adj[q],dx=a+.5+shift(b)-x,dy=b-j;
+    add('spur',r(764+q)>.5?55:64,x+dx*.54,y+.55+dy*.51,.83+.57*r(770+q),.82,.83)
+   }
+  }
+  if(c==='b'&&m>=2)add('spur',64,x+.18*(r(77)-.5),y+.71,1.68,.96,.77);
+  if(c==='h'||c==='b'||c==='.'){
+   for(let n=0;n<5;n++){
+    const u=x+r(204+n)-.5,v=y+r(214+n)-.4;
+    const cover=clamp((c==='.'?.16:.38)+.34*noise(u,v,.83,213)+.08*count('F'));
+    if(safe(u,v)&&r(250+n)<cover&&flowMap.distance(u,v)>.16)add('scrub',7,u,v,.14+.23*r(240+n),.77,.8)
+   }
+  }
+  if(c==='s'||c==='F'||c==='.'&&r(9)<.17){
+   const forest=c==='F';
+   const center=(8*j+4)*8*w+8*i+4;
+   const mixPine=clamp(.44+world.height[center]*1.65-.61*world.moisture[center]+.18*count('F')+.22*m+.12*count('b'),.08,.94);
+   const sheltered=count('s')+count('F')>=2;
+   const amount=forest?16+count('F'):c==='s'?4+count('F'):1;
+   for(let n=0;n<amount;n++){
+    let u=x+(n%2-.5)*.5+(r(20+n)-.5)*(forest?.72:.27),v=y+(Math.floor(n/2)%2-.5)*.5+(r(40+n)-.5)*(forest?.7:.2);
+    if(!safe(u,v)||flowMap.distance(u,v)<.145||forest&&count('F')>=5&&noise(u,v,.85,77)>.43)continue;
+    const row=Math.floor(v),col=Math.floor(u-shift(row)),hit=at(col,row);
+    if(hit==='g'||hit==='p'||hit==='M')continue;
+    if(!forest){
+     const sparse=c==='s'&&n%2===0;
+     add(sparse?'tree':'shrub',sparse?(sheltered&&n===0?5:6):7,u,v+.23,sparse?.47+.25*r(86+n):.57+.24*r(80+n));
+     continue
+    }
+    const idx=(Math.floor(v*8)*w*8+Math.floor((u-shift(row))*8));
+    const fir=r(65+n)<clamp(mixPine+.68*(world.height[idx]-world.height[center])-.72*(world.moisture[idx]-world.moisture[center])+.18*noise(u,v,.87,381),.03,.97),clump=n<4;
+    const variant=clump?(fir?73+n%2:75+n%2):fir?80+n%3:57;
+    let width=clump?.94+.24*r(89+n):.31+.23*r(80+n);
+    if(hit!=='F')width*=.7;
+    if(hit==='h'||hit==='b')width*=.78;
+    add('tree',variant,u,v+(clump?.36:.21),width,1+.13*r(412+n))
+
+   }
+  }
+  if(c==='g')farmland.plan({i,j,x,y,r,near,add});
+  if(c==='p'||c==='h'&&(!count('h')||r(54)>.55||count('~'))){
+   const herdSize=3+Math.floor(2*r(24));
+   const phase=r(634)*Math.PI*2;
+   const cx=x+((near[0]==='~')-(near[1]==='~'))*.09+(r(601)-.5)*.12,cy=y+.12+(r(602)-.5)*.13;
+   const taken=[];
+   for(let n=0;n<herdSize;n++){
+    let best=-Infinity,choice;
+    for(let q=0;q<12;q++){
+     const k=n*32+q,angle=phase+k*2.39996,radius=.17+.21*r(831+k);
+     const u=clamp(cx+Math.cos(angle)*radius,x-.365,x+.365),v=clamp(cy+Math.sin(angle)*radius*.79,y-.21,y+.448);
+     const idx=(j*8+Math.floor((v-y+.5)*8))*8*w+i*8+Math.floor((u-x+.5)*8);
+     let space=.44;
+     for(const [a,b] of taken)space=Math.min(space,Math.hypot(u-a,(v-b)*1.39));
+     const score=space-.46*world.stone[idx]+.24*flowMap.distance(u,v)-Math.max(0,.17-world.coastDist[idx])*3-(c==='p'&&u<x-.11&&v>y+.04?.44:0);
+     if(score>best){best=score;choice=[u,v]}
+    }
+    taken.push(choice);
+    add(c==='p'?'cow':'sheep',(c==='p'?50:48)+(r(34+n)>.5),...choice,(c==='p'?.43:.33)*(.92+.15*r(333+n)),1,2)
+   }
+  }
+  if(c==='r')add('horse',15,x,y+.3,.82,1,2);
+  if(c==='w')add('marsh',-1,x,y,.65);
+ }
+ world.objects=farmland.fitPlots(world,S);
+}

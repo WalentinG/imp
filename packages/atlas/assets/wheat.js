@@ -1,0 +1,105 @@
+'use strict';
+// Only this module knows how to shade grain, draw fences and cache finished plots.
+function createWheatPainter({source,makeCanvas,randomField,mix,clamp}){
+ const gold={straw:[231,174,53],glint:[255,226,135],furrow:[141,86,24]};
+ let pixels;
+// Sample only the crop inside the atlas fence. Row spacing is fixed in world units.
+const grainCache=new Map();
+function wheatTile(variant,rows){
+ const key=variant*32+rows;
+ if(grainCache.has(key))return grainCache.get(key);
+ const src=source,tile=makeCanvas();
+ tile.width=src.width;tile.height=src.height;
+ const c=tile.getContext('2d');
+ if(!pixels){c.drawImage(src,0,0);pixels=c.getImageData(0,0,tile.width,tile.height).data}
+ const {rand,noise}=randomField(329+variant);
+ tile.width=176;tile.height=rows*19;
+ const dst=c.createImageData(tile.width,tile.height),p=dst.data;
+ for(let j=0;j<tile.height;j++)for(let i=0;i<tile.width;i++){
+  const u=i/tile.width,v=j/tile.height;
+  const wave=noise(u*2.3,v,1,2);
+  const f=(v*(rows/5)+.012*wave)%1;
+  const a=Math.floor(16+159*u+88*f),b=Math.floor(124-99*u+56*f);
+  const k=(b*src.width+a)*4,t=(i+j*tile.width)*4;
+  const chaff=rand(i,j,13)-.5;
+  const rowLight=clamp((pixels[k+1]-164)/85);
+  const gleam=rowLight*rowLight*clamp(.68+.53*wave+chaff);
+  const gap=clamp((143-pixels[k+1])/105)*.24;
+  const tone=(pixels[k+1]-166)*.52+wave*14+noise(u*12,v*9,1,11)*18+chaff*29+7*(variant%4-1.5);
+  const edge=Math.min(u*21,(1-u)*21,v*rows*4,(1-v)*rows*4);
+  const lum=.78+.22*clamp(edge+chaff*.83);
+  for(let channel=0;channel<3;channel++){
+   const base=gold.straw[channel]+tone*(channel===2?.64:1);
+   const straw=mix(base,gold.furrow[channel],gap);
+   p[t+channel]=mix(straw,gold.glint[channel],gleam*.49)*lum
+  }
+  p[t+3]=255
+ }
+ c.putImageData(dst,0,0);grainCache.set(key,tile);return tile
+}
+// Cache the full plot with its fence and vegetation. Reuse one draw call on pan or zoom.
+const plotCache=new Map();
+function drawWheat(ctx,o){
+ const {A,B,D,E,variant,u,v}=o;
+ const w=A+D,h=E-B;
+ const key=[variant,A,B,D,E].join('/');
+ let tile=plotCache.get(key);
+ if(tile){plotCache.delete(key);plotCache.set(key,tile)}else{
+  if(plotCache.size>=128)plotCache.delete(plotCache.keys().next().value);
+  tile=makeCanvas();tile.width=Math.ceil((w+10)*2.5);tile.height=Math.ceil((h+12)*2.5);
+  const pen=tile.getContext('2d');pen.scale(2.5,2.5);pen.lineCap=pen.lineJoin='round';
+  paintWheat(pen,{...o,u:w/2+5,v:h/2+6});
+  plotCache.set(key,tile)
+ }
+ ctx.drawImage(illuminate(tile,o.light),u-w/2-5,v-h/2-6,w+10,h+12)
+}
+function paintWheat(ctx,o){
+ const {u,v,A,B,D,E,variant}=o;
+ const x=u-(A+D)/2,y=v-(B+E)/2;
+ const corners=[[x,y],[x+A,y+B],[x+A+D,y+B+E],[x+D,y+E]];
+ ctx.save();
+ ctx.beginPath();for(const pt of corners)ctx.lineTo(pt[0]+2,pt[1]+2);ctx.closePath();
+ ctx.fillStyle='#23180882';ctx.fill();ctx.lineWidth=3.1;ctx.strokeStyle='#261c1068';ctx.stroke();
+ const rows=clamp(Math.round(Math.hypot(D,E)*.205),3,11);
+ ctx.save();ctx.transform(A,B,D,E,x,y);
+ ctx.drawImage(wheatTile(variant,rows),0,0,1,1);ctx.restore();
+ const hue=variant*31;
+ for(let i=0;i<rows*9;i++){
+  const a=.03+.94*((i*.618+variant*.137)%1),b=.02+.96*((i*.321+variant*.351)%1);
+  const sx=x+A*a+D*b,sy=y+B*a+E*b;
+  ctx.strokeStyle=i%3?'#fff0a3b0':'#7c4f19a0';ctx.lineWidth=.45;
+  ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx+.56*Math.cos(i+hue),sy-1.2-.68*Math.sin(i*94));ctx.stroke()
+ }
+ for(let j=0;j<4;j++){
+  const [a,b]=corners[j],[c,d]=corners[(j+1)%4];
+  const steps=Math.ceil(Math.hypot(c-a,d-b)/10.5);
+  const line=(x,y,u,v,color,w)=>{ctx.strokeStyle=color;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.stroke()};
+  const interior=(j===0||j===3)&&(variant+j)%3!==0&&variant!==5&&variant!==7;
+  line(a,b,c,d,'#392710a0',.83);
+  for(let t=1;t<=5;t++){
+   const w=t/6,q=Math.sin(t*46+j*6+hue),px=mix(a,c,w),py=mix(b,d,w);
+   if(q<-.25)continue;
+   line(px-1,py+.7,px+1.2,py-1.1,'#42451aab',1.45);
+   line(px,py+.2,px-.7,py-1.5-q,'#75711dcc',.85);
+   line(px+.7,py+.2,px+1.5,py-1.5*q,'#a79a43c9',.57)
+  }
+  for(let k=1;k<steps*8;k++){
+   const t=k/(steps*8),f=Math.sin(k*31.93+hue+j*4.6);
+   const px=mix(a,c,t),py=mix(b,d,t);
+   if(f<-.45)continue;
+   line(px,py+.3,px+.54*f,py-1.19-f*.85,f>0?'#f8c957e1':'#b47a30cb',.58)
+  }
+  if(interior)continue;
+  line(a,b-1.35,c,d-1.35,'#442b13',.75);
+  line(a,b-1.7,c,d-1.7,'#d4aa64',.31);
+  for(let i=0;i<steps;i++){
+   const p=mix(a,c,i/steps),q=mix(b,d,i/steps);
+   line(p,q,p+3.1,q+1.74,'#37251399',.71);
+   line(p,q,p+.22*Math.sin(i*38+variant),q-2.66-.38*Math.sin(i+hue),'#36220d',.81);
+   line(p-.27,q-.25,p-.27,q-2.81,'#dab671',.32)
+  }
+ }
+ ctx.restore()
+}
+ return drawWheat
+}

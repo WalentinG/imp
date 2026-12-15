@@ -1,0 +1,97 @@
+// Match the two triangles used by the GPU, including the diagonal.
+function projectedHeight(mesh,x,y){
+ const {cols,verts}=mesh
+ const u=clamp((x+2)*8,0,cols-1.00001),v=clamp((y+2)*8,0,verts.length/(10*cols)-1.00001)
+ const i=Math.floor(u),j=Math.floor(v),k=10*(i+j*cols)+2,du=u-i,dv=v-j
+ const a=verts[k],b=verts[k+10],c=verts[k+cols*10],d=verts[k+cols*10+10]
+ return du+dv<=1?a*(1-du-dv)+b*du+c*dv:d*(du+dv-1)+b*(1-dv)+c*(1-du)
+}
+function terrainSampler(data){
+ const W=data.grid.w,H=data.grid.h
+ function sample(arr,x,y,out=0){
+  const v=y*8-.5,b=Math.floor(v);
+  function row(j){
+   if(data.extendY)j=clamp(j,0,H*8-1);else if(j<0||j>=H*8)return out;
+   let u=(x-shift(j>>3))*8-.5,a=Math.floor(u),k=j*W*8+a;
+   if(data.extendY&&j>=H*8-8&&a<0&&x>=0&&arr[j*W*8]!==undefined)return arr[j*W*8];
+   return mix(a<0||a>=8*W?out:arr[k],a+1<0||a+1>=8*W?out:arr[k+1],u-a)
+  }
+  return mix(row(b),row(b+1),v-b)
+ }
+ const layers={marsh:data.wet,canopy:data.forest,scree:data.stone};
+ return {height:(x,y)=>data.mesh?projectedHeight(data.mesh,x,y):Math.max(0,sample(data.height,x,y,-.12))*21,field:(x,y,k)=>sample(layers[k],x,y),
+ coast:(x,y)=>sample(data.coastDist,x,y,-.5)*3.5};
+}
+function surfaceMesh(data){
+ const W=data.grid.w,H=data.grid.h,K=1,S=64,rocks=[];
+ const world=terrainSampler(data)
+// Zero crossings of the terrain mesh, in cell coordinates.
+function shoreline(nx,ny,steps){
+ const stride=nx+1,N=stride*(ny+1),values=new Float32Array(N),distance=new Float32Array(N).fill(1),occupied=new Set();
+ for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++)values[j*stride+i]=world.coast(i/steps-2,j/steps-2);
+ function crossing(i,j,d,e,t){
+  const a=i+d*t,b=j+e*t,x=a/steps-2,y=b/steps-2;
+  for(let l=Math.max(0,j-7);l<=Math.min(ny,j+8);l++)for(let k=Math.max(0,i-7);k<=Math.min(nx,i+8);k++){
+   const pos=l*stride+k;
+   distance[pos]=Math.min(distance[pos],((a-k)**2+(b-l)**2)/64)
+  }
+  const key=Math.floor(a/2)+','+Math.floor(b/2);
+  if(occupied.has(key))return;
+  occupied.add(key);
+  const dx=world.coast(x+.17,y)-world.coast(x-.17,y),dy=world.coast(x,y+.17)-world.coast(x,y-.17);
+  const theta=Math.atan2(dy/K,dx);
+  const rock=world.field(x,y,'scree');
+  const hash=Math.sin(x*34+y*73);
+
+  const depth=Math.max(0,-world.coast(x-.24*Math.cos(theta),y-.24*Math.sin(theta)));
+  const id=rocks.length%2*4+((rocks.length>>1)%4);
+  const len=S*(.65+.095*hash+.10*rock+.045*depth);
+  rocks.push([x*S,y*S,theta,id,len,rock,depth])
+ }
+ for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+  const k=j*stride+i,v=values[k];
+  if((v>0)!==(values[k+1]>0))crossing(i,j,1,0,v/(v-values[k+1]));
+  if((v>0)!==(values[k+stride]>0))crossing(i,j,0,1,v/(v-values[k+stride]))
+ }
+ for(let k=0;k<N;k++)distance[k]=(values[k]>0?1:-1)*Math.sqrt(distance[k])*3.5;
+ return distance
+}
+ const steps=8,nx=(W+5)*steps,ny=(H+4)*steps;
+ const coastSamples=shoreline(nx,ny,steps);
+ const verts=new Float32Array((nx+1)*(ny+1)*10),ids=new Uint32Array(nx*ny*6);
+ // Sample the shared mesh once, including a one-vertex skirt for centered differences.
+ const stride=nx+3;
+ const elevations=new Float32Array(stride*(ny+3));
+ for(let j=-1;j<=ny+1;j++)for(let i=-1;i<=nx+1;i++){
+  elevations[(j+1)*stride+i+1]=world.height(i/steps-2,j/steps-2)*K;
+ }
+ // The summit silhouette casts beyond the mesh without folding its projection.
+ const casters=elevations.slice()
+ for(const {u,v,power} of data.ranges.summits){
+  const x=(u+2)*steps+1,y=(v+2)*steps+1
+  const summit=world.height(u,v)
+  for(let j=Math.floor(y)-5;j<=y+5;j++)for(let i=Math.floor(x)-5;i<=x+5;i++){
+   const k=j*stride+i
+   if(elevations[k]<=0)continue
+   const cone=Math.max(0,1-Math.hypot(i-x,j-y)/5)
+   casters[k]=Math.max(casters[k],summit*power*2.24*cone)
+  }
+ }
+ const lighting=lightField(elevations,stride,nx,ny,S/steps,casters)
+ let v=0,k=0;
+ for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){
+  const x=i/steps-2,y=j/steps-2,index=(j+1)*stride+i+1,h=elevations[index];
+  const l=elevations[index-1],r=elevations[index+1],a=elevations[index-stride],b=elevations[index+stride];
+  // Leave a positive screen-space interval on every steep face.
+  const projected=j?Math.min(h,verts[v-(nx+1)*10+2]+.84*S/steps):h
+  verts.set([x,y*K,projected,coastSamples[j*(nx+1)+i],(l-r)*steps/128,(a-b)*steps/128,lighting.light[j*(nx+1)+i],
+   world.field(x,y,'scree'),world.field(x,y,'canopy'),world.field(x,y,'marsh')],v);
+  v+=10;
+  if(i<nx&&j<ny){
+   const p=i+j*(nx+1),q=p+nx+1;
+   ids.set([p,q,p+1,q,q+1,p+1],k);k+=6;
+  }
+ }
+
+ return {verts,ids,rocks,cols:nx+1,...lighting}
+}

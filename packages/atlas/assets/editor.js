@@ -1,0 +1,127 @@
+'use strict';
+const get=s=>document.querySelector(s),palette=get('aside'),menu=get('details'),pan=get('#pan');
+const narrow=()=>matchMedia('(max-width:940px)').matches;
+const undoStack=[],pointers=new Map();
+let brush=-1,gesture=false,lastPoint=null,painting=false,origin=null;
+function remember(){
+ undoStack.push({token:active.landToken,grid:structuredClone(active.grid),cx,cy,zoom,K});
+ if(undoStack.length>24)undoStack.shift()
+}
+function selectBrush(id){
+ if(id!==-1&&diagnostic){diagnostic=0;invalidate()}
+ brush=id;origin=null;pan.setAttribute('aria-pressed',id===-1);
+ get('#brushes').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',id===i));
+ if(narrow())palette.hidden=true
+}
+function loadGrid(g){
+ diagnostic=0;
+ const next=generateWorld(g);
+ if(active)remember();install(next);field.value=String(g.seed);
+ const offset=narrow()?0:206;
+ zoom=W<=12?Math.min((innerWidth-offset-10)/((W+.5)*S),(innerHeight-142)/(H*S*K)):1.6;
+ cx=(W<=12?W/2+.25:world.cities[0]?.x??W/2)*S-offset/(2*zoom);
+ cy=(W<=12?H/2:world.cities[0]?.y??H/2)*S*K;
+ menu.open=false;selectBrush(-1);invalidate()
+}
+function paint(p){
+ const y=Math.floor((cy+(p.y-innerHeight/2)/zoom)/(S*K));
+ const x=Math.floor((cx+(p.x-innerWidth/2)/zoom)/S-shift(y));
+ if(x<0||y<0||x>=W||y>=H||lastPoint===x+','+y)return;
+ lastPoint=x+','+y;
+ if(brush>=12&&painting)return;
+ const g=structuredClone(active.grid),hit=t=>t.x===x&&t.y===y;
+ if(brush===15&&!origin){origin=g.units?.find(hit);pan.textContent=origin?'Куда?':'Двигать';return}
+ if(!painting){remember();painting=true}
+ if(brush<11){
+  const c=codes[brush],level=Math.min(limit(c),+get('#level').value);
+  if(c===g.cells[y][x])setBuilding(active,x,y,level);
+  else{put(g,x,y,c);(g.levels??={})[[x,y]]=level;install(generateWorld(g))}
+ }else{
+  if(brush===11){
+   const a=g.towns??=[],i=a.findIndex(hit);
+   if(i>=0)a.splice(i,1);else a.push({x,y,type:'town',name:cityNames[a.length]||'Город',province:parseInt(active.provinces[y][x],36)||1})
+  }else{
+   g.units=(g.units||[]).filter(t=>!hit(t)&&!(origin&&t.x===origin.x&&t.y===origin.y));
+   if(brush!==16)g.units.push({x,y,kind:origin?.kind||['wood','farm','scout'][brush-12]});
+   origin=null;pan.textContent='Двигать'
+  }
+  active.grid=g;active.crossings=capitalCrossings(active,g.cellSize??128);active.revision++;
+ }
+ invalidate()
+}
+function bind(){
+ const icons=[2,0,62,54,52,19,11,61,59,69,11,74,81,33,83,83,83];
+ [...types,'Город ±','Лесоруб','Земледелец','Разведчик','Переместить','Убрать фигуру'].forEach((name,id)=>{
+  const b=document.createElement('button'),icon=document.createElement('img'),img=images[icons[id]];
+  icon.src=img.src||img.toDataURL();icon.alt='';b.append(icon,name);b.onclick=()=>{pan.textContent='Двигать';selectBrush(id)};get('#brushes').append(b)
+ });
+ function button(name,fn){const b=document.createElement('button');b.textContent=name;b.onclick=fn;menu.append(b)}
+ button('Португалия · 1502',()=>loadGrid(portugalGrid()));
+ for(const [mode,label] of ['Карта с объектами','Рельеф без объектов','Карта освещения'].entries()){
+  button(label,()=>{diagnostic=mode;menu.open=false;selectBrush(-1);invalidate()})
+ }
+ button('Лиссабон · хозяйство 1 ↔ 4',()=>{
+  if(active.grid.cells[4]?.[5]!=='g'||!active.grid.towns?.some(t=>t.type==='capital'&&t.x===4&&t.y===4))return loadGrid(portugalGrid())
+  diagnostic=0;remember();setBuilding(active,5,4,active.grid.levels?.['5,4']===4?1:4);menu.open=false;invalidate()
+ })
+ button('Открыть Grid JSON',()=>{
+  const f=document.createElement('input');f.type='file';f.accept='.json,application/json';
+  f.onchange=async()=>{try{const input=readGrid(JSON.parse(await f.files[0].text()));if(input.edgeY==null&&input.cells.some(row=>row.includes('?')))input.edgeY='continue';loadGrid(input)}catch(e){alert(e.message)}};f.click()
+ });
+ button('Сохранить Grid JSON',()=>{
+  const a=document.createElement('a');a.download='Grid-'+active.grid.seed+'.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(active.grid,null,2)],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+ });
+ button('Разметка провинций',()=>{
+  provinceView=!provinceView;menu.open=false;
+  if(provinceView){showBorders=true;labels=showGrid=false;toggle.textContent='Сетка';toggle.setAttribute('aria-pressed',false)}
+  invalidate()
+ });
+ button('Границы вкл / выкл',()=>{showBorders=!showBorders;invalidate()});
+ button('45° / квадратная сетка',()=>{const k=K;K=k===1?Math.SQRT1_2:1;cy*=K/k;install(active);invalidate()});
+ scenes.forEach((name,id)=>button(name,()=>loadGrid(sampleScene(id>=9?id+1:id))));
+ get('#paletteToggle').onclick=()=>{palette.hidden=!palette.hidden;menu.open=false};
+ menu.ontoggle=()=>{if(menu.open&&narrow())palette.hidden=true};
+ pan.onclick=()=>{pan.textContent='Двигать';selectBrush(-1)};
+ toggle.onclick=()=>{provinceView=false;labels=showGrid&&!labels;showGrid=labels||!showGrid;toggle.textContent=labels?'Коды':showGrid?'Линии':'Сетка';toggle.setAttribute('aria-pressed',showGrid);invalidate()};
+ get('#random').onclick=()=>loadGrid(randomInput(!field.value||+field.value===active.grid.seed?crypto.getRandomValues(new Uint32Array(1))[0]:Number(field.value)||1055));
+ field.onkeydown=e=>{if(e.key==='Enter'&&Number.isFinite(+field.value)){field.blur();loadGrid(randomInput(+field.value))}};
+ get('#clear').onclick=()=>loadGrid(emptyGrid(W,H,active.grid.seed));
+ get('#undo').onclick=()=>{const t=undoStack.pop();if(!t)return;({cx,cy,zoom,K}=t);field.value=t.grid.seed;if(t.token===active.landToken&&active.projection===K){
+  active.grid=t.grid;active.crossings=capitalCrossings(active,t.grid.cellSize??128);active.revision++
+ }else install(generateWorld(t.grid));invalidate()};
+ get('#plus').onclick=()=>scaleAt(innerWidth/2,innerHeight/2,1.3);
+ get('#minus').onclick=()=>scaleAt(innerWidth/2,innerHeight/2,1/1.3);
+ canvas.onwheel=e=>{e.preventDefault();scaleAt(e.x,e.y,Math.exp(-e.deltaY*.0015))};
+ canvas.oncontextmenu=e=>e.preventDefault();
+ canvas.onpointerdown=e=>{
+  canvas.setPointerCapture(e.pointerId);menu.open=false;
+  pointers.set(e.pointerId,e);lastPoint=null;
+  gesture=pointers.size>1||brush<0||e.button!==0;
+  if(!gesture&&e.pointerType==="mouse"&&brush<11)paint(e);
+ };
+ canvas.onpointermove=e=>{
+  const prev=pointers.get(e.pointerId);if(!prev)return;
+  pointers.set(e.pointerId,e);
+  if(!gesture){if(brush<11)paint(e);return}
+  const other=[...pointers.values()].find(p=>p!==e);
+  cx-=(e.x-prev.x)/zoom/pointers.size;cy-=(e.y-prev.y)/zoom/pointers.size;
+  if(other){
+   const dist=t=>Math.hypot(t.x-other.x,t.y-other.y);
+   scaleAt((e.x+other.x)/2,(e.y+other.y)/2,dist(e)/Math.max(1,dist(prev)));
+  }
+  invalidate();
+ };
+ function finish(e){
+  if(!pointers.has(e.pointerId))return;
+  if(!gesture&&e.type==='pointerup')paint(e);
+  pointers.delete(e.pointerId);
+  if(!pointers.size){gesture=false;painting=false;lastPoint=null}
+ }
+ canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=finish;
+ palette.hidden=narrow();
+ window.onresize=()=>{palette.hidden=narrow();resize()};
+ dpr=1;loadGrid(portugalGrid());resize();
+ get('#status').hidden=true;
+}
+if(!gl)get('#status').textContent='Для карты нужен WebGL 2';
+else initialize().then(bind).catch(err=>{get('#status').textContent=err.message});
