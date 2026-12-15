@@ -121,6 +121,10 @@ function bind(){
  palette.hidden=narrow();
  window.onresize=()=>{palette.hidden=narrow();resize()};
  dpr=1;loadGrid(portugalGrid());resize();
+ // Ссылки для страниц: ?seed=N открывает случайный мир, ?view=proof ставит кадр эталона из proof.cjs.
+ const query=new URLSearchParams(location.search);
+ if(query.has('seed')){field.value=query.get('seed');loadGrid(randomInput(Number(field.value)||1055))}
+ if(query.get('view')==='proof'){document.body.classList.add('proof');palette.hidden=true;cx=4.97*S;cy=4.06*S;zoom=2.25;invalidate()}
  get('#status').hidden=true;
 }
 if(!gl)get('#status').textContent='Для карты нужен WebGL 2';

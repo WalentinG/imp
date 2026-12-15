@@ -27,6 +27,7 @@ details{top:max(10px,env(safe-area-inset-top));right:12px;max-height:75dvh;overf
 summary{padding:10px;cursor:pointer}
 #status{left:50%;top:50%;transform:translate(-50%,-50%);padding:20px}
 #paletteToggle{display:none}
+.proof :is(header,aside,details,footer){display:none!important}.proof canvas{pointer-events:none}
 @media(max-width:940px){
  strong,header label{display:none}
  header{left:6px;right:6px;top:max(4px,env(safe-area-inset-top));gap:3px;padding:4px}

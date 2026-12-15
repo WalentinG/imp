@@ -5,3 +5,4 @@ scenes/lib/
 .DS_Store
 chk.jpg
 __pycache__/
+_site/
