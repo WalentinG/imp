@@ -15,6 +15,22 @@ new Function('createCanvas','assert','innerWidth','innerHeight','window','device
 images=Array.from({length:87},()=>createCanvas(10,10));
 const sources=images.map(()=>[.5,.8]);
 bind();
+// A route across a farm must share junctions and avoid the crop interior.
+{
+ const land=active.land, roads=structuredClone(active.grid.roads||[])
+ for(const edge of [[4,5,4,6],[4,6,4,7]])setRoad(active,...edge)
+ refreshGame()
+ const [a,b]=tracks.slice(-2),pen=createCanvas(1,1).getContext('2d')
+ assert.equal(tracks.length,roads.length+2)
+ pen.lineWidth=1
+ for(const o of naturalSprites.filter(t=>t.id===-2)){
+  for(const track of [a,b])assert.ok(!pen.isPointInStroke(track,o.u,o.v))
+ }
+ for(const edge of [[4,5,4,6],[4,6,4,7]])setRoad(active,...edge,false)
+ refreshGame()
+ assert.equal(tracks.length,roads.length)
+ assert.equal(active.land,land)
+}
 function click(i,j){
  const e={type:'pointerup',x:195+((i+.5+shift(j))*S-cx)*zoom,y:422+((j+.5)*S*K-cy)*zoom,pointerType:'touch',button:0,pointerId:1};
  canvas.onpointerdown(e);canvas.onpointerup(e)
