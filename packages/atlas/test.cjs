@@ -104,3 +104,19 @@ console.log('ranges, projection, valley breaks passed')
   for(const p of flock.slice(0,i))assert.ok(Math.hypot(x-p.x/S,y-p.y/S)>.24,'crowded flock near Alex')
  }
 }
+
+// Low-yield scrub stays open even when surrounded by dense forest.
+{
+ const g=portugalGrid()
+ for(const inland of [false,true]){
+  const input=structuredClone(g)
+  if(inland)input.cells=input.cells.map((row,y)=>Array.from(row,(c,x)=>y===3&&x===1?'s':'F').join(''))
+  const a=w.generateWorld(input)
+  const stand=(i,j)=>a.objects.filter(o=>String(o.cell)===i+','+j&&['tree','shrub'].includes(o.kind))
+  const scrub=stand(1,3),crowns=scrub.filter(o=>o.kind==='tree')
+  assert.ok(crowns.length>=1&&crowns.length<=2)
+  assert.ok(crowns.every(o=>o.variant===6))
+  assert.ok(scrub.length<=7)
+  assert.ok(stand(3,1).length>scrub.length)
+ }
+}
