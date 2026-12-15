@@ -83,13 +83,28 @@ function placeNature(world,{w,h,at,extendY,rand,noise,flowMap,farmland,S,mountai
    const center=(8*j+4)*8*w+8*i+4;
    const mixPine=clamp(.44+world.height[center]*1.65-.61*world.moisture[center]+.18*count('F')+.22*m+.12*count('b'),.08,.94);
    const sheltered=count('s')+count('F')>=2;
+   // On exposed headlands keep low scrub on the rim and taller crowns inland.
+   const coastalScrub=c==='s'&&near.includes('~');
    const amount=forest?16+count('F'):c==='s'?4+count('F'):1;
    for(let n=0;n<amount;n++){
     let u=x+(n%2-.5)*.5+(r(20+n)-.5)*(forest?.72:.27),v=y+(Math.floor(n/2)%2-.5)*.5+(r(40+n)-.5)*(forest?.7:.2);
+    if(coastalScrub){
+     const dx=terrain.coast(u+.12,v)-terrain.coast(u-.12,v)
+     const dy=terrain.coast(u,v+.12)-terrain.coast(u,v-.12)
+     u=mix(u,x,.37)+.21*clamp(dx,-1,1);v=mix(v,y,.28)+.21*clamp(dy,-1,1)
+    }
     if(!safe(u,v)||flowMap.distance(u,v)<.145||forest&&count('F')>=5&&noise(u,v,.85,77)>.43)continue;
     const row=Math.floor(v),col=Math.floor(u-shift(row)),hit=at(col,row);
     if(hit==='g'||hit==='p'||hit==='M')continue;
     if(!forest){
+     if(coastalScrub){
+      const shelter=smooth(clamp((terrain.coast(u,v)-.12)/1.18))
+      const tall=n%2===0&&shelter>.22
+      const size=(.37+.35*shelter)*(.88+.23*r(1320+n))
+      const crown=tall?(n===0?4:5):7
+      add(tall?'tree':'shrub',crown,u,v+size*.35,size,tall?1.18:.86)
+      continue
+     }
      const sparse=c==='s'&&n%2===0;
      add(sparse?'tree':'shrub',sparse?(sheltered&&n===0?5:6):7,u,v+.23,sparse?.47+.25*r(86+n):.57+.24*r(80+n));
      continue
