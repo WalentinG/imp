@@ -1,11 +1,14 @@
-// credit — долг державы (Д5–Д7, Д10–Д13). Вся работа — в фазе finance, приказов нет.
-// Казну и предел хранит stock: credit просит его событием account.
+// credit — долг державы (Д5–Д18). Вся работа — в фазе finance, приказов нет: предел, проценты,
+// распродажа (sale.ts), предупреждение или банкротство, ставка.
+// Казну и предел хранит stock: credit просит его событием account, а проданное — обычным claim.
 
 import type { GameEvent, PowerId } from '../../core/index.ts';
-import { INCOME_TURNS, RATE } from '../../content/index.ts';
+import { BANKRUPT_TURNS, INCOME_TURNS, RATE } from '../../content/index.ts';
 import { defineModule } from '../../engine/index.ts';
-import { STOCK, account, type Deposit, type StockState } from '../stock/api.ts';
-import { CREDIT, type CreditState, type Interest } from './api.ts';
+import { STOCK, account, claim, type Deposit, type StockState } from '../stock/api.ts';
+import { TRADE, type TradeState } from '../trade/api.ts';
+import { CREDIT, type Bankrupt, type CreditState, type Interest, type Sold, type Warning } from './api.ts';
+import { sellOff } from './sale.ts';
 
 /** Д6: деньги, принятые складом за ход. */
 const incomeOf = (events: readonly GameEvent[], power: PowerId): number =>
@@ -24,7 +27,7 @@ function nextRate(rate: number, debt: number, limit: number, wasInDebt: boolean)
 
 export const credit = defineModule<CreditState>({
   id: CREDIT,
-  init: ({ settings }) => Object.fromEntries(settings.powers.map((p) => [p, { incomes: Array<number>(INCOME_TURNS).fill(0), rate: RATE.start, inDebt: false }])),
+  init: ({ settings }) => Object.fromEntries(settings.powers.map((p) => [p, { incomes: Array<number>(INCOME_TURNS).fill(0), rate: RATE.start, inDebt: false, over: 0 }])),
   phases: {
     finance: ({ self, events, settings, read }) => {
       const state: CreditState = {};
@@ -36,12 +39,22 @@ export const credit = defineModule<CreditState>({
         const limit = limitOf(incomes);
 
         const owed = Math.max(0, -shelf.money);
-        const interest = Math.ceil((owed * old.rate) / 100); // Д10
+        const interest = old.over >= BANKRUPT_TURNS ? 0 : Math.ceil((owed * old.rate) / 100); // Д10, Д18
         if (interest) out.push({ type: 'credit/interest', data: { power, debt: owed, rate: old.rate, sum: interest } satisfies Interest });
-        const debt = owed + interest;
 
-        state[power] = { incomes, rate: nextRate(old.rate, debt, limit, old.inDebt), inDebt: debt > 0 };
-        if (interest || limit !== shelf.limit) out.push(account(power, -interest, limit));
+        // Д14, Д15: первый ход за пределом — только предупреждение, дальше распродажа.
+        const excess = owed + interest - limit;
+        const { goods, sum } = sellOff(shelf, read<TradeState>(TRADE).prices, old.over ? excess : 0);
+        if (sum) out.push(claim(`${CREDIT}:${power}`, power, goods), { type: 'credit/sold', data: { power, goods, sum } satisfies Sold });
+
+        const debt = Math.max(0, owed + interest - sum);
+        const over = debt > limit ? old.over + 1 : 0;
+        if (over === 1) out.push({ type: 'credit/warning', data: { power, debt, limit } satisfies Warning });
+        if (over === BANKRUPT_TURNS) out.push({ type: 'credit/bankrupt', data: { power, debt } satisfies Bankrupt });
+
+        state[power] = { incomes, rate: nextRate(old.rate, debt, limit, old.inDebt), inDebt: debt > 0, over };
+        const change = sum - interest;
+        if (change || limit !== shelf.limit) out.push(account(power, change, limit));
       }
       return { state, events: out };
     },
