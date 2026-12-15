@@ -1,7 +1,7 @@
 // Кредит и проценты: правила Д5–Д18 свода «Кредит и проценты».
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { resolveTurn, validate, type Game, type Order, type TurnResult } from '../src/index.ts';
+import { loadGame, resolveTurn, saveGame, validate, type Game, type Order, type TurnResult } from '../src/index.ts';
 import type { Deal } from '../src/modules/trade/api.ts';
 import { cred, deal, duo, owing, patch, shelf, stocked, trd, turn } from './helpers.ts';
 
@@ -182,4 +182,56 @@ test('Д18: банкроту проценты не начисляются, по�
   assert.deepEqual([data(back, 'credit/interest'), cred(back.game).over], [[], 0]);
   const next = resolveTurn(back.game, []); // доход ушёл из пяти ходов: снова первый ход за пределом
   assert.deepEqual([data(next, 'credit/interest').length, data(next, 'credit/warning').length, cred(next.game).over], [1, 1, 1]);
+});
+
+/**
+ * Партия должника, 20 ходов: пять ходов Португалия продаёт ткань и тратит выручку на отряды, на шестом берёт
+ * в долг и остаётся без ткани. На 13-м ходу тест кладёт ей новую: сама она из долга не выйдет.
+ */
+function debtor(saving: boolean): { game: Game; turns: TurnResult[] } {
+  const start = { cloth: 20, paper: 40, lumber: 2, grain: 20 };
+  const minors = [{ id: 'saxony', buys: { cloth: 4 } }];
+  let g = duo({ politics, industry: { maxWorkerLevel: 2 }, stock: { start }, trade: { minors } });
+  const script: Record<number, Order[]> = {
+    1: [deal(P, {}, { cloth: 4 })],
+    ...Object.fromEntries([2, 3, 4, 5].map((n) => [n, [hire, hire]])),
+    6: [hire, hire, hire, { ...train, plan: { apprentice: 4 } }],
+    8: [hire],
+  };
+  const turns: TurnResult[] = [];
+  for (let n = 1; n <= 20; n++) {
+    if (n === 13) g = stocked(g, { [P]: { cloth: 12 } });
+    const before = shelf(g).money;
+    const result = resolveTurn(saving ? loadGame(saveGame(g)) : g, script[n] ?? []);
+    g = result.game;
+    turns.push(result);
+    // Казна сходится до доллара: было − траты + выручка − проценты + распродажа = стало.
+    const total = (type: string, of: (e: any) => number | undefined): number =>
+      data(result, type).filter((e) => e.power === P).reduce((sum, e) => sum + (of(e) ?? 0), 0);
+    const flow = total('stock/received', (e) => e.goods.money) - total('stock/spent', (e) => e.cost.money) - total('credit/interest', (e) => e.sum) + total('credit/sold', (e) => e.sum);
+    assert.equal(shelf(g).money, before + flow, `ход ${n}`);
+  }
+  return { game: g, turns };
+}
+
+test('приёмка: партия должника — долг, предупреждение, распродажа, банкротство и выход из долга', () => {
+  const { game: end, turns } = debtor(false);
+  /** На каких ходах было событие. */
+  const when = (type: string): number[] => turns.flatMap((t, i) => (data(t, type).length ? [i + 1] : []));
+  assert.deepEqual(when('credit/warning'), [6]);
+  assert.deepEqual(when('credit/sold'), [7]);
+  assert.deepEqual(when('engine/orderRejected'), [8]); // Д9: отряд за пределом долга не нанять
+  assert.deepEqual(when('credit/bankrupt'), [10]);
+  assert.deepEqual(when('credit/interest'), [6, 7, 8, 9, 10]);
+  const money = turns.map((t) => shelf(t.game).money);
+  assert.deepEqual(money.slice(4, 14), [1000, -990, -789, -884, -999, -1139, -1139, -1139, -179, 751]);
+  assert.deepEqual([cred(end).inDebt, cred(end).over], [false, 0]);
+  assert.ok(turns.every((t) => Object.entries(shelf(t.game)).every(([good, n]) => good === 'money' || n >= 0)));
+});
+
+test('приёмка: партия должника через сохранение после каждого хода совпадает точь-в-точь', () => {
+  const straight = debtor(false);
+  const saved = debtor(true);
+  assert.equal(saveGame(saved.game), saveGame(straight.game));
+  assert.deepEqual(saved.turns.map((t) => t.events), straight.turns.map((t) => t.events));
 });
