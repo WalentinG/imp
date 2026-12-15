@@ -595,6 +595,7 @@ function terrainSampler(data){
 function surfaceMesh(data){
  const W=data.grid.w,H=data.grid.h,K=1,S=64,rocks=[];
  const world=terrainSampler(data)
+ const coastNoise=randomField(data.grid.seed).noise
 // Zero crossings of the terrain mesh, in cell coordinates.
 function shoreline(nx,ny,steps){
  const stride=nx+1,N=stride*(ny+1),values=new Float32Array(N),distance=new Float32Array(N).fill(1),occupied=new Set();
@@ -614,7 +615,10 @@ function shoreline(nx,ny,steps){
   const hash=Math.sin(x*34+y*73);
 
   const depth=Math.max(0,-world.coast(x-.24*Math.cos(theta),y-.24*Math.sin(theta)));
-  const id=rocks.length%2*4+((rocks.length>>1)%4);
+  // Adjacent cuts share geology, and distant edits never renumber the coast.
+  const exposure=coastNoise(x,y,1.14,681)+rock*.62+depth*.16
+  const family=exposure>-.03?0:4
+  const id=family+Math.min(3,Math.floor(2+2*coastNoise(x,y,.29,682)))
   const len=S*(.65+.095*hash+.10*rock+.045*depth);
   rocks.push([x*S,y*S,theta,id,len,rock,depth])
  }
