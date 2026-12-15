@@ -32,11 +32,11 @@ test('Ш2: держава начинает без полков; в столиц�
 });
 
 test('Ш3: полк стоит материалов по таблице и крестьянина; платят в фазе 0, раньше строек и промышленности', () => {
-  assert.deepEqual(REGIMENTS, {
+  assert.deepEqual(Object.fromEntries(Object.entries(REGIMENTS).map(([kind, { cost }]) => [kind, cost])), {
     levies: { cloth: 1 }, pikemen: { cloth: 1, castIron: 1 }, arquebusiers: { cloth: 1, castIron: 1, bronze: 1 }, bowmen: { cloth: 1, lumber: 1 },
     squires: { cloth: 1, horses: 1 }, knights: { cloth: 1, castIron: 1, horses: 1 }, culverin: { lumber: 1, bronze: 2 },
   });
-  for (const [kind, cost] of Object.entries(REGIMENTS)) {
+  for (const [kind, { cost }] of Object.entries(REGIMENTS)) {
     const { game, events } = resolveTurn(rich(), [enlist(kind)]);
     assert.deepEqual(said(events, 'stock/spent')[0].cost, cost, kind);
     assert.equal(peasants(game), 9, kind);

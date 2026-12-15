@@ -16,7 +16,7 @@ export function checkEnlist(order: Order, ctx: ReadCtx): Verdict {
   if (!isRegiment(kind)) return no('нет такого вида полка');
   if (!Number.isSafeInteger(count) || (count as number) < 1) return no('число не целое или меньше 1');
   if (peasantsOf(ctx, power) < (count as number)) return no('не хватает крестьян');
-  const cost: Bundle = Object.fromEntries(Object.entries(REGIMENTS[kind]).map(([good, n]) => [good, n * (count as number)]));
+  const cost: Bundle = Object.fromEntries(Object.entries(REGIMENTS[kind].cost).map(([good, n]) => [good, n * (count as number)]));
   return has(ctx.read<StockState>(STOCK), power, cost) ? OK : no('не хватает материалов');
 }
 

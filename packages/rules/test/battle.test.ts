@@ -1,0 +1,127 @@
+// Расчёт боя: правила Ч7–Ч18 и Г28 свода «Армия и бой», по одному тесту на правило.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { FIELD_ROUNDS, GUN, REGIMENTS, SIEGE_ROUNDS, type RegimentKind } from '../src/content/index.ts';
+import { deepFreeze } from '../src/engine/index.ts';
+import { battle, type BattleResult, type Fighter } from '../src/modules/army/battle.ts';
+
+type Force = Partial<Record<RegimentKind, number>>;
+/** Армия: force({ bowmen: 3 }) — с потерями, если сказано. */
+const force = (kinds: Force, losses = 0): Fighter[] =>
+  Object.entries(kinds).flatMap(([kind, n]) => Array.from({ length: n! }, (_, i) => ({ id: `${kind}-${i + 1}`, kind: kind as RegimentKind, losses })));
+const fight = (ours: Force, theirs: Force = {}, fort = 0): BattleResult => battle(force(ours), force(theirs), fort);
+const tolls = (result: BattleResult): number[] => result.losses.map((l) => l.to);
+
+test('Ч7: под стенами дистанции 13, 11, 9, 7, 5, 3 и четыре раунда на 1; в поле 6, 3 и шесть на 1', () => {
+  assert.deepEqual([SIEGE_ROUNDS, FIELD_ROUNDS], [[13, 11, 9, 7, 5, 3, 1, 1, 1, 1], [6, 3, 1, 1, 1, 1, 1, 1]]);
+  // Никто никого не одолел: раунды вышли.
+  assert.equal(fight({ levies: 1 }, {}, 1).rounds, 10);
+  assert.equal(fight({ pikemen: 1 }, { pikemen: 1 }).rounds, 8);
+  // Лучники с дальностью 4 достают на 3 — во втором раунде поля и в шестом под стенами.
+  assert.deepEqual([fight({ bowmen: 3 }, { levies: 1 }).rounds, fight({ bowmen: 7 }, {}, 1).rounds], [2, 6]);
+});
+
+test('Ч8: огонь — если достаёт дальность; на дистанции 1 — большее из огня и рукопашной, артиллерия — только рукопашная', () => {
+  assert.equal(fight({ pikemen: 2 }, { levies: 1 }).rounds, 3); // дальность 1
+  assert.equal(fight({ arquebusiers: 2 }, { levies: 1 }).rounds, 2); // дальность 3
+  // Аркебузир бьёт оруженосцев огнём на 25 и на дистанции 3, и на 1.
+  assert.equal(fight({ arquebusiers: 1 }, { squires: 1 }).rounds, 3);
+  // Кулеврина: 40 огнём, дальше рукопашной по 5, 4 и 4.
+  const cannon = fight({ squires: 1 }, { culverin: 1 });
+  assert.deepEqual([cannon.won, cannon.rounds], [false, 5]);
+});
+
+test('Ч9: пока цела хоть одна пушка, рукопашной нет, а на дистанции 1 стреляют все, у кого есть огонь, и артиллерия', () => {
+  const blind = fight({ knights: 9 }, { knights: 1 }, 1);
+  assert.deepEqual([blind.won, blind.silenced, ...tolls(blind)], [false, false, ...Array(10).fill(0)]);
+  // Семь потрёпанных лучников прикрывают кулеврину: она бьёт пушку в раунде 6 и добивает на дистанции 1 в восьмом.
+  const { won, rounds } = battle([...force({ bowmen: 7 }, 45), ...force({ culverin: 1 }, 10)], [], 1);
+  assert.deepEqual([won, rounds], [true, 8]);
+});
+
+test('Ч10: пока стена цела, защитники бьют только по полкам, у которых есть огонь', () => {
+  const hit = fight({ levies: 2, bowmen: 1 }, {}, 1);
+  assert.deepEqual(hit.losses, [{ regiment: 'levies-1', from: 0, to: 0 }, { regiment: 'levies-2', from: 0, to: 0 }, { regiment: 'bowmen-1', from: 0, to: 50 }]);
+  // Стена пала — ополчение под ударом.
+  assert.ok(fight({ levies: 1, bowmen: 8 }, { pikemen: 2 }, 1).losses[0]!.to > 0);
+});
+
+test('Ч11: удар — сила × оценка × (9 − защита цели) / 100 без медалей, вниз до целого', () => {
+  // Пример 2 свода: 20 за удар; раненые бьют слабее — 4 при силе 20 и 2 при силе 12.
+  const { won, rounds, losses } = fight({ pikemen: 3 }, { pikemen: 2 });
+  assert.deepEqual([won, rounds, losses.map((l) => l.to)], [true, 5, [50, 2, 0, 50, 50]]);
+});
+
+test('Ч12: за целой стеной потери пушек и защитников меньше на 20, 30 и 40% при форте 1, 2 и 3', () => {
+  // Лучник бьёт пушку на 21, за стеной на 16, 14 и 12: нужно 4, 4 и 5 попаданий. До раунда 6 пушки разбивают по три полка каждая.
+  for (const [fort, need] of [[1, 3 + 4], [2, 6 + 8], [3, 9 + 15]] as const) {
+    assert.equal(fight({ bowmen: need }, {}, fort).rounds, 6);
+    assert.ok(fight({ bowmen: need - 1 }, {}, fort).rounds > 6);
+  }
+  // Полкам за стеной тоже легче: три попадания аркебузиров — 48, а не 60.
+  assert.equal(fight({ arquebusiers: 8 }, { pikemen: 1 }, 1).rounds, 7);
+});
+
+test('Ч13: строй по родам войск; удар достаётся первой ещё не разбитой цели, лишнее пропадает', () => {
+  const order: RegimentKind[] = ['levies', 'pikemen', 'arquebusiers', 'bowmen', 'knights', 'squires', 'culverin'];
+  const mixed = Object.fromEntries([...order].reverse().map((kind) => [kind, 1]));
+  assert.deepEqual(fight({ levies: 1 }, mixed).losses.slice(1).map((l) => l.regiment), order.map((kind) => `${kind}-1`));
+  // Три удара рыцарей по 36 — это 108, но на двух ополченцев их мало: лишние 22 с первого на второго не переходят.
+  assert.equal(fight({ knights: 3 }, { levies: 2 }).rounds, 4);
+  assert.equal(fight({ knights: 4 }, { levies: 2 }).rounds, 3);
+});
+
+test('Ч14: стороны бьют одновременно, силой на начало раунда', () => {
+  const [a, b] = tolls(fight({ pikemen: 1 }, { pikemen: 1 }));
+  assert.equal(a, b);
+  assert.deepEqual(tolls(fight({ culverin: 1 }, { culverin: 1 })), [50, 50]);
+});
+
+test('Ч15: тяжёлая артиллерия атакующего стреляет через раунд со второго, у защитника — каждый раунд', () => {
+  // Дистанция 5 — пятый раунд: атакующий ждёт шестого.
+  assert.deepEqual([fight({ culverin: 5 }, {}, 1).won, fight({ culverin: 5 }, {}, 1).rounds], [true, 6]);
+  // Защитник стреляет и в пятом: четыре лучника кончились на раунд раньше.
+  assert.deepEqual([fight({ bowmen: 4 }, { culverin: 1 }, 1).rounds, fight({ bowmen: 4 }, {}, 1).rounds], [5, 6]);
+});
+
+test('Ч16: разбитый не бьёт, и по нему не бьют; пришедший разбитым не участвует', () => {
+  const { losses, won } = battle([...force({ pikemen: 2 }), { id: 'weak', kind: 'levies', losses: 50 }], [...force({ levies: 1 }), { id: 'hurt', kind: 'knights', losses: 75 }], 0);
+  assert.deepEqual([won, losses.map((l) => l.regiment)], [true, ['pikemen-1', 'pikemen-2', 'levies-1']]);
+  // Разбитые в бою остаются на 50: дальше в них не попадают.
+  assert.ok(tolls(fight({ bowmen: 9 }, { levies: 3 })).every((n) => n <= 50));
+});
+
+test('Ч17: случайности нет: одни и те же армии дают один итог', () => {
+  const armies = deepFreeze([force({ bowmen: 7, pikemen: 3 }), force({ pikemen: 2, arquebusiers: 2 })]);
+  assert.deepEqual(battle(armies[0]!, armies[1]!, 1), battle(armies[0]!, armies[1]!, 1));
+});
+
+test('Ч18: бой кончается, когда некому биться или вышли раунды; атакующий победил, если остался один', () => {
+  assert.deepEqual(fight({ levies: 1 }), { won: true, rounds: 0, losses: [{ regiment: 'levies-1', from: 0, to: 0 }], silenced: false });
+  assert.equal(fight({ pikemen: 1 }, { pikemen: 1 }).won, false); // раунды вышли, оба стоят
+  assert.deepEqual([fight({ culverin: 1 }, { culverin: 1 }).won, fight({ culverin: 1 }, { culverin: 1 }).rounds], [false, 2]); // разбиты оба
+  assert.deepEqual([fight({ bowmen: 1 }, {}, 1).won, fight({ bowmen: 1 }, {}, 1).rounds], [false, 3]);
+});
+
+test('Г28: в форте столько пушек, какой у него уровень, и в каждом бою они целы', () => {
+  assert.deepEqual(GUN, { fire: 9, range: 9, armor: 2 });
+  // Пушка разбивает лучника за раунд, начиная с третьего: трёх лучников одна пушка — к пятому, три — сразу.
+  assert.deepEqual([1, 2, 3].map((fort) => fight({ bowmen: 3 }, {}, fort).rounds), [5, 4, 3]);
+  assert.deepEqual([fight({ bowmen: 7 }, {}, 1).silenced, fight({ bowmen: 3 }, {}, 1).silenced, fight({ bowmen: 7 }).silenced], [true, false, false]);
+});
+
+test('таблица раздела 2: свойства полков эпохи 1', () => {
+  const rows = Object.values(REGIMENTS).map((r) => [r.arm, r.fire, r.melee, r.range, r.armor, r.speed]);
+  assert.deepEqual(rows, [
+    ['lightInfantry', 0, 3, 1, 3, 3], ['lineInfantry', 0, 5, 1, 5, 3], ['heavyInfantry', 5, 1, 3, 3, 2], ['archers', 3, 1, 4, 2, 3],
+    ['lightCavalry', 0, 4, 1, 4, 6], ['lanceCavalry', 0, 6, 1, 6, 4], ['heavyArtillery', 8, 1, 5, 2, 2],
+  ]);
+});
+
+test('таблица раздела 5: сколько полков эпохи 1 берут форт уровня 1', () => {
+  const least = (theirs: Force, army: (n: number) => Force): number => Array.from({ length: 20 }, (_, i) => i + 1).find((n) => fight(army(n), theirs, 1).won)!;
+  const rows = ([{}, { pikemen: 2 }, { pikemen: 2, arquebusiers: 2 }] as Force[]).map((theirs) => [
+    least(theirs, (bowmen) => ({ bowmen })), least(theirs, (bowmen) => ({ bowmen, pikemen: 3 })), least(theirs, (arquebusiers) => ({ arquebusiers })),
+  ]);
+  assert.deepEqual(rows, [[5, 5, 5], [8, 5, 7], [11, 7, 9]]);
+});

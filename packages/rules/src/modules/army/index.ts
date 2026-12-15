@@ -37,7 +37,7 @@ export const army = defineModule<ArmyState>({
     orders: (ctx) => ({
       events: musters(ctx.orders, ctx)
         .filter((m) => !m.short)
-        .flatMap((m) => [claim(m.claim, m.order.power, REGIMENTS[m.kind]), draft(m.claim, m.order.power)]),
+        .flatMap((m) => [claim(m.claim, m.order.power, REGIMENTS[m.kind].cost), draft(m.claim, m.order.power)]),
     }),
 
     victory: ({ self, events }) => {

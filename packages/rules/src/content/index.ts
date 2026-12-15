@@ -34,7 +34,7 @@ export {
   type WorkerLevel,
   type WorkerSpec,
 } from './industry.ts';
-export { GARRISON, HUNGER_LOSS, REGIMENTS, REST, isRegiment, type RegimentKind } from './army.ts';
+export { BROKEN, COVER, FIELD_ROUNDS, GARRISON, GUN, HUNGER_LOSS, LINE, REGIMENTS, REST, SIEGE_ROUNDS, isRegiment, type RegimentKind } from './army.ts';
 export { MAX_BIDS, PRICE_LIMITS, PRICE_STEP, START_PRICE, TRADE_GOODS, isTradeGood, type TradeGood } from './trade.ts';
 export { BANKRUPT_TURNS, INCOME_TURNS, RATE, SALE_SHARE } from './credit.ts';
 export { DEAL_RELATION, GIFTS, JOIN_RELATION, MISSIONS, MISSION_COST, PROVINCE_PENALTY, type Mission } from './diplomacy.ts';
