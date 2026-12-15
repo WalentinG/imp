@@ -563,6 +563,26 @@ function shadeCanopy(id){
  c.putImageData(pixels,0,0)
  images[id+4]=tile
 }
+// Recover a standing sheep from the flock, and turn the second cow toward
+// the opposite side. Both keep the same ground anchors and cast eastward.
+function prepareLivestock(){
+ const sheep=document.createElement('canvas')
+ sheep.width=90;sheep.height=87
+ sheep.getContext('2d').drawImage(images[16],0,3,88,87,0,0,90,87)
+ images[49+4]=sheep
+ const src=images[51+4],cow=document.createElement('canvas')
+ cow.width=src.width;cow.height=src.height
+ const c=cow.getContext('2d')
+ c.translate(cow.width,0);c.scale(-1,1);c.drawImage(src,0,0)
+ const frame=c.getImageData(0,0,cow.width,cow.height)
+ for(let j=0;j<cow.height;j++)for(let i=0;i<cow.width;i++){
+  const k=(j*cow.width+i)*4
+  const light=1.12-.24*i/cow.width-.14*j/cow.height
+  for(let ch=0;ch<3;ch++)frame.data[k+ch]*=light
+ }
+ c.putImageData(frame,0,0)
+ images[51+4]=cow
+}
 async function initialize(){
  images=await Promise.all(sources.map(async entry=>{
   const img=new Image();img.src=entry[2];await img.decode();return img;
@@ -573,6 +593,7 @@ async function initialize(){
  for(const img of extra){images.push(img);sources.push([.5,.91])}
  drawWheat=createWheatPainter({source:images[24],makeCanvas:()=>document.createElement('canvas'),randomField,mix,clamp});
  prepareCapital();
+ prepareLivestock();
  for(const id of [10,52,53,54,55,56,57,61,62,63,64,65,66,67,68,73,74,75,76])blendFootprint(id);
  sources[68+4]=[.49,.71];
  // Individual firs fill narrow gaps between the forest and open terrain.
