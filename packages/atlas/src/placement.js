@@ -1,6 +1,6 @@
 function placeNature(world,{w,h,at,extendY,rand,noise,flowMap,farmland,S,mountains}){
  const terrain=terrainSampler(world)
- const longFlanks=new Set()
+ const longFlanks=new Set(),interior=new Set()
  for(const {p,q,dx,dy,len2} of mountains.edges){
   const u=p.u+dx*.5,v=p.v+dy*.5
   const z=terrain.height(u,v)/21
@@ -12,6 +12,8 @@ function placeNature(world,{w,h,at,extendY,rand,noise,flowMap,farmland,S,mountai
   }
   const diagonal=dx*dy<-.14
   if(diagonal){longFlanks.add(p);longFlanks.add(q)}
+  // Only a summit with a neighbour on its eastern side can hide a secondary crest.
+  if(Math.abs(dx)>.72 && Math.abs(dy)<.4)interior.add(dx>0?p:q)
   world.objects.push({kind:'ridge',variant:diagonal?10:55,x:u*S,y:(v+.46)*S,scale:clamp(Math.sqrt(len2)+.74,1.2,2.05),
    ratio:(diagonal?1.27:narrow?1.31:.76)+.32*z,cell:[p.i,p.j],layer:.52,anchor:[u,v]})
  }
@@ -68,8 +70,10 @@ function placeNature(world,{w,h,at,extendY,rand,noise,flowMap,farmland,S,mountai
    // Preserve the ridge profile, avoiding identical adjacent silhouettes.
    // Extended flanks run southwest from the crest of variants 66 and 67.
    const along=longFlanks.has(peakSite)
-   const variants=!m?[61,62,63]:along?(shoulder?[62,66,67]:[66,67,68]):
-     shoulder?[63,62,61]:m>=3?[65,66,67,68]:east?[63,61,62,68]:[61,68,62,67]
+   // Keep the exposed end of a range single. Reserve compound silhouettes
+   // for its interior, where the next flank overlaps the smaller peak.
+   const variants=!m?[62,68]:shoulder?[62,68,61]:
+     interior.has(peakSite)&&along?[66,62,67,68]:east?[68,62,61]:[62,68]
    const used=new Set(adj.map(([a,b])=>summits.get(a+','+b)))
    const free=variants.filter(id=>!used.has(id))
    const options=free.length?free:variants
@@ -78,8 +82,11 @@ function placeNature(world,{w,h,at,extendY,rand,noise,flowMap,farmland,S,mountai
    const low=peak<65;
    const width=(low?1.76:m<=2?2.25:2.06+m*.068)*(.71+.33*elevation)*(.96+.08*r(1702))
    const ratio=(low?1.14:1.01)*(.88+.23*elevation)*(.56+.5*peakSite.power)*(shoulder?.89:1)*(.94+.12*r(1703))
-   const stretch=along&&(peak===66||peak===67)?1.14:1
-   add('peak',peak,u,v+(low?.57:.62)+.12*elevation,width*stretch,ratio/stretch)
+   // A long western spur and a shorter eastern face leave a shaded saddle.
+   // Offset the artwork so the main summit stays above its terrain node.
+   const stretch=along?(low?1.32:1.12):low?1.13:1
+   const inset=peak===62?.073:peak===66?.106:peak===67?.064:0
+   add('peak',peak,u-inset*width*stretch,v+(low?.57:.62)+.12*elevation,width*stretch,ratio*(low?1.16:1)/stretch)
    part.objects.at(-1).anchor=[u,v]
   }
   if(c==='b'||c==='h'&&m){
