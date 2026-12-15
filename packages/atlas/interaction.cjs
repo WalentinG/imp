@@ -79,6 +79,11 @@ get('#undo').onclick();assert.deepEqual(active.grid.units,demoUnits);
  // Дрожание до 6 пикселей остаётся кликом.
  canvas.onpointerdown(at(5,4));const shaky=at(5,4,6);canvas.onpointermove(shaky);canvas.onpointerup(shaky);
  assert.equal(level(5,4),2);get('#undo').onclick();same();
+ // Наведение подсвечивает клетку, но ничего не меняет. Касание не подсвечивает.
+ canvas.onpointermove(at(5,4));assert.deepEqual(hover,[5,4]);
+ canvas.onpointermove(at(-2,3));assert.equal(hover,null);
+ canvas.onpointermove(at(5,4));canvas.onpointerleave();assert.equal(hover,null);
+ canvas.onpointermove({...at(5,4),pointerType:'touch'});assert.equal(hover,null);same();
  assert.equal(active.land,land);assert.equal(landBuilds,builds)
 }
 selectBrush(9);click(3,3);assert.equal(active.grid.cells[3][3],'M');

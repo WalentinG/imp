@@ -4,6 +4,7 @@ const ctx=canvas.getContext('2d'),gl=ground.getContext('webgl2',{alpha:false,ant
 const field=document.querySelector('input'),toggle=document.querySelector('#grid');
 let provinceView=false;
 let world,images,zoom=1,cx,cy,dpr,showGrid=false,count,scheduled=false;
+let hover=null; // клетка [x,y] под курсором
 if(gl===null){document.querySelector('#status').textContent='Для карты нужен WebGL 2';throw Error('WebGL 2')}
 const program=gl.createProgram();
 function shader(type,code){
@@ -452,6 +453,7 @@ function draw(){
   const baseline=y+(active.grid.towns[index].type==='capital'?5:11)
   ctx.strokeText(t.city,x,baseline);ctx.fillText(t.city,x,baseline);
  }
+ if(hover)drawHover(...hover);
  if(showGrid){
 
   ctx.lineWidth=1/zoom;ctx.strokeStyle='#fff9daaa';
@@ -486,6 +488,15 @@ function draw(){
    ctx.strokeText('Исток '+(n+1),u+5,v+3);ctx.fillText('Исток '+(n+1),u+5,v+3);ctx.restore()
   }
  }
+}
+function drawHover(i,j){
+ const x=(i+shift(j))*S,y=j*S*K;
+ ctx.save();ctx.lineJoin='miter';
+ ctx.fillStyle='#fff3c424';ctx.fillRect(x,y,S,S*K);
+ for(const [color,width] of [['#1a1208aa',4],['#ffe3a0',2]]){
+  ctx.strokeStyle=color;ctx.lineWidth=width/zoom;ctx.strokeRect(x,y,S,S*K)
+ }
+ ctx.restore()
 }
 function renderWorld(data,target,camera={},options={}){
  const L=data.grid.cellSize??128;

@@ -18,6 +18,7 @@ function selectBrush(id){
 function loadGrid(g){
  diagnostic=0;
  const next=generateWorld(g);
+ hover=null;
  if(active)remember();install(next);field.value=String(g.seed);
  const offset=narrow()?0:206;
  zoom=W<=12?Math.min((innerWidth-offset-10)/((W+.5)*S),(innerHeight-142)/(H*S*K)):1.6;
@@ -31,6 +32,12 @@ function cellAt(p){
  const x=Math.floor((cx+(p.x-innerWidth/2)/zoom)/S-shift(y));
  return x<0||y<0||x>=W||y>=H?null:[x,y]
 }
+// Подсветка клетки под курсором. У касания наведения нет.
+function setHover(cell){
+ if(String(cell)===String(hover))return;
+ hover=cell;invalidate()
+}
+const hoverAt=e=>setHover(e.pointerType==='touch'?null:cellAt(e));
 // Клик в режиме «Двигать»: следующий уровень по кругу, после предела пусто.
 function cycleLevel(p){
  const cell=diagnostic?null:cellAt(p);
@@ -110,7 +117,9 @@ function bind(){
  get('#minus').onclick=()=>scaleAt(innerWidth/2,innerHeight/2,1/1.3);
  canvas.onwheel=e=>{e.preventDefault();scaleAt(e.x,e.y,Math.exp(-e.deltaY*.0015))};
  canvas.oncontextmenu=e=>e.preventDefault();
+ canvas.onpointerleave=()=>setHover(null);
  canvas.onpointerdown=e=>{
+  hoverAt(e);
   canvas.setPointerCapture(e.pointerId);menu.open=false;
   pointers.set(e.pointerId,e);lastPoint=null;
   press=pointers.size===1&&brush===-1&&e.button===0?e:null;
@@ -118,6 +127,7 @@ function bind(){
   if(!gesture&&e.pointerType==="mouse"&&brush<11)paint(e);
  };
  canvas.onpointermove=e=>{
+  if(!gesture)hoverAt(e); // при перетаскивании клетка едет вместе с курсором
   const prev=pointers.get(e.pointerId);if(!prev)return;
   pointers.set(e.pointerId,e);
   if(press&&Math.hypot(e.x-press.x,e.y-press.y)>CLICK_SLOP)press=null;
