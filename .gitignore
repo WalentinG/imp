@@ -1,0 +1,7 @@
+node_modules/
+dist/
+# сборки пакетов для страниц: создаёт npm run scenes
+scenes/lib/
+.DS_Store
+chk.jpg
+__pycache__/

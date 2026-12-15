@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Генератор ландшафта</title>
+<meta name="claude:search" content="Генератор игровых миров для пошаговой стратегии: по номеру мира и типу (материк, острова, побережье) строит рельеф, берег, горы, реки и леса. Слои можно смотреть по отдельности: рельеф, материалы, свет, вода, природа.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Old+Standard+TT:wght@700&display=swap" rel="stylesheet">
+<style>
+/* План: тёмный стол, на нём две картины одна под другой: сборка и образец. Одна тема по замыслу. */
+:root{--desk:#17181a;--panel:#232528;--line:#3b3e42;--text:#ece4d0;--muted:#a9a59a;--brass:#d2a64a;--sea:#062e41;
+--display:"Old Standard TT","Times New Roman",serif;--body:"Alegreya Sans","Segoe UI",Roboto,sans-serif;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--desk);color:var(--text);font-family:var(--body);font-size:16px;line-height:1.4}
+main{max-width:900px;margin:0 auto;padding:20px 16px 36px;display:flex;flex-direction:column;gap:14px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+h1{font-family:var(--display);font-size:27px;line-height:1.1;margin:0 0 6px;text-wrap:balance}
+.lead{margin:0;color:var(--muted);font-size:15px}
+.view{overflow:auto;border-radius:8px;background:var(--sea);border:1px solid var(--line);max-height:82vh}
+.view.big canvas{width:240%}
+#relief{display:block;width:100%;height:auto}
+.bar,.modes{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.bar label{color:var(--muted);font-size:14px}
+.bar input,.bar select,.bar button,.modes button,.zoom{font:inherit;color:inherit;padding:8px 12px;border:1px solid var(--line);border-radius:6px;background:var(--panel);font-weight:500}
+.bar input{width:7.5em;font-variant-numeric:tabular-nums}
+.bar input:focus-visible,.bar select:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.layers{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px}
+.layers button{font:inherit;color:inherit;text-align:left;padding:8px 12px;border:1px solid var(--line);border-radius:6px;background:var(--panel);font-weight:500;font-variant-numeric:tabular-nums}
+.layers button[aria-pressed=true]{border-color:var(--brass);color:var(--brass)}
+.layers button[aria-pressed=false]{color:var(--muted)}
+.layers button:disabled{opacity:.5;cursor:default}
+.zoom{align-self:flex-start}
+</style>
+<header>
+  <h1>Генератор ландшафта</h1>
+  <p class="lead">Каждый номер даёт свой мир: контур суши, хребты, реки и леса строятся по правилам, вручную ничего не расставлено.</p>
+</header>
+<div class="bar">
+  <label for="seed">Номер мира</label><input id="seed" type="number" min="1" value="4" inputmode="numeric">
+  <button type="button" id="prev" aria-label="Предыдущий мир">←</button><button type="button" id="next" aria-label="Следующий мир">→</button><button type="button" id="rand">Случайный</button>
+  <label for="kind">Тип</label><select id="kind"><option value="ref">Как на референсе</option><option value="continent">Материк</option><option value="islands">Острова</option><option value="coast">Побережье</option></select>
+</div>
+<div class="view" id="view3"><canvas id="relief" width="2240" height="1584" aria-label="Построенный мир: суша, море, горы, реки, леса"></canvas></div>
+<p class="lead" id="note3" role="status"></p>
+<div class="bar"><span class="lead">Слои</span><button type="button" id="pAll">Всё</button><button type="button" id="pLand">Только земля и вода</button><button type="button" id="pClay">Только форма</button></div>
+<div class="layers" id="layers" role="group" aria-label="Слои мира"></div>
+<button class="zoom" type="button" data-view="view3">Крупнее</button>
+<h2 style="font-family:var(--display);font-size:19px;margin:8px 0 0">Референс</h2>
+<img src="../../benchmark/reference.jpg" alt="Картина-цель: город у реки, порт, поля, леса, скалистый берег, горы" style="display:block;width:100%;height:auto;border-radius:8px;border:1px solid var(--line)">
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../lib/world.js"></script>
+<script src="../lib/view.js"></script>
+<script>
+// Страница только управляет: мир считает пакет game/world (world.js), рисует модуль game/view (view.js).
+const LY=Object.assign({},ImpView.ALL_VIEW_LAYERS);
+let BUILDER=null,VIEW=null;
+const LNAMES=['','География','Рельеф','Эрозия','Материалы','Биомы','Побережье','Вода','Гидрология','Растительность','Природные детали','Ресурсы','Инфраструктура','Поселения','Юниты','Свет и тени','Постобработка'],EMPTY={5:1};
+let busy=null;
+function redraw(msg,gen){const st=document.getElementById('note3');st.textContent=msg;clearTimeout(busy);busy=setTimeout(()=>{if(!VIEW)return;const t0=performance.now();
+ const o={layers:ImpView.surfaceLayers(LY)};if(gen){o.seed=gen[0];o.kind=gen[1];}
+ if(BUILDER)BUILDER.update(o);else BUILDER=new ImpWorld.WorldBuilder(o);
+ const W=BUILDER.world(),t1=performance.now();
+ try{VIEW.render(W,document.getElementById('relief'),LY);}catch(e){st.textContent='Мир не нарисован: '+e.message;return;}
+ st.textContent='Мир '+W.seed+': хребтов '+W.ridges.length+', рек '+W.rivers.length+'. Рассчитан за '+((t1-t0)/1000).toFixed(1)+' с, нарисован за '+((performance.now()-t1)/1000).toFixed(1)+' с'+(VIEW.timings?(()=>{const t=VIEW.timings();return ' (земля '+Math.round((t.mesh||0)+(t.colors||0)+(t.ground||0)+(t.layers||0))+' мс, видеокарта '+Math.round(t.gl||0)+' мс, обработка кадра '+Math.round(t.post||0)+' мс)';})():'')+'.';},60);}
+function regen(){const seed=Math.max(1,parseInt(document.getElementById('seed').value,10)||1);redraw('Строю мир '+seed+'…',[seed,document.getElementById('kind').value]);}
+function syncLayers(){document.querySelectorAll('.layers button').forEach(b=>b.setAttribute('aria-pressed',!!LY[+b.dataset.l]));}
+{const q=new URLSearchParams(location.search),se=document.getElementById('seed'),ki=document.getElementById('kind'),box=document.getElementById('layers');if(q.get('seed'))se.value=q.get('seed');if(q.get('kind'))ki.value=q.get('kind');
+ if(q.get('only')){for(const k in LY)delete LY[k];q.get('only').split(',').forEach(k=>LY[+k]=1);}
+ for(let i=1;i<=16;i++){const b=document.createElement('button');b.type='button';b.dataset.l=i;b.textContent=(i<10?'0':'')+i+' '+LNAMES[i]+(EMPTY[i]?' · пусто':'');if(i===1||EMPTY[i])b.disabled=true;b.addEventListener('click',()=>{if(LY[i])delete LY[i];else LY[i]=1;syncLayers();redraw('Рисую…');});box.appendChild(b);}
+ syncLayers();
+ const preset=a=>{for(const k in LY)delete LY[k];a.forEach(k=>LY[k]=1);syncLayers();redraw('Рисую…');};
+ document.getElementById('pAll').addEventListener('click',()=>preset([1,2,3,4,6,7,8,9,10,11,12,13,14,15,16]));
+ document.getElementById('pLand').addEventListener('click',()=>preset([1,2,3,4,6,7,8,15,16]));
+ document.getElementById('pClay').addEventListener('click',()=>preset([1,2,3,6,15]));
+ const step=d=>{se.value=Math.max(1,(parseInt(se.value,10)||1)+d);regen();};
+ document.getElementById('prev').addEventListener('click',()=>step(-1));document.getElementById('next').addEventListener('click',()=>step(1));
+ document.getElementById('rand').addEventListener('click',()=>{se.value=1+Math.floor(Math.random()*99999);regen();});se.addEventListener('change',regen);ki.addEventListener('change',regen);}
+if(!window.THREE)document.getElementById('note3').textContent='Мир не построен: не открылась библиотека трёхмерной графики. Обнови страницу.';
+else ImpView.loadImages('../assets/',ImpView.NATURE_IMAGES).then(im=>{VIEW=ImpView.createView({THREE:THREE,images:im,sprites:ImpWorld.SPRITES,atlases:ImpWorld.ATLASES});regen();}).catch(e=>{document.getElementById('note3').textContent='Мир не построен: '+e.message;});
+document.querySelectorAll('button.zoom').forEach(b=>b.addEventListener('click',()=>{const v=document.getElementById(b.dataset.view),big=v.classList.toggle('big');b.textContent=big?'Вся сцена':'Крупнее';
+ if(big){v.scrollLeft=(v.scrollWidth-v.clientWidth)/2;v.scrollTop=(v.scrollHeight-v.clientHeight)/2;}}));
+</script>
+</body>
+</html>

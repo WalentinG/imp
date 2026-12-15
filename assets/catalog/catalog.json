@@ -1,0 +1,7086 @@
+{
+ "families": [
+  {
+   "id": "trees-ages",
+   "title": "Деревья: порода и возраст",
+   "group": "природа",
+   "kind": "эволюция",
+   "evolves": "rows",
+   "set": "treeages",
+   "meta": "treeages-meta.json",
+   "atlas": "treeages.png",
+   "cols": [
+    "граб",
+    "ясень",
+    "ольха",
+    "пихта",
+    "лиственница",
+    "сосна"
+   ],
+   "rows": [
+    "подрост",
+    "молодое",
+    "взрослое",
+    "старое"
+   ],
+   "source": [
+    "04-relief/astra-species-ages-01.png"
+   ],
+   "cut": "ROW_BOUNDS=0,185,385,640,1024 python3 tools/cut_grid_rows.py <лист> 6 4 0.6 assets/atlases/treeages.png assets/atlases/treeages-meta.json treeages 32 999 && python3 tools/fix_foliage_spill.py assets/atlases/treeages.png",
+   "usedBy": [
+    "worldgen",
+    "forestlab"
+   ],
+   "status": "в работе: экологическая модель леса",
+   "sprites": [
+    {
+     "id": "trees-ages.0.0",
+     "name": "подрост, граб",
+     "set": "treeages",
+     "index": 0,
+     "row": 0,
+     "col": 0,
+     "atlasId": 32,
+     "rect": [
+      0,
+      0,
+      44,
+      49
+     ],
+     "anchor": [
+      22,
+      43
+     ]
+    },
+    {
+     "id": "trees-ages.0.1",
+     "name": "подрост, ясень",
+     "set": "treeages",
+     "index": 1,
+     "row": 0,
+     "col": 1,
+     "atlasId": 32,
+     "rect": [
+      46,
+      0,
+      51,
+      55
+     ],
+     "anchor": [
+      26,
+      49
+     ]
+    },
+    {
+     "id": "trees-ages.0.2",
+     "name": "подрост, ольха",
+     "set": "treeages",
+     "index": 2,
+     "row": 0,
+     "col": 2,
+     "atlasId": 32,
+     "rect": [
+      99,
+      0,
+      42,
+      53
+     ],
+     "anchor": [
+      22,
+      47
+     ]
+    },
+    {
+     "id": "trees-ages.0.3",
+     "name": "подрост, пихта",
+     "set": "treeages",
+     "index": 3,
+     "row": 0,
+     "col": 3,
+     "atlasId": 32,
+     "rect": [
+      143,
+      0,
+      42,
+      53
+     ],
+     "anchor": [
+      21,
+      47
+     ]
+    },
+    {
+     "id": "trees-ages.0.4",
+     "name": "подрост, лиственница",
+     "set": "treeages",
+     "index": 4,
+     "row": 0,
+     "col": 4,
+     "atlasId": 32,
+     "rect": [
+      187,
+      0,
+      49,
+      53
+     ],
+     "anchor": [
+      25,
+      47
+     ]
+    },
+    {
+     "id": "trees-ages.0.5",
+     "name": "подрост, сосна",
+     "set": "treeages",
+     "index": 5,
+     "row": 0,
+     "col": 5,
+     "atlasId": 32,
+     "rect": [
+      238,
+      0,
+      45,
+      52
+     ],
+     "anchor": [
+      22,
+      46
+     ]
+    },
+    {
+     "id": "trees-ages.1.0",
+     "name": "молодое, граб",
+     "set": "treeages",
+     "index": 6,
+     "row": 1,
+     "col": 0,
+     "atlasId": 32,
+     "rect": [
+      285,
+      0,
+      64,
+      87
+     ],
+     "anchor": [
+      26,
+      81
+     ]
+    },
+    {
+     "id": "trees-ages.1.1",
+     "name": "молодое, ясень",
+     "set": "treeages",
+     "index": 7,
+     "row": 1,
+     "col": 1,
+     "atlasId": 32,
+     "rect": [
+      351,
+      0,
+      81,
+      92
+     ],
+     "anchor": [
+      42,
+      86
+     ]
+    },
+    {
+     "id": "trees-ages.1.2",
+     "name": "молодое, ольха",
+     "set": "treeages",
+     "index": 8,
+     "row": 1,
+     "col": 2,
+     "atlasId": 32,
+     "rect": [
+      434,
+      0,
+      60,
+      92
+     ],
+     "anchor": [
+      29,
+      86
+     ]
+    },
+    {
+     "id": "trees-ages.1.3",
+     "name": "молодое, пихта",
+     "set": "treeages",
+     "index": 9,
+     "row": 1,
+     "col": 3,
+     "atlasId": 32,
+     "rect": [
+      496,
+      0,
+      67,
+      93
+     ],
+     "anchor": [
+      34,
+      87
+     ]
+    },
+    {
+     "id": "trees-ages.1.4",
+     "name": "молодое, лиственница",
+     "set": "treeages",
+     "index": 10,
+     "row": 1,
+     "col": 4,
+     "atlasId": 32,
+     "rect": [
+      565,
+      0,
+      70,
+      92
+     ],
+     "anchor": [
+      36,
+      86
+     ]
+    },
+    {
+     "id": "trees-ages.1.5",
+     "name": "молодое, сосна",
+     "set": "treeages",
+     "index": 11,
+     "row": 1,
+     "col": 5,
+     "atlasId": 32,
+     "rect": [
+      637,
+      0,
+      79,
+      91
+     ],
+     "anchor": [
+      40,
+      85
+     ]
+    },
+    {
+     "id": "trees-ages.2.0",
+     "name": "взрослое, граб",
+     "set": "treeages",
+     "index": 12,
+     "row": 2,
+     "col": 0,
+     "atlasId": 32,
+     "rect": [
+      718,
+      0,
+      106,
+      129
+     ],
+     "anchor": [
+      57,
+      123
+     ]
+    },
+    {
+     "id": "trees-ages.2.1",
+     "name": "взрослое, ясень",
+     "set": "treeages",
+     "index": 13,
+     "row": 2,
+     "col": 1,
+     "atlasId": 32,
+     "rect": [
+      826,
+      0,
+      122,
+      134
+     ],
+     "anchor": [
+      67,
+      128
+     ]
+    },
+    {
+     "id": "trees-ages.2.2",
+     "name": "взрослое, ольха",
+     "set": "treeages",
+     "index": 14,
+     "row": 2,
+     "col": 2,
+     "atlasId": 32,
+     "rect": [
+      950,
+      0,
+      97,
+      137
+     ],
+     "anchor": [
+      49,
+      131
+     ]
+    },
+    {
+     "id": "trees-ages.2.3",
+     "name": "взрослое, пихта",
+     "set": "treeages",
+     "index": 15,
+     "row": 2,
+     "col": 3,
+     "atlasId": 32,
+     "rect": [
+      1049,
+      0,
+      101,
+      137
+     ],
+     "anchor": [
+      50,
+      131
+     ]
+    },
+    {
+     "id": "trees-ages.2.4",
+     "name": "взрослое, лиственница",
+     "set": "treeages",
+     "index": 16,
+     "row": 2,
+     "col": 4,
+     "atlasId": 32,
+     "rect": [
+      1152,
+      0,
+      106,
+      138
+     ],
+     "anchor": [
+      53,
+      132
+     ]
+    },
+    {
+     "id": "trees-ages.2.5",
+     "name": "взрослое, сосна",
+     "set": "treeages",
+     "index": 17,
+     "row": 2,
+     "col": 5,
+     "atlasId": 32,
+     "rect": [
+      1260,
+      0,
+      117,
+      134
+     ],
+     "anchor": [
+      56,
+      128
+     ]
+    },
+    {
+     "id": "trees-ages.3.0",
+     "name": "старое, граб",
+     "set": "treeages",
+     "index": 18,
+     "row": 3,
+     "col": 0,
+     "atlasId": 32,
+     "rect": [
+      1379,
+      0,
+      140,
+      173
+     ],
+     "anchor": [
+      81,
+      167
+     ]
+    },
+    {
+     "id": "trees-ages.3.1",
+     "name": "старое, ясень",
+     "set": "treeages",
+     "index": 19,
+     "row": 3,
+     "col": 1,
+     "atlasId": 32,
+     "rect": [
+      1521,
+      0,
+      155,
+      178
+     ],
+     "anchor": [
+      73,
+      172
+     ]
+    },
+    {
+     "id": "trees-ages.3.2",
+     "name": "старое, ольха",
+     "set": "treeages",
+     "index": 20,
+     "row": 3,
+     "col": 2,
+     "atlasId": 32,
+     "rect": [
+      1678,
+      0,
+      127,
+      179
+     ],
+     "anchor": [
+      63,
+      173
+     ]
+    },
+    {
+     "id": "trees-ages.3.3",
+     "name": "старое, пихта",
+     "set": "treeages",
+     "index": 21,
+     "row": 3,
+     "col": 3,
+     "atlasId": 32,
+     "rect": [
+      1807,
+      0,
+      137,
+      177
+     ],
+     "anchor": [
+      70,
+      171
+     ]
+    },
+    {
+     "id": "trees-ages.3.4",
+     "name": "старое, лиственница",
+     "set": "treeages",
+     "index": 22,
+     "row": 3,
+     "col": 4,
+     "atlasId": 32,
+     "rect": [
+      1946,
+      0,
+      135,
+      180
+     ],
+     "anchor": [
+      63,
+      174
+     ]
+    },
+    {
+     "id": "trees-ages.3.5",
+     "name": "старое, сосна",
+     "set": "treeages",
+     "index": 23,
+     "row": 3,
+     "col": 5,
+     "atlasId": 32,
+     "rect": [
+      2083,
+      0,
+      148,
+      175
+     ],
+     "anchor": [
+      75,
+      169
+     ]
+    }
+   ]
+  },
+  {
+   "id": "trees-ages-broadleaf",
+   "title": "Деревья: лиственные породы и возраст",
+   "group": "природа",
+   "kind": "эволюция",
+   "evolves": "rows",
+   "set": "treeages2",
+   "meta": "treeages2-meta.json",
+   "atlas": "treeages2.png",
+   "cols": [
+    "дуб",
+    "бук",
+    "берёза",
+    "липа",
+    "клён",
+    "ива"
+   ],
+   "rows": [
+    "подрост",
+    "молодое",
+    "взрослое",
+    "старое"
+   ],
+   "source": [
+    "04-relief/astra-species-ages-02.png"
+   ],
+   "cut": "ROW_BOUNDS=0,190,390,650,1024 python3 tools/cut_grid_rows.py <лист> 6 4 0.6 assets/atlases/treeages2.png assets/atlases/treeages2-meta.json treeages2 33 999 && python3 tools/fix_foliage_spill.py assets/atlases/treeages2.png",
+   "usedBy": [
+    "worldgen",
+    "forestlab"
+   ],
+   "status": "в работе: экологическая модель леса",
+   "sprites": [
+    {
+     "id": "trees-ages-broadleaf.0.0",
+     "name": "подрост, дуб",
+     "set": "treeages2",
+     "index": 0,
+     "row": 0,
+     "col": 0,
+     "atlasId": 33,
+     "rect": [
+      0,
+      0,
+      54,
+      56
+     ],
+     "anchor": [
+      27,
+      50
+     ]
+    },
+    {
+     "id": "trees-ages-broadleaf.0.1",
+     "name": "подрост, бук",
+     "set": "treeages2",
+     "index": 1,
+     "row": 0,
+     "col": 1,
+     "atlasId": 33,
+     "rect": [
+      56,
+      0,
+      53,
+      56
+     ],
+     "anchor": [
+      27,
+      50
+     ]
+    },
+    {
+     "id": "trees-ages-broadleaf.0.2",
+     "name": "подрост, берёза",
+     "set": "treeages2",
+     "index": 2,
+     "row": 0,
+     "col": 2,
+     "atlasId": 33,
+     "rect": [
+      111,
+      0,
+      49,
+      62
+     ],
+     "anchor": [
+      25,
+      56
+     ]
+    },
+    {
+     "id": "trees-ages-broadleaf.0.3",
+     "name": "подрост, липа",
+     "set": "treeages2",
+     "index": 3,
+     "row": 0,
+     "col": 3,
+     "atlasId": 33,
+     "rect": [
+      162,
+      0,
+      52,
+      56
+     ],
+     "anchor": [
+      25,
+      50
+     ]
+    },
+    {
+     "id": "trees-ages-broadleaf.0.4",
+     "name": "подрост, клён",
+     "set": "treeages2",
+     "index": 4,
+     "row": 0,
+     "col": 4,
+     "atlasId": 33,
+     "rect": [
+      216,
+      0,
+      57,
+      58
+     ],
+     "anchor": [
+      29,
+      52
+     ]
+    },
+    {
+     "id": "trees-ages-broadleaf.0.5",
+     "name": "подрост, ива",
+     "set": "treeages2",
+     "index": 5,
+     "row": 0,
+     "col": 5,
+     "atlasId": 33,
+     "rect": [
+      275,
+      0,
+      52,
+      56
+     ],
+     "anchor": [
+      26,
+      50
+     ]
+    },
+    {
+     "id": "trees-ages-broadleaf.1.0",
+     "name": "молодое, дуб",
+     "set": "treeages2",
+     "index": 6,
+     "row": 1,
+     "col": 0,
+     "atlasId": 33,
+     "rect": [
+      329,
+      0,
+      80,
+      78
+     ],
+     "anchor": [
+      41,
+      72
+     ]
+    },
+    {
+     "id": "trees-ages-broadleaf.1.1",
+     "name": "молодое, бук",
+     "set": "treeages2",
+     "index": 7,
+     "row": 1,
+     "col": 1,
+     "atlasId": 33,
+     "rect": [
+      411,
+      0,
+      74,
+      80
+     ],
+     "anchor": [
+      30,
+      74
+     ]
+    },
+    {
+     "id": "trees-ages-broadleaf.1.2",
+     "name": "молодое, берёза",
+     "set": "treeages2",
+     "index": 8,
+     "row": 1,
+     "col": 2,
+     "atlasId": 33,
+     "rect": [
+      487,
+      0,
+      62,
+      91
+     ],
+     "anchor": [
+      31,
+      85
+     ]
+    },
+    {
+     "id": "trees-ages-broadleaf.1.3",
+     "name": "молодое, липа",
+     "set": "treeages2",
+     "index": 9,
+     "row": 1,
+     "col": 3,
+     "atlasId": 33,
+     "rect": [
+      551,
+      0,
+      73,
+      79
+     ],
+     "anchor": [
+      35,
+      73
+     ]
+    },
+    {
+     "id": "trees-ages-broadleaf.1.4",
+     "name": "молодое, клён",
+     "set": "treeages2",
+     "index": 10,
+     "row": 1,
+     "col": 4,
+     "atlasId": 33,
+     "rect": [
+      626,
+      0,
+      82,
+      89
+     ],
+     "anchor": [
+      37,
+      83
+     ]
+    },
+    {
+     "id": "trees-ages-broadleaf.1.5",
+     "name": "молодое, ива",
+     "set": "treeages2",
+     "index": 11,
+     "row": 1,
+     "col": 5,
+     "atlasId": 33,
+     "rect": [
+      710,
+      0,
+      73,
+      85
+     ],
+     "anchor": [
+      26,
+      79
+     ]
+    },
+    {
+     "id": "trees-ages-broadleaf.2.0",
+     "name": "взрослое, дуб",
+     "set": "treeages2",
+     "index": 12,
+     "row": 2,
+     "col": 0,
+     "atlasId": 33,
+     "rect": [
+      785,
+      0,
+      138,
+      122
+     ],
+     "anchor": [
+      65,
+      116
+     ]
+    },
+    {
+     "id": "trees-ages-broadleaf.2.1",
+     "name": "взрослое, бук",
+     "set": "treeages2",
+     "index": 13,
+     "row": 2,
+     "col": 1,
+     "atlasId": 33,
+     "rect": [
+      925,
+      0,
+      119,
+      124
+     ],
+     "anchor": [
+      60,
+      118
+     ]
+    },
+    {
+     "id": "trees-ages-broadleaf.2.2",
+     "name": "взрослое, берёза",
+     "set": "treeages2",
+     "index": 14,
+     "row": 2,
+     "col": 2,
+     "atlasId": 33,
+     "rect": [
+      1046,
+      0,
+      107,
+      133
+     ],
+     "anchor": [
+      42,
+      127
+     ]
+    },
+    {
+     "id": "trees-ages-broadleaf.2.3",
+     "name": "взрослое, липа",
+     "set": "treeages2",
+     "index": 15,
+     "row": 2,
+     "col": 3,
+     "atlasId": 33,
+     "rect": [
+      1155,
+      0,
+      116,
+      122
+     ],
+     "anchor": [
+      58,
+      116
+     ]
+    },
+    {
+     "id": "trees-ages-broadleaf.2.4",
+     "name": "взрослое, клён",
+     "set": "treeages2",
+     "index": 16,
+     "row": 2,
+     "col": 4,
+     "atlasId": 33,
+     "rect": [
+      1273,
+      0,
+      122,
+      125
+     ],
+     "anchor": [
+      60,
+      119
+     ]
+    },
+    {
+     "id": "trees-ages-broadleaf.2.5",
+     "name": "взрослое, ива",
+     "set": "treeages2",
+     "index": 17,
+     "row": 2,
+     "col": 5,
+     "atlasId": 33,
+     "rect": [
+      1397,
+      0,
+      127,
+      125
+     ],
+     "anchor": [
+      56,
+      119
+     ]
+    },
+    {
+     "id": "trees-ages-broadleaf.3.0",
+     "name": "старое, дуб",
+     "set": "treeages2",
+     "index": 18,
+     "row": 3,
+     "col": 0,
+     "atlasId": 33,
+     "rect": [
+      1526,
+      0,
+      159,
+      161
+     ],
+     "anchor": [
+      85,
+      155
+     ]
+    },
+    {
+     "id": "trees-ages-broadleaf.3.1",
+     "name": "старое, бук",
+     "set": "treeages2",
+     "index": 19,
+     "row": 3,
+     "col": 1,
+     "atlasId": 33,
+     "rect": [
+      1687,
+      0,
+      140,
+      160
+     ],
+     "anchor": [
+      70,
+      154
+     ]
+    },
+    {
+     "id": "trees-ages-broadleaf.3.2",
+     "name": "старое, берёза",
+     "set": "treeages2",
+     "index": 20,
+     "row": 3,
+     "col": 2,
+     "atlasId": 33,
+     "rect": [
+      1829,
+      0,
+      133,
+      163
+     ],
+     "anchor": [
+      53,
+      157
+     ]
+    },
+    {
+     "id": "trees-ages-broadleaf.3.3",
+     "name": "старое, липа",
+     "set": "treeages2",
+     "index": 21,
+     "row": 3,
+     "col": 3,
+     "atlasId": 33,
+     "rect": [
+      1964,
+      0,
+      149,
+      160
+     ],
+     "anchor": [
+      71,
+      154
+     ]
+    },
+    {
+     "id": "trees-ages-broadleaf.3.4",
+     "name": "старое, клён",
+     "set": "treeages2",
+     "index": 22,
+     "row": 3,
+     "col": 4,
+     "atlasId": 33,
+     "rect": [
+      2115,
+      0,
+      143,
+      161
+     ],
+     "anchor": [
+      72,
+      155
+     ]
+    },
+    {
+     "id": "trees-ages-broadleaf.3.5",
+     "name": "старое, ива",
+     "set": "treeages2",
+     "index": 23,
+     "row": 3,
+     "col": 5,
+     "atlasId": 33,
+     "rect": [
+      2260,
+      0,
+      151,
+      161
+     ],
+     "anchor": [
+      81,
+      155
+     ]
+    }
+   ]
+  },
+  {
+   "id": "mountains",
+   "title": "Горы: тип и размер",
+   "group": "природа",
+   "kind": "эволюция",
+   "evolves": "rows",
+   "set": "mountains",
+   "meta": "mountains-meta.json",
+   "atlas": "mountains.png",
+   "cols": [
+    "молодые высокие",
+    "старые сглаженные",
+    "низкий лесистый массив",
+    "плато"
+   ],
+   "rows": [
+    "малый",
+    "средний",
+    "большой"
+   ],
+   "source": [
+    "04-relief/gemini-mountains-01.png"
+   ],
+   "cut": "BY_CELL=1 ROW_BOUNDS=0,330,690,1086 python3 tools/cut_grid_rows.py <лист> 4 3 1 assets/atlases/mountains.png assets/atlases/mountains-meta.json mountains 34 && python3 tools/fix_rock_spill.py assets/atlases/mountains.png",
+   "usedBy": [
+    "worldgen",
+    "forestlab"
+   ],
+   "status": "в работе (кроме мира держав)",
+   "sprites": [
+    {
+     "id": "mountains.0.0",
+     "name": "малый, молодые высокие",
+     "set": "mountains",
+     "index": 0,
+     "row": 0,
+     "col": 0,
+     "atlasId": 34,
+     "rect": [
+      0,
+      0,
+      258,
+      166
+     ],
+     "anchor": [
+      125,
+      159
+     ]
+    },
+    {
+     "id": "mountains.0.1",
+     "name": "малый, старые сглаженные",
+     "set": "mountains",
+     "index": 1,
+     "row": 0,
+     "col": 1,
+     "atlasId": 34,
+     "rect": [
+      260,
+      0,
+      264,
+      141
+     ],
+     "anchor": [
+      131,
+      134
+     ]
+    },
+    {
+     "id": "mountains.0.2",
+     "name": "малый, низкий лесистый массив",
+     "set": "mountains",
+     "index": 2,
+     "row": 0,
+     "col": 2,
+     "atlasId": 34,
+     "rect": [
+      526,
+      0,
+      291,
+      144
+     ],
+     "anchor": [
+      153,
+      137
+     ]
+    },
+    {
+     "id": "mountains.0.3",
+     "name": "малый, плато",
+     "set": "mountains",
+     "index": 3,
+     "row": 0,
+     "col": 3,
+     "atlasId": 34,
+     "rect": [
+      819,
+      0,
+      259,
+      143
+     ],
+     "anchor": [
+      114,
+      136
+     ]
+    },
+    {
+     "id": "mountains.1.0",
+     "name": "средний, молодые высокие",
+     "set": "mountains",
+     "index": 4,
+     "row": 1,
+     "col": 0,
+     "atlasId": 34,
+     "rect": [
+      1080,
+      0,
+      352,
+      228
+     ],
+     "anchor": [
+      188,
+      221
+     ]
+    },
+    {
+     "id": "mountains.1.1",
+     "name": "средний, старые сглаженные",
+     "set": "mountains",
+     "index": 5,
+     "row": 1,
+     "col": 1,
+     "atlasId": 34,
+     "rect": [
+      1434,
+      0,
+      353,
+      212
+     ],
+     "anchor": [
+      183,
+      205
+     ]
+    },
+    {
+     "id": "mountains.1.2",
+     "name": "средний, низкий лесистый массив",
+     "set": "mountains",
+     "index": 6,
+     "row": 1,
+     "col": 2,
+     "atlasId": 34,
+     "rect": [
+      1789,
+      0,
+      359,
+      202
+     ],
+     "anchor": [
+      175,
+      195
+     ]
+    },
+    {
+     "id": "mountains.1.3",
+     "name": "средний, плато",
+     "set": "mountains",
+     "index": 7,
+     "row": 1,
+     "col": 3,
+     "atlasId": 34,
+     "rect": [
+      2150,
+      0,
+      344,
+      205
+     ],
+     "anchor": [
+      183,
+      198
+     ]
+    },
+    {
+     "id": "mountains.2.0",
+     "name": "большой, молодые высокие",
+     "set": "mountains",
+     "index": 8,
+     "row": 2,
+     "col": 0,
+     "atlasId": 34,
+     "rect": [
+      2496,
+      0,
+      365,
+      311
+     ],
+     "anchor": [
+      193,
+      304
+     ]
+    },
+    {
+     "id": "mountains.2.1",
+     "name": "большой, старые сглаженные",
+     "set": "mountains",
+     "index": 9,
+     "row": 2,
+     "col": 1,
+     "atlasId": 34,
+     "rect": [
+      2863,
+      0,
+      369,
+      291
+     ],
+     "anchor": [
+      189,
+      284
+     ]
+    },
+    {
+     "id": "mountains.2.2",
+     "name": "большой, низкий лесистый массив",
+     "set": "mountains",
+     "index": 10,
+     "row": 2,
+     "col": 2,
+     "atlasId": 34,
+     "rect": [
+      3234,
+      0,
+      369,
+      287
+     ],
+     "anchor": [
+      189,
+      280
+     ]
+    },
+    {
+     "id": "mountains.2.3",
+     "name": "большой, плато",
+     "set": "mountains",
+     "index": 11,
+     "row": 2,
+     "col": 3,
+     "atlasId": 34,
+     "rect": [
+      3605,
+      0,
+      366,
+      282
+     ],
+     "anchor": [
+      178,
+      275
+     ]
+    }
+   ]
+  },
+  {
+   "id": "mountains-b",
+   "title": "Горы: тип и размер, второй вариант",
+   "group": "природа",
+   "kind": "эволюция",
+   "evolves": "rows",
+   "set": "mountainsb",
+   "meta": "mountainsb-meta.json",
+   "atlas": "mountainsb.png",
+   "cols": [
+    "молодые высокие",
+    "старые сглаженные",
+    "низкий лесистый массив",
+    "плато"
+   ],
+   "rows": [
+    "малый",
+    "средний",
+    "большой"
+   ],
+   "source": [
+    "04-relief/gemini-mountains-02.png"
+   ],
+   "cut": "BY_CELL=1 ROW_BOUNDS=0,330,690,1086 python3 tools/cut_grid_rows.py <лист> 4 3 1 assets/atlases/mountainsb.png assets/atlases/mountainsb-meta.json mountainsb 35 && python3 tools/fix_rock_spill.py assets/atlases/mountainsb.png",
+   "usedBy": [
+    "worldgen",
+    "forestlab"
+   ],
+   "status": "в работе (кроме мира держав)",
+   "sprites": [
+    {
+     "id": "mountains-b.0.0",
+     "name": "малый, молодые высокие",
+     "set": "mountainsb",
+     "index": 0,
+     "row": 0,
+     "col": 0,
+     "atlasId": 35,
+     "rect": [
+      0,
+      0,
+      240,
+      164
+     ],
+     "anchor": [
+      112,
+      157
+     ]
+    },
+    {
+     "id": "mountains-b.0.1",
+     "name": "малый, старые сглаженные",
+     "set": "mountainsb",
+     "index": 1,
+     "row": 0,
+     "col": 1,
+     "atlasId": 35,
+     "rect": [
+      242,
+      0,
+      239,
+      159
+     ],
+     "anchor": [
+      111,
+      152
+     ]
+    },
+    {
+     "id": "mountains-b.0.2",
+     "name": "малый, низкий лесистый массив",
+     "set": "mountainsb",
+     "index": 2,
+     "row": 0,
+     "col": 2,
+     "atlasId": 35,
+     "rect": [
+      483,
+      0,
+      245,
+      153
+     ],
+     "anchor": [
+      126,
+      146
+     ]
+    },
+    {
+     "id": "mountains-b.0.3",
+     "name": "малый, плато",
+     "set": "mountainsb",
+     "index": 3,
+     "row": 0,
+     "col": 3,
+     "atlasId": 35,
+     "rect": [
+      730,
+      0,
+      265,
+      168
+     ],
+     "anchor": [
+      135,
+      161
+     ]
+    },
+    {
+     "id": "mountains-b.1.0",
+     "name": "средний, молодые высокие",
+     "set": "mountainsb",
+     "index": 4,
+     "row": 1,
+     "col": 0,
+     "atlasId": 35,
+     "rect": [
+      997,
+      0,
+      325,
+      205
+     ],
+     "anchor": [
+      151,
+      198
+     ]
+    },
+    {
+     "id": "mountains-b.1.1",
+     "name": "средний, старые сглаженные",
+     "set": "mountainsb",
+     "index": 5,
+     "row": 1,
+     "col": 1,
+     "atlasId": 35,
+     "rect": [
+      1324,
+      0,
+      314,
+      204
+     ],
+     "anchor": [
+      157,
+      197
+     ]
+    },
+    {
+     "id": "mountains-b.1.2",
+     "name": "средний, низкий лесистый массив",
+     "set": "mountainsb",
+     "index": 6,
+     "row": 1,
+     "col": 2,
+     "atlasId": 35,
+     "rect": [
+      1640,
+      0,
+      318,
+      197
+     ],
+     "anchor": [
+      163,
+      190
+     ]
+    },
+    {
+     "id": "mountains-b.1.3",
+     "name": "средний, плато",
+     "set": "mountainsb",
+     "index": 7,
+     "row": 1,
+     "col": 3,
+     "atlasId": 35,
+     "rect": [
+      1960,
+      0,
+      326,
+      196
+     ],
+     "anchor": [
+      172,
+      189
+     ]
+    },
+    {
+     "id": "mountains-b.2.0",
+     "name": "большой, молодые высокие",
+     "set": "mountainsb",
+     "index": 8,
+     "row": 2,
+     "col": 0,
+     "atlasId": 35,
+     "rect": [
+      2288,
+      0,
+      358,
+      260
+     ],
+     "anchor": [
+      168,
+      253
+     ]
+    },
+    {
+     "id": "mountains-b.2.1",
+     "name": "большой, старые сглаженные",
+     "set": "mountainsb",
+     "index": 9,
+     "row": 2,
+     "col": 1,
+     "atlasId": 35,
+     "rect": [
+      2648,
+      0,
+      363,
+      264
+     ],
+     "anchor": [
+      171,
+      257
+     ]
+    },
+    {
+     "id": "mountains-b.2.2",
+     "name": "большой, низкий лесистый массив",
+     "set": "mountainsb",
+     "index": 10,
+     "row": 2,
+     "col": 2,
+     "atlasId": 35,
+     "rect": [
+      3013,
+      0,
+      359,
+      258
+     ],
+     "anchor": [
+      179,
+      251
+     ]
+    },
+    {
+     "id": "mountains-b.2.3",
+     "name": "большой, плато",
+     "set": "mountainsb",
+     "index": 11,
+     "row": 2,
+     "col": 3,
+     "atlasId": 35,
+     "rect": [
+      3374,
+      0,
+      357,
+      267
+     ],
+     "anchor": [
+      172,
+      260
+     ]
+    }
+   ]
+  },
+  {
+   "id": "econ",
+   "title": "Хозяйства по уровням",
+   "group": "хозяйство",
+   "kind": "эволюция",
+   "evolves": "cols",
+   "set": "econ2",
+   "meta": "econ2-meta.json",
+   "atlas": "econ2.png",
+   "rows": [
+    "зерновая ферма",
+    "хозяйство с садом",
+    "двор с загонами",
+    "лесозаготовка",
+    "рудник"
+   ],
+   "cols": [
+    "уровень 1",
+    "уровень 2",
+    "уровень 3",
+    "уровень 4",
+    "особая постройка"
+   ],
+   "source": [
+    "08-econ/astra-econ-01.png"
+   ],
+   "cut": "cut_grid.py <лист> 5 5 0.75 … econ2 28",
+   "usedBy": [
+    "realm"
+   ],
+   "status": "в работе",
+   "sprites": [
+    {
+     "id": "econ.0.0",
+     "name": "зерновая ферма, уровень 1",
+     "set": "econ2",
+     "index": 0,
+     "row": 0,
+     "col": 0,
+     "atlasId": 28,
+     "rect": [
+      0,
+      0,
+      106,
+      85
+     ],
+     "anchor": [
+      45,
+      79
+     ]
+    },
+    {
+     "id": "econ.0.1",
+     "name": "зерновая ферма, уровень 2",
+     "set": "econ2",
+     "index": 1,
+     "row": 0,
+     "col": 1,
+     "atlasId": 28,
+     "rect": [
+      108,
+      0,
+      135,
+      102
+     ],
+     "anchor": [
+      59,
+      96
+     ]
+    },
+    {
+     "id": "econ.0.2",
+     "name": "зерновая ферма, уровень 3",
+     "set": "econ2",
+     "index": 2,
+     "row": 0,
+     "col": 2,
+     "atlasId": 28,
+     "rect": [
+      245,
+      0,
+      158,
+      113
+     ],
+     "anchor": [
+      81,
+      106
+     ]
+    },
+    {
+     "id": "econ.0.3",
+     "name": "зерновая ферма, уровень 4",
+     "set": "econ2",
+     "index": 3,
+     "row": 0,
+     "col": 3,
+     "atlasId": 28,
+     "rect": [
+      405,
+      0,
+      189,
+      146
+     ],
+     "anchor": [
+      95,
+      140
+     ]
+    },
+    {
+     "id": "econ.0.4",
+     "name": "зерновая ферма, особая постройка",
+     "set": "econ2",
+     "index": 4,
+     "row": 0,
+     "col": 4,
+     "atlasId": 28,
+     "rect": [
+      596,
+      0,
+      116,
+      146
+     ],
+     "anchor": [
+      53,
+      140
+     ]
+    },
+    {
+     "id": "econ.1.0",
+     "name": "хозяйство с садом, уровень 1",
+     "set": "econ2",
+     "index": 5,
+     "row": 1,
+     "col": 0,
+     "atlasId": 28,
+     "rect": [
+      0,
+      148,
+      106,
+      84
+     ],
+     "anchor": [
+      60,
+      78
+     ]
+    },
+    {
+     "id": "econ.1.1",
+     "name": "хозяйство с садом, уровень 2",
+     "set": "econ2",
+     "index": 6,
+     "row": 1,
+     "col": 1,
+     "atlasId": 28,
+     "rect": [
+      108,
+      148,
+      130,
+      104
+     ],
+     "anchor": [
+      65,
+      98
+     ]
+    },
+    {
+     "id": "econ.1.2",
+     "name": "хозяйство с садом, уровень 3",
+     "set": "econ2",
+     "index": 7,
+     "row": 1,
+     "col": 2,
+     "atlasId": 28,
+     "rect": [
+      240,
+      148,
+      164,
+      120
+     ],
+     "anchor": [
+      91,
+      114
+     ]
+    },
+    {
+     "id": "econ.1.3",
+     "name": "хозяйство с садом, уровень 4",
+     "set": "econ2",
+     "index": 8,
+     "row": 1,
+     "col": 3,
+     "atlasId": 28,
+     "rect": [
+      406,
+      148,
+      190,
+      148
+     ],
+     "anchor": [
+      109,
+      142
+     ]
+    },
+    {
+     "id": "econ.1.4",
+     "name": "хозяйство с садом, особая постройка",
+     "set": "econ2",
+     "index": 9,
+     "row": 1,
+     "col": 4,
+     "atlasId": 28,
+     "rect": [
+      598,
+      148,
+      143,
+      121
+     ],
+     "anchor": [
+      72,
+      115
+     ]
+    },
+    {
+     "id": "econ.2.0",
+     "name": "двор с загонами, уровень 1",
+     "set": "econ2",
+     "index": 10,
+     "row": 2,
+     "col": 0,
+     "atlasId": 28,
+     "rect": [
+      0,
+      298,
+      108,
+      92
+     ],
+     "anchor": [
+      57,
+      85
+     ]
+    },
+    {
+     "id": "econ.2.1",
+     "name": "двор с загонами, уровень 2",
+     "set": "econ2",
+     "index": 11,
+     "row": 2,
+     "col": 1,
+     "atlasId": 28,
+     "rect": [
+      110,
+      298,
+      140,
+      106
+     ],
+     "anchor": [
+      70,
+      100
+     ]
+    },
+    {
+     "id": "econ.2.2",
+     "name": "двор с загонами, уровень 3",
+     "set": "econ2",
+     "index": 12,
+     "row": 2,
+     "col": 2,
+     "atlasId": 28,
+     "rect": [
+      252,
+      298,
+      163,
+      120
+     ],
+     "anchor": [
+      82,
+      114
+     ]
+    },
+    {
+     "id": "econ.2.3",
+     "name": "двор с загонами, уровень 4",
+     "set": "econ2",
+     "index": 13,
+     "row": 2,
+     "col": 3,
+     "atlasId": 28,
+     "rect": [
+      417,
+      298,
+      194,
+      148
+     ],
+     "anchor": [
+      100,
+      141
+     ]
+    },
+    {
+     "id": "econ.2.4",
+     "name": "двор с загонами, особая постройка",
+     "set": "econ2",
+     "index": 14,
+     "row": 2,
+     "col": 4,
+     "atlasId": 28,
+     "rect": [
+      613,
+      298,
+      144,
+      116
+     ],
+     "anchor": [
+      80,
+      110
+     ]
+    },
+    {
+     "id": "econ.3.0",
+     "name": "лесозаготовка, уровень 1",
+     "set": "econ2",
+     "index": 15,
+     "row": 3,
+     "col": 0,
+     "atlasId": 28,
+     "rect": [
+      0,
+      448,
+      98,
+      74
+     ],
+     "anchor": [
+      53,
+      68
+     ]
+    },
+    {
+     "id": "econ.3.1",
+     "name": "лесозаготовка, уровень 2",
+     "set": "econ2",
+     "index": 16,
+     "row": 3,
+     "col": 1,
+     "atlasId": 28,
+     "rect": [
+      100,
+      448,
+      131,
+      93
+     ],
+     "anchor": [
+      72,
+      87
+     ]
+    },
+    {
+     "id": "econ.3.2",
+     "name": "лесозаготовка, уровень 3",
+     "set": "econ2",
+     "index": 17,
+     "row": 3,
+     "col": 2,
+     "atlasId": 28,
+     "rect": [
+      233,
+      448,
+      159,
+      109
+     ],
+     "anchor": [
+      89,
+      103
+     ]
+    },
+    {
+     "id": "econ.3.3",
+     "name": "лесозаготовка, уровень 4",
+     "set": "econ2",
+     "index": 18,
+     "row": 3,
+     "col": 3,
+     "atlasId": 28,
+     "rect": [
+      394,
+      448,
+      195,
+      134
+     ],
+     "anchor": [
+      108,
+      127
+     ]
+    },
+    {
+     "id": "econ.3.4",
+     "name": "лесозаготовка, особая постройка",
+     "set": "econ2",
+     "index": 19,
+     "row": 3,
+     "col": 4,
+     "atlasId": 28,
+     "rect": [
+      591,
+      448,
+      106,
+      148
+     ],
+     "anchor": [
+      52,
+      142
+     ]
+    },
+    {
+     "id": "econ.4.0",
+     "name": "рудник, уровень 1",
+     "set": "econ2",
+     "index": 20,
+     "row": 4,
+     "col": 0,
+     "atlasId": 28,
+     "rect": [
+      0,
+      598,
+      107,
+      76
+     ],
+     "anchor": [
+      46,
+      70
+     ]
+    },
+    {
+     "id": "econ.4.1",
+     "name": "рудник, уровень 2",
+     "set": "econ2",
+     "index": 21,
+     "row": 4,
+     "col": 1,
+     "atlasId": 28,
+     "rect": [
+      109,
+      598,
+      144,
+      102
+     ],
+     "anchor": [
+      53,
+      96
+     ]
+    },
+    {
+     "id": "econ.4.2",
+     "name": "рудник, уровень 3",
+     "set": "econ2",
+     "index": 22,
+     "row": 4,
+     "col": 2,
+     "atlasId": 28,
+     "rect": [
+      255,
+      598,
+      162,
+      117
+     ],
+     "anchor": [
+      84,
+      111
+     ]
+    },
+    {
+     "id": "econ.4.3",
+     "name": "рудник, уровень 4",
+     "set": "econ2",
+     "index": 23,
+     "row": 4,
+     "col": 3,
+     "atlasId": 28,
+     "rect": [
+      419,
+      598,
+      198,
+      167
+     ],
+     "anchor": [
+      103,
+      160
+     ]
+    },
+    {
+     "id": "econ.4.4",
+     "name": "рудник, особая постройка",
+     "set": "econ2",
+     "index": 24,
+     "row": 4,
+     "col": 4,
+     "atlasId": 28,
+     "rect": [
+      619,
+      598,
+      136,
+      127
+     ],
+     "anchor": [
+      70,
+      121
+     ]
+    }
+   ]
+  },
+  {
+   "id": "town-forts",
+   "title": "Город провинции: укрепления",
+   "group": "поселения",
+   "kind": "эволюция",
+   "evolves": "cols",
+   "set": "townforts",
+   "meta": "townforts-meta.json",
+   "atlas": "townforts.png",
+   "rows": [
+    "город"
+   ],
+   "cols": [
+    "без укреплений",
+    "форт 1",
+    "форт 2",
+    "форт 3"
+   ],
+   "source": [
+    "05-settlements/astra-town-forts-01.png"
+   ],
+   "cut": "cut_grid.py <лист> 4 1 0.55 … townforts 22",
+   "usedBy": [
+    "realm"
+   ],
+   "status": "в работе",
+   "sprites": [
+    {
+     "id": "town-forts.0.0",
+     "name": "без укреплений",
+     "set": "townforts",
+     "index": 0,
+     "row": 0,
+     "col": 0,
+     "atlasId": 22,
+     "rect": [
+      0,
+      0,
+      309,
+      256
+     ],
+     "anchor": [
+      163,
+      250
+     ]
+    },
+    {
+     "id": "town-forts.0.1",
+     "name": "форт 1",
+     "set": "townforts",
+     "index": 1,
+     "row": 0,
+     "col": 1,
+     "atlasId": 22,
+     "rect": [
+      311,
+      0,
+      311,
+      265
+     ],
+     "anchor": [
+      148,
+      260
+     ]
+    },
+    {
+     "id": "town-forts.0.2",
+     "name": "форт 2",
+     "set": "townforts",
+     "index": 2,
+     "row": 0,
+     "col": 2,
+     "atlasId": 22,
+     "rect": [
+      624,
+      0,
+      330,
+      270
+     ],
+     "anchor": [
+      166,
+      264
+     ]
+    },
+    {
+     "id": "town-forts.0.3",
+     "name": "форт 3",
+     "set": "townforts",
+     "index": 3,
+     "row": 0,
+     "col": 3,
+     "atlasId": 22,
+     "rect": [
+      956,
+      0,
+      337,
+      279
+     ],
+     "anchor": [
+      159,
+      273
+     ]
+    }
+   ]
+  },
+  {
+   "id": "north-town-forts",
+   "title": "Северный город: укрепления",
+   "group": "поселения",
+   "kind": "эволюция",
+   "evolves": "cols",
+   "set": "settle2",
+   "range": [
+    4,
+    4
+   ],
+   "meta": "settle2-meta.json",
+   "atlas": "settle2.png",
+   "rows": [
+    "северный город"
+   ],
+   "cols": [
+    "без укреплений",
+    "форт 1",
+    "форт 2",
+    "форт 3"
+   ],
+   "source": [
+    "05-settlements/astra-settlements-final-01.png"
+   ],
+   "usedBy": [],
+   "status": "не подключено",
+   "sprites": [
+    {
+     "id": "north-town-forts.0.0",
+     "name": "без укреплений",
+     "set": "settle2",
+     "index": 4,
+     "row": 0,
+     "col": 0,
+     "atlasId": 29,
+     "rect": [
+      0,
+      152,
+      292,
+      273
+     ],
+     "anchor": [
+      145,
+      266
+     ]
+    },
+    {
+     "id": "north-town-forts.0.1",
+     "name": "форт 1",
+     "set": "settle2",
+     "index": 5,
+     "row": 0,
+     "col": 1,
+     "atlasId": 29,
+     "rect": [
+      294,
+      152,
+      273,
+      276
+     ],
+     "anchor": [
+      132,
+      269
+     ]
+    },
+    {
+     "id": "north-town-forts.0.2",
+     "name": "форт 2",
+     "set": "settle2",
+     "index": 6,
+     "row": 0,
+     "col": 2,
+     "atlasId": 29,
+     "rect": [
+      569,
+      152,
+      301,
+      279
+     ],
+     "anchor": [
+      153,
+      272
+     ]
+    },
+    {
+     "id": "north-town-forts.0.3",
+     "name": "форт 3",
+     "set": "settle2",
+     "index": 7,
+     "row": 0,
+     "col": 3,
+     "atlasId": 29,
+     "rect": [
+      872,
+      152,
+      307,
+      284
+     ],
+     "anchor": [
+      155,
+      277
+     ]
+    }
+   ]
+  },
+  {
+   "id": "colonies",
+   "title": "Колония: рост",
+   "group": "поселения",
+   "kind": "эволюция",
+   "evolves": "cols",
+   "set": "settle2",
+   "range": [
+    8,
+    4
+   ],
+   "meta": "settle2-meta.json",
+   "atlas": "settle2.png",
+   "rows": [
+    "колония"
+   ],
+   "cols": [
+    "пост",
+    "миссия",
+    "посёлок",
+    "город с фортом"
+   ],
+   "source": [
+    "05-settlements/astra-settlements-final-01.png"
+   ],
+   "usedBy": [],
+   "status": "не подключено (Новый Свет)",
+   "sprites": [
+    {
+     "id": "colonies.0.0",
+     "name": "пост",
+     "set": "settle2",
+     "index": 8,
+     "row": 0,
+     "col": 0,
+     "atlasId": 29,
+     "rect": [
+      0,
+      438,
+      203,
+      156
+     ],
+     "anchor": [
+      102,
+      149
+     ]
+    },
+    {
+     "id": "colonies.0.1",
+     "name": "миссия",
+     "set": "settle2",
+     "index": 9,
+     "row": 0,
+     "col": 1,
+     "atlasId": 29,
+     "rect": [
+      205,
+      438,
+      238,
+      179
+     ],
+     "anchor": [
+      115,
+      172
+     ]
+    },
+    {
+     "id": "colonies.0.2",
+     "name": "посёлок",
+     "set": "settle2",
+     "index": 10,
+     "row": 0,
+     "col": 2,
+     "atlasId": 29,
+     "rect": [
+      445,
+      438,
+      248,
+      199
+     ],
+     "anchor": [
+      124,
+      193
+     ]
+    },
+    {
+     "id": "colonies.0.3",
+     "name": "город с фортом",
+     "set": "settle2",
+     "index": 11,
+     "row": 0,
+     "col": 3,
+     "atlasId": 29,
+     "rect": [
+      695,
+      438,
+      249,
+      230
+     ],
+     "anchor": [
+      129,
+      223
+     ]
+    }
+   ]
+  },
+  {
+   "id": "villages",
+   "title": "Сельские поселения по размеру",
+   "group": "поселения",
+   "kind": "эволюция",
+   "evolves": "rows",
+   "set": "villages",
+   "meta": "villages-meta.json",
+   "atlas": "villages.png",
+   "rows": [
+    "хутор",
+    "деревня",
+    "большая деревня"
+   ],
+   "cols": [
+    "вид 1",
+    "вид 2",
+    "вид 3"
+   ],
+   "source": [
+    "05-settlements/astra-villages-01.png"
+   ],
+   "cut": "cut_grid.py <лист> 9 1 0.55 … villages 25 999",
+   "usedBy": [
+    "realm"
+   ],
+   "status": "в работе",
+   "sprites": [
+    {
+     "id": "villages.0.0",
+     "name": "хутор, вид 1",
+     "set": "villages",
+     "index": 0,
+     "row": 0,
+     "col": 0,
+     "atlasId": 25,
+     "rect": [
+      0,
+      0,
+      148,
+      112
+     ],
+     "anchor": [
+      59,
+      107
+     ]
+    },
+    {
+     "id": "villages.0.1",
+     "name": "хутор, вид 2",
+     "set": "villages",
+     "index": 1,
+     "row": 0,
+     "col": 1,
+     "atlasId": 25,
+     "rect": [
+      150,
+      0,
+      177,
+      117
+     ],
+     "anchor": [
+      92,
+      111
+     ]
+    },
+    {
+     "id": "villages.0.2",
+     "name": "хутор, вид 3",
+     "set": "villages",
+     "index": 2,
+     "row": 0,
+     "col": 2,
+     "atlasId": 25,
+     "rect": [
+      329,
+      0,
+      165,
+      105
+     ],
+     "anchor": [
+      68,
+      99
+     ]
+    },
+    {
+     "id": "villages.1.0",
+     "name": "деревня, вид 1",
+     "set": "villages",
+     "index": 3,
+     "row": 1,
+     "col": 0,
+     "atlasId": 25,
+     "rect": [
+      496,
+      0,
+      186,
+      128
+     ],
+     "anchor": [
+      84,
+      122
+     ]
+    },
+    {
+     "id": "villages.1.1",
+     "name": "деревня, вид 2",
+     "set": "villages",
+     "index": 4,
+     "row": 1,
+     "col": 1,
+     "atlasId": 25,
+     "rect": [
+      684,
+      0,
+      196,
+      141
+     ],
+     "anchor": [
+      51,
+      135
+     ]
+    },
+    {
+     "id": "villages.1.2",
+     "name": "деревня, вид 3",
+     "set": "villages",
+     "index": 5,
+     "row": 1,
+     "col": 2,
+     "atlasId": 25,
+     "rect": [
+      882,
+      0,
+      197,
+      140
+     ],
+     "anchor": [
+      81,
+      134
+     ]
+    },
+    {
+     "id": "villages.2.0",
+     "name": "большая деревня, вид 1",
+     "set": "villages",
+     "index": 6,
+     "row": 2,
+     "col": 0,
+     "atlasId": 25,
+     "rect": [
+      1081,
+      0,
+      209,
+      185
+     ],
+     "anchor": [
+      107,
+      179
+     ]
+    },
+    {
+     "id": "villages.2.1",
+     "name": "большая деревня, вид 2",
+     "set": "villages",
+     "index": 7,
+     "row": 2,
+     "col": 1,
+     "atlasId": 25,
+     "rect": [
+      1292,
+      0,
+      206,
+      184
+     ],
+     "anchor": [
+      84,
+      178
+     ]
+    },
+    {
+     "id": "villages.2.2",
+     "name": "большая деревня, вид 3",
+     "set": "villages",
+     "index": 8,
+     "row": 2,
+     "col": 2,
+     "atlasId": 25,
+     "rect": [
+      1500,
+      0,
+      210,
+      180
+     ],
+     "anchor": [
+      104,
+      174
+     ]
+    }
+   ]
+  },
+  {
+   "id": "capitals",
+   "title": "Столицы великих держав",
+   "group": "поселения",
+   "kind": "виды",
+   "set": "capitals",
+   "meta": "capitals-meta.json",
+   "atlas": "capitals.png",
+   "rows": [
+    "столица"
+   ],
+   "cols": [
+    "южная с куполом",
+    "северная готическая",
+    "дворцовая",
+    "цитадель на скале",
+    "торговая",
+    "кирпичная",
+    "университетская",
+    "крепость с бастионами"
+   ],
+   "source": [
+    "05-settlements/astra-capitals-01.png",
+    "05-settlements/astra-capitals-02.png"
+   ],
+   "usedBy": [
+    "realm"
+   ],
+   "status": "в работе",
+   "sprites": [
+    {
+     "id": "capitals.0.0",
+     "name": "южная с куполом",
+     "set": "capitals",
+     "index": 0,
+     "row": 0,
+     "col": 0,
+     "atlasId": 20,
+     "rect": [
+      0,
+      0,
+      606,
+      540
+     ],
+     "anchor": [
+      307,
+      533
+     ]
+    },
+    {
+     "id": "capitals.0.1",
+     "name": "северная готическая",
+     "set": "capitals",
+     "index": 1,
+     "row": 0,
+     "col": 1,
+     "atlasId": 20,
+     "rect": [
+      608,
+      0,
+      612,
+      550
+     ],
+     "anchor": [
+      296,
+      543
+     ]
+    },
+    {
+     "id": "capitals.0.2",
+     "name": "дворцовая",
+     "set": "capitals",
+     "index": 2,
+     "row": 0,
+     "col": 2,
+     "atlasId": 20,
+     "rect": [
+      1222,
+      0,
+      600,
+      547
+     ],
+     "anchor": [
+      301,
+      540
+     ]
+    },
+    {
+     "id": "capitals.0.3",
+     "name": "цитадель на скале",
+     "set": "capitals",
+     "index": 3,
+     "row": 0,
+     "col": 3,
+     "atlasId": 20,
+     "rect": [
+      1824,
+      0,
+      612,
+      579
+     ],
+     "anchor": [
+      315,
+      572
+     ]
+    },
+    {
+     "id": "capitals.0.4",
+     "name": "торговая",
+     "set": "capitals",
+     "index": 4,
+     "row": 0,
+     "col": 4,
+     "atlasId": 20,
+     "rect": [
+      0,
+      581,
+      608,
+      544
+     ],
+     "anchor": [
+      307,
+      537
+     ]
+    },
+    {
+     "id": "capitals.0.5",
+     "name": "кирпичная",
+     "set": "capitals",
+     "index": 5,
+     "row": 0,
+     "col": 5,
+     "atlasId": 20,
+     "rect": [
+      610,
+      581,
+      612,
+      554
+     ],
+     "anchor": [
+      316,
+      547
+     ]
+    },
+    {
+     "id": "capitals.0.6",
+     "name": "университетская",
+     "set": "capitals",
+     "index": 6,
+     "row": 0,
+     "col": 6,
+     "atlasId": 20,
+     "rect": [
+      1224,
+      581,
+      606,
+      562
+     ],
+     "anchor": [
+      315,
+      555
+     ]
+    },
+    {
+     "id": "capitals.0.7",
+     "name": "крепость с бастионами",
+     "set": "capitals",
+     "index": 7,
+     "row": 0,
+     "col": 7,
+     "atlasId": 20,
+     "rect": [
+      1832,
+      581,
+      616,
+      535
+     ],
+     "anchor": [
+      306,
+      528
+     ]
+    }
+   ]
+  },
+  {
+   "id": "minor-capitals",
+   "title": "Столицы малых стран",
+   "group": "поселения",
+   "kind": "виды",
+   "set": "minorcaps",
+   "meta": "minorcaps-meta.json",
+   "atlas": "minorcaps.png",
+   "rows": [
+    "столица"
+   ],
+   "cols": [
+    "замок князя",
+    "епископский собор",
+    "ратуша",
+    "монастырь-крепость",
+    "дворец с садом",
+    "круглая башня"
+   ],
+   "source": [
+    "05-settlements/astra-minor-capitals-01.png"
+   ],
+   "usedBy": [
+    "realm"
+   ],
+   "status": "в работе",
+   "sprites": [
+    {
+     "id": "minor-capitals.0.0",
+     "name": "замок князя",
+     "set": "minorcaps",
+     "index": 0,
+     "row": 0,
+     "col": 0,
+     "atlasId": 21,
+     "rect": [
+      0,
+      0,
+      318,
+      296
+     ],
+     "anchor": [
+      153,
+      290
+     ]
+    },
+    {
+     "id": "minor-capitals.0.1",
+     "name": "епископский собор",
+     "set": "minorcaps",
+     "index": 1,
+     "row": 0,
+     "col": 1,
+     "atlasId": 21,
+     "rect": [
+      320,
+      0,
+      318,
+      303
+     ],
+     "anchor": [
+      161,
+      297
+     ]
+    },
+    {
+     "id": "minor-capitals.0.2",
+     "name": "ратуша",
+     "set": "minorcaps",
+     "index": 2,
+     "row": 0,
+     "col": 2,
+     "atlasId": 21,
+     "rect": [
+      640,
+      0,
+      322,
+      306
+     ],
+     "anchor": [
+      160,
+      300
+     ]
+    },
+    {
+     "id": "minor-capitals.0.3",
+     "name": "монастырь-крепость",
+     "set": "minorcaps",
+     "index": 3,
+     "row": 0,
+     "col": 3,
+     "atlasId": 21,
+     "rect": [
+      964,
+      0,
+      302,
+      280
+     ],
+     "anchor": [
+      156,
+      274
+     ]
+    },
+    {
+     "id": "minor-capitals.0.4",
+     "name": "дворец с садом",
+     "set": "minorcaps",
+     "index": 4,
+     "row": 0,
+     "col": 4,
+     "atlasId": 21,
+     "rect": [
+      1268,
+      0,
+      304,
+      245
+     ],
+     "anchor": [
+      148,
+      239
+     ]
+    },
+    {
+     "id": "minor-capitals.0.5",
+     "name": "круглая башня",
+     "set": "minorcaps",
+     "index": 5,
+     "row": 0,
+     "col": 5,
+     "atlasId": 21,
+     "rect": [
+      1574,
+      0,
+      316,
+      270
+     ],
+     "anchor": [
+      169,
+      264
+     ]
+    }
+   ]
+  },
+  {
+   "id": "towns",
+   "title": "Города провинций",
+   "group": "поселения",
+   "kind": "виды",
+   "set": "towns2",
+   "meta": "towns2-meta.json",
+   "atlas": "towns2.png",
+   "rows": [
+    "город"
+   ],
+   "cols": [
+    "круглый",
+    "вытянутый",
+    "квадратный",
+    "южный",
+    "фахверковый",
+    "кирпичный",
+    "горный",
+    "торговый",
+    "церковный"
+   ],
+   "source": [
+    "05-settlements/astra-towns-01.png"
+   ],
+   "usedBy": [
+    "realm"
+   ],
+   "status": "в работе",
+   "sprites": [
+    {
+     "id": "towns.0.0",
+     "name": "круглый",
+     "set": "towns2",
+     "index": 0,
+     "row": 0,
+     "col": 0,
+     "atlasId": 23,
+     "rect": [
+      0,
+      0,
+      319,
+      309
+     ],
+     "anchor": [
+      154,
+      302
+     ]
+    },
+    {
+     "id": "towns.0.1",
+     "name": "вытянутый",
+     "set": "towns2",
+     "index": 1,
+     "row": 0,
+     "col": 1,
+     "atlasId": 23,
+     "rect": [
+      321,
+      0,
+      315,
+      321
+     ],
+     "anchor": [
+      103,
+      314
+     ]
+    },
+    {
+     "id": "towns.0.2",
+     "name": "квадратный",
+     "set": "towns2",
+     "index": 2,
+     "row": 0,
+     "col": 2,
+     "atlasId": 23,
+     "rect": [
+      638,
+      0,
+      304,
+      299
+     ],
+     "anchor": [
+      150,
+      293
+     ]
+    },
+    {
+     "id": "towns.0.3",
+     "name": "южный",
+     "set": "towns2",
+     "index": 3,
+     "row": 0,
+     "col": 3,
+     "atlasId": 23,
+     "rect": [
+      944,
+      0,
+      320,
+      328
+     ],
+     "anchor": [
+      198,
+      324
+     ]
+    },
+    {
+     "id": "towns.0.4",
+     "name": "фахверковый",
+     "set": "towns2",
+     "index": 4,
+     "row": 0,
+     "col": 4,
+     "atlasId": 23,
+     "rect": [
+      1266,
+      0,
+      313,
+      349
+     ],
+     "anchor": [
+      213,
+      345
+     ]
+    },
+    {
+     "id": "towns.0.5",
+     "name": "кирпичный",
+     "set": "towns2",
+     "index": 5,
+     "row": 0,
+     "col": 5,
+     "atlasId": 23,
+     "rect": [
+      1581,
+      0,
+      315,
+      348
+     ],
+     "anchor": [
+      172,
+      344
+     ]
+    },
+    {
+     "id": "towns.0.6",
+     "name": "горный",
+     "set": "towns2",
+     "index": 6,
+     "row": 0,
+     "col": 6,
+     "atlasId": 23,
+     "rect": [
+      1898,
+      0,
+      326,
+      301
+     ],
+     "anchor": [
+      156,
+      295
+     ]
+    },
+    {
+     "id": "towns.0.7",
+     "name": "торговый",
+     "set": "towns2",
+     "index": 7,
+     "row": 0,
+     "col": 7,
+     "atlasId": 23,
+     "rect": [
+      2226,
+      0,
+      318,
+      295
+     ],
+     "anchor": [
+      152,
+      288
+     ]
+    },
+    {
+     "id": "towns.0.8",
+     "name": "церковный",
+     "set": "towns2",
+     "index": 8,
+     "row": 0,
+     "col": 8,
+     "atlasId": 23,
+     "rect": [
+      2546,
+      0,
+      311,
+      303
+     ],
+     "anchor": [
+      147,
+      296
+     ]
+    }
+   ]
+  },
+  {
+   "id": "town-annexes",
+   "title": "Пристройки к городу",
+   "group": "поселения",
+   "kind": "виды",
+   "set": "settle2",
+   "range": [
+    0,
+    4
+   ],
+   "meta": "settle2-meta.json",
+   "atlas": "settle2.png",
+   "rows": [
+    "пристройка"
+   ],
+   "cols": [
+    "предместье",
+    "мануфактура",
+    "литейный двор",
+    "торговый двор"
+   ],
+   "source": [
+    "05-settlements/astra-settlements-final-01.png"
+   ],
+   "usedBy": [
+    "realm"
+   ],
+   "status": "в работе",
+   "sprites": [
+    {
+     "id": "town-annexes.0.0",
+     "name": "предместье",
+     "set": "settle2",
+     "index": 0,
+     "row": 0,
+     "col": 0,
+     "atlasId": 29,
+     "rect": [
+      0,
+      0,
+      191,
+      136
+     ],
+     "anchor": [
+      69,
+      130
+     ]
+    },
+    {
+     "id": "town-annexes.0.1",
+     "name": "мануфактура",
+     "set": "settle2",
+     "index": 1,
+     "row": 0,
+     "col": 1,
+     "atlasId": 29,
+     "rect": [
+      193,
+      0,
+      188,
+      138
+     ],
+     "anchor": [
+      75,
+      132
+     ]
+    },
+    {
+     "id": "town-annexes.0.2",
+     "name": "литейный двор",
+     "set": "settle2",
+     "index": 2,
+     "row": 0,
+     "col": 2,
+     "atlasId": 29,
+     "rect": [
+      383,
+      0,
+      187,
+      150
+     ],
+     "anchor": [
+      97,
+      144
+     ]
+    },
+    {
+     "id": "town-annexes.0.3",
+     "name": "торговый двор",
+     "set": "settle2",
+     "index": 3,
+     "row": 0,
+     "col": 3,
+     "atlasId": 29,
+     "rect": [
+      572,
+      0,
+      192,
+      136
+     ],
+     "anchor": [
+      98,
+      130
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tribes",
+   "title": "Поселения племён",
+   "group": "поселения",
+   "kind": "виды",
+   "set": "settle2",
+   "range": [
+    12,
+    4
+   ],
+   "meta": "settle2-meta.json",
+   "atlas": "settle2.png",
+   "rows": [
+    "племя"
+   ],
+   "cols": [
+    "длинные дома",
+    "шатры",
+    "глинобитное",
+    "город в джунглях"
+   ],
+   "source": [
+    "05-settlements/astra-settlements-final-01.png"
+   ],
+   "usedBy": [],
+   "status": "не подключено (Новый Свет)",
+   "sprites": [
+    {
+     "id": "tribes.0.0",
+     "name": "длинные дома",
+     "set": "settle2",
+     "index": 12,
+     "row": 0,
+     "col": 0,
+     "atlasId": 29,
+     "rect": [
+      0,
+      670,
+      232,
+      190
+     ],
+     "anchor": [
+      110,
+      183
+     ]
+    },
+    {
+     "id": "tribes.0.1",
+     "name": "шатры",
+     "set": "settle2",
+     "index": 13,
+     "row": 0,
+     "col": 1,
+     "atlasId": 29,
+     "rect": [
+      234,
+      670,
+      226,
+      178
+     ],
+     "anchor": [
+      107,
+      171
+     ]
+    },
+    {
+     "id": "tribes.0.2",
+     "name": "глинобитное",
+     "set": "settle2",
+     "index": 14,
+     "row": 0,
+     "col": 2,
+     "atlasId": 29,
+     "rect": [
+      462,
+      670,
+      244,
+      164
+     ],
+     "anchor": [
+      124,
+      157
+     ]
+    },
+    {
+     "id": "tribes.0.3",
+     "name": "город в джунглях",
+     "set": "settle2",
+     "index": 15,
+     "row": 0,
+     "col": 3,
+     "atlasId": 29,
+     "rect": [
+      708,
+      670,
+      243,
+      213
+     ],
+     "anchor": [
+      110,
+      206
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ports",
+   "title": "Порты: тип и сторона воды",
+   "group": "инфраструктура",
+   "kind": "сетка",
+   "set": "ports",
+   "meta": "ports-meta.json",
+   "atlas": "ports.png",
+   "rows": [
+    "на пологом берегу",
+    "на скалистом берегу",
+    "речная пристань",
+    "порт столицы"
+   ],
+   "cols": [
+    "вода снизу",
+    "вода сверху",
+    "вода слева",
+    "вода справа"
+   ],
+   "source": [
+    "06-ports/gemini-ports-01.png"
+   ],
+   "usedBy": [
+    "realm"
+   ],
+   "status": "в работе; речная пристань не подключена",
+   "sprites": [
+    {
+     "id": "ports.0.0",
+     "name": "на пологом берегу, вода снизу",
+     "set": "ports",
+     "index": 0,
+     "row": 0,
+     "col": 0,
+     "atlasId": 24,
+     "rect": [
+      0,
+      0,
+      254,
+      207
+     ],
+     "anchor": [
+      115,
+      200
+     ]
+    },
+    {
+     "id": "ports.0.1",
+     "name": "на пологом берегу, вода сверху",
+     "set": "ports",
+     "index": 1,
+     "row": 0,
+     "col": 1,
+     "atlasId": 24,
+     "rect": [
+      256,
+      0,
+      250,
+      171
+     ],
+     "anchor": [
+      125,
+      165
+     ]
+    },
+    {
+     "id": "ports.0.2",
+     "name": "на пологом берегу, вода слева",
+     "set": "ports",
+     "index": 2,
+     "row": 0,
+     "col": 2,
+     "atlasId": 24,
+     "rect": [
+      508,
+      0,
+      217,
+      250
+     ],
+     "anchor": [
+      141,
+      243
+     ]
+    },
+    {
+     "id": "ports.0.3",
+     "name": "на пологом берегу, вода справа",
+     "set": "ports",
+     "index": 3,
+     "row": 0,
+     "col": 3,
+     "atlasId": 24,
+     "rect": [
+      727,
+      0,
+      223,
+      235
+     ],
+     "anchor": [
+      83,
+      228
+     ]
+    },
+    {
+     "id": "ports.1.0",
+     "name": "на скалистом берегу, вода снизу",
+     "set": "ports",
+     "index": 4,
+     "row": 1,
+     "col": 0,
+     "atlasId": 24,
+     "rect": [
+      0,
+      252,
+      261,
+      244
+     ],
+     "anchor": [
+      51,
+      237
+     ]
+    },
+    {
+     "id": "ports.1.1",
+     "name": "на скалистом берегу, вода сверху",
+     "set": "ports",
+     "index": 5,
+     "row": 1,
+     "col": 1,
+     "atlasId": 24,
+     "rect": [
+      263,
+      252,
+      256,
+      226
+     ],
+     "anchor": [
+      120,
+      219
+     ]
+    },
+    {
+     "id": "ports.1.2",
+     "name": "на скалистом берегу, вода слева",
+     "set": "ports",
+     "index": 6,
+     "row": 1,
+     "col": 2,
+     "atlasId": 24,
+     "rect": [
+      521,
+      252,
+      256,
+      232
+     ],
+     "anchor": [
+      171,
+      225
+     ]
+    },
+    {
+     "id": "ports.1.3",
+     "name": "на скалистом берегу, вода справа",
+     "set": "ports",
+     "index": 7,
+     "row": 1,
+     "col": 3,
+     "atlasId": 24,
+     "rect": [
+      779,
+      252,
+      252,
+      237
+     ],
+     "anchor": [
+      76,
+      231
+     ]
+    },
+    {
+     "id": "ports.2.0",
+     "name": "речная пристань, вода снизу",
+     "set": "ports",
+     "index": 8,
+     "row": 2,
+     "col": 0,
+     "atlasId": 24,
+     "rect": [
+      0,
+      498,
+      243,
+      163
+     ],
+     "anchor": [
+      123,
+      156
+     ]
+    },
+    {
+     "id": "ports.2.1",
+     "name": "речная пристань, вода сверху",
+     "set": "ports",
+     "index": 9,
+     "row": 2,
+     "col": 1,
+     "atlasId": 24,
+     "rect": [
+      245,
+      498,
+      243,
+      129
+     ],
+     "anchor": [
+      104,
+      123
+     ]
+    },
+    {
+     "id": "ports.2.2",
+     "name": "речная пристань, вода слева",
+     "set": "ports",
+     "index": 10,
+     "row": 2,
+     "col": 2,
+     "atlasId": 24,
+     "rect": [
+      490,
+      498,
+      175,
+      210
+     ],
+     "anchor": [
+      82,
+      203
+     ]
+    },
+    {
+     "id": "ports.2.3",
+     "name": "речная пристань, вода справа",
+     "set": "ports",
+     "index": 11,
+     "row": 2,
+     "col": 3,
+     "atlasId": 24,
+     "rect": [
+      667,
+      498,
+      179,
+      207
+     ],
+     "anchor": [
+      96,
+      200
+     ]
+    },
+    {
+     "id": "ports.3.0",
+     "name": "порт столицы, вода снизу",
+     "set": "ports",
+     "index": 12,
+     "row": 3,
+     "col": 0,
+     "atlasId": 24,
+     "rect": [
+      0,
+      710,
+      266,
+      208
+     ],
+     "anchor": [
+      130,
+      201
+     ]
+    },
+    {
+     "id": "ports.3.1",
+     "name": "порт столицы, вода сверху",
+     "set": "ports",
+     "index": 13,
+     "row": 3,
+     "col": 1,
+     "atlasId": 24,
+     "rect": [
+      268,
+      710,
+      264,
+      169
+     ],
+     "anchor": [
+      132,
+      162
+     ]
+    },
+    {
+     "id": "ports.3.2",
+     "name": "порт столицы, вода слева",
+     "set": "ports",
+     "index": 14,
+     "row": 3,
+     "col": 2,
+     "atlasId": 24,
+     "rect": [
+      534,
+      710,
+      230,
+      256
+     ],
+     "anchor": [
+      117,
+      249
+     ]
+    },
+    {
+     "id": "ports.3.3",
+     "name": "порт столицы, вода справа",
+     "set": "ports",
+     "index": 15,
+     "row": 3,
+     "col": 3,
+     "atlasId": 24,
+     "rect": [
+      766,
+      710,
+      231,
+      250
+     ],
+     "anchor": [
+      121,
+      243
+     ]
+    }
+   ]
+  },
+  {
+   "id": "bridges",
+   "title": "Мосты: материал и направление",
+   "group": "инфраструктура",
+   "kind": "сетка",
+   "set": "bridges",
+   "meta": "bridges-meta.json",
+   "atlas": "bridges.png",
+   "rows": [
+    "мост"
+   ],
+   "cols": [
+    "деревянный вдоль",
+    "деревянный поперёк",
+    "деревянный \\",
+    "деревянный /",
+    "каменный \\",
+    "каменный /",
+    "каменный трёхарочный вдоль",
+    "каменный трёхарочный поперёк"
+   ],
+   "source": [
+    "07-roads/gemini-roads-01.png"
+   ],
+   "usedBy": [
+    "realm"
+   ],
+   "status": "в работе",
+   "sprites": [
+    {
+     "id": "bridges.0.0",
+     "name": "деревянный вдоль",
+     "set": "bridges",
+     "index": 0,
+     "row": 0,
+     "col": 0,
+     "atlasId": 27,
+     "rect": [
+      0,
+      0,
+      158,
+      77
+     ],
+     "anchor": [
+      79,
+      38
+     ]
+    },
+    {
+     "id": "bridges.0.1",
+     "name": "деревянный поперёк",
+     "set": "bridges",
+     "index": 1,
+     "row": 0,
+     "col": 1,
+     "atlasId": 27,
+     "rect": [
+      160,
+      0,
+      66,
+      161
+     ],
+     "anchor": [
+      33,
+      80
+     ]
+    },
+    {
+     "id": "bridges.0.2",
+     "name": "деревянный \\",
+     "set": "bridges",
+     "index": 2,
+     "row": 0,
+     "col": 2,
+     "atlasId": 27,
+     "rect": [
+      228,
+      0,
+      151,
+      145
+     ],
+     "anchor": [
+      75,
+      72
+     ]
+    },
+    {
+     "id": "bridges.0.3",
+     "name": "деревянный /",
+     "set": "bridges",
+     "index": 3,
+     "row": 0,
+     "col": 3,
+     "atlasId": 27,
+     "rect": [
+      381,
+      0,
+      150,
+      143
+     ],
+     "anchor": [
+      75,
+      71
+     ]
+    },
+    {
+     "id": "bridges.0.4",
+     "name": "каменный \\",
+     "set": "bridges",
+     "index": 4,
+     "row": 0,
+     "col": 4,
+     "atlasId": 27,
+     "rect": [
+      0,
+      163,
+      158,
+      148
+     ],
+     "anchor": [
+      79,
+      74
+     ]
+    },
+    {
+     "id": "bridges.0.5",
+     "name": "каменный /",
+     "set": "bridges",
+     "index": 5,
+     "row": 0,
+     "col": 5,
+     "atlasId": 27,
+     "rect": [
+      160,
+      163,
+      159,
+      142
+     ],
+     "anchor": [
+      79,
+      71
+     ]
+    },
+    {
+     "id": "bridges.0.6",
+     "name": "каменный трёхарочный вдоль",
+     "set": "bridges",
+     "index": 6,
+     "row": 0,
+     "col": 6,
+     "atlasId": 27,
+     "rect": [
+      321,
+      163,
+      173,
+      70
+     ],
+     "anchor": [
+      86,
+      35
+     ]
+    },
+    {
+     "id": "bridges.0.7",
+     "name": "каменный трёхарочный поперёк",
+     "set": "bridges",
+     "index": 7,
+     "row": 0,
+     "col": 7,
+     "atlasId": 27,
+     "rect": [
+      496,
+      163,
+      65,
+      174
+     ],
+     "anchor": [
+      32,
+      87
+     ]
+    }
+   ]
+  },
+  {
+   "id": "road-parts",
+   "title": "Части дорог",
+   "group": "инфраструктура",
+   "kind": "виды",
+   "set": "roadparts",
+   "meta": "roadparts-meta.json",
+   "atlas": "roadparts.png",
+   "rows": [
+    "часть"
+   ],
+   "cols": [
+    "отрезок 1",
+    "отрезок 2",
+    "отрезок 3",
+    "отрезок 4",
+    "развилка",
+    "перекрёсток",
+    "площадка у ворот",
+    "брод"
+   ],
+   "source": [
+    "07-roads/gemini-roads-01.png"
+   ],
+   "usedBy": [],
+   "status": "не подключено",
+   "sprites": [
+    {
+     "id": "road-parts.0.0",
+     "name": "отрезок 1",
+     "set": "roadparts",
+     "index": 0,
+     "row": 0,
+     "col": 0,
+     "atlasId": 26,
+     "rect": [
+      0,
+      0,
+      285,
+      101
+     ],
+     "anchor": [
+      142,
+      50
+     ]
+    },
+    {
+     "id": "road-parts.0.1",
+     "name": "отрезок 2",
+     "set": "roadparts",
+     "index": 1,
+     "row": 0,
+     "col": 1,
+     "atlasId": 26,
+     "rect": [
+      287,
+      0,
+      285,
+      110
+     ],
+     "anchor": [
+      142,
+      55
+     ]
+    },
+    {
+     "id": "road-parts.0.2",
+     "name": "отрезок 3",
+     "set": "roadparts",
+     "index": 2,
+     "row": 0,
+     "col": 2,
+     "atlasId": 26,
+     "rect": [
+      574,
+      0,
+      285,
+      167
+     ],
+     "anchor": [
+      142,
+      83
+     ]
+    },
+    {
+     "id": "road-parts.0.3",
+     "name": "отрезок 4",
+     "set": "roadparts",
+     "index": 3,
+     "row": 0,
+     "col": 3,
+     "atlasId": 26,
+     "rect": [
+      861,
+      0,
+      285,
+      147
+     ],
+     "anchor": [
+      142,
+      73
+     ]
+    },
+    {
+     "id": "road-parts.0.4",
+     "name": "развилка",
+     "set": "roadparts",
+     "index": 4,
+     "row": 0,
+     "col": 4,
+     "atlasId": 26,
+     "rect": [
+      0,
+      169,
+      267,
+      240
+     ],
+     "anchor": [
+      133,
+      120
+     ]
+    },
+    {
+     "id": "road-parts.0.5",
+     "name": "перекрёсток",
+     "set": "roadparts",
+     "index": 5,
+     "row": 0,
+     "col": 5,
+     "atlasId": 26,
+     "rect": [
+      269,
+      169,
+      265,
+      265
+     ],
+     "anchor": [
+      132,
+      132
+     ]
+    },
+    {
+     "id": "road-parts.0.6",
+     "name": "площадка у ворот",
+     "set": "roadparts",
+     "index": 6,
+     "row": 0,
+     "col": 6,
+     "atlasId": 26,
+     "rect": [
+      536,
+      169,
+      270,
+      265
+     ],
+     "anchor": [
+      135,
+      132
+     ]
+    },
+    {
+     "id": "road-parts.0.7",
+     "name": "брод",
+     "set": "roadparts",
+     "index": 7,
+     "row": 0,
+     "col": 7,
+     "atlasId": 26,
+     "rect": [
+      808,
+      169,
+      280,
+      161
+     ],
+     "anchor": [
+      140,
+      80
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ground-patches",
+   "title": "Пятна земли (плоские)",
+   "group": "земля",
+   "kind": "виды",
+   "set": "groundpatch",
+   "meta": "groundpatch-meta.json",
+   "atlas": "groundpatch.png",
+   "rows": [
+    "пятно"
+   ],
+   "cols": [
+    "пашня",
+    "молодая пшеница",
+    "спелая пшеница",
+    "пастбище",
+    "болотная земля",
+    "сухая трава",
+    "каменистая земля",
+    "песок"
+   ],
+   "source": [
+    "09-terrain/astra-oldworld-terrain-01.png"
+   ],
+   "usedBy": [
+    "realm"
+   ],
+   "status": "в работе: первые четыре",
+   "sprites": [
+    {
+     "id": "ground-patches.0.0",
+     "name": "пашня",
+     "set": "groundpatch",
+     "index": 0,
+     "row": 0,
+     "col": 0,
+     "atlasId": 31,
+     "rect": [
+      0,
+      0,
+      289,
+      273
+     ],
+     "anchor": [
+      144,
+      136
+     ]
+    },
+    {
+     "id": "ground-patches.0.1",
+     "name": "молодая пшеница",
+     "set": "groundpatch",
+     "index": 1,
+     "row": 0,
+     "col": 1,
+     "atlasId": 31,
+     "rect": [
+      291,
+      0,
+      290,
+      273
+     ],
+     "anchor": [
+      145,
+      136
+     ]
+    },
+    {
+     "id": "ground-patches.0.2",
+     "name": "спелая пшеница",
+     "set": "groundpatch",
+     "index": 2,
+     "row": 0,
+     "col": 2,
+     "atlasId": 31,
+     "rect": [
+      583,
+      0,
+      292,
+      273
+     ],
+     "anchor": [
+      146,
+      136
+     ]
+    },
+    {
+     "id": "ground-patches.0.3",
+     "name": "пастбище",
+     "set": "groundpatch",
+     "index": 3,
+     "row": 0,
+     "col": 3,
+     "atlasId": 31,
+     "rect": [
+      877,
+      0,
+      283,
+      265
+     ],
+     "anchor": [
+      141,
+      132
+     ]
+    },
+    {
+     "id": "ground-patches.0.4",
+     "name": "болотная земля",
+     "set": "groundpatch",
+     "index": 4,
+     "row": 0,
+     "col": 4,
+     "atlasId": 31,
+     "rect": [
+      0,
+      275,
+      284,
+      273
+     ],
+     "anchor": [
+      142,
+      136
+     ]
+    },
+    {
+     "id": "ground-patches.0.5",
+     "name": "сухая трава",
+     "set": "groundpatch",
+     "index": 5,
+     "row": 0,
+     "col": 5,
+     "atlasId": 31,
+     "rect": [
+      286,
+      275,
+      285,
+      271
+     ],
+     "anchor": [
+      142,
+      135
+     ]
+    },
+    {
+     "id": "ground-patches.0.6",
+     "name": "каменистая земля",
+     "set": "groundpatch",
+     "index": 6,
+     "row": 0,
+     "col": 6,
+     "atlasId": 31,
+     "rect": [
+      573,
+      275,
+      290,
+      273
+     ],
+     "anchor": [
+      145,
+      136
+     ]
+    },
+    {
+     "id": "ground-patches.0.7",
+     "name": "песок",
+     "set": "groundpatch",
+     "index": 7,
+     "row": 0,
+     "col": 7,
+     "atlasId": 31,
+     "rect": [
+      865,
+      275,
+      290,
+      272
+     ],
+     "anchor": [
+      145,
+      136
+     ]
+    }
+   ]
+  },
+  {
+   "id": "wild",
+   "title": "Дикая местность",
+   "group": "природа",
+   "kind": "виды",
+   "set": "wild",
+   "meta": "wild-meta.json",
+   "atlas": "wild.png",
+   "rows": [
+    "объект"
+   ],
+   "cols": [
+    "камыш",
+    "болотные кочки",
+    "чахлые деревья",
+    "оловянный промысел",
+    "кустарник 1",
+    "кустарник 2",
+    "вереск с валунами",
+    "скальный выход"
+   ],
+   "source": [
+    "09-terrain/astra-oldworld-terrain-01.png"
+   ],
+   "usedBy": [],
+   "status": "не подключено",
+   "sprites": [
+    {
+     "id": "wild.0.0",
+     "name": "камыш",
+     "set": "wild",
+     "index": 0,
+     "row": 0,
+     "col": 0,
+     "atlasId": 30,
+     "rect": [
+      0,
+      0,
+      128,
+      111
+     ],
+     "anchor": [
+      54,
+      106
+     ]
+    },
+    {
+     "id": "wild.0.1",
+     "name": "болотные кочки",
+     "set": "wild",
+     "index": 1,
+     "row": 0,
+     "col": 1,
+     "atlasId": 30,
+     "rect": [
+      130,
+      0,
+      120,
+      116
+     ],
+     "anchor": [
+      66,
+      110
+     ]
+    },
+    {
+     "id": "wild.0.2",
+     "name": "чахлые деревья",
+     "set": "wild",
+     "index": 2,
+     "row": 0,
+     "col": 2,
+     "atlasId": 30,
+     "rect": [
+      252,
+      0,
+      127,
+      112
+     ],
+     "anchor": [
+      72,
+      106
+     ]
+    },
+    {
+     "id": "wild.0.3",
+     "name": "оловянный промысел",
+     "set": "wild",
+     "index": 3,
+     "row": 0,
+     "col": 3,
+     "atlasId": 30,
+     "rect": [
+      381,
+      0,
+      173,
+      154
+     ],
+     "anchor": [
+      81,
+      148
+     ]
+    },
+    {
+     "id": "wild.0.4",
+     "name": "кустарник 1",
+     "set": "wild",
+     "index": 4,
+     "row": 0,
+     "col": 4,
+     "atlasId": 30,
+     "rect": [
+      0,
+      156,
+      130,
+      103
+     ],
+     "anchor": [
+      75,
+      98
+     ]
+    },
+    {
+     "id": "wild.0.5",
+     "name": "кустарник 2",
+     "set": "wild",
+     "index": 5,
+     "row": 0,
+     "col": 5,
+     "atlasId": 30,
+     "rect": [
+      132,
+      156,
+      130,
+      115
+     ],
+     "anchor": [
+      55,
+      109
+     ]
+    },
+    {
+     "id": "wild.0.6",
+     "name": "вереск с валунами",
+     "set": "wild",
+     "index": 6,
+     "row": 0,
+     "col": 6,
+     "atlasId": 30,
+     "rect": [
+      264,
+      156,
+      130,
+      91
+     ],
+     "anchor": [
+      75,
+      86
+     ]
+    },
+    {
+     "id": "wild.0.7",
+     "name": "скальный выход",
+     "set": "wild",
+     "index": 7,
+     "row": 0,
+     "col": 7,
+     "atlasId": 30,
+     "rect": [
+      396,
+      156,
+      130,
+      95
+     ],
+     "anchor": [
+      64,
+      89
+     ]
+    }
+   ]
+  },
+  {
+   "id": "foothills",
+   "title": "Гребни, отроги, предгорья, скальные выходы",
+   "group": "природа",
+   "kind": "сетка",
+   "set": "foothills",
+   "meta": "foothills-meta.json",
+   "atlas": "foothills.png",
+   "rows": [
+    "низкий гребень",
+    "отрог",
+    "травяной холм с камнем",
+    "скальный выход на лугу"
+   ],
+   "cols": [
+    "1 (гребни и отроги: слева направо)",
+    "2 (сверху вниз)",
+    "3 (диагональ вниз вправо)",
+    "4 (диагональ вверх вправо)"
+   ],
+   "source": [
+    "04-relief/foothills-01.png"
+   ],
+   "cut": "python3 tools/cut_grid.py <лист> 4 4 1 assets/atlases/foothills.png assets/atlases/foothills-meta.json foothills 37 && python3 tools/center_anchor.py assets/atlases/foothills-meta.json foothills 4 44 44 44 20",
+   "usedBy": [
+    "town",
+    "island"
+   ],
+   "status": "в работе (benchmark)",
+   "sprites": [
+    {
+     "id": "foothills.0.0",
+     "name": "низкий гребень, 1 (гребни и отроги: слева направо)",
+     "set": "foothills",
+     "index": 0,
+     "row": 0,
+     "col": 0,
+     "atlasId": 37,
+     "rect": [
+      0,
+      0,
+      297,
+      93
+     ],
+     "anchor": [
+      148,
+      68
+     ]
+    },
+    {
+     "id": "foothills.0.1",
+     "name": "низкий гребень, 2 (сверху вниз)",
+     "set": "foothills",
+     "index": 1,
+     "row": 0,
+     "col": 1,
+     "atlasId": 37,
+     "rect": [
+      299,
+      0,
+      130,
+      278
+     ],
+     "anchor": [
+      65,
+      161
+     ]
+    },
+    {
+     "id": "foothills.0.2",
+     "name": "низкий гребень, 3 (диагональ вниз вправо)",
+     "set": "foothills",
+     "index": 2,
+     "row": 0,
+     "col": 2,
+     "atlasId": 37,
+     "rect": [
+      431,
+      0,
+      298,
+      180
+     ],
+     "anchor": [
+      149,
+      112
+     ]
+    },
+    {
+     "id": "foothills.0.3",
+     "name": "низкий гребень, 4 (диагональ вверх вправо)",
+     "set": "foothills",
+     "index": 3,
+     "row": 0,
+     "col": 3,
+     "atlasId": 37,
+     "rect": [
+      731,
+      0,
+      296,
+      186
+     ],
+     "anchor": [
+      148,
+      115
+     ]
+    },
+    {
+     "id": "foothills.1.0",
+     "name": "отрог, 1 (гребни и отроги: слева направо)",
+     "set": "foothills",
+     "index": 4,
+     "row": 1,
+     "col": 0,
+     "atlasId": 37,
+     "rect": [
+      1029,
+      0,
+      297,
+      144
+     ],
+     "anchor": [
+      148,
+      94
+     ]
+    },
+    {
+     "id": "foothills.1.1",
+     "name": "отрог, 2 (сверху вниз)",
+     "set": "foothills",
+     "index": 5,
+     "row": 1,
+     "col": 1,
+     "atlasId": 37,
+     "rect": [
+      1328,
+      0,
+      201,
+      281
+     ],
+     "anchor": [
+      100,
+      162
+     ]
+    },
+    {
+     "id": "foothills.1.2",
+     "name": "отрог, 3 (диагональ вниз вправо)",
+     "set": "foothills",
+     "index": 6,
+     "row": 1,
+     "col": 2,
+     "atlasId": 37,
+     "rect": [
+      1531,
+      0,
+      298,
+      203
+     ],
+     "anchor": [
+      149,
+      123
+     ]
+    },
+    {
+     "id": "foothills.1.3",
+     "name": "отрог, 4 (диагональ вверх вправо)",
+     "set": "foothills",
+     "index": 7,
+     "row": 1,
+     "col": 3,
+     "atlasId": 37,
+     "rect": [
+      1831,
+      0,
+      296,
+      203
+     ],
+     "anchor": [
+      148,
+      123
+     ]
+    },
+    {
+     "id": "foothills.2.0",
+     "name": "травяной холм с камнем, 1 (гребни и отроги: слева направо)",
+     "set": "foothills",
+     "index": 8,
+     "row": 2,
+     "col": 0,
+     "atlasId": 37,
+     "rect": [
+      2129,
+      0,
+      297,
+      126
+     ],
+     "anchor": [
+      148,
+      85
+     ]
+    },
+    {
+     "id": "foothills.2.1",
+     "name": "травяной холм с камнем, 2 (сверху вниз)",
+     "set": "foothills",
+     "index": 9,
+     "row": 2,
+     "col": 1,
+     "atlasId": 37,
+     "rect": [
+      2428,
+      0,
+      297,
+      184
+     ],
+     "anchor": [
+      148,
+      114
+     ]
+    },
+    {
+     "id": "foothills.2.2",
+     "name": "травяной холм с камнем, 3 (диагональ вниз вправо)",
+     "set": "foothills",
+     "index": 10,
+     "row": 2,
+     "col": 2,
+     "atlasId": 37,
+     "rect": [
+      2727,
+      0,
+      297,
+      150
+     ],
+     "anchor": [
+      148,
+      97
+     ]
+    },
+    {
+     "id": "foothills.2.3",
+     "name": "травяной холм с камнем, 4 (диагональ вверх вправо)",
+     "set": "foothills",
+     "index": 11,
+     "row": 2,
+     "col": 3,
+     "atlasId": 37,
+     "rect": [
+      3026,
+      0,
+      295,
+      141
+     ],
+     "anchor": [
+      147,
+      92
+     ]
+    },
+    {
+     "id": "foothills.3.0",
+     "name": "скальный выход на лугу, 1 (гребни и отроги: слева направо)",
+     "set": "foothills",
+     "index": 12,
+     "row": 3,
+     "col": 0,
+     "atlasId": 37,
+     "rect": [
+      3323,
+      0,
+      273,
+      119
+     ],
+     "anchor": [
+      136,
+      69
+     ]
+    },
+    {
+     "id": "foothills.3.1",
+     "name": "скальный выход на лугу, 2 (сверху вниз)",
+     "set": "foothills",
+     "index": 13,
+     "row": 3,
+     "col": 1,
+     "atlasId": 37,
+     "rect": [
+      3598,
+      0,
+      274,
+      132
+     ],
+     "anchor": [
+      137,
+      76
+     ]
+    },
+    {
+     "id": "foothills.3.2",
+     "name": "скальный выход на лугу, 3 (диагональ вниз вправо)",
+     "set": "foothills",
+     "index": 14,
+     "row": 3,
+     "col": 2,
+     "atlasId": 37,
+     "rect": [
+      3874,
+      0,
+      279,
+      115
+     ],
+     "anchor": [
+      139,
+      67
+     ]
+    },
+    {
+     "id": "foothills.3.3",
+     "name": "скальный выход на лугу, 4 (диагональ вверх вправо)",
+     "set": "foothills",
+     "index": 15,
+     "row": 3,
+     "col": 3,
+     "atlasId": 37,
+     "rect": [
+      4155,
+      0,
+      287,
+      112
+     ],
+     "anchor": [
+      143,
+      66
+     ]
+    }
+   ]
+  },
+  {
+   "id": "low-coast",
+   "title": "Низкий берег",
+   "group": "природа",
+   "kind": "сетка",
+   "set": "lowcoast",
+   "meta": "lowcoast-meta.json",
+   "atlas": "lowcoast.png",
+   "rows": [
+    "песок с плавником",
+    "галька с валунами",
+    "травяной подмыв",
+    "плитняк с лишайником"
+   ],
+   "cols": [
+    "вода снизу",
+    "вода сверху",
+    "вода слева",
+    "вода справа"
+   ],
+   "source": [
+    "04-relief/lowcoast-01.png"
+   ],
+   "cut": "python3 tools/cut_grid.py <лист> 4 4 1 assets/atlases/lowcoast.png assets/atlases/lowcoast-meta.json lowcoast 36 && python3 tools/center_anchor.py assets/atlases/lowcoast-meta.json lowcoast 4 0",
+   "usedBy": [
+    "town",
+    "island"
+   ],
+   "status": "в работе (benchmark)",
+   "sprites": [
+    {
+     "id": "low-coast.0.0",
+     "name": "песок с плавником, вода снизу",
+     "set": "lowcoast",
+     "index": 0,
+     "row": 0,
+     "col": 0,
+     "atlasId": 36,
+     "rect": [
+      0,
+      0,
+      290,
+      114
+     ],
+     "anchor": [
+      145,
+      57
+     ]
+    },
+    {
+     "id": "low-coast.0.1",
+     "name": "песок с плавником, вода сверху",
+     "set": "lowcoast",
+     "index": 1,
+     "row": 0,
+     "col": 1,
+     "atlasId": 36,
+     "rect": [
+      292,
+      0,
+      283,
+      110
+     ],
+     "anchor": [
+      141,
+      55
+     ]
+    },
+    {
+     "id": "low-coast.0.2",
+     "name": "песок с плавником, вода слева",
+     "set": "lowcoast",
+     "index": 2,
+     "row": 0,
+     "col": 2,
+     "atlasId": 36,
+     "rect": [
+      577,
+      0,
+      153,
+      269
+     ],
+     "anchor": [
+      76,
+      134
+     ]
+    },
+    {
+     "id": "low-coast.0.3",
+     "name": "песок с плавником, вода справа",
+     "set": "lowcoast",
+     "index": 3,
+     "row": 0,
+     "col": 3,
+     "atlasId": 36,
+     "rect": [
+      732,
+      0,
+      154,
+      272
+     ],
+     "anchor": [
+      77,
+      136
+     ]
+    },
+    {
+     "id": "low-coast.1.0",
+     "name": "галька с валунами, вода снизу",
+     "set": "lowcoast",
+     "index": 4,
+     "row": 1,
+     "col": 0,
+     "atlasId": 36,
+     "rect": [
+      888,
+      0,
+      289,
+      130
+     ],
+     "anchor": [
+      144,
+      65
+     ]
+    },
+    {
+     "id": "low-coast.1.1",
+     "name": "галька с валунами, вода сверху",
+     "set": "lowcoast",
+     "index": 5,
+     "row": 1,
+     "col": 1,
+     "atlasId": 36,
+     "rect": [
+      1179,
+      0,
+      285,
+      107
+     ],
+     "anchor": [
+      142,
+      53
+     ]
+    },
+    {
+     "id": "low-coast.1.2",
+     "name": "галька с валунами, вода слева",
+     "set": "lowcoast",
+     "index": 6,
+     "row": 1,
+     "col": 2,
+     "atlasId": 36,
+     "rect": [
+      1466,
+      0,
+      153,
+      281
+     ],
+     "anchor": [
+      76,
+      140
+     ]
+    },
+    {
+     "id": "low-coast.1.3",
+     "name": "галька с валунами, вода справа",
+     "set": "lowcoast",
+     "index": 7,
+     "row": 1,
+     "col": 3,
+     "atlasId": 36,
+     "rect": [
+      1621,
+      0,
+      146,
+      279
+     ],
+     "anchor": [
+      73,
+      139
+     ]
+    },
+    {
+     "id": "low-coast.2.0",
+     "name": "травяной подмыв, вода снизу",
+     "set": "lowcoast",
+     "index": 8,
+     "row": 2,
+     "col": 0,
+     "atlasId": 36,
+     "rect": [
+      1769,
+      0,
+      292,
+      123
+     ],
+     "anchor": [
+      146,
+      61
+     ]
+    },
+    {
+     "id": "low-coast.2.1",
+     "name": "травяной подмыв, вода сверху",
+     "set": "lowcoast",
+     "index": 9,
+     "row": 2,
+     "col": 1,
+     "atlasId": 36,
+     "rect": [
+      2063,
+      0,
+      285,
+      117
+     ],
+     "anchor": [
+      142,
+      58
+     ]
+    },
+    {
+     "id": "low-coast.2.2",
+     "name": "травяной подмыв, вода слева",
+     "set": "lowcoast",
+     "index": 10,
+     "row": 2,
+     "col": 2,
+     "atlasId": 36,
+     "rect": [
+      2350,
+      0,
+      154,
+      278
+     ],
+     "anchor": [
+      77,
+      139
+     ]
+    },
+    {
+     "id": "low-coast.2.3",
+     "name": "травяной подмыв, вода справа",
+     "set": "lowcoast",
+     "index": 11,
+     "row": 2,
+     "col": 3,
+     "atlasId": 36,
+     "rect": [
+      2506,
+      0,
+      147,
+      272
+     ],
+     "anchor": [
+      73,
+      136
+     ]
+    },
+    {
+     "id": "low-coast.3.0",
+     "name": "плитняк с лишайником, вода снизу",
+     "set": "lowcoast",
+     "index": 12,
+     "row": 3,
+     "col": 0,
+     "atlasId": 36,
+     "rect": [
+      2655,
+      0,
+      295,
+      120
+     ],
+     "anchor": [
+      147,
+      60
+     ]
+    },
+    {
+     "id": "low-coast.3.1",
+     "name": "плитняк с лишайником, вода сверху",
+     "set": "lowcoast",
+     "index": 13,
+     "row": 3,
+     "col": 1,
+     "atlasId": 36,
+     "rect": [
+      2952,
+      0,
+      292,
+      112
+     ],
+     "anchor": [
+      146,
+      56
+     ]
+    },
+    {
+     "id": "low-coast.3.2",
+     "name": "плитняк с лишайником, вода слева",
+     "set": "lowcoast",
+     "index": 14,
+     "row": 3,
+     "col": 2,
+     "atlasId": 36,
+     "rect": [
+      3246,
+      0,
+      153,
+      287
+     ],
+     "anchor": [
+      76,
+      143
+     ]
+    },
+    {
+     "id": "low-coast.3.3",
+     "name": "плитняк с лишайником, вода справа",
+     "set": "lowcoast",
+     "index": 15,
+     "row": 3,
+     "col": 3,
+     "atlasId": 36,
+     "rect": [
+      3401,
+      0,
+      157,
+      286
+     ],
+     "anchor": [
+      78,
+      143
+     ]
+    }
+   ]
+  },
+  {
+   "id": "coast-rocks",
+   "title": "Береговые скалы",
+   "group": "природа",
+   "kind": "сетка",
+   "set": "coast",
+   "meta": "coast-meta.json",
+   "atlas": "coast.webp",
+   "rows": [
+    "Gemini: гряды",
+    "Gemini: группы глыб",
+    "Gemini: мысы и камни в воде",
+    "Astra: гряды",
+    "Astra: группы глыб",
+    "Astra: мысы и камни в воде"
+   ],
+   "cols": [
+    "1",
+    "2",
+    "3",
+    "4"
+   ],
+   "source": [
+    "04-relief/gemini-coastrocks-01.jpg",
+    "04-relief/astra-coastrocks-01.png"
+   ],
+   "usedBy": [
+    "worldgen",
+    "realm",
+    "forestlab"
+   ],
+   "status": "в работе",
+   "sprites": [
+    {
+     "id": "coast-rocks.0.0",
+     "name": "Gemini: гряды, 1",
+     "set": "coast",
+     "index": 0,
+     "row": 0,
+     "col": 0,
+     "atlasId": 4,
+     "rect": [
+      1583,
+      0,
+      270,
+      159
+     ],
+     "anchor": [
+      135,
+      156
+     ]
+    },
+    {
+     "id": "coast-rocks.0.1",
+     "name": "Gemini: гряды, 2",
+     "set": "coast",
+     "index": 1,
+     "row": 0,
+     "col": 1,
+     "atlasId": 4,
+     "rect": [
+      0,
+      238,
+      270,
+      158
+     ],
+     "anchor": [
+      135,
+      155
+     ]
+    },
+    {
+     "id": "coast-rocks.0.2",
+     "name": "Gemini: гряды, 3",
+     "set": "coast",
+     "index": 2,
+     "row": 0,
+     "col": 2,
+     "atlasId": 4,
+     "rect": [
+      272,
+      238,
+      271,
+      158
+     ],
+     "anchor": [
+      135,
+      155
+     ]
+    },
+    {
+     "id": "coast-rocks.0.3",
+     "name": "Gemini: гряды, 4",
+     "set": "coast",
+     "index": 3,
+     "row": 0,
+     "col": 3,
+     "atlasId": 4,
+     "rect": [
+      1119,
+      0,
+      270,
+      169
+     ],
+     "anchor": [
+      135,
+      165
+     ]
+    },
+    {
+     "id": "coast-rocks.1.0",
+     "name": "Gemini: группы глыб, 1",
+     "set": "coast",
+     "index": 4,
+     "row": 1,
+     "col": 0,
+     "atlasId": 4,
+     "rect": [
+      1035,
+      238,
+      167,
+      133
+     ],
+     "anchor": [
+      83,
+      131
+     ]
+    },
+    {
+     "id": "coast-rocks.1.1",
+     "name": "Gemini: группы глыб, 2",
+     "set": "coast",
+     "index": 5,
+     "row": 1,
+     "col": 1,
+     "atlasId": 4,
+     "rect": [
+      1373,
+      238,
+      159,
+      131
+     ],
+     "anchor": [
+      79,
+      129
+     ]
+    },
+    {
+     "id": "coast-rocks.1.2",
+     "name": "Gemini: группы глыб, 3",
+     "set": "coast",
+     "index": 6,
+     "row": 1,
+     "col": 2,
+     "atlasId": 4,
+     "rect": [
+      1534,
+      238,
+      166,
+      131
+     ],
+     "anchor": [
+      83,
+      129
+     ]
+    },
+    {
+     "id": "coast-rocks.1.3",
+     "name": "Gemini: группы глыб, 4",
+     "set": "coast",
+     "index": 7,
+     "row": 1,
+     "col": 3,
+     "atlasId": 4,
+     "rect": [
+      1204,
+      238,
+      167,
+      132
+     ],
+     "anchor": [
+      83,
+      129
+     ]
+    },
+    {
+     "id": "coast-rocks.2.0",
+     "name": "Gemini: мысы и камни в воде, 1",
+     "set": "coast",
+     "index": 8,
+     "row": 2,
+     "col": 0,
+     "atlasId": 4,
+     "rect": [
+      687,
+      0,
+      238,
+      210
+     ],
+     "anchor": [
+      119,
+      208
+     ]
+    },
+    {
+     "id": "coast-rocks.2.1",
+     "name": "Gemini: мысы и камни в воде, 2",
+     "set": "coast",
+     "index": 9,
+     "row": 2,
+     "col": 1,
+     "atlasId": 4,
+     "rect": [
+      447,
+      0,
+      238,
+      219
+     ],
+     "anchor": [
+      119,
+      216
+     ]
+    },
+    {
+     "id": "coast-rocks.2.2",
+     "name": "Gemini: мысы и камни в воде, 3",
+     "set": "coast",
+     "index": 10,
+     "row": 2,
+     "col": 2,
+     "atlasId": 4,
+     "rect": [
+      545,
+      238,
+      192,
+      157
+     ],
+     "anchor": [
+      96,
+      155
+     ]
+    },
+    {
+     "id": "coast-rocks.2.3",
+     "name": "Gemini: мысы и камни в воде, 4",
+     "set": "coast",
+     "index": 11,
+     "row": 2,
+     "col": 3,
+     "atlasId": 4,
+     "rect": [
+      1702,
+      238,
+      191,
+      124
+     ],
+     "anchor": [
+      95,
+      121
+     ]
+    },
+    {
+     "id": "coast-rocks.3.0",
+     "name": "Astra: гряды, 1",
+     "set": "coast",
+     "index": 12,
+     "row": 3,
+     "col": 0,
+     "atlasId": 4,
+     "rect": [
+      0,
+      398,
+      293,
+      123
+     ],
+     "anchor": [
+      133,
+      120
+     ]
+    },
+    {
+     "id": "coast-rocks.3.1",
+     "name": "Astra: гряды, 2",
+     "set": "coast",
+     "index": 13,
+     "row": 3,
+     "col": 1,
+     "atlasId": 4,
+     "rect": [
+      295,
+      398,
+      319,
+      122
+     ],
+     "anchor": [
+      159,
+      119
+     ]
+    },
+    {
+     "id": "coast-rocks.3.2",
+     "name": "Astra: гряды, 3",
+     "set": "coast",
+     "index": 14,
+     "row": 3,
+     "col": 2,
+     "atlasId": 4,
+     "rect": [
+      775,
+      398,
+      315,
+      117
+     ],
+     "anchor": [
+      156,
+      112
+     ]
+    },
+    {
+     "id": "coast-rocks.3.3",
+     "name": "Astra: гряды, 4",
+     "set": "coast",
+     "index": 15,
+     "row": 3,
+     "col": 3,
+     "atlasId": 4,
+     "rect": [
+      739,
+      238,
+      294,
+      137
+     ],
+     "anchor": [
+      159,
+      134
+     ]
+    },
+    {
+     "id": "coast-rocks.4.0",
+     "name": "Astra: группы глыб, 1",
+     "set": "coast",
+     "index": 16,
+     "row": 4,
+     "col": 0,
+     "atlasId": 4,
+     "rect": [
+      1260,
+      398,
+      168,
+      116
+     ],
+     "anchor": [
+      83,
+      114
+     ]
+    },
+    {
+     "id": "coast-rocks.4.1",
+     "name": "Astra: группы глыб, 2",
+     "set": "coast",
+     "index": 17,
+     "row": 4,
+     "col": 1,
+     "atlasId": 4,
+     "rect": [
+      1430,
+      398,
+      167,
+      112
+     ],
+     "anchor": [
+      83,
+      109
+     ]
+    },
+    {
+     "id": "coast-rocks.4.2",
+     "name": "Astra: группы глыб, 3",
+     "set": "coast",
+     "index": 18,
+     "row": 4,
+     "col": 2,
+     "atlasId": 4,
+     "rect": [
+      616,
+      398,
+      157,
+      118
+     ],
+     "anchor": [
+      78,
+      116
+     ]
+    },
+    {
+     "id": "coast-rocks.4.3",
+     "name": "Astra: группы глыб, 4",
+     "set": "coast",
+     "index": 19,
+     "row": 4,
+     "col": 3,
+     "atlasId": 4,
+     "rect": [
+      1092,
+      398,
+      166,
+      117
+     ],
+     "anchor": [
+      82,
+      115
+     ]
+    },
+    {
+     "id": "coast-rocks.5.0",
+     "name": "Astra: мысы и камни в воде, 1",
+     "set": "coast",
+     "index": 20,
+     "row": 5,
+     "col": 0,
+     "atlasId": 4,
+     "rect": [
+      222,
+      0,
+      223,
+      234
+     ],
+     "anchor": [
+      110,
+      231
+     ]
+    },
+    {
+     "id": "coast-rocks.5.1",
+     "name": "Astra: мысы и камни в воде, 2",
+     "set": "coast",
+     "index": 21,
+     "row": 5,
+     "col": 1,
+     "atlasId": 4,
+     "rect": [
+      0,
+      0,
+      220,
+      236
+     ],
+     "anchor": [
+      109,
+      234
+     ]
+    },
+    {
+     "id": "coast-rocks.5.2",
+     "name": "Astra: мысы и камни в воде, 3",
+     "set": "coast",
+     "index": 22,
+     "row": 5,
+     "col": 2,
+     "atlasId": 4,
+     "rect": [
+      1391,
+      0,
+      190,
+      167
+     ],
+     "anchor": [
+      95,
+      164
+     ]
+    },
+    {
+     "id": "coast-rocks.5.3",
+     "name": "Astra: мысы и камни в воде, 4",
+     "set": "coast",
+     "index": 23,
+     "row": 5,
+     "col": 3,
+     "atlasId": 4,
+     "rect": [
+      927,
+      0,
+      190,
+      190
+     ],
+     "anchor": [
+      94,
+      187
+     ]
+    }
+   ]
+  },
+  {
+   "id": "massifs",
+   "title": "Горные массивы",
+   "group": "природа",
+   "kind": "виды",
+   "set": "massifs",
+   "meta": "veg-rock-meta.json",
+   "atlas": "rock.webp",
+   "rows": [
+    "массив"
+   ],
+   "cols": [
+    "со снегом 1",
+    "со снегом 2",
+    "без снега 1",
+    "без снега 2"
+   ],
+   "source": [
+    "04-relief/gemini-massifs-01.jpg"
+   ],
+   "usedBy": [
+    "worldgen",
+    "realm",
+    "forestlab"
+   ],
+   "status": "в работе; мало видов",
+   "sprites": [
+    {
+     "id": "massifs.0.0",
+     "name": "со снегом 1",
+     "set": "massifs",
+     "index": 0,
+     "row": 0,
+     "col": 0,
+     "atlasId": 3,
+     "rect": [
+      730,
+      600,
+      720,
+      508
+     ],
+     "anchor": [
+      362,
+      497
+     ]
+    },
+    {
+     "id": "massifs.0.1",
+     "name": "со снегом 2",
+     "set": "massifs",
+     "index": 1,
+     "row": 0,
+     "col": 1,
+     "atlasId": 3,
+     "rect": [
+      0,
+      0,
+      727,
+      598
+     ],
+     "anchor": [
+      359,
+      581
+     ]
+    },
+    {
+     "id": "massifs.0.2",
+     "name": "без снега 1",
+     "set": "massifs",
+     "index": 2,
+     "row": 0,
+     "col": 2,
+     "atlasId": 3,
+     "rect": [
+      729,
+      0,
+      695,
+      540
+     ],
+     "anchor": [
+      344,
+      523
+     ]
+    },
+    {
+     "id": "massifs.0.3",
+     "name": "без снега 2",
+     "set": "massifs",
+     "index": 3,
+     "row": 0,
+     "col": 3,
+     "atlasId": 3,
+     "rect": [
+      0,
+      600,
+      728,
+      537
+     ],
+     "anchor": [
+      360,
+      533
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ridge-parts",
+   "title": "Части хребта",
+   "group": "природа",
+   "kind": "сетка",
+   "set": "ridge",
+   "meta": "veg-rock-meta.json",
+   "atlas": "rock.webp",
+   "rows": [
+    "соединительные гребни",
+    "отроги",
+    "скальные выходы"
+   ],
+   "cols": [
+    "1",
+    "2",
+    "3"
+   ],
+   "source": [
+    "04-relief/gemini-ridgeparts-01.jpg"
+   ],
+   "usedBy": [
+    "worldgen",
+    "realm",
+    "forestlab"
+   ],
+   "status": "в работе",
+   "sprites": [
+    {
+     "id": "ridge-parts.0.0",
+     "name": "соединительные гребни, 1",
+     "set": "ridge",
+     "index": 0,
+     "row": 0,
+     "col": 0,
+     "atlasId": 3,
+     "rect": [
+      624,
+      1139,
+      365,
+      225
+     ],
+     "anchor": [
+      182,
+      221
+     ]
+    },
+    {
+     "id": "ridge-parts.0.1",
+     "name": "соединительные гребни, 2",
+     "set": "ridge",
+     "index": 1,
+     "row": 0,
+     "col": 1,
+     "atlasId": 3,
+     "rect": [
+      991,
+      1139,
+      364,
+      221
+     ],
+     "anchor": [
+      182,
+      215
+     ]
+    },
+    {
+     "id": "ridge-parts.0.2",
+     "name": "соединительные гребни, 3",
+     "set": "ridge",
+     "index": 2,
+     "row": 0,
+     "col": 2,
+     "atlasId": 3,
+     "rect": [
+      1357,
+      1139,
+      365,
+      217
+     ],
+     "anchor": [
+      183,
+      213
+     ]
+    },
+    {
+     "id": "ridge-parts.1.0",
+     "name": "отроги, 1",
+     "set": "ridge",
+     "index": 3,
+     "row": 1,
+     "col": 0,
+     "atlasId": 3,
+     "rect": [
+      0,
+      1139,
+      314,
+      245
+     ],
+     "anchor": [
+      151,
+      236
+     ]
+    },
+    {
+     "id": "ridge-parts.1.1",
+     "name": "отроги, 2",
+     "set": "ridge",
+     "index": 4,
+     "row": 1,
+     "col": 1,
+     "atlasId": 3,
+     "rect": [
+      1452,
+      600,
+      304,
+      254
+     ],
+     "anchor": [
+      154,
+      245
+     ]
+    },
+    {
+     "id": "ridge-parts.1.2",
+     "name": "отроги, 3",
+     "set": "ridge",
+     "index": 5,
+     "row": 1,
+     "col": 2,
+     "atlasId": 3,
+     "rect": [
+      316,
+      1139,
+      306,
+      238
+     ],
+     "anchor": [
+      155,
+      233
+     ]
+    },
+    {
+     "id": "ridge-parts.2.0",
+     "name": "скальные выходы, 1",
+     "set": "ridge",
+     "index": 6,
+     "row": 2,
+     "col": 0,
+     "atlasId": 3,
+     "rect": [
+      0,
+      1386,
+      238,
+      130
+     ],
+     "anchor": [
+      118,
+      127
+     ]
+    },
+    {
+     "id": "ridge-parts.2.1",
+     "name": "скальные выходы, 2",
+     "set": "ridge",
+     "index": 7,
+     "row": 2,
+     "col": 1,
+     "atlasId": 3,
+     "rect": [
+      240,
+      1386,
+      239,
+      129
+     ],
+     "anchor": [
+      119,
+      125
+     ]
+    },
+    {
+     "id": "ridge-parts.2.2",
+     "name": "скальные выходы, 3",
+     "set": "ridge",
+     "index": 8,
+     "row": 2,
+     "col": 2,
+     "atlasId": 3,
+     "rect": [
+      1724,
+      1139,
+      239,
+      133
+     ],
+     "anchor": [
+      120,
+      129
+     ]
+    }
+   ]
+  },
+  {
+   "id": "trees-1",
+   "title": "Деревья, первый лист",
+   "group": "природа",
+   "kind": "сетка",
+   "set": "trees",
+   "meta": "veg-rock-meta.json",
+   "atlas": "veg.webp",
+   "rows": [
+    "лиственные: 2 молодых, 2 взрослых",
+    "лиственные: 2 взрослых, 2 старых дуба",
+    "ели: 2 молодые, 2 взрослые",
+    "2 взрослые ели, 2 старые сосны"
+   ],
+   "cols": [
+    "1",
+    "2",
+    "3",
+    "4"
+   ],
+   "source": [
+    "04-relief/astra-trees-01.png"
+   ],
+   "usedBy": [
+    "worldgen",
+    "realm",
+    "forestlab"
+   ],
+   "status": "только прежняя модель леса и мир держав",
+   "sprites": [
+    {
+     "id": "trees-1.0.0",
+     "name": "лиственные: 2 молодых, 2 взрослых, 1",
+     "set": "trees",
+     "index": 0,
+     "row": 0,
+     "col": 0,
+     "atlasId": 2,
+     "rect": [
+      892,
+      289,
+      54,
+      82
+     ],
+     "anchor": [
+      27,
+      78
+     ]
+    },
+    {
+     "id": "trees-1.0.1",
+     "name": "лиственные: 2 молодых, 2 взрослых, 2",
+     "set": "trees",
+     "index": 1,
+     "row": 0,
+     "col": 1,
+     "atlasId": 2,
+     "rect": [
+      740,
+      289,
+      70,
+      103
+     ],
+     "anchor": [
+      35,
+      99
+     ]
+    },
+    {
+     "id": "trees-1.0.2",
+     "name": "лиственные: 2 молодых, 2 взрослых, 3",
+     "set": "trees",
+     "index": 2,
+     "row": 0,
+     "col": 2,
+     "atlasId": 2,
+     "rect": [
+      219,
+      289,
+      99,
+      109
+     ],
+     "anchor": [
+      49,
+      105
+     ]
+    },
+    {
+     "id": "trees-1.0.3",
+     "name": "лиственные: 2 молодых, 2 взрослых, 4",
+     "set": "trees",
+     "index": 3,
+     "row": 0,
+     "col": 3,
+     "atlasId": 2,
+     "rect": [
+      0,
+      289,
+      107,
+      111
+     ],
+     "anchor": [
+      54,
+      107
+     ]
+    },
+    {
+     "id": "trees-1.1.0",
+     "name": "лиственные: 2 взрослых, 2 старых дуба, 1",
+     "set": "trees",
+     "index": 4,
+     "row": 1,
+     "col": 0,
+     "atlasId": 2,
+     "rect": [
+      109,
+      289,
+      108,
+      111
+     ],
+     "anchor": [
+      53,
+      107
+     ]
+    },
+    {
+     "id": "trees-1.1.1",
+     "name": "лиственные: 2 взрослых, 2 старых дуба, 2",
+     "set": "trees",
+     "index": 5,
+     "row": 1,
+     "col": 1,
+     "atlasId": 2,
+     "rect": [
+      1704,
+      151,
+      109,
+      114
+     ],
+     "anchor": [
+      54,
+      111
+     ]
+    },
+    {
+     "id": "trees-1.1.2",
+     "name": "лиственные: 2 взрослых, 2 старых дуба, 3",
+     "set": "trees",
+     "index": 6,
+     "row": 1,
+     "col": 2,
+     "atlasId": 2,
+     "rect": [
+      498,
+      289,
+      139,
+      106
+     ],
+     "anchor": [
+      63,
+      101
+     ]
+    },
+    {
+     "id": "trees-1.1.3",
+     "name": "лиственные: 2 взрослых, 2 старых дуба, 4",
+     "set": "trees",
+     "index": 7,
+     "row": 1,
+     "col": 3,
+     "atlasId": 2,
+     "rect": [
+      1459,
+      151,
+      150,
+      116
+     ],
+     "anchor": [
+      80,
+      113
+     ]
+    },
+    {
+     "id": "trees-1.2.0",
+     "name": "ели: 2 молодые, 2 взрослые, 1",
+     "set": "trees",
+     "index": 8,
+     "row": 2,
+     "col": 0,
+     "atlasId": 2,
+     "rect": [
+      1075,
+      289,
+      52,
+      72
+     ],
+     "anchor": [
+      21,
+      68
+     ]
+    },
+    {
+     "id": "trees-1.2.1",
+     "name": "ели: 2 молодые, 2 взрослые, 2",
+     "set": "trees",
+     "index": 9,
+     "row": 2,
+     "col": 1,
+     "atlasId": 2,
+     "rect": [
+      948,
+      289,
+      58,
+      82
+     ],
+     "anchor": [
+      26,
+      78
+     ]
+    },
+    {
+     "id": "trees-1.2.2",
+     "name": "ели: 2 молодые, 2 взрослые, 3",
+     "set": "trees",
+     "index": 10,
+     "row": 2,
+     "col": 2,
+     "atlasId": 2,
+     "rect": [
+      320,
+      289,
+      70,
+      109
+     ],
+     "anchor": [
+      32,
+      104
+     ]
+    },
+    {
+     "id": "trees-1.2.3",
+     "name": "ели: 2 молодые, 2 взрослые, 4",
+     "set": "trees",
+     "index": 11,
+     "row": 2,
+     "col": 3,
+     "atlasId": 2,
+     "rect": [
+      355,
+      151,
+      77,
+      123
+     ],
+     "anchor": [
+      37,
+      119
+     ]
+    },
+    {
+     "id": "trees-1.3.0",
+     "name": "2 взрослые ели, 2 старые сосны, 1",
+     "set": "trees",
+     "index": 12,
+     "row": 3,
+     "col": 0,
+     "atlasId": 2,
+     "rect": [
+      272,
+      151,
+      81,
+      125
+     ],
+     "anchor": [
+      36,
+      120
+     ]
+    },
+    {
+     "id": "trees-1.3.1",
+     "name": "2 взрослые ели, 2 старые сосны, 2",
+     "set": "trees",
+     "index": 13,
+     "row": 3,
+     "col": 1,
+     "atlasId": 2,
+     "rect": [
+      0,
+      151,
+      79,
+      136
+     ],
+     "anchor": [
+      37,
+      132
+     ]
+    },
+    {
+     "id": "trees-1.3.2",
+     "name": "2 взрослые ели, 2 старые сосны, 3",
+     "set": "trees",
+     "index": 14,
+     "row": 3,
+     "col": 2,
+     "atlasId": 2,
+     "rect": [
+      1362,
+      151,
+      95,
+      117
+     ],
+     "anchor": [
+      47,
+      114
+     ]
+    },
+    {
+     "id": "trees-1.3.3",
+     "name": "2 взрослые ели, 2 старые сосны, 4",
+     "set": "trees",
+     "index": 15,
+     "row": 3,
+     "col": 3,
+     "atlasId": 2,
+     "rect": [
+      392,
+      289,
+      104,
+      108
+     ],
+     "anchor": [
+      52,
+      105
+     ]
+    }
+   ]
+  },
+  {
+   "id": "trees-2",
+   "title": "Деревья, второй лист",
+   "group": "природа",
+   "kind": "сетка",
+   "set": "trees2",
+   "meta": "veg-rock-meta.json",
+   "atlas": "veg.webp",
+   "rows": [
+    "дуб, бук, берёза, липа",
+    "клён, ива, тополь, вяз",
+    "ели от малой к большой",
+    "сосна округлая, сосна, сухое, полусухое"
+   ],
+   "cols": [
+    "1",
+    "2",
+    "3",
+    "4"
+   ],
+   "source": [
+    "04-relief/astra-trees-02.png"
+   ],
+   "usedBy": [
+    "worldgen",
+    "realm",
+    "forestlab"
+   ],
+   "status": "только прежняя модель леса и мир держав",
+   "sprites": [
+    {
+     "id": "trees-2.0.0",
+     "name": "дуб, бук, берёза, липа, 1",
+     "set": "trees2",
+     "index": 0,
+     "row": 0,
+     "col": 0,
+     "atlasId": 2,
+     "rect": [
+      1815,
+      151,
+      129,
+      114
+     ],
+     "anchor": [
+      64,
+      112
+     ]
+    },
+    {
+     "id": "trees-2.0.1",
+     "name": "дуб, бук, берёза, липа, 2",
+     "set": "trees2",
+     "index": 1,
+     "row": 0,
+     "col": 1,
+     "atlasId": 2,
+     "rect": [
+      778,
+      151,
+      120,
+      119
+     ],
+     "anchor": [
+      60,
+      112
+     ]
+    },
+    {
+     "id": "trees-2.0.2",
+     "name": "дуб, бук, берёза, липа, 3",
+     "set": "trees2",
+     "index": 2,
+     "row": 0,
+     "col": 2,
+     "atlasId": 2,
+     "rect": [
+      1611,
+      151,
+      91,
+      115
+     ],
+     "anchor": [
+      45,
+      110
+     ]
+    },
+    {
+     "id": "trees-2.0.3",
+     "name": "дуб, бук, берёза, липа, 4",
+     "set": "trees2",
+     "index": 3,
+     "row": 0,
+     "col": 3,
+     "atlasId": 2,
+     "rect": [
+      992,
+      151,
+      114,
+      118
+     ],
+     "anchor": [
+      57,
+      111
+     ]
+    },
+    {
+     "id": "trees-2.1.0",
+     "name": "клён, ива, тополь, вяз, 1",
+     "set": "trees2",
+     "index": 4,
+     "row": 1,
+     "col": 0,
+     "atlasId": 2,
+     "rect": [
+      434,
+      151,
+      118,
+      120
+     ],
+     "anchor": [
+      58,
+      114
+     ]
+    },
+    {
+     "id": "trees-2.1.1",
+     "name": "клён, ива, тополь, вяз, 2",
+     "set": "trees2",
+     "index": 5,
+     "row": 1,
+     "col": 1,
+     "atlasId": 2,
+     "rect": [
+      1108,
+      151,
+      117,
+      118
+     ],
+     "anchor": [
+      58,
+      111
+     ]
+    },
+    {
+     "id": "trees-2.1.2",
+     "name": "клён, ива, тополь, вяз, 3",
+     "set": "trees2",
+     "index": 6,
+     "row": 1,
+     "col": 2,
+     "atlasId": 2,
+     "rect": [
+      81,
+      151,
+      68,
+      128
+     ],
+     "anchor": [
+      31,
+      124
+     ]
+    },
+    {
+     "id": "trees-2.1.3",
+     "name": "клён, ива, тополь, вяз, 4",
+     "set": "trees2",
+     "index": 7,
+     "row": 1,
+     "col": 3,
+     "atlasId": 2,
+     "rect": [
+      1227,
+      151,
+      133,
+      118
+     ],
+     "anchor": [
+      66,
+      112
+     ]
+    },
+    {
+     "id": "trees-2.2.0",
+     "name": "ели от малой к большой, 1",
+     "set": "trees2",
+     "index": 8,
+     "row": 2,
+     "col": 0,
+     "atlasId": 2,
+     "rect": [
+      1008,
+      289,
+      65,
+      77
+     ],
+     "anchor": [
+      27,
+      72
+     ]
+    },
+    {
+     "id": "trees-2.2.1",
+     "name": "ели от малой к большой, 2",
+     "set": "trees2",
+     "index": 9,
+     "row": 2,
+     "col": 1,
+     "atlasId": 2,
+     "rect": [
+      812,
+      289,
+      78,
+      100
+     ],
+     "anchor": [
+      35,
+      95
+     ]
+    },
+    {
+     "id": "trees-2.2.2",
+     "name": "ели от малой к большой, 3",
+     "set": "trees2",
+     "index": 10,
+     "row": 2,
+     "col": 2,
+     "atlasId": 2,
+     "rect": [
+      900,
+      151,
+      90,
+      119
+     ],
+     "anchor": [
+      39,
+      112
+     ]
+    },
+    {
+     "id": "trees-2.2.3",
+     "name": "ели от малой к большой, 4",
+     "set": "trees2",
+     "index": 11,
+     "row": 2,
+     "col": 3,
+     "atlasId": 2,
+     "rect": [
+      554,
+      151,
+      106,
+      120
+     ],
+     "anchor": [
+      49,
+      114
+     ]
+    },
+    {
+     "id": "trees-2.3.0",
+     "name": "сосна округлая, сосна, сухое, полусухое, 1",
+     "set": "trees2",
+     "index": 12,
+     "row": 3,
+     "col": 0,
+     "atlasId": 2,
+     "rect": [
+      639,
+      289,
+      99,
+      104
+     ],
+     "anchor": [
+      49,
+      101
+     ]
+    },
+    {
+     "id": "trees-2.3.1",
+     "name": "сосна округлая, сосна, сухое, полусухое, 2",
+     "set": "trees2",
+     "index": 13,
+     "row": 3,
+     "col": 1,
+     "atlasId": 2,
+     "rect": [
+      662,
+      151,
+      114,
+      120
+     ],
+     "anchor": [
+      57,
+      119
+     ]
+    },
+    {
+     "id": "trees-2.3.2",
+     "name": "сосна округлая, сосна, сухое, полусухое, 3",
+     "set": "trees2",
+     "index": 14,
+     "row": 3,
+     "col": 2,
+     "atlasId": 2,
+     "rect": [
+      1885,
+      0,
+      131,
+      138
+     ],
+     "anchor": [
+      65,
+      135
+     ]
+    },
+    {
+     "id": "trees-2.3.3",
+     "name": "сосна округлая, сосна, сухое, полусухое, 4",
+     "set": "trees2",
+     "index": 15,
+     "row": 3,
+     "col": 3,
+     "atlasId": 2,
+     "rect": [
+      151,
+      151,
+      119,
+      128
+     ],
+     "anchor": [
+      52,
+      126
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tree-groups",
+   "title": "Группы деревьев",
+   "group": "природа",
+   "kind": "сетка",
+   "set": "groups",
+   "meta": "veg-rock-meta.json",
+   "atlas": "veg.webp",
+   "rows": [
+    "лиственные 1–3",
+    "лиственная, еловые 1–2",
+    "еловая, смешанные 1–2"
+   ],
+   "cols": [
+    "1",
+    "2",
+    "3"
+   ],
+   "source": [
+    "04-relief/astra-treegroups-01.png"
+   ],
+   "usedBy": [
+    "worldgen",
+    "realm",
+    "forestlab"
+   ],
+   "status": "только прежняя модель леса и мир держав",
+   "sprites": [
+    {
+     "id": "tree-groups.0.0",
+     "name": "лиственные 1–3, 1",
+     "set": "groups",
+     "index": 0,
+     "row": 0,
+     "col": 0,
+     "atlasId": 2,
+     "rect": [
+      1034,
+      0,
+      219,
+      143
+     ],
+     "anchor": [
+      102,
+      138
+     ]
+    },
+    {
+     "id": "tree-groups.0.1",
+     "name": "лиственные 1–3, 2",
+     "set": "groups",
+     "index": 1,
+     "row": 0,
+     "col": 1,
+     "atlasId": 2,
+     "rect": [
+      634,
+      0,
+      200,
+      146
+     ],
+     "anchor": [
+      98,
+      140
+     ]
+    },
+    {
+     "id": "tree-groups.0.2",
+     "name": "лиственные 1–3, 3",
+     "set": "groups",
+     "index": 2,
+     "row": 0,
+     "col": 2,
+     "atlasId": 2,
+     "rect": [
+      0,
+      0,
+      215,
+      149
+     ],
+     "anchor": [
+      102,
+      143
+     ]
+    },
+    {
+     "id": "tree-groups.1.0",
+     "name": "лиственная, еловые 1–2, 1",
+     "set": "groups",
+     "index": 3,
+     "row": 1,
+     "col": 0,
+     "atlasId": 2,
+     "rect": [
+      1255,
+      0,
+      209,
+      143
+     ],
+     "anchor": [
+      99,
+      136
+     ]
+    },
+    {
+     "id": "tree-groups.1.1",
+     "name": "лиственная, еловые 1–2, 2",
+     "set": "groups",
+     "index": 4,
+     "row": 1,
+     "col": 1,
+     "atlasId": 2,
+     "rect": [
+      1690,
+      0,
+      193,
+      142
+     ],
+     "anchor": [
+      90,
+      135
+     ]
+    },
+    {
+     "id": "tree-groups.1.2",
+     "name": "лиственная, еловые 1–2, 3",
+     "set": "groups",
+     "index": 5,
+     "row": 1,
+     "col": 2,
+     "atlasId": 2,
+     "rect": [
+      428,
+      0,
+      204,
+      147
+     ],
+     "anchor": [
+      95,
+      139
+     ]
+    },
+    {
+     "id": "tree-groups.2.0",
+     "name": "еловая, смешанные 1–2, 1",
+     "set": "groups",
+     "index": 6,
+     "row": 2,
+     "col": 0,
+     "atlasId": 2,
+     "rect": [
+      836,
+      0,
+      196,
+      146
+     ],
+     "anchor": [
+      91,
+      140
+     ]
+    },
+    {
+     "id": "tree-groups.2.1",
+     "name": "еловая, смешанные 1–2, 2",
+     "set": "groups",
+     "index": 7,
+     "row": 2,
+     "col": 1,
+     "atlasId": 2,
+     "rect": [
+      217,
+      0,
+      209,
+      148
+     ],
+     "anchor": [
+      98,
+      141
+     ]
+    },
+    {
+     "id": "tree-groups.2.2",
+     "name": "еловая, смешанные 1–2, 3",
+     "set": "groups",
+     "index": 8,
+     "row": 2,
+     "col": 2,
+     "atlasId": 2,
+     "rect": [
+      1466,
+      0,
+      222,
+      143
+     ],
+     "anchor": [
+      106,
+      136
+     ]
+    }
+   ]
+  },
+  {
+   "id": "undergrowth",
+   "title": "Подлесок",
+   "group": "природа",
+   "kind": "сетка",
+   "set": "under",
+   "meta": "veg-rock-meta.json",
+   "atlas": "veg.webp",
+   "rows": [
+    "кусты",
+    "молодые деревца и куст с камнем",
+    "куст с камнем, пень, ствол, трава"
+   ],
+   "cols": [
+    "1",
+    "2",
+    "3",
+    "4"
+   ],
+   "source": [
+    "04-relief/astra-undergrowth-01.png"
+   ],
+   "usedBy": [
+    "worldgen",
+    "realm",
+    "forestlab"
+   ],
+   "status": "в работе",
+   "sprites": [
+    {
+     "id": "undergrowth.0.0",
+     "name": "кусты, 1",
+     "set": "under",
+     "index": 0,
+     "row": 0,
+     "col": 0,
+     "atlasId": 2,
+     "rect": [
+      1271,
+      289,
+      59,
+      46
+     ],
+     "anchor": [
+      27,
+      43
+     ]
+    },
+    {
+     "id": "undergrowth.0.1",
+     "name": "кусты, 2",
+     "set": "under",
+     "index": 1,
+     "row": 0,
+     "col": 1,
+     "atlasId": 2,
+     "rect": [
+      1332,
+      289,
+      64,
+      46
+     ],
+     "anchor": [
+      28,
+      42
+     ]
+    },
+    {
+     "id": "undergrowth.0.2",
+     "name": "кусты, 3",
+     "set": "under",
+     "index": 2,
+     "row": 0,
+     "col": 2,
+     "atlasId": 2,
+     "rect": [
+      1398,
+      289,
+      62,
+      46
+     ],
+     "anchor": [
+      30,
+      43
+     ]
+    },
+    {
+     "id": "undergrowth.0.3",
+     "name": "кусты, 4",
+     "set": "under",
+     "index": 3,
+     "row": 0,
+     "col": 3,
+     "atlasId": 2,
+     "rect": [
+      1462,
+      289,
+      62,
+      45
+     ],
+     "anchor": [
+      29,
+      43
+     ]
+    },
+    {
+     "id": "undergrowth.1.0",
+     "name": "молодые деревца и куст с камнем, 1",
+     "set": "under",
+     "index": 4,
+     "row": 1,
+     "col": 0,
+     "atlasId": 2,
+     "rect": [
+      1129,
+      289,
+      46,
+      55
+     ],
+     "anchor": [
+      23,
+      53
+     ]
+    },
+    {
+     "id": "undergrowth.1.1",
+     "name": "молодые деревца и куст с камнем, 2",
+     "set": "under",
+     "index": 5,
+     "row": 1,
+     "col": 1,
+     "atlasId": 2,
+     "rect": [
+      1177,
+      289,
+      42,
+      54
+     ],
+     "anchor": [
+      21,
+      53
+     ]
+    },
+    {
+     "id": "undergrowth.1.2",
+     "name": "молодые деревца и куст с камнем, 3",
+     "set": "under",
+     "index": 6,
+     "row": 1,
+     "col": 2,
+     "atlasId": 2,
+     "rect": [
+      1221,
+      289,
+      48,
+      52
+     ],
+     "anchor": [
+      24,
+      50
+     ]
+    },
+    {
+     "id": "undergrowth.1.3",
+     "name": "молодые деревца и куст с камнем, 4",
+     "set": "under",
+     "index": 7,
+     "row": 1,
+     "col": 3,
+     "atlasId": 2,
+     "rect": [
+      1578,
+      289,
+      63,
+      40
+     ],
+     "anchor": [
+      30,
+      39
+     ]
+    },
+    {
+     "id": "undergrowth.2.0",
+     "name": "куст с камнем, пень, ствол, трава, 1",
+     "set": "under",
+     "index": 8,
+     "row": 2,
+     "col": 0,
+     "atlasId": 2,
+     "rect": [
+      1643,
+      289,
+      64,
+      35
+     ],
+     "anchor": [
+      31,
+      34
+     ]
+    },
+    {
+     "id": "undergrowth.2.1",
+     "name": "куст с камнем, пень, ствол, трава, 2",
+     "set": "under",
+     "index": 9,
+     "row": 2,
+     "col": 1,
+     "atlasId": 2,
+     "rect": [
+      1709,
+      289,
+      42,
+      33
+     ],
+     "anchor": [
+      20,
+      32
+     ]
+    },
+    {
+     "id": "undergrowth.2.2",
+     "name": "куст с камнем, пень, ствол, трава, 3",
+     "set": "under",
+     "index": 10,
+     "row": 2,
+     "col": 2,
+     "atlasId": 2,
+     "rect": [
+      1753,
+      289,
+      68,
+      33
+     ],
+     "anchor": [
+      32,
+      32
+     ]
+    },
+    {
+     "id": "undergrowth.2.3",
+     "name": "куст с камнем, пень, ствол, трава, 4",
+     "set": "under",
+     "index": 11,
+     "row": 2,
+     "col": 3,
+     "atlasId": 2,
+     "rect": [
+      1526,
+      289,
+      50,
+      45
+     ],
+     "anchor": [
+      23,
+      43
+     ]
+    }
+   ]
+  },
+  {
+   "id": "old-settlements",
+   "title": "Старые поселения и хозяйство",
+   "group": "поселения",
+   "kind": "старое",
+   "sets": [
+    "towns",
+    "econ",
+    "harbor"
+   ],
+   "meta": "objects-meta.json",
+   "atlas": "built.webp",
+   "source": [
+    "03-objects/towns.png",
+    "03-objects/econ.png",
+    "03-objects/harbor.png"
+   ],
+   "usedBy": [
+    "worldgen"
+   ],
+   "status": "только в малых мирах; заменить новыми наборами",
+   "sprites": []
+  },
+  {
+   "id": "ships-units",
+   "title": "Корабли и отряды",
+   "group": "юниты",
+   "kind": "виды",
+   "sets": [
+    "ships",
+    "units"
+   ],
+   "meta": "objects-meta.json",
+   "atlas": "built.webp",
+   "source": [
+    "03-objects/ships.png",
+    "03-objects/units.png"
+   ],
+   "usedBy": [
+    "worldgen",
+    "realm"
+   ],
+   "status": "корабли в работе, отряды не подключены",
+   "sprites": []
+  },
+  {
+   "id": "river-objects",
+   "title": "Речные объекты",
+   "group": "природа",
+   "kind": "виды",
+   "sets": [
+    "riverobj"
+   ],
+   "meta": "objects-meta.json",
+   "atlas": "nature.webp",
+   "source": [
+    "03-objects/riverobj.png"
+   ],
+   "usedBy": [
+    "worldgen",
+    "realm",
+    "forestlab"
+   ],
+   "status": "в работе: валуны и камыш",
+   "sprites": []
+  },
+  {
+   "id": "old-nature",
+   "title": "Старая природа",
+   "group": "природа",
+   "kind": "старое",
+   "sets": [
+    "forest",
+    "mount",
+    "gmount",
+    "rocks",
+    "cliffs",
+    "calib",
+    "patches"
+   ],
+   "meta": "objects-meta.json",
+   "atlas": "nature.webp",
+   "source": [
+    "03-objects/forest.png",
+    "03-objects/mount.png",
+    "03-objects/gmount.png",
+    "03-objects/rocks.png",
+    "03-objects/cliffs.png",
+    "03-objects/calib.png",
+    "03-objects/patches.png"
+   ],
+   "usedBy": [],
+   "status": "не используется генератором; кандидат на удаление из таблицы",
+   "sprites": []
+  },
+  {
+   "id": "small-tree-sheets",
+   "title": "Малые листы деревьев TREE.01–10",
+   "group": "природа",
+   "kind": "старое",
+   "sets": [
+    "oaks",
+    "broad",
+    "oldtrees",
+    "pines",
+    "spruce",
+    "young",
+    "yconf",
+    "gbroad",
+    "gmixed",
+    "shrubs"
+   ],
+   "meta": "*",
+   "atlas": "*",
+   "source": [
+    "04-relief/astra-oaks-01.png и ещё девять"
+   ],
+   "usedBy": [
+    "refworld"
+   ],
+   "status": "только в эталонной сцене; в пакет мира не входят",
+   "sprites": []
+  }
+ ],
+ "atlases": {
+  "32": "treeages",
+  "33": "treeages2",
+  "34": "mountains",
+  "35": "mountainsb",
+  "28": "econ2",
+  "22": "townforts",
+  "29": "settle2",
+  "25": "villages",
+  "20": "capitals",
+  "21": "minorcaps",
+  "23": "towns2",
+  "24": "ports",
+  "27": "bridges",
+  "26": "roadparts",
+  "31": "groundpatch",
+  "30": "wild",
+  "37": "foothills",
+  "36": "lowcoast",
+  "4": "coast",
+  "3": "rock",
+  "2": "veg",
+  "1": "built",
+  "0": "nature"
+ }
+}

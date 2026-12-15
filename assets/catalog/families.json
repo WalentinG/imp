@@ -1,0 +1,1051 @@
+{
+ "about": "Опись семейств графики. Правится руками; после правки запустить python3 tools/build_catalog.py. Номер спрайта в наборе = строка × число столбцов + столбец, если не задан range [первый, сколько].",
+ "scenes": {
+  "worldgen": [
+   "ground",
+   "nature",
+   "built",
+   "road",
+   "river",
+   "veg",
+   "rock",
+   "rocktex",
+   "coast",
+   "treeages",
+   "treeages2",
+   "mountains",
+   "mountainsb"
+  ],
+  "forestlab": [
+   "ground",
+   "nature",
+   "built",
+   "road",
+   "river",
+   "veg",
+   "rock",
+   "rocktex",
+   "coast",
+   "treeages",
+   "treeages2",
+   "mountains",
+   "mountainsb"
+  ],
+  "realm": [
+   "ground",
+   "nature",
+   "built",
+   "road",
+   "river",
+   "veg",
+   "rock",
+   "rocktex",
+   "coast",
+   "treeages",
+   "capitals",
+   "minorcaps",
+   "townforts",
+   "towns2",
+   "ports",
+   "villages",
+   "bridges",
+   "econ2",
+   "settle2",
+   "wild",
+   "groundpatch"
+  ],
+  "town": [
+   "ground",
+   "nature",
+   "built",
+   "road",
+   "river",
+   "veg",
+   "rock",
+   "rocktex",
+   "coast",
+   "treeages",
+   "treeages2",
+   "capitals",
+   "minorcaps",
+   "townforts",
+   "towns2",
+   "ports",
+   "villages",
+   "bridges",
+   "econ2",
+   "settle2",
+   "wild",
+   "groundpatch",
+   "mountains",
+   "mountainsb",
+   "lowcoast",
+   "foothills"
+  ],
+  "island": [
+   "ground",
+   "nature",
+   "built",
+   "road",
+   "river",
+   "veg",
+   "rock",
+   "rocktex",
+   "coast",
+   "treeages",
+   "treeages2",
+   "capitals",
+   "minorcaps",
+   "townforts",
+   "towns2",
+   "ports",
+   "villages",
+   "bridges",
+   "econ2",
+   "settle2",
+   "wild",
+   "groundpatch",
+   "mountains",
+   "mountainsb",
+   "lowcoast",
+   "foothills"
+  ]
+ },
+ "families": [
+  {
+   "id": "trees-ages",
+   "title": "Деревья: порода и возраст",
+   "group": "природа",
+   "kind": "эволюция",
+   "evolves": "rows",
+   "set": "treeages",
+   "meta": "treeages-meta.json",
+   "atlas": "treeages.png",
+   "cols": [
+    "граб",
+    "ясень",
+    "ольха",
+    "пихта",
+    "лиственница",
+    "сосна"
+   ],
+   "rows": [
+    "подрост",
+    "молодое",
+    "взрослое",
+    "старое"
+   ],
+   "source": [
+    "04-relief/astra-species-ages-01.png"
+   ],
+   "cut": "ROW_BOUNDS=0,185,385,640,1024 python3 tools/cut_grid_rows.py <лист> 6 4 0.6 assets/atlases/treeages.png assets/atlases/treeages-meta.json treeages 32 999 && python3 tools/fix_foliage_spill.py assets/atlases/treeages.png",
+   "usedBy": [
+    "worldgen",
+    "forestlab"
+   ],
+   "status": "в работе: экологическая модель леса"
+  },
+  {
+   "id": "trees-ages-broadleaf",
+   "title": "Деревья: лиственные породы и возраст",
+   "group": "природа",
+   "kind": "эволюция",
+   "evolves": "rows",
+   "set": "treeages2",
+   "meta": "treeages2-meta.json",
+   "atlas": "treeages2.png",
+   "cols": [
+    "дуб",
+    "бук",
+    "берёза",
+    "липа",
+    "клён",
+    "ива"
+   ],
+   "rows": [
+    "подрост",
+    "молодое",
+    "взрослое",
+    "старое"
+   ],
+   "source": [
+    "04-relief/astra-species-ages-02.png"
+   ],
+   "cut": "ROW_BOUNDS=0,190,390,650,1024 python3 tools/cut_grid_rows.py <лист> 6 4 0.6 assets/atlases/treeages2.png assets/atlases/treeages2-meta.json treeages2 33 999 && python3 tools/fix_foliage_spill.py assets/atlases/treeages2.png",
+   "usedBy": [
+    "worldgen",
+    "forestlab"
+   ],
+   "status": "в работе: экологическая модель леса"
+  },
+  {
+   "id": "mountains",
+   "title": "Горы: тип и размер",
+   "group": "природа",
+   "kind": "эволюция",
+   "evolves": "rows",
+   "set": "mountains",
+   "meta": "mountains-meta.json",
+   "atlas": "mountains.png",
+   "cols": [
+    "молодые высокие",
+    "старые сглаженные",
+    "низкий лесистый массив",
+    "плато"
+   ],
+   "rows": [
+    "малый",
+    "средний",
+    "большой"
+   ],
+   "source": [
+    "04-relief/gemini-mountains-01.png"
+   ],
+   "cut": "BY_CELL=1 ROW_BOUNDS=0,330,690,1086 python3 tools/cut_grid_rows.py <лист> 4 3 1 assets/atlases/mountains.png assets/atlases/mountains-meta.json mountains 34 && python3 tools/fix_rock_spill.py assets/atlases/mountains.png",
+   "usedBy": [
+    "worldgen",
+    "forestlab"
+   ],
+   "status": "в работе (кроме мира держав)"
+  },
+  {
+   "id": "mountains-b",
+   "title": "Горы: тип и размер, второй вариант",
+   "group": "природа",
+   "kind": "эволюция",
+   "evolves": "rows",
+   "set": "mountainsb",
+   "meta": "mountainsb-meta.json",
+   "atlas": "mountainsb.png",
+   "cols": [
+    "молодые высокие",
+    "старые сглаженные",
+    "низкий лесистый массив",
+    "плато"
+   ],
+   "rows": [
+    "малый",
+    "средний",
+    "большой"
+   ],
+   "source": [
+    "04-relief/gemini-mountains-02.png"
+   ],
+   "cut": "BY_CELL=1 ROW_BOUNDS=0,330,690,1086 python3 tools/cut_grid_rows.py <лист> 4 3 1 assets/atlases/mountainsb.png assets/atlases/mountainsb-meta.json mountainsb 35 && python3 tools/fix_rock_spill.py assets/atlases/mountainsb.png",
+   "usedBy": [
+    "worldgen",
+    "forestlab"
+   ],
+   "status": "в работе (кроме мира держав)"
+  },
+  {
+   "id": "econ",
+   "title": "Хозяйства по уровням",
+   "group": "хозяйство",
+   "kind": "эволюция",
+   "evolves": "cols",
+   "set": "econ2",
+   "meta": "econ2-meta.json",
+   "atlas": "econ2.png",
+   "rows": [
+    "зерновая ферма",
+    "хозяйство с садом",
+    "двор с загонами",
+    "лесозаготовка",
+    "рудник"
+   ],
+   "cols": [
+    "уровень 1",
+    "уровень 2",
+    "уровень 3",
+    "уровень 4",
+    "особая постройка"
+   ],
+   "source": [
+    "08-econ/astra-econ-01.png"
+   ],
+   "cut": "cut_grid.py <лист> 5 5 0.75 … econ2 28",
+   "usedBy": [
+    "realm"
+   ],
+   "status": "в работе"
+  },
+  {
+   "id": "town-forts",
+   "title": "Город провинции: укрепления",
+   "group": "поселения",
+   "kind": "эволюция",
+   "evolves": "cols",
+   "set": "townforts",
+   "meta": "townforts-meta.json",
+   "atlas": "townforts.png",
+   "rows": [
+    "город"
+   ],
+   "cols": [
+    "без укреплений",
+    "форт 1",
+    "форт 2",
+    "форт 3"
+   ],
+   "source": [
+    "05-settlements/astra-town-forts-01.png"
+   ],
+   "cut": "cut_grid.py <лист> 4 1 0.55 … townforts 22",
+   "usedBy": [
+    "realm"
+   ],
+   "status": "в работе"
+  },
+  {
+   "id": "north-town-forts",
+   "title": "Северный город: укрепления",
+   "group": "поселения",
+   "kind": "эволюция",
+   "evolves": "cols",
+   "set": "settle2",
+   "range": [
+    4,
+    4
+   ],
+   "meta": "settle2-meta.json",
+   "atlas": "settle2.png",
+   "rows": [
+    "северный город"
+   ],
+   "cols": [
+    "без укреплений",
+    "форт 1",
+    "форт 2",
+    "форт 3"
+   ],
+   "source": [
+    "05-settlements/astra-settlements-final-01.png"
+   ],
+   "usedBy": [],
+   "status": "не подключено"
+  },
+  {
+   "id": "colonies",
+   "title": "Колония: рост",
+   "group": "поселения",
+   "kind": "эволюция",
+   "evolves": "cols",
+   "set": "settle2",
+   "range": [
+    8,
+    4
+   ],
+   "meta": "settle2-meta.json",
+   "atlas": "settle2.png",
+   "rows": [
+    "колония"
+   ],
+   "cols": [
+    "пост",
+    "миссия",
+    "посёлок",
+    "город с фортом"
+   ],
+   "source": [
+    "05-settlements/astra-settlements-final-01.png"
+   ],
+   "usedBy": [],
+   "status": "не подключено (Новый Свет)"
+  },
+  {
+   "id": "villages",
+   "title": "Сельские поселения по размеру",
+   "group": "поселения",
+   "kind": "эволюция",
+   "evolves": "rows",
+   "set": "villages",
+   "meta": "villages-meta.json",
+   "atlas": "villages.png",
+   "rows": [
+    "хутор",
+    "деревня",
+    "большая деревня"
+   ],
+   "cols": [
+    "вид 1",
+    "вид 2",
+    "вид 3"
+   ],
+   "source": [
+    "05-settlements/astra-villages-01.png"
+   ],
+   "cut": "cut_grid.py <лист> 9 1 0.55 … villages 25 999",
+   "usedBy": [
+    "realm"
+   ],
+   "status": "в работе"
+  },
+  {
+   "id": "capitals",
+   "title": "Столицы великих держав",
+   "group": "поселения",
+   "kind": "виды",
+   "set": "capitals",
+   "meta": "capitals-meta.json",
+   "atlas": "capitals.png",
+   "rows": [
+    "столица"
+   ],
+   "cols": [
+    "южная с куполом",
+    "северная готическая",
+    "дворцовая",
+    "цитадель на скале",
+    "торговая",
+    "кирпичная",
+    "университетская",
+    "крепость с бастионами"
+   ],
+   "source": [
+    "05-settlements/astra-capitals-01.png",
+    "05-settlements/astra-capitals-02.png"
+   ],
+   "usedBy": [
+    "realm"
+   ],
+   "status": "в работе"
+  },
+  {
+   "id": "minor-capitals",
+   "title": "Столицы малых стран",
+   "group": "поселения",
+   "kind": "виды",
+   "set": "minorcaps",
+   "meta": "minorcaps-meta.json",
+   "atlas": "minorcaps.png",
+   "rows": [
+    "столица"
+   ],
+   "cols": [
+    "замок князя",
+    "епископский собор",
+    "ратуша",
+    "монастырь-крепость",
+    "дворец с садом",
+    "круглая башня"
+   ],
+   "source": [
+    "05-settlements/astra-minor-capitals-01.png"
+   ],
+   "usedBy": [
+    "realm"
+   ],
+   "status": "в работе"
+  },
+  {
+   "id": "towns",
+   "title": "Города провинций",
+   "group": "поселения",
+   "kind": "виды",
+   "set": "towns2",
+   "meta": "towns2-meta.json",
+   "atlas": "towns2.png",
+   "rows": [
+    "город"
+   ],
+   "cols": [
+    "круглый",
+    "вытянутый",
+    "квадратный",
+    "южный",
+    "фахверковый",
+    "кирпичный",
+    "горный",
+    "торговый",
+    "церковный"
+   ],
+   "source": [
+    "05-settlements/astra-towns-01.png"
+   ],
+   "usedBy": [
+    "realm"
+   ],
+   "status": "в работе"
+  },
+  {
+   "id": "town-annexes",
+   "title": "Пристройки к городу",
+   "group": "поселения",
+   "kind": "виды",
+   "set": "settle2",
+   "range": [
+    0,
+    4
+   ],
+   "meta": "settle2-meta.json",
+   "atlas": "settle2.png",
+   "rows": [
+    "пристройка"
+   ],
+   "cols": [
+    "предместье",
+    "мануфактура",
+    "литейный двор",
+    "торговый двор"
+   ],
+   "source": [
+    "05-settlements/astra-settlements-final-01.png"
+   ],
+   "usedBy": [
+    "realm"
+   ],
+   "status": "в работе"
+  },
+  {
+   "id": "tribes",
+   "title": "Поселения племён",
+   "group": "поселения",
+   "kind": "виды",
+   "set": "settle2",
+   "range": [
+    12,
+    4
+   ],
+   "meta": "settle2-meta.json",
+   "atlas": "settle2.png",
+   "rows": [
+    "племя"
+   ],
+   "cols": [
+    "длинные дома",
+    "шатры",
+    "глинобитное",
+    "город в джунглях"
+   ],
+   "source": [
+    "05-settlements/astra-settlements-final-01.png"
+   ],
+   "usedBy": [],
+   "status": "не подключено (Новый Свет)"
+  },
+  {
+   "id": "ports",
+   "title": "Порты: тип и сторона воды",
+   "group": "инфраструктура",
+   "kind": "сетка",
+   "set": "ports",
+   "meta": "ports-meta.json",
+   "atlas": "ports.png",
+   "rows": [
+    "на пологом берегу",
+    "на скалистом берегу",
+    "речная пристань",
+    "порт столицы"
+   ],
+   "cols": [
+    "вода снизу",
+    "вода сверху",
+    "вода слева",
+    "вода справа"
+   ],
+   "source": [
+    "06-ports/gemini-ports-01.png"
+   ],
+   "usedBy": [
+    "realm"
+   ],
+   "status": "в работе; речная пристань не подключена"
+  },
+  {
+   "id": "bridges",
+   "title": "Мосты: материал и направление",
+   "group": "инфраструктура",
+   "kind": "сетка",
+   "set": "bridges",
+   "meta": "bridges-meta.json",
+   "atlas": "bridges.png",
+   "rows": [
+    "мост"
+   ],
+   "cols": [
+    "деревянный вдоль",
+    "деревянный поперёк",
+    "деревянный \\",
+    "деревянный /",
+    "каменный \\",
+    "каменный /",
+    "каменный трёхарочный вдоль",
+    "каменный трёхарочный поперёк"
+   ],
+   "source": [
+    "07-roads/gemini-roads-01.png"
+   ],
+   "usedBy": [
+    "realm"
+   ],
+   "status": "в работе"
+  },
+  {
+   "id": "road-parts",
+   "title": "Части дорог",
+   "group": "инфраструктура",
+   "kind": "виды",
+   "set": "roadparts",
+   "meta": "roadparts-meta.json",
+   "atlas": "roadparts.png",
+   "rows": [
+    "часть"
+   ],
+   "cols": [
+    "отрезок 1",
+    "отрезок 2",
+    "отрезок 3",
+    "отрезок 4",
+    "развилка",
+    "перекрёсток",
+    "площадка у ворот",
+    "брод"
+   ],
+   "source": [
+    "07-roads/gemini-roads-01.png"
+   ],
+   "usedBy": [],
+   "status": "не подключено"
+  },
+  {
+   "id": "ground-patches",
+   "title": "Пятна земли (плоские)",
+   "group": "земля",
+   "kind": "виды",
+   "set": "groundpatch",
+   "meta": "groundpatch-meta.json",
+   "atlas": "groundpatch.png",
+   "rows": [
+    "пятно"
+   ],
+   "cols": [
+    "пашня",
+    "молодая пшеница",
+    "спелая пшеница",
+    "пастбище",
+    "болотная земля",
+    "сухая трава",
+    "каменистая земля",
+    "песок"
+   ],
+   "source": [
+    "09-terrain/astra-oldworld-terrain-01.png"
+   ],
+   "usedBy": [
+    "realm"
+   ],
+   "status": "в работе: первые четыре"
+  },
+  {
+   "id": "wild",
+   "title": "Дикая местность",
+   "group": "природа",
+   "kind": "виды",
+   "set": "wild",
+   "meta": "wild-meta.json",
+   "atlas": "wild.png",
+   "rows": [
+    "объект"
+   ],
+   "cols": [
+    "камыш",
+    "болотные кочки",
+    "чахлые деревья",
+    "оловянный промысел",
+    "кустарник 1",
+    "кустарник 2",
+    "вереск с валунами",
+    "скальный выход"
+   ],
+   "source": [
+    "09-terrain/astra-oldworld-terrain-01.png"
+   ],
+   "usedBy": [],
+   "status": "не подключено"
+  },
+  {
+   "id": "foothills",
+   "title": "Гребни, отроги, предгорья, скальные выходы",
+   "group": "природа",
+   "kind": "сетка",
+   "set": "foothills",
+   "meta": "foothills-meta.json",
+   "atlas": "foothills.png",
+   "rows": [
+    "низкий гребень",
+    "отрог",
+    "травяной холм с камнем",
+    "скальный выход на лугу"
+   ],
+   "cols": [
+    "1 (гребни и отроги: слева направо)",
+    "2 (сверху вниз)",
+    "3 (диагональ вниз вправо)",
+    "4 (диагональ вверх вправо)"
+   ],
+   "source": [
+    "04-relief/foothills-01.png"
+   ],
+   "cut": "python3 tools/cut_grid.py <лист> 4 4 1 assets/atlases/foothills.png assets/atlases/foothills-meta.json foothills 37 && python3 tools/center_anchor.py assets/atlases/foothills-meta.json foothills 4 44 44 44 20",
+   "usedBy": [
+    "town",
+    "island"
+   ],
+   "status": "в работе (benchmark)"
+  },
+  {
+   "id": "low-coast",
+   "title": "Низкий берег",
+   "group": "природа",
+   "kind": "сетка",
+   "set": "lowcoast",
+   "meta": "lowcoast-meta.json",
+   "atlas": "lowcoast.png",
+   "rows": [
+    "песок с плавником",
+    "галька с валунами",
+    "травяной подмыв",
+    "плитняк с лишайником"
+   ],
+   "cols": [
+    "вода снизу",
+    "вода сверху",
+    "вода слева",
+    "вода справа"
+   ],
+   "source": [
+    "04-relief/lowcoast-01.png"
+   ],
+   "cut": "python3 tools/cut_grid.py <лист> 4 4 1 assets/atlases/lowcoast.png assets/atlases/lowcoast-meta.json lowcoast 36 && python3 tools/center_anchor.py assets/atlases/lowcoast-meta.json lowcoast 4 0",
+   "usedBy": [
+    "town",
+    "island"
+   ],
+   "status": "в работе (benchmark)"
+  },
+  {
+   "id": "coast-rocks",
+   "title": "Береговые скалы",
+   "group": "природа",
+   "kind": "сетка",
+   "set": "coast",
+   "meta": "coast-meta.json",
+   "atlas": "coast.webp",
+   "rows": [
+    "Gemini: гряды",
+    "Gemini: группы глыб",
+    "Gemini: мысы и камни в воде",
+    "Astra: гряды",
+    "Astra: группы глыб",
+    "Astra: мысы и камни в воде"
+   ],
+   "cols": [
+    "1",
+    "2",
+    "3",
+    "4"
+   ],
+   "source": [
+    "04-relief/gemini-coastrocks-01.jpg",
+    "04-relief/astra-coastrocks-01.png"
+   ],
+   "usedBy": [
+    "worldgen",
+    "realm",
+    "forestlab"
+   ],
+   "status": "в работе"
+  },
+  {
+   "id": "massifs",
+   "title": "Горные массивы",
+   "group": "природа",
+   "kind": "виды",
+   "set": "massifs",
+   "meta": "veg-rock-meta.json",
+   "atlas": "rock.webp",
+   "rows": [
+    "массив"
+   ],
+   "cols": [
+    "со снегом 1",
+    "со снегом 2",
+    "без снега 1",
+    "без снега 2"
+   ],
+   "source": [
+    "04-relief/gemini-massifs-01.jpg"
+   ],
+   "usedBy": [
+    "worldgen",
+    "realm",
+    "forestlab"
+   ],
+   "status": "в работе; мало видов"
+  },
+  {
+   "id": "ridge-parts",
+   "title": "Части хребта",
+   "group": "природа",
+   "kind": "сетка",
+   "set": "ridge",
+   "meta": "veg-rock-meta.json",
+   "atlas": "rock.webp",
+   "rows": [
+    "соединительные гребни",
+    "отроги",
+    "скальные выходы"
+   ],
+   "cols": [
+    "1",
+    "2",
+    "3"
+   ],
+   "source": [
+    "04-relief/gemini-ridgeparts-01.jpg"
+   ],
+   "usedBy": [
+    "worldgen",
+    "realm",
+    "forestlab"
+   ],
+   "status": "в работе"
+  },
+  {
+   "id": "trees-1",
+   "title": "Деревья, первый лист",
+   "group": "природа",
+   "kind": "сетка",
+   "set": "trees",
+   "meta": "veg-rock-meta.json",
+   "atlas": "veg.webp",
+   "rows": [
+    "лиственные: 2 молодых, 2 взрослых",
+    "лиственные: 2 взрослых, 2 старых дуба",
+    "ели: 2 молодые, 2 взрослые",
+    "2 взрослые ели, 2 старые сосны"
+   ],
+   "cols": [
+    "1",
+    "2",
+    "3",
+    "4"
+   ],
+   "source": [
+    "04-relief/astra-trees-01.png"
+   ],
+   "usedBy": [
+    "worldgen",
+    "realm",
+    "forestlab"
+   ],
+   "status": "только прежняя модель леса и мир держав"
+  },
+  {
+   "id": "trees-2",
+   "title": "Деревья, второй лист",
+   "group": "природа",
+   "kind": "сетка",
+   "set": "trees2",
+   "meta": "veg-rock-meta.json",
+   "atlas": "veg.webp",
+   "rows": [
+    "дуб, бук, берёза, липа",
+    "клён, ива, тополь, вяз",
+    "ели от малой к большой",
+    "сосна округлая, сосна, сухое, полусухое"
+   ],
+   "cols": [
+    "1",
+    "2",
+    "3",
+    "4"
+   ],
+   "source": [
+    "04-relief/astra-trees-02.png"
+   ],
+   "usedBy": [
+    "worldgen",
+    "realm",
+    "forestlab"
+   ],
+   "status": "только прежняя модель леса и мир держав"
+  },
+  {
+   "id": "tree-groups",
+   "title": "Группы деревьев",
+   "group": "природа",
+   "kind": "сетка",
+   "set": "groups",
+   "meta": "veg-rock-meta.json",
+   "atlas": "veg.webp",
+   "rows": [
+    "лиственные 1–3",
+    "лиственная, еловые 1–2",
+    "еловая, смешанные 1–2"
+   ],
+   "cols": [
+    "1",
+    "2",
+    "3"
+   ],
+   "source": [
+    "04-relief/astra-treegroups-01.png"
+   ],
+   "usedBy": [
+    "worldgen",
+    "realm",
+    "forestlab"
+   ],
+   "status": "только прежняя модель леса и мир держав"
+  },
+  {
+   "id": "undergrowth",
+   "title": "Подлесок",
+   "group": "природа",
+   "kind": "сетка",
+   "set": "under",
+   "meta": "veg-rock-meta.json",
+   "atlas": "veg.webp",
+   "rows": [
+    "кусты",
+    "молодые деревца и куст с камнем",
+    "куст с камнем, пень, ствол, трава"
+   ],
+   "cols": [
+    "1",
+    "2",
+    "3",
+    "4"
+   ],
+   "source": [
+    "04-relief/astra-undergrowth-01.png"
+   ],
+   "usedBy": [
+    "worldgen",
+    "realm",
+    "forestlab"
+   ],
+   "status": "в работе"
+  },
+  {
+   "id": "old-settlements",
+   "title": "Старые поселения и хозяйство",
+   "group": "поселения",
+   "kind": "старое",
+   "sets": [
+    "towns",
+    "econ",
+    "harbor"
+   ],
+   "meta": "objects-meta.json",
+   "atlas": "built.webp",
+   "source": [
+    "03-objects/towns.png",
+    "03-objects/econ.png",
+    "03-objects/harbor.png"
+   ],
+   "usedBy": [
+    "worldgen"
+   ],
+   "status": "только в малых мирах; заменить новыми наборами"
+  },
+  {
+   "id": "ships-units",
+   "title": "Корабли и отряды",
+   "group": "юниты",
+   "kind": "виды",
+   "sets": [
+    "ships",
+    "units"
+   ],
+   "meta": "objects-meta.json",
+   "atlas": "built.webp",
+   "source": [
+    "03-objects/ships.png",
+    "03-objects/units.png"
+   ],
+   "usedBy": [
+    "worldgen",
+    "realm"
+   ],
+   "status": "корабли в работе, отряды не подключены"
+  },
+  {
+   "id": "river-objects",
+   "title": "Речные объекты",
+   "group": "природа",
+   "kind": "виды",
+   "sets": [
+    "riverobj"
+   ],
+   "meta": "objects-meta.json",
+   "atlas": "nature.webp",
+   "source": [
+    "03-objects/riverobj.png"
+   ],
+   "usedBy": [
+    "worldgen",
+    "realm",
+    "forestlab"
+   ],
+   "status": "в работе: валуны и камыш"
+  },
+  {
+   "id": "old-nature",
+   "title": "Старая природа",
+   "group": "природа",
+   "kind": "старое",
+   "sets": [
+    "forest",
+    "mount",
+    "gmount",
+    "rocks",
+    "cliffs",
+    "calib",
+    "patches"
+   ],
+   "meta": "objects-meta.json",
+   "atlas": "nature.webp",
+   "source": [
+    "03-objects/forest.png",
+    "03-objects/mount.png",
+    "03-objects/gmount.png",
+    "03-objects/rocks.png",
+    "03-objects/cliffs.png",
+    "03-objects/calib.png",
+    "03-objects/patches.png"
+   ],
+   "usedBy": [],
+   "status": "не используется генератором; кандидат на удаление из таблицы"
+  },
+  {
+   "id": "small-tree-sheets",
+   "title": "Малые листы деревьев TREE.01–10",
+   "group": "природа",
+   "kind": "старое",
+   "sets": [
+    "oaks",
+    "broad",
+    "oldtrees",
+    "pines",
+    "spruce",
+    "young",
+    "yconf",
+    "gbroad",
+    "gmixed",
+    "shrubs"
+   ],
+   "meta": "*",
+   "atlas": "*",
+   "source": [
+    "04-relief/astra-oaks-01.png и ещё девять"
+   ],
+   "usedBy": [
+    "refworld"
+   ],
+   "status": "только в эталонной сцене; в пакет мира не входят"
+  }
+ ]
+}
