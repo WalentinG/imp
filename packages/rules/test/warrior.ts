@@ -1,14 +1,17 @@
 // Бот-воин: бот-хозяин, который ещё и воюет («Стратегии для ботов», раздел 2). Бой без случайности (Ч17),
 // чужие полки видны, поэтому исход атаки бот считает заранее той же функцией, что и движок.
 import { borders, type ProvinceId } from '../src/board/index.ts';
-import { REGIMENTS, type Good, type RegimentKind } from '../src/content/index.ts';
+import { MAX_BIDS, REGIMENTS, TECHS, type Good, type RegimentKind } from '../src/content/index.ts';
 import type { Game, Order, PowerId } from '../src/index.ts';
 import { isBroken, type Regiment } from '../src/modules/army/api.ts';
 import { battle } from '../src/modules/army/battle.ts';
 import { fortOf } from '../src/modules/civilians/api.ts';
 import type { DiplomacyState } from '../src/modules/diplomacy/api.ts';
 import { capitalOf, playing } from '../src/modules/politics/api.ts';
-import { arm, civ, ind, patch, pol, shelf, stocked } from './helpers.ts';
+import { gunsOf, regimentOpen } from '../src/modules/technology/api.ts';
+import type { Lots } from '../src/modules/trade/api.ts';
+import { arm, civ, ind, patch, pol, shelf, stocked, tec } from './helpers.ts';
+import { CHEAPEST, RESERVE, study } from './scholar.ts';
 import { foodIncome, steward, workersOf } from './steward.ts';
 
 /** Крестьян, которых бот в полки не отдаёт. */
@@ -18,6 +21,8 @@ const ARMY = 7;
 const WEAK = 3;
 /** Раз в столько ходов держава решает, начинать ли войну; у каждой свой ход. */
 const COUNCIL = 6;
+/** Науки воина: тот же порядок, от дешёвых к дорогим, но с конной артиллерией и алебардистами; при равной цене военные раньше. */
+const WISH = [...(['organisedRegiments', 'horseArtillery', 'improvedIronWeapons'] as const), ...CHEAPEST].sort((a, b) => TECHS[a].price - TECHS[b].price);
 
 const fit = (r: Regiment): boolean => !isBroken(r);
 const provinceOf = (game: Game, power: PowerId): ProvinceId => game.board.cells[capitalOf(pol(game), power)]!.province;
@@ -26,15 +31,20 @@ const fortIn = (game: Game, province: ProvinceId): number => {
   const { town } = game.board.provinces.get(province)!;
   return town === null ? 0 : fortOf(civ(game), town);
 };
-const wins = (game: Game, attackers: readonly Regiment[], defenders: readonly Regiment[], to: ProvinceId): boolean => battle(attackers, defenders, fortIn(game, to)).won;
+const wins = (game: Game, attackers: readonly Regiment[], defenders: readonly Regiment[], to: ProvinceId): boolean => battle(attackers, defenders, fortIn(game, to), gunsOf(tec(game), pol(game).owners[to] ?? null)).won;
 
-/** Кого нанять: на двух лучников один пикинёр; на что хватает склада и людей и что прокормит земля. */
+const lineKind = (game: Game, power: PowerId): RegimentKind => (regimentOpen(tec(game), power, 'halberdiers') ? 'halberdiers' : 'pikemen');
+const affords = (game: Game, power: PowerId, kind: RegimentKind): boolean => Object.entries(REGIMENTS[kind].cost).every(([good, n]) => shelf(game, power)[good as Good] >= n);
+
+/** Кого нанять: на двух стрелков — лучника или конную артиллерию, если её есть из чего сделать, — один пикинёр или алебардист; на что хватает склада и людей и что прокормит земля. */
 function muster(game: Game, power: PowerId): RegimentKind | null {
   const own = arm(game).filter((r) => r.owner === power);
   const eaters = workersOf(game, power) + own.length;
   if (ind(game).workers[power]!.peasant.total <= HANDS || eaters > foodIncome(game, power) || own.length >= workersOf(game, power)) return null;
-  const kind = own.filter((r) => r.kind === 'bowmen').length > 2 * own.filter((r) => r.kind === 'pikemen').length ? 'pikemen' : 'bowmen';
-  return Object.entries(REGIMENTS[kind].cost).every(([good, n]) => shelf(game, power)[good as Good] >= n) ? kind : null;
+  const foot = own.filter((r) => REGIMENTS[r.kind].arm === 'lineInfantry').length;
+  const gun = regimentOpen(tec(game), power, 'horseArtillery') && affords(game, power, 'horseArtillery');
+  const kind = own.length - foot > 2 * foot ? lineKind(game, power) : gun ? 'horseArtillery' : 'bowmen';
+  return affords(game, power, kind) ? kind : null;
 }
 
 /** Партия, какой её увидит хозяйство: без материалов и крестьянина, ушедших в полк. */
@@ -91,13 +101,29 @@ function aim(game: Game, power: PowerId, foes: readonly (PowerId | undefined)[],
   );
 }
 
-/** Война и мир, переходы и атаки. */
+/** Заявки на пушку, когда наука открыта: сперва лошадь, с ней — бронза. */
+function gunBids(game: Game, power: PowerId): Lots {
+  const { horses, bronze, money } = shelf(game, power);
+  if (!regimentOpen(tec(game), power, 'horseArtillery') || money < RESERVE) return {};
+  return horses < 1 ? { horses: 1 } : bronze < 2 ? { bronze: 2 - bronze } : {};
+}
+
+/** Заявки на пушку — после материалов хозяйства, но раньше сырья на продажу. */
+function withGun(bids: Lots, gun: Lots): Lots {
+  const all = Object.entries(bids);
+  const kept = ([good]: [string, number | undefined]): boolean => ['lumber', 'castIron', 'cloth'].includes(good);
+  return Object.fromEntries([...all.filter(kept), ...Object.entries(gun), ...all.filter((bid) => !kept(bid) && !(bid[0] in gun))].slice(0, MAX_BIDS));
+}
+
+/** Война и мир, улучшение, переходы и атаки. */
 function wage(game: Game, power: PowerId): Order[] {
   const { wars } = game.state.modules.diplomacy as DiplomacyState;
   const others = playing(game.board, game.state.settings, pol(game)).filter((p) => p !== power);
   const enemies = others.filter((p) => wars.some((w) => w.includes(p) && w.includes(power)));
-  const army = arm(game).filter((r) => r.owner === power && fit(r));
-  const orders: Order[] = [];
+  // В мирное время по полку за ход — в алебардисты.
+  const better = enemies.length || shelf(game, power).castIron < 3 ? undefined : arm(game).find((r) => r.owner === power && REGIMENTS[r.kind].arm === 'lineInfantry' && r.kind !== lineKind(game, power));
+  const army = arm(game).filter((r) => r.owner === power && fit(r) && r !== better);
+  const orders: Order[] = better ? [{ power, order: 'upgrade', regiments: [better.id] }] : [];
 
   const n = guard(game, power, enemies, army);
   const [stay, strike] = [army.slice(0, n), army.slice(n)];
@@ -132,7 +158,15 @@ export function warrior(game: Game, power: PowerId): Order[] {
   const regiments = arm(game).filter((r) => r.owner === power).length + (kind ? 1 : 0);
   return [
     ...(kind ? [{ power, order: 'enlist', kind, count: 1 }] : []),
-    ...steward(kind ? after(game, power, kind) : game, power, regiments),
+    ...steward(kind ? after(game, power, kind) : game, power, regiments).flatMap((order) => {
+      if (order.order === 'research') return [];
+      if (order.order !== 'trade') return [order];
+      const gun = gunBids(game, power);
+      // Что нужно на пушку, не продаёт.
+      const offers = Object.fromEntries(Object.entries(order.offers as Lots).filter(([good]) => !(good in gun)));
+      return [{ ...order, bids: withGun(order.bids as Lots, gun), offers }];
+    }),
+    ...study(game, power, shelf(game, power).money > RESERVE, WISH),
     ...wage(game, power),
   ];
 }
