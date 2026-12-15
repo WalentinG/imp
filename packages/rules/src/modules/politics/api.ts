@@ -60,6 +60,9 @@ const given = (settings: Settings): PoliticsSettings => (settings.modules[POLITI
 /** З1: имена малых стран, которые стоят на карте, в порядке настройки. */
 export const minorsOnMap = (settings: Settings): readonly string[] => Object.keys(given(settings).minors ?? {});
 
+/** Малые страны, которые ещё независимы: присоединённая теряет столицу (А13). */
+export const minorsLeft = (settings: Settings, state: State): string[] => minorsOnMap(settings).filter((m) => m in state.capitals);
+
 function capitalIn(board: Board, owner: string, provinces: readonly ProvinceId[], given?: readonly [number, number]): CellId {
   if (given) {
     const cell = cellAt(board, given[0], given[1]);

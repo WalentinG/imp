@@ -1,4 +1,4 @@
-// Науки: предшественники, ярусы, цены, числа проектов и что наука открывает. Источник: «Свод правил — наука», разделы 1–5; «Железные дороги и города», раздел 3.
+// Науки: предшественники, ярусы, цены, числа проектов и что наука открывает. Источник: «Свод правил — наука», разделы 1–5; «Железные дороги и города», раздел 3; «Дипломатия», раздел 3.
 // Проценты целые, чтобы деньги считались без дробей.
 
 import type { Bundle, Good } from './goods.ts';
@@ -22,6 +22,8 @@ interface Row {
   readonly rails?: readonly string[];
   /** Ж8: разрешает улучшать города [М]. */
   readonly towns?: true;
+  /** А3: разрешает посольства [М]. */
+  readonly embassies?: true;
   /** У20: на сколько разных товаров можно подать заявки [М]. */
   readonly bids?: number;
   /** У21: на сколько процентов среднего дохода больше предел долга [Н]. */
@@ -71,7 +73,7 @@ const TABLE = {
   university: { needs: ['moneyLending', 'apprenticeWorkers', 'printingPress'], slots: 1 },
   industrialMachinery: { needs: ['trainedJourneymen', 'steamInMining', 'university'] },
   industrialFunding: { needs: ['industrialMachinery', 'crucibleProcess'], boost: 25 },
-  diplomaticExpertise: { needs: [] },
+  diplomaticExpertise: { needs: [], embassies: true },
   nationalBureaucracy: { needs: ['printingPress', 'moneyLending', 'diplomaticExpertise'], towns: true },
   earlySteamEngine: { needs: ['roadConstruction', 'squareSetTimbering', 'steamInMining'], rails: ['.', 'g', 'p', 'r', 's', 'F'] },
   laterSteamEngine: { needs: ['earlySteamEngine', 'crucibleProcess'], rails: ['h', 'b', 'w'] },
@@ -95,6 +97,7 @@ export interface Tech {
   readonly roads?: number;
   readonly rails?: readonly string[];
   readonly towns?: true;
+  readonly embassies?: true;
   readonly bids?: number;
   readonly credit: number;
   readonly discount: number;

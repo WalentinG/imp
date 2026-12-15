@@ -1,4 +1,4 @@
-// Что другие модули видят у technology: что держава знает и изучает и что ей открыто (У15–У22, Ж1, Ж3, Ж8).
+// Что другие модули видят у technology: что держава знает и изучает и что ей открыто (У15–У22, Ж1, Ж3, Ж8, А3).
 // Имён наук здесь и в других модулях нет: что даёт наука, записано в её строке таблицы.
 
 import type { DeepReadonly, PowerId } from '../../core/index.ts';
@@ -59,6 +59,9 @@ export const railTerrain = (state: State, power: PowerId): string[] => learned(s
 
 /** Ж8: можно ли улучшать города. */
 export const townsOpen = (state: State, power: PowerId): boolean => learned(state, power).some((tech) => tech.towns);
+
+/** А3: можно ли открывать посольства. */
+export const embassiesOpen = (state: State, power: PowerId): boolean => learned(state, power).some((tech) => tech.embassies);
 
 /** У20: на сколько разных товаров держава подаёт заявки за ход. */
 export const bidLimit = (state: State, power: PowerId): number => Math.max(MAX_BIDS, ...learned(state, power).map((tech) => tech.bids ?? 0));

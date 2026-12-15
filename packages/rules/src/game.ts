@@ -18,6 +18,7 @@ import {
 } from './engine/index.ts';
 import { civilians } from './modules/civilians/index.ts';
 import { credit } from './modules/credit/index.ts';
+import { diplomacy } from './modules/diplomacy/index.ts';
 import { industry } from './modules/industry/index.ts';
 import { politics } from './modules/politics/index.ts';
 import { stock } from './modules/stock/index.ts';
@@ -33,13 +34,14 @@ import { viewFor as view, type BoardView } from './view/index.ts';
  *
  * civilians раньше industry: стройки и отряды оплачиваются раньше промышленности (Х1);
  * industry после transport: рабочие едят и привезённое в этот ход (Е3).
- * technology после industry: наука платит последней (У6);
+ * technology после industry: наука платит после промышленности (У6);
+ * diplomacy после technology: представительства и помощь оплачиваются последними;
  * trade после transport и до stock: ему нужны свободные трюмы, а склад списывает проданное в той же фазе;
  * credit до stock: казну и предел долга меняет склад по его просьбе в той же фазе;
  * stock стоит последним: в фазе 0 он списывает то, что запросили модули перед ним,
  * в фазе поступления принимает то, что они привезли.
  */
-export const MODULES: readonly RulesModule<any>[] = [politics, civilians, transport, industry, technology, trade, credit, stock];
+export const MODULES: readonly RulesModule<any>[] = [politics, civilians, transport, industry, technology, diplomacy, trade, credit, stock];
 
 export interface GameOptions {
   readonly powers: readonly PowerId[];
@@ -93,8 +95,8 @@ export function viewFor(game: Game, power: PowerId): BoardView {
   return view(game.board, game.state, power);
 }
 
-/** Растёт, когда меняется состояние модулей: 2 — рельсы и улучшенные города, 3 — малые страны на карте и победитель. */
-const SAVE_VERSION = 3;
+/** Растёт, когда меняется состояние модулей: 2 — рельсы и улучшенные города, 3 — малые страны на карте и победитель, 4 — дипломатия. */
+const SAVE_VERSION = 4;
 
 interface SaveFile {
   readonly format: 'imp-save';

@@ -34,4 +34,5 @@ export {
 } from './industry.ts';
 export { MAX_BIDS, PRICE_LIMITS, PRICE_STEP, START_PRICE, TRADE_GOODS, isTradeGood, type TradeGood } from './trade.ts';
 export { BANKRUPT_TURNS, INCOME_TURNS, RATE, SALE_SHARE } from './credit.ts';
+export { MISSIONS, MISSION_COST, type Mission } from './diplomacy.ts';
 export { FOREIGN_KNOWLEDGE, MAX_PAYMENT, PROJECTS, TECHS, TECH_IDS, isTech, levelWithoutScience, type Tech, type TechId } from './technology.ts';
