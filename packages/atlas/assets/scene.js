@@ -16,8 +16,13 @@ function install(data){
   }
   if(o.kind==='marsh')marshes.push([u,v]);
   else {
-   const i=o.cell[0],j=o.cell[1];
-   const farmEdge=o.kind==='tree'&&neighbors(i,j).some(([x,y])=>g.cells[y]?.[x]==='g');
+   // Test the crown footprint against nearby field edges in grid space.
+   const farmEdge=o.kind==='tree'&&neighbors(...o.cell).some(([x,y])=>{
+    if(g.cells[y]?.[x]!=='g')return false
+    const dx=Math.max(0,Math.abs(o.x/L-x-shift(y)-.5)-.5)
+    const dy=Math.max(0,Math.abs(o.y/L-y-.5)-.5)
+    return Math.hypot(dx,dy)<o.scale*.31
+   })
    const anchor=o.anchor||(['rock','spur'].includes(o.kind)?[o.x/L,o.y/L-.44]:null)
    objects.push({anchor,light:lightAt(active.mesh,o.x/L,o.y/L),id:o.variant,u,v,w:o.scale*S,h:o.ratio,layer:o.layer,farmEdge})
   }
