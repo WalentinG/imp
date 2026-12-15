@@ -230,7 +230,7 @@ function castShadow(id,u,v,w,h,ax,ay,light){
   ctx.globalAlpha=.55;
   ctx.translate(w*.029,h*.065)
  }else{
-  const reach=tree?.54:herd?.69:unit?.68:.44;
+  const reach=id===6?.72:tree?.54:herd?.69:unit?.68:.44;
   ctx.globalAlpha=(herd?.60:tree?.47:.49)*clamp(light,.47,1.12);
   ctx.transform(1,0,-reach,-reach*SUN.y/SUN.x*K,0,0)
  }
@@ -546,6 +546,15 @@ function shadeCanopy(id){
   if(!d[k+3])continue
   const depth=smooth(clamp(.72*y/h+.28*x/w))
   const sun=smooth(clamp((d[k+1]-80)/120))
+  // Scrub has sun-bleached foliage and visible woody stems.
+  if(id===6){
+   const leaf=smooth(clamp((d[k+1]-d[k+2])/55))
+   const light=.98-.42*depth+.14*sun
+   d[k]=(d[k]+leaf*(14+24*sun))*light
+   d[k+1]*=light*.93
+   d[k+2]*=light*.74
+   continue
+  }
   const shade=.94-.48*depth+.11*sun
   d[k]*=shade*.93
   d[k+1]*=shade
@@ -584,7 +593,7 @@ async function initialize(){
   images.push(tile);sources.push([.5,.96]);
  }
 
- for(const id of [3,4,5,80,81,82])shadeCanopy(id);
+ for(const id of [3,4,5,6,80,81,82])shadeCanopy(id);
  coastStart=images.length;images.push(...await Promise.all(coastAtlas.map(async url=>{const item=new Image();item.src=url;await item.decode();return item;})));
  ['meadow','hill','deep','shoal'].forEach((name,i)=>{
   gl.activeTexture(gl.TEXTURE0+i);
