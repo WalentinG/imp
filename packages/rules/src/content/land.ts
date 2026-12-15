@@ -1,6 +1,6 @@
 // Числа работ на земле. Источник: «Свод правил — земля и перевозки», разделы 2–4;
 // цена отряда — «Свод правил — промышленность», раздел 6;
-// рельсы — «Свод правил — железные дороги и города», раздел 1.
+// рельсы и город — «Свод правил — железные дороги и города», разделы 1 и 2.
 // [Н] — наше число, в мануале его нет; правится здесь одной строкой.
 
 import type { Bundle, Ore } from './goods.ts';
@@ -37,6 +37,8 @@ export const RAIL_WORK: WorkSpec = Object.freeze({ cost: Object.freeze({ lumber:
 export const NO_RAIL_TERRAIN: readonly string[] = ['M'];
 /** Г21: порт. Цена и срок [Н]. */
 export const PORT_WORK = spec(5, 5, 2);
+/** Ж10: улучшение города. Цена и срок [Н]. */
+export const TOWN_WORK = spec(8, 8, 3);
 /** Г21: на холмах и в горах порт не ставится. */
 export const NO_PORT_TERRAIN: readonly string[] = ['h', 'b', 'M'];
 

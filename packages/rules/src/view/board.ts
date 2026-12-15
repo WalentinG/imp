@@ -14,6 +14,8 @@ export interface TownView {
   type: 'capital' | 'town';
   name: string;
   province: number;
+  /** Город улучшен строителем и даёт материалы (Ж8). */
+  upgraded?: true;
 }
 export interface UnitView {
   x: number;
@@ -23,7 +25,7 @@ export interface UnitView {
 export interface WorkView {
   x: number;
   y: number;
-  kind: 'level' | 'road' | 'rail' | 'port';
+  kind: 'level' | 'road' | 'rail' | 'port' | 'town';
   turnsLeft: number;
 }
 export type RoadView = [x: number, y: number, u: number, v: number];
@@ -88,7 +90,7 @@ export function viewFor(board: Board, state: GameState, power: PowerId): BoardVi
 
   return canonical({
     levels: keyed(land.levels),
-    towns: board.towns.map((t) => ({ ...xy(t.cell), type: t.capital ? 'capital' : 'town', name: t.name, province: t.province })),
+    towns: board.towns.map((t) => ({ ...xy(t.cell), type: t.capital ? 'capital' : 'town', name: t.name, province: t.province, ...(land.towns.includes(t.cell) ? { upgraded: true as const } : {}) })),
     roads: land.roads.map(section),
     rails: land.rails.map(section),
     ports: land.ports.map(xy),

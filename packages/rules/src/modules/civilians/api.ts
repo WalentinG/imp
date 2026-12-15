@@ -1,5 +1,5 @@
 // Что другие модули видят у civilians: гражданские отряды и всё, что они оставляют
-// на земле, — уровни клеток, дороги, рельсы, порты, месторождения, идущие стройки.
+// на земле, — уровни клеток, дороги, рельсы, порты, улучшенные города, месторождения, идущие стройки.
 
 import type { DeepReadonly, PowerId } from '../../core/index.ts';
 import type { Board, CellId } from '../../board/index.ts';
@@ -16,7 +16,7 @@ export interface Unit {
   asleep: boolean;
 }
 
-export type WorkKind = 'level' | 'road' | 'rail' | 'port' | 'survey';
+export type WorkKind = 'level' | 'road' | 'rail' | 'port' | 'town' | 'survey';
 
 export interface Work {
   unit: string;
@@ -39,6 +39,8 @@ export interface CiviliansState {
   rails: [CellId, CellId][];
   /** Порты, кроме столиц: столица порт всегда (П3). */
   ports: CellId[];
+  /** Ж8: клетки улучшенных городов. */
+  towns: CellId[];
   /** Где что лежит на самом деле (К6). Державы этого не видят, см. surveys. */
   deposits: Record<CellId, Ore>;
   /** Что разведала держава: вид руды или null — пусто (Г30, Г31). */

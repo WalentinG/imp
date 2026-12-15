@@ -1,4 +1,4 @@
-// civilians — строитель, инженер, старатель, путеец и их работа на земле (К1–К8, Г1–Г32, Ж1–Ж5), покупка отрядов (О1–О5).
+// civilians — строитель, инженер, старатель, путеец и их работа на земле (К1–К8, Г1–Г32, Ж1–Ж5, Ж8–Ж10), покупка отрядов (О1–О5).
 //
 // Ход: в фазе 0 модуль объявляет складу расход по принятым приказам; в фазе гражданских
 // отряды на потерянной земле гибнут, оплаченные приказы исполняются, стройки продвигаются
@@ -32,7 +32,7 @@ export const civilians = defineModule<CiviliansState>({
   id: CIVILIANS,
 
   init: ({ board, settings, rng }) => {
-    const state: CiviliansState = { units: [], works: [], levels: {}, roads: [], rails: [], ports: [], deposits: {}, surveys: {} };
+    const state: CiviliansState = { units: [], works: [], levels: {}, roads: [], rails: [], ports: [], towns: [], deposits: {}, surveys: {} };
 
     // К6: месторождения по всей карте, от номера партии.
     for (const cell of board.cells) {
@@ -65,7 +65,7 @@ export const civilians = defineModule<CiviliansState>({
     return state;
   },
 
-  orders: { move: check, improve: check, road: check, rail: check, port: check, prospect: check, sleep: check, disband: check, hire: checkHire },
+  orders: { move: check, improve: check, road: check, rail: check, port: check, town: check, prospect: check, sleep: check, disband: check, hire: checkHire },
 
   phases: {
     orders: (ctx) => {
@@ -140,6 +140,9 @@ export const civilians = defineModule<CiviliansState>({
         } else if (work.kind === 'port') {
           state.ports = [...state.ports, cell].sort((a, b) => a - b);
           events.push({ type: 'civilians/portBuilt', data: { power, cell } });
+        } else if (work.kind === 'town') {
+          state.towns = [...state.towns, cell].sort((a, b) => a - b);
+          events.push({ type: 'civilians/townUpgraded', data: { power, cell } });
         } else {
           const found = state.deposits[cell] ?? null;
           (state.surveys[power] ??= {})[cell] = found;

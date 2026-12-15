@@ -12,6 +12,7 @@ export {
   ROAD_WORK,
   START_HOLDS,
   START_UNITS,
+  TOWN_WORK,
   UNIT_COST,
   UNIT_KINDS,
   type UnitKind,
