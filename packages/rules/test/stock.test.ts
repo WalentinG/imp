@@ -1,4 +1,4 @@
-// Склад: правила С1–С3 свода и фаза 0 «приём приказов».
+// Склад: правила С1–С3 и Д1, Д3 сводов и фаза 0 «приём приказов».
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { OK } from '../src/core/index.ts';
@@ -38,13 +38,21 @@ test('С1: у державы один склад, количество не ух
   assert.equal(shelf(after.game, 'spain').lumber, 10);
 });
 
-test('С2: стартовый склад — 10 досок и 10 чугуна, остальное 0; меняется настройкой', () => {
-  const start = shelf(newGame());
-  assert.equal(start.lumber, 10);
-  assert.equal(start.castIron, 10);
-  assert.equal(Object.values(start).reduce((a, b) => a + b, 0), 20);
+test('С2: стартовый склад — доски, чугун, зерно, бумага, ткань и деньги, остальное 0; меняется настройкой', () => {
+  const start = Object.entries(shelf(newGame())).filter(([, n]) => n > 0);
+  assert.deepEqual(Object.fromEntries(start), { lumber: 10, castIron: 10, grain: 8, paper: 6, cloth: 4, money: 2500 });
   assert.equal(shelf(newGame({ start: { lumber: 3 } })).castIron, 0);
-  assert.throws(() => newGame({ start: { gold: 1 } }), /стартовый склад/);
+  assert.throws(() => newGame({ start: { gold: 1 } as Bundle }), /стартовый склад/);
+});
+
+test('Д1: казна — строка money на складе: целое число, не меньше нуля', () => {
+  assert.throws(() => newGame({ start: { money: 0.5 } }), /стартовый склад/);
+  const { game } = resolveTurn(newGame({ start: { money: 100 } }), [buy({ money: 60 }), buy({ money: 60 })]);
+  assert.equal(shelf(game).money, 40);
+});
+
+test('Д3: в начале у всех держав поровну, $2500', () => {
+  assert.deepEqual([shelf(newGame()).money, shelf(newGame(), 'spain').money], [2500, 2500]);
 });
 
 test('С3: доски и чугун только тратятся; привезённое приходит в фазе поступления', () => {

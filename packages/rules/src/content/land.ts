@@ -1,4 +1,5 @@
-// Числа работ на земле. Источник: «Свод правил — земля и перевозки», разделы 2–4.
+// Числа работ на земле. Источник: «Свод правил — земля и перевозки», разделы 2–4;
+// цена отряда — «Свод правил — промышленность», раздел 6.
 // [Н] — наше число, в мануале его нет; правится здесь одной строкой.
 
 import type { Bundle, Ore } from './goods.ts';
@@ -8,6 +9,9 @@ export type UnitKind = (typeof UNIT_KINDS)[number];
 
 /** Г1: отряды державы в начале партии. Первый встаёт в столицу, остальные — на соседние клетки. */
 export const START_UNITS: readonly UnitKind[] = ['engineer', 'builder', 'explorer'];
+
+/** О1: цена отряда, одна на все виды [И]. */
+export const UNIT_COST: Bundle = Object.freeze({ money: 500, paper: 3 });
 
 export interface WorkSpec {
   readonly cost: Bundle;
@@ -27,7 +31,7 @@ export const LEVEL_WORK: Readonly<Record<number, WorkSpec>> = Object.freeze({
 /** Г20: дорога в соседнюю клетку. */
 export const ROAD_WORK = spec(1, 1, 1);
 /** Г21: порт. Цена и срок [Н]. */
-export const PORT_WORK = spec(1, 1, 2);
+export const PORT_WORK = spec(5, 5, 2);
 /** Г21: на холмах и в горах порт не ставится. */
 export const NO_PORT_TERRAIN: readonly string[] = ['h', 'b', 'M'];
 

@@ -86,9 +86,9 @@ test('П8: перевезённое приходит на склад в конц
   const result = resolveTurn(solo(), []);
   const types = result.events.map((e) => e.type);
   assert.deepEqual(types, ['transport/shipped', 'stock/deposit', 'stock/received']);
-  assert.equal(shelf(solo()).grain, 0);
-  assert.equal(shelf(result.game).grain, 2);
-  assert.equal(shelf(turn(result.game)).grain, 4);
+  const start = shelf(solo()).grain;
+  assert.equal(shelf(result.game).grain, start + 2);
+  assert.equal(shelf(turn(result.game)).grain, start + 4);
 });
 
 test('П9: по суше перевозка идёт сама; трюмы между товарами делит игрок, по умолчанию — движок поровну', () => {

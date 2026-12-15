@@ -83,7 +83,7 @@ test('приёмка этапа 2: дорога к ферме даёт зерн�
   // в этот же ход инженер кладёт дорогу. Ход 4: зерно фермы на складе.
   assert.deepEqual(grain, [2, 2, 2, 3, 3, 3, 3]);
   assert.deepEqual(lost, [undefined, undefined, 1, undefined, undefined, undefined, undefined]);
-  assert.deepEqual([shelf(game).lumber, shelf(game).castIron], [7, 7]);
+  assert.deepEqual([shelf(game).lumber, shelf(game).castIron], [3, 3]);
 
   assert.equal(JSON.stringify(applyChanges(null, changes)), JSON.stringify(board));
   assert.deepEqual(board.roads, [[4, 3, 4, 4]]);
@@ -103,5 +103,5 @@ test('партия с модулями правил повторяется то�
   assert.equal(saveGame(play(solo({}, 9), 0, 40)), saveGame(straight));
   assert.equal(saveGame(play(loadGame(saveGame(play(solo({}, 9), 0, 5))), 5, 40)), saveGame(straight));
   assert.deepEqual(viewFor(loadGame(saveGame(straight)), 'portugal'), viewFor(straight, 'portugal'));
-  assert.equal(shelf(straight).grain, 2 * 3 + 3 * 37);
+  assert.equal(shelf(straight).grain, shelf(solo()).grain + 2 * 3 + 3 * 37);
 });

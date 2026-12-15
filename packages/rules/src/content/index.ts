@@ -1,5 +1,5 @@
 export { OFF_MAP, TERRAIN, terrainOf, type Resource, type Terrain } from './terrain.ts';
-export { GOODS, ORES, START_STOCK, isGood, type Bundle, type Good, type Ore } from './goods.ts';
+export { FOODS, GOODS, LUXURIES, ORES, START_STOCK, isGood, type Bundle, type Good, type Ore } from './goods.ts';
 export {
   CAPITAL_RING_LEVEL,
   CARRY,
@@ -11,7 +11,21 @@ export {
   ROAD_WORK,
   START_HOLDS,
   START_UNITS,
+  UNIT_COST,
   UNIT_KINDS,
   type UnitKind,
   type WorkSpec,
 } from './land.ts';
+export {
+  DEFAULT_MAX_WORKER_LEVEL,
+  RECIPES,
+  RECIPE_IDS,
+  START_PEASANTS,
+  WORKERS,
+  WORKER_LEVELS,
+  isRecipe,
+  type Recipe,
+  type RecipeId,
+  type WorkerLevel,
+  type WorkerSpec,
+} from './industry.ts';

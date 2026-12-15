@@ -211,10 +211,11 @@ test('Г20: инженер строит дорогу из своей клетк�
   assert.equal(reason(game, cmd('road', BUILDER, 4, 3)), 'это делает инженер');
 });
 
-test('Г21: порт ставится у моря или реки, кроме холмов и гор, за 1 доску и 1 чугун, срок 2 хода', () => {
+test('Г21: порт ставится у моря или реки, кроме холмов и гор, за 5 досок и 5 чугуна, срок 2 хода', () => {
   let game = turn(solo(), [cmd('move', ENGINEER, 5, 3)]); // пашня на реке
   game = turn(game, [cmd('port', ENGINEER)]);
-  assert.deepEqual([civ(game).ports.length, civ(game).works[0]!.turnsLeft, shelf(game).lumber], [0, 1, 9]);
+  assert.deepEqual([civ(game).ports.length, civ(game).works[0]!.turnsLeft, shelf(game).lumber], [0, 1, 5]);
+  assert.equal(shelf(game).castIron, 5);
   game = turn(game);
   assert.deepEqual(civ(game).ports, [at(game, 5, 3)]);
   assert.equal(reason(game, cmd('port', ENGINEER)), 'порт уже есть');
