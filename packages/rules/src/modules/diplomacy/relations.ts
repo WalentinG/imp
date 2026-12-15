@@ -1,7 +1,8 @@
-// Как меняются отношения за ход: сделки (А7) и штраф за присоединённые области (А16). Считается в сводке по событиям хода.
+// Как меняются отношения за ход: сделки (А7) и штраф за новые области (А16, Э10). Считается в сводке по событиям хода.
 
 import type { DeepReadonly, GameEvent, PowerId } from '../../core/index.ts';
 import { DEAL_RELATION, PROVINCE_PENALTY } from '../../content/index.ts';
+import type { Captured } from '../army/api.ts';
 import type { Annexed } from '../politics/api.ts';
 import type { Deal } from '../trade/api.ts';
 import { missionOf, type DiplomacyState } from './api.ts';
@@ -13,10 +14,11 @@ export function fromDeals(atStart: DeepReadonly<DiplomacyState>, events: readonl
   return DEAL_RELATION * events.filter((e) => e.type === 'trade/deal' && between(e.data as Deal)).length;
 }
 
-/** А16: сколько теряет держава у каждой оставшейся страны за области, присоединённые в этот ход. */
-export const penalty = (events: readonly GameEvent[], power: PowerId): number =>
-  events
-    .filter((e) => e.type === 'politics/annexed')
-    .map((e) => e.data as Annexed)
-    .filter((d) => d.power === power)
-    .reduce((sum, d) => sum + PROVINCE_PENALTY * d.provinces.length, 0);
+/** А16, Э10: сколько теряет держава у каждой оставшейся страны за области, присоединённые и захваченные в этот ход. */
+export function penalty(events: readonly GameEvent[], power: PowerId): number {
+  const gained = events.map(({ type, data }) => {
+    if (type === 'politics/annexed' && (data as Annexed).power === power) return (data as Annexed).provinces.length;
+    return type === 'politics/captured' && (data as Captured).power === power ? 1 : 0;
+  });
+  return PROVINCE_PENALTY * gained.reduce((sum, n) => sum + n, 0);
+}

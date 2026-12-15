@@ -148,8 +148,8 @@ export const civilians = defineModule<CiviliansState>({
           const to = work.to!;
           lay(state.rails, cell, to);
           events.push({ type: 'civilians/railBuilt', data: { power, from: cell, to } });
-          // Ж5: путеец идёт на дальний конец участка, если там никого нет.
-          if (!unitAt(state, to)) {
+          // Ж5: путеец идёт на дальний конец участка, если там никого нет; на захваченную землю не идёт (Э2).
+          if (!unitAt(state, to) && ownerOf(ctx.board, politics, to) === power) {
             state.units.find((u) => u.id === work.unit)!.cell = to;
             events.push({ type: 'civilians/moved', data: { unit: work.unit, power, from: cell, to } });
           }
