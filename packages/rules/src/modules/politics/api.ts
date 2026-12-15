@@ -10,6 +10,8 @@ export interface PoliticsState {
   owners: Record<ProvinceId, string>;
   /** Клетка столицы державы или малой страны. */
   capitals: Record<string, CellId>;
+  /** Я3: кто победил; null — пока никто. */
+  winner: PowerId | null;
 }
 
 type State = DeepReadonly<PoliticsState>;
@@ -30,6 +32,16 @@ export function capitalOf(state: State, owner: string): CellId {
 export function cellsOf(board: Board, state: State, owner: string): CellId[] {
   return board.cells.filter((c) => state.owners[c.province] === owner).map((c) => c.id);
 }
+
+/** Данные события politics/won. */
+export interface Won {
+  readonly power: PowerId;
+  readonly provinces: number;
+  readonly needed: number;
+}
+
+/** Я1: сколько областей нужно для победы: больше половины всех, ничьи тоже в счёт. */
+export const provincesToWin = (board: Board): number => Math.floor(board.provinces.size / 2) + 1;
 
 /** Области и столица на старте; без `capital` столица — город-столица в этих областях. */
 interface Realm {
@@ -68,7 +80,7 @@ export function startingPolitics(board: Board, settings: Settings): PoliticsStat
   const { powers, minors = {} } = given(settings);
   const all = [...board.provinces.keys()];
   if (!powers && settings.powers.length > 1) throw new Error('politics: для нескольких держав нужны настройки областей');
-  const state: PoliticsState = { owners: {}, capitals: {} };
+  const state: PoliticsState = { owners: {}, capitals: {}, winner: null };
   const settle = (owner: string, own: Realm): void => {
     for (const province of own.provinces) {
       if (!board.provinces.has(province)) throw new Error(`politics: области ${province} нет на карте`);

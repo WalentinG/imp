@@ -93,8 +93,8 @@ export function viewFor(game: Game, power: PowerId): BoardView {
   return view(game.board, game.state, power);
 }
 
-/** Растёт, когда меняется состояние модулей: 2 — рельсы и улучшенные города. */
-const SAVE_VERSION = 2;
+/** Растёт, когда меняется состояние модулей: 2 — рельсы и улучшенные города, 3 — малые страны на карте и победитель. */
+const SAVE_VERSION = 3;
 
 interface SaveFile {
   readonly format: 'imp-save';
