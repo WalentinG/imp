@@ -1,9 +1,8 @@
 // Партия части 7в: шесть ботов-воинов на карте с сухими границами, 150 ходов. Журнал текстом: npm run journal:war.
 import { pathToFileURL } from 'node:url';
 import type { ProvinceId } from '../src/board/index.ts';
-import { BROKEN } from '../src/content/index.ts';
 import { resolveTurn, type Game, type GameEvent } from '../src/index.ts';
-import type { Battle, Captured, Died } from '../src/modules/army/api.ts';
+import { isBroken, type Battle, type Captured, type Died, type Regiment } from '../src/modules/army/api.ts';
 import { playing } from '../src/modules/politics/api.ts';
 import { links } from '../src/modules/transport/api.ts';
 import { border } from './border.ts';
@@ -41,22 +40,23 @@ export interface War {
   readonly text: string;
 }
 
-function battleLine({ province, attacker, defender, won, rounds, losses, fort }: Battle): string {
+/** `army` — полки перед ходом: по их медалям видно, кто разбит. */
+function battleLine({ province, attacker, defender, won, rounds, losses, fort }: Battle, army: readonly Regiment[]): string {
   const side = (ours: boolean): string => {
     const here = losses.filter((l) => l.regiment.startsWith(`${attacker}-`) === ours);
-    return `${here.length} (разбито ${here.filter((l) => l.to >= BROKEN).length})`;
+    return `${here.length} (разбито ${here.filter((l) => isBroken({ losses: l.to, points: army.find((r) => r.id === l.regiment)!.points })).length})`;
   };
   return `бой за ${province}: ${attacker} ${side(true)} против ${defender ?? 'ничьей'} ${side(false)}, форт ${fort.from}→${fort.to}, раундов ${rounds} — ${won ? 'ВЗЯТА' : 'отбита'}`;
 }
 
-function lines(events: readonly GameEvent[]): string[] {
+function lines(events: readonly GameEvent[], army: readonly Regiment[]): string[] {
   const hungry = (said(events, 'army/died') as Died[]).filter((d) => d.reason === 'голод').map((d) => d.regiment);
   const starved = said(events, 'industry/fed').filter((d) => d.died).map((d) => `${d.power} ${d.died}`);
   return [
     ...said(events, 'diplomacy/war').map((d) => `ВОЙНА: ${d.power} — ${d.to}`),
     ...said(events, 'diplomacy/peace').map((d) => `мир: ${d.power} — ${d.to}`),
     ...said(events, 'politics/won').map((d) => `ПОБЕДА: ${d.power}, областей ${d.provinces} из нужных ${d.needed}`),
-    ...(said(events, 'army/battle') as Battle[]).map(battleLine),
+    ...(said(events, 'army/battle') as Battle[]).map((b) => battleLine(b, army)),
     ...said(events, 'politics/fallen').map((d) => `ПАЛА ${d.country}: столицу взяла ${d.power}, ничьи области: ${d.provinces.join(', ') || 'нет'}`),
     ...said(events, 'stock/plundered').map((d) => `добыча: ${d.power} у ${d.from} $${d.money}`),
     ...(hungry.length ? [`от голода погибли полки: ${hungry.join(', ')}`] : []),
@@ -83,7 +83,7 @@ export function playWar(game: Game, pass: (game: Game) => Game = (g) => g, turns
     const result = resolveTurn(game, alive(game).flatMap((power) => warrior(before, power)));
     game = pass(result.game);
     all.push(result.events);
-    const told = lines(result.events);
+    const told = lines(result.events, arm(before));
     for (const { province, from } of said(result.events, 'politics/captured') as Captured[])
       if (from && linked(before, province) && !linked(game, province) && !cuts.some((c) => c.province === province && !c.back)) {
         cuts.push({ province, turn, from });

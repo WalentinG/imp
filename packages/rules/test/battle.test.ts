@@ -8,7 +8,7 @@ import { battle, type BattleResult, type Fighter } from '../src/modules/army/bat
 type Force = Partial<Record<RegimentKind, number>>;
 /** Армия: force({ bowmen: 3 }) — с потерями, если сказано. */
 const force = (kinds: Force, losses = 0): Fighter[] =>
-  Object.entries(kinds).flatMap(([kind, n]) => Array.from({ length: n! }, (_, i) => ({ id: `${kind}-${i + 1}`, kind: kind as RegimentKind, losses })));
+  Object.entries(kinds).flatMap(([kind, n]) => Array.from({ length: n! }, (_, i) => ({ id: `${kind}-${i + 1}`, kind: kind as RegimentKind, losses, points: 0 })));
 const fight = (ours: Force, theirs: Force = {}, fort = 0): BattleResult => battle(force(ours), force(theirs), fort);
 const tolls = (result: BattleResult): number[] => result.losses.map((l) => l.to);
 
@@ -85,7 +85,7 @@ test('Ч15: тяжёлая артиллерия атакующего стрел�
 });
 
 test('Ч16: разбитый не бьёт, и по нему не бьют; пришедший разбитым не участвует', () => {
-  const { losses, won } = battle([...force({ pikemen: 2 }), { id: 'weak', kind: 'levies', losses: 50 }], [...force({ levies: 1 }), { id: 'hurt', kind: 'knights', losses: 75 }], 0);
+  const { losses, won } = battle([...force({ pikemen: 2 }), { id: 'weak', kind: 'levies', losses: 50, points: 0 }], [...force({ levies: 1 }), { id: 'hurt', kind: 'knights', losses: 75, points: 0 }], 0);
   assert.deepEqual([won, losses.map((l) => l.regiment)], [true, ['pikemen-1', 'pikemen-2', 'levies-1']]);
   // Разбитые в бою остаются на 50: дальше в них не попадают.
   assert.ok(tolls(fight({ bowmen: 9 }, { levies: 3 })).every((n) => n <= 50));
@@ -97,7 +97,7 @@ test('Ч17: случайности нет: одни и те же армии да
 });
 
 test('Ч18: бой кончается, когда некому биться или вышли раунды; атакующий победил, если остался один', () => {
-  assert.deepEqual(fight({ levies: 1 }), { won: true, rounds: 0, losses: [{ regiment: 'levies-1', from: 0, to: 0 }], silenced: false });
+  assert.deepEqual(fight({ levies: 1 }), { won: true, rounds: 0, losses: [{ regiment: 'levies-1', from: 0, to: 0 }], silenced: false, bloody: false });
   assert.equal(fight({ pikemen: 1 }, { pikemen: 1 }).won, false); // раунды вышли, оба стоят
   assert.deepEqual([fight({ culverin: 1 }, { culverin: 1 }).won, fight({ culverin: 1 }, { culverin: 1 }).rounds], [false, 2]); // разбиты оба
   assert.deepEqual([fight({ bowmen: 1 }, {}, 1).won, fight({ bowmen: 1 }, {}, 1).rounds], [false, 3]);

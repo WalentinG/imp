@@ -53,5 +53,5 @@ export function musters(orders: readonly Order[], ctx: ReadCtx): Muster[] {
 export function newRegiment(regiments: readonly DeepReadonly<Regiment>[], owner: string, kind: RegimentKind, province: ProvinceId): Regiment {
   const prefix = `${owner}-${kind}-`;
   const taken = regiments.filter((r) => r.id.startsWith(prefix)).map((r) => Number(r.id.slice(prefix.length)));
-  return { id: `${prefix}${Math.max(0, ...taken) + 1}`, owner, kind, province, losses: 0 };
+  return { id: `${prefix}${Math.max(0, ...taken) + 1}`, owner, kind, province, losses: 0, points: 0 };
 }

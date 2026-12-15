@@ -2,11 +2,10 @@
 
 import { OK, no, type DeepReadonly, type Order, type PowerId, type Verdict } from '../../core/index.ts';
 import { borders, type ProvinceId } from '../../board/index.ts';
-import { BROKEN } from '../../content/index.ts';
 import type { ReadCtx } from '../../engine/index.ts';
 import { DIPLOMACY, atWar, type DiplomacyState } from '../diplomacy/api.ts';
 import { POLITICS, type PoliticsState } from '../politics/api.ts';
-import { ARMY, type ArmyState, type Regiment } from './api.ts';
+import { ARMY, isBroken, type ArmyState, type Regiment } from './api.ts';
 
 /** Полки, названные в приказе; строка — причина отказа. */
 export function named({ power, regiments: names }: Order, ctx: ReadCtx): DeepReadonly<Regiment>[] | string {
@@ -30,7 +29,7 @@ export function checkMarch(order: Order, ctx: ReadCtx): Verdict {
 export function checkAttack(order: Order, ctx: ReadCtx): Verdict {
   const going = named(order, ctx);
   if (typeof going === 'string') return no(going);
-  if (going.some((r) => r.losses >= BROKEN)) return no('полк разбит');
+  if (going.some(isBroken)) return no('полк разбит');
   const { power } = order;
   const to = order.to as ProvinceId;
   if (typeof to !== 'number' || !ctx.board.provinces.has(to)) return no('нет такой области');

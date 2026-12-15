@@ -1,13 +1,14 @@
-// Расчёт одного боя (Ч7–Ч18, Г28): чистая функция, без состояния партии и без случайности (Ч17).
+// Расчёт одного боя (Ч7–Ч18, Ш14, Г28): чистая функция, без состояния партии и без случайности (Ч17).
 
-import { BROKEN, COVER, FIELD_ROUNDS, GUNS, LINE, REGIMENTS, SIEGE_ROUNDS, type GunKind, type RegimentKind } from '../../content/index.ts';
-import type { Toll } from './api.ts';
+import { COVER, FIELD_ROUNDS, GUNS, LINE, REGIMENTS, SIEGE_ROUNDS, type GunKind, type RegimentKind } from '../../content/index.ts';
+import { breakingPoint, isBroken, medalsOf, strengthOf, type Toll } from './api.ts';
 
 /** Полк на входе в бой. */
 export interface Fighter {
   readonly id: string;
   readonly kind: RegimentKind;
   readonly losses: number;
+  readonly points: number;
 }
 
 export interface BattleResult {
@@ -18,6 +19,8 @@ export interface BattleResult {
   readonly losses: Toll[];
   /** Ч21: у форта были пушки, и все разбиты. */
   readonly silenced: boolean;
+  /** Ш13: хоть кто-то, полк или пушка, понёс потери. */
+  readonly bloody: boolean;
 }
 
 /** Полк или пушка форта в бою. */
@@ -34,21 +37,23 @@ interface Piece {
   readonly melee: number;
   readonly range: number;
   readonly armor: number;
+  readonly medals: number;
+  /** С этих потерь разбит; больше в бою не теряет (Ч13). */
+  readonly limit: number;
   readonly before: number;
   losses: number;
 }
 
-/** Раздел 2: сила полка без медалей — вдвое меньше потерь. */
-const strength = (losses: number): number => Math.max(0, 100 - 2 * losses);
-const alive = (piece: Piece): boolean => piece.losses < BROKEN;
+const alive = (piece: Piece): boolean => piece.losses < piece.limit;
 
 /** Ч13, Ч16: сторона в строю, без разбитых; одинаковые роды — в порядке списка. */
 const lineUp = (fighters: readonly Fighter[], attacker: boolean): Piece[] =>
   fighters
-    .filter((f) => f.losses < BROKEN)
-    .map(({ id, kind, losses }) => {
+    .filter((f) => !isBroken(f))
+    .map(({ id, kind, losses, points }) => {
       const { arm, fire, melee, range, armor } = REGIMENTS[kind];
-      return { id, attacker, place: LINE.indexOf(arm), artillery: arm === 'lightArtillery' || arm === 'heavyArtillery', heavy: arm === 'heavyArtillery', fire, melee, range, armor, before: losses, losses };
+      const medals = medalsOf(points);
+      return { id, medals, limit: breakingPoint(medals), attacker, place: LINE.indexOf(arm), artillery: arm === 'lightArtillery' || arm === 'heavyArtillery', heavy: arm === 'heavyArtillery', fire, melee, range, armor, before: losses, losses };
     })
     .sort((a, b) => a.place - b.place);
 
@@ -62,7 +67,7 @@ function score(piece: Piece, distance: number, round: number, wall: boolean): nu
 
 /** Бой за область; `fort` — уровень форта, 0 — поле; `kind` — какие в нём пушки (У25). */
 export function battle(attackers: readonly Fighter[], defenders: readonly Fighter[], fort: number, kind: GunKind = 'royal'): BattleResult {
-  const guns = Array.from({ length: fort }, (): Piece => ({ ...GUNS[kind], id: null, attacker: false, place: -1, artillery: true, heavy: true, melee: 0, before: 0, losses: 0 }));
+  const guns = Array.from({ length: fort }, (): Piece => ({ ...GUNS[kind], id: null, attacker: false, place: -1, artillery: true, heavy: true, melee: 0, medals: 0, limit: breakingPoint(0), before: 0, losses: 0 }));
   const ours = lineUp(attackers, true);
   const theirs = [...guns, ...lineUp(defenders, false)];
   let rounds = 0;
@@ -76,11 +81,11 @@ export function battle(attackers: readonly Fighter[], defenders: readonly Fighte
       for (const piece of side.filter(alive)) {
         const blow = score(piece, distance, rounds, wall);
         // Ч10: из-за целой стены бьют только по тем, у кого есть огонь.
-        const target = blow ? enemies.find((e) => after.get(e)! < BROKEN && (piece.attacker || !wall || e.fire > 0)) : undefined;
+        const target = blow ? enemies.find((e) => after.get(e)! < e.limit && (piece.attacker || !wall || e.fire > 0)) : undefined;
         if (!target) continue;
-        const hit = Math.floor((strength(piece.losses) * blow * (9 - target.armor)) / 100); // Ч11 без медалей
+        const hit = Math.floor((strengthOf(piece.losses, piece.medals) * blow * (10 + piece.medals) * (9 - target.armor)) / 1000); // Ч11
         const lost = wall && piece.attacker ? Math.floor((hit * (100 - COVER[fort]!)) / 100) : hit; // Ч12
-        after.set(target, Math.min(BROKEN, after.get(target)! + lost)); // Ч13: лишнее пропадает
+        after.set(target, Math.min(target.limit, after.get(target)! + lost)); // Ч13: лишнее пропадает
       }
     for (const [piece, losses] of after) piece.losses = losses;
   }
@@ -89,5 +94,6 @@ export function battle(attackers: readonly Fighter[], defenders: readonly Fighte
     rounds,
     losses: [...ours, ...theirs].flatMap((p) => (p.id === null ? [] : [{ regiment: p.id, from: p.before, to: p.losses }])),
     silenced: fort > 0 && !guns.some(alive),
+    bloody: [...ours, ...theirs].some((p) => p.losses > p.before),
   };
 }

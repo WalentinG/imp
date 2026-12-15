@@ -1,9 +1,9 @@
 // Бот-воин: бот-хозяин, который ещё и воюет («Стратегии для ботов», раздел 2). Бой без случайности (Ч17),
 // чужие полки видны, поэтому исход атаки бот считает заранее той же функцией, что и движок.
 import { borders, type ProvinceId } from '../src/board/index.ts';
-import { BROKEN, REGIMENTS, type Good, type RegimentKind } from '../src/content/index.ts';
+import { REGIMENTS, type Good, type RegimentKind } from '../src/content/index.ts';
 import type { Game, Order, PowerId } from '../src/index.ts';
-import type { Regiment } from '../src/modules/army/api.ts';
+import { isBroken, type Regiment } from '../src/modules/army/api.ts';
 import { battle } from '../src/modules/army/battle.ts';
 import { fortOf } from '../src/modules/civilians/api.ts';
 import type { DiplomacyState } from '../src/modules/diplomacy/api.ts';
@@ -19,7 +19,7 @@ const WEAK = 3;
 /** Раз в столько ходов держава решает, начинать ли войну; у каждой свой ход. */
 const COUNCIL = 6;
 
-const fit = (r: Regiment): boolean => r.losses < BROKEN;
+const fit = (r: Regiment): boolean => !isBroken(r);
 const provinceOf = (game: Game, power: PowerId): ProvinceId => game.board.cells[capitalOf(pol(game), power)]!.province;
 
 const fortIn = (game: Game, province: ProvinceId): number => {

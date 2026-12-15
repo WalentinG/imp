@@ -46,8 +46,8 @@ test('таблица раздела 2: свойства и цены полков
   ];
   assert.deepEqual(Object.entries(REGIMENTS).slice(7).map(([kind, r]) => [kind, r.arm, r.fire, r.melee, r.range, r.armor, r.speed, r.cost]), rows);
   // Ч15 — только о тяжёлой артиллерии: конная бьёт ополчение на 30 и в первом раунде поля, и во втором.
-  const gun = { id: 'gun', kind: 'horseArtillery', losses: 0 } as const;
-  assert.deepEqual([battle([gun], [{ id: 'foe', kind: 'levies', losses: 0 }], 0).won, battle([gun], [{ id: 'foe', kind: 'levies', losses: 0 }], 0).rounds], [true, 2]);
+  const gun = { id: 'gun', kind: 'horseArtillery', losses: 0, points: 0 } as const;
+  assert.deepEqual([battle([gun], [{ id: 'foe', kind: 'levies', losses: 0, points: 0 }], 0).won, battle([gun], [{ id: 'foe', kind: 'levies', losses: 0, points: 0 }], 0).rounds], [true, 2]);
 });
 
 test('У23: полк эпох 2–4 открывает своя наука', () => {
@@ -87,7 +87,7 @@ test('У25: пушки меняются сразу во всех фортах д
 
 test('таблица раздела 12: сколько полков на какой форт', () => {
   const taken = (fort: number, guns: GunKind, army: Partial<Record<RegimentKind, number>>): boolean =>
-    battle(Object.entries(army).flatMap(([kind, n]) => Array.from({ length: n }, (_, i) => ({ id: `${kind}-${i}`, kind: kind as RegimentKind, losses: 0 }))), [], fort, guns).won;
+    battle(Object.entries(army).flatMap(([kind, n]) => Array.from({ length: n }, (_, i) => ({ id: `${kind}-${i}`, kind: kind as RegimentKind, losses: 0, points: 0 }))), [], fort, guns).won;
   const rows: [number, GunKind, Partial<Record<RegimentKind, number>>, boolean][] = [
     [1, 'royal', { horseArtillery: 2, calivermen: 1 }, true], [1, 'heavy', { lightArtillery: 2, calivermen: 2 }, true], [1, 'heavy', { horseArtillery: 3, skirmishers: 1 }, true],
     [2, 'royal', { horseArtillery: 3, calivermen: 2 }, true], [2, 'heavy', { lightArtillery: 3, calivermen: 4 }, true], [2, 'heavy', { horseArtillery: 6, skirmishers: 2 }, true],

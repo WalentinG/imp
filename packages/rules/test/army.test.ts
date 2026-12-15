@@ -89,7 +89,7 @@ test('Ш5: крестьян не хватает на полки и обучен�
 
 test('Ш6: полк появляется в столице в фазе производства', () => {
   const { game, events } = resolveTurn(rich(), [enlist('knights')]);
-  assert.deepEqual(arm(game), [{ id: 'portugal-knights-1', owner: 'portugal', kind: 'knights', province: 1, losses: 0 }]);
+  assert.deepEqual(arm(game), [{ id: 'portugal-knights-1', owner: 'portugal', kind: 'knights', province: 1, losses: 0, points: 0 }]);
   assert.deepEqual(said(events, 'army/enlisted'), [{ power: 'portugal', regiment: 'portugal-knights-1', kind: 'knights' }]);
   const order = events.map((e) => e.type);
   // В ход найма приказать полку нельзя, в следующий — можно.
@@ -103,7 +103,7 @@ test('Ш6: полк появляется в столице в фазе прои�
 const INLAND = { politics: { powers: { portugal: { provinces: [1, 2, 3, 4, 5], capital: [7, 6] } } } };
 /** Полки Португалии с такими потерями; земля еды не даёт, на складе только это. */
 function troops(losses: number[], food: object, peasant = 0): Game {
-  const regiments = losses.map((n, i) => ({ id: `portugal-levies-${i + 1}`, owner: 'portugal', kind: 'levies', province: 1, losses: n }));
+  const regiments = losses.map((n, i) => ({ id: `portugal-levies-${i + 1}`, owner: 'portugal', kind: 'levies', province: 1, losses: n, points: 0 }));
   const game = staff(solo({ ...INLAND, stock: { start: food } }), { peasant });
   return patch(patch(game, 'civilians', { ...civ(game), levels: {} }), 'army', { regiments });
 }

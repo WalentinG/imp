@@ -2,7 +2,7 @@
 
 import type { ProvinceId } from '../../board/index.ts';
 import type { PowerId } from '../../core/index.ts';
-import type { RegimentKind } from '../../content/index.ts';
+import { MEDALS, type RegimentKind } from '../../content/index.ts';
 import type { Tally } from '../industry/api.ts';
 
 export const ARMY = 'army';
@@ -17,7 +17,20 @@ export interface Regiment {
   province: ProvinceId;
   /** Потери, 0–99; на 100 полка уже нет. */
   losses: number;
+  /** Ш13: очки за бои; сколько за них медалей, говорит medalsOf. */
+  points: number;
 }
+
+/** Ш13: сколько медалей у полка с такими очками. */
+export const medalsOf = (points: number): number => Math.min(MEDALS.max, Math.floor(points / MEDALS.points));
+
+/** Сила полка (раздел 2): без медалей убывает вдвое быстрее потерь, с четырьмя — вровень с ними (Ш14). */
+export const strengthOf = (losses: number, medals: number): number => Math.max(0, Math.floor(100 - (losses * (8 - medals)) / 4));
+
+/** Потери, с которых сила 0 и полк разбит: 50, 57, 67, 80 и 100 при медалях от 0 до 4. */
+export const breakingPoint = (medals: number): number => Math.floor(396 / (8 - medals)) + 1;
+
+export const isBroken = ({ losses, points }: Pick<Regiment, 'losses' | 'points'>): boolean => losses >= breakingPoint(medalsOf(points));
 
 export interface ArmyState {
   /** В порядке появления. */
@@ -36,6 +49,15 @@ export interface Upgraded {
   readonly power: PowerId;
   readonly regiment: string;
   readonly kind: RegimentKind;
+}
+
+/** Данные события army/medal: полк получил медаль (Ш13). */
+export interface Medal {
+  /** Владелец полка: держава или малая страна. */
+  readonly power: string;
+  readonly regiment: string;
+  /** Сколько их стало. */
+  readonly medals: number;
 }
 
 /** Данные события army/fed. */

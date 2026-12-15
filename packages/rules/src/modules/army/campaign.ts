@@ -1,16 +1,16 @@
-// Атаки хода (Ч3–Ч6, Ч19–Ч21, Ю5): кто с кем и в каком порядке бьётся, кто входит, возвращается и гибнет.
+// Атаки хода (Ч3–Ч6, Ч19–Ч21, Ш13, Ю5): кто с кем и в каком порядке бьётся, кто входит, возвращается и гибнет.
 // Сам бой — battle.ts. Новых владельцев записывает politics, уровень форта — civilians, по событиям отсюда.
 
 import type { GameEvent, PowerId } from '../../core/index.ts';
 import type { ProvinceId } from '../../board/index.ts';
-import { BROKEN, REGIMENTS } from '../../content/index.ts';
+import { MEDALS, REGIMENTS } from '../../content/index.ts';
 import type { PhaseCtx } from '../../engine/index.ts';
 import { CIVILIANS, fortOf, type CiviliansState } from '../civilians/api.ts';
 import { DIPLOMACY, atWar, type DiplomacyState, type Pact } from '../diplomacy/api.ts';
 import { POLITICS, playing, type PoliticsState } from '../politics/api.ts';
 import { TECHNOLOGY, gunsOf, type TechnologyState } from '../technology/api.ts';
 import { turnOrder } from '../trade/api.ts';
-import type { ArmyState, Battle, Captured, Died, Regiment } from './api.ts';
+import { isBroken, medalsOf, type ArmyState, type Battle, type Captured, type Died, type Medal, type Regiment } from './api.ts';
 import { battle } from './battle.ts';
 import type { Move } from './march.ts';
 
@@ -66,18 +66,24 @@ export function campaign(ctx: PhaseCtx<ArmyState>, start: readonly Regiment[], a
     const names = new Set(moves.flatMap((m) => m.names));
     const defends = (r: Regiment): boolean => r.province === to && !away.has(r.id);
     const fort = forts.get(to)!;
-    const { won, rounds, losses, silenced } = battle(regiments.filter((r) => names.has(r.id)), regiments.filter(defends), fort, gunsOf(ctx.read<TechnologyState>(TECHNOLOGY), owner));
+    const { won, rounds, losses, silenced, bloody } = battle(regiments.filter((r) => names.has(r.id)), regiments.filter(defends), fort, gunsOf(ctx.read<TechnologyState>(TECHNOLOGY), owner));
     forts.set(to, silenced ? fort - 1 : fort); // Ч21
     const after = new Map(losses.map((l) => [l.regiment, l.to]));
-    regiments = regiments.map((r) => ({ ...r, losses: after.get(r.id) ?? r.losses }));
+    // Ш13: победил ли полк; бескровный бой не считается.
+    const reward = (r: Regiment): number => (bloody ? (names.has(r.id) === won ? MEDALS.won : MEDALS.lost) : 0);
+    const before = new Map(regiments.map((r) => [r.id, r]));
+    regiments = regiments.map((r) => (after.has(r.id) ? { ...r, losses: after.get(r.id)!, points: r.points + reward(r) } : r));
     events.push({ type: 'army/battle', data: { province: to, attacker: power, defender: owner, won, rounds, losses, fort: { from: fort, to: forts.get(to)! } } satisfies Battle });
+    bury(regiments.filter((r) => r.losses >= 100), 'бой'); // Ш14: четыре медали держатся, пока полк жив
     if (won) {
       bury(regiments.filter(defends), 'бой');
       regiments = regiments.map((r) => (names.has(r.id) ? { ...r, province: to } : r));
       for (const id of names) away.delete(id); // вошли и уже защищают
       owners[to] = power;
       events.push({ type: 'army/captured', data: { power, from: owner, province: to } satisfies Captured });
-    } else bury(regiments.filter((r) => names.has(r.id) && r.losses >= BROKEN), 'бой');
+    } else bury(regiments.filter((r) => names.has(r.id) && isBroken({ ...r, points: before.get(r.id)!.points })), 'бой'); // медаль за этот бой разбитого не спасает
+    for (const { id, owner: power, points } of regiments)
+      if (medalsOf(points) > medalsOf(before.get(id)!.points)) events.push({ type: 'army/medal', data: { power, regiment: id, medals: medalsOf(points) } satisfies Medal });
   }
   // Ч20: возвращаются после всех боёв; дома уже чужие — погибают.
   bury(regiments.filter((r) => away.has(r.id) && owners[r.province] !== r.owner), 'некуда вернуться');

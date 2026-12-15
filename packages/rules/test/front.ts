@@ -18,12 +18,12 @@ const GRID: Grid = {
 };
 const POWERS = { portugal: { provinces: [1, 2] }, spain: { provinces: [3, 4] }, france: { provinces: [5, 6, 7] } };
 
-/** Полк: владелец, вид, область, потери. Имена — portugal-knights-1, portugal-knights-2 по порядку списка. */
-type Post = [owner: string, kind: RegimentKind, province: number, losses?: number];
+/** Полк: владелец, вид, область, потери, очки (Ш13). Имена — portugal-knights-1, portugal-knights-2 по порядку списка. */
+type Post = [owner: string, kind: RegimentKind, province: number, losses?: number, points?: number];
 export const post = (game: Game, posts: Post[]): Game =>
   patch(game, 'army', {
-    regiments: posts.map(([owner, kind, province, losses = 0], i): Regiment => ({
-      id: `${owner}-${kind}-${posts.slice(0, i + 1).filter((p) => p[0] === owner && p[1] === kind).length}`, owner, kind, province, losses,
+    regiments: posts.map(([owner, kind, province, losses = 0, points = 0], i): Regiment => ({
+      id: `${owner}-${kind}-${posts.slice(0, i + 1).filter((p) => p[0] === owner && p[1] === kind).length}`, owner, kind, province, losses, points,
     })),
   });
 
