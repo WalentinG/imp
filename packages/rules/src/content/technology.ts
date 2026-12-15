@@ -1,4 +1,4 @@
-// Науки: предшественники, ярусы, цены, числа проектов и что наука открывает. Источник: «Свод правил — наука», разделы 1–5; «Железные дороги и города», раздел 3; «Дипломатия», раздел 3.
+// Науки: предшественники, ярусы, цены, числа проектов и что наука открывает. Источник: «Свод правил — наука», разделы 1–5; «Железные дороги и города», раздел 3; «Дипломатия», раздел 3; «Армия и бой», раздел 3.
 // Проценты целые, чтобы деньги считались без дробей.
 
 import type { Bundle, Good } from './goods.ts';
@@ -22,6 +22,8 @@ interface Row {
   readonly rails?: readonly string[];
   /** Ж8: разрешает улучшать города [М]. */
   readonly towns?: true;
+  /** Г27: до какого уровня инженер поднимает форт [М]. */
+  readonly fort?: number;
   /** А3: разрешает посольства [М]. */
   readonly embassies?: true;
   /** У20: на сколько разных товаров можно подать заявки [М]. */
@@ -46,7 +48,7 @@ const TABLE = {
   sawMill: { needs: [], levels: { timber: 2 } },
   windSawMill: { needs: ['sawMill'], levels: { timber: 3 } },
   circularSaw: { needs: ['windSawMill', 'university'], levels: { timber: 4 } },
-  mineEngineering: { needs: [] },
+  mineEngineering: { needs: [], fort: 2 },
   ironMining: { needs: ['mineEngineering'], levels: { iron: 2 } },
   steamInMining: { needs: ['ironMining'], levels: { iron: 3 } },
   industrialIronMining: { needs: ['industrialFunding', 'steamInMining'], levels: { iron: 4 } },
@@ -97,6 +99,7 @@ export interface Tech {
   readonly roads?: number;
   readonly rails?: readonly string[];
   readonly towns?: true;
+  readonly fort?: number;
   readonly embassies?: true;
   readonly bids?: number;
   readonly credit: number;

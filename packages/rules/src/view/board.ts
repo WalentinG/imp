@@ -25,7 +25,7 @@ export interface UnitView {
 export interface WorkView {
   x: number;
   y: number;
-  kind: 'level' | 'road' | 'rail' | 'port' | 'town';
+  kind: 'level' | 'road' | 'rail' | 'port' | 'town' | 'fort';
   turnsLeft: number;
 }
 export type RoadView = [x: number, y: number, u: number, v: number];

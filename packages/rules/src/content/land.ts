@@ -1,6 +1,6 @@
 // Числа работ на земле. Источник: «Свод правил — земля и перевозки», разделы 2–4;
 // цена отряда — «Свод правил — промышленность», раздел 6;
-// рельсы и город — «Свод правил — железные дороги и города», разделы 1 и 2.
+// рельсы и город — «Свод правил — железные дороги и города», разделы 1 и 2; форты — «Свод правил — армия и бой», раздел 3.
 // [Н] — наше число, в мануале его нет; правится здесь одной строкой.
 
 import type { Bundle, Ore } from './goods.ts';
@@ -39,6 +39,13 @@ export const NO_RAIL_TERRAIN: readonly string[] = ['M'];
 export const PORT_WORK = spec(5, 5, 2);
 /** Ж10: улучшение города. Цена и срок [Н]. */
 export const TOWN_WORK = spec(8, 8, 3);
+/** Г25: форт у каждого города на карте в начале партии [М]. */
+export const START_FORT = 1;
+/** Г26: подъём форта НА этот уровень. Цена [М], срок [Н]. */
+export const FORT_WORK: Readonly<Record<number, WorkSpec>> = Object.freeze({
+  1: Object.freeze({ cost: Object.freeze({ lumber: 3, bronze: 3 }), turns: 1 }),
+  2: Object.freeze({ cost: Object.freeze({ lumber: 4, bronze: 4 }), turns: 2 }),
+});
 /** Г21: на холмах и в горах порт не ставится. */
 export const NO_PORT_TERRAIN: readonly string[] = ['h', 'b', 'M'];
 

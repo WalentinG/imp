@@ -1,5 +1,5 @@
 // Что другие модули видят у civilians: гражданские отряды и всё, что они оставляют
-// на земле, — уровни клеток, дороги, рельсы, порты, улучшенные города, месторождения, идущие стройки.
+// на земле, — уровни клеток, дороги, рельсы, порты, улучшенные города, форты, месторождения, идущие стройки.
 
 import type { DeepReadonly, PowerId } from '../../core/index.ts';
 import type { Board, CellId } from '../../board/index.ts';
@@ -16,7 +16,7 @@ export interface Unit {
   asleep: boolean;
 }
 
-export type WorkKind = 'level' | 'road' | 'rail' | 'port' | 'town' | 'survey';
+export type WorkKind = 'level' | 'road' | 'rail' | 'port' | 'town' | 'fort' | 'survey';
 
 export interface Work {
   unit: string;
@@ -41,6 +41,8 @@ export interface CiviliansState {
   ports: CellId[];
   /** Ж8: клетки улучшенных городов. */
   towns: CellId[];
+  /** Г25: клетка города → уровень форта. */
+  forts: Record<CellId, number>;
   /** Где что лежит на самом деле (К6). Державы этого не видят, см. surveys. */
   deposits: Record<CellId, Ore>;
   /** Что разведала держава: вид руды или null — пусто (Г30, Г31). */
@@ -50,6 +52,7 @@ export interface CiviliansState {
 type State = DeepReadonly<CiviliansState>;
 
 export const levelOf = (state: State, cell: CellId): number => state.levels[cell] ?? 0;
+export const fortOf = (state: State, cell: CellId): number => state.forts[cell] ?? 0;
 
 const joined = (pairs: State['roads'], a: CellId, b: CellId): boolean => pairs.some(([u, v]) => (u === a && v === b) || (u === b && v === a));
 export const hasRoad = (state: State, a: CellId, b: CellId): boolean => joined(state.roads, a, b);

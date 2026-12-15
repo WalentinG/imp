@@ -1,4 +1,4 @@
-// civilians — строитель, инженер, старатель, путеец и их работа на земле (К1–К8, Г1–Г32, Ж1–Ж5, Ж8–Ж10), покупка отрядов (О1–О5).
+// civilians — строитель, инженер, старатель, путеец и их работа на земле (К1–К8, Г1–Г32, Ж1–Ж5, Ж8–Ж10), форты (Г25–Г27), покупка отрядов (О1–О5).
 //
 // Ход: в фазе 0 модуль объявляет складу расход по принятым приказам; в фазе гражданских
 // отряды на потерянной земле гибнут, оплаченные приказы исполняются, стройки продвигаются
@@ -6,11 +6,11 @@
 
 import type { GameEvent } from '../../core/index.ts';
 import type { CellId } from '../../board/index.ts';
-import { DEPOSITS, START_UNITS, UNIT_COST, type Ore } from '../../content/index.ts';
+import { DEPOSITS, START_FORT, START_UNITS, UNIT_COST, type Ore } from '../../content/index.ts';
 import { defineModule } from '../../engine/index.ts';
 import { POLITICS, capitalOf, cellsOf, minorsOnMap, ownerOf, startingPolitics, type PoliticsState } from '../politics/api.ts';
 import { claim, granted } from '../stock/api.ts';
-import { CIVILIANS, levelOf, unitAt, type CiviliansState, type Work } from './api.ts';
+import { CIVILIANS, fortOf, levelOf, unitAt, type CiviliansState, type Work } from './api.ts';
 import { check, envOf, forUnits, plan } from './checks.ts';
 import { checkHire, freePlaces, hires, newUnit } from './hire.ts';
 import { raise, settleMinor } from './start.ts';
@@ -33,7 +33,8 @@ export const civilians = defineModule<CiviliansState>({
   id: CIVILIANS,
 
   init: ({ board, settings, rng }) => {
-    const state: CiviliansState = { units: [], works: [], levels: {}, roads: [], rails: [], ports: [], towns: [], deposits: {}, surveys: {} };
+    const state: CiviliansState = { units: [], works: [], levels: {}, roads: [], rails: [], ports: [], towns: [], forts: {}, deposits: {}, surveys: {} };
+    for (const { cell } of board.towns) state.forts[cell] = START_FORT;
 
     // К6: месторождения по всей карте, от номера партии.
     for (const cell of board.cells) {
@@ -63,7 +64,7 @@ export const civilians = defineModule<CiviliansState>({
     return state;
   },
 
-  orders: { move: check, improve: check, road: check, rail: check, port: check, town: check, prospect: check, sleep: check, disband: check, hire: checkHire },
+  orders: { move: check, improve: check, road: check, rail: check, port: check, town: check, fort: check, prospect: check, sleep: check, disband: check, hire: checkHire },
 
   phases: {
     orders: (ctx) => {
@@ -141,6 +142,9 @@ export const civilians = defineModule<CiviliansState>({
         } else if (work.kind === 'town') {
           state.towns = [...state.towns, cell].sort((a, b) => a - b);
           events.push({ type: 'civilians/townUpgraded', data: { power, cell } });
+        } else if (work.kind === 'fort') {
+          state.forts[cell] = fortOf(state, cell) + 1;
+          events.push({ type: 'civilians/fortBuilt', data: { power, province: ctx.board.cells[cell]!.province, cell, level: state.forts[cell] } });
         } else {
           const found = state.deposits[cell] ?? null;
           (state.surveys[power] ??= {})[cell] = found;

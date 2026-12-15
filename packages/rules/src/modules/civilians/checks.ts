@@ -1,15 +1,15 @@
-// Проверка приказов отрядам: каждый отдельно и все приказы хода вместе (раздел 6 свода «Земля и перевозки», раздел 4 свода «Железные дороги и города»).
+// Проверка приказов отрядам: каждый отдельно и все приказы хода вместе (раздел 6 свода «Земля и перевозки», раздел 4 свода «Железные дороги и города», раздел 8 свода «Армия и бой»).
 // Покупка отрядов — в hire.ts.
 
 import { no, OK, type DeepReadonly, type Order, type Verdict } from '../../core/index.ts';
 import { cellAt, type Board, type Cell, type CellId } from '../../board/index.ts';
-import { LEVEL_WORK, NO_PORT_TERRAIN, NO_RAIL_TERRAIN, PORT_WORK, RAIL_WORK, ROAD_WORK, TOWN_WORK, type Bundle, type Good, type UnitKind } from '../../content/index.ts';
+import { FORT_WORK, LEVEL_WORK, NO_PORT_TERRAIN, NO_RAIL_TERRAIN, PORT_WORK, RAIL_WORK, ROAD_WORK, TOWN_WORK, type Bundle, type Good, type UnitKind } from '../../content/index.ts';
 import type { ReadCtx } from '../../engine/index.ts';
 import { POLITICS, ownerOf, type PoliticsState } from '../politics/api.ts';
 import { STOCK, has, type StockState } from '../stock/api.ts';
-import { TECHNOLOGY, levelCap, railTerrain, townsOpen, type TechnologyState } from '../technology/api.ts';
+import { TECHNOLOGY, fortCap, levelCap, railTerrain, townsOpen, type TechnologyState } from '../technology/api.ts';
 import { links } from '../transport/api.ts';
-import { CIVILIANS, hasRail, hasRoad, levelOf, unitAt, type CiviliansState, type Unit, type WorkKind } from './api.ts';
+import { CIVILIANS, fortOf, hasRail, hasRoad, levelOf, unitAt, type CiviliansState, type Unit, type WorkKind } from './api.ts';
 
 type State = DeepReadonly<CiviliansState>;
 
@@ -40,6 +40,7 @@ const WHO: Readonly<Record<string, UnitKind | null>> = {
   road: 'engineer',
   rail: 'railBuilder',
   port: 'engineer',
+  fort: 'engineer',
   prospect: 'explorer',
 };
 const TITLE: Readonly<Record<UnitKind, string>> = { builder: 'строитель', engineer: 'инженер', explorer: 'старатель', railBuilder: 'путеец' };
@@ -126,6 +127,12 @@ function inspect(order: Order, env: Env): Task | string {
       if (!townsOpen(env.science, unit.power)) return 'нужна наука';
       const link = links(board, politics, state, env.science, unit.power).get(here.id)!;
       return link.land || link.water ? task(here.id, 'town', TOWN_WORK) : 'город не связан со столицей';
+    }
+    case 'fort': {
+      if (!mine(here)) return 'чужая клетка';
+      if (!board.towns.some((t) => t.cell === here.id)) return 'не город';
+      const level = fortOf(state, here.id);
+      return level >= fortCap(env.science, unit.power) ? 'нужна наука' : task(here.id, 'fort', FORT_WORK[level + 1]!);
     }
     case 'prospect': {
       if (!here.terrain!.needsSurvey) return 'не клетка руды';

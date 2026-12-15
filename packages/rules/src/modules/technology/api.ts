@@ -1,8 +1,8 @@
-// Что другие модули видят у technology: что держава знает и изучает и что ей открыто (У15–У22, Ж1, Ж3, Ж8, А3).
+// Что другие модули видят у technology: что держава знает и изучает и что ей открыто (У15–У22, Ж1, Ж3, Ж8, Г27, А3).
 // Имён наук здесь и в других модулях нет: что даёт наука, записано в её строке таблицы.
 
 import type { DeepReadonly, PowerId } from '../../core/index.ts';
-import { CARRY, MAX_BIDS, TECHS, TECH_IDS, levelWithoutScience, type Good, type RecipeId, type Tech, type TechId, type WorkerLevel } from '../../content/index.ts';
+import { CARRY, MAX_BIDS, START_FORT, TECHS, TECH_IDS, levelWithoutScience, type Good, type RecipeId, type Tech, type TechId, type WorkerLevel } from '../../content/index.ts';
 
 export const TECHNOLOGY = 'technology';
 
@@ -59,6 +59,9 @@ export const railTerrain = (state: State, power: PowerId): string[] => learned(s
 
 /** Ж8: можно ли улучшать города. */
 export const townsOpen = (state: State, power: PowerId): boolean => learned(state, power).some((tech) => tech.towns);
+
+/** Г27: до какого уровня держава поднимает форт. */
+export const fortCap = (state: State, power: PowerId): number => Math.max(START_FORT, ...learned(state, power).map((tech) => tech.fort ?? 0));
 
 /** А3: можно ли открывать посольства. */
 export const embassiesOpen = (state: State, power: PowerId): boolean => learned(state, power).some((tech) => tech.embassies);
