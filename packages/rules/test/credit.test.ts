@@ -14,7 +14,7 @@ const train: Order = { power: P, order: 'train', plan: { apprentice: 1 } };
 const politics = { powers: { [P]: { provinces: [1], capital: [3, 3] }, [S]: { provinces: [3], capital: [9, 4] } } };
 /** Португалия с такой казной и пределом, у Испании 5 угля; учить подмастерьев можно. */
 const game = (money: number, limit: number, goods: object = {}): Game =>
-  stocked(duo({ politics, industry: { maxWorkerLevel: 2 } }), { [P]: { money, limit, ...goods }, [S]: { coal: 5 } });
+  stocked(duo({ politics, technology: { known: ['apprenticeWorkers'] } }), { [P]: { money, limit, ...goods }, [S]: { coal: 5 } });
 const ok = (g: Game, order: Order): boolean => validate(g, order).ok;
 const data = (result: TurnResult, type: string): any[] => result.events.filter((e) => e.type === type).map((e) => e.data);
 /** Сколько угля Португалия купила у Испании при заявке на 5. */
@@ -191,7 +191,7 @@ test('Д18: банкроту проценты не начисляются, по�
 function debtor(saving: boolean): { game: Game; turns: TurnResult[] } {
   const start = { cloth: 20, paper: 40, lumber: 2, grain: 20 };
   const minors = [{ id: 'saxony', buys: { cloth: 4 } }];
-  let g = duo({ politics, industry: { maxWorkerLevel: 2 }, stock: { start }, trade: { minors } });
+  let g = duo({ politics, technology: { known: ['apprenticeWorkers'] }, stock: { start }, trade: { minors } });
   const script: Record<number, Order[]> = {
     1: [deal(P, {}, { cloth: 4 })],
     ...Object.fromEntries([2, 3, 4, 5].map((n) => [n, [hire, hire]])),

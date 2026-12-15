@@ -1,4 +1,4 @@
-// Что другие модули видят у industry: рабочие державы, план производства и что ей открыто.
+// Что другие модули видят у industry: рабочие державы и план производства.
 
 import type { DeepReadonly, PowerId } from '../../core/index.ts';
 import { WORKERS, WORKER_LEVELS, type RecipeId, type WorkerLevel } from '../../content/index.ts';
@@ -19,10 +19,6 @@ export interface IndustryState {
   workers: Record<PowerId, Workers>;
   /** Р7: план держится, пока его не сменят. */
   plans: Record<PowerId, Plan>;
-  /** Р6: открытые рецепты; до этапа науки — из настройки. */
-  recipes: RecipeId[];
-  /** Л10: верхний уровень рабочих, 1 — только крестьяне; до этапа науки — из настройки. */
-  maxWorkerLevel: number;
 }
 
 /** Л1, Л8: труд за ход. `away` — сколько рабочих уровня учится; больные уходят учиться первыми (Л9). */

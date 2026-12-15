@@ -106,10 +106,11 @@ export const cred = (game: Game, power = 'portugal'): Credit => (game.state.modu
 /** Кредит Португалии с подменой: owing(game, { rate: 12 }). */
 export const owing = (game: Game, part: Partial<Credit>): Game =>
   patch(game, 'credit', { ...(game.state.modules.credit as CreditState), portugal: { ...cred(game), ...part } });
-export const sci = (game: Game, power = 'portugal'): Science => (game.state.modules.technology as TechnologyState)[power]!;
+export const tec = (game: Game): TechnologyState => game.state.modules.technology as TechnologyState;
+export const sci = (game: Game, power = 'portugal'): Science => tec(game)[power]!;
 /** Наука державы с подменой: studying(game, { known: ['sawMill'], saved: { seedDrill: 100 } }). */
 export const studying = (game: Game, part: Partial<Science>, power = 'portugal'): Game =>
-  patch(game, 'technology', { ...(game.state.modules.technology as TechnologyState), [power]: { ...sci(game, power), ...part } });
+  patch(game, 'technology', { ...tec(game), [power]: { ...sci(game, power), ...part } });
 /** Приказ науки: research({ sawMill: 40 }). */
 export const research = (plan: object, power = 'portugal'): Order => ({ power, order: 'research', plan });
 /** Та же партия, но ближайшие четыре броска науки больше 0,7: проект с меньшим шансом не откроется. */

@@ -2,7 +2,7 @@
 // Имён наук здесь и в других модулях нет: что даёт наука, записано в её строке таблицы.
 
 import type { DeepReadonly, PowerId } from '../../core/index.ts';
-import { TECHS, levelWithoutScience, type Good, type Tech, type TechId } from '../../content/index.ts';
+import { TECHS, TECH_IDS, levelWithoutScience, type Good, type RecipeId, type Tech, type TechId, type WorkerLevel } from '../../content/index.ts';
 
 export const TECHNOLOGY = 'technology';
 
@@ -43,3 +43,10 @@ const learned = (state: State, power: PowerId): Tech[] => state[power]!.known.ma
 /** У15, У16: до какого уровня строитель державы поднимает клетку с этим товаром; предел местности — отдельно. */
 export const levelCap = (state: State, power: PowerId, good: Good): number =>
   Math.max(levelWithoutScience(good), ...learned(state, power).map((tech) => tech.levels[good] ?? 0));
+
+/** У17: открыт ли рецепт; тот, которого нет ни у одной науки, открыт всегда. */
+export const recipeOpen = (state: State, power: PowerId, recipe: RecipeId): boolean =>
+  !TECH_IDS.some((id) => TECHS[id].recipe === recipe) || learned(state, power).some((tech) => tech.recipe === recipe);
+
+/** У18: можно ли учить рабочих на этот уровень. */
+export const trainingOpen = (state: State, power: PowerId, level: WorkerLevel): boolean => learned(state, power).some((tech) => tech.training === level);

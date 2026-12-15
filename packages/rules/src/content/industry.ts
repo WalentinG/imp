@@ -8,25 +8,23 @@ export interface Recipe {
   readonly output: Good;
   /** Р2: 1 труд на единицу сырья. */
   readonly labor: number;
-  /** Р6: открыт с начала партии, если настройка не говорит иначе; остальные открывает наука [М]. */
-  readonly open: boolean;
 }
 
-const recipe = (input: Bundle, output: Good, open: boolean): Recipe =>
-  Object.freeze({ input: Object.freeze(input), output, labor: Object.values(input).reduce((sum, n) => sum + n, 0), open });
+const recipe = (input: Bundle, output: Good): Recipe =>
+  Object.freeze({ input: Object.freeze(input), output, labor: Object.values(input).reduce((sum, n) => sum + n, 0) });
 
 /** Р1: рецепты. Порядок таблицы — порядок, в котором им достаётся труд (Х2). */
 export const RECIPES = Object.freeze({
-  lumber: recipe({ timber: 2 }, 'lumber', true),
-  paper: recipe({ timber: 2 }, 'paper', true),
-  castIron: recipe({ iron: 2 }, 'castIron', true),
-  clothWool: recipe({ wool: 2 }, 'cloth', true),
-  bronze: recipe({ copper: 1, tin: 1 }, 'bronze', true),
-  clothCotton: recipe({ cotton: 2 }, 'cloth', false),
-  steel: recipe({ iron: 1, coal: 1 }, 'steel', false),
-  sugar: recipe({ sugarCane: 2 }, 'sugar', false),
-  cigars: recipe({ tobacco: 2 }, 'cigars', false),
-  hats: recipe({ furs: 2 }, 'hats', false),
+  lumber: recipe({ timber: 2 }, 'lumber'),
+  paper: recipe({ timber: 2 }, 'paper'),
+  castIron: recipe({ iron: 2 }, 'castIron'),
+  clothWool: recipe({ wool: 2 }, 'cloth'),
+  bronze: recipe({ copper: 1, tin: 1 }, 'bronze'),
+  clothCotton: recipe({ cotton: 2 }, 'cloth'),
+  steel: recipe({ iron: 1, coal: 1 }, 'steel'),
+  sugar: recipe({ sugarCane: 2 }, 'sugar'),
+  cigars: recipe({ tobacco: 2 }, 'cigars'),
+  hats: recipe({ furs: 2 }, 'hats'),
 });
 export type RecipeId = keyof typeof RECIPES;
 export const RECIPE_IDS = Object.freeze(Object.keys(RECIPES)) as readonly RecipeId[];
@@ -56,5 +54,3 @@ export const WORKERS: Readonly<Record<WorkerLevel, WorkerSpec>> = Object.freeze(
 
 /** Л2: крестьян у державы в начале партии [И]. */
 export const START_PEASANTS = 4;
-/** Л10: верхний уровень до этапа науки, если настройка партии не говорит иначе: 1 — только крестьяне [Н]. */
-export const DEFAULT_MAX_WORKER_LEVEL = 1;

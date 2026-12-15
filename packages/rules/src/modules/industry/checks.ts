@@ -4,6 +4,7 @@ import { OK, no, type Order, type Verdict } from '../../core/index.ts';
 import { RECIPES, WORKERS, WORKER_LEVELS, isRecipe, type Bundle, type Good, type WorkerLevel } from '../../content/index.ts';
 import type { ReadCtx } from '../../engine/index.ts';
 import { STOCK, available, type StockState } from '../stock/api.ts';
+import { TECHNOLOGY, recipeOpen, trainingOpen, type TechnologyState } from '../technology/api.ts';
 import { INDUSTRY, laborOf, type IndustryState } from './api.ts';
 import { sum, times } from './bundle.ts';
 
@@ -25,11 +26,12 @@ function lacks(ctx: ReadCtx, order: Order, cost: Bundle): Good | undefined {
 export function checkProduce(order: Order, ctx: ReadCtx): Verdict {
   const state = ctx.read<IndustryState>(INDUSTRY);
   if (!isTable(order.plan)) return no('нужен plan: рецепт → сколько выпускать');
+  const science = ctx.read<TechnologyState>(TECHNOLOGY);
   const inputs: Bundle[] = [];
   let labor = 0;
   for (const [id, n] of Object.entries(order.plan)) {
     if (!isRecipe(id)) return no(`нет рецепта ${id}`);
-    if (!state.recipes.includes(id)) return no(`рецепт ${id} закрыт, нужна наука`);
+    if (!recipeOpen(science, order.power, id)) return no(`рецепт ${id} закрыт, нужна наука`);
     if (!whole(n, 0)) return no(`число для ${id} не целое или меньше нуля`);
     inputs.push(times(RECIPES[id].input, n));
     labor += RECIPES[id].labor * n;
@@ -48,11 +50,12 @@ export function checkRecruit(order: Order, ctx: ReadCtx): Verdict {
 export function checkTrain(order: Order, ctx: ReadCtx): Verdict {
   const state = ctx.read<IndustryState>(INDUSTRY);
   if (!isTable(order.plan)) return no('нужен plan: уровень → сколько обучить');
+  const science = ctx.read<TechnologyState>(TECHNOLOGY);
   const costs: Bundle[] = [];
   for (const [name, n] of Object.entries(order.plan)) {
     const level = TRAINED.find((l) => l === name);
     if (!level) return no(`нет уровня ${name}`);
-    if (WORKER_LEVELS.indexOf(level) >= state.maxWorkerLevel) return no(`уровень ${name} закрыт, нужна наука`);
+    if (!trainingOpen(science, order.power, level)) return no(`уровень ${name} закрыт, нужна наука`);
     if (!whole(n, 0)) return no(`число для ${name} не целое или меньше нуля`);
     if (state.workers[order.power]![below(level)].total < n) return no('столько рабочих предыдущего уровня нет');
     costs.push(times(WORKERS[level].cost, n));

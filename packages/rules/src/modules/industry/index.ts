@@ -3,19 +3,13 @@
 // Фаза 0: запоминает план, делит труд, просит у склада оплату обучения, найма и сырья.
 // Производство: объявляет приход сделанного. Поступление: кормит рабочих, потом применяет
 // оплаченные обучение и наём. Проверки — checks.ts, выпуск — produce.ts, еда — feed.ts.
-//
-// Настройки: modules.industry = { recipes: ['lumber', …], maxWorkerLevel: 1–4 } — что открыто
-// до этапа науки (Р6, Л10).
 
 import type { GameEvent, Order, PowerId } from '../../core/index.ts';
 import {
-  DEFAULT_MAX_WORKER_LEVEL,
   RECIPES,
-  RECIPE_IDS,
   START_PEASANTS,
   WORKERS,
   WORKER_LEVELS,
-  isRecipe,
   type Bundle,
   type RecipeId,
   type WorkerLevel,
@@ -27,11 +21,6 @@ import { sum, times } from './bundle.ts';
 import { TRAINED, below, checkProduce, checkRecruit, checkTrain } from './checks.ts';
 import { feed } from './feed.ts';
 import { runs } from './produce.ts';
-
-export interface IndustrySettings {
-  readonly recipes?: readonly RecipeId[];
-  readonly maxWorkerLevel?: number;
-}
 
 const claimId = (what: string, power: PowerId, of = ''): string => `${INDUSTRY}:${what}:${power}:${of}`;
 
@@ -66,17 +55,10 @@ export const industry = defineModule<IndustryState>({
   id: INDUSTRY,
 
   init: ({ settings }) => {
-    const given = (settings.modules[INDUSTRY] ?? {}) as IndustrySettings;
-    const recipes = given.recipes ?? RECIPE_IDS.filter((id) => RECIPES[id].open);
-    for (const id of recipes) if (!isRecipe(id)) throw new Error(`industry: нет рецепта ${id}`);
-    const maxWorkerLevel = given.maxWorkerLevel ?? DEFAULT_MAX_WORKER_LEVEL;
-    if (!Number.isInteger(maxWorkerLevel) || maxWorkerLevel < 1 || maxWorkerLevel > WORKER_LEVELS.length) throw new Error(`industry: maxWorkerLevel ${maxWorkerLevel}`);
     const crew = (total: number): Crew => ({ total, sick: 0 });
     return {
       workers: Object.fromEntries(settings.powers.map((p) => [p, { peasant: crew(START_PEASANTS), apprentice: crew(0), journeyman: crew(0), master: crew(0) }])),
       plans: Object.fromEntries(settings.powers.map((p) => [p, {}])),
-      recipes: [...recipes],
-      maxWorkerLevel,
     };
   },
 

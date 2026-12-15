@@ -16,7 +16,6 @@ export {
   type WorkSpec,
 } from './land.ts';
 export {
-  DEFAULT_MAX_WORKER_LEVEL,
   RECIPES,
   RECIPE_IDS,
   START_PEASANTS,

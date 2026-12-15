@@ -3,10 +3,11 @@
 import { MAX_BIDS, RECIPES, RECIPE_IDS, type Good, type RecipeId, type TradeGood } from '../src/content/index.ts';
 import type { Game, Order, PowerId } from '../src/index.ts';
 import { laborOf, type Plan } from '../src/modules/industry/api.ts';
+import { recipeOpen } from '../src/modules/technology/api.ts';
 import type { Lots } from '../src/modules/trade/api.ts';
 import type { Minor } from '../src/modules/trade/minors.ts';
 import type { TransportState } from '../src/modules/transport/api.ts';
-import { ind, shelf, trd } from './helpers.ts';
+import { ind, shelf, tec, trd } from './helpers.ts';
 
 /** Малые страны для начала (раздел 13 свода): весь список у одной страны. */
 export const MINORS: readonly Minor[] = [
@@ -19,7 +20,7 @@ export const WOOL_SELLER: PowerId = 'sweden';
 const inputsOf = (recipe: RecipeId): [TradeGood, number][] => Object.entries(RECIPES[recipe].input) as [TradeGood, number][];
 
 export function bot(game: Game, power: PowerId): Order[] {
-  const { recipes, workers } = ind(game);
+  const { workers } = ind(game);
   const { prices } = trd(game);
   const holds = (game.state.modules.transport as TransportState).holds[power]!;
   const left: Record<Good, number> = { ...shelf(game, power) };
@@ -28,7 +29,7 @@ export function bot(game: Game, power: PowerId): Order[] {
   const profit = (id: RecipeId): number => prices[RECIPES[id].output as TradeGood] - inputsOf(id).reduce((sum, [good, n]) => sum + n * prices[good], 0);
   // Сортировка устойчива: при равной выгоде раньше тот, кто раньше в таблице рецептов.
   const ranked = RECIPE_IDS
-    .filter((id) => recipes.includes(id) && !(power === WOOL_SELLER && 'wool' in RECIPES[id].input) && profit(id) > 0)
+    .filter((id) => recipeOpen(tec(game), power, id) && !(power === WOOL_SELLER && 'wool' in RECIPES[id].input) && profit(id) > 0)
     .sort((a, b) => profit(b) - profit(a));
 
   // Из сырья на складе — сначала самое выгодное, остатком труда — следующее.

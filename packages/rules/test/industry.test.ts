@@ -1,7 +1,7 @@
 // Промышленность: правила Р1–Р8, Л1–Л11, Е1–Е12, Д2, Д4, Х1–Х4 свода, по одному тесту на правило.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { RECIPES, RECIPE_IDS, type Bundle, type Good } from '../src/content/index.ts';
+import { RECIPES, RECIPE_IDS, type Bundle, type Good, type TechId } from '../src/content/index.ts';
 import { resolveTurn, validate, type Game, type Order } from '../src/index.ts';
 import { laborOf, type Crew } from '../src/modules/industry/api.ts';
 import { feed } from '../src/modules/industry/feed.ts';
@@ -12,9 +12,10 @@ const train = (plan: Record<string, unknown>): Order => ({ power: 'portugal', or
 const recruit = (count: unknown): Order => ({ power: 'portugal', order: 'recruit', count });
 const hire: Order = { power: 'portugal', order: 'hire', kind: 'builder' };
 
-const ALL = { recipes: RECIPE_IDS, maxWorkerLevel: 4 };
+/** Науки всех рецептов и всех уровней рабочих. */
+const ALL: TechId[] = ['cottonWeaving', 'crucibleProcess', 'sugarRefining', 'cigarProduction', 'hatProduction', 'apprenticeWorkers', 'trainedJourneymen', 'masterArtisans'];
 /** Партия, где всё открыто, со своим стартовым складом. */
-const open = (start: Bundle = {}): Game => solo({ industry: ALL, stock: { start } });
+const open = (start: Bundle = {}): Game => solo({ technology: { known: ALL }, stock: { start } });
 const reason = (game: Game, order: Order): string | null => {
   const verdict = validate(game, order);
   return verdict.ok ? null : verdict.reason;
@@ -68,11 +69,9 @@ test('Р5: из сделанного в этом ходу нельзя в это
   assert.equal(reason(next, recruit(1)), null);
 });
 
-test('Р6: закрытый рецепт недоступен; что открыто, задаёт настройка industry.recipes', () => {
-  assert.deepEqual(ind(solo()).recipes, ['lumber', 'paper', 'castIron', 'clothWool', 'bronze']);
+test('Р6: закрытый рецепт недоступен, открывает его наука', () => {
   assert.equal(reason(solo(), produce({ steel: 1 })), 'рецепт steel закрыт, нужна наука');
-  assert.equal(reason(solo({ industry: { recipes: ['steel'] }, stock: { start: { iron: 1, coal: 1 } } }), produce({ steel: 1 })), null);
-  assert.throws(() => solo({ industry: { recipes: ['gold'] } }), /нет рецепта gold/);
+  assert.equal(reason(solo({ technology: { known: ['crucibleProcess'] }, stock: { start: { iron: 1, coal: 1 } } }), produce({ steel: 1 })), null);
 });
 
 test('Р7: план держится, пока его не сменят; чего не выпустить, урезается, а план остаётся', () => {
@@ -160,12 +159,11 @@ test('Л9: учить можно больного; больные идут пе�
   assert.deepEqual([after.apprentice, after.journeyman], [crew(2, 2), crew(1, 1)]);
 });
 
-test('Л10: верхний уровень задаёт industry.maxWorkerLevel, по умолчанию только крестьяне', () => {
+test('Л10: уровни рабочих открывает наука, без неё — только крестьяне', () => {
   assert.equal(reason(solo(), train({ apprentice: 1 })), 'уровень apprentice закрыт, нужна наука');
-  const two = solo({ industry: { maxWorkerLevel: 2 } });
+  const two = solo({ technology: { known: ['apprenticeWorkers'] } });
   assert.equal(reason(two, train({ apprentice: 1 })), null);
   assert.equal(reason(two, train({ journeyman: 1 })), 'уровень journeyman закрыт, нужна наука');
-  assert.throws(() => solo({ industry: { maxWorkerLevel: 5 } }), /maxWorkerLevel/);
 });
 
 test('Л11: уволить или понизить рабочего нельзя', () => {

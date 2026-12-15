@@ -2,6 +2,7 @@
 // Проценты целые, чтобы деньги считались без дробей.
 
 import type { Bundle, Good } from './goods.ts';
+import type { RecipeId, WorkerLevel } from './industry.ts';
 
 interface Row {
   readonly needs: readonly string[];
@@ -11,6 +12,10 @@ interface Row {
   readonly slots?: number;
   /** У15: до какого уровня строитель поднимает клетку с этим товаром [М]. */
   readonly levels?: Bundle;
+  /** У17: рецепт, который открывает наука [М]. */
+  readonly recipe?: RecipeId;
+  /** У18: уровень рабочих, на который она разрешает учить [М]. */
+  readonly training?: WorkerLevel;
 }
 
 /** Порядок — как в разделе 4 свода. */
@@ -37,14 +42,14 @@ const TABLE = {
   coalMining: { needs: ['mineEngineering'], levels: { coal: 1 } },
   squareSetTimbering: { needs: ['coalMining'], levels: { coal: 2 } },
   largeCoalMines: { needs: ['squareSetTimbering', 'steamInMining'], levels: { coal: 3 } },
-  crucibleProcess: { needs: ['squareSetTimbering', 'steamInMining'] },
-  cottonWeaving: { needs: [] },
-  sugarRefining: { needs: [] },
-  cigarProduction: { needs: [] },
-  hatProduction: { needs: [] },
-  apprenticeWorkers: { needs: ['landEnclosure', 'sugarRefining'] },
-  trainedJourneymen: { needs: ['cigarProduction', 'printingPress'] },
-  masterArtisans: { needs: ['trainedJourneymen', 'university', 'hatProduction'] },
+  crucibleProcess: { needs: ['squareSetTimbering', 'steamInMining'], recipe: 'steel' },
+  cottonWeaving: { needs: [], recipe: 'clothCotton' },
+  sugarRefining: { needs: [], recipe: 'sugar' },
+  cigarProduction: { needs: [], recipe: 'cigars' },
+  hatProduction: { needs: [], recipe: 'hats' },
+  apprenticeWorkers: { needs: ['landEnclosure', 'sugarRefining'], training: 'apprentice' },
+  trainedJourneymen: { needs: ['cigarProduction', 'printingPress'], training: 'journeyman' },
+  masterArtisans: { needs: ['trainedJourneymen', 'university', 'hatProduction'], training: 'master' },
   roadConstruction: { needs: ['sawMill', 'landEnclosure', 'ironMining'] },
   merchantCompanies: { needs: [] },
   tradeFairs: { needs: ['merchantCompanies', 'sugarRefining'] },
@@ -69,6 +74,8 @@ export interface Tech {
   readonly boost: number;
   readonly slots: number;
   readonly levels: Bundle;
+  readonly recipe?: RecipeId;
+  readonly training?: WorkerLevel;
 }
 
 /** У4: долларов за ярус [Н]. */
@@ -81,9 +88,9 @@ const tierOf = (id: TechId): number => 1 + Math.max(0, ...ROWS[id].needs.map(tie
 export const TECHS = Object.freeze(
   Object.fromEntries(
     TECH_IDS.map((id) => {
-      const { needs, boost = 0, slots = 0, levels = {} } = ROWS[id];
+      const { needs, boost = 0, slots = 0, levels = {}, ...opens } = ROWS[id];
       const tier = tierOf(id);
-      return [id, Object.freeze({ needs, tier, price: TIER_PRICE * tier, boost, slots, levels: Object.freeze(levels) })];
+      return [id, Object.freeze({ ...opens, needs, tier, price: TIER_PRICE * tier, boost, slots, levels: Object.freeze(levels) })];
     }),
   ),
 ) as Readonly<Record<TechId, Tech>>;
