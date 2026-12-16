@@ -12,6 +12,7 @@ npm run tournament -- --map islands --games 1-5 --save /tmp/v2.jsonl   # час�
 npm run tournament -- --rival characters --map newWorld --turns 200 --games 1-4   # карта с Новым Светом — только по имени
 npm run tournament -- --rival characters --try '{"stock":{"money":4000}}' --save /tmp/m4000.jsonl   # пробное число: stock, characters, headStart
 npm run tournament:fair -- --worlds 1-50 --save /tmp/fair.jsonl   # «Честная карта»: ровные и перекошенные миры @imp/worlds, шесть партий на мир, места по цене старта
+npm run tournament:fair -- --sample mixed --worlds 1-50           # то же с характерами вперемешку (Ь49)
 node tournament/colonies.ts --games 1-12   # из packages/bots: шесть ботов на карте с Новым Светом — колонии, купленные клетки, области племён, отказы
 ```
 
@@ -66,7 +67,7 @@ colonist, warrior                               // боты Нового Све�
 | `src/overseas/colonist.ts`, `gifts.ts`, `estates.ts`, `defence.ts` | колонизатор: подарки, земля за морем, оборона столицы |
 | `src/overseas/warrior.ts`, `campaign.ts`, `landing.ts`, `muster.ts` | воин: кому объявить войну, несколько десантов разом, какие полки нанять |
 | `tournament/` | карты, раздачи, партия, счёт, запуск; `trial.ts` — пробные числа на один запуск |
-| `tournament/fair/` | турнир «Честной карты» (Ь27–Ь32): миры и партии, счёт по цене, таблицы, запуск |
+| `tournament/fair/` | турнир «Честной карты» (Ь27–Ь32, Ь49): миры и партии, счёт по цене, характеры по земле, таблицы, запуск |
 
 Боты Нового Света стоят на `src/first`, а не на `src/bot`: новая версия бота их не меняет. Приказы они проверяют через `validate`: план с закрытой наукой правила отклоняют целиком.
 

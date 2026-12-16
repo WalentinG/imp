@@ -15,7 +15,7 @@ const modules = (game: Game) => game.state.modules as unknown as { politics: { o
 
 /** Мир, где победили эти места; null — партия без победы. */
 const won = (prices: readonly number[], ...places: (number | null)[]): FairWorld =>
-  ({ sample: 'even', world: 1, spread: 0.1, prices, games: places.map((place) => ({ place, turns: 100, held: [0, 0, 0, 0, 0, 0] })) });
+  ({ sample: 'even', world: 1, spread: 0.1, prices, games: places.map((place) => ({ place, turns: 100, held: [0, 0, 0, 0, 0, 0], characters: null })) });
 const FALLING = [6, 5, 4, 3, 2, 1];
 const RISING = [1, 2, 3, 4, 5, 6];
 
@@ -54,7 +54,7 @@ test('Ь28: шесть партий на мир — каждая держава 
   assert.equal(games.length, 6);
   for (const power of SIX) assert.equal(asked.filter(([p]) => p === power).length, 6);
   assert.ok(asked.every(([, character]) => character === undefined));
-  for (const { held, place } of games) assert.deepEqual([held, place], [games[0]!.held, null]);
+  for (const { held, place, characters } of games) assert.deepEqual([held, place, characters], [games[0]!.held, null, null]);
 });
 
 test('Ь29: места сравниваются по цене, от самого дорогого, а не по карте', () => {

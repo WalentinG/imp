@@ -1,15 +1,16 @@
-// Турнир «Честной карты» (Ь27, Ь28): шесть партий на одном мире, державы по кругу проходят все места.
+// Турнир «Честной карты» (Ь27, Ь28, Ь49): шесть партий на одном мире, державы по кругу проходят все места.
 // Место — земля страны на карте: её зовут именем страны, для которой она сделана, кто бы на ней ни сидел.
+import { isDeepStrictEqual } from 'node:util';
 import { createGame, type Game, type PowerId } from '@imp/rules';
 import { provincesHeld, type PoliticsState } from '@imp/rules/modules/politics';
 import { makeSkewed, makeWorld, type World } from '@imp/worlds';
-import type { Bot } from '../../src/index.ts';
+import { CHARACTERS, shuffled, type Bot, type Character } from '../../src/index.ts';
 import { ROUND } from '../deal.ts';
 import { SIX } from '../maps.ts';
 import { TURNS, play } from '../play.ts';
 
-/** Две выборки Ь27. */
-export const SAMPLES = ['even', 'skewed'] as const;
+/** `even` и `skewed` — две выборки Ь27 одинаковыми ботами; `mixed` — ровные миры с характерами вперемешку (Ь49). */
+export const SAMPLES = ['even', 'skewed', 'mixed'] as const;
 export type Sample = (typeof SAMPLES)[number];
 
 /** Одна партия глазами мест: всё по порядку SIX — это земля Англии, земля Франции и так далее. */
@@ -19,6 +20,8 @@ export interface FairGame {
   readonly turns: number;
   /** Области к концу партии: мера силы и там, где победы не было. */
   readonly held: readonly number[];
+  /** Ь49: имя характера на каждом месте; null — характеры выключены. */
+  readonly characters: readonly string[] | null;
 }
 
 export interface FairWorld {
@@ -45,16 +48,20 @@ export function seatedAt({ grid, options, seed }: World, seats: readonly PowerId
   return createGame(grid, { ...options, powers: SIX, modules: { ...rest, politics: { ...politics, powers } } }, seed);
 }
 
-/** Шесть партий мира одинаковыми ботами без характеров. */
+const nameOf = (character: Character): string => Object.entries(CHARACTERS).find(([, own]) => isDeepStrictEqual(own, character))![0];
+
+/** Шесть партий мира. Ь49: характер едет за именем державы, а имя — по кругу, поэтому каждая земля видит все шесть характеров; какие кому, решает номер мира. */
 export function fair(sample: Sample, world: World, bot: Bot, turns = TURNS): FairWorld {
   const { world: number, powers, spread } = world.report;
+  const characters = sample === 'mixed' ? shuffled(SIX, number) : null;
   const games = ROUND.map((seats): FairGame => {
-    const { game, winner, turns: last } = play(seatedAt(world, seats), () => (g, p) => bot(g, p), turns);
+    const { game, winner, turns: last } = play(seatedAt(world, seats), (power) => (g, p) => bot(g, p, characters?.[power]), turns);
     const { politics } = game.state.modules as unknown as { politics: PoliticsState };
     return {
       place: winner === null ? null : seats.indexOf(winner),
       turns: last,
       held: seats.map((p) => provincesHeld(game.state.settings, politics, p)),
+      characters: characters && seats.map((p) => nameOf(characters[p]!)),
     };
   });
   return { sample, world: number, spread, prices: SIX.map((p) => powers[p]!.total), games };
