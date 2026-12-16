@@ -8,6 +8,7 @@ import { friendsOf } from './embassy.ts';
 import { WEAK, armyOf, isFit } from './force.ts';
 import { byWorth, garrison, take } from './garrison.ts';
 import { landOrders, landTarget } from './land.ts';
+import { menace } from './leader.ts';
 import { newest } from './muster.ts';
 import { affords, dip, homeOf, minorsOf, powersOf, regimentsOf } from './parts.ts';
 import { landing, seaOrders } from './sea.ts';
@@ -32,15 +33,16 @@ function waits(game: Game, power: PowerId, enemy: string): boolean {
   );
 }
 
-/** Одна война за раз, и только с тем, кто слабее: союзники в счёт с обеих сторон (Ъ9, Ъ10), — и у кого есть что взять: сосед, а нет его — держава за морем. Союзников и друзей бот не трогает. */
+/** Одна война за раз, и только с тем, кто слабее: союзники в счёт с обеих сторон (Ъ9, Ъ10), — и у кого есть что взять: сосед, а нет его — держава за морем. Союзников и друзей бот не трогает. Есть лидер — из держав бьют только его и раньше малых стран (Ъ23), но и против него нужен перевес (Ъ24). */
 function declare(game: Game, power: PowerId, army: readonly Regiment[], character: Character): Order[] {
   if (game.state.turn < character.since) return [];
   const spared = [power, ...alliesOf(dip(game), power), ...friendsOf(game, power)];
   const weaker = (p: string): boolean => !spared.includes(p) && strengthOf(game, power) > strengthOf(game, p);
-  const rivals = powersOf(game).filter(weaker);
+  const leader = menace(game, power);
+  const rivals = powersOf(game).filter((p) => weaker(p) && (!leader || p === leader));
   // Расчётливый берёт сперва того, кто уже воюет (Ъ19). При равной силе — по месту столицы, а не по номеру в списке.
   const busy = (p: string): number => Number(character.sly && powersOf(game).some((q) => q !== p && atWar(dip(game), q, p)));
-  const weakest = (list: string[]): string | undefined => list.sort((a, b) => busy(b) - busy(a) || strengthOf(game, a) - strengthOf(game, b) || homeOf(game, a) - homeOf(game, b))[0];
+  const weakest = (list: string[]): string | undefined => list.sort((a, b) => Number(b === leader) - Number(a === leader) || busy(b) - busy(a) || strengthOf(game, a) - strengthOf(game, b) || homeOf(game, a) - homeOf(game, b))[0];
   const near = army.length < character.army ? [] : [...rivals, ...minorsOf(game).filter(weaker)].filter((p) => landTarget(game, power, [p], army));
   const prey = weakest(near) ?? (army.length < character.army - LIGHTER ? undefined : weakest(rivals.filter((p) => landing(game, power, [p], army))));
   return prey ? [{ power, order: 'war', to: prey }] : [];
@@ -49,7 +51,10 @@ function declare(game: Game, power: PowerId, army: readonly Regiment[], characte
 /** Улучшение полка, переходы, атаки, флот, мир и война. */
 export function warfare(game: Game, power: PowerId, left: Game | null, character: Character): Order[] {
   const rivals = powersOf(game).filter((p) => p !== power && atWar(dip(game), power, p));
+  const leader = menace(game, power);
   const enemies = [...rivals, ...minorsOf(game).filter((m) => atWar(dip(game), power, m))];
+  // Ъ23: против лидера остальные державы мирятся между собой.
+  const truce = (e: string): boolean => leader !== null && e !== leader && rivals.includes(e);
   // В мирное время по полку за ход — в новый вид; `left` — партия с остатком склада, null — материалы заняты стройкой.
   const better = enemies.length || !left ? undefined : regimentsOf(game, power).find((r) => {
     const kind = newest(game, power, REGIMENTS[r.kind].arm) ?? r.kind;
@@ -73,7 +78,7 @@ export function warfare(game: Game, power: PowerId, left: Game | null, character
     ...take(power, rest),
     ...land,
     ...sea,
-    ...enemies.filter((e) => pointless(game, power, e, army) && !waits(game, power, e)).map((to) => ({ power, order: 'peace', to })),
+    ...enemies.filter((e) => truce(e) || (pointless(game, power, e, army) && !waits(game, power, e))).map((to) => ({ power, order: 'peace', to })),
     ...(enemies.length || land.length ? [] : declare(game, power, army, character)),
   ];
 }

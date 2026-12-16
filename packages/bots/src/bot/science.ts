@@ -3,7 +3,7 @@ import type { Game, Order, PowerId } from '@imp/rules';
 import { MAX_PAYMENT, REGIMENTS, REGIMENT_KINDS, TECHS, TECH_IDS, isNewWorldTech, type TechId } from '@imp/rules/content';
 import { placesOf, regimentOpen, type ResearchPlan } from '@imp/rules/modules/technology';
 import type { Character } from '../character.ts';
-import { homeOf, neighboursOf, overland, pol, powersOf, provincesOf, shelf, tec } from './parts.ts';
+import { homeOf, minorsOf, neighboursOf, overland, pol, powersOf, provincesOf, shelf, tec } from './parts.ts';
 
 /** Казна, ниже которой бот не копит на корабль и пушку и не открывает представительств. */
 export const RESERVE = 1000;
@@ -40,8 +40,8 @@ export function seaward(game: Game, power: PowerId): boolean {
 const steel = (game: Game, power: PowerId): TechId[] =>
   REGIMENT_KINDS.some((kind) => 'steel' in REGIMENTS[kind].cost && regimentOpen(tec(game), power, kind)) ? list('crucibleProcess') : [];
 
-/** Ъ19: любимые науки характера; корабельные — только кому плыть. */
-const favourites = (game: Game, power: PowerId, { techs }: Character): TechId[] => list(...techs.filter((id) => seaward(game, power) || !path(id).some((t) => TECHS[t].ship)));
+/** Ъ19: любимые науки характера; корабельные — только кому плыть, посольства — только когда есть малые страны. */
+const favourites = (game: Game, power: PowerId, { techs }: Character): TechId[] => list(...techs.filter((id) => (seaward(game, power) || !path(id).some((t) => TECHS[t].ship)) && (id !== 'diplomaticExpertise' || minorsOf(game).length > 0)));
 
 /** Вкладывает в проекты по очереди, сколько можно, пока в казне остаётся запас; остальные ждут без денег (Ъ17). Приказа нет, если план прежний. `cost` — сколько денег уйдёт. */
 export function study(game: Game, power: PowerId, character: Character): { orders: Order[]; cost: number } {

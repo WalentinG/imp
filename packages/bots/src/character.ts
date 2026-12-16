@@ -27,8 +27,8 @@ export const CHARACTERS = {
   spain: { army: 6, since: 40, merchants: 3, raiders: 1, minors: 0, techs: ['weaponCraftsmanship', 'horseArtillery', 'bayonet'] },
   sweden: { army: 5, since: 30, merchants: 2, raiders: 1, minors: 0, techs: ['horseArtillery'] },
   france: { army: 8, since: 50, merchants: 3, raiders: 2, minors: 1, techs: ['horseArtillery', 'printingPress', 'bayonet', 'roadConstruction'], sly: true },
-  holland: { army: 8, since: 70, merchants: 4, raiders: 2, minors: 2, techs: ['merchantCompanies', 'moneyLending', 'diplomaticExpertise'] },
-  portugal: { army: 9, since: 90, merchants: 4, raiders: 1, minors: 2, techs: ['printingPress', 'ironMining', 'roadConstruction', 'diplomaticExpertise'] },
+  holland: { army: 7, since: 60, merchants: 4, raiders: 2, minors: 2, techs: ['moneyLending', 'merchantCompanies', 'diplomaticExpertise'] },
+  portugal: { army: 8, since: 80, merchants: 4, raiders: 1, minors: 2, techs: ['landEnclosure', 'animalHusbandry', 'printingPress', 'ironMining', 'diplomaticExpertise'] },
 } as const satisfies Readonly<Record<string, Character>>;
 
 /** Ъ21: нрав партии — сколько полков прибавить к порогу войны и ходов к её началу, всем сразу. */

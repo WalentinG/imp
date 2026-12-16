@@ -69,7 +69,7 @@ test('Ъ20: «по стране» — характер своего имени; 
 test('Ъ21: нрав — всем ±2 полка к порогу войны и ±20 ходов к её началу', () => {
   const { sweden } = CHARACTERS;
   assert.deepEqual([inMood(sweden, 'calm'), inMood(sweden, 'usual'), inMood(sweden, 'warlike')], [{ ...sweden, army: 7, since: 50 }, sweden, { ...sweden, army: 3, since: 10 }]);
-  for (const deal of [byCountry(SIX, 'calm'), shuffled(SIX, 3, 'calm')]) assert.deepEqual(SIX.map((p) => deal[p]!.army).sort((a, b) => a - b), [7, 8, 9, 10, 10, 11]);
+  for (const deal of [byCountry(SIX, 'calm'), shuffled(SIX, 3, 'calm')]) assert.deepEqual(SIX.map((p) => deal[p]!.army).sort((a, b) => a - b), [7, 8, 9, 9, 10, 10]);
 });
 
 test('приёмка 10в: вперемешку характер держится за новой державой', () => {
