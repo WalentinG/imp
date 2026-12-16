@@ -45,3 +45,11 @@ export const START_SHIPS: readonly ShipKind[] = Object.freeze(['carrack', 'carra
 export const SHIP_HUNGER = 25;
 /** Щ8: сколько урона чинит за ход сытый корабль [Н]. */
 export const SHIP_REPAIR = 10;
+
+/** Щ21: четыре задания флота. */
+export const MISSION_KINDS = Object.freeze(['anchor', 'patrol', 'blockade', 'landing'] as const);
+export type MissionKind = (typeof MISSION_KINDS)[number];
+
+/** Щ24: смелость флота; обычный идёт в бой, если мощь не меньше чужой, смелый — если не меньше половины, осторожный — если не меньше двойной [Н]. */
+export const COURAGES = Object.freeze(['careful', 'normal', 'bold'] as const);
+export type Courage = (typeof COURAGES)[number];

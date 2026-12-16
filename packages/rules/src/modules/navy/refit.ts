@@ -6,6 +6,7 @@ import type { ReadCtx } from '../../engine/index.ts';
 import { STOCK, has, type StockState } from '../stock/api.ts';
 import { TECHNOLOGY, shipOpen, type TechnologyState } from '../technology/api.ts';
 import { NAVY, type NavyState, type Ship } from './api.ts';
+import { busy } from './busy.ts';
 
 /** Цена переделки: цена нового вида за каждый корабль, крестьянина не нужно. */
 export function refitCost(kind: ShipKind, count: number): Bundle {
@@ -15,7 +16,7 @@ export function refitCost(kind: ShipKind, count: number): Bundle {
 /** Щ9: тот же род и вид ниже в таблице. */
 const lower = (from: ShipKind, to: ShipKind): boolean => SHIPS[from].class === SHIPS[to].class && SHIP_KINDS.indexOf(to) > SHIP_KINDS.indexOf(from);
 
-/** { order: 'refit', ships: ['portugal-carrack-1'], kind: 'fluyte' }. «Корабль дома» проверит 8б, пока все дома. */
+/** { order: 'refit', ships: ['portugal-carrack-1'], kind: 'fluyte' }. */
 export function checkRefit(order: Order, ctx: ReadCtx): Verdict {
   const { power, kind, ships } = order;
   if (!isShip(kind)) return no('нет такого вида корабля');
@@ -25,6 +26,7 @@ export function checkRefit(order: Order, ctx: ReadCtx): Verdict {
   for (const id of ships) {
     const ship = own.find((s) => s.id === id);
     if (!ship || ship.owner !== power) return no('нет такого корабля');
+    if (ship.at !== undefined) return no('корабль не дома'); // Щ9
     if (!lower(ship.kind, kind)) return no('корабль нельзя переделать в этот вид');
   }
   if (!shipOpen(ctx.read<TechnologyState>(TECHNOLOGY), power, kind)) return no('нужна наука');
@@ -40,17 +42,11 @@ interface Refit {
   readonly clash: boolean;
 }
 
-/** Щ9: два приказа на один корабль — выигрывает первый, второй не платит и падает целиком. */
+/** Щ9: два приказа на один корабль — выигрывает первый, второй не платит и падает целиком; занят корабль и приказом `sail` или `mission`, поданным раньше. */
 export function refits(orders: readonly Order[]): Refit[] {
-  const seen = new Set<string>();
-  return orders
-    .filter((o) => o.order === 'refit')
-    .map((order, i) => {
-      const ships = order.ships as string[];
-      const clash = ships.some((id) => seen.has(id));
-      for (const id of ships) seen.add(id);
-      return { order, kind: order.kind as ShipKind, ships, claim: `${NAVY}:refit:${i}`, clash };
-    });
+  return busy(orders)
+    .filter((b) => b.order.order === 'refit')
+    .map(({ order, ships, clash }, i) => ({ order, kind: order.kind as ShipKind, ships, claim: `${NAVY}:refit:${i}`, clash }));
 }
 
 /** Новый вид вместо старого; имя, урон и очки остаются. */

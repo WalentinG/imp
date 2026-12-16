@@ -1,7 +1,7 @@
 // navy — корабли держав (Щ1, Щ2) и их трюмы (Щ12). У малых стран кораблей нет.
 //
 // Фаза 0: объявляет трюмы державы на ход, `transport` и `trade` берут их из события `navy/holds`; просит материалы и крестьян на корабли.
-// Производство: корабли павших исчезают, оплаченные встают дома. Фаза гражданских: корабли едят и чинятся.
+// Фаза `naval`: переходы и задания (voyage.ts). Производство: корабли павших исчезают, оплаченные встают дома. Фаза гражданских: корабли едят и чинятся.
 // Постройка — build.ts, еда — feed.ts.
 // Модуль стоит первым в `MODULES`: корабли оплачиваются и едят раньше полков.
 //
@@ -17,7 +17,9 @@ import { NAVY, holdsOf, type Built, type Fed, type Holds, type Lost, type NavySt
 import { checkBuild, layings } from './build.ts';
 import { feed } from './feed.ts';
 import { checkRefit, refitCost, refits, refitted } from './refit.ts';
+import { checkMission, checkSail } from './sail.ts';
 import { newShip } from './ships.ts';
+import { arrive, leavers, voyage } from './voyage.ts';
 
 export interface NavySettings {
   readonly start?: readonly ShipKind[];
@@ -34,12 +36,12 @@ export const navy = defineModule<NavyState>({
     return { ships };
   },
 
-  orders: ifPlaying({ build: checkBuild, refit: checkRefit }),
+  orders: ifPlaying({ build: checkBuild, refit: checkRefit, sail: checkSail, mission: checkMission }),
 
   phases: {
     orders: (ctx) => ({
       events: [
-        ...playing(ctx.board, ctx.settings, ctx.read<PoliticsState>(POLITICS)).map((power): GameEvent => ({ type: 'navy/holds', data: { power, holds: holdsOf(ctx.self, power) } satisfies Holds })),
+        ...playing(ctx.board, ctx.settings, ctx.read<PoliticsState>(POLITICS)).map((power): GameEvent => ({ type: 'navy/holds', data: { power, holds: holdsOf(ctx.self, power, leavers(ctx.orders, ctx.self.ships)) } satisfies Holds })),
         ...layings(ctx.orders, ctx)
           .filter((l) => !l.short)
           .flatMap((l) => [claim(l.claim, l.order.power, SHIPS[l.kind].cost), draft(l.claim, l.order.power)]),
@@ -48,6 +50,12 @@ export const navy = defineModule<NavyState>({
           .map((r) => claim(r.claim, r.order.power, refitCost(r.kind, r.ships.length))),
       ],
     }),
+
+    // Щ18–Щ22: переходы и задания; встречи — в следующем пункте.
+    naval: (ctx) => {
+      const { ships, events, entering } = voyage(ctx);
+      return { state: { ships: arrive(ships, entering) }, events };
+    },
 
     production: (ctx) => {
       const fallen = fallenIn(ctx.events);

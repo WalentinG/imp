@@ -33,7 +33,7 @@ export {
   type WorkerSpec,
 } from './industry.ts';
 export { COVER, FIELD_ROUNDS, GARRISON, GUNS, HUNGER_LOSS, LINE, MEDALS, PLUNDER, REGIMENTS, REGIMENT_KINDS, REST, SIEGE_ROUNDS, isRegiment, type Arm, type GunKind, type RegimentKind } from './army.ts';
-export { SHIPS, SHIP_HUNGER, SHIP_KINDS, SHIP_REPAIR, START_SHIPS, isShip, type ShipClass, type ShipKind } from './navy.ts';
+export { COURAGES, MISSION_KINDS, SHIPS, SHIP_HUNGER, SHIP_KINDS, SHIP_REPAIR, START_SHIPS, isShip, type Courage, type MissionKind, type ShipClass, type ShipKind } from './navy.ts';
 export { MAX_BIDS, PRICE_LIMITS, PRICE_STEP, START_PRICE, TRADE_GOODS, isTradeGood, type TradeGood } from './trade.ts';
 export { BANKRUPT_TURNS, INCOME_TURNS, RATE, SALE_SHARE } from './credit.ts';
 export { ALLY_STANDING, BREACH_PENALTY, DEAL_RELATION, FRIEND_RELATION, GIFTS, JOIN_RELATION, MISSIONS, MISSION_COST, PACT_RELATION, PROVINCE_PENALTY, STANDING_MAX, STANDING_MIN, STANDING_RECOVERY, WAR_ENEMIES_BONUS, WAR_FRIENDS_PENALTY, WAR_STANDING, type Mission } from './diplomacy.ts';

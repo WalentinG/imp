@@ -1,11 +1,25 @@
 // Что другие модули видят у navy: корабли державы и сколько у неё трюмов.
 
 import type { DeepReadonly, GameEvent, PowerId } from '../../core/index.ts';
-import { SHIPS, type Bundle, type ShipKind } from '../../content/index.ts';
+import type { CellId, ProvinceId, ZoneId } from '../../board/index.ts';
+import { SHIPS, type Bundle, type Courage, type MissionKind, type ShipKind } from '../../content/index.ts';
 
 export const NAVY = 'navy';
 
-/** Щ1: корабль либо дома, в порту столицы, либо в морской зоне; пока море не считается, все дома. */
+/** Щ20: задание флота; держится, пока его не сменят, переход его снимает. */
+export interface Mission {
+  readonly kind: MissionKind;
+  readonly courage: Courage;
+  /** Блокада: клетка порта державы-врага. */
+  readonly port?: CellId;
+  /** Высадка: область у берега. */
+  readonly to?: ProvinceId;
+}
+
+/** Где корабль: дома или в зоне моря. */
+export type Place = 'home' | ZoneId;
+
+/** Щ1: корабль либо дома, в порту столицы, либо в морской зоне. */
 export interface Ship {
   /** `portugal-carrack-1`: имя не меняется, когда корабль переделан; вид — в поле `kind`. */
   readonly id: string;
@@ -15,7 +29,14 @@ export interface Ship {
   readonly damage: number;
   /** Щ10: очки за бои. */
   readonly points: number;
+  /** Зона моря; у корабля дома поля нет. */
+  readonly at?: ZoneId;
+  /** Задание; есть у каждого корабля в море (после перехода — стоянка), у корабля дома нет. */
+  readonly mission?: Mission;
 }
+
+/** Где корабль. */
+export const placeOf = (ship: DeepReadonly<Ship>): Place => ship.at ?? 'home';
 
 /** Корабли держав в порядке постройки. */
 export interface NavyState {
@@ -33,6 +54,14 @@ export interface Built {
   readonly power: PowerId;
   readonly ship: string;
   readonly kind: ShipKind;
+}
+
+/** Данные события navy/sailed: корабли державы перешли (Щ18). */
+export interface Sailed {
+  readonly power: PowerId;
+  readonly ships: readonly string[];
+  readonly from: Place;
+  readonly to: Place;
 }
 
 /** Данные события navy/refitted: корабль переделан и стал другого вида (Щ9). */
@@ -67,9 +96,9 @@ export function eatenBy(events: readonly GameEvent[], power: PowerId): Bundle {
 export const crewAsked = (events: readonly GameEvent[], power: PowerId): number =>
   events.filter((e) => e.type === 'industry/draft').map((e) => e.data as { claim: string; power: PowerId }).filter((d) => d.power === power && d.claim.startsWith(`${NAVY}:`)).length;
 
-/** Щ12: трюмы державы — сумма трюмов кораблей, которые дома. */
-export const holdsOf = (state: DeepReadonly<NavyState>, power: PowerId): number =>
-  state.ships.filter((ship) => ship.owner === power).reduce((sum, ship) => sum + SHIPS[ship.kind].holds, 0);
+/** Щ12, Щ13: трюмы державы — сумма трюмов кораблей, которые дома; кому велено выйти в этот ход (`leaving`), уже не возят. */
+export const holdsOf = (state: DeepReadonly<NavyState>, power: PowerId, leaving: ReadonlySet<string> = new Set()): number =>
+  state.ships.filter((ship) => ship.owner === power && ship.at === undefined && !leaving.has(ship.id)).reduce((sum, ship) => sum + SHIPS[ship.kind].holds, 0);
 
 /** Щ12: трюмы державы на этот ход; спрашивать после фазы 0. */
 export function heldIn(events: readonly GameEvent[], power: PowerId): number {
