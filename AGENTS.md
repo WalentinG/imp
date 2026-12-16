@@ -2,6 +2,7 @@
 
 Общие правила — в CLAUDE.md. Здесь — как работать с `packages/atlas` и не сжечь контекст.
 
+- **Готовые задачи** — `packages/atlas/PROMPTS.md`, читай только названный раздел.
 - **Читай:** `packages/atlas/HANDOFF.md`, затем только файлы своей темы из его таблицы. Для постройки — только `BUILDINGS.md`.
 - **Не открывай:** `dist/`, `Atlas-*.html`, `assets/sprites/` (картинки смотри через `npm run -s show`), `DONE.md` целиком, `node_modules`.
 - **Ищи** через `rg` из `packages/atlas`: `.ignore` прячет собранное и картинки. `grep -r` и `cat` по `dist/` не запускай — там base64.
