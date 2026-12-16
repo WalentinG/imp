@@ -3,6 +3,7 @@ import { viewFor, type Game, type PowerId } from '@imp/rules';
 import { generateWorld, renderWorld, setBoard, type World } from '@imp/sketch';
 import { button, el } from './dom.ts';
 import { maskGrid } from './landMask.ts';
+import { iconMap } from './mapIcons.ts';
 import { russianMap } from './mapWords.ts';
 
 const CELL = 40;
@@ -84,7 +85,7 @@ export function mapView(onCell: (x: number, y: number) => void): MapView {
       if (!world || closed !== board.hidden.join()) world = generateWorld(maskGrid(now.grid, board.hidden));
       closed = board.hidden.join();
       setBoard(world, board);
-      box.innerHTML = russianMap(renderWorld(world, { cell: CELL }));
+      box.innerHTML = iconMap(russianMap(renderWorld(world, { cell: CELL })));
       fit();
       mark();
       // Первый показ — со своей столицей посередине.

@@ -5,6 +5,7 @@ import { cellInfo } from './cellInfo.ts';
 import { button, el, fill } from './dom.ts';
 import { check, drop, orderOf, put, seenOf, type Draft } from './draft.ts';
 import { forceCard, type Aim } from './forceCard.ts';
+import { icon } from './icons.ts';
 import { unitName } from './names.ts';
 import { plain } from './orderWords.ts';
 import type { Party } from './party.ts';
@@ -51,7 +52,7 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     const seen = seenOf(party);
     const given = orderOf(party.draft, unit.id);
     const name = unitName(unit.kind);
-    if (given) return el('div', { className: 'acts' }, el('b', { textContent: `${name}: ${describe(given)}` }), button('Отменить приказ', () => actions.draft(drop(party.draft, unit.id))));
+    if (given) return el('div', { className: 'acts' }, icon(unit.kind), el('b', { textContent: `${name}: ${describe(given)}` }), button('Отменить приказ', () => actions.draft(drop(party.draft, unit.id))));
     const buttons = choices(seen, unit).map(({ label, order, verdict }) => {
       const go = (): void => {
         if (typeof order !== 'string') return actions.draft(put(party.draft, order));
@@ -64,7 +65,7 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
       b.disabled = !verdict.ok;
       return b;
     });
-    return el('div', { className: 'acts' }, el('b', { textContent: name }), ...buttons);
+    return el('div', { className: 'acts' }, icon(unit.kind), el('b', { textContent: name }), ...buttons);
   }
 
   function render(): void {

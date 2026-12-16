@@ -7,6 +7,7 @@ import type { Cut, Deal } from '@imp/rules/modules/trade';
 import { button, el, fill } from './dom.ts';
 import { seenOf, type Draft } from './draft.ts';
 import { shelfOf } from './economyNeeds.ts';
+import { icon } from './icons.ts';
 import type { Party } from './party.ts';
 import { moreLot, trade, tradePlanOf, withLot, type Side } from './tradeOrders.ts';
 import { knowledge } from './unknown.ts';
@@ -43,7 +44,7 @@ export function marketScreen(first: Party, actions: { draft(next: Draft): void }
       less.disabled = n === 0;
       add.disabled = !verdict.ok;
       return el('div', { className: 'row' },
-        el('span', {}, el('b', { textContent: word('good', good) }), ` · цена ${prices[good]} · на складе ${shelf[good]}`, !verdict.ok && el('small', { className: 'warn', textContent: ` — ${plain(verdict.reason)}` })),
+        el('span', {}, icon(good), el('b', { textContent: word('good', good) }), ` · цена ${prices[good]} · на складе ${shelf[good]}`, !verdict.ok && el('small', { className: 'warn', textContent: ` — ${plain(verdict.reason)}` })),
         el('span', { className: 'acts' }, less, el('b', { textContent: String(n) }), add));
     }
 

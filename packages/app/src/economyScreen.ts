@@ -10,6 +10,7 @@ import { button, el, fill } from './dom.ts';
 import { seenOf, type Draft } from './draft.ts';
 import { labor, peasantsAsked, shelfOf, shortages, spending } from './economyNeeds.ts';
 import { countOf, industry, more, planOf, withCount, type EconomyOrder, type Line } from './economyOrders.ts';
+import { icon } from './icons.ts';
 import type { Party } from './party.ts';
 import { withTech, type TechRow } from './techText.ts';
 import { word, type WordGroup } from './words.ts';
@@ -28,6 +29,9 @@ const OPENS: Partial<Record<EconomyOrder, (tech: TechRow, of: string) => boolean
   train: (t, of) => t.training === of,
   hire: (t, of) => (of === 'merchant' ? !!t.merchants : of === 'railBuilder' && !!t.rails),
 };
+/** Чья иконка у строки: у рецепта — его товар, у корабля — его класс; у рабочих и полков иконок на листе нет. */
+const pictureOf = (order: EconomyOrder, of: string): string =>
+  order === 'produce' ? RECIPES[of as keyof typeof RECIPES].output : order === 'build' ? `ship:${SHIPS[of as keyof typeof SHIPS].class}` : order === 'hire' ? of : '';
 const title = (text: string): HTMLElement => el('h3', { textContent: text });
 const line = (text: string, className = ''): HTMLElement => el('p', { textContent: text, className });
 
@@ -48,7 +52,7 @@ export function economyScreen(first: Party, actions: { draft(next: Draft): void 
       less.disabled = n === 0;
       add.disabled = !verdict.ok;
       return el('div', { className: 'row' },
-        el('span', {}, el('b', { textContent: name }), ` · ${note}`, !verdict.ok && el('small', { className: 'warn', textContent: ` — ${withTech(plain(verdict.reason), (t) => OPENS[order]?.(t, of) ?? false)}` })),
+        el('span', {}, icon(pictureOf(order, of)), el('b', { textContent: name }), ` · ${note}`, !verdict.ok && el('small', { className: 'warn', textContent: ` — ${withTech(plain(verdict.reason), (t) => OPENS[order]?.(t, of) ?? false)}` })),
         el('span', { className: 'acts' }, less, el('b', { textContent: String(n) }), add));
     }
     const rows = (order: EconomyOrder, group: WordGroup, kinds: readonly string[], note: (kind: string) => string): HTMLElement[] =>
@@ -70,7 +74,7 @@ export function economyScreen(first: Party, actions: { draft(next: Draft): void 
 
       title('Склад и казна'),
       line(`Казна ${shelf.money} · предел долга ${shelf.limit} · можно потратить ${available(shelf, 'money')}${asked.money ? ` · по приказам ${asked.money}` : ''}${credit ? ` · ставка ${credit.rate}%` : ''}`),
-      line(stock.map((good) => `${word('good', good)} ${shelf[good]}${asked[good] ? ` (нужно ${asked[good]})` : ''}`).join(' · ') || 'Склад пуст.'),
+      stock.length ? el('p', { className: 'goods' }, ...stock.map((good) => el('span', {}, icon(good), `${word('good', good)} ${shelf[good]}${asked[good] ? ` (нужно ${asked[good]})` : ''}`))) : line('Склад пуст.'),
 
       title('Рабочие и труд'),
       line(WORKER_LEVELS.filter((level) => workers[level].total > 0).map((level) => `${word('worker', level)}: ${workers[level].total}${workers[level].sick ? `, больных ${workers[level].sick}` : ''}`).join(' · ') || 'Рабочих нет.'),

@@ -8,6 +8,7 @@ import { button, el } from './dom.ts';
 import type { Draft } from './draft.ts';
 import { economyScreen } from './economyScreen.ts';
 import { endingOf } from './ending.ts';
+import { icon } from './icons.ts';
 import { mapView } from './mapView.ts';
 import { marketScreen } from './marketScreen.ts';
 import { powerName } from './names.ts';
@@ -53,7 +54,11 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
     map.root.hidden = card.root.hidden = index !== 0;
     for (const [name, pane] of Object.entries(panes)) pane.root.hidden = name !== TABS[index];
   };
-  TABS.forEach((name, i) => tabs.append(button(name, () => open(i))));
+  TABS.forEach((name, i) => {
+    const tab = button(name, () => open(i));
+    tab.prepend(icon(name) ?? '');
+    tabs.append(tab);
+  });
 
   let shown: Party['game'] | null = null;
   function show(now: Party): void {
@@ -64,7 +69,7 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
       button('☰', actions.toStart),
       ...(now.events.length ? [button('Итог', () => result.open(last))] : []),
       el('span', { textContent: `${powerName(me)} · ${game.state.year} · ход ${game.state.turn}` }),
-      el('span', { textContent: `казна ${money} · области ${provincesHeld(game.state.settings, politics(game), me)} / ${provincesToWin(game.board, game.state.settings)}` }),
+      el('span', {}, icon('money'), `казна ${money} · области ${provincesHeld(game.state.settings, politics(game), me)} / ${provincesToWin(game.board, game.state.settings)}`),
     );
     end.disabled = over !== null;
     end.textContent = over ? 'Партия окончена' : `Закончить ход${now.draft.length ? ` · приказов: ${now.draft.length}` : ''}`;
