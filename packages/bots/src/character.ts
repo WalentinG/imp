@@ -12,6 +12,10 @@ export interface Character {
   readonly raiders: number;
   /** Сколько малых стран обхаживать разом. */
   readonly minors: number;
+  /** Со сколькими племенами Нового Света дружить ради колоний. */
+  readonly tribes: number;
+  /** «Кортес»: земли скольких племён берёт с моря, не дожидаясь войны; это первые племена карты по порядку. */
+  readonly cortes?: number;
   /** Науки раньше прочих. */
   readonly techs: readonly TechId[];
   /** Из возможных целей берёт того, кто уже воюет. */
@@ -19,16 +23,16 @@ export interface Character {
 }
 
 /** Бот без характера: числа версии 2. */
-export const PLAIN: Character = { army: 7, since: 1, merchants: 3, raiders: 2, minors: Infinity, techs: [] };
+export const PLAIN: Character = { army: 7, since: 1, merchants: 3, raiders: 2, minors: Infinity, tribes: 0, techs: [] };
 
 /** Таблица раздела 4 свода «Соперники». */
 export const CHARACTERS = {
-  england: { army: 7, since: 50, merchants: 3, raiders: 4, minors: 1, techs: ['navigation', 'privateeringCompanies', 'advancedHullDesign'] },
-  spain: { army: 6, since: 40, merchants: 3, raiders: 1, minors: 0, techs: ['weaponCraftsmanship', 'horseArtillery', 'bayonet'] },
-  sweden: { army: 5, since: 30, merchants: 2, raiders: 1, minors: 0, techs: ['horseArtillery'] },
-  france: { army: 8, since: 50, merchants: 3, raiders: 2, minors: 1, techs: ['horseArtillery', 'printingPress', 'bayonet', 'roadConstruction'], sly: true },
-  holland: { army: 7, since: 60, merchants: 4, raiders: 2, minors: 2, techs: ['moneyLending', 'merchantCompanies', 'diplomaticExpertise'] },
-  portugal: { army: 8, since: 80, merchants: 4, raiders: 1, minors: 2, techs: ['landEnclosure', 'animalHusbandry', 'printingPress', 'ironMining', 'diplomaticExpertise'] },
+  england: { army: 7, since: 50, merchants: 3, raiders: 4, minors: 1, tribes: 0, techs: ['navigation', 'privateeringCompanies', 'advancedHullDesign'] },
+  spain: { army: 6, since: 40, merchants: 3, raiders: 1, minors: 0, tribes: 0, cortes: 2, techs: ['weaponCraftsmanship', 'horseArtillery', 'bayonet'] },
+  sweden: { army: 5, since: 30, merchants: 2, raiders: 1, minors: 0, tribes: 0, techs: ['horseArtillery'] },
+  france: { army: 8, since: 50, merchants: 3, raiders: 2, minors: 1, tribes: 0, techs: ['horseArtillery', 'printingPress', 'bayonet', 'roadConstruction'], sly: true },
+  holland: { army: 7, since: 60, merchants: 4, raiders: 2, minors: 2, tribes: 2, techs: ['moneyLending', 'merchantCompanies', 'diplomaticExpertise'] },
+  portugal: { army: 8, since: 80, merchants: 4, raiders: 1, minors: 2, tribes: 2, techs: ['landEnclosure', 'animalHusbandry', 'printingPress', 'ironMining', 'diplomaticExpertise'] },
 } as const satisfies Readonly<Record<string, Character>>;
 
 /** Ъ21: нрав партии — сколько полков прибавить к порогу войны и ходов к её началу, всем сразу. */

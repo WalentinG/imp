@@ -3,14 +3,20 @@
 import type { Game, Order, PowerId } from '@imp/rules';
 import { DEFEND_RELATION, GIFTS, JOIN_RELATION, MISSION_COST, type Mission } from '@imp/rules/content';
 import { alliedWith, atWar, hasPact, missionOf, relationOf, type AidPlan } from '@imp/rules/modules/diplomacy';
+import { distance } from '@imp/rules/board';
+import { capitalOf, tribesOnMap } from '@imp/rules/modules/politics';
 import { embassiesOpen } from '@imp/rules/modules/technology';
 import type { Character } from '../character.ts';
+import { knownTribes } from './overseas.ts';
 import { dip, minorsOf, neighboursOf, pol, shelf, tec } from './parts.ts';
 import { RESERVE } from './science.ts';
 
 /** Из денег сверх запаса бот дарит за ход эту долю. */
 const SHARE = 1 / 4;
 const GIFT_STEPS = [0, ...GIFTS.keys()];
+/** На племена бот тратит из всей казны сверх этого запаса, и дарит каждому за ход столько: колония, которую ждут до больших денег, достаётся другому. */
+const TRIBE_PURSE = 200;
+const TRIBE_GIFT = 300;
 
 /** Помощь на `budget` долларов: сначала всем по самому мелкому подарку, потом всем по следующему — мелкие выгоднее. */
 function aidFor(minors: readonly string[], budget: number): AidPlan {
@@ -33,6 +39,18 @@ const touches = (game: Game, power: PowerId, minor: string): boolean => {
   return Object.keys(owners).some((p) => owners[Number(p)] === minor && neighboursOf(game.board, Number(p)).some((n) => owners[n] === power));
 };
 
+/** На столько соперник впереди в отношениях — и племя уже его. */
+const LEAD = 20;
+
+/** Племена по порядку ухаживания: сперва где бот уже открыл представительство, потом ближние к своей столице — так соседи по морю не делят одно племя. */
+function courted(game: Game, power: PowerId, tribes: readonly string[]): string[] {
+  const far = (tribe: string): number => distance(game.board.cells[capitalOf(pol(game), power)]!, game.board.cells[capitalOf(pol(game), tribe)]!);
+  const mine = (tribe: string): number => Number(!!missionOf(dip(game), power, tribe));
+  // Где соперник ушёл вперёд, там не догнать: такое племя — последним.
+  const lost = (tribe: string): number => Number(game.state.settings.powers.some((p) => p !== power && relationOf(dip(game), p, tribe) > relationOf(dip(game), power, tribe) + LEAD));
+  return [...tribes].sort((a, b) => lost(a) - lost(b) || mine(b) - mine(a) || far(a) - far(b));
+}
+
 /** Сколько денег уйдёт на представительства и подарки; план подарков держится, пока его не сменят. */
 export function embassyCost(game: Game, power: PowerId, orders: readonly Order[]): number {
   const missions = orders.reduce((sum, { order }) => sum + (MISSION_COST[order as Mission]?.money ?? 0), 0);
@@ -47,14 +65,20 @@ export function embassies(game: Game, power: PowerId, character: Character): Ord
   const orders: Order[] = [];
 
   // Ближе к согласию — раньше; сколько стран разом, решает характер (Ъ19).
-  const minors = minorsOf(game).filter((m) => !atWar(state, power, m) && (missionOf(state, power, m) || !touches(game, power, m))).sort((a, b) => relation(b) - relation(a)).slice(0, character.minors);
+  const ranked = minorsOf(game).filter((m) => !atWar(state, power, m) && (missionOf(state, power, m) || !touches(game, power, m))).sort((a, b) => relation(b) - relation(a));
+  // Племена — отдельным счётом и только открытые (Й14): их зовут в колонии.
+  const tribes = tribesOnMap(game.state.settings);
+  const known = character.tribes ? knownTribes(game, power) : [];
+  const minors = [...ranked.filter((m) => !tribes.includes(m)).slice(0, character.minors), ...courted(game, power, ranked.filter((m) => known.includes(m))).slice(0, character.tribes)];
   let money = shelf(game, power).money - RESERVE;
+  let purse = shelf(game, power).money - TRIBE_PURSE;
   for (const minor of minors) {
     const mission = missionOf(state, power, minor);
     const next: Mission | null = !mission ? 'consulate' : mission === 'consulate' && open ? 'embassy' : null;
-    if (!next || money < MISSION_COST[next].money!) continue;
+    if (!next || (tribes.includes(minor) ? purse : money) < MISSION_COST[next].money!) continue;
     orders.push({ power, order: next, minor });
     money -= MISSION_COST[next].money!;
+    purse -= MISSION_COST[next].money!;
   }
 
   const friends = minors.filter((m) => missionOf(state, power, m) === 'embassy');
@@ -63,6 +87,12 @@ export function embassies(game: Game, power: PowerId, character: Character): Ord
   // Ы8: пакт с каждым другом, которого ещё не зовут в империю: +10 один раз.
   orders.push(...friends.filter((m) => !ready(m) && !hasPact(state, power, m)).map((minor) => ({ power, order: 'pact', minor })));
   const plan = aidFor(friends.filter((m) => !ready(m)), Math.max(0, money * SHARE));
+  for (const tribe of friends.filter((m) => tribes.includes(m) && !ready(m))) {
+    const more = TRIBE_GIFT - (plan[tribe] ?? 0);
+    if (more <= 0 || purse < TRIBE_GIFT) continue;
+    plan[tribe] = TRIBE_GIFT;
+    purse -= TRIBE_GIFT;
+  }
   if (JSON.stringify(plan) !== JSON.stringify(state.aid[power])) orders.push({ power, order: 'aid', plan });
   return orders;
 }

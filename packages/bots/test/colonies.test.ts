@@ -1,0 +1,55 @@
+// Новый Свет у бота: свод «Соперники», Ъ40–Ъ43 и приёмка 10д, пункт 1. Замер — node tournament/colonies.ts.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { resolveTurn, seenBy, type Game, type GameEvent, type PowerId } from '@imp/rules';
+import type { Colonized } from '@imp/rules/modules/politics';
+import { tribesOnMap } from '@imp/rules/modules/politics';
+import { newWorld } from '../../rules/test/newWorld.ts';
+import { CHARACTERS, PLAIN, bot, byCountry } from '../src/index.ts';
+import { scouting } from '../src/bot/overseas.ts';
+import { MAPS, SIX } from '../tournament/maps.ts';
+import { raids } from '../tournament/newWorld.ts';
+import { play } from '../tournament/play.ts';
+
+const cast = byCountry(SIX);
+const colonies: Colonized[] = [];
+const taken: { power: PowerId; from: string | null }[] = [];
+const refused: GameEvent[] = [];
+let early: Game | undefined;
+/** Одна партия на 200 ходов на все тесты: шесть ботов «по стране» на карте с Новым Светом. */
+const played = play(newWorld(3), (power) => (game, p) => bot(game, p, cast[power]), 200, (events, before) => {
+  if (before.state.turn === 40) early = before;
+  colonies.push(...events.filter((e) => e.type === 'politics/colonized').map((e) => e.data as Colonized));
+  taken.push(...raids(events, before));
+  refused.push(...events.filter((e) => e.type === 'engine/orderRejected'));
+});
+
+test('Ъ40: на карте без Нового Света числа о племенах ничего не меняют', () => {
+  let game = MAPS.islands(1);
+  for (let turn = 0; turn < 30; turn++) {
+    const orders = SIX.flatMap((p) => bot(seenBy(game, p), p, PLAIN));
+    assert.deepEqual(SIX.flatMap((p) => bot(seenBy(game, p), p, { ...PLAIN, tribes: 2, cortes: 2 })), orders);
+    game = resolveTurn(game, orders).game;
+  }
+});
+
+test('Ъ41: кому нужен Новый Свет, тот открывает его море купцом; остальные не ищут', () => {
+  assert.ok(early);
+  assert.deepEqual(['holland', 'portugal', 'spain'].map((p) => scouting(seenBy(early!, p), p)), [false, false, false]);
+  assert.equal(scouting(seenBy(early!, 'sweden'), 'sweden'), true);
+});
+
+test('Ъ42: колонии берут только те, кому характер велит дружить с племенами', () => {
+  assert.ok(colonies.length > 0);
+  for (const { power } of colonies) assert.ok(CHARACTERS[power as keyof typeof CHARACTERS].tribes > 0, power);
+});
+
+test('Ъ43: земли племён без войны берёт с моря только «Кортес», и только у первых племён карты', () => {
+  const share = tribesOnMap(played.game.state.settings).slice(0, CHARACTERS.spain.cortes);
+  assert.ok(taken.length > 0);
+  for (const { power, from } of taken) assert.deepEqual([power, share.includes(from!)], ['spain', true]);
+});
+
+test('10д: за 200 ходов на карте с Новым Светом правила не отклонили ни одного приказа', () => {
+  assert.deepEqual(refused.map((e) => e.data), []);
+});

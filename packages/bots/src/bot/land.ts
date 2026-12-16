@@ -23,7 +23,7 @@ interface Target {
 }
 
 /** Куда ударить: сперва столица врага, потом область, из которой видно больше целей; откуда — из своей соседней. `foes` — чьи области брать, undefined — ничьи. */
-export function landTarget(game: Game, power: PowerId, foes: readonly (string | undefined)[], army: readonly Regiment[]): Target | null {
+export function landTarget(game: Game, power: PowerId, foes: readonly (string | undefined)[], army: readonly Regiment[], shut: (to: ProvinceId) => boolean = () => false): Target | null {
   const { owners } = pol(game);
   const capitals = foes.flatMap((f) => (f ? [homeOf(game, f)] : []));
   const near = (p: ProvinceId): readonly ProvinceId[] => neighboursOf(game.board, p);
@@ -31,7 +31,7 @@ export function landTarget(game: Game, power: PowerId, foes: readonly (string | 
   const posted = (p: ProvinceId): number => army.filter((r) => r.province === p).length;
   return (
     [...game.board.provinces.keys()]
-      .filter((to) => owners[to] !== power && foes.includes(owners[to]))
+      .filter((to) => owners[to] !== power && foes.includes(owners[to]) && !shut(to))
       .flatMap((to) => {
         // Где полков уже больше, оттуда и бить: меньше идти.
         const from = near(to).filter((p) => owners[p] === power).sort((a, b) => posted(b) - posted(a))[0];
@@ -42,8 +42,8 @@ export function landTarget(game: Game, power: PowerId, foes: readonly (string | 
 }
 
 /** Переход к цели или атака полками, которые не в гарнизонах; пусто — по суше дела нет. */
-export function landOrders(game: Game, power: PowerId, enemies: readonly string[], strike: readonly Regiment[]): Order[] {
-  const target = landTarget(game, power, [undefined, ...enemies], strike);
+export function landOrders(game: Game, power: PowerId, enemies: readonly string[], strike: readonly Regiment[], shut?: (to: ProvinceId) => boolean): Order[] {
+  const target = landTarget(game, power, [undefined, ...enemies], strike, shut);
   if (!target) return [];
   const ready = strike.filter((r) => neighboursOf(game.board, r.province).includes(target.to));
   if (wins(game, ready, postedIn(game, target.to), target.to)) return [{ power, order: 'attack', regiments: ready.map((r) => r.id), to: target.to }];

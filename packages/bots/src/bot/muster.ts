@@ -5,6 +5,7 @@ import type { Lots } from '@imp/rules/modules/trade';
 import { regimentOpen, shipOpen } from '@imp/rules/modules/technology';
 import type { Character } from '../character.ts';
 import { affords, eatersOf, ind, isMerchant, regimentsOf, shelf, shipsOf, tec, workersOf } from './parts.ts';
+import { sails } from './overseas.ts';
 import { RESERVE, seaward } from './science.ts';
 import { foodIncome } from './works.ts';
 
@@ -55,8 +56,9 @@ export const atLeast = (a: Bundle, b: Bundle): Lots => Object.fromEntries([...ne
 const BEST_SHIPS = 2;
 
 /** Какой корабль нужен: сперва под десант, потом боевой. Купцы и возят товар, и высаживают десант. Флот держит тот, кому до соперника только морем. */
-function wantedShip(game: Game, power: PowerId, { merchants: most, raiders }: Character): ShipKind | null {
-  if (!seaward(game, power)) return null;
+function wantedShip(game: Game, power: PowerId, character: Character): ShipKind | null {
+  const { merchants: most, raiders } = character;
+  if (!seaward(game, power) && !sails(game, character)) return null;
   const own = shipsOf(game, power);
   const merchants = own.filter(isMerchant).length;
   if (merchants < most) return 'carrack';

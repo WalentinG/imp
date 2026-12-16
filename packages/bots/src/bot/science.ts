@@ -1,6 +1,6 @@
 // Какие науки учить: начатое бот держит, свободные места занимает тем, в чём отстал от соседей, потом — по своему списку.
-import type { Game, Order, PowerId } from '@imp/rules';
-import { MAX_PAYMENT, REGIMENTS, REGIMENT_KINDS, TECHS, TECH_IDS, isNewWorldTech, type TechId } from '@imp/rules/content';
+import { validate, type Game, type Order, type PowerId } from '@imp/rules';
+import { MAX_PAYMENT, REGIMENTS, REGIMENT_KINDS, TECHS, TECH_IDS, type TechId } from '@imp/rules/content';
 import { placesOf, regimentOpen, type ResearchPlan } from '@imp/rules/modules/technology';
 import type { Character } from '../character.ts';
 import { homeOf, minorsOf, neighboursOf, overland, pol, powersOf, provincesOf, shelf, tec } from './parts.ts';
@@ -47,9 +47,10 @@ const favourites = (game: Game, power: PowerId, { techs }: Character): TechId[] 
 export function study(game: Game, power: PowerId, character: Character): { orders: Order[]; cost: number } {
   const { known, plan } = tec(game)[power]!;
   const begun = TECH_IDS.filter((id) => id in plan);
-  // Й47: наук Нового Света на картах без него нет.
+  // Й47, Й48: наук Нового Света на картах без него нет, а где он есть, часть ждёт находки: закрытую науку проверка не пустит и с нулём.
+  const open = (id: TechId): boolean => validate(game, { power, order: 'research', plan: { [id]: 0 } }).ok;
   const fresh = [...new Set([...steel(game, power), ...behind(game, power), ...favourites(game, power, character), ...(seaward(game, power) ? SEA : LAND)])]
-    .filter((id) => !isNewWorldTech(id) && !known.includes(id) && !(id in plan) && TECHS[id].needs.every((need) => known.includes(need)))
+    .filter((id) => !known.includes(id) && !(id in plan) && open(id))
     .slice(0, Math.max(0, placesOf(known) - begun.length));
   const next: ResearchPlan = { ...plan };
   let cost = 0;

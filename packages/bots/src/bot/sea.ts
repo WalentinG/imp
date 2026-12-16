@@ -7,6 +7,7 @@ import { berthsAt, might, stepsBetween, type Ship } from '@imp/rules/modules/nav
 import { capitalOf } from '@imp/rules/modules/politics';
 import { postedIn, wins } from './force.ts';
 import { homeOf, isMerchant, nav, overland, pol, shipsOf } from './parts.ts';
+import type { Prey } from './overseas.ts';
 import { shoreOf } from './threat.ts';
 import { dispatch, type Duty } from './voyage.ts';
 
@@ -32,14 +33,14 @@ interface Landing {
 }
 
 /** Куда высадиться: в область за морем, где `army` на `room` трюмах побеждает; столица лучше, потом та, к которой флот уже встал. */
-export function landing(game: Game, power: PowerId, foes: readonly (string | undefined)[], army: readonly Regiment[], room = berths(merchantsOf(game, power))): Landing | null {
+export function landing(game: Game, power: PowerId, foes: readonly (string | undefined)[], army: readonly Regiment[], room = berths(merchantsOf(game, power)), shut: (to: ProvinceId) => boolean = () => false): Landing | null {
   if (!room || !army.length) return null;
   const { owners } = pol(game);
   const dry = overland(game, power);
   const force = [...army].sort((a, b) => a.losses - b.losses).slice(0, room);
   const worth = (to: ProvinceId): number => (foes.some((f) => f && homeOf(game, f) === to) ? 2 : 0) + (berthsAt(nav(game), power, to) ? 1 : 0);
   const plans = [...game.board.provinces.keys()].flatMap((to): Landing[] => {
-    if (owners[to] === power || !foes.includes(owners[to]) || dry.has(to)) return [];
+    if (owners[to] === power || !foes.includes(owners[to]) || dry.has(to) || shut(to)) return [];
     const zone = shoreOf(game, to);
     if (zone === null || stepsBetween(game.board, pol(game), power, 'home', zone) === null) return [];
     const posts = postedIn(game, to);
@@ -49,8 +50,8 @@ export function landing(game: Game, power: PowerId, foes: readonly (string | und
   return plans.sort((a, b) => worth(b.to) - worth(a.to) || a.to - b.to)[0] ?? null;
 }
 
-/** Приказы флоту и десанту. `busy` — по суше уже есть дело: флоту везти некого. `rivals` — державы-враги. */
-export function seaOrders(game: Game, power: PowerId, rivals: readonly PowerId[], army: readonly Regiment[], busy: boolean): Order[] {
+/** Приказы флоту и десанту. `busy` — по суше уже есть дело: флоту везти некого. `rivals` — державы-враги; `prey` — племена, чьи земли берут без войны. */
+export function seaOrders(game: Game, power: PowerId, rivals: readonly PowerId[], army: readonly Regiment[], busy: boolean, prey: Prey): Order[] {
   const gate = zoneOf(game, power);
   if (gate === null) return [];
   const merchants = merchantsOf(game, power);
@@ -58,10 +59,11 @@ export function seaOrders(game: Game, power: PowerId, rivals: readonly PowerId[]
   const home = homeOf(game, power);
   const orders: Order[] = [];
 
-  const aim = busy ? null : landing(game, power, [undefined, ...rivals], army);
+  const aim = busy ? null : landing(game, power, [undefined, ...rivals, ...prey.tribes], army, undefined, prey.shut);
   // Против кого воюет флот: у кого высаживается, а когда полки уже идут по его земле — у чьей столицы стоит.
   const here = (zone: ZoneId): Ship[] => nav(game).ships.filter((s) => s.at === zone && rivals.includes(s.owner));
-  const foe = aim ? pol(game).owners[aim.to] : rivals.find((e) => merchants.some((s) => s.at !== undefined && s.at === zoneOf(game, e)));
+  const target = aim ? pol(game).owners[aim.to] : undefined;
+  const foe = target !== undefined && rivals.includes(target) ? target : aim ? undefined : rivals.find((e) => merchants.some((s) => s.at !== undefined && s.at === zoneOf(game, e)));
   const front = aim?.zone ?? (foe ? zoneOf(game, foe) : null);
   /** Стеречь столицу врага, а если рядом его флот или столицы тут нет — искать корабли. */
   const siege = (enemy: PowerId, zone: ZoneId): Duty => (here(zone).length || zoneOf(game, enemy) !== zone ? { kind: 'patrol' } : { kind: 'blockade', port: capitalOf(pol(game), enemy) });
@@ -69,7 +71,8 @@ export function seaOrders(game: Game, power: PowerId, rivals: readonly PowerId[]
   if (front !== null) orders.push(...dispatch(game, power, fleet, front, aim ? { kind: 'landing', to: aim.to } : siege(foe!, front)));
   orders.push(...dispatch(game, power, merchants.filter((s) => !fleet.includes(s)), 'home'));
   if (aim) {
-    const ready = landing(game, power, [pol(game).owners[aim.to]], army.filter((r) => r.province === home), berthsAt(nav(game), power, aim.to));
+    // Мест — только на кораблях, которые остаются у берега: лишние в этот же ход уходят домой.
+    const ready = landing(game, power, [pol(game).owners[aim.to]], army.filter((r) => r.province === home), Math.min(berthsAt(nav(game), power, aim.to), berths(fleet)), prey.shut);
     if (ready?.to === aim.to) orders.push({ power, order: 'attack', regiments: ready.force.map((r) => r.id), to: aim.to });
     const far = army.filter((r) => r.province !== home).map((r) => r.id);
     if (far.length) orders.push({ power, order: 'march', regiments: far, to: home });
