@@ -1,6 +1,6 @@
 // trade — торговля (Т1–Т8, Ф1–Ф5, Б1–Б8, Ц1–Ц6, В1–В8), воюющие не торгуют (Ю6).
 // Фаза trade: принять план, провести сделки, сдвинуть цены, списать проданное и плату.
-// Фаза naval, после navy: объявить приход купленного и выручки.
+// Фаза naval, после navy: объявить приход купленного и выручки без пойманного.
 // Проверка приказа — checks.ts, сделки по одному товару — deals.ts, цены — prices.ts,
 // малые страны — minors.ts.
 //
@@ -8,9 +8,10 @@
 // У страны с карты (politics.minors) поля sells нет: она продаёт сырьё со своей земли.
 
 import type { GameEvent, Order, PowerId } from '../../core/index.ts';
-import { START_PRICE, TRADE_GOODS, type Good } from '../../content/index.ts';
+import { START_PRICE, TRADE_GOODS, type Bundle, type Good } from '../../content/index.ts';
 import { defineModule, type PhaseCtx } from '../../engine/index.ts';
 import { DIPLOMACY, atWar, relationOf, type DiplomacyState } from '../diplomacy/api.ts';
+import { caughtFrom } from '../navy/api.ts';
 import { POLITICS, ifPlaying, playing, type PoliticsState } from '../politics/api.ts';
 import { STOCK, available, claim, deposit, type StockState } from '../stock/api.ts';
 import { freeHolds } from '../transport/api.ts';
@@ -55,12 +56,19 @@ function payment(power: PowerId, deals: readonly Deal[]): GameEvent[] {
   return Object.keys(out).length ? [claim(`${TRADE}:${power}`, power, out)] : [];
 }
 
-/** Б7: купленное и выручка; склад примет их в поступлении. */
-function income(power: PowerId, deals: readonly Deal[]): GameEvent[] {
+/**
+ * Б7: купленное и выручка; склад примет их в поступлении. Щ39: пойманное `caught` не приходит, а за то, что держава
+ * везла малой стране сама, нет и денег. Один товар держава либо покупает, либо продаёт (Т8), поэтому сделки не спутать.
+ */
+function income(power: PowerId, deals: readonly Deal[], caught: Bundle, powers: readonly PowerId[]): GameEvent[] {
   const back: Tally = {};
   for (const { seller, buyer, good, count, price } of deals) {
     if (seller === power) put(back, 'money', count * price);
     if (buyer === power) put(back, good, count);
+  }
+  for (const [good, n] of Object.entries(caught) as [Good, number][]) {
+    if (back[good]) put(back, good, -n);
+    else put(back, 'money', -n * deals.find((d) => d.seller === power && d.good === good && !powers.includes(d.buyer))!.price);
   }
   return Object.keys(back).length ? [deposit(power, back)] : [];
 }
@@ -99,7 +107,7 @@ export const trade = defineModule<TradeState>({
 
     naval: ({ board, settings, read, events }) => {
       const book = dealsIn(events);
-      return { events: playing(board, settings, read<PoliticsState>(POLITICS)).flatMap((power) => income(power, book)) };
+      return { events: playing(board, settings, read<PoliticsState>(POLITICS)).flatMap((power) => income(power, book, caughtFrom(events, power, 'trade'), settings.powers)) };
     },
   },
 });

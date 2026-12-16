@@ -38,6 +38,7 @@ export interface PortCargo {
 export interface Shipment {
   readonly power: PowerId;
   readonly byLand: Bundle;
+  /** В `transport/shipped` — без пойманного врагом: оно в `navy/caught`. */
   readonly byWater: Bundle;
   /** Выработано, но не вывезено: нет пути, мал уровень перевозки или не хватило трюмов (П6). */
   readonly lost: Bundle;

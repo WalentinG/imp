@@ -2,7 +2,7 @@
 
 import type { DeepReadonly, GameEvent, PowerId } from '../../core/index.ts';
 import type { CellId, ProvinceId, ZoneId } from '../../board/index.ts';
-import { SHIPS, type Bundle, type Courage, type MissionKind, type ShipKind } from '../../content/index.ts';
+import { SHIPS, type Bundle, type Courage, type Good, type MissionKind, type ShipKind } from '../../content/index.ts';
 
 export const NAVY = 'navy';
 
@@ -80,6 +80,29 @@ export interface Battle {
   readonly winner: PowerId;
   readonly rounds: number;
   readonly ships: readonly { readonly id: string; readonly owner: PowerId; readonly before: number; readonly after: number }[];
+}
+
+/** Данные события navy/caught: охотник поймал груз державы (Щ37–Щ39). */
+export interface Caught {
+  readonly hunter: PowerId;
+  /** Чей груз: кто его вёз. */
+  readonly power: PowerId;
+  /** У какого порта: столица, если охотятся у неё, иначе порт отправления. */
+  readonly port: CellId;
+  readonly kind: 'transport' | 'trade';
+  readonly goods: Bundle;
+  /** Что из `goods` стало добычей; остальное потоплено. */
+  readonly prize: Bundle;
+}
+
+/** Щ38: что в этот ход поймали из перевозки или торговли державы. Спрашивать после фазы `naval` модуля `navy`. */
+export function caughtFrom(events: readonly GameEvent[], power: PowerId, kind: Caught['kind']): Bundle {
+  const sum: Partial<Record<Good, number>> = {};
+  for (const { type, data } of events) {
+    if (type !== 'navy/caught' || (data as Caught).power !== power || (data as Caught).kind !== kind) continue;
+    for (const [good, n] of Object.entries((data as Caught).goods) as [Good, number][]) sum[good] = (sum[good] ?? 0) + n;
+  }
+  return sum;
 }
 
 /** Данные события navy/medal: корабль получил медаль (Щ10). */

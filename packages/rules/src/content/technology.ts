@@ -32,6 +32,8 @@ interface Row {
   readonly guns?: GunKind;
   /** Щ49: вид корабля, который открывает наука [М]. */
   readonly ship?: ShipKind;
+  /** Щ50: на сколько процентов больше улов кораблей; [М], число [Н]. */
+  readonly catch?: number;
   /** А3: разрешает посольства [М]. */
   readonly embassies?: true;
   /** У27: объявить войну вдвое дешевле [М]. */
@@ -130,7 +132,7 @@ const TABLE = {
   convoying: { needs: ['merchantCompanies'], ship: 'galleon' },
   improvedSailDesign: { needs: ['windSawMill', 'superiorHullDesign'], ship: 'trader' },
   largeHulls: { needs: ['windSawMill', 'navigation', 'convoying'], ship: 'indiaman' },
-  privateeringCompanies: { needs: ['navigation', 'diplomaticExpertise'] },
+  privateeringCompanies: { needs: ['navigation', 'diplomaticExpertise'], catch: 50 },
   advancedHullDesign: { needs: ['university', 'improvedSailDesign', 'privateeringCompanies'], ship: 'frigate' },
   shipOfTheLine: { needs: ['largeHulls', 'largeCopperTinMines'], ship: 'shipOfTheLine' },
   clipperShips: { needs: ['circularSaw', 'advancedHullDesign'], ship: 'clipper' },
@@ -162,6 +164,7 @@ export interface Tech {
   readonly regiment?: RegimentKind;
   readonly guns?: GunKind;
   readonly ship?: ShipKind;
+  readonly catch?: number;
   readonly embassies?: true;
   readonly mildWars?: true;
   readonly unions?: true;

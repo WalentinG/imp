@@ -132,7 +132,7 @@ test('раздел 8: 13 корабельных наук, сумма ярусо�
   assert.deepEqual(TECHS.privateeringCompanies.needs, ['navigation', 'diplomaticExpertise']);
   assert.deepEqual(TECHS.riverboats.needs, ['earlySteamEngine']); // «промысел мехов» — Новый Свет
   assert.deepEqual(TECHS.advancedIronWorking.needs, ['shipOfTheLine', 'industrialFunding', 'paddlewheels']);
-  assert.equal(TECHS.privateeringCompanies.ship, undefined); // польза каперов — часть 8в
+  assert.equal(TECHS.privateeringCompanies.ship, undefined); // корабля не открывает, поднимает улов (Щ50)
 });
 
 /** Столица в горах, без рыбы и земли: вся еда — со склада. Корабли Португалии с таким уроном. */

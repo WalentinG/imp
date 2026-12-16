@@ -8,11 +8,11 @@ import { GOODS, isGood, type Bundle } from '../../content/index.ts';
 import { defineModule, type PhaseCtx } from '../../engine/index.ts';
 import { no, OK } from '../../core/index.ts';
 import { CIVILIANS, type CiviliansState } from '../civilians/api.ts';
-import { NAVY, heldIn, holdsOf, type NavyState } from '../navy/api.ts';
+import { NAVY, caughtFrom, heldIn, holdsOf, type NavyState } from '../navy/api.ts';
 import { POLITICS, ifPlaying, playing, type PoliticsState } from '../politics/api.ts';
 import { deposit } from '../stock/api.ts';
 import { TECHNOLOGY, type TechnologyState } from '../technology/api.ts';
-import { TRANSPORT, type Booking, type TransportState } from './api.ts';
+import { TRANSPORT, type Booking, type Shipment, type TransportState } from './api.ts';
 import { ordered, put, ship, type Load, type Tally } from './cargo.ts';
 
 /** П9: деление трюмов с учётом приказов `holds` этого хода. */
@@ -71,8 +71,13 @@ export const transport = defineModule<TransportState>({
         if (!powers.includes(power)) continue; // Э7: пала в этот ход
         used[power] = shipment.holdsUsed;
         const goods: Tally = {};
-        for (const good of GOODS) put(goods, good, (shipment.byLand[good] ?? 0) + (shipment.byWater[good] ?? 0));
-        events.push({ type: 'transport/shipped', data: shipment }, deposit(power, ordered(goods)));
+        const caught = caughtFrom(ctx.events, power, 'transport'); // Щ38
+        const byWater: Tally = {};
+        for (const good of GOODS) {
+          put(byWater, good, (shipment.byWater[good] ?? 0) - (caught[good] ?? 0));
+          put(goods, good, (shipment.byLand[good] ?? 0) + (byWater[good] ?? 0));
+        }
+        events.push({ type: 'transport/shipped', data: { ...shipment, byWater } satisfies Shipment }, deposit(power, ordered(goods)));
       }
       return { state: { split, used }, events };
     },

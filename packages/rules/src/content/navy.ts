@@ -60,3 +60,6 @@ export const CLOSE_RANGE = 4;
 export const CLOSE_ROUNDS = 8;
 /** Щ28: дальние дистанции длятся столько раундов у флота, который и быстрее, и достаёт дальше [Н]. */
 export const FAR_ROUNDS_LEAD = 2;
+
+/** Щ36: улов дозора в процентах улова блокады [Н]. */
+export const PATROL_CATCH = 50;

@@ -40,6 +40,13 @@ export interface Deal {
 /** Сделки хода по порядку. Спрашивать после фазы `trade`. */
 export const dealsIn = (events: readonly GameEvent[]): Deal[] => events.filter((e) => e.type === 'trade/deal').map((e) => e.data as Deal);
 
+/** Ф3, Ф4: что держава везёт своими трюмами: купленное и проданное ею малым странам. `powers` — державы партии. */
+export function tradeCargo(events: readonly GameEvent[], powers: readonly PowerId[], power: PowerId): Lots {
+  const cargo: Lots = {};
+  for (const { seller, buyer, good, count } of dealsIn(events)) if (buyer === power || (seller === power && !powers.includes(buyer))) cargo[good] = (cargo[good] ?? 0) + count;
+  return cargo;
+}
+
 /** Данные события trade/cut: план выполнен не целиком. `market` — не нашлось другой стороны. */
 export interface Cut {
   readonly power: PowerId;

@@ -71,6 +71,9 @@ export const regimentOpen = (state: State, power: PowerId, kind: RegimentKind): 
 export const shipOpen = (state: State, power: PowerId, kind: ShipKind): boolean =>
   !TECH_IDS.some((id) => TECHS[id].ship === kind) || learned(state, power).some((tech) => tech.ship === kind);
 
+/** Щ50: улов кораблей державы в процентах обычного (Щ36). */
+export const catchPercent = (state: State, power: PowerId): number => learned(state, power).reduce((sum, tech) => sum + (tech.catch ?? 0), 100);
+
 /** У25: какие пушки стоят в фортах владельца области; у малой страны и в ничьей области (null) — королевские. */
 export function gunsOf(state: State, owner: string | null): GunKind {
   const open = owner !== null && state[owner] ? learned(state, owner).map((tech) => tech.guns) : [];
