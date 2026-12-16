@@ -15,8 +15,6 @@ import { strangers, strengthOf } from './threat.ts';
 /** С такой армией бот объявляет войну соседу; за море хватает меньшей: области там часто пустые, под одним фортом. */
 const ARMY = 7;
 const LEGION = 5;
-/** Раз в столько ходов держава решает, начинать ли войну; у каждой свой ход. */
-const COUNCIL = 6;
 
 /** Брать у врага нечего даже всей армией, или армии почти нет — война ни к чему. */
 const pointless = (game: Game, power: PowerId, enemy: string, army: readonly Regiment[]): boolean =>
@@ -34,13 +32,14 @@ function waits(game: Game, power: PowerId, enemy: string): boolean {
   );
 }
 
-/** Одна война за раз, и только с тем, у кого есть что взять: сосед, а нет его — держава за морем. Союзников и друзей бот не трогает. */
+/** Одна война за раз, и только с тем, кто слабее: союзники в счёт с обеих сторон (Ъ9, Ъ10), — и у кого есть что взять: сосед, а нет его — держава за морем. Союзников и друзей бот не трогает. */
 function declare(game: Game, power: PowerId, army: readonly Regiment[]): Order[] {
-  if (game.state.turn % COUNCIL !== game.state.settings.powers.indexOf(power) % COUNCIL) return [];
   const spared = [power, ...alliesOf(dip(game), power), ...friendsOf(game, power)];
-  const rivals = powersOf(game).filter((p) => !spared.includes(p));
-  const weakest = (list: string[]): string | undefined => list.sort((a, b) => regimentsOf(game, a).length - regimentsOf(game, b).length)[0];
-  const near = army.length < ARMY ? [] : [...rivals, ...minorsOf(game).filter((m) => !spared.includes(m))].filter((p) => landTarget(game, power, [p], army));
+  const weaker = (p: string): boolean => !spared.includes(p) && strengthOf(game, power) > strengthOf(game, p);
+  const rivals = powersOf(game).filter(weaker);
+  // При равной силе — по месту столицы, а не по номеру в списке.
+  const weakest = (list: string[]): string | undefined => list.sort((a, b) => strengthOf(game, a) - strengthOf(game, b) || homeOf(game, a) - homeOf(game, b))[0];
+  const near = army.length < ARMY ? [] : [...rivals, ...minorsOf(game).filter(weaker)].filter((p) => landTarget(game, power, [p], army));
   const prey = weakest(near) ?? (army.length < LEGION ? undefined : weakest(rivals.filter((p) => landing(game, power, [p], army))));
   return prey ? [{ power, order: 'war', to: prey }] : [];
 }

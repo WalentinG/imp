@@ -6,7 +6,7 @@ import { SHIPS } from '@imp/rules/content';
 import type { Regiment } from '@imp/rules/modules/army';
 import { alliesOf } from '@imp/rules/modules/diplomacy';
 import { armyOf } from './force.ts';
-import { civ, dip, homeOf, nav, neighboursOf, powersOf } from './parts.ts';
+import { civ, dip, homeOf, nav, neighboursOf, overland, pol, powersOf, provincesOf, shipsOf } from './parts.ts';
 
 /** Зона у берега области: в неё выходит её город. */
 export function shoreOf(game: Game, to: ProvinceId): ZoneId | null {
@@ -30,3 +30,10 @@ export const strangers = (game: Game, power: PowerId): PowerId[] => powersOf(gam
 
 /** Ъ9: сила державы — её неразбитые полки и полки её союзников. */
 export const strengthOf = (game: Game, power: PowerId): number => [power, ...alliesOf(dip(game), power)].reduce((sum, p) => sum + armyOf(game, p).length, 0);
+
+/** Чужие державы, с которыми есть общая граница или до которых по суше не дойти, но у которых есть корабли. */
+export function rivalsNear(game: Game, power: PowerId): PowerId[] {
+  const near = new Set(provincesOf(game, power).flatMap((p) => neighboursOf(game.board, p)).map((p) => pol(game).owners[p]));
+  const land = overland(game, power);
+  return strangers(game, power).filter((p) => near.has(p) || (!land.has(homeOf(game, p)) && shipsOf(game, p).length > 0));
+}

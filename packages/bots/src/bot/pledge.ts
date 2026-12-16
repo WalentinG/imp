@@ -2,16 +2,20 @@
 import type { Game, Order, PowerId } from '@imp/rules';
 import { ALLY_STANDING } from '@imp/rules/content';
 import { alliesOf, atWar, standingOf } from '@imp/rules/modules/diplomacy';
-import { dip, pol, powersOf, regimentsOf } from './parts.ts';
+import { dip, homeOf, powersOf, provincesOf, regimentsOf } from './parts.ts';
+import { rivalsNear, strengthOf } from './threat.ts';
 
 /** С этого хода державы ищут союзника. */
 const COURTSHIP = 20;
 
-/** Пары будущих союзников: державы без союзника, от слабейших; каждой — первый, с кем можно. */
+/** Ъ11: державе угрожает чужая, чьи области рядом или чей флот может приплыть, и она сильнее. */
+export const threatened = (game: Game, power: PowerId): boolean => rivalsNear(game, power).some((p) => strengthOf(game, p) > strengthOf(game, power));
+
+/** Пары будущих союзников: державы без союзника, которым угрожают, от слабейших; каждой — первый, с кем можно. При равной силе — по месту столицы, а не по номеру в списке. */
 function couples(game: Game): [PowerId, PowerId][] {
   const state = dip(game);
-  const might = (p: PowerId): number => regimentsOf(game, p).length + Object.values(pol(game).owners).filter((o) => o === p).length;
-  const free = powersOf(game).filter((p) => !alliesOf(state, p).length).sort((a, b) => might(a) - might(b));
+  const might = (p: PowerId): number => regimentsOf(game, p).length + provincesOf(game, p).length;
+  const free = powersOf(game).filter((p) => !alliesOf(state, p).length && threatened(game, p)).sort((a, b) => might(a) - might(b) || homeOf(game, a) - homeOf(game, b));
   const pairs: [PowerId, PowerId][] = [];
   while (free.length) {
     const one = free.shift()!;

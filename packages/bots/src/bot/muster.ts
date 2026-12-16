@@ -3,7 +3,7 @@ import type { Game, PowerId } from '@imp/rules';
 import { FOODS, LINE, REGIMENTS, REGIMENT_KINDS, SHIPS, type Arm, type Bundle, type Good, type RegimentKind, type ShipKind } from '@imp/rules/content';
 import type { Lots } from '@imp/rules/modules/trade';
 import { regimentOpen, shipOpen } from '@imp/rules/modules/technology';
-import { affords, eatersOf, ind, isMerchant, provincesOf, regimentsOf, shelf, shipsOf, tec, workersOf } from './parts.ts';
+import { affords, eatersOf, ind, isMerchant, regimentsOf, shelf, shipsOf, tec, workersOf } from './parts.ts';
 import { RESERVE, seaward } from './science.ts';
 import { foodIncome } from './works.ts';
 
@@ -18,16 +18,10 @@ export const newest = (game: Game, power: PowerId, arm: Arm): RegimentKind | und
 
 /** Роды от лучшего к худшему по эпохам: кто берёт форт меньшим числом. Без огня форт не взять, поэтому пика и конница — на крайний случай. */
 const BEST: readonly RegimentKind[] = ['fieldArtillery', 'lightArtillery', 'guards', 'grenadiers', 'rifleInfantry', 'regulars', 'sharpshooters', 'skirmishers', 'horseArtillery', 'musketeers', 'calivermen', 'arquebusiers', 'bowmen', 'halberdiers', 'pikemen'];
-/** Тяжёлые пушки с места бьют дальше всех: они стерегут. Столько их на область. */
-const GUNS = 1;
-
-/** Кого держава может нанять, от лучшего к худшему; пушка в гарнизон — первой, пока их мало. */
+/** Кого держава может нанять, от лучшего к худшему. */
 function choice(game: Game, power: PowerId): RegimentKind[] {
   const open = LINE.map((arm) => newest(game, power, arm));
-  const guns = regimentsOf(game, power).filter((r) => REGIMENTS[r.kind].arm === 'heavyArtillery').length;
-  const gun = newest(game, power, 'heavyArtillery')!;
-  const list = BEST.filter((kind) => open.includes(kind));
-  return guns < GUNS * provincesOf(game, power).length ? [gun, ...list] : list;
+  return BEST.filter((kind) => open.includes(kind));
 }
 
 /** Еды на складе осталось на столько ходов — пора отдавать лишних рабочих в полки. */

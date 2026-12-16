@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { createGame, loadGame, resolveTurn, saveGame, seenBy, validate, type Game, type GameEvent, type Order, type PowerId } from '@imp/rules';
+import { REGIMENT_KINDS } from '@imp/rules/content';
 import { bot, first, type Bot } from '../src/index.ts';
 import { MAPS, MAP_NAMES, SIX, type MapName } from '../tournament/maps.ts';
 import { TURNS } from '../tournament/play.ts';
@@ -106,4 +107,25 @@ test('версия 1 — все пятеро в одном: растёт, вою
   for (const type of ['diplomacy/opened', 'diplomacy/pact', 'diplomacy/joined']) assert.ok(count('neighbours', type) > 0, type);
   // Где до всех можно дойти, флот не строят.
   assert.deepEqual([count('border', 'navy/built'), count('neighbours', 'navy/built')], [0, 0]);
+});
+
+test('приёмка 10б: есть полки эпохи 3, галеон или фрегат; боёв без полков защитника меньше половины; война и захваты есть', () => {
+  const era3 = REGIMENT_KINDS.slice(REGIMENT_KINDS.indexOf('skirmishers'));
+  let [modern, battles, empty] = [0, 0, 0];
+  for (const map of MAP_NAMES) {
+    modern += [...said(run(map), 'army/enlisted'), ...said(run(map), 'army/upgraded')].filter((d) => era3.includes(d.kind)).length;
+    for (const { game, events } of run(map)) {
+      const owner = new Map((game.state.modules.army as { regiments: { id: string; owner: string }[] }).regiments.map((r) => [r.id, r.owner]));
+      for (const { data } of events.filter((e) => e.type === 'army/battle') as { data: any }[]) {
+        if (!(SIX as readonly string[]).includes(data.defender)) continue;
+        battles++;
+        // Новобранец этого хода в состоянии до хода ещё не записан: он тоже защитник.
+        if (data.losses.every((l: { regiment: string }) => owner.get(l.regiment) === data.attacker)) empty++;
+      }
+    }
+  }
+  assert.ok(modern > 0, 'полки эпохи 3');
+  assert.ok(said(run('islands'), 'navy/built').some((d) => ['galleon', 'frigate'].includes(d.kind)), 'галеон или фрегат');
+  assert.ok(battles > 0 && empty * 2 < battles, `без защитников ${empty} из ${battles}`);
+  assert.ok(MAP_NAMES.some((map) => said(run(map), 'army/captured').length > 0));
 });

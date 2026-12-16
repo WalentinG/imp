@@ -31,13 +31,10 @@ test('Ъ16: открыт вид эпохи 3 — бот учит плавку и
   const game = withScience(MAPS.border(1), US, 'explosives', 'mineEngineering', 'ironMining', 'coalMining', 'steamInMining', 'squareSetTimbering');
   assert.ok(projects(game).includes('crucibleProcess'));
   const coal = withStock(withScience(MAPS.border(1), US, 'explosives', 'crucibleProcess'), US, { coal: 4, iron: 4 });
-  assert.equal(regimentGoal(coal, US).steel ?? 0, 0, 'сперва пушки в гарнизоны');
-  const guns = { regiments: [1, 2, 3].map((p) => ({ id: `${US}-culverin-${p}`, owner: US, kind: 'culverin', province: p, losses: 0, points: 0 })) };
-  const armed = { ...coal, state: { ...coal.state, modules: { ...coal.state.modules, army: guns } } } as Game;
-  assert.equal(regimentGoal(armed, US).steel, 2);
-  const made = bot(armed, US).find((o) => o.order === 'produce') as Order & { plan: Record<string, number> };
+  assert.equal(regimentGoal(coal, US).steel, 2);
+  const made = bot(coal, US).find((o) => o.order === 'produce') as Order & { plan: Record<string, number> };
   assert.ok(made.plan.steel! > 0);
-  const offers = (steel: number): object => (bot(withStock(armed, US, { steel, coal: 0 }), US).find((o) => o.order === 'trade') as Order & { offers: object }).offers;
+  const offers = (steel: number): object => (bot(withStock(coal, US, { steel, coal: 0 }), US).find((o) => o.order === 'trade') as Order & { offers: object }).offers;
   assert.ok(!('steel' in offers(2)));
 });
 

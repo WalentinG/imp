@@ -4,6 +4,7 @@ import { REGIMENTS, SHIPS } from '@imp/rules/content';
 import type { Bot } from '../type.ts';
 import { economy } from './economy.ts';
 import { defences, embassies, embassyCost } from './embassy.ts';
+import { unions } from './empire.ts';
 import { fortGoal } from './forts.ts';
 import { atLeast, regiment, regimentGoal, ship } from './muster.ts';
 import { powersOf, spend } from './parts.ts';
@@ -34,6 +35,7 @@ export const bot: Bot = (game, power) => {
     ...household,
     ...science.orders,
     ...pledges(game, power),
+    ...unions(game, power),
     ...defences(game, power),
     ...warfare(game, power, building ? null : left),
     ...abroad,
