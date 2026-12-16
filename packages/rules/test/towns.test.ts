@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { RECIPES, TOWN_RECIPES, type Ore } from '../src/content/index.ts';
 import { applyChanges, boardChanges, resolveTurn, validate, viewFor, type Game, type Order } from '../src/index.ts';
 import type { Booking, Shipment } from '../src/modules/transport/api.ts';
-import { BUILDER, at, built, civ, cmd, duo, patch, pol, shelf, solo, studying, turn } from './helpers.ts';
+import { BUILDER, at, built, civ, cmd, duo, fleet, patch, pol, shelf, solo, studying, turn } from './helpers.ts';
 
 const reason = (game: Game, order: Order): string | null => {
   const verdict = validate(game, order);
@@ -72,7 +72,7 @@ test('Ж10: улучшение стоит 8 досок и 8 чугуна и ид
 /** Улучшенный город (по умолчанию Порту); ores — руда и уровень её клетки, прочее — как у built. */
 interface Land { town?: [number, number]; levels?: [number, number, number][]; ores?: [number, number, Ore, number][]; roads?: Section[]; rails?: Section[]; ports?: [number, number][]; known?: string[]; holds?: number }
 function city({ town = [5, 1], levels = [], ores = [], roads = ROAD, rails = [], ports = [], known = [], holds = 6 }: Land): Game {
-  const game = built(solo({ technology: { known }, transport: { holds } }), { levels: [...levels, ...ores.map(([x, y, , level]): [number, number, number] => [x, y, level])], roads, rails, ports });
+  const game = built(solo({ technology: { known }, ...fleet(holds) }), { levels: [...levels, ...ores.map(([x, y, , level]): [number, number, number] => [x, y, level])], roads, rails, ports });
   const state = structuredClone(civ(game));
   state.towns = [at(game, ...town)];
   for (const [x, y, ore] of ores) state.deposits[at(game, x, y)] = ore;
@@ -98,7 +98,7 @@ test('Ж11: город даёт 1 материал за 4 единицы рес�
   assert.equal(shipped(patch(game, 'civilians', { ...civ(game), towns: [] })).byLand.lumber, undefined);
   assert.equal(shipped(patch(game, 'politics', { ...pol(game), owners: { ...pol(game).owners, 2: 'spain' } })).byLand.lumber, undefined);
   // Новому владельцу захваченный город работает без всяких наук: у Испании порт (4,1) и город без дорог.
-  const spain = built(duo({ transport: { holds: 40 } }), { levels: forest(4), ports: [[4, 1]] });
+  const spain = built(duo(fleet(40)), { levels: forest(4), ports: [[4, 1]] });
   const won = patch(patch(spain, 'civilians', { ...civ(spain), towns: [at(spain, 5, 1)] }), 'politics', { ...pol(spain), owners: { ...pol(spain).owners, 2: 'spain' } });
   const loads = resolveTurn(won, []).events.filter((e) => e.type === 'transport/shipped').map((e) => e.data as Shipment);
   assert.deepEqual(loads.map((d) => [d.power, d.byWater.lumber ?? 0]), [['portugal', 0], ['spain', 3]]);

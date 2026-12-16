@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { resolveTurn, type Game, type Order } from '../src/index.ts';
 import type { Cut, Deal } from '../src/modules/trade/api.ts';
 import { turnOrder } from '../src/modules/trade/api.ts';
-import { built, deal, duo, ind, onTurn, patch, shelf, stocked, trd, trio, turn } from './helpers.ts';
+import { built, deal, duo, fleet, ind, nav, onTurn, patch, shelf, stocked, trd, trio, turn } from './helpers.ts';
 
 const P = 'portugal';
 const S = 'spain';
@@ -41,7 +41,7 @@ test('Т6: продаётся только оставшееся после фа�
 
 test('Т7: предложение товара не больше трюмов, свободных для торговли', () => {
   // Трюмов 8, перевозка займёт 6. Каждого товара предложено по 2: своих трюмов продавец не тратит, везёт Испания.
-  const game = built(stocked(duo({ transport: { holds: 8 } }), { [P]: { coal: 5 } }), BUSY);
+  const game = built(stocked(duo(fleet(8)), { [P]: { coal: 5 } }), BUSY);
   const result = run(game, [deal(P, {}, { coal: 5, lumber: 5 }), deal(S, { coal: 4, lumber: 4 })]);
   assert.deepEqual(result.deals, ['portugal→spain lumber 2', 'portugal→spain coal 2']);
   assert.deepEqual(result.cuts.filter((c) => c.startsWith(P)), ['portugal offer lumber 2/5 holds', 'portugal offer coal 2/5 holds']);
@@ -96,12 +96,12 @@ test('Б3: очередь держав — круг с разворотом; з�
 
 test('Б5: размер сделки — наименьшее из остатка, заявки, трюмов везущего и денег покупателя', () => {
   const count = (offer: number, bid: number, holds: number, money: number): string[] =>
-    run(stocked(duo({ transport: { holds } }), { [S]: { coal: 9 }, [P]: { money } }), [deal(P, { coal: bid }), deal(S, {}, { coal: offer })]).deals;
+    run(stocked(duo(fleet(holds)), { [S]: { coal: 9 }, [P]: { money } }), [deal(P, { coal: bid }), deal(S, {}, { coal: offer })]).deals;
   assert.deepEqual(count(2, 4, 4, 2500), ['spain→portugal coal 2']);
   assert.deepEqual(count(4, 3, 4, 2500), ['spain→portugal coal 3']);
   assert.deepEqual(count(4, 4, 4, 2500), ['spain→portugal coal 4']);
   assert.deepEqual(count(4, 4, 4, 199), ['spain→portugal coal 1']);
-  const part = patch(stocked(duo(), { [S]: { coal: 5 } }), 'transport', { holds: { [P]: 2, [S]: 6 }, split: { [P]: null, [S]: null }, used: { [P]: 0, [S]: 0 } });
+  const part = patch(stocked(duo(), { [S]: { coal: 5 } }), 'navy', { ships: [{ id: 'portugal-frigate-1', owner: P, kind: 'frigate', damage: 0, points: 0 }, ...nav(duo()).ships.filter((s) => s.owner === S)] });
   const later = turn(part, [deal(S, {}, { coal: 5 })]);
   assert.deepEqual(run(later, [deal(P, { coal: 2 })]).deals, ['spain→portugal coal 2']);
 });

@@ -1,10 +1,10 @@
-// Перевозки: правила П1–П12 и К7 свода, по одному тесту на правило.
+// Перевозки: правила П1–П10, П12 и К7 свода, по одному тесту на правило. П11 заменён правилами Щ2 и Щ12 свода «Флот».
 // Карта Португалии: столица Лиссабон (4,4); вокруг неё две пашни, два пастбища и холмы уровня 1.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { resolveTurn, validate, type Game, type Order } from '../src/index.ts';
 import { links, type Booking, type Shipment, type TransportState } from '../src/modules/transport/api.ts';
-import { ENGINEER, at, built, civ, cmd, patch, pol, shelf, solo, staff, tec, turn } from './helpers.ts';
+import { ENGINEER, at, built, civ, cmd, fleet, patch, pol, shelf, solo, staff, tec, turn } from './helpers.ts';
 
 const link = (game: Game, x: number, y: number) => links(game.board, pol(game), civ(game), tec(game), 'portugal').get(at(game, x, y))!;
 const shipped = (game: Game, orders: Order[] = []): Shipment =>
@@ -86,7 +86,7 @@ test('П7: клетки вокруг столицы перевозятся с у
 
 test('П8: перевезённое приходит на склад в конце хода и доступно со следующего', () => {
   const result = resolveTurn(staff(solo(), {}), []); // без рабочих: никто не ест
-  const types = result.events.map((e) => e.type).filter((type) => !type.startsWith('industry/'));
+  const types = result.events.map((e) => e.type).filter((type) => !type.startsWith('industry/') && !type.startsWith('navy/'));
   assert.deepEqual(types, ['transport/booked', 'transport/shipped', 'stock/deposit', 'stock/received']);
   const start = shelf(solo()).grain;
   assert.equal(shelf(result.game).grain, start + 2);
@@ -94,7 +94,7 @@ test('П8: перевезённое приходит на склад в конц
 });
 
 test('П9: по суше перевозка идёт сама; трюмы между товарами делит игрок, по умолчанию — движок поровну', () => {
-  const game = built(solo({ transport: { holds: 3 } }), PORT); // в порту ждут 2 шерсти, 2 древесины, 2 рыбы
+  const game = built(solo(fleet(3)), PORT); // в порту ждут 2 шерсти, 2 древесины, 2 рыбы
   assert.deepEqual(shipped(game).byWater, { wool: 1, timber: 1, fish: 1 });
   assert.deepEqual(shipped(game, [holds({ wool: 2, timber: 1 })]).byWater, { wool: 2, timber: 1 });
   const kept = turn(game, [holds({ wool: 2, timber: 1 })]);
@@ -104,7 +104,7 @@ test('П9: по суше перевозка идёт сама; трюмы меж
 });
 
 test('П10: трюм перевозит 1 единицу за ход; занятые перевозкой трюмы записаны', () => {
-  const game = built(solo({ transport: { holds: 4 } }), PORT);
+  const game = built(solo(fleet(4)), PORT);
   const result = shipped(game);
   assert.equal(result.holdsUsed, 4);
   assert.equal(Object.values(result.byWater).reduce((a, b) => a + b, 0), 4);
@@ -120,14 +120,6 @@ test('фаза 0: transport/booked называет трюмы, которые �
   assert.deepEqual(booked(game, [order]), { power: 'portugal', holds: 3, shipment: shipped(game, [order]) });
   assert.equal(shipped(game, [order]).holdsUsed, 3);
   assert.equal(booked(turn(game, [order])).holds, 3); // деление держится
-});
-
-test('П11: число трюмов задано настройкой партии, по умолчанию 6', () => {
-  assert.equal((solo().state.modules.transport as TransportState).holds.portugal, 6);
-  assert.equal((solo({ transport: { holds: 9 } }).state.modules.transport as TransportState).holds.portugal, 9);
-  assert.equal(validate(solo(), holds({ grain: 3, fish: 3 })).ok, true);
-  assert.deepEqual(validate(solo(), holds({ grain: 4, fish: 3 })), { ok: false, reason: 'трюмов всего 6, а роздано 7' });
-  assert.equal(validate(solo(), holds({ gold: 1 })).ok, false);
 });
 
 test('П12: связь рвётся, если область на пути к столице захвачена, и возвращается, когда область отбита', () => {

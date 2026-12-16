@@ -6,7 +6,7 @@ import { isGood, isTradeGood } from '../../content/index.ts';
 import type { ReadCtx } from '../../engine/index.ts';
 import { STOCK, type StockState } from '../stock/api.ts';
 import { TECHNOLOGY, bidLimit, type TechnologyState } from '../technology/api.ts';
-import { TRANSPORT, type TransportState } from '../transport/api.ts';
+import { NAVY, holdsOf, type NavyState } from '../navy/api.ts';
 import type { Lots, TradePlan } from './api.ts';
 
 const isTable = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
@@ -35,7 +35,7 @@ export function checkTrade(order: Order, ctx: ReadCtx): Verdict {
   const both = Object.keys(bids).find((good) => good in offers);
   if (both) return no(`${both} нельзя и покупать, и продавать`);
   const shelf = ctx.read<StockState>(STOCK)[order.power]!;
-  const holds = ctx.read<TransportState>(TRANSPORT).holds[order.power]!;
+  const holds = holdsOf(ctx.read<NavyState>(NAVY), order.power);
   for (const [good, n] of Object.entries(offers)) if (n > shelf[good as keyof Lots]) return no(`на складе нет столько ${good}`);
   for (const [good, n] of Object.entries({ ...bids, ...offers })) if (n > holds) return no(`${good}: ${n}, а трюмов всего ${holds}`);
   return OK;

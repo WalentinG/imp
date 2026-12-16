@@ -21,6 +21,7 @@ import { civilians } from './modules/civilians/index.ts';
 import { credit } from './modules/credit/index.ts';
 import { diplomacy } from './modules/diplomacy/index.ts';
 import { industry } from './modules/industry/index.ts';
+import { navy } from './modules/navy/index.ts';
 import { politics } from './modules/politics/index.ts';
 import { stock } from './modules/stock/index.ts';
 import { technology } from './modules/technology/index.ts';
@@ -33,7 +34,8 @@ import { viewFor as view, type BoardView } from './view/index.ts';
  * несколько модулей (фаза 3: trade → navy → treasury). Новые модули добавляются сюда
  * по этапам из «Архитектуры игрового движка».
  *
- * army первый: полки оплачиваются раньше строек и промышленности (Ш3);
+ * navy первый: корабли платят и едят раньше полков (Щ3, Щ6), трюмы хода объявляет он;
+ * army вторым: полки оплачиваются раньше строек и промышленности (Ш3);
  * civilians раньше industry: стройки и отряды оплачиваются раньше промышленности (Х1);
  * industry после transport: рабочие едят и привезённое в этот ход (Е3).
  * technology после industry: наука платит после промышленности (У6);
@@ -43,7 +45,7 @@ import { viewFor as view, type BoardView } from './view/index.ts';
  * stock стоит последним: в фазе 0 он списывает то, что запросили модули перед ним,
  * в фазе поступления принимает то, что они привезли.
  */
-export const MODULES: readonly RulesModule<any>[] = [army, politics, civilians, transport, industry, technology, diplomacy, trade, credit, stock];
+export const MODULES: readonly RulesModule<any>[] = [navy, army, politics, civilians, transport, industry, technology, diplomacy, trade, credit, stock];
 
 export interface GameOptions {
   readonly powers: readonly PowerId[];
@@ -97,8 +99,8 @@ export function viewFor(game: Game, power: PowerId): BoardView {
   return view(game.board, game.state, power);
 }
 
-/** Растёт, когда меняется состояние модулей: 2 — рельсы и улучшенные города, 3 — малые страны на карте и победитель, 4 — дипломатия, 5 — полки и форты, 6 — войны, 8 — отношения держав. */
-const SAVE_VERSION = 8;
+/** Растёт, когда меняется состояние модулей: 2 — рельсы и улучшенные города, 3 — малые страны на карте и победитель, 4 — дипломатия, 5 — полки и форты, 6 — войны, 8 — отношения держав, 9 — корабли. */
+const SAVE_VERSION = 9;
 
 interface SaveFile {
   readonly format: 'imp-save';

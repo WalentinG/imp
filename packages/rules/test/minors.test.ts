@@ -5,7 +5,7 @@ import { START_PRICE } from '../src/content/index.ts';
 import { loadGame, resolveTurn, saveGame, type Game, type Order } from '../src/index.ts';
 import type { Cut, Deal, Priced } from '../src/modules/trade/api.ts';
 import { wants, type Minor } from '../src/modules/trade/minors.ts';
-import { deal, duo, onTurn, patch, shelf, stocked, trd, trio, turn } from './helpers.ts';
+import { deal, duo, fleet, onTurn, patch, shelf, stocked, trd, trio, turn } from './helpers.ts';
 
 const P = 'portugal';
 const S = 'spain';
@@ -33,13 +33,13 @@ test('Б4: и продают, и покупают сначала державы 
 });
 
 test('Ф4: с малой страной везёт держава, покупает она или продаёт', () => {
-  const g = game([SAXONY], { transport: { holds: 4 } });
+  const g = game([SAXONY], fleet(4));
   // 3 трюма ушли на проданную ткань, на уголь остался 1.
   const orders = [deal(P, { coal: 4 }, { cloth: 3 })];
   assert.deepEqual(deals(g, orders), ['portugal→saxony cloth 3', 'saxony→portugal coal 1']);
   assert.deepEqual(cuts(g, orders), ['portugal bid coal 1/4 holds']);
   // Продаже тоже может не хватить трюмов: страна просит и бумагу, но они кончились на ткани.
-  const more = game([{ id: 'saxony', buys: { cloth: 3, paper: 3 } }], { transport: { holds: 4 } });
+  const more = game([{ id: 'saxony', buys: { cloth: 3, paper: 3 } }], fleet(4));
   const both = [deal(P, {}, { cloth: 3, paper: 3 })];
   assert.deepEqual(deals(more, both), ['portugal→saxony cloth 3', 'portugal→saxony paper 1']);
   assert.deepEqual(cuts(more, both), ['portugal offer paper 1/3 holds']);

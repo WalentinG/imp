@@ -4,14 +4,13 @@ import type { DeepReadonly, GameEvent, PowerId } from '../../core/index.ts';
 import type { Board, CellId } from '../../board/index.ts';
 import { CARRY, type Bundle } from '../../content/index.ts';
 import type { CiviliansState } from '../civilians/api.ts';
+import { heldIn } from '../navy/api.ts';
 import { capitalOf, cellsOf, type PoliticsState } from '../politics/api.ts';
 import { roadLevel, type TechnologyState } from '../technology/api.ts';
 
 export const TRANSPORT = 'transport';
 
 export interface TransportState {
-  /** П11: сколько трюмов у державы. */
-  holds: Record<PowerId, number>;
   /** П9: как игрок делит трюмы между товарами; null — делит движок поровну. */
   split: Record<PowerId, Bundle | null>;
   /** П10: сколько трюмов заняла перевозка в прошлом ходу; для торговли они не годятся. */
@@ -43,10 +42,10 @@ export interface Booking {
 }
 
 /** Ф1: трюмы державы, которые перевозка этого хода не займёт. Спрашивать после фазы 0. */
-export function freeHolds(state: DeepReadonly<TransportState>, events: readonly GameEvent[], power: PowerId): number {
+export function freeHolds(events: readonly GameEvent[], power: PowerId): number {
   const booked = events.find((e) => e.type === 'transport/booked' && (e.data as Booking).power === power);
   if (!booked) throw new Error(`transport: трюмы ${power} в этом ходу ещё не посчитаны`);
-  return state.holds[power]! - (booked.data as Booking).holds;
+  return heldIn(events, power) - (booked.data as Booking).holds;
 }
 
 /**

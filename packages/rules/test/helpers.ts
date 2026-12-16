@@ -52,10 +52,11 @@ export function play(game: Game, turns: number): Game {
 
 // ── Партии с модулями правил ────────────────────────────────────────────────
 import { cellAt } from '../src/board/index.ts';
-import type { Bundle } from '../src/content/index.ts';
+import type { Bundle, ShipKind } from '../src/content/index.ts';
 import { createGame, type Order } from '../src/index.ts';
 import type { ArmyState, Regiment } from '../src/modules/army/api.ts';
 import type { CiviliansState } from '../src/modules/civilians/api.ts';
+import type { NavyState } from '../src/modules/navy/api.ts';
 import type { Credit, CreditState } from '../src/modules/credit/api.ts';
 import type { Crew, IndustryState } from '../src/modules/industry/api.ts';
 import type { PoliticsState } from '../src/modules/politics/api.ts';
@@ -87,6 +88,10 @@ export function built(game: Game, land: { levels?: [number, number, number][]; r
 export const pol = (game: Game): PoliticsState => game.state.modules.politics as PoliticsState;
 export const shelf = (game: Game, power = 'portugal') => (game.state.modules.stock as StockState)[power]!;
 export const arm = (game: Game): Regiment[] => (game.state.modules.army as ArmyState).regiments;
+export const nav = (game: Game): NavyState => game.state.modules.navy as NavyState;
+/** Корабли, трюмы которых в сумме дают столько единиц: fleet(8) — ост-индский корабль. Это настройка партии: `solo(fleet(8))`. */
+const FLEETS: Readonly<Record<number, ShipKind[]>> = { 0: [], 3: ['carrack'], 4: ['fluyte'], 8: ['indiaman'], 9: ['carrack', 'carrack', 'carrack'], 40: ['steamship', 'steamship', 'steamship', 'steamship'] };
+export const fleet = (holds: number): { navy: { start: ShipKind[] } } => ({ navy: { start: FLEETS[holds]! } });
 export const ind = (game: Game): IndustryState => game.state.modules.industry as IndustryState;
 /** Рабочие Португалии с подменой: staff(game, { peasant: 2, master: [3, 1] }) — всего и больных; остальных уровней нет. */
 export function staff(game: Game, crews: Partial<Record<keyof IndustryState['workers'][string], number | [number, number]>>): Game {

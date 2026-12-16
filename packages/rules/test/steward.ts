@@ -6,8 +6,9 @@ import { laborOf } from '../src/modules/industry/api.ts';
 import { capitalOf, cellsOf } from '../src/modules/politics/api.ts';
 import { levelCap } from '../src/modules/technology/api.ts';
 import type { Lots } from '../src/modules/trade/api.ts';
-import { links, type TransportState } from '../src/modules/transport/api.ts';
-import { civ, ind, pol, shelf, tec } from './helpers.ts';
+import { holdsOf } from '../src/modules/navy/api.ts';
+import { links } from '../src/modules/transport/api.ts';
+import { civ, ind, nav, pol, shelf, tec } from './helpers.ts';
 import { scholarBot } from './scholar.ts';
 
 /** Что бот не продаёт и докупает, если меньше: материалы на стройку и ткань на одного крестьянина. */
@@ -90,7 +91,7 @@ const laid = (game: Game, a: number, b: number): boolean => civ(game).roads.some
 export function steward(game: Game, power: PowerId, regiments = 0): Order[] {
   const spare = foodIncome(game, power) - workersOf(game, power) - regiments;
   const own = shelf(game, power);
-  const holds = (game.state.modules.transport as TransportState).holds[power]!;
+  const holds = holdsOf(nav(game), power);
   const builder = build(game, power, spare <= 2);
   // Материалов на двоих может не хватить, а клетка нужна одному: инженер уступает строителю.
   const engineer = pave(game, power).filter((o) => !builder.some((b) => (b.order === 'improve' && o.order === 'road') || (b.order === 'move' && o.order === 'move' && b.x === o.x && b.y === o.y)));

@@ -60,6 +60,5 @@ export const DEPOSITS: Readonly<Record<string, { readonly chance: number; readon
   w: { chance: 0.5, kinds: [['tin', 1]] },
 });
 
-/** П5, П7, П11, Ж6: уровни перевозки (дорога — без наук) и стартовые трюмы. */
+/** П5, П7, Ж6: уровни перевозки (дорога — без наук). */
 export const CARRY = Object.freeze({ road: 1, rail: 4, port: 4, capital: 4 });
-export const START_HOLDS = 6;

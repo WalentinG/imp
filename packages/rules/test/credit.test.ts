@@ -144,7 +144,7 @@ test('Д15: со второго хода подряд склад распрод�
 test('Д16: распродажа — четверть мировой цены вниз, в порядке Т2; еда остаётся, цена не меняется, трюмы не нужны', () => {
   const start = bare(9000, 1, { grain: 20, cloth: 1, lumber: 2, coal: 3 });
   const prices = { ...trd(start).prices, cloth: 251, lumber: 203, coal: 99 };
-  const result = resolveTurn(patch(patch(start, 'trade', { ...trd(start), prices }), 'transport', { holds: { [P]: 0, [S]: 0 }, split: { [P]: null, [S]: null }, used: { [P]: 0, [S]: 0 } }), []);
+  const result = resolveTurn(patch(patch(start, 'trade', { ...trd(start), prices }), 'navy', { ships: [] }), []);
   const [sold] = data(result, 'credit/sold');
   assert.deepEqual(Object.entries(sold.goods), [['cloth', 1], ['lumber', 2], ['coal', 3]]);
   assert.equal(sold.sum, 62 + 2 * 50 + 3 * 24);

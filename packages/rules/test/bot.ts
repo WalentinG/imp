@@ -6,8 +6,8 @@ import { laborOf, type Plan } from '../src/modules/industry/api.ts';
 import { recipeOpen } from '../src/modules/technology/api.ts';
 import type { Lots } from '../src/modules/trade/api.ts';
 import type { Minor } from '../src/modules/trade/minors.ts';
-import type { TransportState } from '../src/modules/transport/api.ts';
-import { ind, shelf, tec, trd } from './helpers.ts';
+import { holdsOf } from '../src/modules/navy/api.ts';
+import { ind, nav, shelf, tec, trd } from './helpers.ts';
 
 /** Малые страны для начала (раздел 13 свода): весь список у одной страны. */
 export const MINORS: readonly Minor[] = [
@@ -22,7 +22,7 @@ const inputsOf = (recipe: RecipeId): [TradeGood, number][] => Object.entries(REC
 export function bot(game: Game, power: PowerId): Order[] {
   const { workers } = ind(game);
   const { prices } = trd(game);
-  const holds = (game.state.modules.transport as TransportState).holds[power]!;
+  const holds = holdsOf(nav(game), power);
   const left: Record<Good, number> = { ...shelf(game, power) };
   const full = laborOf(workers[power]!);
 

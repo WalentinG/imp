@@ -1,24 +1,20 @@
 // transport — перевозка выработки на склад (П1–П12, К7) и материалов городов (Ж11–Ж14). Своего на карте не держит:
 // дороги и порты принадлежат civilians, владельцы — politics. Здесь только трюмы
 // и расчёт: что связано со столицей, каким путём и сколько довезли.
-//
-// Настройки: modules.transport = { holds: 6 }.
+// Трюмы даёт флот: сколько их у державы в этот ход, объявляет navy (Щ12).
 
 import type { GameEvent, PowerId } from '../../core/index.ts';
 import type { Board, ProvinceId } from '../../board/index.ts';
-import { GOODS, START_HOLDS, isGood, type Bundle, type Good } from '../../content/index.ts';
+import { GOODS, isGood, type Bundle, type Good } from '../../content/index.ts';
 import { defineModule, type PhaseCtx } from '../../engine/index.ts';
 import { no, OK, type DeepReadonly } from '../../core/index.ts';
 import { CIVILIANS, yieldOf, type CiviliansState } from '../civilians/api.ts';
+import { NAVY, heldIn, holdsOf, type NavyState } from '../navy/api.ts';
 import { POLITICS, capitalOf, ifPlaying, playing, type PoliticsState } from '../politics/api.ts';
 import { deposit } from '../stock/api.ts';
 import { TECHNOLOGY, type TechnologyState } from '../technology/api.ts';
 import { TRANSPORT, links, portsOf, type Booking, type Shipment, type TransportState } from './api.ts';
 import { townGoods } from './towns.ts';
-
-export interface TransportSettings {
-  readonly holds?: number;
-}
 
 type Tally = Partial<Record<Good, number>>;
 const put = (tally: Tally, good: Good, n: number): void => {
@@ -44,6 +40,20 @@ function load(waiting: Tally, holds: number, split: Bundle | null): Tally {
       }
   }
   return loaded;
+}
+
+/** Щ14: трюмов стало меньше, чем роздано приказом `holds`, — деление урезается с конца порядка товаров. */
+function trimmed(split: Bundle | null, holds: number): Bundle | null {
+  if (!split) return null;
+  let over = Object.values(split).reduce((sum, n) => sum + (n ?? 0), 0) - holds;
+  if (over <= 0) return split;
+  const cut: Tally = { ...split };
+  for (const good of [...GOODS].reverse()) {
+    const part = Math.min(cut[good] ?? 0, over);
+    if (part) cut[good] = cut[good]! - part;
+    over -= part;
+  }
+  return cut;
 }
 
 function ship(board: Board, politics: DeepReadonly<PoliticsState>, land: DeepReadonly<CiviliansState>, science: DeepReadonly<TechnologyState>, power: PowerId, holds: number, split: Bundle | null): Shipment {
@@ -77,7 +87,7 @@ function ship(board: Board, politics: DeepReadonly<PoliticsState>, land: DeepRea
     const fish = [port, ...board.cells[port]!.neighbors].filter((n) => board.cells[n]!.terrain!.water || board.cells[n]!.river).length;
     put(port === capital ? byLand : waiting, 'fish', fish);
   }
-  const byWater = load(waiting, holds, split);
+  const byWater = load(waiting, holds, trimmed(split, holds));
   for (const good of GOODS) put(lost, good, (waiting[good] ?? 0) - (byWater[good] ?? 0));
   const holdsUsed = Object.values(byWater).reduce((sum, n) => sum + n, 0);
   return { power, byLand: ordered(byLand), byWater: ordered(byWater), lost: ordered(lost), holdsUsed };
@@ -95,17 +105,15 @@ function shipments(ctx: PhaseCtx<TransportState>, split: TransportState['split']
   const politics = ctx.read<PoliticsState>(POLITICS);
   const land = ctx.read<CiviliansState>(CIVILIANS);
   const science = ctx.read<TechnologyState>(TECHNOLOGY);
-  return playing(ctx.board, ctx.settings, politics).map((power) => ship(ctx.board, politics, land, science, power, ctx.self.holds[power]!, split[power] ?? null));
+  return playing(ctx.board, ctx.settings, politics).map((power) => ship(ctx.board, politics, land, science, power, heldIn(ctx.events, power), split[power] ?? null));
 }
 
 export const transport = defineModule<TransportState>({
   id: TRANSPORT,
 
   init: ({ settings }) => {
-    const holds = (settings.modules[TRANSPORT] as TransportSettings | undefined)?.holds ?? START_HOLDS;
-    if (!Number.isInteger(holds) || holds < 0) throw new Error(`transport: holds ${holds}`);
     const each = <T>(value: T): Record<PowerId, T> => Object.fromEntries(settings.powers.map((p) => [p, value]));
-    return { holds: each(holds), split: each(null), used: each(0) };
+    return { split: each(null), used: each(0) };
   },
 
   orders: ifPlaying({
@@ -119,7 +127,7 @@ export const transport = defineModule<TransportState>({
         if (!Number.isInteger(n) || n < 0) return no(`число трюмов для ${good}: ${n}`);
         sum += n;
       }
-      const holds = ctx.read<TransportState>(TRANSPORT).holds[order.power] ?? 0;
+      const holds = holdsOf(ctx.read<NavyState>(NAVY), order.power);
       return sum > holds ? no(`трюмов всего ${holds}, а роздано ${sum}`) : OK;
     },
   }),
@@ -144,7 +152,7 @@ export const transport = defineModule<TransportState>({
         for (const good of GOODS) put(goods, good, (shipment.byLand[good] ?? 0) + (shipment.byWater[good] ?? 0));
         events.push({ type: 'transport/shipped', data: shipment }, deposit(power, ordered(goods)));
       }
-      return { state: { holds: { ...ctx.self.holds }, split, used }, events };
+      return { state: { split, used }, events };
     },
   },
 });

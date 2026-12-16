@@ -12,7 +12,7 @@ import { defineModule, type PhaseCtx } from '../../engine/index.ts';
 import { DIPLOMACY, atWar, relationOf, type DiplomacyState } from '../diplomacy/api.ts';
 import { POLITICS, ifPlaying, playing, type PoliticsState } from '../politics/api.ts';
 import { STOCK, available, claim, deposit, type StockState } from '../stock/api.ts';
-import { TRANSPORT, freeHolds, type TransportState } from '../transport/api.ts';
+import { freeHolds } from '../transport/api.ts';
 import { TRADE, turnOrder, type Deal, type Priced, type TradePlan, type TradeState } from './api.ts';
 import { checkTrade, planOf } from './checks.ts';
 import { tradeGood, type Trader } from './deals.ts';
@@ -35,7 +35,7 @@ function newPlans(old: Plans, orders: readonly Order[], out: GameEvent[]): Plans
 function traders(ctx: PhaseCtx<TradeState>, plans: Plans): Trader[] {
   return turnOrder(playing(ctx.board, ctx.settings, ctx.read<PoliticsState>(POLITICS)), ctx.turn).map((power) => {
     const shelf = ctx.read<StockState>(STOCK)[power]!;
-    const free = freeHolds(ctx.read<TransportState>(TRANSPORT), ctx.events, power);
+    const free = freeHolds(ctx.events, power);
     return { power, plan: plans[power]!, shelf, free, holds: free, money: available(shelf, 'money') };
   });
 }
