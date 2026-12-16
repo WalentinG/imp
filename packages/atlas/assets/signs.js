@@ -59,10 +59,27 @@ const PAINT={
   text(s.count,6,3.6)
  }
 };
-let board,signs=[],bands=[];
+let board,signs=[],bands=[],tints=[];
+// Заливка страны по четвертям клеток: видна издали, где флаги и полосы уже мелкие.
+function tintPaths(active){
+ const {W,H,K}=live,paths=new Map(),of=sign=>board.owners?.[provinceNumber(sign)];
+ for(let j=0;j<2*H;j++){
+  const row=active.provinceSquares[j];
+  for(let i=0;i<=2*W;){
+   const owner=of(row[i]);let end=i+1;
+   while(end<=2*W&&of(row[end])===owner)end++;
+   if(owner){
+    if(!paths.has(owner))paths.set(owner,new Path2D());
+    paths.get(owner).rect(i*S/2,j*S*K/2,(end-i)*S/2,S*K/2)
+   }
+   i=end
+  }
+ }
+ return [...paths].map(([owner,path])=>[active.colors.get(owner),path])
+}
 // Полоса идёт по обе стороны границы, только там, где владельцы разные.
 function refresh(active){
- board=active.board;signs=placeSigns(active);bands=[];
+ board=active.board;signs=placeSigns(active);bands=tints=[];
  if(!board)return;
  const L=active.grid.cellSize??128,k=S/L,{K}=live,paths=new Map();
  active.borders.forEach((points,n)=>{
@@ -79,7 +96,8 @@ function refresh(active){
    })
   })
  });
- bands=[...paths].map(([owner,path])=>[active.colors.get(owner),path])
+ bands=[...paths].map(([owner,path])=>[active.colors.get(owner),path]);
+ tints=tintPaths(active)
 }
 function current(){
  const {active}=live;
@@ -88,7 +106,10 @@ function current(){
 }
 function drawBands(){
  if(!current())return;
- ctx.save();ctx.globalAlpha=.8;ctx.lineWidth=4.2;
+ const far=Math.min(1,Math.max(0,(.85-live.zoom)/.4));
+ ctx.save();
+ if(far){ctx.globalAlpha=.42*far;for(const [color,path] of tints){ctx.fillStyle=color;ctx.fill(path)}}
+ ctx.globalAlpha=.8;ctx.lineWidth=4.2;
  for(const [color,path] of bands){ctx.strokeStyle=color;ctx.stroke(path)}
  ctx.restore()
 }

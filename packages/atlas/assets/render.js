@@ -21,6 +21,7 @@ const towns=createTowns({sprite,clamp,smooth});
 const drawMarshes=createMarshPainter({ctx,S,live});
 const overlay=createOverlay({ctx,S,shift,project,codes,provinceNumber,live});
 const signs=createSigns({ctx,S,shift,live,placeSigns,provinceNumber});
+const drawNewLand=createNewLand({S,shift,live});
 let drawWheat;
 function terrain(){terrainLayer.upload(active.mesh,K)}
 function stroke(paths,color,width){
@@ -47,6 +48,7 @@ function draw(){
 
  ranges.drawRanges(objects,visible)
  for(const o of objects)if(o.id===-2&&visible(o.u,o.v))drawWheat(ctx,o)
+ drawNewLand(ctx,visible);
  for(const {tile,x,y} of waterTiles.values())if(visible(x+128,y+128))ctx.drawImage(tile,x,y,256,256)
 
  drawInfrastructure();

@@ -10,12 +10,6 @@ const townName = (id: string): string => NAMES.get(id.toLowerCase()) ?? id;
 /** Снимок движка: контракт — `docs/board-contract.md`, раздел 4. */
 export type Snapshot = ReturnType<typeof viewFor>;
 
-/**
- * Землю Нового Света `atlas` пока не рисует: на картинке вместо неё похожая, карточка клетки называет настоящую.
- * Тростник, табак и хлопок — поля, тундра — кустарник, пряности — лес, пустыня — голые холмы.
- */
-const LOOKS: Readonly<Record<string, string>> = { u: 'g', t: 'g', c: 'g', n: 's', i: 'F', d: 'b' };
-
 export interface MapData {
   /** Только земля: города, дороги и отряды карта берёт из снимка. */
   readonly grid: Grid;
@@ -26,8 +20,7 @@ export interface MapData {
 export function mapData(game: Game, me: PowerId, hidden?: readonly string[]): MapData {
   const board = viewFor(game, me);
   const { version, layout, w, h, seed, cells, provinces, rivers, provinceSquares, riverSquares, cellSize, edgeY } = maskGrid(game.grid, hidden ?? board.hidden) as Grid & Record<string, unknown>;
-  const looks = cells.map((row) => row.replace(/[utcnid]/g, (code) => LOOKS[code]!));
-  const land = { version, layout, w, h, seed, cells: looks, provinces, rivers, provinceSquares, riverSquares, cellSize, edgeY };
+  const land = { version, layout, w, h, seed, cells, provinces, rivers, provinceSquares, riverSquares, cellSize, edgeY };
   return {
     grid: Object.fromEntries(Object.entries(land).filter(([, v]) => v !== undefined)) as unknown as Grid,
     board: { ...board, towns: board.towns.map((t) => ({ ...t, name: townName(t.name) })) },

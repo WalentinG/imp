@@ -128,6 +128,16 @@ async function main(){
  assert.deepEqual(boards,frozen);assert.equal(map.buildCount(),builds)
  assert(map.selectEngineer(selection));tapRoad();map.cancelRoad();tapRoad();assert.equal(orders.length,1)
 
+// Заливка стран видна только издали.
+ {
+  const full=boards.at(-1),bare={...full,owners:{}}
+  const changed=zoom=>{
+   map.look(23,16,zoom);map.show(full);const a=view.paint();map.show(bare);const b=view.paint();let n=0
+   for(let i=0;i<a.length;i+=4)if(Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2])>12)n++
+   return n/(width*height)
+  }
+  assert(changed(.4)>.4);assert(changed(1)<.15)
+ }
  signsVisible(view,map,party);assert.equal(map.buildCount(),builds)
 
  // Канва меньше окна и не в его углу: касание даёт ту же клетку; сжатие снизу карту не сдвигает; скрытая канва камеру не сбивает.

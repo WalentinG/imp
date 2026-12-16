@@ -1,5 +1,8 @@
-const {codes,limit,shift,SIGNS,provinceNumber,neighbors,emptyGrid,put,squareCell,checkGrid,readGrid,validatedGridCopy,editGrid}=(()=>{
+const {codes,landLook,limit,shift,SIGNS,provinceNumber,neighbors,emptyGrid,put,squareCell,checkGrid,readGrid,validatedGridCopy,editGrid}=(()=>{
 const codes='~.gphrsFbMw',limit=c=>4;
+// Земля Нового Света → знакомый вид, по которому она строится; сверху её рисует assets/new-land.js.
+const LOOK={u:'.',t:'.',c:'.',n:'.',i:'s',d:'.'};
+const landLook=row=>row.replace(/[utcnid]/g,c=>LOOK[c]);
 const shift=y=>(y&1)*.5;
 // Знак области в сетке → её номер: 1–9, a–z (10–35), A–Z (36–61). Регистр важен.
 const SIGNS='0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -22,7 +25,7 @@ function checkGrid(g){
  const rows=a=>Array.isArray(a)&&a.length===h&&a.every(s=>typeof s==='string'&&s.length===w);
  const inside=(x,y)=>Number.isInteger(x)&&Number.isInteger(y)&&x>=0&&x<w&&y>=0&&y<h;
  ok(g.version===1&&layout==='staggered'&&[w,h].every(n=>Number.isInteger(n)&&n>0)&&Number.isFinite(seed)&&Number.isFinite(g.cellSize??128)&&(g.cellSize??128)>0,'формат');
- ok(rows(cells)&&cells.every(s=>/^[~.gphrsFbMw?]+$/.test(s)),'код или размер строки');
+ ok(rows(cells)&&cells.every(s=>/^[~.gphrsFbMwutcnid?]+$/.test(s)),'код или размер строки');
  ok(provinces===undefined||rows(provinces),'провинции');
  const taken=new Set();for(const u of g.units||[]){const key=u.x+","+u.y;ok(inside(u.x,u.y)&&["wood","farm","scout"].includes(u.kind)&&!taken.has(key),"отряд");taken.add(key)}
  for(const t of towns)ok(inside(t.x,t.y)&&['capital','town'].includes(t.type)&&typeof t.name==='string'&&[t.dx??0,t.dy??0].every(d=>Number.isFinite(d)&&Math.abs(d)<=.5),'город');
@@ -56,5 +59,5 @@ function editGrid(grid,x,y,newCell){
  checkGrid(g);return g
 }
 
-return {codes,limit,shift,SIGNS,provinceNumber,neighbors,emptyGrid,put,squareCell,checkGrid,readGrid,validatedGridCopy,editGrid};
+return {codes,landLook,limit,shift,SIGNS,provinceNumber,neighbors,emptyGrid,put,squareCell,checkGrid,readGrid,validatedGridCopy,editGrid};
 })();

@@ -5,7 +5,7 @@ function updateCell(world,x,y,newCell){
 let landBuilds=0;
 function compute(grid){
  landBuilds++;
- const {w,h,seed,cells,cellSize:S=128}=grid,res=8;
+ const {w,h,seed,cellSize:S=128}=grid,cells=grid.cells.map(landLook),res=8;
  const {noise,rand}=randomField(seed),N=w*h*64;
  const extendY=grid.edgeY==="continue";
  const world={grid,extendY,res,objects:[],borders:[],borderSides:[],rivers:[]};

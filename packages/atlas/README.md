@@ -25,6 +25,8 @@ Grid v1 → traceWater → mountainPlan → buildRelief → surfaceMesh → plac
 - `placeSigns(world)` — знаки последнего снимка: `{kind,x,y,dx,dy,…}`. Владельцы областей, полки, флоты, пять видов отрядов, стройки, месторождения, форты с уровнем; рисует их assets/signs.js. Без снимка знаков нет. Краски держав те же, что у `@imp/sketch`; малым странам — по порядку появления и до конца партии.
 - `areaOf(world,x,y)` → `{province,owner}`: номер области по сетке, владелец из снимка.
 
+Коды Нового Света `u t c n i d` строятся как знакомая земля (`landLook` в src/grid.js), вид им даёт код в assets/new-land.js.
+
 Сохраняйте `world.grid`. `world.land` только читать.
 
 ## Карта без редактора (dist/map.js)

@@ -20,6 +20,7 @@
 | лес, скот | assets/trees.js, livestock.js, src/placement.js | proof 1056 |
 | карта без редактора | assets/map.js, pointer.js, map.html; снимок — src/game.js | map.cjs |
 | знаки партии | src/signs.js, assets/signs.js; полный снимок — party.mjs, `all` | map.cjs, signs-proof |
+| Новый Свет | assets/new-land.js; вид земли — src/grid.js | test |
 | постройка | BUILDINGS.md, строка в assets/sprites.json | show |
 
 ## Не решено
@@ -33,4 +34,5 @@
 - Клик в горах: верх клетки отдаётся соседней сверху (cellAt без рельефа).
 - На телефонах проверен один iPhone (Safari), Android — нет. Холсты карты 46 × 33 — около 110 МБ, из них 26 плиток воды по 2,4 МБ.
 - Глазами: ограды, ширина русла, скот у Lisbon и Alex.
+- Земля Нового Света нарисована кодом, своих картинок нет. party.mjs ещё на party-world.json: на нём стоят координаты тестов.
 - Размер постройки задаёт только уровень; своего масштаба у картинки нет.

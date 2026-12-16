@@ -52,6 +52,12 @@ for(let row=8;row<40;row++){
  assert.equal(wet.height[k+10],dry.height[k+10])
 }
 for(const a of [dry,wet,world,reopened])assert(a.mesh.verts.every(Number.isFinite))
+// Земля Нового Света строится как знакомый вид, в сетке остаётся своей.
+{
+ const cells=['~utcnid~','~ddnntt~'],look=['~....s.~','~......~'],grid={version:1,layout:'staggered',w:8,h:2,seed:3,cells}
+ const a=w.generateWorld(grid),b=w.generateWorld({...grid,cells:look})
+ assert.deepEqual(a.land,b.land);assert.deepEqual(a.grid.cells,cells)
+}
 console.log('layers, persistence and mountain valley passed')
 // A planar surface should have uniform exposure, and a blocking ridge
 // should shade the south-east side only.

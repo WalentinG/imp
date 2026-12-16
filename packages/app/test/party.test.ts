@@ -56,8 +56,8 @@ test('Часть 1: земля для карты за партию не меня
   for (const { name } of first.board.towns) assert.match(name, /^[А-Яа-яЁё]/);
   // Всё, что есть в мирах, atlas принимает, даже когда Новый Свет открыт.
   const open = mapData(party.game, party.me, []);
-  for (const row of open.grid.cells) assert.match(row, /^[~.gphrsFbMw]+$/);
-  assert.match(party.game.grid.cells.join(''), /[utcnid]/);
+  for (const row of open.grid.cells) assert.match(row, /^[~.gphrsFbMwutcnid]+$/);
+  assert.match(open.grid.cells.join(''), /[utcnid]/);
 });
 
 test('Часть 3: 30 ходов, за игрока приказы даёт бот; сохранил, загрузил, сыграл дальше — то же состояние', () => {
