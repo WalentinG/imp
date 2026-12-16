@@ -30,7 +30,7 @@ initialize().then(()=>{
   const after=hash(active.land)
   assert.equal(before,after);assert.equal(landBuilds,builds)
   const proof={elapsed_ms:elapsed,landBuildsBefore:builds,landBuildsAfter:landBuilds,before,after,cell:[5,4],level:[1,4],coastPieces:active.mesh.rocks.length,bridges:active.crossings.length}
-  fs.writeFileSync('dist/proof.json',JSON.stringify(proof,null,2));console.log(proof)
+  fs.writeFileSync('dist/proof.json',JSON.stringify(proof,null,2));console.log('world-level1.png world-level4.png dist/proof.json')
  }
 })
 `)

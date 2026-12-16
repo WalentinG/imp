@@ -1,0 +1,10 @@
+dist/
+node_modules/
+assets/sprites/
+Atlas-*.html
+*.png
+/verts
+/ids
+/vs
+/fs
+/view
