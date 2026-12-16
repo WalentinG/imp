@@ -18,10 +18,17 @@ bind();
 // A route across a farm must share junctions and avoid the crop interior.
 {
  const land=active.land, roads=structuredClone(active.grid.roads||[])
+ const herd=()=>objects.filter(o=>o.pasture).map(o=>[o.id,o.u,o.v])
+ const beforeRoad=herd()
  for(const edge of [[4,5,4,6],[4,6,4,7]])setRoad(active,...edge)
  refreshGame()
  const [a,b]=tracks.slice(-2),pen=createCanvas(1,1).getContext('2d')
  assert.equal(tracks.length,roads.length+2)
+ assert.equal(herd().length,beforeRoad.length)
+ pen.lineWidth=5.4
+ for(const o of objects.filter(o=>o.pasture))for(const path of [a,b]){
+  assert.ok(!pen.isPointInStroke(path,o.u,o.v),"livestock on road")
+ }
  pen.lineWidth=1
  for(const o of naturalSprites.filter(t=>t.id===-2)){
   for(const track of [a,b])assert.ok(!pen.isPointInStroke(track,o.u,o.v))
@@ -29,6 +36,7 @@ bind();
  for(const edge of [[4,5,4,6],[4,6,4,7]])setRoad(active,...edge,false)
  refreshGame()
  assert.equal(tracks.length,roads.length)
+ assert.deepEqual(herd(),beforeRoad)
  assert.equal(active.land,land)
 }
 function click(i,j){
