@@ -4,9 +4,9 @@
 
 ```
 cd packages/rules
-npm test        # проверка типов (tsc) + тесты node:test
-npm run test:fast        # то же без партий-приёмок stage*
-npm run test:mod -- army # tsc и тесты test/army*.test.ts
+npm test                 # перед отправкой: проверка типов и все тесты, разом и на всех ядрах
+npm run test:fast        # перед коммитом: без партий-приёмок stage* и сверки журналов
+npm run test:mod -- army # в работе: проверка типов и тесты test/army*.test.ts
 npm run journals:update  # пересчитать test/journals.json после задуманной правки правил
 npm run journal # партия на 20 ходов журналом, текстом
 npm run journal:bots # шесть ботов, 100 ходов: цены, сделки, итог

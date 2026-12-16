@@ -11,7 +11,7 @@
     "./modules/*": "./src/modules/*/api.ts"
   },
   "scripts": {
-    "typecheck": "tsc -p .",
+    "typecheck": "tsc -p . --incremental --tsBuildInfoFile node_modules/.cache/tsc.tsbuildinfo",
     "journal": "node --disable-warning=ExperimentalWarning test/journal.ts",
     "journal:bots": "node --disable-warning=ExperimentalWarning test/journal4.ts",
     "journal:science": "node --disable-warning=ExperimentalWarning test/journal5.ts",
@@ -22,9 +22,9 @@
     "journal:treaties": "node --disable-warning=ExperimentalWarning test/journalTreaties.ts",
     "journal:sea": "node --disable-warning=ExperimentalWarning test/journalSea.ts",
     "journals:update": "node --disable-warning=ExperimentalWarning test/journalHashes.ts",
-    "test": "tsc -p . && node --disable-warning=ExperimentalWarning --test test/*.test.ts",
-    "test:fast": "tsc -p . && node --disable-warning=ExperimentalWarning --test $(find test -name '*.test.ts' ! -name 'stage*')",
-    "test:mod": "sh scripts/test-mod.sh"
+    "test": "sh scripts/test.sh all",
+    "test:fast": "sh scripts/test.sh fast",
+    "test:mod": "sh scripts/test.sh mod"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
