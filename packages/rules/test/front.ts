@@ -7,7 +7,7 @@ import type { Regiment } from '../src/modules/army/api.ts';
 import { at, civ, patch } from './helpers.ts';
 import { warring } from './lands.ts';
 
-const GRID: Grid = {
+export const GRID: Grid = {
   version: 1, layout: 'staggered', w: 8, h: 4, seed: 1,
   cells: Array(4).fill('gggggggg'),
   provinces: ['11223344', '11223344', '55667788', '55667788'],

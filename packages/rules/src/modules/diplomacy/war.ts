@@ -4,7 +4,8 @@ import { OK, no, type GameEvent, type Order, type Verdict } from '../../core/ind
 import type { ReadCtx } from '../../engine/index.ts';
 import { POLITICS, minorsLeft, playing, type PoliticsState } from '../politics/api.ts';
 import { end } from './alliance.ts';
-import { DIPLOMACY, alliedWith, atWar, hasPact, type Breach, type DiplomacyState, type Pact, type Relation } from './api.ts';
+import { DIPLOMACY, alliedWith, atWar, hasPact, type Breach, type Declared, type DiplomacyState, type Pact, type Relation, type WarReason } from './api.ts';
+import { answers } from './calls.ts';
 
 /** { order: 'war', to: 'spain' } — держава или малая страна на карте. */
 export function checkWar(order: Order, ctx: ReadCtx): Verdict {
@@ -20,8 +21,8 @@ export function checkPeace(order: Order, ctx: ReadCtx): Verdict {
   return atWar(ctx.read<DiplomacyState>(DIPLOMACY), order.power, order.to as string) ? OK : no('войны нет');
 }
 
-/** Ю1, Ю7: объявления хода. Меняет `state`. */
-export function declare(state: DiplomacyState, orders: readonly Order[]): GameEvent[] {
+/** Ю1, Ю7: объявления хода; `reason` — заступничество (Ы28), иначе ответ на вызов (Ы17) или своя воля. Меняет `state`. */
+export function declare(state: DiplomacyState, orders: readonly Order[], reason?: WarReason): GameEvent[] {
   const events: GameEvent[] = [];
   for (const order of orders) {
     const [power, to] = [order.power, order.to as string];
@@ -30,14 +31,15 @@ export function declare(state: DiplomacyState, orders: readonly Order[]): GameEv
       continue;
     }
     state.wars.push([power, to]);
-    events.push({ type: 'diplomacy/war', data: { power, to } satisfies Pact });
+    const why = reason ?? (answers(state, power, to) ? 'call' : 'own');
+    events.push({ type: 'diplomacy/war', data: { power, to, reason: why } satisfies Declared });
     if (hasPact(state, power, to)) {
       state.pacts = state.pacts.filter(([p, m]) => p !== power || m !== to); // Ы10: пакт снимает только война; Ы11: слово нарушено
       events.push({ type: 'diplomacy/breach', data: { power, reason: 'pact' } satisfies Breach });
     }
     if (alliedWith(state, power, to)) {
-      events.push(end(state, power, to, 'war')); // Ы11: союзнику войну объявляют, только порвав слово
-      events.push({ type: 'diplomacy/breach', data: { power, reason: 'ally' } satisfies Breach });
+      events.push(end(state, power, to, 'war')); // Ы21: на вызов можно ответить и союзнику напавшего, слово цело; иначе Ы11
+      if (why !== 'call') events.push({ type: 'diplomacy/breach', data: { power, reason: 'ally' } satisfies Breach });
     }
     const from = state.relations[power]![to];
     if (from === undefined) continue; // держава: отношений с ней нет

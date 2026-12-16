@@ -12,7 +12,7 @@ test('Ю1: в начале все в мире; войну объявляет д�
   assert.deepEqual(dip(lands()).wars, []);
   for (const enemy of ['spain', 'alba']) {
     const { game, events } = step(lands(), [foe(enemy)]);
-    assert.deepEqual(said(events, 'diplomacy/war'), [{ power: 'portugal', to: enemy }]);
+    assert.deepEqual(said(events, 'diplomacy/war'), [{ power: 'portugal', to: enemy, reason: 'own' }]);
     assert.ok(atWar(dip(game), 'portugal', enemy) && atWar(dip(game), enemy, 'portugal'));
     assert.deepEqual(validate(game, foe(enemy)), refuse('война уже идёт'));
     assert.equal(validate(game, foe('bern')).ok, true);

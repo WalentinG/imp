@@ -10,6 +10,7 @@ import { fallenIn, ifPlaying, minorsOnMap } from '../politics/api.ts';
 import { claim, granted, type Claim } from '../stock/api.ts';
 import { DIPLOMACY, type AidPlan, type Aided, type DiplomacyState, type Joined, type Opened, type Relation, type Ties } from './api.ts';
 import { checkAlly, checkLeave, unite } from './alliance.ts';
+import { judge, summon } from './calls.ts';
 import { checkAid, checkConsulate, checkEmbassy, checkJoin } from './checks.ts';
 import { fromDeals, fromPact, penalty } from './relations.ts';
 import { checkPact, settle } from './pact.ts';
@@ -57,6 +58,7 @@ const forget = (state: DiplomacyState, fallen: readonly string[]): DiplomacyStat
     relations: without(state.relations, fallen), missions: without(state.missions, fallen), aid: without(state.aid, fallen),
     wars: state.wars.filter(alive), offers: state.offers.filter(alive), pacts: state.pacts.filter(alive), standing: withoutFallen(state.standing, fallen),
     alliances: state.alliances.filter((key) => !key.split('|').some((power) => fallen.includes(power))), proposals: state.proposals.filter(alive),
+    calls: state.calls.filter((c) => ![c.ally, c.victim, c.attacker].some((country) => fallen.includes(country))),
   };
 };
 
@@ -69,7 +71,7 @@ export const diplomacy = defineModule<DiplomacyState>({
 
   init: ({ settings }) => {
     const each = <T>(tie: () => Record<string, T>): Ties<T> => Object.fromEntries(settings.powers.map((p) => [p, tie()]));
-    return { relations: each(() => Object.fromEntries(minorsOnMap(settings).map((m) => [m, 0]))), missions: each(() => ({})), aid: each(() => ({})), wars: [], offers: [], pacts: [], standing: startStanding(settings.powers), alliances: [], proposals: [] };
+    return { relations: each(() => Object.fromEntries(minorsOnMap(settings).map((m) => [m, 0]))), missions: each(() => ({})), aid: each(() => ({})), wars: [], offers: [], pacts: [], standing: startStanding(settings.powers), alliances: [], proposals: [], calls: [] };
   },
 
   orders: ifPlaying({ consulate: checkConsulate, embassy: checkEmbassy, aid: checkAid, join: checkJoin, war: checkWar, peace: checkPeace, pact: checkPact, ally: checkAlly, leave: checkLeave }),
@@ -112,13 +114,18 @@ export const diplomacy = defineModule<DiplomacyState>({
       const start = wars(orders, gone);
       const pact = (o: Order): string | null => (left.includes(o.minor as string) ? GONE : start.some((w) => w.power === o.power && w.to === o.minor) ? 'война объявлена в этот ход' : null);
       const first = (name: string): Order[] => orders.filter((o, i) => o.order === name && isFirst(o, i, orders));
+      const old = state.calls; // Ы16: вызовы прошлого хода ждут ответа до шага 6
+      const declared = declare(state, start);
+      state.calls = [];
       const peace = orders.filter((o, i) => o.order === 'peace' && isFirst(o, i, orders) && !gone.some((j) => j.minor === o.to));
       return {
         state,
         events: [
           ...gone.map((data) => ({ type: 'diplomacy/joined', data })),
-          ...declare(state, start),
+          ...declared,
           ...reconcile(state, peace, settings.powers),
+          ...judge(state, old),
+          ...summon(state, declared, settings.powers),
           ...unite(state, first('leave'), first('ally')),
           ...settle(state, orders.filter((o, i) => o.order === 'pact' && isFirst(o, i, orders)), pact),
         ],

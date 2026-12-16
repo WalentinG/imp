@@ -2,7 +2,7 @@
 
 import type { DeepReadonly, GameEvent, PowerId } from '../../core/index.ts';
 import { BREACH_PENALTY, FRIEND_RELATION, WAR_ENEMIES_BONUS, WAR_FRIENDS_PENALTY } from '../../content/index.ts';
-import { pairKey, relationOf, standingOf, type Breach, type DiplomacyState, type Pact } from './api.ts';
+import { pairKey, relationOf, standingOf, type AllianceEnded, type Allied, type Breach, type DiplomacyState, type Pact } from './api.ts';
 
 /** Сдвиги отношений: у пар держав — по `pairKey`, у державы с малыми странами — держава → страна. */
 export interface WarPrice {
@@ -12,17 +12,26 @@ export interface WarPrice {
 
 type State = DeepReadonly<DiplomacyState>;
 
-/** Ы6: друзья державы — её союзники и те, у кого с ней 50 и больше; друзья малой страны — державы с отношениями 50 и больше. */
-export function friendsOf(state: State, victim: string, powers: readonly PowerId[]): string[] {
+/** Союзы на начало хода: нынешние без заключённых в этот ход и с кончившимися в этот ход. */
+export function alliancesAtStart(state: State, events: readonly GameEvent[]): string[] {
+  const made = events.filter((e) => e.type === 'diplomacy/allied').map((e) => pairKey((e.data as Allied).a, (e.data as Allied).b));
+  const ended = events.filter((e) => e.type === 'diplomacy/allianceEnded').map((e) => pairKey((e.data as AllianceEnded).power, (e.data as AllianceEnded).with));
+  return [...new Set([...state.alliances.filter((key) => !made.includes(key)), ...ended])];
+}
+
+/** Ы6: друзья державы — её союзники (`alliances`, на начало хода) и те, у кого с ней 50 и больше; друзья малой страны — державы с отношениями 50 и больше. */
+export function friendsOf(state: State, victim: string, powers: readonly PowerId[], alliances: readonly string[]): string[] {
   const near = (value: number): boolean => value >= FRIEND_RELATION;
   if (!powers.includes(victim)) return powers.filter((p) => near(relationOf(state, p, victim)));
   const minors = Object.keys(state.relations[victim] ?? {});
-  return [...powers.filter((p) => p !== victim && near(standingOf(state, victim, p))), ...minors.filter((m) => near(relationOf(state, victim, m)))];
+  const friends = powers.filter((p) => p !== victim && (alliances.includes(pairKey(victim, p)) || near(standingOf(state, victim, p))));
+  return [...friends, ...minors.filter((m) => near(relationOf(state, victim, m)))];
 }
 
 /** Цена всех объявлений хода; `state` — на начало хода. */
 export function warPrice(state: State, events: readonly GameEvent[], powers: readonly PowerId[]): WarPrice {
   const price: WarPrice = { standing: {}, relations: {} };
+  const alliances = alliancesAtStart(state, events);
   const add = (key: string, by: number): void => void (price.standing[key] = (price.standing[key] ?? 0) + by);
   for (const { type, data } of events) {
     if (type === 'diplomacy/breach') {
@@ -33,7 +42,7 @@ export function warPrice(state: State, events: readonly GameEvent[], powers: rea
     }
     if (type !== 'diplomacy/war') continue;
     const { power, to } = data as Pact;
-    for (const friend of friendsOf(state, to, powers).filter((f) => f !== power)) {
+    for (const friend of friendsOf(state, to, powers, alliances).filter((f) => f !== power)) {
       if (powers.includes(friend)) add(pairKey(power, friend), -WAR_FRIENDS_PENALTY);
       else ((price.relations[power] ??= {})[friend] = (price.relations[power]?.[friend] ?? 0) - WAR_FRIENDS_PENALTY);
     }

@@ -100,7 +100,7 @@ test('Э8: павшая малая страна уходит с торгов и 
   const open = { portugal: { alba: 'consulate' }, spain: { bern: 'embassy' } } as const;
   const start = ties(warring(post(lands(modules), [['portugal', 'knights', 1]]), ['portugal', 'bern']), { missions: open, relations: { portugal: { alba: 9, bern: 0 }, spain: { alba: 3, bern: 40 } }, aid: { spain: { bern: 300 } } });
   const { game, events } = step(start, [hit(4, 'portugal-knights-1')]);
-  assert.deepEqual(dip(game), { relations: { portugal: { alba: 4 }, spain: { alba: 3 } }, missions: { portugal: { alba: 'consulate' }, spain: {} }, aid: { portugal: {}, spain: {} }, wars: [], offers: [], pacts: [], standing: { 'portugal|spain': -5 }, alliances: [], proposals: [] });
+  assert.deepEqual(dip(game), { relations: { portugal: { alba: 4 }, spain: { alba: 3 } }, missions: { portugal: { alba: 'consulate' }, spain: {} }, aid: { portugal: {}, spain: {} }, wars: [], offers: [], pacts: [], standing: { 'portugal|spain': -5 }, alliances: [], proposals: [], calls: [] });
   assert.deepEqual(said(events, 'diplomacy/relation'), [{ power: 'portugal', minor: 'alba', from: 9, to: 4 }]);
   for (const order of [to('bern', 'consulate', 'spain'), to('bern', 'join', 'spain')]) assert.deepEqual(validate(game, order), refuse('нет такой малой страны на карте'));
   assert.deepEqual(validate(game, foe('bern')), refuse('нет такой страны'));

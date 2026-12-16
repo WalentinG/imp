@@ -25,6 +25,8 @@ export interface DiplomacyState {
   standing: Record<string, number>;
   /** Ы12: союзы держав; ключ — `pairKey`. */
   alliances: string[];
+  /** Ы16: вызовы союзникам, которые ещё ждут ответа: с прошлого хода. */
+  calls: Call[];
   /** Ы12: предложения союза, на которые ещё можно ответить (этого хода и прошлого): от кого и кому. */
   proposals: [PowerId, PowerId][];
 }
@@ -58,7 +60,24 @@ export const hasPact = (state: State, power: PowerId, minor: string): boolean =>
 /** Ю1: идёт ли война между двумя странами; порядок имён не важен. */
 export const atWar = (state: State, a: string, b: string): boolean => state.wars.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
 
-/** Данные событий diplomacy/war, diplomacy/peaceOffered и diplomacy/peace; в peace `power` — кто объявлял войну. */
+/** Ы16: вызов — союзник `ally` жертвы `victim` может ответить войной на напавшего `attacker`; это и данные события diplomacy/called. */
+export interface Call {
+  readonly ally: PowerId;
+  readonly victim: PowerId;
+  readonly attacker: PowerId;
+}
+
+/** Ы17: кто и по какой причине объявил войну: сам, в ответ на вызов или заступаясь. */
+export type WarReason = 'own' | 'call' | 'defence';
+
+/** Данные события diplomacy/war. */
+export interface Declared {
+  readonly power: PowerId;
+  readonly to: string;
+  readonly reason: WarReason;
+}
+
+/** Данные событий diplomacy/peaceOffered, diplomacy/peace и diplomacy/allianceOffered; в peace `power` — кто объявлял войну. */
 export interface Pact {
   readonly power: PowerId;
   readonly to: string;
@@ -109,7 +128,7 @@ export interface Treaty {
 /** Данные события diplomacy/breach: держава нарушила слово (Ы11); `reason` — что она сделала. */
 export interface Breach {
   readonly power: PowerId;
-  readonly reason: 'pact' | 'ally';
+  readonly reason: 'pact' | 'ally' | 'call';
 }
 
 /** Данные события diplomacy/allied: союз заключён (Ы12); имена по алфавиту. */
