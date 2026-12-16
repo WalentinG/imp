@@ -90,7 +90,9 @@ test('Часть 6: доступность и причина — из check; з�
 });
 
 test('Часть 6: нехватка видна до конца хода — каждый приказ проходит check, а вместе на ткань не хватает', () => {
-  const party = give(start(), [RECRUIT, 1], [LEVIES, 1], [CARRACK, 1]);
+  // Доплата слабым (Ь26) бывает и тканью, а здесь её ровно четыре.
+  const cloth = (start().game.state.modules.stock as Record<string, Shelf>)[start().me]!.cloth;
+  const party = give(rich({ cloth: 4 - cloth }), [RECRUIT, 1], [LEVIES, 1], [CARRACK, 1]);
   const seen = seenOf(party);
   assert.equal(party.draft.every((order) => check(seen, order).ok), true);
   assert.equal(spending(seen, party.draft, party.me).cloth, 5);

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Game, Order } from '@imp/rules';
+import { viewFor, type Game, type Order } from '@imp/rules';
 import { cellAt } from '@imp/rules/board';
 import { CIVILIANS } from '@imp/rules/modules/civilians';
 import { ownerOf } from '@imp/rules/modules/politics';
@@ -76,7 +76,10 @@ test('Часть 5: отказ называет причину, кнопка —
   assert.equal(refused(explorer), 'не клетка руды');
   const home = seen.board.cells[engineer.cell]!;
   assert.equal(reason(party, aimed(builder, 'move', home.x, home.y)), 'клетка занята');
-  assert.equal(reason(party, aimed(engineer, 'road', 0, 0)), 'море');
+  // Угол карты — океан Нового Света, он закрыт; открытое море есть у своей столицы.
+  const sea = seen.board.cells.find((c) => c.terrain!.water && !viewFor(party.game, party.me).hidden.includes(`${c.x},${c.y}`))!;
+  assert.equal(reason(party, aimed(engineer, 'road', sea.x, sea.y)), 'море');
+  assert.equal(reason(party, aimed(engineer, 'road', 0, 0)), 'земля не открыта');
 });
 
 test('Часть 5: построены дорога, порт и уровень, разведана гора', () => {

@@ -20,7 +20,11 @@ export function applyChange(world: World, change: Change): void {
   const b = world.board;
   const c = change as Change | { op: 'другое' };
   switch (c.op) {
-    case 'hide': b.hidden = [...b.hidden.filter((key) => key !== `${c.x},${c.y}`), `${c.x},${c.y}`]; break;
+    case 'hide':
+      b.hidden = [...b.hidden.filter((key) => key !== `${c.x},${c.y}`), `${c.x},${c.y}`];
+      // Город из сетки на закрытой клетке виден быть не должен.
+      setCity(world, c.x, c.y, null);
+      break;
     case 'reveal': b.hidden = b.hidden.filter((key) => key !== `${c.x},${c.y}`); break;
     case 'owner': set(b.owners, c.province, c.owner); break;
     case 'colony': set(b.colonies, c.tribe, c.owner); break;
