@@ -5,6 +5,7 @@ import { STOCK, type StockState } from '@imp/rules/modules/stock';
 import { cellCard } from './cellCard.ts';
 import { button, el } from './dom.ts';
 import type { Draft } from './draft.ts';
+import { economyScreen } from './economyScreen.ts';
 import { mapView } from './mapView.ts';
 import { powerName } from './names.ts';
 import { politics, type Party } from './party.ts';
@@ -31,6 +32,7 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
   const top = el('header');
   const map = mapView(party.game, (x, y) => card.pick(x, y));
   const card = cellCard(party, { draft: (next) => show(actions.setDraft(next)), hint: map.hint });
+  const economy = economyScreen(party, { draft: (next) => show(actions.setDraft(next)) });
   const stub = el('p', { className: 'stub' });
   const end = button('Закончить ход', () => show(actions.endTurn()), 'wide main');
 
@@ -39,7 +41,8 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
     const [name, part] = TABS[index]!;
     [...tabs.children].forEach((tab, i) => tab.classList.toggle('on', i === index));
     map.root.hidden = card.root.hidden = part !== 0;
-    stub.hidden = part === 0;
+    economy.root.hidden = part !== 6;
+    stub.hidden = part === 0 || part === 6;
     stub.textContent = `«${name}» появится в части ${part} плана экрана.`;
   };
   TABS.forEach(([name], i) => tabs.append(button(name, () => open(i))));
@@ -59,9 +62,10 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
     // Черновик карту не меняет: она перерисовывается только с новым ходом.
     if (game !== shown) map.show((shown = game), me);
     card.show(now);
+    economy.show(now);
   }
 
-  const root = el('main', { className: 'game' }, top, tabs, map.root, stub, card.root, end);
+  const root = el('main', { className: 'game' }, top, tabs, map.root, economy.root, stub, card.root, end);
   open(0);
   show(party);
   return root;
