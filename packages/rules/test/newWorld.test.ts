@@ -1,7 +1,7 @@
 // Карта баланса части 9д: раздел 11 свода «Новый Свет».
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cellAt, portZone } from '../src/board/index.ts';
+import { portZone } from '../src/board/index.ts';
 import { stepsBetween } from '../src/modules/navy/api.ts';
 import { newWorld as overseas, provincesToWin } from '../src/modules/politics/api.ts';
 import { civ, pol } from './helpers.ts';
@@ -36,10 +36,4 @@ test('9д, карта: города племён — порты, и от каж�
     assert.ok(civ(game).ports.includes(town), `область ${province}`);
     for (const power of SIX) assert.notEqual(stepsBetween(board, pol(game), power, 'home', portZone(board, town)!), null);
   }
-});
-
-test('9д, карта: места раздаются: держава i сидит там, где велено', () => {
-  const turned = newWorld(1, [...SIX].reverse());
-  assert.deepEqual(SIX.map((p) => pol(turned).capitals[p]), SIX.map((p) => pol(game).capitals[p]).reverse());
-  assert.equal(cellAt(turned.board, 4, 14)!.province, 1);
 });

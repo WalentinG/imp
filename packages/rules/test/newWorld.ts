@@ -1,6 +1,6 @@
 // Карта баланса Нового Света («Свод правил — новый свет», раздел 11, часть 9д): внизу шесть держав по одной области и шесть малых стран по три,
 // над ними четыре ряда моря и пять одинаковых племён по две области. Старый Свет — 24 области, для победы нужно 13.
-import { createGame, type Game, type Grid, type PowerId } from '../src/index.ts';
+import { createGame, type Game, type Grid } from '../src/index.ts';
 import { SIX } from './six.ts';
 import { BUYERS, LANDS, threeFrom, twelveGrid } from './twelve.ts';
 
@@ -48,15 +48,15 @@ export function newWorldGrid(): Grid {
 /** Сетка одна на все партии: карта от номера партии не зависит. */
 const grid = newWorldGrid();
 
-/** `seats[i]` — какая держава на месте i, с запада на восток. */
-export const newWorld = (seed = 1, seats: readonly PowerId[] = SIX): Game =>
+/** Держава i сидит на острове i, с запада на восток, малые страны — восточнее. */
+export const newWorld = (seed = 1): Game =>
   createGame(
     grid,
     {
       powers: SIX,
       modules: {
         politics: {
-          powers: Object.fromEntries(seats.map((p, i) => [p, { provinces: [i + 1] }])),
+          powers: Object.fromEntries(SIX.map((p, i) => [p, { provinces: [i + 1] }])),
           minors: Object.fromEntries(LANDS.map((m, i) => [m, { provinces: threeFrom(SIX.length + 1 + 3 * i) }])),
           tribes: Object.fromEntries(TRIBES.map((t, i) => [t, { provinces: landsOf(i) }])),
         },

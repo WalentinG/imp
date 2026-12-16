@@ -3,4 +3,6 @@ export { bot } from './bot/index.ts';
 /** Версии для турнира (Ъ37, Ъ38): прежняя и первая. */
 export { bot as previous } from './previous/index.ts';
 export { bot as first } from './first/index.ts';
+/** Боты Нового Света: колонизатор и воин с флотом. */
+export { colonist, warrior } from './overseas/index.ts';
 export type { Bot } from './type.ts';
