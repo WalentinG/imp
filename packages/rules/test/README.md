@@ -15,3 +15,4 @@
 - Карта на шесть держав и шесть стран с сухими границами — `test/neighbours.ts`, воин с союзником и дипломат-заступник — `test/sworn.ts`, их партия — `test/journalTreaties.ts`.
 - Карта с общим морем — `test/sea.ts`, помощники флота — `test/fleets.ts`.
 - Корабли в тестах: `nav(game)` и `fleet(n)` — флот ровно на `n` трюмов — в `test/helpers.ts`.
+- Карта островов (шесть держав по три области и общее море) — `test/islands.ts`, воин с флотом — `test/admiral.ts` (переходы кораблей — `test/fleetmoves.ts`), его партия — `test/journalSea.ts`.
