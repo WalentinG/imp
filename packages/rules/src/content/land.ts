@@ -50,6 +50,9 @@ export const FORT_WORK: Readonly<Record<number, WorkSpec>> = Object.freeze({
 /** Г21: на холмах и в горах порт не ставится. */
 export const NO_PORT_TERRAIN: readonly string[] = ['h', 'b', 'M'];
 
+/** Ь47: через эти клетки войска не ходят и на них не высаживаются. */
+export const WALL_TERRAIN: readonly string[] = ['M'];
+
 /** К8: уровень клеток вокруг столицы в начале партии [Н]. */
 export const CAPITAL_RING_LEVEL = 1;
 

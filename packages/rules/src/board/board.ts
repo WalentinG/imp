@@ -1,7 +1,7 @@
 // Неизменная карта партии: клетки, соседства, области, города, реки.
 // Строится один раз из Grid v1 и в состоянии партии не хранится (сохраняется сама сетка).
 
-import { OFF_MAP, terrainOf, type Terrain } from '../content/index.ts';
+import { OFF_MAP, WALL_TERRAIN, terrainOf, type Terrain } from '../content/index.ts';
 import { assertGrid, provinceNumber, type Grid } from './grid.ts';
 
 /** Номер клетки: y * w + x. */
@@ -115,10 +115,13 @@ export function buildBoard(grid: Grid): Board {
   return Object.freeze({ w, h, cells: Object.freeze(cells), provinces, towns: Object.freeze(towns) });
 }
 
-/** Ч2: граничат ли области по суше: есть соседние клетки суши. Река границе не мешает. */
+/** Ь47: по клетке ходят войска — суша без гор. */
+export const passable = (cell: Cell): boolean => cell.terrain !== null && !cell.terrain.water && !WALL_TERRAIN.includes(cell.code);
+
+/** Ч2, Ь47: граничат ли области по суше: есть соседние клетки суши без гор по обе стороны. Река границе не мешает. */
 export function borders(board: Board, a: ProvinceId, b: ProvinceId): boolean {
-  const land = (id: CellId, province: ProvinceId): boolean => board.cells[id]!.province === province && !board.cells[id]!.terrain!.water;
-  return a !== b && (board.provinces.get(a)?.cells ?? []).some((id) => land(id, a) && board.cells[id]!.neighbors.some((n) => land(n, b)));
+  const open = (id: CellId, province: ProvinceId): boolean => board.cells[id]!.province === province && passable(board.cells[id]!);
+  return a !== b && (board.provinces.get(a)?.cells ?? []).some((id) => open(id, a) && board.cells[id]!.neighbors.some((n) => open(n, b)));
 }
 
 export function cellAt(board: Board, x: number, y: number): Cell | undefined {

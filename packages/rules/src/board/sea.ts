@@ -1,7 +1,7 @@
 // Морские зоны (Щ15–Щ17): их считает движок по карте, в сетке Grid v1 их нет.
 // Зона — связные клетки моря, которым ближе всего одна и та же область.
 
-import type { Board, CellId, ProvinceId } from './board.ts';
+import { passable, type Board, type CellId, type ProvinceId } from './board.ts';
 
 /** Номер зоны: от 1, по порядку наименьших номеров клеток. */
 export type ZoneId = number;
@@ -113,6 +113,6 @@ export function zoneSteps(board: Board, from: ZoneId, to: ZoneId): number | null
   return steps.get(to) ?? null;
 }
 
-/** Берег области касается зоны: клетка суши области соседствует с клеткой зоны. */
+/** Берег области касается зоны: клетка суши области без гор (Ь47) соседствует с клеткой зоны. */
 export const coastTouches = (board: Board, province: ProvinceId, zone: ZoneId): boolean =>
-  (board.provinces.get(province)?.cells ?? []).some((id) => land(board, id) && board.cells[id]!.neighbors.some((n) => seaZones(board).zoneOf.get(n) === zone));
+  (board.provinces.get(province)?.cells ?? []).some((id) => passable(board.cells[id]!) && board.cells[id]!.neighbors.some((n) => seaZones(board).zoneOf.get(n) === zone));
