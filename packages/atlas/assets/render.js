@@ -398,22 +398,31 @@ function draw(){
  for(const [u,v,theta,id,len,rock,depth] of rocks)if(visible(u,v*K)){
   drawSkerry(u,v,theta,len,depth)
   ctx.save();ctx.translate(u,v*K);ctx.scale(1,K);ctx.rotate(theta);
-  const width=len*((id<4?.61:.39)+.07*rock+.044*depth);
+  const high=id<4
+  // The back of a promontory hides part of the cliff below its grass lip.
+  const front=Math.max(0,-Math.sin(theta))
+  const span=len*(high?1.5:1.21)
+  const width=span*((high?.61+.155*front:.45)+.07*rock+.044*depth);
+  // Shift the lip seaward next to cultivated land, leaving the field intact.
+  const gx=u/S+.31*Math.cos(theta),gy=v/S+.31*Math.sin(theta)
+  const row=Math.floor(gy),col=Math.floor(gx-shift(row))
+  const farm=active.grid.cells[row]?.[col]==='g'
+  ctx.translate(-width*(farm?.125:.032),0)
   const image=spriteAt(coastStart+id,width*zoom*dpr)
   // Local -X faces the sea. Project the fixed sun onto that face,
   // independent of the rotation used to follow the coast.
   const sunward=-(Math.cos(theta)*SUN.x+Math.sin(theta)*SUN.y)
-  const rise=len*(.042+.038*rock+.025*depth)
+  const rise=span*((high?.067:.043)+.036*rock+.021*depth)
   if(width*zoom>12){
    ctx.save()
    ctx.rotate(-theta)
    ctx.translate(.56*rise,rise)
    ctx.rotate(theta)
-   ctx.globalAlpha=.68
-   ctx.drawImage(cliffFace(image,0),-width*.55,-len*.62,width,len*1.24)
+   ctx.globalAlpha=.52
+   ctx.drawImage(cliffFace(image,0),-width*.51,-span*.62,width,span*1.24)
    ctx.restore()
   }
-  ctx.drawImage(cliffFace(image,sunward>.24?3:sunward<-.24?1:2),-width*.54,-len*.63,width,len*1.26);
+  ctx.drawImage(cliffFace(image,sunward>.24?3:sunward<-.24?1:2),-width*.49,-span*.63,width,span*1.26);
   ctx.restore()
  }
  for(const [u,v] of marshes)if(visible(u,v)){
@@ -751,7 +760,8 @@ function cliffFace(src,level){
   if(!level){
    d[k+3]*=rock;d[k]*=.28;d[k+1]*=.32;d[k+2]*=.4
   }else{
-   const gain=(level-2)*.23*rock
+   const lip=smooth(clamp((x/w-.26)*5))
+   const gain=((level-2)*.18+.35*lip-.23)*rock
    d[k]*=1+gain;d[k+1]*=1+.89*gain;d[k+2]*=1+.57*gain
   }
  }
@@ -766,9 +776,14 @@ function featherShore(src){
  const frame=c.getImageData(0,0,w,h),p=frame.data
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
   const k=4*(y*w+x)
-  const edge=smooth(clamp(Math.min(y,h-1-y)/(.17*h)))
+  const edge=smooth(clamp(Math.min(y,h-1-y)/(.135*h)))
   const turf=smooth(clamp((x/w-.48)/.36))
-  p[k+3]*=edge*(1-turf)
+  // The fine spray comes from the shader. Thin the baked
+  // surf and remove the blue fringe left by the atlas matte.
+  const sea=smooth(clamp((p[k+2]-p[k]+2)/19))*smooth(clamp((.47-x/w)*6))
+  const white=smooth(clamp((Math.min(p[k],p[k+1],p[k+2])-151)/80))
+  p[k+3]*=edge*(1-turf)*(1-.51*sea)*(1-.31*white*clamp((.43-x/w)*5))
+  if(p[k+2]>p[k+1]&&p[k]>p[k+1])p[k+2]=p[k+1]
   p[k]*=1.06;p[k+1]*=1.02;p[k+2]*=.9
  }
  c.putImageData(frame,0,0)
