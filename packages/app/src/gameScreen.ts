@@ -3,6 +3,7 @@ import { seenBy } from '@imp/rules';
 import { provincesHeld, provincesToWin } from '@imp/rules/modules/politics';
 import { STOCK, type StockState } from '@imp/rules/modules/stock';
 import { cellCard } from './cellCard.ts';
+import { countriesScreen } from './countriesScreen.ts';
 import { button, el } from './dom.ts';
 import type { Draft } from './draft.ts';
 import { economyScreen } from './economyScreen.ts';
@@ -14,8 +15,8 @@ import { politics, type Party } from './party.ts';
 import { reportScreen } from './reportScreen.ts';
 import { scienceScreen } from './scienceScreen.ts';
 
-/** Вкладки первой версии; у каждой, кроме карты, — номер части плана, где она появится. */
-const TABS: readonly (readonly [name: string, part: number])[] = [['Карта', 0], ['Хозяйство', 6], ['Рынок', 7], ['Наука', 7], ['Страны', 8]];
+/** Вкладки первой версии; первая — карта с карточкой клетки, у остальных своя панель в `panes`. */
+const TABS: readonly string[] = ['Карта', 'Хозяйство', 'Рынок', 'Наука', 'Страны'];
 
 export interface GameActions {
   /** Считает ход и возвращает новую партию. */
@@ -32,13 +33,13 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
   const economy = economyScreen(party, { draft: (next) => show(actions.setDraft(next)) });
   const market = marketScreen(party, { draft: (next) => show(actions.setDraft(next)) });
   const science = scienceScreen(party, { draft: (next) => show(actions.setDraft(next)) });
-  /** Готовые вкладки по имени; у остальных — заглушка. */
-  const panes: Readonly<Record<string, { root: HTMLElement; show(now: Party): void }>> = { Хозяйство: economy, Рынок: market, Наука: science };
-  const stub = el('p', { className: 'stub' });
+  const countries = countriesScreen(party, { draft: (next) => show(actions.setDraft(next)) });
+  /** Панели вкладок по имени. */
+  const panes: Readonly<Record<string, { root: HTMLElement; show(now: Party): void }>> = { Хозяйство: economy, Рынок: market, Наука: science, Страны: countries };
   // Итог хода (часть 10) открывается сам после хода; строка итога ведёт на клетку или вкладку.
   const result = reportScreen({
     go(line) {
-      open(line.cell ? 0 : Math.max(0, TABS.findIndex(([name]) => name === line.tab)));
+      open(line.cell ? 0 : Math.max(0, TABS.indexOf(line.tab ?? '')));
       if (line.cell) (map.hint([line.cell]), card.pick(line.cell.x, line.cell.y));
     },
     toStart: actions.toStart,
@@ -48,14 +49,11 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
 
   const tabs = el('nav');
   const open = (index: number): void => {
-    const [name, part] = TABS[index]!;
     [...tabs.children].forEach((tab, i) => tab.classList.toggle('on', i === index));
-    map.root.hidden = card.root.hidden = part !== 0;
-    for (const [tab, pane] of Object.entries(panes)) pane.root.hidden = tab !== name;
-    stub.hidden = part === 0 || name in panes;
-    stub.textContent = `«${name}» появится в части ${part} плана экрана.`;
+    map.root.hidden = card.root.hidden = index !== 0;
+    for (const [name, pane] of Object.entries(panes)) pane.root.hidden = name !== TABS[index];
   };
-  TABS.forEach(([name], i) => tabs.append(button(name, () => open(i))));
+  TABS.forEach((name, i) => tabs.append(button(name, () => open(i))));
 
   let shown: Party['game'] | null = null;
   function show(now: Party): void {
@@ -76,7 +74,7 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
     for (const pane of Object.values(panes)) pane.show(now);
   }
 
-  const root = el('main', { className: 'game' }, top, tabs, map.root, ...Object.values(panes).map((pane) => pane.root), stub, card.root, end, result.root);
+  const root = el('main', { className: 'game' }, top, tabs, map.root, ...Object.values(panes).map((pane) => pane.root), card.root, end, result.root);
   open(0);
   show(party);
   if (endingOf(party)) result.open(party);
