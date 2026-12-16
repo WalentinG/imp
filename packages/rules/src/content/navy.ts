@@ -53,3 +53,10 @@ export type MissionKind = (typeof MISSION_KINDS)[number];
 /** Щ24: смелость флота; обычный идёт в бой, если мощь не меньше чужой, смелый — если не меньше половины, осторожный — если не меньше двойной [Н]. */
 export const COURAGES = Object.freeze(['careful', 'normal', 'bold'] as const);
 export type Courage = (typeof COURAGES)[number];
+
+/** Щ27: дистанции раундов боя — 7, 6 и 5 по одному разу, потом столько раундов на 4 [Н]. */
+export const FAR_RANGES = Object.freeze([7, 6, 5] as const);
+export const CLOSE_RANGE = 4;
+export const CLOSE_ROUNDS = 8;
+/** Щ28: дальние дистанции длятся столько раундов у флота, который и быстрее, и достаёт дальше [Н]. */
+export const FAR_ROUNDS_LEAD = 2;

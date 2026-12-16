@@ -1,13 +1,9 @@
 // Куда и за сколько шагов плывёт флот (Щ18): домашний порт — тоже зона, выйти из него или войти в него — один шаг.
 
 import { cellAt, portZone, seaZones, zoneSteps, type Board, type ZoneId } from '../../board/index.ts';
-import { SHIPS } from '../../content/index.ts';
 import type { DeepReadonly, PowerId } from '../../core/index.ts';
 import { POLITICS, capitalOf, type PoliticsState } from '../politics/api.ts';
-import type { Place, Ship } from './api.ts';
-
-/** Скорость флота — ход самого медленного корабля. */
-export const speedOf = (ships: readonly DeepReadonly<Ship>[]): number => Math.min(...ships.map((s) => SHIPS[s.kind].speed));
+import type { Place } from './api.ts';
 
 /** Зона порта столицы державы: сюда выходят из дома и отсюда входят. */
 export const homeZone = (board: Board, politics: DeepReadonly<PoliticsState>, power: PowerId): ZoneId | null => portZone(board, capitalOf(politics, power));

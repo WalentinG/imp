@@ -8,7 +8,8 @@ import { CIVILIANS, type CiviliansState } from '../civilians/api.ts';
 import { DIPLOMACY, atWar, type DiplomacyState } from '../diplomacy/api.ts';
 import { POLITICS, capitalCells, ownerOf, type PoliticsState } from '../politics/api.ts';
 import { NAVY, placeOf, type NavyState, type Place, type Ship } from './api.ts';
-import { speedOf, stepsBetween, zoneAt } from './route.ts';
+import { speedOf } from './battle.ts';
+import { stepsBetween, zoneAt } from './route.ts';
 
 type Fleet = readonly DeepReadonly<Ship>[];
 
