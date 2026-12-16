@@ -29,3 +29,10 @@ export const STANDING_MAX = 100;
 export const STANDING_RECOVERY = 1;
 /** Ы5: на сколько падают отношения двух держав, когда одна объявила войну другой [Н]. */
 export const WAR_STANDING = 20;
+
+/** Ы6: с каких отношений страна считается другом [Н]. */
+export const FRIEND_RELATION = 50;
+/** Ы6: сколько отношений теряет объявивший войну с каждым другом жертвы [Н]. */
+export const WAR_FRIENDS_PENALTY = 10;
+/** Ы7: на сколько лучше относятся к объявившему державы, у которых с жертвой отношения ниже нуля [Н]. */
+export const WAR_ENEMIES_BONUS = 5;

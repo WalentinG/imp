@@ -11,6 +11,7 @@ import { claim, granted, type Claim } from '../stock/api.ts';
 import { DIPLOMACY, type AidPlan, type Aided, type DiplomacyState, type Joined, type Opened, type Relation, type Ties } from './api.ts';
 import { checkAid, checkConsulate, checkEmbassy, checkJoin } from './checks.ts';
 import { fromDeals, penalty } from './relations.ts';
+import { warPrice } from './price.ts';
 import { moveStanding, startStanding, withoutFallen } from './standing.ts';
 import { checkPeace, checkWar, declare, reconcile } from './war.ts';
 
@@ -109,22 +110,23 @@ export const diplomacy = defineModule<DiplomacyState>({
       };
     },
 
-    summary: ({ self, orders, events }) => {
+    summary: ({ self, orders, events, settings }) => {
       const fallen = fallenIn(events);
       const state = forget(structuredClone(self) as DiplomacyState, fallen);
       const out: GameEvent[] = [];
       const given = gifts(self.aid).filter((g) => granted(events, claimId('aid', g.power, g.minor)));
       out.push(...given.map((data) => ({ type: 'diplomacy/aided', data })));
       const gift = (power: PowerId, minor: string): number => GIFTS.get(given.find((g) => g.power === power && g.minor === minor)?.sum ?? 0) ?? 0;
+      const price = warPrice(self, events, settings.powers);
       for (const [power, ties] of Object.entries(state.relations)) {
         const lost = penalty(events, power);
         for (const [minor, from] of Object.entries(ties)) {
-          const to = Math.max(0, from + fromDeals(self, events, power, minor) + gift(power, minor) - lost);
+          const to = Math.max(0, from + fromDeals(self, events, power, minor) + gift(power, minor) - lost + (price.relations[power]?.[minor] ?? 0));
           ties[minor] = to;
           if (to !== from) out.push({ type: 'diplomacy/relation', data: { power, minor, from, to } satisfies Relation });
         }
       }
-      out.push(...moveStanding(state, events));
+      out.push(...moveStanding(state, events, price));
       for (const { order, power, minor, mission, claim } of openings(orders)) {
         if (!events.some((e) => e.type === 'stock/claim' && (e.data as Claim).id === claim)) continue; // отпало ещё в фазе 0
         if ([power, minor].some((country) => fallen.includes(country))) out.push(dropped(order, 'страна пала в этот ход'));
