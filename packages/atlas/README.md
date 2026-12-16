@@ -31,7 +31,7 @@ Grid v1 → traceWater → mountainPlan → buildRelief → surfaceMesh → plac
 |---|---|
 | `npm run -s build` | dist/ и Atlas-79.html; проверяет таблицу спрайтов |
 | `npm test` | сборка, 15 карт, слои, свет, хребты, макет DOM |
-| `npm run -s show -- g` | остров 4×4 типа g, уровни 1–4, эталон; печатает путь к PNG |
+| `npm run -s show -- g` | остров 4×4 типа g: уровни 1–4, ряд с дорогой, эталон; печатает путь к PNG |
 | `npm run -s proof` | Португалия: world-level1.png, world-level4.png, dist/proof.json |
 | `node proof.cjs 1055` | world-1055.png; так же 1056, 1057 |
 | `node proof.cjs Portugal reference` | кадр как в reference.png |

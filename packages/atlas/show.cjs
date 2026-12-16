@@ -1,5 +1,6 @@
 // npm run -s show -- <тип клетки> [эталон.png]
-// Остров 4×4 из клеток одного типа, постройки уровней 1–4 в ряд, справа эталон. Печатает только путь к PNG.
+// Остров 4×4 из клеток одного типа, справа эталон. Верхний ряд — уровни 1–4 без дороги,
+// нижний — 4–1 с дорогой сквозь клетки: видно и группу соседних построек, и место под дорогу. Печатает только путь к PNG.
 const type=process.argv[2]||'',reference=process.argv[3]||'reference.png';
 if(type.length!==1||!'.gphrsFbMw'.includes(type)){console.error('show: укажи тип клетки, один из .gphrsFbMw');process.exit(1)}
 require('./harness.cjs')(`
@@ -16,15 +17,16 @@ initialize().then(async()=>{
  }
  const sea=(x,y)=>x<1||x>4||y<1||y>4;
  const cells=Array.from({length:6},(_,y)=>Array.from({length:6},(_,x)=>sea(x,y)?'~':type).join(''));
- install(generateWorld({version:1,w:6,h:6,layout:'staggered',seed:79,cellSize:128,cells,levels:{'1,2':1,'2,2':2,'3,2':3,'4,2':4},towns:[],rivers:[]}));
+ install(generateWorld({version:1,w:6,h:6,layout:'staggered',seed:79,cellSize:128,cells,levels:{'1,1':1,'2,1':2,'3,1':3,'4,1':4,'1,3':4,'2,3':3,'3,3':2,'4,3':1},towns:[],rivers:[]}));
+ for(const x of [1,2,3])setRoad(active,x,3,x+1,3);
  cx=(W+.5)*S/2;cy=H*S*K/2;zoom=2.3;resize();
  fs.writeFileSync('overlay.png',canvas.toBuffer('image/png'));
  require('child_process').execFileSync('python',['gles.py','show'],{env:{...process.env,ATLAS_SIZE:innerWidth+'x'+innerHeight}});
  const sheet=createCanvas(1200,innerHeight),pen=sheet.getContext('2d');
  pen.drawImage(await loadImage('world-show.png'),0,0);
  pen.font='bold 18px sans-serif';pen.textAlign='center';pen.lineWidth=4;pen.strokeStyle='#000';pen.fillStyle='#fff';
- for(let level=1;level<=4;level++){
-  const [u,v]=project(level+shift(2)+.5,2.98),x=(u-cx)*zoom+innerWidth/2,y=(v-cy)*zoom+innerHeight/2;
+ for(const [column,row,level] of [1,2,3,4].flatMap(n=>[[n,1,n],[n,3,5-n]])){
+  const [u,v]=project(column+shift(row)+.5,row+.98),x=(u-cx)*zoom+innerWidth/2,y=(v-cy)*zoom+innerHeight/2;
   pen.strokeText(String(level),x,y);pen.fillText(String(level),x,y);
  }
  pen.fillStyle='#1b2326';pen.fillRect(innerWidth,0,1200-innerWidth,innerHeight);
