@@ -59,7 +59,7 @@ export function drawNames(scene: Scene): string {
     // Ближайшая своя клетка: у страны из двух кусков середина бывает в море.
     const [x, y] = list.reduce((best, c) => ((c[0] - cx) ** 2 + (c[1] - cy) ** 2 < (best[0] - cx) ** 2 + (best[1] - cy) ** 2 ? c : best));
     const master = board.colonies[owner];
-    const text = scene.nameOf('country', owner) + (master ? ` (${scene.nameOf('country', master)})` : '');
+    const text = owner + (master ? ` (${master})` : '');
     const size = Math.min(26, Math.max(12, Math.sqrt(list.length) * 2.6)) * unit;
     return label(text.toUpperCase(), n(x * scene.s), n((y - 0.5) * scene.s + size * 0.35), n(size), scene.color(owner), '#fff');
   }).join(''), 'opacity="0.85"');
@@ -68,7 +68,7 @@ export function drawNames(scene: Scene): string {
 /** Названия городов под ними; у столицы крупнее. */
 export function drawLabels(scene: Scene): string {
   const out = [...scene.world.board.towns].sort((a, b) => a.y - b.y || a.x - b.x).map((town) =>
-    inCell(scene, town.x, town.y, label(scene.nameOf('town', town.name), 20, 46, town.type === 'capital' ? 10.5 : 9, '#1d1a16', '#fff')));
+    inCell(scene, town.x, town.y, label(town.name, 20, 46, town.type === 'capital' ? 10.5 : 9, '#1d1a16', '#fff')));
   return layer('labels', out.join(''));
 }
 

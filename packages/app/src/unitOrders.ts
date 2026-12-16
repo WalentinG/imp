@@ -1,74 +1,103 @@
-// Приказы отряду с карточки клетки: что предложить, можно ли и почему нет. DOM здесь нет.
+// Что может свой отряд: где ему есть работа, что построить на месте, сколько это стоит, кто ждёт приказа. DOM здесь нет.
+// Как в Imperialism II: выбран отряд — касание подходящей клетки сразу даёт работу (Г15), отдельного «идти» перед ней нет.
 import type { Game, Order, PowerId, Verdict } from '@imp/rules';
-import type { Cell } from '@imp/rules/board';
-import type { Good } from '@imp/rules/content';
+import { cellAt, type Cell } from '@imp/rules/board';
+import { FORT_WORK, LEVEL_WORK, PORT_WORK, RAIL_WORK, TOWN_WORK, roadWork, type Good } from '@imp/rules/content';
 import { CIVILIANS, fortOf, levelOf, type CiviliansState, type Unit } from '@imp/rules/modules/civilians';
 import { check, orderOf, type Draft } from './draft.ts';
 import { offerAt } from './lots.ts';
 import { withTech, type TechRow } from './techText.ts';
 import { hiddenCells } from './unknown.ts';
 
-/** Приказы на клетке отряда и приказы, которым нужна вторая клетка. */
-const HERE: Readonly<Record<string, readonly (readonly [order: string, label: string])[]>> = {
-  builder: [['improve', 'Улучшить']],
-  engineer: [['port', 'Порт'], ['fort', 'Форт']],
-  explorer: [['prospect', 'Разведать']],
-  merchant: [['buy', 'Купить землю']],
-};
-const AIMED: Readonly<Record<string, readonly (readonly [order: string, label: string])[]>> = { engineer: [['road', 'Дорога']] };
-const TEXT: Readonly<Record<string, string>> = { move: 'идти', road: 'дорога', improve: 'улучшить', port: 'порт', fort: 'форт', prospect: 'разведать', buy: 'купить землю' };
+/** Работа касанием клетки: первая, которую движок разрешает. */
+const TOUCH: Readonly<Record<string, readonly string[]>> = { builder: ['improve', 'town'], explorer: ['prospect'], engineer: ['road'], railBuilder: ['rail'], merchant: ['buy'] };
+/** Работа там, где отряд стоит, — кнопкой (Г21, Г22). */
+const HERE: Readonly<Record<string, readonly (readonly [order: string, label: string])[]>> = { engineer: [['port', 'Порт'], ['fort', 'Форт']] };
+const TEXT: Readonly<Record<string, string>> = { move: 'идти', road: 'дорога', rail: 'рельсы', improve: 'улучшить', town: 'улучшить город', port: 'порт', fort: 'форт', prospect: 'разведать', buy: 'купить землю' };
 
 export interface Choice {
   readonly label: string;
-  /** Готовый приказ или, если нужна вторая клетка, его имя: клетку добавит `aimed`. */
-  readonly order: Order | string;
+  readonly order: Order;
   readonly verdict: Verdict;
 }
+export interface Spec {
+  readonly cost: Readonly<Partial<Record<string, number>>>;
+  readonly turns: number;
+}
 
+const landOf = (seen: Game): CiviliansState => seen.state.modules[CIVILIANS] as CiviliansState;
 const orderFor = (unit: Unit, order: string): Order => ({ power: unit.power, order, unit: unit.id });
 
-/** Приказ со второй клеткой: `move` и `road`. */
+/** Приказ с клеткой. */
 export const aimed = (unit: Unit, order: string, x: number, y: number): Order => ({ ...orderFor(unit, order), x, y });
 
-/** Отказ «нужна наука» — с её именем: какая поднимет здесь уровень клетки или форта. */
-function named(seen: Game, unit: Unit, order: string, verdict: Verdict): Verdict {
+/** Отказ «нужна наука» — с её именем: какая поднимет уровень этой клетки или форта. */
+function named(seen: Game, unit: Unit, order: string, cell: Cell, verdict: Verdict): Verdict {
   if (verdict.ok) return verdict;
-  const land = seen.state.modules[CIVILIANS] as CiviliansState;
-  const terrain = seen.board.cells[unit.cell]?.terrain;
-  const good = (terrain?.needsSurvey ? land.surveys[unit.power]?.[unit.cell] : terrain?.resource) as Good | undefined;
+  const land = landOf(seen);
+  const good = (cell.terrain?.needsSurvey ? land.surveys[unit.power]?.[cell.id] : cell.terrain?.resource) as Good | undefined;
   const opens = (t: TechRow): boolean =>
-    order === 'fort' ? t.fort === fortOf(land, unit.cell) + 1 : order === 'improve' && !!good && (t.levels as Partial<Record<Good, number>>)[good] === levelOf(land, unit.cell) + 1;
+    order === 'fort' ? t.fort === fortOf(land, cell.id) + 1 : order === 'improve' && !!good && (t.levels as Partial<Record<Good, number>>)[good] === levelOf(land, cell.id) + 1;
   return { ok: false, reason: withTech(verdict.reason, opens) };
 }
 
-/** Кнопки отряда. У приказа со второй клеткой отказ один — отряд занят: его называет проверка `sleep`. */
-export function choices(seen: Game, unit: Unit): Choice[] {
-  const free = check(seen, orderFor(unit, 'sleep'));
-  const price = offerAt(seen, unit.power, seen.board.cells[unit.cell]!)?.price;
-  const here = (HERE[unit.kind] ?? []).map(([order, label]) => ({ label: order === 'buy' && price ? `${label} за ${price}` : label, order: orderFor(unit, order), verdict: named(seen, unit, order, check(seen, orderFor(unit, order))) }));
-  const far = [...(AIMED[unit.kind] ?? []), ['move', 'Идти'] as const].map(([order, label]) => ({ label: `${label}…`, order, verdict: free }));
-  return [...here, ...far];
+/** Открытая клетка рядом с закрытой. */
+function edge(seen: Game, me: PowerId, cell: Cell): boolean {
+  const hidden = hiddenCells(seen, me);
+  return hidden.size > 0 && !hidden.has(cell.id) && cell.neighbors.some((n) => hidden.has(n));
 }
 
-/** Клетки, которые карта подсвечивает под приказ: для дороги — соседние, купцу — где продаётся земля, старателю — у края неоткрытого (Й8). */
-export function targets(seen: Game, unit: Unit, order: string): { x: number; y: number }[] {
-  return worth(seen, unit, order).filter((c) => check(seen, aimed(unit, order, c.x, c.y)).ok).map(({ x, y }) => ({ x, y }));
+/** Касание клетки выбранным отрядом: приказ и можно ли. Отказ — по главной работе отряда. */
+export function workAt(seen: Game, unit: Unit, x: number, y: number): Choice {
+  const cell = cellAt(seen.board, x, y);
+  const tries = (TOUCH[unit.kind] ?? ['move']).map((name) => {
+    const order = aimed(unit, name, x, y);
+    return { label: TEXT[name] ?? name, order, verdict: check(seen, order) };
+  });
+  // Й8: у края неоткрытого старателю есть дело и без руды — он откроет соседние клетки.
+  if (unit.kind === 'explorer' && cell && edge(seen, unit.power, cell)) tries.push({ label: 'открыть земли', order: aimed(unit, 'move', x, y), verdict: check(seen, aimed(unit, 'move', x, y)) });
+  const best = tries.find((t) => t.verdict.ok) ?? tries[0]!;
+  return cell ? { ...best, verdict: named(seen, unit, best.order.order, cell, best.verdict) } : best;
 }
 
-function worth(seen: Game, unit: Unit, order: string): readonly Cell[] {
+/** Все клетки, где отряду есть работа касанием: их подсвечивает карта. */
+export function targets(seen: Game, unit: Unit): Order[] {
   const { cells } = seen.board;
-  if (order === 'road') return (cells[unit.cell]?.neighbors ?? []).map((id) => cells[id]!);
-  if (unit.kind === 'merchant') return cells.filter((c) => offerAt(seen, unit.power, c));
-  if (unit.kind !== 'explorer') return [];
-  const hidden = hiddenCells(seen, unit.power);
-  return cells.filter((c) => !hidden.has(c.id) && c.terrain && !c.terrain.water && c.neighbors.some((n) => hidden.has(n)));
+  const near = ['engineer', 'railBuilder'].includes(unit.kind) ? (cells[unit.cell]?.neighbors ?? []).map((id) => cells[id]!) : cells;
+  return near.filter((c) => c.terrain && !c.terrain.water).map(({ x, y }) => workAt(seen, unit, x, y)).filter((c) => c.verdict.ok).map((c) => c.order);
 }
 
-/** Клетки своих отрядов, которые не заняты работой и ещё без приказа. */
-export function idleCells(seen: Game, me: PowerId, draft: Draft): { x: number; y: number }[] {
-  const { units } = seen.state.modules[CIVILIANS] as CiviliansState;
-  const idle = units.filter((u) => u.power === me && !orderOf(draft, u.id) && check(seen, orderFor(u, 'sleep')).ok);
-  return [...new Set(idle.map((u) => u.cell))].map((id) => seen.board.cells[id]!).map(({ x, y }) => ({ x, y }));
+/** Что отряд может построить на своей клетке. */
+export function choices(seen: Game, unit: Unit): Choice[] {
+  const cell = seen.board.cells[unit.cell]!;
+  return (HERE[unit.kind] ?? []).map(([name, label]) => ({ label, order: orderFor(unit, name), verdict: named(seen, unit, name, cell, check(seen, orderFor(unit, name))) }));
+}
+
+/** Цена и срок работы по приказу; у перехода и разведки цены нет. */
+export function specOf(seen: Game, order: Order): Spec | null {
+  const land = landOf(seen);
+  const unit = land.units.find((u) => u.id === order.unit);
+  if (!unit) return null;
+  const from = seen.board.cells[unit.cell]!;
+  const at = typeof order.x === 'number' && typeof order.y === 'number' ? cellAt(seen.board, order.x, order.y) ?? from : from;
+  switch (order.order) {
+    case 'improve': return LEVEL_WORK[levelOf(land, at.id) + 1] ?? null;
+    case 'town': return TOWN_WORK;
+    case 'road': return roadWork(from.code, at.code);
+    case 'rail': return RAIL_WORK;
+    case 'buy': return { cost: { money: offerAt(seen, unit.power, at)?.price ?? 0 }, turns: 1 };
+    case 'port': return PORT_WORK;
+    case 'fort': return FORT_WORK[fortOf(land, from.id) + 1] ?? null;
+    default: return null;
+  }
+}
+
+/** Свои отряды, которым ещё можно дать приказ на этот ход: не заняты стройкой и без приказа в черновике. */
+export function waiting(seen: Game, draft: Draft, me: PowerId): Unit[] {
+  const { units, works } = landOf(seen);
+  return units.filter((u) => u.power === me && !orderOf(draft, u.id) && !works.some((w) => w.unit === u.id));
 }
 
 export const describe = (order: Order): string => (TEXT[order.order] ?? order.order) + (typeof order.x === 'number' ? ` в (${order.x}, ${order.y})` : '');
+/** То же без клетки: на карте её видно. */
+export const shortly = (order: Order): string => TEXT[order.order] ?? order.order;

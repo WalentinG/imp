@@ -4,7 +4,8 @@ import { test } from 'node:test';
 import { viewFor, type GameEvent, type Grid } from '@imp/rules';
 import { generateWorld, renderWorld, setBoard } from '@imp/sketch';
 import { seenOf } from '../src/draft.ts';
-import { attackReach, landingReach, sailReach } from '../src/forceOrders.ts';
+import { draftMarks } from '../src/draftMarks.ts';
+import { attack, attackReach, landingReach, sailReach, whole } from '../src/forceOrders.ts';
 import { maskGrid } from '../src/landMask.ts';
 import { russianMap } from '../src/mapWords.ts';
 import type { Party } from '../src/party.ts';
@@ -67,6 +68,19 @@ test('Новый Свет: цели приказов — только откры
   assert.equal(canAim(seenOf(party), ME, open, CAPITAL.x, CAPITAL.y), false);
   assert.equal(canAim(seenOf(party), ME, [], dark[0]!.x, dark[0]!.y), false);
   assert.equal(canAim(seenOf(party), ME, [], 0, 9), true, 'открытое море');
+});
+
+test('Новый Свет: подсветка целых областей и зон моря и стрелки приказов не заходят на закрытое', () => {
+  const party = start();
+  const seen = seenOf(party);
+  const { open } = sailReach(seen, ME, ships(party));
+  const named = new Set(open.map(({ x, y }) => `${x},${y}`));
+  for (const at of whole(seen, ME, open)) assert.ok(!isHidden(party, cell(party, at)) || named.has(`${at.x},${at.y}`));
+  const coast = landingReach(seenOf(found), ME, ships(found)).open;
+  for (const at of whole(seenOf(found), ME, coast)) assert.equal(isHidden(found, cell(found, at)), false);
+  const edge = cell(found, CAPITAL).province + 1;
+  const regiment = (seenOf(found).state.modules.army as { regiments: Regiment[] }).regiments.find((r) => r.owner === ME)!;
+  for (const { to } of draftMarks(seenOf(found), ME, [attack(ME, [regiment.id], edge)])) assert.equal(isHidden(found, cell(found, to)), false);
 });
 
 test('Новый Свет: итог хода молчит о незнакомых землях и племенах', () => {

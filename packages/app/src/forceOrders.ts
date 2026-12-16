@@ -2,7 +2,7 @@
 // Правило замены: у полка и у корабля один приказ за ход (движок берёт первый, а приказ с занятым именем отбрасывает целиком),
 // поэтому новый приказ забирает свои полки или корабли из прежних; приказ, оставшийся без имён, уходит.
 import type { Game, Order, PowerId, Verdict } from '@imp/rules';
-import { borders, coastTouches, seaZones, zoneCell, type Cell } from '@imp/rules/board';
+import { borders, cellAt, coastTouches, seaZones, zoneCell, type Cell } from '@imp/rules/board';
 import { ARMY, type ArmyState, type Regiment } from '@imp/rules/modules/army';
 import { NAVY, type NavyState, type Ship } from '@imp/rules/modules/navy';
 import { POLITICS, capitalOf, rulerOf, type PoliticsState } from '@imp/rules/modules/politics';
@@ -109,4 +109,14 @@ export function sailReach(seen: Game, me: PowerId, ships: readonly Ship[]): Reac
   const edge = (id: number): boolean => board.cells[id]!.neighbors.some((n) => !hidden.has(n));
   const zones = seaZones(board).cells.map((cells, i) => (hidden.has(zoneCell(board, i + 1)) ? cells.find(edge) : zoneCell(board, i + 1))).flatMap((id) => (id === undefined ? [] : [board.cells[id]!])).filter((cell) => seaZones(board).zoneOf.get(cell.id) !== ships[0]?.at);
   return reach(seen, zones.map((cell) => [sail(me, ships.map((s) => s.id), cell), cell] as const));
+}
+
+/** Подсветка цели целиком: вся область или вся зона моря, а не одна клетка. Закрытые клетки — только те, что названы сами. */
+export function whole(seen: Game, me: PowerId, points: readonly Point[]): Point[] {
+  const { board } = seen;
+  const hidden = hiddenCells(seen, me);
+  const { zoneOf } = seaZones(board);
+  const cells = points.map(({ x, y }) => cellAt(board, x, y)!);
+  const [zones, provinces] = [new Set(cells.map((c) => zoneOf.get(c.id)).filter((z) => z !== undefined)), new Set(cells.filter((c) => !zoneOf.has(c.id)).map((c) => c.province))];
+  return board.cells.filter((c) => cells.includes(c) || (!hidden.has(c.id) && (zoneOf.has(c.id) ? zones.has(zoneOf.get(c.id)!) : !!c.terrain && !c.terrain.water && provinces.has(c.province))));
 }

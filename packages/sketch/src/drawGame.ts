@@ -25,7 +25,7 @@ function drawTown(scene: Scene, town: Scene['world']['board']['towns'][number]):
 
 const ANCHOR = '<circle cx="31" cy="31" r="7" fill="#fff" stroke="#123a63"/><path d="M31 27.5V35M27 32q0 3 4 3t4-3M28.5 29.5h5" fill="none" stroke="#123a63" stroke-width="1.5" stroke-linecap="round"/><circle cx="31" cy="26.5" r="1.2" fill="#123a63"/>';
 
-export function drawGame(scene: Scene): string {
+export function drawGame(scene: Scene, unitArt = unitFigure): string {
   const { board, land } = scene.world;
   const isSea = (x: number, y: number): boolean => land.codes[y * land.w + x] === '~';
   const line = (d: string, more: string): string => `<path d="${d}" fill="none" stroke-linecap="round" ${more}/>`;
@@ -50,7 +50,7 @@ export function drawGame(scene: Scene): string {
     layer('works', each(board.works, (work) => titled(`${WORKS[work.kind] ?? work.kind}: осталось ходов ${work.turnsLeft}`, '<rect x="25" y="28" width="14" height="10" rx="2" fill="#ff8a00" stroke="#fff"/><path d="M27.500 36l4-4M30 30.500l3 3" stroke="#fff" stroke-width="1.600" stroke-linecap="round"/>' + label(work.turnsLeft, 35.5, 36, 7.5)))) +
     // Полки — справа, отряды — слева внизу, домашние корабли — в правом верхнем углу: на клетке столицы видно всех.
     layer('armies', each(board.armies, (army, i) => titled(`полков: ${army.size}, ${army.owner}`, `<g transform="translate(${27 - i * 7} 11) scale(0.8)">${soldier(scene.color(army.owner))}</g>` + badge(army.size, 36 - i * 7, 35, scene.color(army.owner))))) +
-    layer('units', each(board.units, (unit, i) => titled(`${(UNITS[unit.kind] ?? ['', unit.kind])[1]}, ${unit.owner}`, `<g transform="translate(${-2 + i * 11} 11)">${unitFigure(unit.kind, scene.color(unit.owner))}</g>`))) +
+    layer('units', each(board.units, (unit, i) => titled(`${(UNITS[unit.kind] ?? ['', unit.kind])[1]}, ${unit.owner}`, `<g transform="translate(${-2 + i * 11} 11)">${unitArt(unit.kind, scene.color(unit.owner))}</g>`))) +
     layer('fleets', each(board.fleets, (fleet, i) => {
       const color = scene.color(fleet.owner);
       const body = isSea(fleet.x, fleet.y)

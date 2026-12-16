@@ -32,12 +32,12 @@ const regimentLabel = (r: Regiment): string => `${word('regiment', r.kind)}${isB
 const shipLabel = (s: Ship): string => `${word('ship', s.kind)}${s.damage ? `, урон ${s.damage}` : ''}`;
 const duty = (seen: Game, s: Ship): string => (s.mission ? `${word('task', s.mission.kind)}${s.mission.to ? ` у области ${provinceName(seen, s.owner, s.mission.to)}` : ''}` : 'в порту столицы');
 
-export function forceCard(actions: ForceActions): { rows(party: Party, x: number, y: number): HTMLElement[] } {
+export function forceCard(actions: ForceActions): { rows(party: Party, x: number, y: number, only?: Key): HTMLElement[] } {
   /** Кого игрок снял с приказа: по умолчанию идут все свободные. С новым ходом отметки сбрасываются. */
   const off = new Set<string>();
   let turn: Party['game'] | null = null;
 
-  function rows(party: Party, x: number, y: number): HTMLElement[] {
+  function rows(party: Party, x: number, y: number, only?: Key): HTMLElement[] {
     if (party.game !== turn) off.clear();
     turn = party.game;
     const seen = seenOf(party);
@@ -45,14 +45,12 @@ export function forceCard(actions: ForceActions): { rows(party: Party, x: number
     const cell = cellAt(seen.board, x, y);
     if (!cell) return [];
     const here = forcesAt(seen, me, cell);
-    const act = (label: string, verdict: Verdict, go: () => void): HTMLButtonElement => {
-      const b = button(verdict.ok ? label : `${label} — ${plain(verdict.reason)}`, go);
-      b.disabled = !verdict.ok;
-      return b;
-    };
-    const now = (order: Order): HTMLButtonElement => act(labelOf(order), check(seen, order), () => actions.draft(putForce(draft, order)));
-    const far = (label: string, ask: string, { open, verdict }: Reach, make: Aim['make']): HTMLButtonElement =>
-      act(`${label}…`, verdict, () => actions.aim({ ask: `${ask}. Подсвечено на карте: ${open.length}`, hints: open, make, put: putForce }));
+    /** Кнопка приказа; чего сейчас нельзя — мелкой строкой с причиной, а не серой кнопкой. */
+    const act = (label: string, verdict: Verdict, go: () => void): HTMLElement =>
+      verdict.ok ? button(label, go) : el('small', { className: 'no', textContent: `${label.replace('…', '')}: ${plain(verdict.reason)}` });
+    const now = (order: Order): HTMLElement => act(labelOf(order), check(seen, order), () => actions.draft(putForce(draft, order)));
+    const far = (label: string, ask: string, { open, verdict }: Reach, make: Aim['make']): HTMLElement =>
+      act(`${label}…`, verdict, () => actions.aim({ ask: `${ask}. Подсвечено жёлтым: ${open.length}.`, hints: open, make, put: putForce }));
     const province = (px: number, py: number): number => cellAt(seen.board, px, py)?.province ?? 0;
 
     /** Строки одного рода войск: приказы из черновика с отменой, потом свободные и их кнопки. */
@@ -73,14 +71,14 @@ export function forceCard(actions: ForceActions): { rows(party: Party, x: number
       return [...ordered, el('div', { className: 'acts' }, el('b', { textContent: `${title}:` }), ...chips), el('div', { className: 'acts' }, ...(going.length ? buttons(going) : [el('span', { textContent: 'Отметьте, кому приказ.' })]))];
     }
 
-    const regiments = group('Полки', 'regiments', here.regiments, regimentLabel, (going) => {
+    const regiments = group('Полки', 'regiments', only === 'ships' ? [] : here.regiments, regimentLabel, (going) => {
       const ids = going.map((r) => r.id);
       return [
         far('Поход', 'Полки: в какую свою область идти — коснитесь её клетки', marchReach(seen, me, going), (px, py) => march(me, ids, province(px, py))),
         far('Атаковать', 'Полки: какую область атаковать — коснитесь её клетки', attackReach(seen, me, going), (px, py) => attack(me, ids, province(px, py))),
       ];
     });
-    const ships = group('Корабли', 'ships', here.ships, (s) => `${shipLabel(s)} (${duty(seen, s)})`, (going) => {
+    const ships = group('Корабли', 'ships', only === 'regiments' ? [] : here.ships, (s) => `${shipLabel(s)} (${duty(seen, s)})`, (going) => {
       const ids = going.map((s) => s.id);
       return [
         far('Плыть', 'Корабли: куда плыть — коснитесь клетки моря; тёмная подсвеченная — неоткрытые воды', sailReach(seen, me, going), (px, py) => sail(me, ids, { x: px, y: py })),
@@ -90,7 +88,7 @@ export function forceCard(actions: ForceActions): { rows(party: Party, x: number
         far('Высадка', 'Корабли: у какой области держать высадку — коснитесь её клетки', landingReach(seen, me, going), (px, py) => mission(me, ids, 'landing', province(px, py))),
       ];
     });
-    return [...regiments, ...ships, ...(here.ships.length ? [el('p', { className: 'note', textContent: LANDING_NOTE })] : [])];
+    return [...regiments, ...ships, ...(here.ships.some((s) => s.at !== undefined) && only !== 'regiments' ? [el('p', { className: 'note', textContent: LANDING_NOTE })] : [])];
   }
 
   return { rows };

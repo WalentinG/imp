@@ -37,14 +37,6 @@ test('глазами державы: своя земля без заливки �
   assert.ok(own! > Math.max(...Object.values(others)) && under! > own!);
 });
 
-test('имена стран и городов даёт вызывающий; название страны крупнее названия города', () => {
-  const world = generateWorld(GRID);
-  setBoard(world, BOARD);
-  const svg = renderWorld(world, { names: (kind, id) => `${kind === 'town' ? 'г.' : 'с.'}${id}` });
-  assert.match(layerOf(svg, 'labels'), />г\./);
-  assert.match(layerOf(svg, 'names'), />С\./);
-});
-
 test('у каждого вида отряда свой силуэт', () => {
   const kinds = ['builder', 'engineer', 'explorer', 'railBuilder', 'merchant'];
   assert.equal(new Set(kinds.map((kind) => unitFigure(kind, '#000'))).size, kinds.length);

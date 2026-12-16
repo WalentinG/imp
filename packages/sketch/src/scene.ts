@@ -14,13 +14,9 @@ export interface Scene {
   readonly owners: readonly string[];
   /** Держава, чьими глазами карта: её земля яркая, чужая приглушена. Пусто — все равны. */
   readonly me: string;
-  readonly nameOf: NameOf;
 }
 
-/** Имя на карте: страны или города. */
-export type NameOf = (kind: 'country' | 'town', id: string) => string;
-
-export function makeScene(world: World, s: number, me = '', nameOf: NameOf = (_, id) => id): Scene {
+export function makeScene(world: World, s: number, me = ''): Scene {
   const { board, land } = world;
   const named = [...Object.values(board.owners), ...Object.values(board.colonies), ...[...board.units, ...board.armies, ...board.fleets, ...board.lots].map((item) => item.owner)];
   const colors = ownerColors(named);
@@ -32,7 +28,6 @@ export function makeScene(world: World, s: number, me = '', nameOf: NameOf = (_,
     color: (owner) => colors.get(owner) ?? '#666666',
     owners: [...new Set(named)].sort(),
     me,
-    nameOf,
   };
 }
 

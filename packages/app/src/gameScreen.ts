@@ -15,6 +15,7 @@ import { powerName } from './names.ts';
 import { politics, type Party } from './party.ts';
 import { reportScreen } from './reportScreen.ts';
 import { scienceScreen } from './scienceScreen.ts';
+import { waiting } from './unitOrders.ts';
 
 /** Вкладки первой версии; первая — карта с карточкой клетки, у остальных своя панель в `panes`. */
 const TABS: readonly string[] = ['Карта', 'Хозяйство', 'Рынок', 'Наука', 'Страны'];
@@ -29,8 +30,8 @@ export interface GameActions {
 
 export function gameScreen(party: Party, actions: GameActions): HTMLElement {
   const top = el('header');
-  const map = mapView((x, y) => card.pick(x, y));
-  const card = cellCard(party, { draft: (next) => show(actions.setDraft(next)), hint: map.hint, look: map.look });
+  const map = mapView(party.game.grid, (x, y) => card.pick(x, y));
+  const card = cellCard(party, { draft: (next) => show(actions.setDraft(next)), mark: map.mark, focus: map.focus });
   const economy = economyScreen(party, { draft: (next) => show(actions.setDraft(next)) });
   const market = marketScreen(party, { draft: (next) => show(actions.setDraft(next)) });
   const science = scienceScreen(party, { draft: (next) => show(actions.setDraft(next)) });
@@ -41,7 +42,7 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
   const result = reportScreen({
     go(line) {
       open(line.cell ? 0 : Math.max(0, TABS.indexOf(line.tab ?? '')));
-      if (line.cell) (card.open(line.cell.x, line.cell.y), map.hint([line.cell]));
+      if (line.cell) card.look(line.cell.x, line.cell.y);
     },
     toStart: actions.toStart,
   });
@@ -71,8 +72,9 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
       el('span', { textContent: `${powerName(me)} · ${game.state.year} · ход ${game.state.turn}` }),
       el('span', {}, icon('money'), `казна ${money} · области ${provincesHeld(game.state.settings, politics(game), me)} / ${provincesToWin(game.board, game.state.settings)}`),
     );
+    const idle = waiting(seenBy(game, me), now.draft, me).length;
     end.disabled = over !== null;
-    end.textContent = over ? 'Партия окончена' : `Закончить ход${now.draft.length ? ` · приказов: ${now.draft.length}` : ''}`;
+    end.textContent = over ? 'Партия окончена' : ['Закончить ход', now.draft.length && `приказов: ${now.draft.length}`, idle && `ждут: ${idle}`].filter(Boolean).join(' · ');
     // Черновик карту не меняет: она перерисовывается только с новым ходом.
     if (game !== shown) map.show((shown = game), me);
     card.show(now);

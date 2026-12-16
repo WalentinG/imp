@@ -5,7 +5,7 @@ import { GOODS, SHIPS, UNIT_KINDS } from '@imp/rules/content';
 import { generateWorld, renderWorld, setBoard } from '@imp/sketch';
 import { newWorld } from '../../rules/test/newWorld.ts';
 import { ICONS } from '../src/icons.ts';
-import { iconMap } from '../src/mapIcons.ts';
+import { iconMap, unitArt } from '../src/mapIcons.ts';
 import { russianMap } from '../src/mapWords.ts';
 
 test('Иконки: на листе 7 × 6 есть каждый товар, отряд и класс корабля', () => {
@@ -19,9 +19,10 @@ test('Иконки: схема отдаёт сырьё, месторождени
   const world = generateWorld(game.grid);
   const view = viewFor(game, 'portugal');
   setBoard(world, { ...view, deposits: { '40,14': 'gold' } });
-  const before = russianMap(renderWorld(world, { cell: 40 }));
+  const before = russianMap(renderWorld(world, { cell: 40, unitArt }));
   const after = iconMap(before);
   const images = (after.match(/<image /g) ?? []).length;
+  assert.equal((before.match(/<image /g) ?? []).length, view.units.length);
   // Одиннадцать видов клеток с постоянным сырьём, одно месторождение, все видимые отряды.
   assert.equal(images, 11 + 1 + view.units.length);
   assert.equal((after.match(/data-cell=/g) ?? []).length, (before.match(/data-cell=/g) ?? []).length);
