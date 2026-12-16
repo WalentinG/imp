@@ -1,0 +1,105 @@
+// Строки карточки клетки о своих полках и кораблях: кого послать, кнопки приказов, отмена. Правила — в `forceOrders.ts`.
+import type { Order, Verdict } from '@imp/rules';
+import { cellAt } from '@imp/rules/board';
+import { isBroken, type Regiment } from '@imp/rules/modules/army';
+import type { Ship } from '@imp/rules/modules/navy';
+import { button, el } from './dom.ts';
+import { check, seenOf, type Draft } from './draft.ts';
+import { attack, attackReach, dropForce, forceOrderOf, forcesAt, landingReach, march, marchReach, mission, putForce, sail, sailReach, type Key, type Point, type Reach } from './forceOrders.ts';
+import { orderText, plain } from './orderWords.ts';
+import type { Party } from './party.ts';
+import { word } from './words.ts';
+
+/** Приказ ждёт клетку на карте. */
+export interface Aim {
+  readonly ask: string;
+  readonly hints: readonly Point[];
+  make(x: number, y: number): Order;
+  put(draft: Draft, order: Order): Draft;
+}
+
+export interface ForceActions {
+  draft(next: Draft): void;
+  aim(aim: Aim): void;
+  redraw(): void;
+}
+
+/** Щ42: что карточка корабля говорит о высадке. */
+export const LANDING_NOTE = 'Высадка идёт три хода: выйти в море, встать на задание «высадка», атаковать.';
+
+const regimentLabel = (r: Regiment): string => `${word('regiment', r.kind)}${isBroken(r) ? ', разбит' : r.losses ? `, потери ${r.losses}` : ''}`;
+const shipLabel = (s: Ship): string => `${word('ship', s.kind)}${s.damage ? `, урон ${s.damage}` : ''}`;
+const duty = (s: Ship): string => (s.mission ? `${word('task', s.mission.kind)}${s.mission.to ? ` у области ${s.mission.to}` : ''}` : 'в порту столицы');
+
+export function forceCard(actions: ForceActions): { rows(party: Party, x: number, y: number): HTMLElement[] } {
+  /** Кого игрок снял с приказа: по умолчанию идут все свободные. С новым ходом отметки сбрасываются. */
+  const off = new Set<string>();
+  let turn: Party['game'] | null = null;
+
+  function rows(party: Party, x: number, y: number): HTMLElement[] {
+    if (party.game !== turn) off.clear();
+    turn = party.game;
+    const seen = seenOf(party);
+    const { me, draft } = party;
+    const cell = cellAt(seen.board, x, y);
+    if (!cell) return [];
+    const here = forcesAt(seen, me, cell);
+    const act = (label: string, verdict: Verdict, go: () => void): HTMLButtonElement => {
+      const b = button(verdict.ok ? label : `${label} — ${plain(verdict.reason)}`, go);
+      b.disabled = !verdict.ok;
+      return b;
+    };
+    const now = (order: Order): HTMLButtonElement => act(labelOf(order), check(seen, order), () => actions.draft(putForce(draft, order)));
+    const far = (label: string, ask: string, { open, verdict }: Reach, make: Aim['make']): HTMLButtonElement =>
+      act(`${label}…`, verdict, () => actions.aim({ ask: `${ask}. Подсвечено на карте: ${open.length}`, hints: open, make, put: putForce }));
+    const province = (px: number, py: number): number => cellAt(seen.board, px, py)?.province ?? 0;
+
+    /** Строки одного рода войск: приказы из черновика с отменой, потом свободные и их кнопки. */
+    function group<T extends { id: string }>(title: string, key: Key, all: readonly T[], label: (item: T) => string, buttons: (free: readonly T[]) => HTMLElement[]): HTMLElement[] {
+      if (!all.length) return [];
+      const given = [...new Set(all.map((item) => forceOrderOf(draft, key, item.id)).filter((o): o is Order => !!o))];
+      const ordered = given.map((order) => {
+        const who = tally(all.filter((item) => (order[key] as string[]).includes(item.id)).map(label));
+        return el('div', { className: 'acts' }, el('b', { textContent: `${who}: ${orderText(seen, order)}` }), button('Отменить приказ', () => actions.draft(dropForce(draft, order))));
+      });
+      const free = all.filter((item) => !forceOrderOf(draft, key, item.id));
+      if (!free.length) return ordered;
+      const chips = free.map((item) => {
+        const on = !off.has(item.id);
+        return button(`${on ? '☑' : '☐'} ${label(item)}`, () => ((on ? off.add(item.id) : off.delete(item.id)), actions.redraw()), 'chip');
+      });
+      const going = free.filter((item) => !off.has(item.id));
+      return [...ordered, el('div', { className: 'acts' }, el('b', { textContent: `${title}:` }), ...chips), el('div', { className: 'acts' }, ...(going.length ? buttons(going) : [el('span', { textContent: 'Отметьте, кому приказ.' })]))];
+    }
+
+    const regiments = group('Полки', 'regiments', here.regiments, regimentLabel, (going) => {
+      const ids = going.map((r) => r.id);
+      return [
+        far('Поход', 'Полки: в какую свою область идти — коснитесь её клетки', marchReach(seen, me, going), (px, py) => march(me, ids, province(px, py))),
+        far('Атаковать', 'Полки: какую область атаковать — коснитесь её клетки', attackReach(seen, me, going), (px, py) => attack(me, ids, province(px, py))),
+      ];
+    });
+    const ships = group('Корабли', 'ships', here.ships, (s) => `${shipLabel(s)} (${duty(s)})`, (going) => {
+      const ids = going.map((s) => s.id);
+      return [
+        far('Плыть', 'Корабли: куда плыть — коснитесь клетки моря', sailReach(seen, me, going), (px, py) => sail(me, ids, { x: px, y: py })),
+        ...(going[0]!.at === undefined ? [] : [now(sail(me, ids, 'home'))]),
+        now(mission(me, ids, 'anchor')),
+        now(mission(me, ids, 'patrol')),
+        far('Высадка', 'Корабли: у какой области держать высадку — коснитесь её клетки', landingReach(seen, me, going), (px, py) => mission(me, ids, 'landing', province(px, py))),
+      ];
+    });
+    return [...regiments, ...ships, ...(here.ships.length ? [el('p', { className: 'note', textContent: LANDING_NOTE })] : [])];
+  }
+
+  return { rows };
+}
+
+/** «мушкетёры × 3, пикинёры». */
+function tally(labels: readonly string[]): string {
+  const count = new Map<string, number>();
+  for (const label of labels) count.set(label, (count.get(label) ?? 0) + 1);
+  return [...count].map(([label, n]) => (n > 1 ? `${label} × ${n}` : label)).join(', ');
+}
+
+const labelOf = (order: Order): string => (order.order === 'sail' ? 'Домой' : order.kind === 'anchor' ? 'Стоянка' : 'Дозор');

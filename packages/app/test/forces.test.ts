@@ -1,0 +1,120 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { Order } from '@imp/rules';
+import { borders, cellAt, seaZones } from '@imp/rules/board';
+import { ARMY, type ArmyState, type Regiment } from '@imp/rules/modules/army';
+import { NAVY, type NavyState } from '@imp/rules/modules/navy';
+import { capitalOf, rulerOf } from '@imp/rules/modules/politics';
+import type { Shelf } from '@imp/rules/modules/stock';
+import { check, seenOf } from '../src/draft.ts';
+import { attack, attackReach, dropForce, forceOrderOf, forcesAt, landingReach, march, marchReach, mission, putForce, sail, sailReach } from '../src/forceOrders.ts';
+import { orderText } from '../src/orderWords.ts';
+import { begin, endTurn, findWorld, loadParty, politics, saveParty, type Party } from '../src/party.ts';
+
+/** Голландия в мире 1: Шотландия (alba) рядом по суше (области 28, 29) и за морем (27). Полки выданы: на старте их у держав нет; мушкетёры берут и область с фортом. */
+const ME = 'holland';
+const LAND = 28;
+const OVERSEA = 27;
+function start(where: 'home' | 'front' = 'home'): Party {
+  const party = begin(findWorld(1), ME);
+  const { state } = party.game;
+  const { army, stock } = state.modules as unknown as { army: ArmyState; stock: Record<string, Shelf> };
+  const { board } = party.game;
+  const capital = board.cells[capitalOf(politics(party.game), ME)]!.province;
+  const home = where === 'home' ? capital : front(party);
+  const mine: Regiment[] = Array.from({ length: 6 }, (_, i) => ({ id: `${ME}-musketeers-${i + 1}`, owner: ME, kind: 'musketeers', province: home, losses: 0, points: 0 }));
+  const modules = { ...state.modules, army: { regiments: [...army.regiments, ...mine] }, stock: { ...stock, [ME]: { ...stock[ME]!, grain: 99, meat: 99, fish: 99 } } };
+  return { ...party, game: { ...party.game, state: { ...state, modules } } };
+}
+/** Своя область на границе с областью LAND: из столицы до неё по суше не достать. */
+const front = (party: Party): number => [...party.game.board.provinces.keys()].find((p) => rulerOf(politics(party.game), p) === ME && borders(party.game.board, p, LAND))!;
+const give = (party: Party, ...orders: Order[]): Party => ({ ...party, draft: orders.reduce(putForce, party.draft) });
+const regiments = (party: Party) => (seenOf(party).state.modules[ARMY] as ArmyState).regiments.filter((r) => r.owner === ME);
+const ships = (party: Party) => (seenOf(party).state.modules[NAVY] as NavyState).ships.filter((s) => s.owner === ME);
+const ids = (list: readonly { id: string }[]): string[] => list.map((item) => item.id);
+const said = (party: Party, order: Order): string => {
+  const verdict = check(seenOf(party), order);
+  return verdict.ok ? '' : verdict.reason;
+};
+const owns = (party: Party, province: number): boolean => rulerOf(politics(party.game), province) === ME;
+/** Клетка столицы: на ней карточка показывает корабли, что дома, и полки её области. */
+const capital = (party: Party) => seenOf(party).board.cells[capitalOf(politics(party.game), ME)]!;
+
+test('Часть 9: у полка и у корабля один приказ — новый забирает имена из прежнего, отмена убирает приказ', () => {
+  const party = start();
+  const [a, b, c] = ids(regiments(party)) as [string, string, string];
+  let draft = putForce([], attack(ME, [a, b, c], LAND));
+  draft = putForce(draft, march(ME, [c], 11));
+  assert.deepEqual(draft.map((o) => [o.order, o.regiments]), [['attack', [a, b]], ['march', [c]]]);
+  draft = putForce(draft, attack(ME, [a, b], 29));
+  assert.deepEqual(draft.map((o) => [o.order, o.to]), [['march', 11], ['attack', 29]]);
+  assert.equal(forceOrderOf(draft, 'regiments', a)?.to, 29);
+  assert.deepEqual(dropForce(draft, forceOrderOf(draft, 'regiments', a)!).map((o) => o.order), ['march']);
+
+  const fleet = ids(ships(party));
+  const sea = putForce(putForce(draft, sail(ME, fleet, { x: 0, y: 0 })), mission(ME, [fleet[0]!], 'patrol'));
+  assert.deepEqual(sea.filter((o) => o.ships).map((o) => [o.order, o.ships]), [['sail', [fleet[1]]], ['mission', [fleet[0]]]]);
+  assert.equal(sea.filter((o) => o.regiments).length, 2, 'приказы полкам корабли не трогают');
+  assert.deepEqual(loadParty(saveParty({ ...party, draft: sea })).draft, sea);
+});
+
+test('Часть 9: карточка клетки — полки области, корабли дома и в зоне моря; отказ называет причину', () => {
+  const party = start();
+  const seen = seenOf(party);
+  const here = forcesAt(seen, ME, capital(party));
+  assert.equal(here.regiments.length, 6);
+  assert.equal(here.ships.length, 2);
+  assert.deepEqual(forcesAt(seen, 'england', capital(party)), { regiments: [], ships: [] });
+
+  // Войны с Шотландией нет: атака и высадка закрыты, причина — из проверки движка.
+  const near = regiments(start('front'));
+  assert.equal(said(start('front'), attack(ME, ids(near), LAND)), 'войны с alba нет');
+  assert.deepEqual(attackReach(seenOf(start('front')), ME, near), { open: [], verdict: { ok: false, reason: 'войны с alba нет' } });
+  assert.equal(said(party, attack(ME, ids(here.regiments), LAND)), 'область не граничит');
+  assert.equal(said(party, attack(ME, ids(here.regiments), OVERSEA)), 'область не граничит');
+  assert.equal(said(party, march(ME, ids(here.regiments), capital(party).province)), 'полк уже там');
+  assert.equal(marchReach(seen, ME, here.regiments).open.length, 3, 'идти можно в три другие свои области');
+  // Корабль дома задания не берёт: высадка начинается с выхода в море.
+  assert.equal(said(party, mission(ME, ids(here.ships), 'patrol')), 'корабль дома');
+  assert.equal(landingReach(seen, ME, here.ships).verdict.ok, false);
+  const reach = sailReach(seen, ME, here.ships);
+  assert.ok(reach.open.length > 0 && reach.open.length < seaZones(seen.board).cells.length, 'за ход доплыть можно не всюду');
+  assert.equal(said(party, sail(ME, ids(here.ships), 'home')), 'корабли уже там');
+  assert.equal(orderText(seen, mission(ME, ids(here.ships), 'landing', OVERSEA)), 'задание «высадка» у области 27');
+  assert.equal(orderText(seen, sail(ME, ids(here.ships), 'home')), 'плыть домой');
+});
+
+test('Часть 9: область взята по суше и через море; высадка идёт три хода', () => {
+  let party = start();
+  const army = ids(regiments(party));
+  const fleet = ids(ships(party));
+  const home = capital(party).province;
+
+  // Ход 1: война, три полка идут к границе, корабли выходят в море — в зону у берега области за морем.
+  const first: Order[] = [{ power: ME, order: 'war', to: 'alba' }, march(ME, army.slice(0, 3), front(party))];
+  const zone = sailReach(seenOf(party), ME, ships(party)).open.find(({ x, y }) => {
+    const after = endTurn(give(party, ...first, sail(ME, fleet, { x, y })));
+    return check(seenOf(after), mission(ME, fleet, 'landing', OVERSEA)).ok;
+  })!;
+  party = endTurn(give(party, ...first, sail(ME, fleet, zone)));
+  assert.deepEqual(regiments(party).map((r) => r.province), [front(party), front(party), front(party), home, home, home]);
+  const at = ships(party)[0]!.at!;
+  assert.equal(forcesAt(seenOf(party), ME, cellAt(seenOf(party).board, zone.x, zone.y)!).ships.length, 2, 'корабли видны на клетке своей зоны');
+  assert.equal(forcesAt(seenOf(party), ME, capital(party)).ships.length, 0);
+
+  // Ход 2: по суше — атака соседней области; корабли встают на высадку. Через море полкам ещё нельзя.
+  assert.ok(attackReach(seenOf(party), ME, regiments(party).slice(0, 3)).open.some(({ x, y }) => cellAt(seenOf(party).board, x, y)!.province === LAND));
+  assert.equal(said(party, attack(ME, army.slice(3), OVERSEA)), 'область не граничит');
+  assert.ok(landingReach(seenOf(party), ME, ships(party)).open.some(({ x, y }) => cellAt(seenOf(party).board, x, y)!.province === OVERSEA));
+  party = endTurn(give(party, attack(ME, army.slice(0, 3), LAND), mission(ME, fleet, 'landing', OVERSEA)));
+  assert.equal(owns(party, LAND), true, 'область взята по суше');
+  assert.deepEqual(ships(party).map((s) => [s.at, s.mission?.kind, s.mission?.to]), [[at, 'landing', OVERSEA], [at, 'landing', OVERSEA]]);
+
+  // Ход 3: полки из области с портом атакуют через море.
+  const aboard = regiments(party).filter((r) => r.province === home);
+  assert.equal(said(party, attack(ME, ids(aboard), OVERSEA)), '');
+  assert.equal(owns(party, OVERSEA), false);
+  party = endTurn(give(party, attack(ME, ids(aboard), OVERSEA)));
+  assert.equal(owns(party, OVERSEA), true, 'область взята через море');
+  assert.ok(regiments(party).some((r) => r.province === OVERSEA));
+});

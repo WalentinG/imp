@@ -1,9 +1,12 @@
 // Карточка клетки снизу: что на клетке, кнопки приказов своим отрядам, выбор второй клетки, отмена приказа.
+// Строки о полках и кораблях — из `forceCard.ts`.
 import type { Unit } from '@imp/rules/modules/civilians';
 import { cellInfo } from './cellInfo.ts';
 import { button, el, fill } from './dom.ts';
 import { check, drop, orderOf, put, seenOf, type Draft } from './draft.ts';
+import { forceCard, type Aim } from './forceCard.ts';
 import { unitName } from './names.ts';
+import { plain } from './orderWords.ts';
 import type { Party } from './party.ts';
 import { aimed, choices, describe, targets } from './unitOrders.ts';
 
@@ -26,7 +29,7 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
   let party = first;
   let picked: { x: number; y: number } | null = null;
   /** Приказ ждёт вторую клетку. */
-  let aim: { unit: Unit; order: string } | null = null;
+  let aim: Aim | null = null;
   let note = '';
 
   const line = (text: string, className = ''): HTMLElement => el('p', { textContent: text, className });
@@ -36,6 +39,13 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     actions.hint([]);
   };
 
+  const takeAim = (next: Aim): void => {
+    aim = next;
+    actions.hint(next.hints);
+    render();
+  };
+  const force = forceCard({ draft: (next) => actions.draft(next), aim: takeAim, redraw: () => render() });
+
   function unitRow(unit: Unit): HTMLElement {
     const seen = seenOf(party);
     const given = orderOf(party.draft, unit.id);
@@ -44,9 +54,8 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     const buttons = choices(seen, unit).map(({ label, order, verdict }) => {
       const go = (): void => {
         if (typeof order !== 'string') return actions.draft(put(party.draft, order));
-        aim = { unit, order };
-        actions.hint(order === 'road' ? targets(seen, unit, order) : []);
-        render();
+        const ask = order === 'road' ? 'дорога — коснитесь соседней клетки' : 'куда идти — коснитесь клетки';
+        takeAim({ ask: `${name}: ${ask}`, hints: order === 'road' ? targets(seen, unit, order) : [], make: (x, y) => aimed(unit, order, x, y), put });
       };
       const b = button(verdict.ok ? label : `${label} — ${verdict.reason}`, go);
       b.disabled = !verdict.ok;
@@ -57,13 +66,12 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
 
   function render(): void {
     if (aim) {
-      const ask = aim.order === 'road' ? 'дорога — коснитесь соседней клетки' : 'куда идти — коснитесь клетки';
-      fill(root, line(`${unitName(aim.unit.kind)}: ${ask}`), note ? line(note, 'warn') : null, el('div', { className: 'acts' }, button('Отмена', () => (stopAim(), render()))));
+      fill(root, line(aim.ask), note ? line(note, 'warn') : null, el('div', { className: 'acts' }, button('Отмена', () => (stopAim(), render()))));
       return;
     }
     if (!picked) return void fill(root, line('Коснитесь клетки.'));
     const info = cellInfo(party.game, seenOf(party), party.me, picked.x, picked.y);
-    fill(root, ...info.lines.map((text) => line(text)), ...info.units.map(unitRow));
+    fill(root, ...info.lines.map((text) => line(text)), ...info.units.map(unitRow), ...force.rows(party, picked.x, picked.y));
   }
 
   render();
@@ -74,17 +82,16 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
         picked = { x, y };
         return render();
       }
-      const order = aimed(aim.unit, aim.order, x, y);
+      const { make, put: place } = aim;
+      const order = make(x, y);
       const verdict = check(seenOf(party), order);
       if (!verdict.ok) {
-        note = `Нельзя: ${verdict.reason}.`;
+        note = `Нельзя: ${plain(verdict.reason)}.`;
         return render();
       }
-      // Карточка возвращается к отряду: там виден приказ и его отмена. Рамка на карте остаётся на цели.
-      const home = party.game.board.cells[aim.unit.cell]!;
-      picked = { x: home.x, y: home.y };
+      // Карточка остаётся на клетке отряда, полков или кораблей: там виден приказ и его отмена. Рамка на карте — на цели.
       stopAim();
-      actions.draft(put(party.draft, order));
+      actions.draft(place(party.draft, order));
     },
     show(now) {
       // Новый ход: недоделанный выбор клетки сбрасывается.

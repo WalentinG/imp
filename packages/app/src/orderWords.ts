@@ -25,8 +25,8 @@ const TEXT: Readonly<Record<string, (order: Order) => string>> = {
   peace: (o) => `мир: ${powerName(str(o.to))}`,
   march: (o) => `поход в область ${str(o.to)}`,
   attack: (o) => `атака на область ${str(o.to)}`,
-  sail: () => 'плавание',
-  mission: (o) => `задание кораблям: ${named('task', o.task ?? o.mission)}`,
+  sail: (o) => (Array.isArray(o.to) ? `плыть в море (${o.to.join(', ')})` : 'плыть домой'),
+  mission: (o) => `задание «${named('task', o.kind)}»${typeof o.to === 'number' ? ` у области ${o.to}` : ''}`,
 };
 
 /** Приказ словами. `seen` — партия глазами игрока: по ней отряд получает имя. */

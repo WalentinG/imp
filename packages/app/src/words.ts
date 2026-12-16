@@ -93,7 +93,7 @@ export const WORDS = {
   unit: { builder: 'строитель', engineer: 'инженер', explorer: 'старатель', railBuilder: 'путеец', merchant: 'купец' },
   worker: { peasant: 'крестьянин', apprentice: 'ученик', journeyman: 'подмастерье', master: 'мастер' },
   mission: { consulate: 'консульство', embassy: 'посольство' },
-  task: { anchor: 'стоянка', patrol: 'патруль', blockade: 'блокада', landing: 'высадка' },
+  task: { anchor: 'стоянка', patrol: 'дозор', blockade: 'блокада', landing: 'высадка' },
   courage: { careful: 'осторожно', normal: 'обычно', bold: 'смело' },
   gun: { royal: 'королевские орудия', heavy: 'тяжёлые орудия', siege: 'осадные орудия' },
   link: { road: 'дорога', rail: 'рельсы', port: 'порт', capital: 'столица' },
