@@ -28,8 +28,13 @@ test('Й31: пример прибыли: выставлено 3, из них 2 �
   assert.deepEqual([profit(game, [deal('spain', { sugarCane: 1 })]), profit(game, [])], [[], []]);
   // Доля: от половины до всей выручки.
   assert.deepEqual([0, 1, 40, 100, 250].map((relation) => profitOf(1, 100, relation)), [50, 50, 70, 100, 100]);
-  // Отношения — на начало хода: война, объявленная в этот ход, долю не меняет.
-  assert.equal(profit(plantation(), [foe('aztec'), deal('spain', { sugarCane: 2 })])[0].money, 70);
+  // Отношения — на начало хода: война, объявленная в этот ход, долю не меняет. Клетка леса — у города Альбы.
+  const base = charted(tribes({ ...modules, trade: { minors: [{ id: 'alba' }] } }));
+  const wood = patch(base, 'civilians', { ...civ(base), lots: { [at(base, 14, 8)]: 'portugal' }, levels: { [at(base, 14, 8)]: 2 } });
+  const friendly = ties(wood, { relations: { portugal: { ...dip(base).relations.portugal, alba: 40 } } });
+  const { events } = resolveTurn(friendly, [foe('alba'), deal('spain', { timber: 2 })]);
+  const [sold2] = said(events, 'trade/deal');
+  assert.deepEqual([sold2.seller, said(events, 'trade/profit')], ['alba', [{ power: 'portugal', country: 'alba', money: profitOf(sold2.count, sold2.price, 40) }]]);
 });
 
 test('Й35: прибыль приходит в delivery и идёт в доход для предела долга', () => {

@@ -20,6 +20,8 @@ export function cashed(cargo: Bundle): { readonly riches: Bundle; readonly money
 
 /** Й31: доля выручки за сырьё с купленной земли при нулевых отношениях, в процентах [Н]; отношения добавляют ещё половину себя. */
 export const PROFIT_SHARE = 50;
+/** Й39: в своей колонии прибыль как при таких отношениях — вся выручка [М]. */
+export const COLONY_RELATION = 100;
 
 /** Й22, Й23: за сколько продаётся клетка с этим товаром; null — не продаётся: еда и лошади. */
 export function landPrice(good: Good): number | null {

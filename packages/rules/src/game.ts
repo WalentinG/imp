@@ -105,7 +105,7 @@ export function seenBy(game: Game, power: PowerId): Game {
 }
 
 /** Растёт, когда меняется состояние модулей; сохранение другой версии отклоняется. */
-const SAVE_VERSION = 15;
+const SAVE_VERSION = 16;
 
 interface SaveFile {
   readonly format: 'imp-save';

@@ -16,7 +16,7 @@ import { STOCK, type Shelf, type StockState } from '../modules/stock/api.ts';
 import { TECHNOLOGY, type TechnologyState } from '../modules/technology/api.ts';
 import { TRADE, type TradeState } from '../modules/trade/api.ts';
 import { TRANSPORT, type TransportState } from '../modules/transport/api.ts';
-import { sightOf, type Sight } from './closed.ts';
+import { realms, sightOf, type Sight } from './closed.ts';
 
 const NO_SHELF = Object.fromEntries([...GOODS, 'limit'].map((good) => [good, 0])) as Shelf;
 const NO_CREDIT: Credit = { incomes: [], rate: 0, inDebt: false, over: 0 };
@@ -58,7 +58,7 @@ function hidden(power: PowerId, sight: Sight): Readonly<Record<string, (part: ne
     // Племя с закрытой столицей держава не знает: столицы у него в этом состоянии нет, и `minorsLeft` его не называет.
     [POLITICS]: (politics: PoliticsState) => ({
       ...politics,
-      owners: Object.fromEntries(Object.entries(politics.owners).filter(([id]) => sight.province(Number(id)))),
+      ...realms(politics, sight),
       capitals: Object.fromEntries(Object.entries(politics.capitals).filter(([, cell]) => sight.cell(cell))),
     }),
   };

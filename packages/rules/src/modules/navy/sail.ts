@@ -6,7 +6,7 @@ import { COURAGES, MISSION_KINDS } from '../../content/index.ts';
 import type { ReadCtx } from '../../engine/index.ts';
 import { CIVILIANS, type CiviliansState } from '../civilians/api.ts';
 import { DIPLOMACY, atWar, noWarWith, uncharted, type DiplomacyState } from '../diplomacy/api.ts';
-import { POLITICS, capitalCells, ownerOf, type PoliticsState } from '../politics/api.ts';
+import { POLITICS, capitalCells, ownerOf, rulerOf, type PoliticsState } from '../politics/api.ts';
 import { NAVY, placeOf, type NavyState, type Place, type Ship } from './api.ts';
 import { speedOf } from './battle.ts';
 import { stepsBetween, zoneAt } from './route.ts';
@@ -59,7 +59,7 @@ function checkShore(order: Order, ctx: ReadCtx, zone: number): Verdict {
   if (uncharted(ctx, order.power, to)) return no('область не открыта'); // Й16
   if (!coastTouches(ctx.board, to, zone)) return no('берег не у этой зоны');
   const owner = ctx.read<PoliticsState>(POLITICS).owners[to] ?? null;
-  if (owner === order.power) return no('область своя');
+  if (rulerOf(ctx.read<PoliticsState>(POLITICS), to) === order.power) return no('область своя');
   const friend = noWarWith(ctx, order.power, to, owner);
   return friend ? no(`войны с ${friend} нет`) : OK;
 }

@@ -10,6 +10,8 @@ export interface PoliticsState {
   owners: Record<ProvinceId, string>;
   /** Клетка столицы державы или малой страны. У страны, которая присоединилась (А13) или пала, записи нет; у державы, павшей или присоединённой (Ы32), остаётся. */
   capitals: Record<string, CellId>;
+  /** Й37: племя-колония → держава-хозяин. Области в `owners` остаются за племенем. */
+  colonies: Record<string, PowerId>;
   /** Я3: кто победил; null — пока никто. */
   winner: PowerId | null;
 }
@@ -21,6 +23,15 @@ export function ownerOf(board: Board, state: State, cell: CellId): string | null
   const province = board.cells[cell]?.province ?? 0;
   return state.owners[province] ?? null;
 }
+
+/** Й37: держава, которой принадлежит страна: у колонии — хозяин, у остальных — сама страна. */
+export const hostOf = (state: State, country: string): string => state.colonies[country] ?? country;
+
+/** Кто правит областью: владелец, а у земли колонии — её хозяин (Й41); null — ничья. */
+export const rulerOf = (state: State, province: ProvinceId): string | null => {
+  const owner = state.owners[province];
+  return owner === undefined ? null : hostOf(state, owner);
+};
 
 export function capitalOf(state: State, owner: string): CellId {
   const cell = state.capitals[owner];
@@ -84,6 +95,12 @@ export interface Annexed {
   readonly union?: true;
 }
 
+/** Данные события politics/colonized: племя стало колонией державы (Й37). */
+export interface Colonized {
+  readonly power: PowerId;
+  readonly tribe: string;
+}
+
 /** Я1, Й2: сколько областей нужно для победы: больше половины всех областей Старого Света, ничьи тоже в счёт. */
 export function provincesToWin(board: Board, settings: Settings): number {
   const overseas = newWorld(settings);
@@ -118,7 +135,7 @@ export const tribesOnMap = (settings: Settings): readonly string[] => Object.key
 /** З1, Й12: имена малых стран, которые стоят на карте, в порядке настройки; племена — тоже малые страны, они последние. */
 export const minorsOnMap = (settings: Settings): readonly string[] => [...Object.keys(given(settings).minors ?? {}), ...tribesOnMap(settings)];
 
-/** Малые страны, которые ещё независимы: у присоединённой (А13) и у павшей (Э8) столицы нет. */
+/** Малые страны, которые ещё стоят на карте, с колониями (Й38): у присоединённой (А13) и у павшей (Э8) столицы нет. */
 export const minorsLeft = (settings: Settings, state: State): string[] => minorsOnMap(settings).filter((m) => m in state.capitals);
 
 /** Й1: области Нового Света, чьи бы они ни были сейчас; остальные — Старый Свет. */
@@ -144,7 +161,7 @@ export function startingPolitics(board: Board, settings: Settings): PoliticsStat
   const { powers, minors = {}, tribes = {} } = given(settings);
   const all = [...board.provinces.keys()];
   if (!powers && settings.powers.length > 1) throw new Error('politics: для нескольких держав нужны настройки областей');
-  const state: PoliticsState = { owners: {}, capitals: {}, winner: null };
+  const state: PoliticsState = { owners: {}, capitals: {}, colonies: {}, winner: null };
   const settle = (owner: string, own: Realm): void => {
     for (const province of own.provinces) {
       if (!board.provinces.has(province)) throw new Error(`politics: области ${province} нет на карте`);

@@ -6,7 +6,7 @@ import type { ReadCtx } from '../../engine/index.ts';
 import { noWarWith, uncharted } from '../diplomacy/api.ts';
 import { CIVILIANS, type CiviliansState } from '../civilians/api.ts';
 import { NAVY, berthsAt, type NavyState } from '../navy/api.ts';
-import { POLITICS, capitalOf, type PoliticsState } from '../politics/api.ts';
+import { POLITICS, capitalOf, rulerOf, type PoliticsState } from '../politics/api.ts';
 import { ARMY, isBroken, type ArmyState, type Regiment } from './api.ts';
 
 /** Полки, названные в приказе; строка — причина отказа. */
@@ -18,12 +18,12 @@ export function named({ power, regiments: names }: Order, ctx: ReadCtx): DeepRea
   return new Set(names).size < names.length ? 'полк повторяется' : going;
 }
 
-/** { order: 'march', regiments: ['portugal-pikemen-1'], to: 2 } — полки и номер области. */
+/** { order: 'march', regiments: ['portugal-pikemen-1'], to: 2 } — полки и номер области: своей или своей колонии (Й41). */
 export function checkMarch(order: Order, ctx: ReadCtx): Verdict {
   const going = named(order, ctx);
   if (typeof going === 'string') return no(going);
   const { power, to } = order;
-  if (typeof to !== 'number' || ctx.read<PoliticsState>(POLITICS).owners[to] !== power) return no('область не своя');
+  if (typeof to !== 'number' || rulerOf(ctx.read<PoliticsState>(POLITICS), to) !== power) return no('область не своя');
   return going.some((r) => r.province === to) ? no('полк уже там') : OK;
 }
 
@@ -51,7 +51,7 @@ export function checkAttack(order: Order, ctx: ReadCtx): Verdict {
   if (typeof to !== 'number' || !ctx.board.provinces.has(to)) return no('нет такой области');
   if (uncharted(ctx, power, to)) return no('область не открыта'); // Й16
   const owner = ctx.read<PoliticsState>(POLITICS).owners[to] ?? null;
-  if (owner === power) return no('область своя');
+  if (rulerOf(ctx.read<PoliticsState>(POLITICS), to) === power) return no('область своя');
   const bySea = checkSea(going, power, to, ctx);
   if (!bySea.ok) return bySea;
   const friend = noWarWith(ctx, power, to, owner);

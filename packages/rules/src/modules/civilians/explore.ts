@@ -4,17 +4,17 @@ import type { GameEvent, PowerId } from '../../core/index.ts';
 import { seaZones, type CellId } from '../../board/index.ts';
 import type { PhaseCtx } from '../../engine/index.ts';
 import { NAVY, type NavyState } from '../navy/api.ts';
-import { POLITICS, newWorld, type PoliticsState } from '../politics/api.ts';
+import { POLITICS, newWorld, rulerOf, type PoliticsState } from '../politics/api.ts';
 import type { CiviliansState, Discovered } from './api.ts';
 import { hiddenFrom, newShores } from './hidden.ts';
 
-/** Корабли и старатели открывают земли своей державе, своя область открыта ей целиком; старатель разведывает клетку, на которой стоит. Меняет `state`. */
+/** Корабли и старатели открывают земли своей державе, своя область и своя колония открыты ей целиком; старатель разведывает клетку, на которой стоит. Меняет `state`. */
 export function explore(state: CiviliansState, { board, settings, read }: PhaseCtx<CiviliansState>): GameEvent[] {
   const lands = newWorld(settings);
   if (!lands.size) return [];
   const events: GameEvent[] = [];
   const shores = newShores(board, settings);
-  const { owners } = read<PoliticsState>(POLITICS);
+  const politics = read<PoliticsState>(POLITICS);
   const { ships } = read<NavyState>(NAVY);
   const around = (cells: readonly CellId[]): CellId[] => [...cells, ...cells.flatMap((id) => board.cells[id]!.neighbors)];
 
@@ -32,7 +32,7 @@ export function explore(state: CiviliansState, { board, settings, read }: PhaseC
     const { cells, zoneOf } = seaZones(board);
     const sighted = [...zones].flatMap((zone) => around(cells[zone - 1]!).filter((id) => zoneOf.get(id) === zone || !board.cells[id]!.terrain!.water));
     const scouts = state.units.filter((u) => u.power === power && u.kind === 'explorer' && lands.has(board.cells[u.cell]!.province)).map((u) => u.cell);
-    const own = [...lands].filter((p) => owners[p] === power).flatMap((p) => board.provinces.get(p)!.cells); // Й50
+    const own = [...lands].filter((p) => rulerOf(politics, p) === power).flatMap((p) => board.provinces.get(p)!.cells); // Й50
     open(power, [...sighted, ...around(scouts), ...own]); // Й8
     // Й9: разведка клетки в Новом Свете — без приказа, в тот же ход.
     for (const cell of scouts) {

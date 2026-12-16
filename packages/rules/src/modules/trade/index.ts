@@ -12,7 +12,7 @@ import { START_PRICE, TRADE_GOODS, type Bundle, type Good } from '../../content/
 import { defineModule, type PhaseCtx } from '../../engine/index.ts';
 import { DIPLOMACY, atWar, relationOf, type DiplomacyState } from '../diplomacy/api.ts';
 import { caughtFrom } from '../navy/api.ts';
-import { POLITICS, ifPlaying, playing, type PoliticsState } from '../politics/api.ts';
+import { POLITICS, hostOf, ifPlaying, playing, type PoliticsState } from '../politics/api.ts';
 import { STOCK, available, claim, deposit, type StockState } from '../stock/api.ts';
 import { freeHolds } from '../transport/api.ts';
 import { TRADE, dealsIn, turnOrder, type Deal, type Priced, type TradePlan, type TradeState } from './api.ts';
@@ -90,7 +90,9 @@ export const trade = defineModule<TradeState>({
       const plans = newPlans(ctx.self.plans as Plans, ctx.orders, events);
       const row = traders(ctx, plans);
       const minors = minorsAt(ctx);
-      const relation = (power: PowerId, minor: string): number => relationOf(ctx.read<DiplomacyState>(DIPLOMACY), power, minor);
+      const politics = ctx.read<PoliticsState>(POLITICS);
+      /** Й38: хозяин в своей колонии первый. */
+      const relation = (power: PowerId, minor: string): number => (hostOf(politics, minor) === power ? Infinity : relationOf(ctx.read<DiplomacyState>(DIPLOMACY), power, minor));
       const enemies = (a: string, b: string): boolean => atWar(ctx.read<DiplomacyState>(DIPLOMACY), a, b);
       const prices = { ...ctx.self.prices };
       const book: Deal[] = [];
@@ -102,7 +104,7 @@ export const trade = defineModule<TradeState>({
         events.push(...deals.map((data) => ({ type: 'trade/deal', data })), ...cuts.map((data) => ({ type: 'trade/cut', data })));
         if (demand || supply) events.push({ type: 'trade/priced', data: { good, from, to: prices[good], demand, supply } satisfies Priced });
       }
-      for (const power of playing(ctx.board, ctx.settings, ctx.read<PoliticsState>(POLITICS))) events.push(...payment(power, book));
+      for (const power of playing(ctx.board, ctx.settings, politics)) events.push(...payment(power, book));
       return { state: { plans, prices }, events };
     },
 

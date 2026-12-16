@@ -5,6 +5,7 @@ import { zoneCell, type Board, type CellId, type ProvinceId } from '../board/ind
 import type { GameState } from '../engine/index.ts';
 import { CIVILIANS, hiddenFrom, type CiviliansState } from '../modules/civilians/api.ts';
 import type { Ship } from '../modules/navy/api.ts';
+import type { PoliticsState } from '../modules/politics/api.ts';
 
 export interface Sight {
   /** Клетки, которых держава не открыла. */
@@ -34,4 +35,11 @@ export function sightOf(board: Board, state: GameState, power: PowerId): Sight {
     regiments: (id) => cell(armyCell(board, id)),
     ship: ({ owner, at }) => owner === power || at === undefined || cell(zoneCell(board, at)),
   };
+}
+
+/** Чьи области и колонии держава видит: о колонии знает, если знает хоть одну её область. */
+export function realms({ owners: all, colonies }: PoliticsState, sight: Sight): Pick<PoliticsState, 'owners' | 'colonies'> {
+  const owners = Object.fromEntries(Object.entries(all).filter(([id]) => sight.province(Number(id))));
+  const known = new Set(Object.values(owners));
+  return { owners, colonies: Object.fromEntries(Object.entries(colonies).filter(([tribe]) => known.has(tribe))) };
 }

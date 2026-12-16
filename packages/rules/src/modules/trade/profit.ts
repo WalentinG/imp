@@ -1,10 +1,10 @@
 // Прибыль с купленной земли: доля выручки чужой страны за сырьё с клеток державы (Й31, Й35).
 
 import type { GameEvent } from '../../core/index.ts';
-import { PROFIT_SHARE, type TradeGood } from '../../content/index.ts';
+import { COLONY_RELATION, PROFIT_SHARE, type TradeGood } from '../../content/index.ts';
 import type { PhaseCtx } from '../../engine/index.ts';
 import { DIPLOMACY, relationAtStart, type DiplomacyState } from '../diplomacy/api.ts';
-import { POLITICS, minorsLeft, playing, type PoliticsState } from '../politics/api.ts';
+import { POLITICS, hostOf, minorsLeft, playing, type PoliticsState } from '../politics/api.ts';
 import { deposit } from '../stock/api.ts';
 import { dealsIn, type Profit, type TradeState } from './api.ts';
 import { harvest } from './minors.ts';
@@ -24,7 +24,7 @@ export function profits(ctx: PhaseCtx<TradeState>): GameEvent[] {
     if (!book.length) continue;
     const { sells, shares } = harvest(ctx, country);
     for (const power of playing(board, settings, politics)) {
-      const relation = relationAtStart(read<DiplomacyState>(DIPLOMACY), events, power, country);
+      const relation = hostOf(politics, country) === power ? COLONY_RELATION : relationAtStart(read<DiplomacyState>(DIPLOMACY), events, power, country);
       let money = 0;
       for (const [good, mine] of Object.entries(shares[power] ?? {}) as [TradeGood, number][]) {
         const sold = book.filter((d) => d.good === good);

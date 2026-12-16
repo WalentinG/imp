@@ -4,7 +4,7 @@ import { OK, no, type DeepReadonly, type Order, type PowerId, type Verdict } fro
 import { GIFTS, JOIN_RELATION, MISSION_COST, type Mission } from '../../content/index.ts';
 import type { ReadCtx } from '../../engine/index.ts';
 import { CIVILIANS, hiddenFrom, type CiviliansState } from '../civilians/api.ts';
-import { POLITICS, capitalOf, minorsLeft, type PoliticsState } from '../politics/api.ts';
+import { POLITICS, capitalOf, hostOf, minorsLeft, type PoliticsState } from '../politics/api.ts';
 import { STOCK, has, type StockState } from '../stock/api.ts';
 import { TECHNOLOGY, embassiesOpen, type TechnologyState } from '../technology/api.ts';
 import { DIPLOMACY, atWar, missionOf, relationOf, type DiplomacyState } from './api.ts';
@@ -15,10 +15,11 @@ const own = (ctx: ReadCtx): DeepReadonly<DiplomacyState> => ctx.read<DiplomacySt
 const unknown = ({ board, settings, read }: ReadCtx, power: PowerId, minor: string): boolean =>
   hiddenFrom(board, settings, read<CiviliansState>(CIVILIANS), power).has(capitalOf(read<PoliticsState>(POLITICS), minor));
 
-/** Почему с этой страной нельзя иметь дел; null — можно: она независима, на карте, её столица открыта (Й14), и войны с ней нет (Ю7). */
+/** Почему с этой страной нельзя иметь дел; null — можно: она независима, на карте, не колония (Й40), её столица открыта (Й14), и войны с ней нет (Ю7). */
 export function closed(ctx: ReadCtx, power: PowerId, minor: string): string | null {
   if (!minorsLeft(ctx.settings, ctx.read<PoliticsState>(POLITICS)).includes(minor)) return 'нет такой малой страны на карте';
   if (unknown(ctx, power, minor)) return 'столица племени не открыта';
+  if (hostOf(ctx.read<PoliticsState>(POLITICS), minor) !== minor) return 'это колония'; // Й40
   return atWar(own(ctx), power, minor) ? 'идёт война' : null;
 }
 

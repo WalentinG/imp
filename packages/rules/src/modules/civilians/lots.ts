@@ -3,7 +3,7 @@
 import type { DeepReadonly, GameEvent, PowerId } from '../../core/index.ts';
 import type { Cell } from '../../board/index.ts';
 import { landPrice, type Good } from '../../content/index.ts';
-import { ownerOf, playing } from '../politics/api.ts';
+import { hostOf, ownerOf, playing } from '../politics/api.ts';
 import type { Land } from './access.ts';
 import { lotOf, type Bought, type CiviliansState, type LotLost, type Unit } from './api.ts';
 
@@ -22,14 +22,15 @@ export function buy(state: CiviliansState, { power, cell }: DeepReadonly<Unit>, 
   return { type: 'civilians/bought', data: { power, cell, price } satisfies Bought };
 }
 
-/** Покупка держится, пока область у независимой страны, а покупатель играет; постройки остаются. Меняет `state`. */
+/** Покупка держится, пока область у независимой страны или в своей колонии (Й42), а покупатель играет; постройки остаются. Меняет `state`. */
 export function lapse({ board, settings, politics, state }: Land & { readonly state: CiviliansState }): GameEvent[] {
   const alive = playing(board, settings, politics);
   const events: GameEvent[] = [];
   for (const [id, power] of Object.entries(state.lots)) {
     const cell = Number(id);
     const owner = ownerOf(board, politics, cell);
-    if (owner !== null && !settings.powers.includes(owner) && alive.includes(power)) continue;
+    const host = owner === null ? null : hostOf(politics, owner);
+    if (host !== null && (host === power ? owner !== power : !settings.powers.includes(host)) && alive.includes(power)) continue;
     delete state.lots[cell];
     // Хозяину области покупка больше не нужна: земля и так его.
     if (owner !== power) events.push({ type: 'civilians/lotLost', data: { power, cell } satisfies LotLost });

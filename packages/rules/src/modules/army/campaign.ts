@@ -7,7 +7,7 @@ import { MEDALS, REGIMENTS } from '../../content/index.ts';
 import type { PhaseCtx } from '../../engine/index.ts';
 import { CIVILIANS, fortOf, type CiviliansState } from '../civilians/api.ts';
 import { noWarWith, type Pact } from '../diplomacy/api.ts';
-import { POLITICS, playing, type PoliticsState } from '../politics/api.ts';
+import { POLITICS, hostOf, playing, type PoliticsState } from '../politics/api.ts';
 import { TECHNOLOGY, gunsOf, type TechnologyState } from '../technology/api.ts';
 import { turnOrder } from '../trade/api.ts';
 import { isBroken, medalsOf, type ArmyState, type Battle, type Captured, type Died, type Medal, type Regiment } from './api.ts';
@@ -48,7 +48,8 @@ export function calledOff(ctx: PhaseCtx<ArmyState>, power: PowerId, to: Province
 export function campaign(ctx: PhaseCtx<ArmyState>, start: readonly Regiment[], attacks: readonly Move[]): { regiments: Regiment[]; events: GameEvent[] } {
   const events: GameEvent[] = [];
   let regiments = [...start];
-  const owners: Record<ProvinceId, string> = { ...ctx.read<PoliticsState>(POLITICS).owners };
+  const politics = ctx.read<PoliticsState>(POLITICS);
+  const owners: Record<ProvinceId, string> = { ...politics.owners };
   const land = ctx.read<CiviliansState>(CIVILIANS);
   const forts = new Map([...ctx.board.provinces.values()].map(({ id, town }) => [id, town === null ? 0 : fortOf(land, town)]));
   /** Ч4: ушли в атаку и области, где записаны, не защищают. */
@@ -58,7 +59,7 @@ export function campaign(ctx: PhaseCtx<ArmyState>, start: readonly Regiment[], a
     regiments = regiments.filter((r) => !dead.some((d) => d.id === r.id));
   };
 
-  for (const { power, to, moves } of armiesOf(attacks, regiments, turnOrder(playing(ctx.board, ctx.settings, ctx.read<PoliticsState>(POLITICS)), ctx.turn))) {
+  for (const { power, to, moves } of armiesOf(attacks, regiments, turnOrder(playing(ctx.board, ctx.settings, politics), ctx.turn))) {
     const owner = owners[to] ?? null;
     const reason = calledOff(ctx, power, to, owner);
     if (reason) {
@@ -88,6 +89,6 @@ export function campaign(ctx: PhaseCtx<ArmyState>, start: readonly Regiment[], a
       if (medalsOf(points) > medalsOf(before.get(id)!.points)) events.push({ type: 'army/medal', data: { power, regiment: id, medals: medalsOf(points) } satisfies Medal });
   }
   // Ч20: возвращаются после всех боёв; дома уже чужие — погибают.
-  bury(regiments.filter((r) => away.has(r.id) && owners[r.province] !== r.owner), 'некуда вернуться');
+  bury(regiments.filter((r) => away.has(r.id) && hostOf(politics, owners[r.province] ?? '') !== r.owner), 'некуда вернуться');
   return { regiments, events };
 }
