@@ -50,14 +50,25 @@ void main(){
  vec2 swell=mat2(.8,.6,-.6,.8)*uv;
  vec3 wave=texture(deep,uv/8.6+drift*.06).rgb;
  vec3 ripples=texture(deep,swell/3.7).rgb;
+ // Long wind streaks and short cross-waves share map coordinates.
+ vec2 wind=mat2(.91,.415,-.415,.91)*uv;
+ vec3 chop=texture(deep,wind*vec2(.19,.56)+drift*.044).rgb;
+ float sheen=texture(shoal,wind*vec2(.33,1.16)+drift*.05).r;
  float grain=rough.g-.36;
- float shore=relief.y+.43*grain;
+ float shore=relief.y+.68*grain+.32*(chop.g-.21);
  vec3 shallows=texture(shoal,uv/4.8).rgb;
  // Broad turquoise pools alternate with deep water at exposed headlands.
  float pool=texture(shoal,uv/6.1+drift*.09).g;
- float shelf=smoothstep(-2.48,.04,shore+drift.r*.85+1.75*(pool-.32));
- vec3 ocean=mix(mix(wave,ripples,.26)*vec3(1.13,.95,.94),
-                shallows*vec3(.68,1.23,1.09),shelf);
+ // Broad sand bars are broken up by darker submerged ridges.
+ float bar=texture(shoal,wind*vec2(.23,.48)+drift*.12).g;
+ float bed=shore+drift.r*.91+2.37*(pool-.32)+1.96*(bar-.34);
+ float shelf=smoothstep(-2.65,.16,bed);
+ float reef=smoothstep(.26,.52,bar+.37*grain);
+ vec3 sea=mix(mix(wave,ripples,.21),chop,.49)*vec3(1.29,1.02,1.01);
+ vec3 lagoon=mix(vec3(.61,.78,.89),vec3(.83,1.28,1.17),reef)*shallows;
+ vec3 ocean=mix(sea,lagoon,shelf);
+ ocean+=vec3(.145,.18,.22)*smoothstep(.034,.125,sheen)*(.3+.7*reef);
+ ocean+=vec3(.74,.77,.74)*smoothstep(.071,.15,sheen)*smoothstep(.169,.27,chop.g);
  // Broken crests in the shallows, fading out offshore.
  float surge=texture(shoal,swell/2.7+drift*.045).g;
  float wash=1.-smoothstep(.08,.93,abs(shore+.34+grain*.72));
@@ -65,18 +76,18 @@ void main(){
  // Foam follows the irregular shelf instead of repeating with each rock sprite.
  float breaker=texture(shoal,swell/1.65+drift*.065).g;
  float turbulence=breaker*.44+surge*.36+shallows.g*.20;
- float lace=1.-smoothstep(.018,.142,abs(shore+.69+(turbulence-.36)*2.28));
+ float lace=1.-smoothstep(.037,.215,abs(shore+.62+(turbulence-.36)*2.72+.54*(reef-.5)));
  float backwash=1.-smoothstep(.04,.88,abs(shore+.57));
  float rip=texture(deep,swell/1.9+drift*.1).g;
  float runup=shore+1.04+.94*(pool-.32)+1.35*(rip-.24);
  float curl=1.-smoothstep(.018,.19,abs(runup));
  float froth=curl*smoothstep(.235,.415,breaker*.56+rip*.44+grain*.5);
- ocean+=vec3(.035,.121,.099)*backwash;
+ ocean+=vec3(.052,.124,.102)*backwash*(.36+.8*reef);
  float streak=texture(shoal,swell/vec2(4.5,2.8)).r;
- float glint=smoothstep(.12,.34,streak)*smoothstep(.32,.43,surge);
+ float glint=smoothstep(.095,.25,streak)*smoothstep(.31,.435,surge);
  ocean+=vec3(.47,.50,.48)*glint*shelf;
- float spray=smoothstep(.335,.4,turbulence)*lace;
- ocean=mix(ocean,vec3(.89,.98,.96),clamp(wash*crest*.87+spray*.97+froth*.82,0.,1.));
+ float spray=smoothstep(.328,.40,turbulence)*lace;
+ ocean=mix(ocean,vec3(.89,.98,.96),clamp(wash*crest*.94+spray*1.18+froth*.88,0.,1.));
  float detail=texture(hill,uv/1.8,.95).g-.36;
  vec2 crags=vec2(dFdx(detail),dFdy(detail));
  vec3 n=normalize(vec3(normal.xy*1.49+vec2(detail,grain)*.39+clamp(crags*.48,-.135,.135),1.));
@@ -205,7 +216,7 @@ function drawSkerry(u,v,theta,len,depth){
  if(world.coast(x/S,y/S)>-.35||world.coast((u+x)/(2*S),(v+y)/(2*S))>-.18)return
  ctx.save()
  ctx.translate(x,y*K)
- ctx.scale(r,r*K)
+ ctx.scale(r*(1+.23*Math.cos(phase)),r*K*(.82+.23*Math.sin(phase)))
  ctx.drawImage(shadow,-1.2,-.88,3.2,2.6)
  ctx.rotate(theta)
  ctx.strokeStyle='#d6ffff'
