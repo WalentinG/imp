@@ -2,8 +2,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { makeCountries } from '../src/countries.ts';
 import { Refusal, makeWorld } from '../src/index.ts';
+import { makeLand } from '../src/land.ts';
+import { randomOf } from '../src/random.ts';
 import { politicsOf, refusals, worlds } from './maps.ts';
 
 /** checkGrid из atlas: его файл — кусок страницы, а не модуль, поэтому читается текстом. */
@@ -18,14 +19,13 @@ test('Ь1: тот же номер даёт тот же мир до знака, �
 test('Ь2: сто номеров подряд дают карту или понятный отказ; карту принимают createGame и checkGrid', () => {
   assert.equal(worlds.length + refusals.length, 100);
   assert.ok(worlds.length >= 90, `карт ${worlds.length}`);
-  for (const text of refusals) assert.match(text, /^Мир \d+: [a-z]+: .*[а-я]/);
+  for (const text of refusals) assert.match(text, /^Мир \d+: .*[а-я]/);
   // createGame уже принял каждую карту в maps.ts.
   for (const world of worlds) checkGrid(world.grid);
 });
 
-test('Ь2: если страны не помещаются, отказ называет страну и причину', () => {
-  const strip = new Set(Array.from({ length: 30 }, (_, i) => 10 * 46 + 5 + i));
-  assert.throws(() => makeCountries(1, strip), (error) => error instanceof Refusal && /^[a-z]+: /.test(error.message));
+test('Ь2: если суше не хватило места, это отказ с причиной', () => {
+  assert.throws(() => makeLand(randomOf(1, 'land'), 2000), (error) => error instanceof Refusal && /не хватило места/.test(error.message));
 });
 
 test('Ь3: в сетке только земля, игровых слоёв нет', () => {

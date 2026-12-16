@@ -1,10 +1,12 @@
-// Ь7: суша. Материк растёт из середины: каждый раз берётся самая высокая клетка у его берега, поэтому он всегда один.
-import { ALL, H, NEIGHBORS, W, distances, xy, type CellId, type Cells } from './field.ts';
+// Ь7: суша — остров Англии и материк. Каждый растёт из своей середины: берётся самая высокая клетка у берега, поэтому он цельный.
+import { ALL, H, NEIGHBORS, Refusal, W, distances, xy, type CellId, type Cells } from './field.ts';
 import type { Random } from './random.ts';
 
 export const LAND = 720;
 /** Сколько рядов у края карты всегда море. */
 const MARGIN = 2;
+/** Пролив между островом и материком не уже стольких клеток. */
+export const STRAIT = 2;
 
 /** Плавный шум: случайные высоты в узлах через `step` клеток, между узлами — переход. */
 function noise(random: Random, step: number): (x: number, y: number) => number {
@@ -21,32 +23,59 @@ function noise(random: Random, step: number): (x: number, y: number) => number {
   };
 }
 
-/** Высота клетки: шум минус удаление от середины. */
-function heights(random: Random): number[] {
-  const layers = [[9, 1], [4, 0.6], [2, 0.25]].map(([step, weight]) => ({ at: noise(random, step!), weight: weight! }));
-  return ALL.map((id) => {
-    const [x, y] = xy(id);
-    const dx = (x + (y & 1) / 2) / W - 0.5;
-    const dy = y / H - 0.5;
-    return layers.reduce((sum, { at, weight }) => sum + at(x + (y & 1) / 2, y) * weight, 0) - 5 * (dx * dx + dy * dy);
-  });
+type Point = readonly [number, number];
+
+const OPEN = ALL.filter((id) => {
+  const [x, y] = xy(id);
+  return x >= MARGIN && x < W - MARGIN && y >= MARGIN && y < H - MARGIN;
+});
+
+/** Озёр нет: вода, до которой не дойти от угла карты, — тоже суша. */
+function filled(land: Cells): Cells {
+  const sea = distances(new Set(ALL.filter((id) => !land.has(id))), 0);
+  return new Set(ALL.filter((id) => !sea.has(id)));
 }
 
-export function makeLand(random: Random): Cells {
-  const height = heights(random);
-  const inside = (id: CellId): boolean => {
-    const [x, y] = xy(id);
-    return x >= MARGIN && x < W - MARGIN && y >= MARGIN && y < H - MARGIN;
-  };
+/** Кусок суши в `size` клеток на клетках `open` с серединой в `center`; `slope` — насколько ниже земля вдали от неё. */
+function grow(random: Random, open: Cells, size: number, [cx, cy]: Point, slope: (dx: number, dy: number) => number): Cells {
+  const layers = [[9, 1], [4, 0.6], [2, 0.25]].map(([step, weight]) => ({ at: noise(random, step!), weight: weight! }));
+  const height = ALL.map((id) => {
+    const [column, y] = xy(id);
+    const x = column + (y & 1) / 2;
+    return layers.reduce((sum, { at, weight }) => sum + at(x, y) * weight, 0) - slope(x - cx, y - cy);
+  });
   const land = new Set<CellId>();
-  const shore = new Set([Math.floor(H / 2) * W + W / 2]);
-  while (land.size < LAND) {
+  const shore = new Set([Math.round(cy) * W + Math.round(cx)]);
+  while (land.size < size) {
+    if (!shore.size) throw new Refusal('суше не хватило места');
     const top = [...shore].reduce((a, b) => (height[b]! > height[a]! ? b : a));
     shore.delete(top);
     land.add(top);
-    for (const n of NEIGHBORS[top]!) if (inside(n) && !land.has(n)) shore.add(n);
+    for (const n of NEIGHBORS[top]!) if (open.has(n) && !land.has(n)) shore.add(n);
   }
-  // Озёр нет: вода, до которой не дойти от угла карты, становится сушей.
-  const sea = distances(new Set(ALL.filter((id) => !land.has(id))), 0);
-  return new Set(ALL.filter((id) => !sea.has(id)));
+  // Засыпанные озёра идут в счёт: столько же последних клеток берега лишние.
+  for (const id of [...land].reverse()) {
+    if (filled(land).size <= size) break;
+    land.delete(id);
+  }
+  return filled(land);
+}
+
+/** Остров в `size` клеток у края карты, остальная суша — материк. */
+export function makeLand(random: Random, size: number): { island: Cells; mainland: Cells } {
+  const radius = Math.sqrt(size / Math.PI);
+  // Середина острова — на рамке, от которой до края карты один его радиус.
+  const inset = MARGIN + radius;
+  const [wide, high] = [W - 1 - 2 * inset, H - 1 - 2 * inset];
+  const way = random() * 2 * (wide + high);
+  const [side, rest] = [way >= wide + high, way % (wide + high)];
+  const along: Point = rest < wide ? [rest, 0] : [wide, rest - wide];
+  const center: Point = side ? [W - 1 - inset - along[0], H - 1 - inset - along[1]] : [inset + along[0], inset + along[1]];
+  const island = grow(random, new Set(OPEN), size, center, (dx, dy) => (0.6 * (dx * dx + dy * dy)) / (radius * radius));
+  let coast = new Set(island);
+  for (let i = 0; i < STRAIT; i++) coast = new Set([...coast].flatMap((id) => [id, ...NEIGHBORS[id]!]));
+  const middle: Point = [W / 2 + (W / 2 - center[0]) / 4, H / 2 + (H / 2 - center[1]) / 4];
+  const mainland = grow(random, new Set(OPEN.filter((id) => !coast.has(id))), LAND - size, middle, (dx, dy) => 5 * ((dx / W) ** 2 + (dy / H) ** 2));
+  if ([...island].some((id) => mainland.has(id))) throw new Refusal('материк окружил остров');
+  return { island, mainland };
 }

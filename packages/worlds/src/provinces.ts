@@ -32,7 +32,7 @@ export function makeProvinces(random: Random, { name, capital, cells, provinces 
   for (let attempt = 0; attempt < TRIES && bestSize < Math.floor(areas[0]!) - 1; attempt++) {
     // Первая попытка — подальше друг от друга, дальше — от случайной клетки.
     const start = attempt ? [capital, free[Math.floor(random() * free.length)]!] : [capital];
-    let centers = [...start, ...spread(random, cells, free, provinces - start.length, start)];
+    let centers = [...start, ...spread(random, cells, Array.from({ length: provinces - start.length }, () => free), start)];
     let parts = split(cells, centers, areas);
     for (let round = 0; round < ROUNDS; round++) {
       centers = parts.map((part, i) => (i ? middle(part, free.filter((id) => part.has(id))) ?? centers[i]! : capital));

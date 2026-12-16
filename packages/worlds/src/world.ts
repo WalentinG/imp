@@ -3,7 +3,6 @@ import type { GameOptions, Grid } from '@imp/rules';
 import type { Minor } from '@imp/rules/modules/trade';
 import { makeCountries, type Country } from './countries.ts';
 import { ALL, H, NEIGHBORS, Refusal, W, xy, type CellId } from './field.ts';
-import { makeLand } from './land.ts';
 import { MINORS, POWERS } from './names.ts';
 import { makeProvinces, type Province } from './provinces.ts';
 import { randomOf } from './random.ts';
@@ -41,9 +40,9 @@ export function makeWorld(world: number): World {
 }
 
 function build(world: number): World {
-  const land = makeLand(randomOf(world, 'land'));
+  const { land, countries } = makeCountries(world);
   let last = 0;
-  const realms = makeCountries(world, land).map((country): Realm => {
+  const realms = countries.map((country): Realm => {
     const parts = makeProvinces(randomOf(world, country.name), country);
     return { ...country, parts, numbers: parts.map(() => ++last) };
   });
