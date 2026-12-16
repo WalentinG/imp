@@ -1,32 +1,19 @@
 // Нападение на племена: правила Й16–Й19, Й50 и таблица «Чем берётся племя» свода «Новый Свет».
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { coastTouches, seaZones } from '../src/board/index.ts';
 import type { RegimentKind } from '../src/content/index.ts';
 import { resolveTurn, type Game, type GameEvent, type Order } from '../src/index.ts';
 import { hiddenFrom } from '../src/modules/civilians/api.ts';
-import { mission, shipOf, squads, why } from './fleets.ts';
+import { mission, shipOf, why } from './fleets.ts';
 import { go, hit } from './front.ts';
 import { arm, at, civ, patch, pol, stocked } from './helpers.ts';
 import { aid, dip, foe, said, standings, step, ties, to, warring } from './lands.ts';
+import { ashore, names, troops } from './raiders.ts';
 import { charted, embassies, tribes } from './tribes.ts';
 
 const [P, S] = ['portugal', 'spain'];
 const FLEET = Array.from({ length: 4 }, (_, i) => `${P}-carrack-${i + 1}`);
 const game0 = charted(stocked(tribes(), { [P]: { grain: 500, money: 9000 }, [S]: { grain: 500, money: 9000 } }));
-const zoneOf = (province: number): number => seaZones(game0.board).cells.map((_, i) => i + 1).find((z) => coastTouches(game0.board, province, z))!;
-
-/** К полкам стран добавлены полки держав: держава, вид, область, сколько. */
-function troops(game: Game, ...list: [string, RegimentKind, number, number][]): Game {
-  const count: Record<string, number> = {};
-  const more = list.flatMap(([owner, kind, province, n]) =>
-    Array.from({ length: n }, () => ({ id: `${owner}-${kind}-${(count[owner + kind] = (count[owner + kind] ?? 0) + 1)}`, owner, kind, province, losses: 0, points: 0 })));
-  return patch(game, 'army', { regiments: [...arm(game), ...more] });
-}
-const names = (kind: RegimentKind, n: number, power = P): string[] => Array.from({ length: n }, (_, i) => `${power}-${kind}-${i + 1}`);
-/** Четыре каракки Португалии у берега области; `kind` — задание. */
-const ashore = (game: Game, province: number, kind = 'landing'): Game =>
-  squads(game, { owner: P, kind: 'carrack', n: 4, at: zoneOf(province), mission: kind === 'landing' ? { kind, to: province } : kind });
 const bought = (game: Game, ...lots: [x: number, y: number, power: string][]): Game =>
   patch(game, 'civilians', { ...civ(game), lots: Object.fromEntries(lots.map(([x, y, power]) => [at(game, x, y), power])) });
 const dropped = (events: readonly GameEvent[]): string[] => said(events, 'army/orderDropped').map((d) => d.reason);

@@ -1,10 +1,10 @@
-// На кого можно нападать: войны, которых требует атака или высадка (Ю5, Й16, Й17). Одно на приказы army и navy и на саму фазу боёв.
+// На кого можно нападать: войны, которых требует атака или высадка (Ю5, Й16, Й17, Й43). Одно на приказы army и navy и на саму фазу боёв.
 
 import type { PowerId } from '../../core/index.ts';
 import type { ProvinceId } from '../../board/index.ts';
 import type { ReadCtx } from '../../engine/index.ts';
 import { CIVILIANS, hiddenFrom, lotOf, type CiviliansState } from '../civilians/api.ts';
-import { tribesOnMap } from '../politics/api.ts';
+import { POLITICS, hostOf, tribesOnMap, type PoliticsState } from '../politics/api.ts';
 import { DIPLOMACY, atWar, type DiplomacyState } from './api.ts';
 
 /** Й16: держава не открыла в области ни одной клетки. */
@@ -17,6 +17,8 @@ export function uncharted({ board, settings, read }: ReadCtx, power: PowerId, pr
 function foes({ board, settings, read }: ReadCtx, power: PowerId, province: ProvinceId, owner: string | null): string[] {
   if (owner === null) return [];
   if (settings.powers.includes(owner)) return [owner];
+  const host = hostOf(read<PoliticsState>(POLITICS), owner);
+  if (host !== owner) return [host]; // Й43: колония — только при войне с хозяином
   const land = read<CiviliansState>(CIVILIANS);
   // Й17: земля в области куплена другими державами — воевать надо с каждой из них.
   const buyers = board.provinces.get(province)!.cells.flatMap((cell) => lotOf(land, cell) ?? []).filter((buyer) => buyer !== power);

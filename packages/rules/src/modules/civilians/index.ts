@@ -16,7 +16,7 @@ import { evict } from './access.ts';
 import { check, envOf } from './checks.ts';
 import { explore } from './explore.ts';
 import { checkHire, freePlaces, hires, newUnit } from './hire.ts';
-import { buy, lapse } from './lots.ts';
+import { buy, inherit, lapse } from './lots.ts';
 import { forUnits, plan } from './plan.ts';
 import { raise, settleMinor } from './start.ts';
 import { advance } from './works.ts';
@@ -81,10 +81,11 @@ export const civilians = defineModule<CiviliansState>({
       };
     },
 
-    // Й42: чужие покупки в новой колонии пропадают сразу: ни прибыли, ни защиты (Й17) они в этот ход уже не дают.
+    // Й44: покупки присоединённой державы — у новой. Й42: чужие покупки в новой колонии пропадают сразу: ни прибыли, ни защиты (Й17) они в этот ход уже не дают.
     victory: (ctx) => {
       if (!Object.keys(ctx.self.lots).length) return {};
       const state = structuredClone(ctx.self) as CiviliansState;
+      inherit(state, ctx.events);
       return { state, events: lapse({ ...envOf(ctx, state, false), state }) };
     },
 

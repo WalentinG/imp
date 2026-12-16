@@ -3,7 +3,7 @@
 import type { DeepReadonly, GameEvent, PowerId } from '../../core/index.ts';
 import type { Cell } from '../../board/index.ts';
 import { landPrice, type Good } from '../../content/index.ts';
-import { hostOf, ownerOf, playing } from '../politics/api.ts';
+import { hostOf, ownerOf, playing, type Annexed } from '../politics/api.ts';
 import type { Land } from './access.ts';
 import { lotOf, type Bought, type CiviliansState, type LotLost, type Unit } from './api.ts';
 
@@ -20,6 +20,14 @@ export function offer({ board, politics, state }: Land, power: PowerId, { id, te
 export function buy(state: CiviliansState, { power, cell }: DeepReadonly<Unit>, price: number): GameEvent {
   state.lots[cell] = power;
   return { type: 'civilians/bought', data: { power, cell, price } satisfies Bought };
+}
+
+/** Й44: держава присоединилась — её покупки у новой державы. Меняет `state`. */
+export function inherit(state: CiviliansState, events: readonly GameEvent[]): void {
+  for (const { type, data } of events) {
+    if (type !== 'politics/annexed' || !(data as Annexed).union) continue;
+    for (const [cell, buyer] of Object.entries(state.lots)) if (buyer === (data as Annexed).minor) state.lots[Number(cell)] = (data as Annexed).power;
+  }
 }
 
 /** Покупка держится, пока область у независимой страны или в своей колонии (Й42), а покупатель играет; постройки остаются. Меняет `state`. */

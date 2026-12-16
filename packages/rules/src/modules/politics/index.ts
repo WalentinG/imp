@@ -9,7 +9,7 @@ import type { Board } from '../../board/index.ts';
 import { defineModule, type Settings } from '../../engine/index.ts';
 import type { Captured } from '../army/api.ts';
 import type { Joined } from '../diplomacy/api.ts';
-import { POLITICS, capitalOf, minorsLeft, playing, provincesHeld, provincesToWin, startingPolitics, tribesOnMap, type Annexed, type Colonized, type Fallen, type PoliticsState, type Won } from './api.ts';
+import { POLITICS, capitalOf, minorsLeft, playing, provincesHeld, provincesToWin, startingPolitics, tribesOnMap, type Annexed, type Colonized, type Fallen, type Freed, type PoliticsState, type Won } from './api.ts';
 
 export type { PoliticsSettings } from './api.ts';
 
@@ -20,10 +20,12 @@ function annex(state: DeepReadonly<PoliticsState>, { power, minor }: Joined, pow
   const { [minor]: _, ...capitals } = state.capitals;
   out.push({ type: 'politics/annexed', data: { power, minor, provinces, ...(union ? { union } : {}) } satisfies Annexed });
   // Запись о столице державы остаётся, как у павшей: по ней `playing` её и исключает (Ы33).
-  return { ...state, owners: { ...state.owners, ...Object.fromEntries(provinces.map((p) => [p, power])) }, capitals: union ? state.capitals : capitals };
+  const next = { ...state, owners: { ...state.owners, ...Object.fromEntries(provinces.map((p) => [p, power])) }, capitals: union ? state.capitals : capitals };
+  // Й44: колонии присоединённой державы — у новой.
+  return Object.keys(state.colonies).filter((tribe) => state.colonies[tribe] === minor).reduce((s: PoliticsState, tribe) => colonize(s, { power, minor: tribe }, out), next);
 }
 
-/** Э4, Э5: кто после боёв хода остался без столицы. Остальные области павших — ничьи; запись о столице державы остаётся. */
+/** Э4, Э5: кто после боёв хода остался без столицы. Остальные области павших — ничьи; запись о столице державы остаётся. Й43, Й44: павшая колония — уже не колония, а колонии павшего хозяина снова племена. */
 function fall(board: Board, settings: Settings, before: DeepReadonly<PoliticsState>, owners: PoliticsState['owners'], out: GameEvent[]): PoliticsState {
   const minors = minorsLeft(settings, before);
   const capital = (country: string): number => board.cells[capitalOf(before, country)]!.province;
@@ -31,8 +33,11 @@ function fall(board: Board, settings: Settings, before: DeepReadonly<PoliticsSta
   const provinces = Object.keys(owners).map(Number);
   for (const country of fallen)
     out.push({ type: 'politics/fallen', data: { country, power: owners[capital(country)]!, provinces: provinces.filter((p) => owners[p] === country) } satisfies Fallen });
+  const colonies = Object.entries(before.colonies).filter(([tribe]) => !fallen.includes(tribe));
+  out.push(...colonies.filter(([, host]) => fallen.includes(host)).map(([tribe]) => ({ type: 'politics/freed', data: { tribe } satisfies Freed })));
   return {
     ...before,
+    colonies: Object.fromEntries(colonies.filter(([, host]) => !fallen.includes(host))),
     owners: Object.fromEntries(provinces.filter((p) => !fallen.includes(owners[p]!)).map((p) => [p, owners[p]!])),
     capitals: Object.fromEntries(Object.entries(before.capitals).filter(([country]) => !(minors.includes(country) && fallen.includes(country)))),
   };

@@ -12,7 +12,7 @@ import { defineModule } from '../../engine/index.ts';
 import type { Joined } from '../diplomacy/api.ts';
 import { draft } from '../industry/api.ts';
 import { eatenBy } from '../navy/api.ts';
-import { POLITICS, UNITED, capitalOf, fallenIn, goneWhy, ifPlaying, minorsOnMap, startingPolitics, tribesOnMap, unitedIn, type PoliticsState } from '../politics/api.ts';
+import { POLITICS, UNITED, capitalOf, fallenIn, goneWhy, ifPlaying, minorsOnMap, startingPolitics, tribesOnMap, unitedIn, type Fallen, type PoliticsState } from '../politics/api.ts';
 import { STOCK, claim, granted, type StockState } from '../stock/api.ts';
 import { ARMY, type ArmyState, type Battle, type Died, type Enlisted, type Fed, type GarrisonJoined, type Marched, type Regiment } from './api.ts';
 import { campaign } from './campaign.ts';
@@ -89,7 +89,12 @@ export const army = defineModule<ArmyState>({
 
     production: (ctx) => {
       const fallen = fallenIn(ctx.events);
-      const { regiments, events } = upgrade(ctx.self.regiments.filter((r) => !fallen.includes(r.owner)), ctx.orders, ctx); // Э6, Ш12
+      // Э6; Й43: колония пала — её области ничьи, полков хозяина там не остаётся (Э9).
+      const nobodys = ctx.events.filter((e) => e.type === 'politics/fallen').flatMap((e) => (e.data as Fallen).provinces);
+      const alive = ctx.self.regiments.filter((r) => !fallen.includes(r.owner));
+      const stranded = alive.filter((r) => nobodys.includes(r.province));
+      const { regiments, events } = upgrade(alive.filter((r) => !stranded.includes(r)), ctx.orders, ctx); // Ш12
+      events.unshift(...stranded.map((r) => ({ type: 'army/died', data: { power: r.owner, regiment: r.id, reason: 'некуда вернуться' } satisfies Died })));
       const capital = (power: string): ProvinceId => ctx.board.cells[capitalOf(ctx.read<PoliticsState>(POLITICS), power)]!.province;
       for (const { order, kind, claim: id, short } of musters(ctx.orders, ctx)) {
         const { power } = order;

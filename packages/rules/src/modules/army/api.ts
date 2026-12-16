@@ -91,7 +91,7 @@ export interface Marched {
 export interface Battle {
   readonly province: ProvinceId;
   readonly attacker: PowerId;
-  /** null — ничья область. */
+  /** null — ничья область; у колонии — её хозяин. */
   readonly defender: string | null;
   /** Победил атакующий. */
   readonly won: boolean;

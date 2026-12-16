@@ -95,9 +95,14 @@ export interface Annexed {
   readonly union?: true;
 }
 
-/** Данные события politics/colonized: племя стало колонией державы (Й37). */
+/** Данные события politics/colonized: племя стало колонией державы (Й37) или перешло к ней с прежним хозяином (Й44). */
 export interface Colonized {
   readonly power: PowerId;
+  readonly tribe: string;
+}
+
+/** Данные события politics/freed: хозяин пал, колония снова племя (Й44). */
+export interface Freed {
   readonly tribe: string;
 }
 

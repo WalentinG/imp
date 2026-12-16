@@ -6,7 +6,7 @@
 import type { DeepReadonly, GameEvent, Order, PowerId } from '../../core/index.ts';
 import { GIFTS, MISSIONS, MISSION_COST, type Mission } from '../../content/index.ts';
 import { defineModule } from '../../engine/index.ts';
-import { UNITED, fallenIn, ifPlaying, minorsOnMap, newWorld, tribesOnMap, unitedIn } from '../politics/api.ts';
+import { POLITICS, UNITED, fallenIn, ifPlaying, minorsOnMap, newWorld, playing, tribesOnMap, unitedIn, type Freed, type PoliticsState } from '../politics/api.ts';
 import { claim, granted, type Claim } from '../stock/api.ts';
 import { TECHNOLOGY, scienceAtStart, type TechnologyState } from '../technology/api.ts';
 import { DIPLOMACY, type AidPlan, type Aided, type DiplomacyState, type Joined, type Opened, type Relation, type Ties } from './api.ts';
@@ -87,7 +87,7 @@ export const diplomacy = defineModule<DiplomacyState>({
 
     diplomacy: diplomacyPhase,
 
-    summary: ({ self, orders, events, settings, read }) => {
+    summary: ({ self, board, orders, events, settings, read }) => {
       const fallen = fallenIn(events);
       const state = forget(structuredClone(self) as DiplomacyState, fallen);
       const out: GameEvent[] = [];
@@ -110,6 +110,9 @@ export const diplomacy = defineModule<DiplomacyState>({
           if (to !== from) out.push({ type: 'diplomacy/relation', data: { power, minor, from, to } satisfies Relation });
         }
       }
+      // Й44: хозяин пал — колония снова племя, отношения с ней у всех с нуля.
+      for (const { data } of events.filter((e) => e.type === 'politics/freed'))
+        for (const power of playing(board, settings, read<PoliticsState>(POLITICS))) state.relations[power]![(data as Freed).tribe] = 0;
       out.push(...moveStanding(state, events, price, overseas));
       for (const { order, power, minor, mission, claim } of openings(orders)) {
         if (!events.some((e) => e.type === 'stock/claim' && (e.data as Claim).id === claim)) continue; // отпало ещё в фазе 0
