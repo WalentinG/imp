@@ -6,7 +6,8 @@ import type { Died } from '../src/modules/army/api.ts';
 import type { Fallen } from '../src/modules/politics/api.ts';
 import { border } from './border.ts';
 import { pol, shelf } from './helpers.ts';
-import { SEEDS, TURNS, alive, gunned, playWar } from './journalWar.ts';
+import { sameJournal } from './journalHashes.ts';
+import { SEEDS, TURNS, alive, gunned, playWar, warJournal } from './journalWar.ts';
 import { said } from './lands.ts';
 
 const wars = SEEDS.map((seed) => playWar(border(seed)));
@@ -61,3 +62,5 @@ test('приёмка 7г: форт берут с конной артиллери
   for (const type of ['army/upgraded', 'army/medal', 'stock/plundered']) assert.ok(said(events, type).length > 0, type);
   assert.ok(gunned(events).length > 0);
 });
+
+test('журнал партий совпадает с хешем из journals.json', () => sameJournal('journal:war', warJournal(wars)));

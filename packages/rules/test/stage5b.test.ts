@@ -6,11 +6,14 @@ import { loadGame, resolveTurn, saveGame, type GameEvent } from '../src/index.ts
 import { shelf } from './helpers.ts';
 import { botGame } from './journal4.ts';
 import { TURNS, playScholars } from './journal5b.ts';
+import { sameJournal } from './journalHashes.ts';
 import { scholarBot } from './scholar.ts';
 import { SIX } from './six.ts';
 
+const straight = playScholars();
+
 test('приёмка этапа 5б: все шестеро проходят дерево, первый не раньше 50-го хода, последний не позже 200-го', () => {
-  const { done, events } = playScholars();
+  const { done, events } = straight;
   assert.deepEqual(Object.keys(done).sort(), [...SIX]);
   const turns = Object.values(done);
   assert.ok(Math.min(...turns) >= 50 && Math.max(...turns) <= 200, JSON.stringify(done));
@@ -34,7 +37,6 @@ test('приёмка этапа 5б: за науку платят только �
 });
 
 test('приёмка этапа 5б: партия через сохранение после каждого хода совпадает точь-в-точь', () => {
-  const straight = playScholars();
   let game = botGame();
   const events: GameEvent[] = [];
   for (let n = 1; n <= TURNS; n++) {
@@ -45,3 +47,5 @@ test('приёмка этапа 5б: партия через сохранени�
   assert.equal(saveGame(game), saveGame(straight.game));
   assert.deepEqual(events, straight.events);
 });
+
+test('журнал партий совпадает с хешем из journals.json', () => sameJournal('journal:scholars', straight.text));

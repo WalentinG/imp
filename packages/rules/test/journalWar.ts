@@ -130,8 +130,7 @@ export function tally({ turns, cuts, game }: War): string {
   ].join('\n');
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href)
-  for (const seed of SEEDS) {
-    const war = playWar(border(seed));
-    console.log(`Партия ${seed}\n${war.text}\n  Итог\n${tally(war)}\n`);
-  }
+/** Журнал партий 1, 2 и 3 текстом: его печатает `npm run journal:war` и сверяет приёмка. */
+export const warJournal = (wars: readonly War[]): string => wars.map((war, i) => `Партия ${SEEDS[i]}\n${war.text}\n  Итог\n${tally(war)}\n`).join('\n');
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) console.log(warJournal(SEEDS.map((seed) => playWar(border(seed)))));

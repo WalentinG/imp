@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { loadGame, saveGame } from '../src/index.ts';
-import { playSea, taken } from './journalSea.ts';
+import { sameJournal } from './journalHashes.ts';
+import { playSea, seaJournal, taken } from './journalSea.ts';
 import { SEEDS, TURNS } from './journalWar.ts';
 import { said } from './lands.ts';
 
@@ -33,3 +34,5 @@ test('приёмка 8г: партия через сохранение посл�
     assert.equal(saveGame(saved.game), saveGame(games[i]!.game));
   }
 });
+
+test('журнал партий совпадает с хешем из journals.json', () => sameJournal('journal:sea', seaJournal(games)));

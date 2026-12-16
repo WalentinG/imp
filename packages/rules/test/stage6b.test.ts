@@ -3,13 +3,16 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { loadGame, saveGame, type GameEvent } from '../src/index.ts';
 import { pol } from './helpers.ts';
-import { DIPLOMAT, LIMIT, SEEDS, playDiplomat } from './journalDiplomat.ts';
+import { DIPLOMAT, LIMIT, SEEDS, diplomatJournal, playDiplomat } from './journalDiplomat.ts';
+import { sameJournal } from './journalHashes.ts';
 import { said } from './lands.ts';
 import { twelve } from './twelve.ts';
 
-for (const seed of SEEDS)
+const played = SEEDS.map((seed) => playDiplomat(twelve(seed)));
+
+for (const [i, seed] of SEEDS.entries())
   test(`приёмка 6б: партия ${seed} — дипломат побеждает не позже ${LIMIT}-го хода, отказов и банкротов нет`, () => {
-    const { game, events, won } = playDiplomat(twelve(seed));
+    const { game, events, won } = played[i]!;
     assert.ok(won && won <= LIMIT, `ход победы: ${won}`);
     assert.deepEqual(said(events, 'politics/won'), [{ power: DIPLOMAT, provinces: 13, needed: 13 }]);
     assert.equal(pol(game).winner, DIPLOMAT);
@@ -18,7 +21,7 @@ for (const seed of SEEDS)
   });
 
 test('приёмка 6б: партия через сохранение после каждого хода совпадает точь-в-точь', () => {
-  const straight = playDiplomat(twelve());
+  const straight = played[0]!;
   let game = twelve();
   const events: GameEvent[] = [];
   for (let n = 1; n <= straight.won!; n++) {
@@ -29,3 +32,5 @@ test('приёмка 6б: партия через сохранение посл�
   assert.equal(saveGame(game), saveGame(straight.game));
   assert.deepEqual(events, straight.events);
 });
+
+test('журнал партий совпадает с хешем из journals.json', () => sameJournal('journal:diplomat', diplomatJournal(played)));

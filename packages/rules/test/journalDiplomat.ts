@@ -63,8 +63,8 @@ export function diplomatSummary({ game, events, won }: ReturnType<typeof playDip
   ].join('\n');
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href)
-  for (const seed of SEEDS) {
-    const played = playDiplomat(twelve(seed));
-    console.log(`Партия ${seed}\n${played.text}\nИтог партии ${seed}\n${diplomatSummary(played)}\n`);
-  }
+/** Журнал партий 1, 2 и 3 текстом: его печатает `npm run journal:diplomat` и сверяет приёмка. */
+export const diplomatJournal = (played: readonly ReturnType<typeof playDiplomat>[]): string =>
+  played.map((p, i) => `Партия ${SEEDS[i]}\n${p.text}\nИтог партии ${SEEDS[i]}\n${diplomatSummary(p)}\n`).join('\n');
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) console.log(diplomatJournal(SEEDS.map((seed) => playDiplomat(twelve(seed)))));

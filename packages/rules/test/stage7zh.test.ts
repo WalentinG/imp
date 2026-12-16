@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { loadGame, saveGame, type GameEvent } from '../src/index.ts';
 import type { Call, Declared } from '../src/modules/diplomacy/api.ts';
-import { DEFENDERS, playTreaties } from './journalTreaties.ts';
+import { sameJournal } from './journalHashes.ts';
+import { DEFENDERS, playTreaties, treatiesJournal } from './journalTreaties.ts';
 import { SEEDS, TURNS } from './journalWar.ts';
 import { said } from './lands.ts';
 
@@ -37,3 +38,5 @@ test('приёмка 7ж: партия через сохранение посл�
     assert.equal(saveGame(saved.game), saveGame(games[i]!.game));
   }
 });
+
+test('журнал партий совпадает с хешем из journals.json', () => sameJournal('journal:treaties', treatiesJournal(games)));

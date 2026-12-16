@@ -45,8 +45,7 @@ export function pacts({ turns }: War): string {
   ].join('\n');
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href)
-  for (const seed of SEEDS) {
-    const war = playTreaties(seed);
-    console.log(`Партия ${seed}\n${war.text}\n  Итог\n${pacts(war)}\n${tally(war)}\n`);
-  }
+/** Журнал партий 1, 2 и 3 текстом: его печатает `npm run journal:treaties` и сверяет приёмка. */
+export const treatiesJournal = (wars: readonly War[]): string => wars.map((war, i) => `Партия ${SEEDS[i]}\n${war.text}\n  Итог\n${pacts(war)}\n${tally(war)}\n`).join('\n');
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) console.log(treatiesJournal(SEEDS.map((seed) => playTreaties(seed))));

@@ -56,8 +56,7 @@ export function fleetTally({ turns, games }: War): string {
   ].join('\n');
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href)
-  for (const seed of SEEDS) {
-    const war = playSea(seed);
-    console.log(`Партия ${seed}\n${war.text}\n  Итог\n${fleetTally(war)}\n${tally(war)}\n`);
-  }
+/** Журнал партий 1, 2 и 3 текстом: его печатает `npm run journal:sea` и сверяет приёмка. */
+export const seaJournal = (wars: readonly War[]): string => wars.map((war, i) => `Партия ${SEEDS[i]}\n${war.text}\n  Итог\n${fleetTally(war)}\n${tally(war)}\n`).join('\n');
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) console.log(seaJournal(SEEDS.map((seed) => playSea(seed))));
