@@ -10,7 +10,7 @@ d=P(e.eglGetDisplay(0))
 assert e.eglInitialize(d,None,None)
 cfg=P();num=c_int()
 assert e.eglChooseConfig(d,ints(0x3033,1,0x3040,4,0x3024,8,0x3023,8,0x3022,8,0x3038),byref(cfg),1,byref(num)) and num.value
-w,h=1319,1193
+w,h=map(int,os.environ.get('ATLAS_SIZE','1319x1193').split('x'))
 s=P(e.eglCreatePbufferSurface(d,cfg,ints(0x3057,w,0x3056,h,0x3038)))
 ctx=P(e.eglCreateContext(d,cfg,None,ints(0x3098,3,0x3038)))
 assert e.eglMakeCurrent(d,s,s,ctx)

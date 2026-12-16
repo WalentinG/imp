@@ -6,7 +6,10 @@
   "main": "dist/world.js",
   "scripts": {
     "build": "node build.cjs",
-    "test": "node build.cjs && node test.cjs && node interaction.cjs"
+    "test": "node build.cjs && node test.cjs && node interaction.cjs",
+    "proof": "node proof.cjs",
+    "ranges": "node ranges.cjs",
+    "show": "node show.cjs"
   },
   "devDependencies": {"@napi-rs/canvas":"0.1.100"}
 }
