@@ -1,0 +1,108 @@
+// Бот: свод «Соперники», Ъ2, Ъ3, Ъ8 и приёмка 10а на трёх картах.
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { test } from 'node:test';
+import { createGame, loadGame, resolveTurn, saveGame, seenBy, validate, type Game, type GameEvent, type Order, type PowerId } from '@imp/rules';
+import { bot } from '../src/index.ts';
+import { MAPS, MAP_NAMES, SIX, type MapName } from '../tournament/maps.ts';
+import { TURNS } from '../tournament/play.ts';
+
+interface Step {
+  readonly game: Game;
+  readonly orders: Readonly<Record<PowerId, Order[]>>;
+  readonly events: readonly GameEvent[];
+}
+
+/** Вся партия карты до последнего хода, даже после победы; считается один раз. */
+const runs = new Map<MapName, Step[]>();
+function run(map: MapName): Step[] {
+  if (runs.has(map)) return runs.get(map)!;
+  const steps: Step[] = [];
+  let game = MAPS[map](1);
+  for (let i = 0; i < TURNS; i++) {
+    const orders = Object.fromEntries(SIX.map((p) => [p, bot(seenBy(game, p), p)]));
+    const result = resolveTurn(game, Object.values(orders).flat());
+    steps.push({ game, orders, events: result.events });
+    game = result.game;
+  }
+  runs.set(map, steps);
+  return steps;
+}
+const said = (steps: readonly Step[], type: string): any[] => steps.flatMap((s) => s.events.filter((e) => e.type === type).map((e) => e.data));
+
+for (const map of MAP_NAMES) {
+  test(`Ъ2, ${map}: то же состояние — те же приказы, памяти у бота нет`, () => {
+    const steps = run(map);
+    // В обратном порядке и через сохранение: ни прошлый вызов, ни тот же ли это объект, не важно.
+    for (const { game, orders } of steps.filter((_, i) => i % 10 === 5).reverse()) {
+      const copy = loadGame(saveGame(game));
+      for (const p of [...SIX].reverse()) assert.deepEqual(bot(seenBy(copy, p), p), orders[p], `ход ${game.state.turn}, ${p}`);
+    }
+  });
+
+  test(`Ъ4, ${map}: на увиденном и на полной партии приказы одни и те же`, () => {
+    for (const { game, orders } of run(map)) for (const p of SIX) assert.deepEqual(bot(game, p), orders[p], `ход ${game.state.turn}, ${p}`);
+  });
+
+  test(`приёмка 10а, ${map}: ${TURNS} ходов без отказов приказам, рабочие не умирают`, () => {
+    const steps = run(map);
+    assert.deepEqual(said(steps, 'engine/orderRejected'), []);
+    assert.deepEqual(said(steps, 'stock/refused'), []);
+    assert.deepEqual(said(steps, 'industry/fed').filter((d) => d.died > 0), []);
+  });
+}
+
+test('Ъ3: бот отдаёт только свои приказы, такие же, какие принимают от человека', () => {
+  for (const map of MAP_NAMES)
+    for (const { game, orders } of run(map).filter((_, i) => i % 5 === 0))
+      for (const p of SIX)
+        for (const order of orders[p]!) {
+          assert.equal(order.power, p);
+          assert.deepEqual(validate(game, order), { ok: true });
+        }
+});
+
+test('Ъ3: чужих приказов этого хода бот не знает', () => {
+  // Что бы ни приказали остальные, приказы бота считаются по состоянию до хода и прежние.
+  const { game, orders } = run('border')[60]!;
+  resolveTurn(game, SIX.slice(1).flatMap((p) => orders[p]!));
+  assert.deepEqual(bot(seenBy(game, SIX[0]), SIX[0]), orders[SIX[0]]);
+  assert.equal(bot.length, 2);
+});
+
+/** Та же карта с другими именами держав и малых стран; порядок по алфавиту обратный. */
+function renamed(map: MapName, names: ReadonlyMap<string, string>): Game {
+  const game = MAPS[map](1);
+  const text = (value: unknown): any => JSON.parse([...names].reduce((s, [old, name]) => s.replaceAll(`"${old}"`, `"${name}"`), JSON.stringify(value)));
+  return createGame(game.grid, text({ powers: SIX, modules: game.state.settings.modules }), 1);
+}
+
+test('Ъ8: от имён стран решения не зависят', () => {
+  const countries = [...SIX, 'alba', 'bern', 'corsica', 'denmark', 'flanders', 'genoa'];
+  const names = new Map(countries.map((name, i) => [name, `land${String.fromCharCode(122 - i)}`]));
+  const rename = (orders: Order[]): unknown => JSON.parse([...names].reduce((s, [old, name]) => s.replaceAll(old, name), JSON.stringify(orders)));
+  for (const map of MAP_NAMES) {
+    let game = renamed(map, names);
+    for (const { orders } of run(map).slice(0, 100)) {
+      const now = SIX.map((p) => bot(seenBy(game, names.get(p)!), names.get(p)!));
+      assert.deepEqual(now, SIX.map((p) => rename(orders[p]!)), `${map}, ход ${game.state.turn}`);
+      game = resolveTurn(game, now.flat()).game;
+    }
+  }
+});
+
+test('Ъ8: имён стран нет и в коде бота', () => {
+  const src = new URL('../src/', import.meta.url);
+  for (const file of (readdirSync(src, { recursive: true }) as string[]).filter((f) => f.endsWith('.ts')))
+    assert.doesNotMatch(readFileSync(new URL(file, src), 'utf8'), /england|france|holland|portugal|spain|sweden|saxony|alba|Англи|Франци|Голланди|Португали|Испани|Швеци/i, file);
+});
+
+test('версия 1 — все пятеро в одном: растёт, воюет по суше и с моря, дружит со странами и держит союзника', () => {
+  const count = (map: MapName, type: string): number => said(run(map), type).length;
+  for (const map of MAP_NAMES) for (const type of ['industry/recruited', 'army/enlisted', 'diplomacy/war', 'diplomacy/allied', 'technology/learned']) assert.ok(count(map, type) > 0, `${map}: ${type}`);
+  assert.ok(count('border', 'army/captured') > 0);
+  assert.ok(count('islands', 'navy/built') > 0 && said(run('islands'), 'navy/landing').some((l) => l.landed) && count('islands', 'army/captured') > 0);
+  for (const type of ['diplomacy/opened', 'diplomacy/pact', 'diplomacy/joined']) assert.ok(count('neighbours', type) > 0, type);
+  // Где до всех можно дойти, флот не строят.
+  assert.deepEqual([count('border', 'navy/built'), count('neighbours', 'navy/built')], [0, 0]);
+});
