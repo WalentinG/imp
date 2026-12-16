@@ -18,20 +18,20 @@ import { foodIncome, shipsOf, steward, workersOf } from './steward.ts';
 const HANDS = 4;
 /** С такой армией бот объявляет войну; меньше `WEAK` — просит мира. */
 const ARMY = 7;
-const WEAK = 3;
+export const WEAK = 3;
 /** Раз в столько ходов держава решает, начинать ли войну; у каждой свой ход. */
-const COUNCIL = 6;
+export const COUNCIL = 6;
 /** Науки воина: тот же порядок, от дешёвых к дорогим, но с конной артиллерией и алебардистами; при равной цене военные раньше. */
-const WISH = [...(['organisedRegiments', 'horseArtillery', 'improvedIronWeapons'] as const), ...CHEAPEST].sort((a, b) => TECHS[a].price - TECHS[b].price);
+export const WISH = [...(['organisedRegiments', 'horseArtillery', 'improvedIronWeapons'] as const), ...CHEAPEST].sort((a, b) => TECHS[a].price - TECHS[b].price);
 
-const fit = (r: Regiment): boolean => !isBroken(r);
-const provinceOf = (game: Game, power: PowerId): ProvinceId => game.board.cells[capitalOf(pol(game), power)]!.province;
+export const fit = (r: Regiment): boolean => !isBroken(r);
+export const provinceOf = (game: Game, power: PowerId): ProvinceId => game.board.cells[capitalOf(pol(game), power)]!.province;
 
 const fortIn = (game: Game, province: ProvinceId): number => {
   const { town } = game.board.provinces.get(province)!;
   return town === null ? 0 : fortOf(civ(game), town);
 };
-const wins = (game: Game, attackers: readonly Regiment[], defenders: readonly Regiment[], to: ProvinceId): boolean => battle(attackers, defenders, fortIn(game, to), gunsOf(tec(game), pol(game).owners[to] ?? null)).won;
+export const wins = (game: Game, attackers: readonly Regiment[], defenders: readonly Regiment[], to: ProvinceId): boolean => battle(attackers, defenders, fortIn(game, to), gunsOf(tec(game), pol(game).owners[to] ?? null)).won;
 
 const lineKind = (game: Game, power: PowerId): RegimentKind => (regimentOpen(tec(game), power, 'halberdiers') ? 'halberdiers' : 'pikemen');
 const affords = (game: Game, power: PowerId, kind: RegimentKind): boolean => Object.entries(REGIMENTS[kind].cost).every(([good, n]) => shelf(game, power)[good as Good] >= n);
