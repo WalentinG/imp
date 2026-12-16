@@ -1,7 +1,7 @@
 let W,H,K=1,objects,rocks,marshes,borders,channels,showBorders=true,labels=false,active;
 const S=64;
 function install(data){
- rockTiles.clear();active=data;active.landToken??=Symbol();active.projection=K;
+ ranges.forget();active=data;active.landToken??=Symbol();active.projection=K;
  const g=data.grid,L=g.cellSize??128;
  W=g.w;H=g.h;
  world=terrainSampler(data);
