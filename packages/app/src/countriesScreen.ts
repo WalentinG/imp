@@ -8,6 +8,7 @@ import { check, seenOf, type Draft } from './draft.ts';
 import { GIFT_STEPS, aidPlanOf, checkAid, countryOrder, diplomacy, joinGaps, ordered, toggled, withAid, type CountryOrder } from './countryOrders.ts';
 import { plain } from './orderWords.ts';
 import type { Party } from './party.ts';
+import { withTech } from './techText.ts';
 import { powerName, word } from './words.ts';
 
 export interface CountriesScreen {
@@ -32,7 +33,7 @@ export function countriesScreen(first: Party, actions: { draft(next: Draft): voi
     function act(order: CountryOrder, country: string, label: string): HTMLButtonElement {
       const on = ordered(draft, me, order, country);
       const verdict = check(seen, countryOrder(me, order, country));
-      const b = button(on ? `✓ ${label} — отменить` : verdict.ok ? label : `${label} — ${plain(verdict.reason)}`, () => actions.draft(toggled(draft, me, order, country)));
+      const b = button(on ? `✓ ${label} — отменить` : verdict.ok ? label : `${label} — ${withTech(plain(verdict.reason), (t) => !!t.embassies)}`, () => actions.draft(toggled(draft, me, order, country)));
       b.disabled = !on && !verdict.ok;
       return b;
     }

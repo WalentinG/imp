@@ -1,7 +1,9 @@
 // Приказы отряду с карточки клетки: что предложить, можно ли и почему нет. DOM здесь нет.
 import type { Game, Order, Verdict } from '@imp/rules';
-import type { Unit } from '@imp/rules/modules/civilians';
+import type { Good } from '@imp/rules/content';
+import { CIVILIANS, fortOf, levelOf, type CiviliansState, type Unit } from '@imp/rules/modules/civilians';
 import { check } from './draft.ts';
+import { withTech, type TechRow } from './techText.ts';
 
 /** Приказы на клетке отряда и приказы, которым нужна вторая клетка. */
 const HERE: Readonly<Record<string, readonly (readonly [order: string, label: string])[]>> = {
@@ -24,10 +26,21 @@ const orderFor = (unit: Unit, order: string): Order => ({ power: unit.power, ord
 /** Приказ со второй клеткой: `move` и `road`. */
 export const aimed = (unit: Unit, order: string, x: number, y: number): Order => ({ ...orderFor(unit, order), x, y });
 
+/** Отказ «нужна наука» — с её именем: какая поднимет здесь уровень клетки или форта. */
+function named(seen: Game, unit: Unit, order: string, verdict: Verdict): Verdict {
+  if (verdict.ok) return verdict;
+  const land = seen.state.modules[CIVILIANS] as CiviliansState;
+  const terrain = seen.board.cells[unit.cell]?.terrain;
+  const good = (terrain?.needsSurvey ? land.surveys[unit.power]?.[unit.cell] : terrain?.resource) as Good | undefined;
+  const opens = (t: TechRow): boolean =>
+    order === 'fort' ? t.fort === fortOf(land, unit.cell) + 1 : order === 'improve' && !!good && (t.levels as Partial<Record<Good, number>>)[good] === levelOf(land, unit.cell) + 1;
+  return { ok: false, reason: withTech(verdict.reason, opens) };
+}
+
 /** Кнопки отряда. У приказа со второй клеткой отказ один — отряд занят: его называет проверка `sleep`. */
 export function choices(seen: Game, unit: Unit): Choice[] {
   const free = check(seen, orderFor(unit, 'sleep'));
-  const here = (HERE[unit.kind] ?? []).map(([order, label]) => ({ label, order: orderFor(unit, order), verdict: check(seen, orderFor(unit, order)) }));
+  const here = (HERE[unit.kind] ?? []).map(([order, label]) => ({ label, order: orderFor(unit, order), verdict: named(seen, unit, order, check(seen, orderFor(unit, order))) }));
   const far = [...(AIMED[unit.kind] ?? []), ['move', 'Идти'] as const].map(([order, label]) => ({ label: `${label}…`, order, verdict: free }));
   return [...here, ...far];
 }

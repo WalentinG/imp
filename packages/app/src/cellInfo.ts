@@ -3,6 +3,8 @@ import { viewFor, type Game, type PowerId } from '@imp/rules';
 import { cellAt } from '@imp/rules/board';
 import { CIVILIANS, type CiviliansState, type Unit } from '@imp/rules/modules/civilians';
 import { oreName, powerName, unitName, workName } from './names.ts';
+import { provinceName } from './places.ts';
+import { word } from './words.ts';
 
 export interface CellInfo {
   /** Строки карточки сверху вниз. */
@@ -29,7 +31,7 @@ export function cellInfo(game: Game, seen: Game, me: PowerId, x: number, y: numb
   const ore = !terrain.needsSurvey ? null : survey === undefined ? 'руда не разведана' : survey === null ? 'месторождения нет' : `месторождение: ${oreName(survey)}`;
   const fort = at(view.forts)[0];
   const first = [
-    town ? `${town.type === 'capital' ? 'столица' : 'город'} ${town.name}` : null,
+    town ? `${town.type === 'capital' ? 'столица' : 'город'} ${word('town', town.name)}` : null,
     terrain.name,
     terrain.maxLevel ? `уровень ${view.levels[key] ?? 0} из ${terrain.maxLevel}` : null,
     ore,
@@ -38,7 +40,7 @@ export function cellInfo(game: Game, seen: Game, me: PowerId, x: number, y: numb
   ];
 
   const owner = view.owners[cell.province];
-  const whose = !cell.province ? null : `область ${cell.province} — ${owner ? powerName(owner) : 'ничья'}`;
+  const whose = !cell.province ? null : `область ${provinceName(seen, cell.province)} — ${owner ? powerName(owner) : 'ничья'}`;
 
   const stand = [
     ...at(view.units).map((u) => `${unitName(u.kind)} (${powerName(u.owner)})`),

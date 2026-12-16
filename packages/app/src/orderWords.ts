@@ -1,6 +1,7 @@
 // Приказ и причина отказа по-русски: для итога хода. DOM нет.
 import type { Game, Order } from '@imp/rules';
 import { civilians } from './cellInfo.ts';
+import { provinceName } from './places.ts';
 import { describe } from './unitOrders.ts';
 import { powerName, word, WORDS, type WordGroup } from './words.ts';
 
@@ -8,13 +9,17 @@ const str = (value: unknown): string => (typeof value === 'string' || typeof val
 const named = (group: WordGroup, value: unknown): string => word(group, str(value));
 const counted = (order: Order, group: WordGroup): string => `${named(group, order.kind)}${Number(order.count) > 1 ? ` × ${str(order.count)}` : ''}`;
 
-const TEXT: Readonly<Record<string, (order: Order) => string>> = {
+/** План обучения: уровень → сколько. */
+const lessons = (plan: unknown): string =>
+  Object.entries((plan ?? {}) as Record<string, number>).map(([level, n]) => `${word('worker', level)}${n > 1 ? ` × ${n}` : ''}`).join(', ');
+
+const TEXT: Readonly<Record<string, (order: Order, seen: Game) => string>> = {
   produce: () => 'план производства',
   trade: () => 'план торговли',
   research: () => 'план науки',
   aid: () => 'помощь малым странам',
   recruit: (o) => `принять рабочих: ${str(o.count)}`,
-  train: (o) => `обучить: ${named('worker', o.level)}${Number(o.count) > 1 ? ` × ${str(o.count)}` : ''}`,
+  train: (o) => `обучить: ${lessons(o.plan)}`,
   hire: (o) => `нанять отряд: ${named('unit', o.kind)}`,
   enlist: (o) => `нанять полк: ${counted(o, 'regiment')}`,
   build: (o) => `заложить корабль: ${counted(o, 'ship')}`,
@@ -23,10 +28,10 @@ const TEXT: Readonly<Record<string, (order: Order) => string>> = {
   join: (o) => `присоединить: ${powerName(str(o.minor ?? o.to))}`,
   war: (o) => `объявить войну: ${powerName(str(o.to))}`,
   peace: (o) => `мир: ${powerName(str(o.to))}`,
-  march: (o) => `поход в область ${str(o.to)}`,
-  attack: (o) => `атака на область ${str(o.to)}`,
+  march: (o, seen) => `поход в область ${provinceName(seen, Number(o.to))}`,
+  attack: (o, seen) => `атака на область ${provinceName(seen, Number(o.to))}`,
   sail: (o) => (Array.isArray(o.to) ? `плыть в море (${o.to.join(', ')})` : 'плыть домой'),
-  mission: (o) => `задание «${named('task', o.kind)}»${typeof o.to === 'number' ? ` у области ${o.to}` : ''}`,
+  mission: (o, seen) => `задание «${named('task', o.kind)}»${typeof o.to === 'number' ? ` у области ${provinceName(seen, o.to)}` : ''}`,
 };
 
 /** Приказ словами. `seen` — партия глазами игрока: по ней отряд получает имя. */
@@ -35,7 +40,7 @@ export function orderText(seen: Game, order: Order): string {
     const unit = civilians(seen).units.find((u) => u.id === order.unit);
     return `${unit ? word('unit', unit.kind) : 'отряд'}, ${describe(order)}`;
   }
-  return TEXT[order.order]?.(order) ?? order.order;
+  return TEXT[order.order]?.(order, seen) ?? order.order;
 }
 
 const CODES = new RegExp(`(?<![A-Za-z])(${Object.keys(WORDS.country).join('|')})(?![A-Za-z])`, 'g');

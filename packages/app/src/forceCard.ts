@@ -1,5 +1,5 @@
 // Строки карточки клетки о своих полках и кораблях: кого послать, кнопки приказов, отмена. Правила — в `forceOrders.ts`.
-import type { Order, Verdict } from '@imp/rules';
+import type { Game, Order, Verdict } from '@imp/rules';
 import { cellAt } from '@imp/rules/board';
 import { isBroken, type Regiment } from '@imp/rules/modules/army';
 import type { Ship } from '@imp/rules/modules/navy';
@@ -8,6 +8,7 @@ import { check, seenOf, type Draft } from './draft.ts';
 import { attack, attackReach, dropForce, forceOrderOf, forcesAt, landingReach, march, marchReach, mission, putForce, sail, sailReach, type Key, type Point, type Reach } from './forceOrders.ts';
 import { orderText, plain } from './orderWords.ts';
 import type { Party } from './party.ts';
+import { provinceName } from './places.ts';
 import { word } from './words.ts';
 
 /** Приказ ждёт клетку на карте. */
@@ -29,7 +30,7 @@ export const LANDING_NOTE = 'Высадка идёт три хода: выйти
 
 const regimentLabel = (r: Regiment): string => `${word('regiment', r.kind)}${isBroken(r) ? ', разбит' : r.losses ? `, потери ${r.losses}` : ''}`;
 const shipLabel = (s: Ship): string => `${word('ship', s.kind)}${s.damage ? `, урон ${s.damage}` : ''}`;
-const duty = (s: Ship): string => (s.mission ? `${word('task', s.mission.kind)}${s.mission.to ? ` у области ${s.mission.to}` : ''}` : 'в порту столицы');
+const duty = (seen: Game, s: Ship): string => (s.mission ? `${word('task', s.mission.kind)}${s.mission.to ? ` у области ${provinceName(seen, s.mission.to)}` : ''}` : 'в порту столицы');
 
 export function forceCard(actions: ForceActions): { rows(party: Party, x: number, y: number): HTMLElement[] } {
   /** Кого игрок снял с приказа: по умолчанию идут все свободные. С новым ходом отметки сбрасываются. */
@@ -79,7 +80,7 @@ export function forceCard(actions: ForceActions): { rows(party: Party, x: number
         far('Атаковать', 'Полки: какую область атаковать — коснитесь её клетки', attackReach(seen, me, going), (px, py) => attack(me, ids, province(px, py))),
       ];
     });
-    const ships = group('Корабли', 'ships', here.ships, (s) => `${shipLabel(s)} (${duty(s)})`, (going) => {
+    const ships = group('Корабли', 'ships', here.ships, (s) => `${shipLabel(s)} (${duty(seen, s)})`, (going) => {
       const ids = going.map((s) => s.id);
       return [
         far('Плыть', 'Корабли: куда плыть — коснитесь клетки моря', sailReach(seen, me, going), (px, py) => sail(me, ids, { x: px, y: py })),

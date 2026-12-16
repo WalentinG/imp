@@ -11,6 +11,7 @@ import { seenOf, type Draft } from './draft.ts';
 import { labor, peasantsAsked, shelfOf, shortages, spending } from './economyNeeds.ts';
 import { countOf, industry, more, planOf, withCount, type EconomyOrder, type Line } from './economyOrders.ts';
 import type { Party } from './party.ts';
+import { withTech, type TechRow } from './techText.ts';
 import { word, type WordGroup } from './words.ts';
 
 export interface EconomyScreen {
@@ -21,6 +22,12 @@ export interface EconomyScreen {
 const goods = (bundle: Bundle): string => (Object.entries(bundle) as [Good, number][]).filter(([, n]) => n).map(([good, n]) => `${word('good', good)} ${n}`).join(', ') || 'ничего';
 /** Причина отказа без кодов движка: имена уровней и рецептов — из словаря. */
 const plain = (reason: string): string => reason.replace(/[a-z][A-Za-z]*/g, (code) => (word('worker', code) !== code ? word('worker', code) : word('recipe', code)));
+/** Какая наука открывает строку: по полям `TECHS`. */
+const OPENS: Partial<Record<EconomyOrder, (tech: TechRow, of: string) => boolean>> = {
+  produce: (t, of) => t.recipe === of,
+  train: (t, of) => t.training === of,
+  hire: (t, of) => (of === 'merchant' ? !!t.merchants : of === 'railBuilder' && !!t.rails),
+};
 const title = (text: string): HTMLElement => el('h3', { textContent: text });
 const line = (text: string, className = ''): HTMLElement => el('p', { textContent: text, className });
 
@@ -41,7 +48,7 @@ export function economyScreen(first: Party, actions: { draft(next: Draft): void 
       less.disabled = n === 0;
       add.disabled = !verdict.ok;
       return el('div', { className: 'row' },
-        el('span', {}, el('b', { textContent: name }), ` · ${note}`, !verdict.ok && el('small', { className: 'warn', textContent: ` — ${plain(verdict.reason)}` })),
+        el('span', {}, el('b', { textContent: name }), ` · ${note}`, !verdict.ok && el('small', { className: 'warn', textContent: ` — ${withTech(plain(verdict.reason), (t) => OPENS[order]?.(t, of) ?? false)}` })),
         el('span', { className: 'acts' }, less, el('b', { textContent: String(n) }), add));
     }
     const rows = (order: EconomyOrder, group: WordGroup, kinds: readonly string[], note: (kind: string) => string): HTMLElement[] =>

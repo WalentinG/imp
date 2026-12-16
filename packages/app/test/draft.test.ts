@@ -63,8 +63,8 @@ test('Часть 5: отказ называет причину, кнопка —
   const [engineer, builder, explorer] = ['engineer', 'builder', 'explorer'].map((kind) => unit(party, kind)) as [ReturnType<typeof unit>, ReturnType<typeof unit>, ReturnType<typeof unit>];
   const seen = seenOf(party);
   const said = (u: typeof engineer): Record<string, string> => Object.fromEntries(choices(seen, u).map((c) => [c.label, c.verdict.ok ? '' : c.verdict.reason]));
-  assert.deepEqual(said(engineer), { Порт: 'порт уже есть', Форт: 'нужна наука', 'Дорога…': '', 'Идти…': '' });
-  assert.deepEqual(said(builder), { Улучшить: 'нужна наука', 'Идти…': '' });
+  assert.deepEqual(said(engineer), { Порт: 'порт уже есть', Форт: 'нужна наука «Горное дело»', 'Дорога…': '', 'Идти…': '' });
+  assert.deepEqual(said(builder), { Улучшить: 'нужна наука «Огораживание»', 'Идти…': '' });
   assert.deepEqual(said(explorer), { Разведать: 'не клетка руды', 'Идти…': '' });
   const home = seen.board.cells[engineer.cell]!;
   assert.equal(reason(party, aimed(builder, 'move', home.x, home.y)), 'клетка занята');

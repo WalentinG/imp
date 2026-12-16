@@ -2,6 +2,7 @@
 import { viewFor, type Game, type PowerId } from '@imp/rules';
 import { generateWorld, renderWorld, setBoard, type World } from '@imp/sketch';
 import { button, el } from './dom.ts';
+import { word } from './words.ts';
 
 const CELL = 40;
 const SVG = 'http://www.w3.org/2000/svg';
@@ -50,13 +51,22 @@ export function mapView(game: Game, onCell: (x: number, y: number) => void): Map
     if (!cell) return;
     picked = cell.getAttribute('data-cell')!;
     mark();
+    const at = cell.getBoundingClientRect();
     const [x, y] = picked.split(',').map(Number) as [number, number];
     onCell(x, y);
+    // Карточка выросла и закрыла клетку — карта подвигается ровно настолько, чтобы клетка осталась видна.
+    const over = at.bottom - box.getBoundingClientRect().bottom + 4;
+    if (over > 0) box.scrollBy(0, over);
   });
 
   const scale = (by: number): void => {
+    const was = zoom;
+    const middle = [box.scrollLeft + box.clientWidth / 2, box.scrollTop + box.clientHeight / 2] as const;
     zoom = Math.min(2, Math.max(0.25, zoom * by));
     fit();
+    // Середина экрана остаётся на той же клетке.
+    const k = zoom / was;
+    box.scrollTo(middle[0] * k - box.clientWidth / 2, middle[1] * k - box.clientHeight / 2);
   };
   const root = el('div', { className: 'mapwrap' }, box, el('div', { className: 'zoom' }, button('+', () => scale(1.25)), button('−', () => scale(0.8))));
 
@@ -69,7 +79,8 @@ export function mapView(game: Game, onCell: (x: number, y: number) => void): Map
     show(now, me) {
       const first = !svg();
       const board = viewFor(now, me);
-      setBoard(world, board);
+      // Схема подписывает города именем из снимка: подписи на карте — те же, что в карточке и в итоге.
+      setBoard(world, { ...board, towns: board.towns.map((t) => ({ ...t, name: word('town', t.name) })) });
       box.innerHTML = renderWorld(world, { cell: CELL });
       fit();
       mark();

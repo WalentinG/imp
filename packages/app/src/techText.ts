@@ -2,6 +2,14 @@
 import { TECHS, type TechId } from '@imp/rules/content';
 import { word } from './words.ts';
 
+export type TechRow = (typeof TECHS)[TechId];
+
+/** Причина «нужна наука» с именем науки: «нужна наука «Ученичество»»; прочие причины — как есть. */
+export function withTech(reason: string, opens: (tech: TechRow) => boolean): string {
+  const id = reason.endsWith('нужна наука') && (Object.keys(TECHS) as TechId[]).find((tech) => opens(TECHS[tech]));
+  return id ? `${reason} «${word('tech', id)}»` : reason;
+}
+
 /** «рецепт: сталь · форт до уровня 3». Пусто — наука только открывает дорогу к следующим. */
 export function gives(id: TechId): string {
   const t = TECHS[id];

@@ -5,6 +5,7 @@ import { capitalOf, provincesToWin, type PoliticsState } from '@imp/rules/module
 import { civilians } from '../src/cellInfo.ts';
 import { check, seenOf } from '../src/draft.ts';
 import { endingOf } from '../src/ending.ts';
+import { orderText } from '../src/orderWords.ts';
 import { begin, endTurn, findWorld, loadParty, politics, saveParty, type Party } from '../src/party.ts';
 import { report } from '../src/turnReport.ts';
 import { aimed } from '../src/unitOrders.ts';
@@ -90,7 +91,7 @@ test('Часть 10: сперва важное, потом построенно�
     { type: 'diplomacy/peaceOffered', data: { power: 'france', to: me } },
   )).lines;
   assert.deepEqual(lines.map((l) => [l.rank, l.text]), [
-    [0, 'Область 7 взята: Франция; прежний владелец — Испания'],
+    [0, 'Область Бордо взята: Франция; прежний владелец — Испания'],
     [0, 'Война: Франция объявляет войну, противник — Англия'],
     [0, 'Франция предлагает мир. Согласие — ваш приказ «мир» на экране «Страны»'],
     [1, 'Клетка улучшена до уровня 1'],
@@ -100,6 +101,39 @@ test('Часть 10: сперва важное, потом построенно�
   ]);
   assert.deepEqual(lines[3]!.cell, { x: party.game.board.cells[0]!.x, y: party.game.board.cells[0]!.y });
   assert.equal(lines[4]!.tab, 'Наука');
+  const town = party.game.board.towns.find((t) => t.province === 7)!;
+  assert.deepEqual(lines[0]!.cell, { x: party.game.board.cells[town.cell]!.x, y: party.game.board.cells[town.cell]!.y });
+});
+
+test('Часть 11: сделки по товару — одной строкой, урезанный план — на рынке, а не в важном', () => {
+  const party = start();
+  const { me } = party;
+  const lines = report(withEvents(party,
+    { type: 'trade/cut', data: { power: me, side: 'offer', good: 'lumber', planned: 4, count: 2, reason: 'market' } },
+    { type: 'trade/deal', data: { seller: me, buyer: 'alba', good: 'lumber', count: 1, price: 250 } },
+    { type: 'trade/deal', data: { seller: me, buyer: 'bern', good: 'lumber', count: 1, price: 250 } },
+  )).lines;
+  assert.deepEqual(lines.map((l) => [l.rank, l.text]), [
+    [4, 'Продажа урезана: доски — 2 из 4, не нашлось встречной заявки'],
+    [4, 'Продано: доски × 2 по 250 — покупатели Шотландия, Берн'],
+  ]);
+});
+
+test('Часть 11: мир заключён этим ходом — согласия на него итог уже не просит', () => {
+  const party = start();
+  const { me } = party;
+  const said = texts(withEvents(party,
+    { type: 'diplomacy/peaceOffered', data: { power: 'france', to: me } },
+    { type: 'diplomacy/peaceOffered', data: { power: 'spain', to: me } },
+    { type: 'diplomacy/peace', data: { power: 'france', to: me } },
+  ));
+  assert.deepEqual(said, ['Испания предлагает мир. Согласие — ваш приказ «мир» на экране «Страны»', 'Мир: Франция — Англия']);
+});
+
+test('Часть 11: приказ обучения назван по плану движка, область — по городу', () => {
+  const seen = seenOf(start());
+  assert.equal(orderText(seen, { power: 'england', order: 'train', plan: { apprentice: 2, journeyman: 1 } }), 'обучить: ученик × 2, подмастерье');
+  assert.equal(orderText(seen, { power: 'england', order: 'march', regiments: [], to: 7 }), 'поход в область Бордо');
 });
 
 test('Часть 10: победа показана', () => {

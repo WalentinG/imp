@@ -80,7 +80,7 @@ test('Часть 9: карточка клетки — полки области,
   const reach = sailReach(seen, ME, here.ships);
   assert.ok(reach.open.length > 0 && reach.open.length < seaZones(seen.board).cells.length, 'за ход доплыть можно не всюду');
   assert.equal(said(party, sail(ME, ids(here.ships), 'home')), 'корабли уже там');
-  assert.equal(orderText(seen, mission(ME, ids(here.ships), 'landing', OVERSEA)), 'задание «высадка» у области 27');
+  assert.equal(orderText(seen, mission(ME, ids(here.ships), 'landing', OVERSEA)), 'задание «высадка» у области Перт');
   assert.equal(orderText(seen, sail(ME, ids(here.ships), 'home')), 'плыть домой');
 });
 

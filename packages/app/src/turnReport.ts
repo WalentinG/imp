@@ -5,6 +5,7 @@ import { endingOf, type Ending } from './ending.ts';
 import { visibleEvents } from './events.ts';
 import { bundleText, orderText, plain } from './orderWords.ts';
 import type { Party } from './party.ts';
+import { provinceCell, provinceName } from './places.ts';
 import { claimText, REPEATED } from './refusals.ts';
 import { powerName, word } from './words.ts';
 
@@ -28,20 +29,22 @@ export interface Report {
 }
 
 type Data = Record<string, any>; // данные события описаны в api модуля-источника; здесь читаются только названные поля
-type Writer = (d: Data, at: (cell: unknown) => Line['cell']) => Omit<Line, 'rank'> | null;
+/** Область: имя и клетка её города. */
+type Land = (province: unknown) => { name: string; cell?: Line['cell'] };
+type Writer = (d: Data, at: (cell: unknown) => Line['cell'], land: Land) => Omit<Line, 'rank'> | null;
 
 const name = (id: unknown): string => (id ? powerName(String(id)) : 'никто');
 /** Вид полка или корабля из его имени: `england-arquebusiers-1`. Погибшего в состоянии уже нет. */
 const kindOf = (id: unknown): string => String(id).split('-').at(-2) ?? String(id);
 const CUT: Readonly<Record<string, string>> = { stock: 'нет товара на складе', holds: 'не хватило трюмов', money: 'не хватило денег', market: 'не нашлось встречной заявки' };
 
-const captured: Writer = (d) => ({ text: `Область ${d.province} взята: ${name(d.power)}${d.from ? `; прежний владелец — ${name(d.from)}` : ''}` });
+const captured: Writer = (d, _, land) => ({ cell: land(d.province).cell, text: `Область ${land(d.province).name} взята: ${name(d.power)}${d.from ? `; прежний владелец — ${name(d.from)}` : ''}` });
 
 /** События, которые видят все. */
 const PUBLIC: Readonly<Record<string, Writer>> = {
   'diplomacy/war': (d) => ({ text: `Война: ${name(d.power)} объявляет войну, противник — ${name(d.to)}`, tab: 'Страны' }),
   'diplomacy/peace': (d) => ({ text: `Мир: ${name(d.power)} — ${name(d.to)}`, tab: 'Страны' }),
-  'army/battle': (d) => ({ text: `Бой за область ${d.province}: нападает ${name(d.attacker)}, защищается ${name(d.defender)} — ${d.won ? 'нападение удалось' : 'нападение отбито'}` }),
+  'army/battle': (d, _, land) => ({ cell: land(d.province).cell, text: `Бой за область ${land(d.province).name}: нападает ${name(d.attacker)}, защищается ${name(d.defender)} — ${d.won ? 'нападение удалось' : 'нападение отбито'}` }),
   'navy/battle': (d) => ({ text: `Морской бой: ${name(d.seeker)} — ${name(d.found)}, победитель — ${name(d.winner)}` }),
   'army/captured': captured,
   'politics/captured': captured,
@@ -59,7 +62,7 @@ const OWN: Readonly<Record<string, readonly [rank: number, write: Writer]>> = {
   'credit/warning': [0, (d) => ({ text: `Долг ${d.debt} больше предела ${d.limit}`, bad: true, tab: 'Хозяйство' })],
   'credit/bankrupt': [0, (d) => ({ text: `Банкротство: долг ${d.debt}`, bad: true, tab: 'Хозяйство' })],
   'industry/cut': [0, (d) => ({ text: `Производство урезано: ${word('recipe', d.recipe)} — ${d.count} из ${d.planned}`, bad: true, tab: 'Хозяйство' })],
-  'trade/cut': [0, (d) => ({ text: `${d.side === 'bid' ? 'Покупка' : 'Продажа'} урезана: ${word('good', d.good)} — ${d.count} из ${d.planned}, ${CUT[d.reason] ?? d.reason}`, bad: true, tab: 'Рынок' })],
+  'trade/cut': [4, (d) => ({ text: `${d.side === 'bid' ? 'Покупка' : 'Продажа'} урезана: ${word('good', d.good)} — ${d.count} из ${d.planned}, ${CUT[d.reason] ?? d.reason}`, bad: true, tab: 'Рынок' })],
   'industry/fed': [0, (d) => (d.died ? { text: `Рабочие умерли от голода: ${d.died}`, bad: true, tab: 'Хозяйство' } : null)],
   'army/fed': [0, (d) => (d.hungry ? { text: `Полки голодают: ${d.hungry}`, bad: true, tab: 'Хозяйство' } : null)],
   'navy/fed': [0, (d) => (d.hungry ? { text: `Корабли без еды: ${d.hungry}`, bad: true, tab: 'Хозяйство' } : null)],
@@ -93,9 +96,14 @@ export function report(party: Party): Report {
     const found = game.board.cells[Number(cell)];
     return found && { x: found.x, y: found.y };
   };
+  const land: Land = (province) => ({ name: provinceName(game, Number(province)), cell: provinceCell(game, Number(province)) });
   const events = visibleEvents(party.events, me);
+  /** С кем мир уже заключён этим ходом: звать к согласию поздно. */
+  const settled = new Set(events.filter((e) => e.type === 'diplomacy/peace').map((e) => e.data as Data).flatMap(({ power, to }) => (power === me ? [to] : to === me ? [power] : [])));
   const retaken = new Set(events.filter((e) => e.type === 'politics/captured').map((e) => (e.data as Data).province));
   const lines: Line[] = [];
+  /** Сделки по товару одной строкой: цена у товара за ход одна. */
+  const deals = new Map<string, { sold: boolean; price: number; count: number; with: string[] }>();
 
   for (const event of events) {
     const d = (event.data ?? {}) as Data;
@@ -105,20 +113,26 @@ export function report(party: Party): Report {
     } else if (event.type === 'stock/refused') {
       if (d.power === me && !REPEATED.test(d.id)) lines.push({ rank: 0, bad: true, tab: 'Хозяйство', text: `Склад отказал: ${claimText(d.id)} — ${d.reason}${bundleText(d.cost) ? ` (нужно: ${bundleText(d.cost)})` : ''}` });
     } else if (event.type === 'diplomacy/peaceOffered' && d.to === me) {
-      lines.push({ rank: 0, tab: 'Страны', text: `${name(d.power)} предлагает мир. Согласие — ваш приказ «мир» на экране «Страны»` });
+      if (!settled.has(d.power)) lines.push({ rank: 0, tab: 'Страны', text: `${name(d.power)} предлагает мир. Согласие — ваш приказ «мир» на экране «Страны»` });
     } else if (event.type === 'trade/deal') {
       const sold = d.seller === me;
-      lines.push({ rank: 4, tab: 'Рынок', text: `${sold ? 'Продано' : 'Куплено'}: ${word('good', d.good)} × ${d.count} по ${d.price} — ${sold ? 'покупатель' : 'продавец'} ${name(sold ? d.buyer : d.seller)}` });
+      const key = `${sold ? 'Продано' : 'Куплено'}: ${word('good', d.good)}`;
+      const deal = deals.get(key) ?? { sold, price: d.price, count: 0, with: [] };
+      deals.set(key, { ...deal, count: deal.count + d.count, with: [...deal.with, name(sold ? d.buyer : d.seller)] });
     } else if (event.type === 'stock/plundered') {
       lines.push({ rank: 0, ...(d.from === me ? { bad: true as const } : {}), text: `Казна разграблена: ${name(d.from)} теряет ${d.money}, получает ${name(d.power)}` });
     } else if (PUBLIC[event.type]) {
       if (event.type === 'army/captured' && retaken.has(d.province)) continue; // то же самое скажет politics/captured
-      lines.push({ rank: 0, ...PUBLIC[event.type]!(d, at)! });
+      lines.push({ rank: 0, ...PUBLIC[event.type]!(d, at, land)! });
     } else if (OWN[event.type] && d.power === me) {
       const [rank, write] = OWN[event.type]!;
-      const line = write(d, at);
+      const line = write(d, at, land);
       if (line) lines.push({ rank, ...line });
     }
+  }
+  for (const [key, { sold, price, count, with: sides }] of deals) {
+    const side = `${sold ? 'покупател' : 'продав'}${sides.length > 1 ? (sold ? 'и' : 'цы') : sold ? 'ь' : 'ец'}`;
+    lines.push({ rank: 4, tab: 'Рынок', text: `${key} × ${count} по ${price} — ${side} ${sides.join(', ')}` });
   }
   return { ending: endingOf(party), lines: lines.map((line, i) => [line, i] as const).sort(([a, i], [b, j]) => a.rank - b.rank || i - j).map(([line]) => line) };
 }

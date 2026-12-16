@@ -15,7 +15,7 @@ export interface ScienceScreen {
 }
 
 /** Причина отказа без кодов наук. */
-const plain = (reason: string): string => reason.replace(/[a-z][A-Za-z]*/g, (code) => word('tech', code));
+const plain = (reason: string): string => reason.replace(/[a-z][A-Za-z]*/g, (code) => word('tech', code)).replace('проектов больше, чем мест', 'все места заняты: снимите проект');
 const title = (text: string): HTMLElement => el('h3', { textContent: text });
 const line = (text: string, className = ''): HTMLElement => el('p', { textContent: text, className });
 

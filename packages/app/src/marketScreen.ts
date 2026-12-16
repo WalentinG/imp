@@ -18,7 +18,7 @@ export interface MarketScreen {
 
 const CUT: Readonly<Record<Cut['reason'], string>> = { stock: 'нет на складе', holds: 'не хватило трюмов', money: 'не хватило денег', market: 'не нашлось другой стороны' };
 /** Причина отказа без кодов товаров. */
-const plain = (reason: string): string => reason.replace(/[a-z][A-Za-z]*/g, (code) => word('good', code));
+const plain = (reason: string): string => reason.replace(/[a-z][A-Za-z]*/g, (code) => `«${word('good', code)}»`);
 const title = (text: string): HTMLElement => el('h3', { textContent: text });
 const line = (text: string, className = ''): HTMLElement => el('p', { textContent: text, className });
 
