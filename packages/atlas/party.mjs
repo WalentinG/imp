@@ -1,11 +1,11 @@
-// Партия для страницы map.html и для map.cjs: мир по номеру, первый снимок и ещё 20 ходов ботов → dist/party.js.
+// Партия для страницы map.html и для map.cjs: мир из party-world.json, первый снимок и ещё 20 ходов ботов → dist/party.js.
+// Это мир 1 из @imp/worlds до Нового Света: его клетки (u t c n i d) atlas ещё не рисует.
 // Только здесь atlas заглядывает в соседние пакеты; в саму карту приходят одни данные.
 import fs from 'node:fs'
-import {makeWorld} from '../worlds/src/index.ts'
 import {createGame,resolveTurn,seenBy,viewFor} from '../rules/src/index.ts'
 import {bot,byCountry} from '../bots/src/index.ts'
 
-const {grid,options,seed}=makeWorld(1),powers=options.powers,me=powers[0],cast=byCountry(powers)
+const {grid,options,seed}=JSON.parse(fs.readFileSync(new URL('party-world.json',import.meta.url),'utf8')),powers=options.powers,me=powers[0],cast=byCountry(powers)
 let game=createGame(grid,options,seed)
 const boards=[viewFor(game,me)]
 for(let turn=0;turn<20;turn++){
