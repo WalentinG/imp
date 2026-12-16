@@ -1,4 +1,4 @@
-// Слой view: снимок board по контракту версии 5, changes как разница снимков, и приёмка этапа 2.
+// Слой view: снимок board по контракту версии 6, changes как разница снимков, и приёмка этапа 2.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { START_STOCK } from '../src/content/index.ts';
@@ -21,12 +21,12 @@ const SCRIPT: Order[][] = [
   [{ power: 'portugal', order: 'holds', split: { timber: 1 } }],
 ];
 
-test('снимок на начало партии: поля контракта версии 5', () => {
+test('снимок на начало партии: поля контракта версии 6', () => {
   const board = viewFor(solo(), 'portugal');
-  assert.deepEqual(Object.keys(board), ['levels', 'towns', 'roads', 'rails', 'ports', 'forts', 'armies', 'fleets', 'units', 'owners', 'deposits', 'works']);
+  assert.deepEqual(Object.keys(board), ['hidden', 'levels', 'towns', 'roads', 'rails', 'ports', 'forts', 'armies', 'fleets', 'units', 'owners', 'deposits', 'works']);
   assert.deepEqual(board.levels, { '4,3': 1, '3,4': 1, '5,4': 1, '3,5': 1, '4,5': 1 });
   assert.deepEqual(board.towns.map((t) => `${t.name}:${t.type}:${t.x},${t.y}:${t.province}`), ['Oporto:town:5,1:2', 'Lisbon:capital:4,4:1', 'Alex:town:9,4:3']);
-  assert.deepEqual(board.units, [{ x: 3, y: 4, kind: 'builder' }, { x: 4, y: 4, kind: 'engineer' }, { x: 5, y: 4, kind: 'explorer' }]);
+  assert.deepEqual(board.units, [{ x: 3, y: 4, owner: 'portugal', kind: 'builder' }, { x: 4, y: 4, owner: 'portugal', kind: 'engineer' }, { x: 5, y: 4, owner: 'portugal', kind: 'explorer' }]);
   assert.deepEqual(board.owners, { 1: 'portugal', 2: 'portugal', 3: 'portugal', 4: 'portugal', 5: 'portugal' });
   assert.deepEqual([board.roads, board.rails, board.ports, board.armies, board.works, board.deposits], [[], [], [], [], [], {}]);
   assert.deepEqual(board.forts, [{ x: 5, y: 1, level: 1 }, { x: 4, y: 4, level: 1 }, { x: 9, y: 4, level: 1 }]);
@@ -63,8 +63,8 @@ test('перемещение отряда — пара операций unit, к
   const game = solo();
   const next = resolveTurn(game, [cmd('move', BUILDER, 5, 3)]).game;
   assert.deepEqual(boardChanges(viewFor(game, 'portugal'), viewFor(next, 'portugal')), [
-    { op: 'unit', x: 3, y: 4, kind: null },
-    { op: 'unit', x: 5, y: 3, kind: 'builder' },
+    { op: 'unit', x: 3, y: 4, owner: 'portugal', kind: null },
+    { op: 'unit', x: 5, y: 3, owner: 'portugal', kind: 'builder' },
   ]);
 });
 
@@ -123,7 +123,7 @@ test('приёмка этапа 2: дорога к ферме даёт зерн�
   assert.deepEqual(board.roads, [[4, 3, 4, 4]]);
   assert.deepEqual(board.ports, [{ x: 1, y: 4 }]);
   assert.equal(board.levels['5,3'], 1);
-  assert.deepEqual(board.units, [{ x: 5, y: 3, kind: 'builder' }, { x: 1, y: 4, kind: 'engineer' }]);
+  assert.deepEqual(board.units, [{ x: 5, y: 3, owner: 'portugal', kind: 'builder' }, { x: 1, y: 4, owner: 'portugal', kind: 'engineer' }]);
   const ops = new Set(changes.map((c) => c.op));
   for (const op of ['owner', 'level', 'town', 'road', 'port', 'unit', 'work']) assert.ok(ops.has(op as Change['op']), op);
 });

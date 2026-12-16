@@ -101,7 +101,7 @@ export function viewFor(game: Game, power: PowerId): BoardView {
 
 /** Партия глазами державы: карта и всё открытое как есть, чужое скрытое пусто (свод «Соперники», Ъ4–Ъ6). Для ботов и подсказок, не для расчёта хода. */
 export function seenBy(game: Game, power: PowerId): Game {
-  return { ...game, state: deepFreeze(seen(game.state, power)) };
+  return { ...game, state: deepFreeze(seen(game.board, game.state, power)) };
 }
 
 /** Растёт, когда меняется состояние модулей; сохранение другой версии отклоняется. */

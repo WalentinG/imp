@@ -3,9 +3,11 @@
 
 import type { PowerId } from '../core/index.ts';
 import type { Ore, UnitKind } from '../content/index.ts';
-import { EMPTY_BOARD, canonical, type BoardView, type FleetView, type RoadView, type TownView, type WorkView } from './board.ts';
+import { EMPTY_BOARD, canonical, type BoardView, type FleetView, type RoadView, type TownView, type UnitView, type WorkView } from './board.ts';
 
 export type Change =
+  /** `hide` бывает только в списке от пустой карты: открытое не закрывается (Й6). */
+  | { op: 'reveal' | 'hide'; x: number; y: number }
   | { op: 'owner'; province: number; owner: PowerId | null }
   | { op: 'level'; x: number; y: number; level: number }
   | { op: 'town'; x: number; y: number; town: TownView | null }
@@ -15,7 +17,7 @@ export type Change =
   | { op: 'army'; x: number; y: number; owner: string; size: number }
   | { op: 'fleet'; x: number; y: number; owner: string; size: number }
   | { op: 'deposit'; x: number; y: number; kind: Ore | null }
-  | { op: 'unit'; x: number; y: number; kind: UnitKind | null }
+  | { op: 'unit'; x: number; y: number; owner: PowerId; kind: UnitKind | null }
   | { op: 'work'; x: number; y: number; kind: WorkView['kind']; turnsLeft: number };
 
 const at = (key: string): { x: number; y: number } => {
@@ -38,6 +40,8 @@ export function boardChanges(before: BoardView | null, after: BoardView): Change
   const a = before ?? EMPTY_BOARD;
   const b = after;
   const out: Change[] = [];
+  const cells = (board: BoardView): Record<string, true> => Object.fromEntries(board.hidden.map((key) => [key, true]));
+  for (const [key, , now] of changed(cells(a), cells(b))) out.push({ op: now ? 'hide' : 'reveal', ...at(key) });
   for (const [province, , owner] of changed(a.owners, b.owners)) out.push({ op: 'owner', province: Number(province), owner: owner ?? null });
   for (const [key, , level] of changed(a.levels, b.levels)) out.push({ op: 'level', ...at(key), level: level ?? 0 });
   for (const [key, , town] of changed(index(a.towns), index(b.towns))) out.push({ op: 'town', ...at(key), town: town ?? null });
@@ -53,7 +57,8 @@ export function boardChanges(before: BoardView | null, after: BoardView): Change
   const fleets = (list: readonly FleetView[]) => Object.fromEntries(list.map((f) => [ownerKey(f), f]));
   for (const [, was, fleet] of changed(fleets(a.fleets), fleets(b.fleets))) out.push({ op: 'fleet', x: (fleet ?? was)!.x, y: (fleet ?? was)!.y, owner: (fleet ?? was)!.owner, size: fleet?.size ?? 0 });
   for (const [key, , kind] of changed(a.deposits, b.deposits)) out.push({ op: 'deposit', ...at(key), kind: kind ?? null });
-  for (const [key, , unit] of changed(index(a.units), index(b.units))) out.push({ op: 'unit', ...at(key), kind: unit?.kind ?? null });
+  const units = (list: readonly UnitView[]) => Object.fromEntries(list.map((u) => [ownerKey(u), u]));
+  for (const [, was, unit] of changed(units(a.units), units(b.units))) out.push({ op: 'unit', x: (unit ?? was)!.x, y: (unit ?? was)!.y, owner: (unit ?? was)!.owner, kind: unit?.kind ?? null });
   for (const [key, was, work] of changed(index(a.works), index(b.works)))
     out.push({ op: 'work', ...at(key), kind: (work ?? was)!.kind, turnsLeft: work?.turnsLeft ?? 0 });
   return out;
@@ -68,7 +73,8 @@ export function applyChanges(board: BoardView | null, changes: readonly Change[]
   ];
   for (const c of changes) {
     const key = 'x' in c ? `${c.x},${c.y}` : '';
-    if (c.op === 'owner') c.owner === null ? delete next.owners[c.province] : (next.owners[c.province] = c.owner);
+    if (c.op === 'reveal' || c.op === 'hide') next.hidden = [...next.hidden.filter((k) => k !== key), ...(c.op === 'hide' ? [key] : [])];
+    else if (c.op === 'owner') c.owner === null ? delete next.owners[c.province] : (next.owners[c.province] = c.owner);
     else if (c.op === 'level') c.level === 0 ? delete next.levels[key] : (next.levels[key] = c.level);
     else if (c.op === 'town') next.towns = put(next.towns, c.x, c.y, c.town);
     else if (c.op === 'road' || c.op === 'rail') {
@@ -80,7 +86,7 @@ export function applyChanges(board: BoardView | null, changes: readonly Change[]
     else if (c.op === 'army') next.armies = put(next.armies, c.x, c.y, c.size > 0 ? { x: c.x, y: c.y, owner: c.owner, size: c.size } : null);
     else if (c.op === 'fleet') next.fleets = [...next.fleets.filter((f) => ownerKey(f) !== `${c.x},${c.y},${c.owner}`), ...(c.size > 0 ? [{ x: c.x, y: c.y, owner: c.owner, size: c.size }] : [])];
     else if (c.op === 'deposit') c.kind === null ? delete next.deposits[key] : (next.deposits[key] = c.kind);
-    else if (c.op === 'unit') next.units = put(next.units, c.x, c.y, c.kind ? { x: c.x, y: c.y, kind: c.kind } : null);
+    else if (c.op === 'unit') next.units = [...next.units.filter((u) => ownerKey(u) !== ownerKey(c)), ...(c.kind ? [{ x: c.x, y: c.y, owner: c.owner, kind: c.kind }] : [])];
     else if (c.op === 'work') next.works = put(next.works, c.x, c.y, c.turnsLeft > 0 ? { x: c.x, y: c.y, kind: c.kind, turnsLeft: c.turnsLeft } : null);
   }
   return canonical(next);
