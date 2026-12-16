@@ -595,45 +595,21 @@ function terrainSampler(data){
 function surfaceMesh(data){
  const W=data.grid.w,H=data.grid.h,K=1,S=64,rocks=[];
  const world=terrainSampler(data)
- const {noise:coastNoise,rand:joint}=randomField(data.grid.seed)
- // Piecewise planar rock joints. Rotated triangles give the shore straight
- // runs and abrupt changes of direction without following grid rows.
- function fracture(u,v){
-  const i=Math.floor(u),j=Math.floor(v),x=u-i,y=v-j
-  const a=joint(i,j,981),b=joint(i+1,j,981),c=joint(i,j+1,981),d=joint(i+1,j+1,981)
-  const f=x+y<1?a*(1-x-y)+b*x+c*y:d*(x+y-1)+b*(1-y)+c*(1-x)
-  return clamp((f-.5)*3.6,-1,1)
- }
+ const coastNoise=randomField(data.grid.seed).noise
 // Zero crossings of the terrain mesh, in cell coordinates.
 function shoreline(nx,ny,steps){
  const stride=nx+1,N=stride*(ny+1),values=new Float32Array(N),distance=new Float32Array(N).fill(1),occupied=new Set();
- // Oblique fracture lines interrupt the smooth cell envelope. The rock
- // anchors and the water shader must see the same displaced contour.
- function contour(x,y){
-  const base=world.coast(x,y)
-  if(Math.abs(base)>.95)return base
-  const u=.8*x+.6*y,v=.8*y-.6*x
-  const ledge=coastNoise(u*.72,v*1.35,.49,941)
-  const cut=coastNoise(v,u*1.51,.243,942)
-  const tooth=coastNoise(u,v,.146,943)
-  const headland=clamp((4*base-world.coast(x-.52,y)-world.coast(x+.52,y)-world.coast(x,y-.52)-world.coast(x,y+.52))*.42)
-  const fault=fracture((u+.32*v)/.61,v/.47)
-  // Preserve narrow capes and cut deeper notches on long straight runs.
-  const block=fracture(v/.89,(u-.24*v)/.75)
-  const erosion=.15*ledge+.12*cut+.082*tooth+.16+.53*headland+.53*fault+.49*block+.31*Math.max(0,block)
-  return base+erosion*(1-smooth(clamp((Math.abs(base)-.18)/.77)))
- }
- for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++)values[j*stride+i]=contour(i/steps-2,j/steps-2);
+ for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++)values[j*stride+i]=world.coast(i/steps-2,j/steps-2);
  function crossing(i,j,d,e,t){
   const a=i+d*t,b=j+e*t,x=a/steps-2,y=b/steps-2;
   for(let l=Math.max(0,j-7);l<=Math.min(ny,j+8);l++)for(let k=Math.max(0,i-7);k<=Math.min(nx,i+8);k++){
    const pos=l*stride+k;
    distance[pos]=Math.min(distance[pos],((a-k)**2+(b-l)**2)/64)
   }
-  const key=Math.floor(a/1.5)+','+Math.floor(b/1.5);
+  const key=Math.floor(a/2)+','+Math.floor(b/2);
   if(occupied.has(key))return;
   occupied.add(key);
-  const dx=contour(x+.125,y)-contour(x-.125,y),dy=contour(x,y+.125)-contour(x,y-.125);
+  const dx=world.coast(x+.17,y)-world.coast(x-.17,y),dy=world.coast(x,y+.17)-world.coast(x,y-.17);
   const theta=Math.atan2(dy/K,dx);
   const rock=world.field(x,y,'scree');
   const hash=Math.sin(x*34+y*73);
@@ -641,16 +617,9 @@ function shoreline(nx,ny,steps){
   const depth=Math.max(0,-world.coast(x-.24*Math.cos(theta),y-.24*Math.sin(theta)));
   // Adjacent cuts share geology, and distant edits never renumber the coast.
   const exposure=coastNoise(x,y,1.14,681)+rock*.62+depth*.16
-  const family=exposure>-.22||depth>1.03?0:4
+  const family=exposure>-.03?0:4
   const id=family+Math.min(3,Math.floor(2+2*coastNoise(x,y,.29,682)))
-  const len=S*(.57+.112*hash+.10*rock+.045*depth+.114*coastNoise(x,y,.42,947));
-  // Keep the finer shoreline samples for the water even where a single
-  // large face spans several crossings. Preserve corners with opposed normals.
-  for(let n=rocks.length-1;n>=0;n--){
-   const [u,v,angle,other]=rocks[n]
-   if(y*S-v>S*.6)break
-   if(Math.cos(angle-theta)>.56&&Math.hypot(x*S-u,y*S-v)<S*(id<4&&other<4?.365:.27))return
-  }
+  const len=S*(.65+.095*hash+.10*rock+.045*depth);
   rocks.push([x*S,y*S,theta,id,len,rock,depth])
  }
  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
@@ -658,26 +627,10 @@ function shoreline(nx,ny,steps){
   if((v>0)!==(values[k+1]>0))crossing(i,j,1,0,v/(v-values[k+1]));
   if((v>0)!==(values[k+stride]>0))crossing(i,j,0,1,v/(v-values[k+stride]))
  }
- // In the water the signed value is optical depth. Sample land around
- // each point to distinguish enclosed shallows from exposed rock faces.
- for(let k=0;k<N;k++){
-  const d=Math.sqrt(distance[k])*3.5
-  if(values[k]>0||d>=3.5){distance[k]=values[k]>0?d:-d;continue}
-  const i=k%stride,j=Math.floor(k/stride)
-  const x=i/steps-2,y=j/steps-2
-  let land=0
-  for(const [a,b] of bearings){
-   const u=i+a,v=j+b
-   if(u>=0&&u<=nx&&v>=0&&v<=ny)land+=smooth(clamp(.5+values[v*stride+u]*.85))
-  }
-  const bank=coastNoise(x,y,1.23,948)+.52*coastNoise(x,y,.43,949)
-  const slope=clamp(1.39-.119*land+.64*bank,.56,2.26)
-  distance[k]=-d*mix(slope,1,smooth(clamp((d-2.25)/1.25)))
- }
+ for(let k=0;k<N;k++)distance[k]=(values[k]>0?1:-1)*Math.sqrt(distance[k])*3.5;
  return distance
 }
  const steps=8,nx=(W+5)*steps,ny=(H+4)*steps;
- const bearings=[[6,0],[-6,0],[0,6],[0,-6],[4,4],[4,-4],[-4,4],[-4,-4]]
  const coastSamples=shoreline(nx,ny,steps);
  const verts=new Float32Array((nx+1)*(ny+1)*10),ids=new Uint32Array(nx*ny*6);
  // Sample the shared mesh once, including a one-vertex skirt for centered differences.
@@ -784,39 +737,26 @@ function placeNature(world,{w,h,at,extendY,rand,noise,flowMap,farmland,S,mountai
    const peakSite=mountains.nodes.get(j*w+i)
    const {u,v}=peakSite
    const elevation=terrain.height(u,v)/21
-
+   const east=near[1]==='M'||near[0]==='M';
    const shoulder=peakSite.power<.846&&m>=2
    // Preserve the ridge profile, avoiding identical adjacent silhouettes.
    // Extended flanks run southwest from the crest of variants 66 and 67.
    const along=longFlanks.has(peakSite)
    // Keep the exposed end of a range single. Reserve compound silhouettes
    // for its interior, where the next flank overlaps the smaller peak.
-   const variants=interior.has(peakSite)&&along?[66,62,67,68,61]:[62,68,61]
-   // Match visible silhouettes across a two-cell gap, including staggered rows.
-   // Keep snow on strong nodes and lower the shoulders between them.
-   const costs=variants.map(id=>{
-    let cost=r(1701+id)*.72
-    if(shoulder&&id>=65)cost+=1.4
-    if(!shoulder&&id<65)cost+=.42
-    if(!m&&id===61)cost+=.8
-    for(let b=j-2;b<=j;b++)for(let a=i-3;a<=i+3;a++){
-     const other=summits.get(a+','+b)
-     if(other===undefined)continue
-     const d=Math.hypot(x-a-shift(b)-.5,j-b)
-     if(d>2.65)continue
-     if(other===id)cost+=d<1.2?4:(2.7-d)*.98
-     else if(other>=65&&id>=65)cost+=.28/d
-    }
-    return cost
-   })
-   const peak=variants[costs.indexOf(Math.min(...costs))]
+   const variants=!m?[62,68]:shoulder?[62,68,61]:
+     interior.has(peakSite)&&along?[66,62,67,68]:east?[68,62,61]:[62,68]
+   const used=new Set(adj.map(([a,b])=>summits.get(a+','+b)))
+   const free=variants.filter(id=>!used.has(id))
+   const options=free.length?free:variants
+   const peak=options[Math.floor(r(1701)*options.length)]
    summits.set(i+','+j,peak)
    const low=peak<65;
    const width=(low?1.76:m<=2?2.25:2.06+m*.068)*(.71+.33*elevation)*(.96+.08*r(1702))
-   const ratio=(low?1.14:1.01)*(.88+.23*elevation)*(.56+.5*peakSite.power)*(shoulder?.89:1)*(.86+.23*r(1703))
+   const ratio=(low?1.14:1.01)*(.88+.23*elevation)*(.56+.5*peakSite.power)*(shoulder?.89:1)*(.94+.12*r(1703))
    // A long western spur and a shorter eastern face leave a shaded saddle.
    // Offset the artwork so the main summit stays above its terrain node.
-   const stretch=along?(low?1.32:1.12):low?1.13:1.05
+   const stretch=along?(low?1.32:1.12):low?1.13:1
    const inset=peak===62?.073:peak===66?.106:peak===67?.064:0
    add('peak',peak,u-inset*width*stretch,v+(low?.57:.62)+.12*elevation,width*stretch,ratio*(low?1.16:1)/stretch)
    part.objects.at(-1).anchor=[u,v]
@@ -898,13 +838,10 @@ function placeNature(world,{w,h,at,extendY,rand,noise,flowMap,farmland,S,mountai
     const riparian=1-smooth(clamp((bank-.15)/.57))
     const fir=r(65+n)<clamp(mixPine-.43*riparian+.68*(world.height[idx]-world.height[center])-.72*(world.moisture[idx]-world.moisture[center])+.18*noise(u,v,.87,381),.03,.97),clump=n<4;
     // Use oblique groups for the canopy and individual silhouettes along its rim.
-    const vigor=clamp(.49+.87*noise(u,v,.75,898)+.22*(r(1800+n)-.5));
+    const vigor=clamp(.54+.64*noise(u,v,.75,898));
     let width=clump?.78+.22*vigor:(fir?.27:.39)+.13*vigor+.12*r(1250+n);
     // Taper the canopy at exposed edges without filling adjoining scrub.
-    if(hit!=='F'){
-     const fringe=clamp((Math.hypot(u-x,v-y)-.44)*3)
-     width*=hit==='s'?.4:mix(.84,.38,fringe)
-    }
+    if(hit!=='F')width*=hit==='s'?.4:.69;
     else if(!clump)width*=.79+.29*world.forest[idx];
     if(hit==='h'||hit==='b')width*=.78;
     width=Math.min(width,bank*2.7);
@@ -938,11 +875,11 @@ function placeNature(world,{w,h,at,extendY,rand,noise,flowMap,farmland,S,mountai
      let overlap=0
      for(const peak of peaks){
       const dy=peak.v-v
-      const radius=.84-.31*Math.max(0,dy-.46)
+      const radius=.71-.27*Math.max(0,dy-.46)
       const intrusion=Math.min(radius-Math.abs(peak.u-u),1.98-dy,dy+.48)
       overlap=Math.max(overlap,intrusion)
      }
-     const score=space-overlap*2.45-(peaks.length?3.5*Math.max(0,.35-space):0)-.46*world.stone[idx]+.24*flowMap.distance(u,v)-Math.max(0,.17-world.coastDist[idx])*3-(c==='p'&&u<x-.11&&v>y+.04?.44:0);
+     const score=space-overlap*1.75-(peaks.length?3.5*Math.max(0,.35-space):0)-.46*world.stone[idx]+.24*flowMap.distance(u,v)-Math.max(0,.17-world.coastDist[idx])*3-(c==='p'&&u<x-.11&&v>y+.04?.44:0);
      if(score>best){best=score;choice=[u,v]}
     }
     taken.push(choice);
