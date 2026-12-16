@@ -6,10 +6,13 @@
 // Настройки: modules.navy = { start: ['carrack', 'carrack'] } — корабли каждой державы на старте.
 
 import type { GameEvent } from '../../core/index.ts';
-import { START_SHIPS, isShip, type ShipKind } from '../../content/index.ts';
+import { SHIPS, START_SHIPS, isShip, type ShipKind } from '../../content/index.ts';
 import { defineModule } from '../../engine/index.ts';
-import { POLITICS, playing, type PoliticsState } from '../politics/api.ts';
-import { NAVY, holdsOf, type Holds, type NavyState, type Ship } from './api.ts';
+import { draft } from '../industry/api.ts';
+import { POLITICS, fallenIn, ifPlaying, playing, type PoliticsState } from '../politics/api.ts';
+import { claim, granted } from '../stock/api.ts';
+import { NAVY, holdsOf, type Built, type Holds, type NavyState, type Ship } from './api.ts';
+import { checkBuild, layings } from './build.ts';
 import { newShip } from './ships.ts';
 
 export interface NavySettings {
@@ -27,9 +30,34 @@ export const navy = defineModule<NavyState>({
     return { ships };
   },
 
+  orders: ifPlaying({ build: checkBuild }),
+
   phases: {
-    orders: ({ self, board, settings, read }) => ({
-      events: playing(board, settings, read<PoliticsState>(POLITICS)).map((power): GameEvent => ({ type: 'navy/holds', data: { power, holds: holdsOf(self, power) } satisfies Holds })),
+    orders: (ctx) => ({
+      events: [
+        ...playing(ctx.board, ctx.settings, ctx.read<PoliticsState>(POLITICS)).map((power): GameEvent => ({ type: 'navy/holds', data: { power, holds: holdsOf(ctx.self, power) } satisfies Holds })),
+        ...layings(ctx.orders, ctx)
+          .filter((l) => !l.short)
+          .flatMap((l) => [claim(l.claim, l.order.power, SHIPS[l.kind].cost), draft(l.claim, l.order.power)]),
+      ],
     }),
+
+    production: (ctx) => {
+      const fallen = fallenIn(ctx.events);
+      const ships = [...ctx.self.ships] as Ship[];
+      const events: GameEvent[] = [];
+      for (const { order, kind, claim: id, short } of layings(ctx.orders, ctx)) {
+        const { power } = order;
+        const reason = fallen.includes(power) ? 'держава пала' : short ? 'не хватает крестьян' : granted(ctx.events, id) ? null : 'не хватило материалов';
+        if (reason) {
+          events.push({ type: 'navy/orderDropped', data: { order, reason } });
+          continue;
+        }
+        const ship = newShip(ships, power, kind);
+        ships.push(ship);
+        events.push({ type: 'navy/built', data: { power, ship: ship.id, kind } satisfies Built });
+      }
+      return { state: { ships }, events };
+    },
   },
 });

@@ -28,6 +28,17 @@ export interface Holds {
   readonly holds: number;
 }
 
+/** Данные события navy/built: корабль построен и стоит дома (Щ4). */
+export interface Built {
+  readonly power: PowerId;
+  readonly ship: string;
+  readonly kind: ShipKind;
+}
+
+/** Щ3: сколько крестьян в этот ход уже попросили корабли; полки берут остальных. Спрашивать после фазы 0 модуля `navy`. */
+export const crewAsked = (events: readonly GameEvent[], power: PowerId): number =>
+  events.filter((e) => e.type === 'industry/draft').map((e) => e.data as { claim: string; power: PowerId }).filter((d) => d.power === power && d.claim.startsWith(`${NAVY}:`)).length;
+
 /** Щ12: трюмы державы — сумма трюмов кораблей, которые дома. */
 export const holdsOf = (state: DeepReadonly<NavyState>, power: PowerId): number =>
   state.ships.filter((ship) => ship.owner === power).reduce((sum, ship) => sum + SHIPS[ship.kind].holds, 0);

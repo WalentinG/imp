@@ -1,15 +1,22 @@
 // Корабли и трюмы: правила Щ1–Щ14, Щ49 свода «Флот», по одному тесту на правило. Часть 8а.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { SHIPS, SHIP_KINDS } from '../src/content/index.ts';
+import { SHIPS, SHIP_KINDS, TECHS, TECH_IDS, type ShipKind, type TechId } from '../src/content/index.ts';
 import { resolveTurn, validate, type Game, type Order } from '../src/index.ts';
-import { holdsOf, type Holds } from '../src/modules/navy/api.ts';
+import { holdsOf, type Built, type Holds } from '../src/modules/navy/api.ts';
+import { shipOpen } from '../src/modules/technology/api.ts';
 import type { Shipment } from '../src/modules/transport/api.ts';
-import { built, duo, fleet, nav, patch, solo, turn } from './helpers.ts';
+import { arm, built, duo, fleet, ind, nav, patch, shelf, solo, staff, stocked, tec, turn } from './helpers.ts';
 import { SIX } from './six.ts';
 import { twelve } from './twelve.ts';
 
 const P = 'portugal';
+const build = (kind: string, count = 1, power = P): Order => ({ power, order: 'build', kind, count });
+const why = (game: Game, order: Order): string => {
+  const verdict = validate(game, order);
+  return verdict.ok ? 'принят' : verdict.reason;
+};
+const hulls = (...known: TechId[]): Game => solo({ technology: { known } });
 const order = (split: unknown): Order => ({ power: P, order: 'holds', split });
 const said = <T>(game: Game, type: string, orders: Order[] = []): T[] => resolveTurn(game, orders).events.filter((e) => e.type === type).map((e) => e.data as T);
 
@@ -57,4 +64,71 @@ test('Щ14: трюмов стало меньше, чем роздано, — д�
   const smaller = patch(game, 'navy', { ships: [{ id: 'portugal-sloop-1', owner: P, kind: 'sloop', damage: 0, points: 0 }] });
   assert.deepEqual(said<Shipment>(smaller, 'transport/shipped')[0]!.byWater, { wool: 1 });
   assert.equal(said<Shipment>(smaller, 'transport/shipped')[0]!.holdsUsed, 1);
+});
+
+test('Щ3: корабль стоит материалов и одного крестьянина; платят в фазе 0, раньше полков', () => {
+  const game = hulls('superiorHullDesign');
+  const [idle, bought] = [turn(game), turn(game, [build('fluyte')])];
+  assert.deepEqual(['lumber', 'castIron', 'cloth'].map((g) => shelf(idle)[g as 'lumber'] - shelf(bought)[g as 'lumber']), [7, 2, 2]);
+  assert.equal(ind(idle).workers[P]!.peasant.total - ind(bought).workers[P]!.peasant.total, 1);
+  const events = resolveTurn(game, [build('fluyte')]).events.map((e) => e.type);
+  assert.ok(events.indexOf('stock/spent') < events.indexOf('navy/built'), 'материалы списаны в фазе 0, корабль появился позже');
+  // Крестьянин один: корабль берёт его первым, полк остаётся без него.
+  const one = staff(solo(), { peasant: 1 });
+  const both = resolveTurn(one, [{ power: P, order: 'enlist', kind: 'levies', count: 1 }, build('carrack')]);
+  assert.deepEqual(both.events.filter((e) => e.type === 'navy/built').map((e) => (e.data as Built).kind), ['carrack']);
+  assert.deepEqual(both.events.filter((e) => e.type === 'army/orderDropped').map((e) => (e.data as { reason: string }).reason), ['не хватает крестьян']);
+  assert.equal(arm(both.game).length, 0);
+  // Материалов на два приказа не хватает: оплачен первый.
+  const rich = resolveTurn(solo(), [build('carrack', 2), build('carrack', 2)]);
+  assert.equal(rich.events.filter((e) => e.type === 'navy/built').length, 2);
+  assert.deepEqual(rich.events.filter((e) => e.type === 'navy/orderDropped').map((e) => (e.data as { reason: string }).reason), ['не хватило материалов', 'не хватило материалов']);
+  // Проверка приказа.
+  assert.equal(why(solo(), build('raft')), 'нет такого вида корабля');
+  assert.equal(why(solo(), build('fluyte')), 'нужна наука');
+  assert.equal(why(solo(), build('carrack', 0)), 'число не целое или меньше 1');
+  assert.equal(why(solo(), build('carrack', 1.5)), 'число не целое или меньше 1');
+  assert.equal(why(solo(), build('carrack', 3)), 'не хватает материалов');
+  assert.equal(why(staff(solo(), { peasant: 1 }), build('carrack', 2)), 'не хватает крестьян');
+  assert.equal(why(solo(), build('carrack', 2)), 'принят');
+});
+
+test('Щ4: новый корабль появляется дома в фазе production, возит со следующего хода', () => {
+  const game = solo();
+  const next = turn(game, [build('carrack')]);
+  assert.deepEqual(nav(next).ships.at(-1), { id: 'portugal-carrack-3', owner: P, kind: 'carrack', damage: 0, points: 0 });
+  assert.deepEqual(resolveTurn(game, [build('carrack')]).events.filter((e) => e.type === 'navy/built').map((e) => e.data), [{ power: P, ship: 'portugal-carrack-3', kind: 'carrack' }]);
+  assert.deepEqual([said<Holds>(game, 'navy/holds', [build('carrack')])[0]!.holds, said<Holds>(next, 'navy/holds')[0]!.holds], [6, 9]);
+});
+
+test('Щ5: строить можно любой открытый вид, старые не закрываются', () => {
+  const rich = (known: TechId[]): Game => stocked(hulls(...known), { [P]: { lumber: 99, castIron: 99, cloth: 99, bronze: 99, steel: 99, coal: 99 } });
+  const open = (game: Game): ShipKind[] => SHIP_KINDS.filter((kind) => validate(game, build(kind)).ok);
+  assert.deepEqual(open(rich([])), ['carrack']);
+  assert.deepEqual(open(rich(['superiorHullDesign'])), ['carrack', 'fluyte']);
+  assert.deepEqual(open(rich(TECH_IDS.filter((id) => TECHS[id].ship))), SHIP_KINDS);
+});
+
+test('Щ49: каракка открыта сразу, каждый остальной вид — своей наукой', () => {
+  assert.equal(shipOpen(tec(solo()), P, 'carrack'), true);
+  const opening = TECH_IDS.filter((id) => TECHS[id].ship);
+  assert.deepEqual(opening.map((id) => TECHS[id].ship), ['fluyte', 'sloop', 'galleon', 'trader', 'indiaman', 'frigate', 'shipOfTheLine', 'clipper', 'raider', 'steamship', 'ironclad']);
+  for (const id of opening) {
+    const kind = TECHS[id].ship!;
+    assert.equal(shipOpen(tec(hulls()), P, kind), false, kind);
+    assert.equal(shipOpen(tec(hulls(id)), P, kind), true, kind);
+  }
+});
+
+test('раздел 8: 13 корабельных наук, сумма ярусов 49, цена $9 800; предшественники и ярусы по таблице', () => {
+  const naval = TECH_IDS.slice(TECH_IDS.indexOf('superiorHullDesign'));
+  assert.equal(naval.length, 13);
+  assert.equal(naval.reduce((sum, id) => sum + TECHS[id].tier, 0), 49);
+  assert.equal(naval.reduce((sum, id) => sum + TECHS[id].price, 0), 9_800);
+  assert.deepEqual(naval.map((id) => TECHS[id].tier), [1, 2, 2, 3, 3, 3, 4, 4, 5, 5, 5, 6, 6]);
+  assert.deepEqual(TECHS.largeHulls.needs, ['windSawMill', 'navigation', 'convoying']);
+  assert.deepEqual(TECHS.privateeringCompanies.needs, ['navigation', 'diplomaticExpertise']);
+  assert.deepEqual(TECHS.riverboats.needs, ['earlySteamEngine']); // «промысел мехов» — Новый Свет
+  assert.deepEqual(TECHS.advancedIronWorking.needs, ['shipOfTheLine', 'industrialFunding', 'paddlewheels']);
+  assert.equal(TECHS.privateeringCompanies.ship, undefined); // польза каперов — часть 8в
 });

@@ -13,18 +13,18 @@ const why = (game: Game, plan: unknown): string => {
 };
 const data = (result: TurnResult, type: string): any[] => result.events.filter((e) => e.type === type).map((e) => e.data);
 
-test('таблица наук: 71 штука, сумма ярусов 253, предшественники существуют, кругов нет, ярусы как в своде', () => {
-  assert.equal(TECH_IDS.length, 71);
-  assert.equal(TECH_IDS.reduce((sum, id) => sum + TECHS[id].tier, 0), 253);
+test('таблица наук: 84 штуки, сумма ярусов 302, предшественники существуют, кругов нет, ярусы как в своде', () => {
+  assert.equal(TECH_IDS.length, 84);
+  assert.equal(TECH_IDS.reduce((sum, id) => sum + TECHS[id].tier, 0), 302);
   // Предшественник всегда ярусом ниже: значит, кругов нет.
   for (const id of TECH_IDS) for (const need of TECHS[id].needs) assert.ok(TECHS[need].tier < TECHS[id].tier, `${need} → ${id}`);
   const tiers: Record<number, TechId[]> = {
-    1: ['landEnclosure', 'cropRotation', 'sawMill', 'mineEngineering', 'cottonWeaving', 'sugarRefining', 'cigarProduction', 'hatProduction', 'merchantCompanies', 'diplomaticExpertise'],
-    2: ['seedDrill', 'animalHusbandry', 'sheepRanching', 'windSawMill', 'ironMining', 'copperTinMining', 'coalMining', 'apprenticeWorkers', 'tradeFairs', 'moneyLending', 'printingPress', 'organisedRegiments', 'recruitSteppeHorsemen'],
-    3: ['moldboardPlow', 'steamInMining', 'largeCopperTinMines', 'squareSetTimbering', 'trainedJourneymen', 'roadConstruction', 'university', 'nationalBureaucracy', 'improvedInfantryTactics', 'improvedIronWeapons', 'weaponCraftsmanship', 'improvedCavalryTactics', 'horseArtillery', 'siegeEngineering'],
-    4: ['cattleBreeding', 'sheepBreeding', 'circularSaw', 'largeCoalMines', 'crucibleProcess', 'masterArtisans', 'industrialMachinery', 'earlySteamEngine', 'hussars', 'modernForts', 'heavyEmplacedArtillery'],
-    5: ['spinningJenny', 'efficientExtraction', 'banking', 'industrialFunding', 'laterSteamEngine', 'earlyRifles', 'bayonet', 'explosives', 'improvedCavalryWeapons', 'artilleryTactics', 'heavyArtillery'],
-    6: ['industrialIronMining', 'emplacedSiegeGuns', 'modernMilitaryFunding', 'longRangeRifles', 'needleGun', 'scouting', 'repeatingCarbines', 'dynamite'],
+    1: ['landEnclosure', 'cropRotation', 'sawMill', 'mineEngineering', 'cottonWeaving', 'sugarRefining', 'cigarProduction', 'hatProduction', 'merchantCompanies', 'diplomaticExpertise', 'superiorHullDesign'],
+    2: ['seedDrill', 'animalHusbandry', 'sheepRanching', 'windSawMill', 'ironMining', 'copperTinMining', 'coalMining', 'apprenticeWorkers', 'tradeFairs', 'moneyLending', 'printingPress', 'organisedRegiments', 'recruitSteppeHorsemen', 'navigation', 'convoying'],
+    3: ['moldboardPlow', 'steamInMining', 'largeCopperTinMines', 'squareSetTimbering', 'trainedJourneymen', 'roadConstruction', 'university', 'nationalBureaucracy', 'improvedInfantryTactics', 'improvedIronWeapons', 'weaponCraftsmanship', 'improvedCavalryTactics', 'horseArtillery', 'siegeEngineering', 'improvedSailDesign', 'largeHulls', 'privateeringCompanies'],
+    4: ['cattleBreeding', 'sheepBreeding', 'circularSaw', 'largeCoalMines', 'crucibleProcess', 'masterArtisans', 'industrialMachinery', 'earlySteamEngine', 'hussars', 'modernForts', 'heavyEmplacedArtillery', 'advancedHullDesign', 'shipOfTheLine'],
+    5: ['spinningJenny', 'efficientExtraction', 'banking', 'industrialFunding', 'laterSteamEngine', 'earlyRifles', 'bayonet', 'explosives', 'improvedCavalryWeapons', 'artilleryTactics', 'heavyArtillery', 'clipperShips', 'paddlewheels', 'riverboats'],
+    6: ['industrialIronMining', 'emplacedSiegeGuns', 'modernMilitaryFunding', 'longRangeRifles', 'needleGun', 'scouting', 'repeatingCarbines', 'dynamite', 'merchantSteamships', 'advancedIronWorking'],
     7: ['eliteTraining', 'fieldArtillery', 'highGradeSteel', 'safetyLamp'],
   };
   for (const [tier, ids] of Object.entries(tiers)) assert.deepEqual(TECH_IDS.filter((id) => TECHS[id].tier === Number(tier)), ids, `ярус ${tier}`);
@@ -34,7 +34,7 @@ test('У4: цена — $200 за ярус; ярус на 1 больше сам�
   assert.deepEqual([TECHS.sawMill.tier, TECHS.sawMill.price], [1, 200]);
   assert.deepEqual([TECHS.cattleBreeding.tier, TECHS.cattleBreeding.price], [4, 800]); // животноводство — 2, университет — 3
   assert.deepEqual([TECHS.industrialIronMining.tier, TECHS.industrialIronMining.price], [6, 1200]);
-  assert.equal(TECH_IDS.reduce((sum, id) => sum + TECHS[id].price, 0), 50_600);
+  assert.equal(TECH_IDS.reduce((sum, id) => sum + TECHS[id].price, 0), 60_400);
 });
 
 test('У1: изучать можно науку из таблицы, которую держава не знает и все предшественники которой знает', () => {

@@ -1,9 +1,10 @@
-// Науки: предшественники, ярусы, цены, числа проектов и что наука открывает. Источник: «Свод правил — наука», разделы 1–5; «Железные дороги и города», раздел 3; «Дипломатия», раздел 3; «Армия и бой», разделы 3 и 7.
+// Науки: предшественники, ярусы, цены, числа проектов и что наука открывает. Источник: «Свод правил — наука», разделы 1–5; «Железные дороги и города», раздел 3; «Дипломатия», раздел 3; «Армия и бой», разделы 3 и 7; «Флот», раздел 8.
 // Проценты целые, чтобы деньги считались без дробей.
 
 import type { GunKind, RegimentKind } from './army.ts';
 import type { Bundle, Good } from './goods.ts';
 import type { RecipeId, WorkerLevel } from './industry.ts';
+import type { ShipKind } from './navy.ts';
 
 interface Row {
   readonly needs: readonly string[];
@@ -29,6 +30,8 @@ interface Row {
   readonly regiment?: RegimentKind;
   /** У25: пушки во всех фортах державы [М]. */
   readonly guns?: GunKind;
+  /** Щ49: вид корабля, который открывает наука [М]. */
+  readonly ship?: ShipKind;
   /** А3: разрешает посольства [М]. */
   readonly embassies?: true;
   /** У20: на сколько разных товаров можно подать заявки [М]. */
@@ -39,7 +42,7 @@ interface Row {
   readonly discount?: number;
 }
 
-/** Порядок — как в разделе 4 свода «Наука», потом военные — как в разделе 7 свода «Армия и бой». */
+/** Порядок — как в разделе 4 свода «Наука», потом военные — как в разделе 7 свода «Армия и бой», потом корабельные — как в разделе 8 свода «Флот». */
 const TABLE = {
   landEnclosure: { needs: [], levels: { grain: 2 } },
   seedDrill: { needs: ['landEnclosure'], levels: { grain: 3 } },
@@ -113,6 +116,20 @@ const TABLE = {
   highGradeSteel: { needs: ['heavyArtillery', 'industrialFunding', 'modernMilitaryFunding'], regiment: 'siegeArtillery' },
   dynamite: { needs: ['laterSteamEngine', 'banking', 'explosives'], rails: ['M'] },
   safetyLamp: { needs: ['largeCoalMines', 'dynamite'], levels: { coal: 4 } },
+  // Корабельные науки. «Каперские компании» ничего не открывают сами: их польза — улов, часть 8в. «Речные пароходы» без «промысла мехов» (Новый Свет, этап 9).
+  superiorHullDesign: { needs: [], ship: 'fluyte' },
+  navigation: { needs: ['superiorHullDesign'], ship: 'sloop' },
+  convoying: { needs: ['merchantCompanies'], ship: 'galleon' },
+  improvedSailDesign: { needs: ['windSawMill', 'superiorHullDesign'], ship: 'trader' },
+  largeHulls: { needs: ['windSawMill', 'navigation', 'convoying'], ship: 'indiaman' },
+  privateeringCompanies: { needs: ['navigation', 'diplomaticExpertise'] },
+  advancedHullDesign: { needs: ['university', 'improvedSailDesign', 'privateeringCompanies'], ship: 'frigate' },
+  shipOfTheLine: { needs: ['largeHulls', 'largeCopperTinMines'], ship: 'shipOfTheLine' },
+  clipperShips: { needs: ['circularSaw', 'advancedHullDesign'], ship: 'clipper' },
+  paddlewheels: { needs: ['advancedHullDesign', 'earlySteamEngine'], ship: 'raider' },
+  riverboats: { needs: ['earlySteamEngine'] },
+  merchantSteamships: { needs: ['paddlewheels', 'riverboats'], ship: 'steamship' },
+  advancedIronWorking: { needs: ['shipOfTheLine', 'industrialFunding', 'paddlewheels'], ship: 'ironclad' },
 } as const satisfies Readonly<Record<string, Row>>;
 
 export type TechId = keyof typeof TABLE;
@@ -136,6 +153,7 @@ export interface Tech {
   readonly fort?: number;
   readonly regiment?: RegimentKind;
   readonly guns?: GunKind;
+  readonly ship?: ShipKind;
   readonly embassies?: true;
   readonly bids?: number;
   readonly credit: number;
