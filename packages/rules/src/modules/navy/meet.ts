@@ -1,0 +1,59 @@
+// Встречи флотов в зонах (Щ19, Щ23–Щ26): кто кого ищет, кто хочет боя, кто уклоняется. Сам бой — clash.ts.
+
+import { SHIPS } from '../../content/index.ts';
+import type { DeepReadonly, GameEvent } from '../../core/index.ts';
+import type { PhaseCtx } from '../../engine/index.ts';
+import { DIPLOMACY, atWar, type DiplomacyState } from '../diplomacy/api.ts';
+import { POLITICS, playing, type PoliticsState } from '../politics/api.ts';
+import { turnOrder } from '../trade/api.ts';
+import type { Evaded, NavyState, Ship } from './api.ts';
+import { speedOf } from './battle.ts';
+import { clash } from './clash.ts';
+import { fleetsIn, might, wantsBattle, type Fleet } from './fleets.ts';
+
+type Ships = readonly DeepReadonly<Ship>[];
+
+/** Щ23: кого из чужого флота ищет этот флот. Дозор — всех, блокада — тех, кто вышел из порта столицы или вошёл в него; флот с высадкой ищут все. */
+function sought(seeker: Fleet, target: Fleet, passed: ReadonlySet<string>, politics: DeepReadonly<PoliticsState>): Ships {
+  if (target.mission.kind === 'landing' || seeker.mission.kind === 'patrol') return target.ships;
+  const gate = seeker.mission.kind === 'blockade' && seeker.mission.port === politics.capitals[target.owner];
+  return gate ? target.ships.filter((s) => passed.has(s.id)) : [];
+}
+
+/**
+ * Щ26: зоны идут по порядку номеров; внутри зоны первым ищет более быстрый флот, при равенстве — по очереди Б3.
+ * Два флота встречаются раз в ход, урон прежних боёв хода остаётся. Щ24, Щ25: бой бывает, если его хочет искавший
+ * (флот с высадкой атакуют при любой смелости); тот, кто боя не хочет и быстрее, уклоняется.
+ */
+export function meetings(ctx: PhaseCtx<NavyState>, start: readonly Ship[], passed: ReadonlySet<string>): { ships: Ship[]; events: GameEvent[] } {
+  const politics = ctx.read<PoliticsState>(POLITICS);
+  const diplomacy = ctx.read<DiplomacyState>(DIPLOMACY);
+  const queue = turnOrder(playing(ctx.board, ctx.settings, politics), ctx.turn);
+  const place = (power: string): number => queue.indexOf(power);
+  let ships = [...start];
+  const events: GameEvent[] = [];
+  for (const zone of [...new Set(start.flatMap((s) => (s.at === undefined ? [] : [s.at])))].sort((x, y) => x - y)) {
+    const met = new Set<string>();
+    const order = fleetsIn(ships, zone).sort((x, y) => speedOf(y.ships) - speedOf(x.ships) || place(x.owner) - place(y.owner));
+    for (const { key } of order) {
+      for (;;) {
+        const fleets = fleetsIn(ships, zone);
+        const seeker = fleets.find((f) => f.key === key);
+        const target = seeker && fleets.filter((f) => f.owner !== seeker.owner && atWar(diplomacy, seeker.owner, f.owner) && !met.has([key, f.key].sort().join('~')) && sought(seeker, f, passed, politics).length).sort((x, y) => place(x.owner) - place(y.owner))[0];
+        if (!seeker || !target) break;
+        met.add([key, target.key].sort().join('~'));
+        const found = sought(seeker, target, passed, politics);
+        const [mine, theirs] = [might(seeker.ships), might(found)];
+        if (target.mission.kind !== 'landing' && !wantsBattle(seeker.mission.courage, mine, theirs)) continue;
+        if (!wantsBattle(target.mission.courage, theirs, mine) && speedOf(found) > speedOf(seeker.ships)) {
+          events.push({ type: 'navy/evaded', data: { zone, seeker: seeker.owner, evader: target.owner, ships: found.map((s) => s.id) } satisfies Evaded });
+          continue;
+        }
+        const result = clash(ships, zone, seeker.ships as Ship[], found as Ship[]);
+        ships = result.ships;
+        events.push(...result.events);
+      }
+    }
+  }
+  return { ships, events };
+}

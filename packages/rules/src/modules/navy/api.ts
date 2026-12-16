@@ -64,6 +64,31 @@ export interface Sailed {
   readonly to: Place;
 }
 
+/** Данные события navy/evaded: флот ушёл от боя (Щ25): остался в зоне, но задания в этот ход не выполняет. */
+export interface Evaded {
+  readonly zone: ZoneId;
+  readonly seeker: PowerId;
+  readonly evader: PowerId;
+  readonly ships: readonly string[];
+}
+
+/** Данные события navy/battle: бой двух флотов в зоне (Щ23–Щ33); корабли — сначала искавшего, потом найденного. */
+export interface Battle {
+  readonly zone: ZoneId;
+  readonly seeker: PowerId;
+  readonly found: PowerId;
+  readonly winner: PowerId;
+  readonly rounds: number;
+  readonly ships: readonly { readonly id: string; readonly owner: PowerId; readonly before: number; readonly after: number }[];
+}
+
+/** Данные события navy/medal: корабль получил медаль (Щ10). */
+export interface Medal {
+  readonly power: PowerId;
+  readonly ship: string;
+  readonly medals: number;
+}
+
 /** Данные события navy/refitted: корабль переделан и стал другого вида (Щ9). */
 export interface Refitted {
   readonly power: PowerId;
@@ -83,7 +108,7 @@ export interface Fed {
 export interface Lost {
   readonly power: PowerId;
   readonly ship: string;
-  readonly reason: 'голод';
+  readonly reason: 'голод' | 'бой';
 }
 
 /** Щ6: сколько еды в этот ход уже съели корабли державы; полки едят остальное. Спрашивать после фазы `civilians` модуля `navy`. */

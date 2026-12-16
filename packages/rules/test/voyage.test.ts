@@ -1,38 +1,13 @@
 // Переходы и задания: правила Щ13, Щ18–Щ22 свода «Флот», по одному тесту на правило. Часть 8б, пункт 2.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { zoneCell } from '../src/board/index.ts';
-import { validate, type Game, type Order } from '../src/index.ts';
-import { holdsOf, type Holds, type Sailed, type Ship } from '../src/modules/navy/api.ts';
+import { holdsOf, type Sailed } from '../src/modules/navy/api.ts';
 import { capitalOf } from '../src/modules/politics/api.ts';
+import { E, E1, E2, F, afloat, holds, mission, port, sail, ships, why } from './fleets.ts';
 import { nav, patch, pol, shelf, stocked, turn } from './helpers.ts';
 import { said, step, warring } from './lands.ts';
 import { sea } from './sea.ts';
-
-const E = 'england';
-const F = 'france';
-/** `[x, y]` первой клетки зоны — туда плывут. */
-const water = (game: Game, zone: number): [number, number] => {
-  const cell = game.board.cells[zoneCell(game.board, zone)]!;
-  return [cell.x, cell.y];
-};
-const port = (game: Game, power: string): [number, number] => {
-  const cell = game.board.cells[capitalOf(pol(game), power)]!;
-  return [cell.x, cell.y];
-};
-const sail = (game: Game, ships: string[], to: number | 'home', power = E): Order => ({ power, order: 'sail', ships, to: to === 'home' ? 'home' : water(game, to) });
-const mission = (ships: string[], kind: string, more: object = {}, power = E): Order => ({ power, order: 'mission', ships, kind, ...more });
-const why = (game: Game, order: Order): string => {
-  const verdict = validate(game, order);
-  return verdict.ok ? 'принят' : verdict.reason;
-};
-const E1 = 'england-carrack-1';
-const E2 = 'england-carrack-2';
-/** Корабли в море: `afloat(game, { [E1]: 2 })` — первая каракка в зоне 2 на стоянке; вместо числа можно дать часть корабля. */
-const afloat = (game: Game, where: Record<string, number | Partial<Ship>>): Game =>
-  patch(game, 'navy', { ships: nav(game).ships.map((s) => (s.id in where ? { ...s, ...(typeof where[s.id] === 'number' ? { at: where[s.id], mission: { kind: 'anchor', courage: 'normal' } } : (where[s.id] as object)) } : s)) });
-const ships = (game: Game, power = E): Ship[] => nav(game).ships.filter((s) => s.owner === power);
-const holds = (game: Game, orders: Order[] = [], power = E): number => said(step(game, orders).events, 'navy/holds').find((h: Holds) => h.power === power).holds;
+import { validate, type Game, type Order } from '../src/index.ts';
 
 test('Щ13: кому велено выйти в море, тот в этот ход уже не возит; вернувшийся возит со следующего хода', () => {
   const game = sea();

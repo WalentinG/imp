@@ -57,7 +57,7 @@ export function voyage(ctx: PhaseCtx<NavyState>): Voyage {
       const from = placeOf(ships.find((s) => s.id === ids[0])!);
       const to = order.to === 'home' ? 'home' : zoneAt(ctx.board, order.to)!;
       const gate = homeZone(ctx.board, politics, power)!;
-      change(ids, (s) => (to === 'home' ? { ...s, at: gate } : { ...s, at: to, mission: anchor() }));
+      change(ids, (s) => ({ ...s, at: to === 'home' ? gate : to, mission: anchor() }));
       for (const id of ids) (to === 'home' ? entering : from === 'home' ? left : new Set()).add(id);
       events.push({ type: 'navy/sailed', data: { power, ships: ids, from, to } satisfies Sailed });
     } else {

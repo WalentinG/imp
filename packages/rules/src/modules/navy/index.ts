@@ -1,7 +1,7 @@
 // navy — корабли держав (Щ1, Щ2) и их трюмы (Щ12). У малых стран кораблей нет.
 //
 // Фаза 0: объявляет трюмы державы на ход, `transport` и `trade` берут их из события `navy/holds`; просит материалы и крестьян на корабли.
-// Фаза `naval`: переходы и задания (voyage.ts). Производство: корабли павших исчезают, оплаченные встают дома. Фаза гражданских: корабли едят и чинятся.
+// Фаза `naval`: переходы и задания (voyage.ts), встречи (meet.ts) и бои (clash.ts). Производство: корабли павших исчезают, оплаченные встают дома. Фаза гражданских: корабли едят и чинятся.
 // Постройка — build.ts, еда — feed.ts.
 // Модуль стоит первым в `MODULES`: корабли оплачиваются и едят раньше полков.
 //
@@ -13,12 +13,13 @@ import { defineModule } from '../../engine/index.ts';
 import { draft } from '../industry/api.ts';
 import { POLITICS, fallenIn, ifPlaying, playing, type PoliticsState } from '../politics/api.ts';
 import { STOCK, claim, granted, type StockState } from '../stock/api.ts';
-import { NAVY, holdsOf, type Built, type Fed, type Holds, type Lost, type NavyState, type Refitted, type Ship } from './api.ts';
+import { NAVY, holdsOf, type Battle, type Built, type Fed, type Holds, type Lost, type NavyState, type Refitted, type Ship } from './api.ts';
 import { checkBuild, layings } from './build.ts';
 import { feed } from './feed.ts';
 import { checkRefit, refitCost, refits, refitted } from './refit.ts';
 import { checkMission, checkSail } from './sail.ts';
 import { newShip } from './ships.ts';
+import { meetings } from './meet.ts';
 import { arrive, leavers, voyage } from './voyage.ts';
 
 export interface NavySettings {
@@ -51,10 +52,11 @@ export const navy = defineModule<NavyState>({
       ],
     }),
 
-    // Щ18–Щ22: переходы и задания; встречи — в следующем пункте.
+    // Щ18–Щ22: переходы и задания; Щ23–Щ33: встречи и бои; в конце идущие домой входят в порт.
     naval: (ctx) => {
-      const { ships, events, entering } = voyage(ctx);
-      return { state: { ships: arrive(ships, entering) }, events };
+      const { ships, events, entering, left } = voyage(ctx);
+      const fought = meetings(ctx, ships, new Set([...entering, ...left]));
+      return { state: { ships: arrive(fought.ships, entering) }, events: [...events, ...fought.events] };
     },
 
     production: (ctx) => {
@@ -91,13 +93,14 @@ export const navy = defineModule<NavyState>({
     },
 
     // Щ6: корабли едят после рабочих, раньше полков.
-    civilians: ({ self, settings, read }) => {
+    civilians: ({ self, settings, read, events: earlier }) => {
+      const fought = new Set(earlier.filter((e) => e.type === 'navy/battle').flatMap((e) => (e.data as Battle).ships.map((s) => s.id))); // Щ8: после боя не чинятся
       const events: GameEvent[] = [];
       let ships = self.ships as Ship[];
       for (const power of settings.powers) {
         const own = ships.filter((s) => s.owner === power);
         if (!own.length) continue;
-        const meal = feed(own, read<StockState>(STOCK)[power]!);
+        const meal = feed(own, read<StockState>(STOCK)[power]!, fought);
         if (meal.hungry < own.length) events.push(claim(`${NAVY}:food:${power}`, power, meal.eaten));
         events.push({ type: 'navy/fed', data: { power, eaten: meal.eaten, hungry: meal.hungry } satisfies Fed });
         for (const ship of meal.died) events.push({ type: 'navy/lost', data: { power, ship, reason: 'голод' } satisfies Lost });

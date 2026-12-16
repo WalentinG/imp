@@ -13,11 +13,11 @@ interface Meal {
   readonly died: string[];
 }
 
-/** Еды не на всех: раньше едят те, кто раньше построен. Сытый чинит урон (Щ8), голодный получает его (Щ7). */
-export function feed(ships: readonly DeepReadonly<Ship>[], shelf: Bundle): Meal {
+/** Еды не на всех: раньше едят те, кто раньше построен. Сытый чинит урон, если в этот ход не был в бою (Щ8), голодный получает его (Щ7). */
+export function feed(ships: readonly DeepReadonly<Ship>[], shelf: Bundle, fought: ReadonlySet<string> = new Set()): Meal {
   const eaten: Tally = {};
   const fed = take({ ...shelf }, FOODS, ships.length, eaten);
-  const after = ships.map((s, i) => ({ ...s, damage: i >= fed ? s.damage + SHIP_HUNGER : Math.max(0, s.damage - SHIP_REPAIR) }));
+  const after = ships.map((s, i) => ({ ...s, damage: i >= fed ? s.damage + SHIP_HUNGER : fought.has(s.id) ? s.damage : Math.max(0, s.damage - SHIP_REPAIR) }));
   return {
     ships: after.filter((s) => s.damage < 100),
     eaten,
