@@ -34,7 +34,7 @@ Grid v1 → traceWater → mountainPlan → buildRelief → surfaceMesh → plac
 | `npm run -s show -- g` | остров 4×4 типа g: уровни 1–4, ряд с дорогой, эталон; печатает путь к PNG |
 | `npm run -s proof` | Португалия: world-level1.png, world-level4.png, dist/proof.json |
 | `node proof.cjs 1055` | world-1055.png; так же 1056, 1057 |
-| `node proof.cjs Portugal reference` | кадр как в reference.png |
+| `node proof.cjs Portugal reference` | кадр как в reference.png; смотреть — reference-small.jpg, полный нужен только site/compare.html |
 | `npm run -s ranges` | world-ridge1.png, ridge2, ridge99 |
 
 При успехе команды почти молчат, при ошибке печатают причину и файл:строку. Снимкам нужны @napi-rs/canvas, Python, Pillow, EGL и GLES 3 (surfaceless). Кадр 1319×1193. Снимки не запускать параллельно: у них общие временные файлы. Сравнение «до / после»: снять кадр до правки, после — сравнить файлы.

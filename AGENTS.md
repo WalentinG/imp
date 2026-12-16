@@ -4,7 +4,7 @@
 
 - **Готовые задачи** — `packages/atlas/PROMPTS.md`, читай только названный раздел.
 - **Читай:** `packages/atlas/HANDOFF.md`, затем только файлы своей темы из его таблицы. Для постройки — только `BUILDINGS.md`.
-- **Не открывай:** `dist/`, `Atlas-*.html`, `assets/sprites/` (картинки смотри через `npm run -s show`), `DONE.md` целиком, `node_modules`.
+- **Не открывай:** `dist/`, `Atlas-*.html`, `assets/sprites/` (картинки смотри через `npm run -s show`), `DONE.md` целиком, `node_modules`, `reference.png` (3,9 МБ; эталон для глаз — `reference-small.jpg`, 0,2 МБ).
 - **Ищи** через `rg` из `packages/atlas`: `.ignore` прячет собранное и картинки. `grep -r` и `cat` по `dist/` не запускай — там base64.
 - **Таблицу спрайтов** целиком не читай: `rg '"имя"' assets/sprites.json`.
 - **Одна сессия — одна тема** из таблицы HANDOFF. Чужие темы, `packages/rules`, `bots`, `gridtools` не трогай.

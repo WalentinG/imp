@@ -1,7 +1,7 @@
-// npm run -s show -- <тип клетки> [эталон.png]
+// npm run -s show -- <тип клетки> [эталон]. По умолчанию лёгкий reference-small.jpg.
 // Остров 4×4 из клеток одного типа, справа эталон. Верхний ряд — уровни 1–4 без дороги,
 // нижний — 4–1 с дорогой сквозь клетки: видно и группу соседних построек, и место под дорогу. Печатает только путь к PNG.
-const type=process.argv[2]||'',reference=process.argv[3]||'reference.png';
+const type=process.argv[2]||'',reference=process.argv[3]||'reference-small.jpg';
 if(type.length!==1||!'.gphrsFbMw'.includes(type)){console.error('show: укажи тип клетки, один из .gphrsFbMw');process.exit(1)}
 require('./harness.cjs')(`
 initialize().then(async()=>{
