@@ -1,7 +1,7 @@
-// Бот-дипломат: прежний бот и ещё пять дел («Свод правил — дипломатия», раздел 10).
+// Бот-дипломат: прежний бот и ещё шесть дел («Свод правил — дипломатия», раздел 10; пакты — «Свод правил — договоры», Ы8).
 import { GIFTS, JOIN_RELATION, MISSION_COST, type Mission } from '../src/content/index.ts';
 import type { Game, Order, PowerId } from '../src/index.ts';
-import { missionOf, relationOf, type AidPlan, type DiplomacyState } from '../src/modules/diplomacy/api.ts';
+import { hasPact, missionOf, relationOf, type AidPlan, type DiplomacyState } from '../src/modules/diplomacy/api.ts';
 import { minorsLeft } from '../src/modules/politics/api.ts';
 import { embassiesOpen } from '../src/modules/technology/api.ts';
 import { bot } from './bot.ts';
@@ -49,6 +49,8 @@ export function diplomat(game: Game, power: PowerId): Order[] {
   const friends = minors.filter((m) => missionOf(state, power, m) === 'embassy');
   const ready = (minor: string): boolean => relation(minor) >= JOIN_RELATION && game.state.settings.powers.every((p) => p === power || relation(minor, p) < relation(minor));
   orders.push(...friends.filter(ready).map((minor) => ({ power, order: 'join', minor })));
+  // Ы8: пакт с каждым другом, которого ещё не зовут в империю: +10 один раз.
+  orders.push(...friends.filter((m) => !ready(m) && !hasPact(state, power, m)).map((minor) => ({ power, order: 'pact', minor })));
   const plan = aidFor(friends.filter((m) => !ready(m)), Math.max(0, money * SHARE));
   if (JSON.stringify(plan) !== JSON.stringify(state.aid[power])) orders.push({ power, order: 'aid', plan });
   return [...bot(game, power), ...orders];

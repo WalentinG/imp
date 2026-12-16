@@ -21,6 +21,7 @@ function line({ type, data }: GameEvent): string | null {
   switch (type) {
     case 'engine/orderRejected': return `ОТКЛОНЕНО: ${d.order.power} ${d.order.order} — ${d.reason}`;
     case 'diplomacy/orderDropped': return `ОТПАЛО: ${d.order.power} ${d.order.order} — ${d.reason}`;
+    case 'diplomacy/pact': return `ПАКТ: ${d.minor}`;
     case 'diplomacy/opened': return `${TITLE[d.mission]}: ${d.minor}`;
     case 'politics/annexed': return `ПРИСОЕДИНЕНА ${d.minor}, области ${d.provinces.join(', ')}`;
     case 'politics/won': return `ПОБЕДА: ${d.power}, областей ${d.provinces} из нужных ${d.needed}`;
