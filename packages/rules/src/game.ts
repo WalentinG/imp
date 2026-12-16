@@ -97,8 +97,8 @@ export function viewFor(game: Game, power: PowerId): BoardView {
   return view(game.board, game.state, power);
 }
 
-/** Растёт, когда меняется состояние модулей: 2 — рельсы и улучшенные города, 3 — малые страны на карте и победитель, 4 — дипломатия, 5 — полки и форты, 6 — войны. */
-const SAVE_VERSION = 7;
+/** Растёт, когда меняется состояние модулей: 2 — рельсы и улучшенные города, 3 — малые страны на карте и победитель, 4 — дипломатия, 5 — полки и форты, 6 — войны, 8 — отношения держав. */
+const SAVE_VERSION = 8;
 
 interface SaveFile {
   readonly format: 'imp-save';

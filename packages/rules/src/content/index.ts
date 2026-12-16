@@ -36,5 +36,5 @@ export {
 export { COVER, FIELD_ROUNDS, GARRISON, GUNS, HUNGER_LOSS, LINE, MEDALS, PLUNDER, REGIMENTS, REGIMENT_KINDS, REST, SIEGE_ROUNDS, isRegiment, type Arm, type GunKind, type RegimentKind } from './army.ts';
 export { MAX_BIDS, PRICE_LIMITS, PRICE_STEP, START_PRICE, TRADE_GOODS, isTradeGood, type TradeGood } from './trade.ts';
 export { BANKRUPT_TURNS, INCOME_TURNS, RATE, SALE_SHARE } from './credit.ts';
-export { DEAL_RELATION, GIFTS, JOIN_RELATION, MISSIONS, MISSION_COST, PROVINCE_PENALTY, type Mission } from './diplomacy.ts';
+export { DEAL_RELATION, GIFTS, JOIN_RELATION, MISSIONS, MISSION_COST, PROVINCE_PENALTY, STANDING_MAX, STANDING_MIN, STANDING_RECOVERY, WAR_STANDING, type Mission } from './diplomacy.ts';
 export { FOREIGN_KNOWLEDGE, MAX_PAYMENT, PROJECTS, TECHS, TECH_IDS, isTech, levelWithoutScience, type Tech, type TechId } from './technology.ts';

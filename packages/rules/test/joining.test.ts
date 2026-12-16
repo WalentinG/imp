@@ -50,7 +50,7 @@ test('А13: страна исчезает: области, города, уро�
   const { game, events } = step(start, [to('alba', 'join', 'spain')]);
   assert.deepEqual(said(events, 'politics/annexed'), [{ power: 'spain', minor: 'alba', provinces: [1, 2, 4, 5] }]);
   assert.deepEqual(pol(game), { owners: { 1: 'spain', 2: 'spain', 3: 'spain', 4: 'spain', 5: 'spain' }, capitals: { spain: at(game, 9, 4) }, winner: null });
-  assert.deepEqual(dip(game), { relations: { spain: {} }, missions: { spain: {} }, aid: { spain: {} }, wars: [], offers: [] });
+  assert.deepEqual(dip(game), { relations: { spain: {} }, missions: { spain: {} }, aid: { spain: {} }, wars: [], offers: [], standing: {} });
   assert.deepEqual([civ(game).levels, civ(game).ports], [civ(start).levels, cells(game, [5, 1], [4, 4])]);
 
   // Порт бывшей столицы был скрыт, теперь виден, и рисуется она как город; разницу снимков мир получает операциями.

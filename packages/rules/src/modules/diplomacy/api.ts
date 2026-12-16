@@ -19,6 +19,8 @@ export interface DiplomacyState {
   wars: [PowerId, string][];
   /** Ю3: предложения мира прошлого хода, на которые ещё можно ответить: от кого и кому. */
   offers: [PowerId, PowerId][];
+  /** Ы1: отношения двух держав, одно число на пару от −100 до 100; ключ — `pairKey`. */
+  standing: Record<string, number>;
 }
 
 /** Приказ `aid`: страна → сумма (А8). */
@@ -30,6 +32,12 @@ type State = DeepReadonly<DiplomacyState>;
 export const relationOf = (state: State, power: PowerId, minor: string): number => state.relations[power]?.[minor] ?? 0;
 
 export const missionOf = (state: State, power: PowerId, minor: string): Mission | null => state.missions[power]?.[minor] ?? null;
+
+/** Ы1: ключ пары держав; порядок имён не важен. */
+export const pairKey = (a: PowerId, b: PowerId): string => (a < b ? `${a}|${b}` : `${b}|${a}`);
+
+/** Ы1: отношения двух держав; у пары, которой нет, — ноль. */
+export const standingOf = (state: State, a: PowerId, b: PowerId): number => state.standing[pairKey(a, b)] ?? 0;
 
 /** Ю1: идёт ли война между двумя странами; порядок имён не важен. */
 export const atWar = (state: State, a: string, b: string): boolean => state.wars.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
@@ -66,4 +74,12 @@ export interface Aided {
 export interface Joined {
   readonly power: PowerId;
   readonly minor: string;
+}
+
+/** Данные события diplomacy/standing: отношения двух держав за ход изменились (Ы1). */
+export interface Standing {
+  readonly a: PowerId;
+  readonly b: PowerId;
+  readonly from: number;
+  readonly to: number;
 }
