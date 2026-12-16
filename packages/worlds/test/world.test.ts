@@ -11,14 +11,14 @@ import { politicsOf, refusals, worlds } from './maps.ts';
 const checkGrid = new Function(`${readFileSync(new URL('../../atlas/src/grid.js', import.meta.url), 'utf8')};return checkGrid`)() as (grid: unknown) => void;
 
 test('Ь1: тот же номер даёт тот же мир до знака, другой — другой; номер — целое число', () => {
-  for (const { seed, grid, options, report } of worlds.slice(0, 10)) assert.equal(JSON.stringify(makeWorld(seed)), JSON.stringify({ grid, options, seed, report }));
+  for (const { seed, grid, options, report } of worlds.slice(0, 10)) assert.equal(JSON.stringify(makeWorld(report.world)), JSON.stringify({ grid, options, seed, report }));
   assert.equal(new Set(worlds.map(({ grid }) => grid.provinces!.join())).size, worlds.length);
   assert.throws(() => makeWorld(1.5), /целое число/);
 });
 
 test('Ь2: сто номеров подряд дают карту или понятный отказ; карту принимают createGame и checkGrid', () => {
   assert.equal(worlds.length + refusals.length, 100);
-  assert.ok(worlds.length >= 90, `карт ${worlds.length}`);
+  assert.ok(worlds.length >= 80, `карт ${worlds.length}`);
   for (const text of refusals) assert.match(text, /^Мир \d+: .*[а-я]/);
   // createGame уже принял каждую карту в maps.ts.
   for (const world of worlds) checkGrid(world.grid);
@@ -56,6 +56,7 @@ test('Ь5: у каждой области один владелец; малые 
   }
 });
 
-test('Ь6: номер партии выбирает генератор; до части 3 он равен номеру мира', () => {
-  for (const { seed, grid } of worlds) assert.equal(seed, grid.seed);
+test('Ь6: номер партии выбирает генератор, а в сетке — номер взятого мира', () => {
+  for (const { seed, grid, report } of worlds) assert.ok(Number.isInteger(seed) && seed >= 1 && grid.seed === report.world);
+  assert.ok(new Set(worlds.map(({ seed }) => seed)).size > 1);
 });

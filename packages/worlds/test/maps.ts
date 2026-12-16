@@ -1,7 +1,8 @@
 // Сто миров подряд, общие для всех тестов, и то, что о мире спрашивают чаще всего.
 import { createGame, type Board } from '@imp/rules';
 import type { CellId } from '@imp/rules/board';
-import { Refusal, makeWorld, type World } from '../src/index.ts';
+import { Refusal, type World } from '../src/index.ts';
+import { tryWorld } from '../src/world.ts';
 
 export interface Country {
   readonly name: string;
@@ -38,7 +39,7 @@ export const refusals: string[] = [];
 export const worlds: Made[] = [];
 for (let n = 1; n <= 100; n++)
   try {
-    worlds.push(made(makeWorld(n)));
+    worlds.push(made(tryWorld(n)));
   } catch (error) {
     if (!(error instanceof Refusal)) throw error;
     refusals.push(error.message);

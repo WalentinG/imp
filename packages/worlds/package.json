@@ -7,12 +7,13 @@
   "exports": "./src/index.ts",
   "scripts": {
     "typecheck": "tsc -p . --incremental --tsBuildInfoFile node_modules/.cache/tsc.tsbuildinfo",
-    "test": "tsc -p . --incremental --tsBuildInfoFile node_modules/.cache/tsc.tsbuildinfo && node --disable-warning=ExperimentalWarning --test test/*.test.ts"
+    "test": "tsc -p . --incremental --tsBuildInfoFile node_modules/.cache/tsc.tsbuildinfo && node --disable-warning=ExperimentalWarning --experimental-test-isolation=none --test test/*.test.ts"
   },
   "dependencies": {
     "@imp/rules": "*"
   },
   "devDependencies": {
+    "@imp/bots": "*",
     "@types/node": "^22.20.8",
     "typescript": "^5.9.0"
   }

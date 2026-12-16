@@ -17,11 +17,14 @@ export const NEIGHBORS: readonly (readonly CellId[])[] = ALL.map((id) =>
 /** Мир с таким номером построить нельзя; текст говорит почему. */
 export class Refusal extends Error {}
 
-const ONE = (): number => 1;
-
 /** Длина кратчайшего пути от `from` до каждой клетки `cells`, не выходя из них; `cost` — цена входа в клетку. */
-export function distances(cells: Cells, from: CellId, cost: (id: CellId) => number = ONE): Map<CellId, number> {
+export function distances(cells: Cells, from: CellId, cost?: (id: CellId) => number): Map<CellId, number> {
   const far = new Map([[from, 0]]);
+  // Все шаги равны: первый найденный путь и есть кратчайший. Новые клетки Map обходит сама.
+  if (!cost) {
+    for (const [a, steps] of far) for (const b of NEIGHBORS[a]!) if (cells.has(b) && !far.has(b)) far.set(b, steps + 1);
+    return far;
+  }
   let wave = new Set([from]);
   while (wave.size) {
     const next = new Set<CellId>();

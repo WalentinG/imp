@@ -110,12 +110,12 @@ test('Ь12: у Франции пять областей, у прочих дер�
   }
 });
 
-test('Ь43: размер державы — по таблице, отклонение не больше трёх клеток', () => {
+test('Ь43, Ь22: размер державы — по таблице, отклонение не больше 10%; Англию Ь22 не трогает — не больше трёх клеток', () => {
   for (const { countries } of worlds)
     for (const { name, power, cells } of countries) {
       if (!power) continue;
       const [provinces, size] = SIZES[name as keyof typeof SIZES];
-      assert.ok(Math.abs(cells.length - provinces * size) <= 3, `${name}: ${cells.length}`);
+      assert.ok(Math.abs(cells.length - provinces * size) <= (name === 'england' ? 3 : 0.1 * provinces * size), `${name}: ${cells.length}`);
     }
 });
 

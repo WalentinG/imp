@@ -1,41 +1,52 @@
-// Ь1–Ь6: номер мира → сетка, настройки, номер партии и цена старта.
+// Ь1, Ь2, Ь5, Ь6, Ь25: номер мира → сетка, настройки, номер партии и цена старта.
 import type { GameOptions, Grid } from '@imp/rules';
-import { buildBoard } from '@imp/rules/board';
 import type { Minor } from '@imp/rules/modules/trade';
-import { makeCountries, type Country } from './countries.ts';
-import { ALL, H, NEIGHBORS, Refusal, W, xy, type CellId } from './field.ts';
+import { evenAreas } from './areas.ts';
+import { evenCells } from './cells.ts';
+import { makeCountries } from './countries.ts';
+import { gridOf, type Draft } from './draft.ts';
+import { Refusal } from './field.ts';
 import { MINORS, POWERS } from './names.ts';
-import { priceStart, type Report } from './price.ts';
-import { makeProvinces, type Province } from './provinces.ts';
-import { randomOf } from './random.ts';
-import { makeRivers } from './rivers.ts';
-import { layTerrain } from './terrain.ts';
+import { chooseSeed } from './ore.ts';
+import type { Price } from './price.ts';
+import { extraStock } from './stock.ts';
+import { sealed } from './walls.ts';
 
-/** Ь2: первые три идут в createGame(grid, options, seed) без правки, `report` — цена старта шести держав. */
+/** Ь2: первые три идут в createGame(grid, options, seed) без правки. */
 export interface World {
   readonly grid: Grid;
   readonly options: GameOptions;
   readonly seed: number;
-  readonly report: Report;
+  readonly report: WorldReport;
 }
 
-/** Ь36: знак номера области. */
-const SIGNS = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+export interface WorldReport {
+  /** Ь25: какой номер мира взят; он больше запрошенного, если тот не вышел. */
+  readonly world: number;
+  /** Цена старта шести держав по настоящей руде; склад Ь26 в неё не входит. */
+  readonly powers: Readonly<Record<string, Price>>;
+  readonly spread: number;
+}
+
+/** Ь25: столько номеров подряд пробуется, прежде чем сдаться. */
+const TRIES = 50;
 
 /** Ь5: спрос малой страны, как на картах тестов правил. */
 const BUYS: Minor['buys'] = { cloth: 1, lumber: 1, paper: 1, bronze: 1, castIron: 1 };
 
-interface Realm extends Country {
-  /** Номера областей по порядку; первая — со столицей. */
-  readonly numbers: readonly number[];
-  readonly parts: readonly Province[];
-}
-
-const rows = (sign: (id: CellId) => string): string[] => Array.from({ length: H }, (_, y) => ALL.slice(y * W, (y + 1) * W).map(sign).join(''));
-
-/** Ь1: мир по номеру. Не вышло — исключение Refusal с причиной. */
+/** Ь1, Ь25: мир по номеру, а если он не вышел — по следующему, который вышел. */
 export function makeWorld(world: number): World {
   if (!Number.isSafeInteger(world)) throw new Error(`Номер мира — целое число, а не ${world}`);
+  for (let n = world; ; n++)
+    try {
+      return tryWorld(n);
+    } catch (error) {
+      if (!(error instanceof Refusal) || n - world >= TRIES) throw error;
+    }
+}
+
+/** Мир ровно с этим номером; не вышел — исключение Refusal с причиной. */
+export function tryWorld(world: number): World {
   try {
     return build(world);
   } catch (error) {
@@ -44,36 +55,17 @@ export function makeWorld(world: number): World {
 }
 
 function build(world: number): World {
-  const { land, countries } = makeCountries(world);
-  let last = 0;
-  const realms = countries.map((country): Realm => {
-    const parts = makeProvinces(randomOf(world, country.name), country);
-    return { ...country, parts, numbers: parts.map(() => ++last) };
-  });
-  const numberOf = new Map(realms.flatMap(({ parts, numbers }) => parts.flatMap(({ cells }, i) => [...cells].map((id) => [id, numbers[i]!] as const))));
-  const towns = new Set(realms.flatMap(({ parts }) => parts.map(({ town }) => town)));
-  const capitals = realms.map(({ capital }) => capital);
-  const rivers = makeRivers(randomOf(world, 'rivers'), land, towns, new Set(capitals.flatMap((id) => NEIGHBORS[id]!)));
-  const terrain = layTerrain(randomOf(world, 'terrain'), countries, towns, new Set(rivers.map(([source]) => source!)));
-  const grid: Grid = {
-    version: 1,
-    layout: 'staggered',
-    w: W,
-    h: H,
-    seed: world,
-    cells: rows((id) => terrain.get(id) ?? '~'),
-    provinces: rows((id) => SIGNS[numberOf.get(id) ?? 0]!),
-    towns: realms.flatMap(({ name, parts, numbers }) =>
-      parts.map(({ town }, i) => ({ x: xy(town)[0], y: xy(town)[1], type: i ? 'town' as const : 'capital' as const, name: (POWERS[name] ?? MINORS[name])![i]!, province: numbers[i]! }))),
-    rivers: rivers.map((river) => river.map(xy)),
-  };
+  const { land, plans, countries, divide } = makeCountries(world);
+  const { draft } = evenCells(evenAreas(world, land, plans, countries, divide));
+  const shut = draft.nations.find((nation) => sealed(draft, nation));
+  if (shut) throw new Refusal(`${shut.name}: горы закрыли страну целиком`);
+  const { seed, report } = chooseSeed(draft, optionsOf(draft));
+  return { grid: gridOf(draft), options: optionsOf(draft, { stock: { extra: extraStock(report) } }), seed, report: { world, ...report } };
+}
+
+function optionsOf({ nations }: Draft, more: GameOptions['modules'] = {}): GameOptions {
   const owned = (power: boolean): Record<string, { provinces: readonly number[] }> =>
-    Object.fromEntries(realms.filter((r) => r.power === power).map(({ name, numbers }) => [name, { provinces: numbers }]));
+    Object.fromEntries(nations.filter((n) => n.power === power).map(({ name, numbers }) => [name, { provinces: numbers }]));
   const minors: Minor[] = Object.keys(MINORS).map((id) => ({ id, buys: BUYS }));
-  return {
-    grid,
-    options: { powers: Object.keys(POWERS), modules: { politics: { powers: owned(true), minors: owned(false) }, trade: { minors } } },
-    seed: world,
-    report: priceStart(buildBoard(grid), realms.map(({ name, power, numbers, capital }) => ({ name, power, provinces: numbers, capital }))),
-  };
+  return { powers: Object.keys(POWERS), modules: { politics: { powers: owned(true), minors: owned(false) }, trade: { minors }, ...more } };
 }

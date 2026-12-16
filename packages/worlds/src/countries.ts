@@ -20,22 +20,25 @@ export interface Country extends Plan {
 }
 type Land = Pick<Country, 'capital' | 'cells'>;
 
-/** Вся суша мира и страны на ней: сперва державы, потом малые страны. */
-export function makeCountries(world: number): { land: Cells; countries: Country[] } {
+/** Земля по заданным площадям: столицы, имена и извилины границ те же, меняются только площади. */
+export type Divide = (plans: readonly Plan[]) => Country[];
+
+/** Вся суша мира, страны на ней — сперва державы, потом малые страны — и способ поделить ту же сушу заново (Ь22). */
+export function makeCountries(world: number): { land: Cells; plans: readonly Plan[]; countries: Country[]; divide: Divide } {
   const plans = makePlan(world);
   const { island, mainland } = makeLand(randomOf(world, 'land'), Math.round((LAND * total(plans.filter((p) => p.island))) / total(plans)));
   for (let attempt = 1; ; attempt++)
     try {
-      return { land: new Set([...island, ...mainland]), countries: settle(randomOf(world, `countries ${attempt}`), plans, island, mainland) };
+      const divide = settle(randomOf(world, `countries ${attempt}`), plans, island, mainland);
+      return { land: new Set([...island, ...mainland]), plans, countries: divide(plans), divide };
     } catch (error) {
       if (!(error instanceof Refusal) || attempt === TRIES) throw error;
     }
 }
 
-function settle(random: Random, plans: readonly Plan[], island: Cells, mainland: Cells): Country[] {
+function settle(random: Random, plans: readonly Plan[], island: Cells, mainland: Cells): Divide {
   // Ь9: расстояние — шаги по карте напрямик, а не по суше: столицы на двух берегах залива — соседи.
   const map = new Set(ALL);
-  const areas = new Map(plans.map(({ name, area }) => [name, area]));
   const there = (power: boolean): string[] => plans.filter((p) => !p.island && p.power === power && p.name !== 'portugal').map((p) => p.name);
   const [powers, minors] = [there(true), there(false)];
   const guests = plans.filter((p) => p.island && !p.power).map((p) => p.name);
@@ -54,18 +57,21 @@ function settle(random: Random, plans: readonly Plan[], island: Cells, mainland:
   // Имена раздаются по черновым границам, где у всех держав земли поровну.
   const drafts = share(mainland, spots, spots.map((_, i) => (i < powers.length ? 70 : 60)));
   const names = nameSeats(random, drafts, powers, minors, island);
-  const iberia = areas.get('spain')! + areas.get('portugal')!;
+  const land = new Set([...island, ...mainland]);
 
-  const lands = new Map<string, Land>();
-  const give = (ground: Cells, who: readonly string[], points: readonly CellId[]): void =>
-    share(ground, points, who.map((name) => (name === 'spain' ? iberia : areas.get(name)!))).forEach((cells, i) => lands.set(who[i]!, { capital: points[i]!, cells }));
-  give(island, ['england', ...guests], [seats[0]!, ...centers.slice(0, guests.length)]);
-  give(mainland, names, spots);
-  const { capital, cells } = lands.get('spain')!;
-  const portugal = cutPortugal(cells, capital, areas.get('portugal')!, mainland);
-  lands.set('spain', { capital, cells: portugal.rest }).set('portugal', portugal);
-
-  return plans.map((plan) => check({ ...plan, capital: lands.get(plan.name)!.capital, cells: lands.get(plan.name)!.cells }, new Set([...island, ...mainland])));
+  return (wanted) => {
+    const areas = new Map(wanted.map(({ name, area }) => [name, area]));
+    const iberia = areas.get('spain')! + areas.get('portugal')!;
+    const lands = new Map<string, Land>();
+    const give = (ground: Cells, who: readonly string[], points: readonly CellId[]): void =>
+      share(ground, points, who.map((name) => (name === 'spain' ? iberia : areas.get(name)!))).forEach((cells, i) => lands.set(who[i]!, { capital: points[i]!, cells }));
+    give(island, ['england', ...guests], [seats[0]!, ...centers.slice(0, guests.length)]);
+    give(mainland, names, spots);
+    const { capital, cells } = lands.get('spain')!;
+    const portugal = cutPortugal(cells, capital, areas.get('portugal')!, mainland);
+    lands.set('spain', { capital, cells: portugal.rest }).set('portugal', portugal);
+    return wanted.map((plan) => check({ ...plan, capital: lands.get(plan.name)!.capital, cells: lands.get(plan.name)!.cells }, land));
+  };
 }
 
 function check(country: Country, land: Cells): Country {

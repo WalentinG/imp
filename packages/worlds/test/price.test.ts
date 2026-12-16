@@ -95,3 +95,11 @@ test('Ь2: отчёт мира — цена шести держав; земля 
     assert.ok(report.spread > 0 && report.spread < 1);
   }
 });
+
+test('Ь48: граница, закрытая горами, в Ь21ж и Ь21з не считается', () => {
+  const rivals = (cells: string): number => {
+    const board = stripe(cells, '111222');
+    return priceStart(board, [realm(board, 'a', 0, [1]), realm(board, 'b', 5, [2])]).powers.a!.rivals;
+  };
+  assert.deepEqual([rivals('......'), rivals('..M...'), rivals('...M..')], [-9, 0, 0]);
+});

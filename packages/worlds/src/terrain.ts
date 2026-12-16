@@ -37,9 +37,16 @@ function gather(random: Random, free: readonly CellId[], codes: Map<CellId, Code
   }
 }
 
-export function layTerrain(random: Random, countries: readonly Country[], towns: Cells, sources: Cells): Map<CellId, Code> {
+export interface Terrain {
+  readonly codes: Map<CellId, Code>;
+  /** Клетки, которые дальше не меняются: города, истоки рек, минимум держав (Ь14, Ь15). */
+  readonly fixed: Cells;
+}
+
+export function layTerrain(random: Random, countries: readonly Country[], towns: Cells, sources: Cells): Terrain {
   const counts = drawCounts(random, new Map(countries.map(({ name, cells }) => [name, cells.size])));
   const codes = new Map<CellId, Code>();
+  const kept = new Set<CellId>();
   for (const country of countries) {
     const fixed = fixedOf(random, country, counts.get(country.name)!, towns, sources);
     const rest = { ...counts.get(country.name)! };
@@ -48,9 +55,12 @@ export function layTerrain(random: Random, countries: readonly Country[], towns:
     if (short) throw new Refusal(`${country.name}: не хватает клеток «${short}»`);
     const free = [...country.cells].filter((id) => !fixed.has(id));
     const bag = shuffled(random, CODES.flatMap((code) => Array.from({ length: rest[code] }, () => code)));
-    for (const [id, code] of fixed) codes.set(id, code);
+    for (const [id, code] of fixed) {
+      codes.set(id, code);
+      kept.add(id);
+    }
     free.forEach((id, i) => codes.set(id, bag[i]!));
     gather(random, free, codes);
   }
-  return codes;
+  return { codes, fixed: kept };
 }

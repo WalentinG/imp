@@ -16,8 +16,8 @@ export const TILT: Readonly<Record<string, { readonly much: Code; readonly littl
   holland: { much: 'p', little: 'M' },
   portugal: { much: 'h', little: 'M' },
 };
-const MUCH = [1.3, 1.5] as const;
-const LITTLE = [0.6, 0.8] as const;
+export const MUCH = [1.3, 1.5] as const;
+export const LITTLE = [0.6, 0.8] as const;
 /** Ь19. */
 const SWAY = 0.15;
 
@@ -41,7 +41,7 @@ function countsOf(random: Random, name: string, size: number): Counts {
 }
 
 /** Ь18 выполнено и после случайности Ь19 и округления: «много» выше средней доли по державам, «мало» ниже. */
-function tilted(all: ReadonlyMap<string, Counts>, sizes: ReadonlyMap<string, number>): boolean {
+export function tilted(all: ReadonlyMap<string, Counts>, sizes: ReadonlyMap<string, number>): boolean {
   const powers = [...all.keys()].filter((name) => TILT[name]);
   const share = (name: string, code: Code): number => all.get(name)![code] / sizes.get(name)!;
   const mean = (code: Code): number => powers.reduce((sum, name) => sum + share(name, code), 0) / powers.length;
