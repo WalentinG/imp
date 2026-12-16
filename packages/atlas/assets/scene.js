@@ -24,7 +24,7 @@ function install(data){
     return Math.hypot(dx,dy)<o.scale*.31
    })
    const anchor=o.anchor||(['rock','spur'].includes(o.kind)?[o.x/L,o.y/L-.44]:null)
-   objects.push({anchor,pasture:o.kind==='cow'?o.cell:null,light:lightAt(active.mesh,o.x/L,o.y/L),id:o.variant,u,v,w:o.scale*S,h:o.ratio,layer:o.layer,farmEdge})
+   objects.push({anchor,pasture:(o.kind==='cow'||o.kind==='sheep')?o.cell:null,light:lightAt(active.mesh,o.x/L,o.y/L),id:o.variant,u,v,w:o.scale*S,h:o.ratio,layer:o.layer,farmEdge})
   }
  }
  objects.sort((a,b)=>a.layer-b.layer||a.v-b.v);
@@ -54,12 +54,25 @@ function drawChannels(ctx,visible){
  // Lit outer lip and a recessed channel. Keep all offsets in map units
  // so adjacent cached tiles sample the same stretch at their common edge.
  for(const [color,extra,offset] of [['#281f1480',3.1,0],['#c0a76cbd',1.6,.49],
-   ['#392f1f',1.04,-.23],['#112c32',.46,0],['#28566a',-.38,.12]]){
+   ['#392f1fc9',.86,-.23],['#112c32',.46,0],['#296478',-.25,.12]]){
   ctx.save();ctx.translate(offset,.68*offset)
   ctx.strokeStyle=color;
   for(const s of reach){
    ctx.lineWidth=Math.max(.18,s.width+extra);ctx.stroke(s.path);
   }
+  ctx.restore()
+ }
+ // A short, broken reflection along the current leaves the banks dark.
+ for(const s of reach){
+  if(s.width<1.25||s.glint<.25)continue
+  const len=Math.min(2.2,s.width*.67)
+  ctx.save()
+  ctx.translate(s.u,s.v)
+  ctx.rotate(s.angle)
+  ctx.fillStyle=s.glint>.85?'#cbe4dcb8':'#96ccc282'
+  ctx.beginPath()
+  ctx.ellipse(0,s.width*.11*s.glint,len,.16+.08*s.glint,0,0,Math.PI*2)
+  ctx.fill()
   ctx.restore()
  }
  // Sky reflection follows the channel and breaks up behind bends.
@@ -101,13 +114,15 @@ function drawCrossings(visible){
     ctx.fillStyle=i%2?'#b5a077':'#938469';ctx.fillRect(side*10-1.6,y,3.1,1.54)
    }
   }
-  ctx.fillStyle='#392518';ctx.fillRect(-11,-3.4,22,6.8);
+  // Recess the deck between stone abutments, with a sunlit upstream rail.
+  ctx.fillStyle='#332219';ctx.fillRect(-11,-3.65,22,7.8)
+  ctx.fillStyle='#907657';ctx.fillRect(-10,3.45,20,.48)
   for(let n=0;n<16;n++){
    ctx.fillStyle=['#926741','#b18b5b','#866444','#a08561'][n%4];
    ctx.fillRect(-11+1.375*n,-3,1.18,6)
   }
   for(const side of [-1,1]){
-   ctx.fillStyle='#dfbf82';ctx.fillRect(-11,side*3-.27,22,.54);
+   ctx.fillStyle=side<0?'#ffe3a6':'#b89262';ctx.fillRect(-11,side*3-.27,22,.54);
    for(let i=-10;i<=10;i+=5){
     ctx.fillStyle='#40291c';ctx.fillRect(i-.45,side*3-1.6,.9,2.4);
     ctx.fillStyle='#fadca6';ctx.fillRect(i-.45,side*3-1.6,.9,.6)
@@ -122,7 +137,20 @@ let naturalSprites,sceneRevision;
 // clear of its walls and caption, without modifying the generated terrain.
 function clearPastures(g){
  const capitals=(g.towns||[]).filter(t=>t.type==='capital')
- if(!capitals.length)return
+ if(!capitals.length&&!tracks.length)return
+ const pen=tracks.length?document.createElement('canvas').getContext('2d'):null
+ if(pen)pen.lineWidth=.39*S
+ const byCell=new Map()
+ tracks.forEach((path,n)=>{
+  const [a,b,c,d]=g.roads[n]
+  for(let i=Math.min(a,c)-1;i<=Math.max(a,c)+1;i++)
+   for(let j=Math.min(b,d)-1;j<=Math.max(b,d)+1;j++){
+    if(i<0||i>=g.w||j<0||j>=g.h||Math.min(Math.hypot(i-a,j-b),Math.hypot(i-c,j-d))>1.5)continue
+    const key=j*g.w+i
+    if(!byCell.has(key))byCell.set(key,[])
+    byCell.get(key).push(path)
+   }
+ })
  const groups=new Map()
  objects.forEach((o,index)=>{
   if(!o.pasture)return
@@ -133,7 +161,8 @@ function clearPastures(g){
  for(const group of groups.values()){
   const [i,j]=objects[group[0]].pasture,x=i+shift(j)+.5,y=j+.5
   const nearby=capitals.filter(t=>Math.abs(x-t.x-shift(t.y)-.5)<1.55&&Math.abs(y-t.y-.5)<1.55)
-  if(!nearby.length)continue
+  const routes=byCell.get(j*g.w+i)||[]
+  if((!nearby.length||objects[group[0]].id<50)&&!routes.length)continue
   const walls=nearby.map(t=>project(t.x+shift(t.y)+.5+(t.dx||0),t.y+.88+(t.dy||0)))
   const taken=[]
   for(const index of group){
@@ -143,7 +172,9 @@ function clearPastures(g){
     const gx=x+(a-4)*.09,gy=y-.19+b*.086
     if(world.coast(gx,gy)<.33)continue
     const [u,v]=project(gx,gy)
-    let cost=.055*Math.hypot(o.u-u,o.v-v)
+    let cost=(routes.length ? .12 : .055)*Math.hypot(o.u-u,o.v-v)
+    if(routes.some(path=>pen.isPointInStroke(path,u,v-.052*S)))cost+=25
+    if(routes.length)cost+=Math.max(0,world.field(gx,gy,'scree')-.23)*9
     for(const [cx,cy] of walls){
      const dx=Math.abs(cx-u)/S,dy=(v-cy)/S
      const overlap=Math.min(1.05-dx,dy+1.13,.22-dy)
@@ -160,6 +191,7 @@ function refreshGame(){
  const g=active.grid,L=g.cellSize??128;
  world.cities=(g.towns||[]).map(t=>({city:t.name,x:t.x+shift(t.y)+.5+(t.dx||0),y:t.y+.5+(t.dy||0)}))
  objects=naturalSprites.slice()
+ tracks=planTracks(g)
  clearPastures(g)
  for(const o of siteSprites(g,L)){
   const [u,v]=project(o.x/L,o.y/L)
@@ -176,7 +208,6 @@ function refreshGame(){
   
  }
 
- tracks=planTracks(g)
  sceneRevision=active.revision
 }
 // Plan once per revision. A shared junction keeps adjoining roads connected
@@ -200,12 +231,23 @@ function planTracks(g){
   }
   return plots
  }
- // Signed clearance to the two pairs of parallel fence lines.
- function blocked(plots,x,y){
+ // Clip the entire road segment in the two local axes of each parcel.
+ // Include both wheel tracks and the outside shadow in the clearance.
+ function blocked(plots,x,y,x1=x,y1=y){
   return plots.some(({u,v,A,B,D,E})=>{
    const h=Math.abs(A*E-D*B)*.5
-   return Math.abs((x-u)*E-(y-v)*D)<h+3.5*Math.hypot(D,E)
-     &&Math.abs((y-v)*A-(x-u)*B)<h+3.5*Math.hypot(A,B)
+   let lo=0,hi=1
+   function slab(dx,dy){
+    const extent=h+3.5*Math.hypot(dx,dy)
+    const start=(x-u)*dy-(y-v)*dx
+    const delta=(x1-x)*dy-(y1-y)*dx
+    if(Math.abs(delta)<1e-8)return Math.abs(start)<extent
+    const a=(-extent-start)/delta,b=(extent-start)/delta
+    lo=Math.max(lo,Math.min(a,b))
+    hi=Math.min(hi,Math.max(a,b))
+    return lo<=hi
+   }
+   return slab(D,E)&&slab(A,B)
   })
  }
  function junction(i,j){
@@ -237,6 +279,8 @@ function planTracks(g){
     const a=mix(x,u,t)+(v-y)*q,b=mix(y,v,t)-(u-x)*q
     const p=project(a,b)
     if(blocked(plots,...p))score+=1
+    // A grazing corner breaks ties without forcing a long detour.
+    else if(path.length&&blocked(plots,...p,...path.at(-1)))score+=.025
     if(world.coast(a,b)<0)score+=5
     path.push(p)
    }
