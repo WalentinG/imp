@@ -58,7 +58,28 @@ function drawWheat(ctx,o){
   paintWheat(pen,{...o,u:w/2+5,v:h/2+6});
   plotCache.set(key,tile)
  }
- ctx.drawImage(illuminate(tile,o.light),u-w/2-5,v-h/2-6,w+10,h+12)
+ if(o.roads?.length){
+  // Carve a corridor through the complete parcel (including existing rails
+  // and shadows), then plant a new verge/fence along the resulting edges.
+  // Do this only for intersecting plots, using the same geometry as the road.
+  if(!o.roadTile){
+   const cut=makeCanvas();cut.width=tile.width;cut.height=tile.height
+   const pen=cut.getContext('2d');pen.drawImage(illuminate(tile,o.light),0,0)
+   pen.scale(cut.width/(w+10),cut.height/(h+12))
+   pen.translate(-u+w/2+5,-v+h/2+6)
+   pen.lineJoin=pen.lineCap='round'
+   pen.globalCompositeOperation='source-atop'
+   for(const [color,width] of [['#696537',CLEAR_WIDTH+3],['#3e2e16',CLEAR_WIDTH+1.4],['#d0ac68',CLEAR_WIDTH+.65]]){
+    pen.strokeStyle=color;pen.lineWidth=width
+    for(const road of o.roads)pen.stroke(road)
+   }
+   pen.globalCompositeOperation='destination-out';pen.lineWidth=CLEAR_WIDTH
+   pen.strokeStyle='#000'
+   for(const road of o.roads)pen.stroke(road)
+   o.roadTile=cut
+  }
+  ctx.drawImage(o.roadTile,u-w/2-5,v-h/2-6,w+10,h+12)
+ }else ctx.drawImage(illuminate(tile,o.light),u-w/2-5,v-h/2-6,w+10,h+12)
 }
 function paintWheat(ctx,o){
  const {u,v,A,B,D,E,variant}=o;

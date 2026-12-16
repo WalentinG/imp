@@ -2,14 +2,14 @@
 const get=s=>document.querySelector(s),palette=get('aside'),menu=get('details'),pan=get('#pan');
 const narrow=()=>matchMedia('(max-width:940px)').matches;
 const undoStack=[],field=get('input'),toggle=get('#grid');
-let brush=-1,lastPoint=null,painting=false,origin=null;
+let brush=-1,lastPoint=null,painting=false,origin=null,roadTarget=null;
 function remember(){
  undoStack.push({token:active.landToken,grid:structuredClone(active.grid),cx,cy,zoom,K});
  if(undoStack.length>24)undoStack.shift()
 }
 function selectBrush(id){
  if(id!==-1&&diagnostic){diagnostic=0;invalidate()}
- brush=id;origin=null;pan.setAttribute('aria-pressed',id===-1);
+ brush=id;origin=null;roadTarget=null;roadPreview=null;invalidate();pan.setAttribute('aria-pressed',id===-1);
  get('#brushes').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',id===i));
  if(narrow())palette.hidden=true
 }
@@ -29,7 +29,11 @@ function setHover(cell){
  if(String(cell)===String(hover))return;
  hover=cell;invalidate()
 }
-const hoverAt=e=>setHover(e.pointerType==='touch'?null:cellAt(e));
+const hoverAt=e=>{
+ const cell=e.pointerType==='touch'?null:cellAt(e)
+ setHover(cell)
+ if(brush===17&&origin&&cell){previewRoad(origin,...cell);invalidate()}
+};
 // Клик в режиме «Двигать»: следующий уровень по кругу, после предела пусто.
 function cycleLevel(p){
  const cell=diagnostic?null:cellAt(p);
@@ -46,6 +50,20 @@ function paint(p){
  lastPoint=x+','+y;
  if(brush>=12&&painting)return;
  const g=structuredClone(active.grid),hit=t=>t.x===x&&t.y===y;
+ if(brush===17){
+  const engineer=g.units?.find(t=>hit(t)&&t.kind==='farm')
+  if(!origin){if(engineer){origin=engineer;pan.textContent='Направление'}return}
+  if(engineer){origin=engineer;roadTarget=null;roadPreview=null;return}
+  if(!roadOrder({...origin,kind:'engineer'},x,y,g))return
+  previewRoad(origin,x,y)
+  if(roadTarget!==cell.join()){roadTarget=cell.join();pan.textContent='Подтвердить клетку';invalidate();return}
+  remember();setRoad(active,origin.x,origin.y,x,y)
+  // Editor simulation only; game screen submits an order and awaits viewFor.
+  const units=g.units.filter(t=>t.x!==origin.x||t.y!==origin.y)
+  if(!units.some(hit)){origin={...origin,x,y};active.grid.units=[...units,origin]}
+  else origin=null
+  roadPreview=null;roadTarget=null;pan.textContent=origin?'Направление':'Выбрать инженера';invalidate();return
+ }
  if(brush===15&&!origin){origin=g.units?.find(hit);pan.textContent=origin?'Куда?':'Двигать';return}
  if(!painting){remember();painting=true}
  if(brush<11){
@@ -67,8 +85,8 @@ function paint(p){
 }
 function bind(){
  const icons=['tex-deep','tex-meadow','field-a','cow-a','sheep-a','horses','shrubs','oaks-dense','rock','massif-a','shrubs','town','unit-woodcutter','farmer','unit-scout','unit-scout','unit-scout'];
- [...types,'Город ±','Лесоруб','Земледелец','Разведчик','Переместить','Убрать фигуру'].forEach((name,id)=>{
-  const b=document.createElement('button'),icon=document.createElement('img'),img=sprite[icons[id]].image;
+ [...types,'Город ±','Лесоруб','Земледелец','Разведчик','Переместить','Убрать фигуру','Дорога инженером'].forEach((name,id)=>{
+  const b=document.createElement('button'),icon=document.createElement('img'),img=sprite[icons[id]||'farmer'].image;
   icon.src=img.src||img.toDataURL();icon.alt='';b.append(icon,name);b.onclick=()=>{pan.textContent='Двигать';selectBrush(id)};get('#brushes').append(b)
  });
  function button(name,fn){const b=document.createElement('button');b.textContent=name;b.onclick=fn;menu.append(b)}
@@ -102,12 +120,12 @@ function bind(){
  get('#random').onclick=()=>loadGrid(randomInput(!field.value||+field.value===active.grid.seed?crypto.getRandomValues(new Uint32Array(1))[0]:Number(field.value)||1055));
  field.onkeydown=e=>{if(e.key==='Enter'&&Number.isFinite(+field.value)){field.blur();loadGrid(randomInput(+field.value))}};
  get('#clear').onclick=()=>loadGrid(emptyGrid(W,H,active.grid.seed));
- get('#undo').onclick=()=>{const t=undoStack.pop();if(!t)return;({cx,cy,zoom,K}=t);field.value=t.grid.seed;if(t.token===active.landToken&&active.projection===K){
+ get('#undo').onclick=()=>{roadPreview=null;roadTarget=null;origin=null;const t=undoStack.pop();if(!t)return;({cx,cy,zoom,K}=t);field.value=t.grid.seed;if(t.token===active.landToken&&active.projection===K){
   active.grid=t.grid;active.crossings=capitalCrossings(active,t.grid.cellSize??128);active.revision++
  }else install(generateWorld(t.grid));invalidate()};
  get('#plus').onclick=()=>scaleAt(innerWidth/2,innerHeight/2,1.3);
  get('#minus').onclick=()=>scaleAt(innerWidth/2,innerHeight/2,1/1.3);
- canvas.onpointerleave=()=>setHover(null);
+ canvas.onpointerleave=()=>{setHover(null);if(brush===17){roadPreview=null;invalidate()}};
  bindPointer({
   tap:cycleLevel,hover:hoverAt,
   start(){menu.open=false;lastPoint=null},

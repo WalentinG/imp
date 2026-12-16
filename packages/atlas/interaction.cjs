@@ -19,11 +19,15 @@ bind();
 {
  const land=active.land, roads=structuredClone(active.grid.roads||[])
  const herd=()=>objects.filter(o=>o.pasture).map(o=>[o.id,o.u,o.v])
- const beforeRoad=herd()
+ const beforeRoad=herd(), beforeObjects=objects.slice()
+ const untouched=beforeObjects.filter(o=>o.cell&&o.cell[1]<2&&o.layer<3)
  for(const edge of [[4,5,4,6],[4,6,4,7]])setRoad(active,...edge)
  refreshGame()
  const [a,b]=tracks.slice(-2),pen=createCanvas(1,1).getContext('2d')
  assert.equal(tracks.length,roads.length+2)
+ assert.deepEqual(a.points.at(-1),b.points[0])
+ assert(untouched.every(o=>objects.includes(o)),'distant sprites changed')
+ assert(objects.some(o=>o.id===-2&&o.roads?.length),'no affected field')
  assert.equal(herd().length,beforeRoad.length)
  pen.lineWidth=5.4
  for(const o of objects.filter(o=>o.pasture))for(const path of [a,b]){
@@ -38,6 +42,7 @@ bind();
  assert.equal(tracks.length,roads.length)
  assert.deepEqual(herd(),beforeRoad)
  assert.equal(active.land,land)
+ assert(untouched.every(o=>objects.includes(o)))
 }
 function click(i,j){
  const e={type:'pointerup',x:195+((i+.5+shift(j))*S-cx)*zoom,y:422+((j+.5)*S*K-cy)*zoom,pointerType:'touch',button:0,pointerId:1};
@@ -93,6 +98,18 @@ get('#undo').onclick();assert.deepEqual(active.grid.units,demoUnits);
  canvas.onpointermove(at(5,4));canvas.onpointerleave();assert.equal(hover,null);
  canvas.onpointermove({...at(5,4),pointerType:'touch'});assert.equal(hover,null);same();
  assert.equal(active.land,land);assert.equal(landBuilds,builds)
+}
+// Editor: two taps to preview/confirm, move one neighbour, extend and undo.
+{
+ const before=structuredClone(active.grid),land=active.land,builds=landBuilds
+ selectBrush(17);click(4,3);click(4,4)
+ assert(roadPreview);assert.deepEqual(active.grid,before)
+ click(4,4);assert.equal(active.grid.roads.length,1)
+ assert(active.grid.units.some(u=>u.kind==='farm'&&u.x===4&&u.y===4))
+ click(3,4);click(3,4);assert.equal(active.grid.roads.length,2)
+ assert.equal(active.land,land);assert.equal(landBuilds,builds)
+ get('#undo').onclick();get('#undo').onclick();assert.deepEqual(active.grid,before)
+ selectBrush(-1)
 }
 selectBrush(9);click(3,3);assert.equal(active.grid.cells[3][3],'M');
 toggle.onclick();assert(showGrid);toggle.onclick();assert(labels);toggle.onclick();assert(!showGrid);

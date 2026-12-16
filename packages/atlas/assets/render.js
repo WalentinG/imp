@@ -42,7 +42,7 @@ function draw(){
  drawMarshes(marshes,visible);
  ctx.lineCap=ctx.lineJoin='round';
 
- ranges.drawRanges(naturalSprites,visible)
+ ranges.drawRanges(objects,visible)
  for(const o of objects)if(o.id===-2&&visible(o.u,o.v))drawWheat(ctx,o)
  for(const {tile,x,y} of waterTiles.values())if(visible(x+128,y+128))ctx.drawImage(tile,x,y,256,256)
 
@@ -87,6 +87,10 @@ function draw(){
  if(!boundaries)boundaryLayer()
  if(provinceView)overlay.drawProvinces(visible);
  overlay.drawCityLabels();
+ if(roadPreview){
+  ctx.save();ctx.strokeStyle='#fff1a5';ctx.lineWidth=ROAD_WIDTH;ctx.globalAlpha=.72
+  ctx.setLineDash([5,3]);ctx.stroke(roadPreview);ctx.restore()
+ }
  if(hover)overlay.drawHover(...hover);
  if(showGrid)overlay.drawGrid(labels,visible);
 }

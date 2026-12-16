@@ -12,7 +12,7 @@ function install(data){
   if(o.kind==='cliff')continue;
   if(o.kind==='field'){
    const [A,B,D,E]=o.axes.map(q=>q*o.scale*S),[u,v]=project(o.x/L,o.y/L-o.scale*.246);
-   objects.push({light:lightAt(data.mesh,o.x/L,o.y/L-o.scale*.246),id:-2,u,v,A,B:B*K,D,E:E*K,variant:o.variant,layer:0});continue
+   objects.push({light:lightAt(data.mesh,o.x/L,o.y/L-o.scale*.246),id:-2,kind:o.kind,cell:o.cell,u,v,A,B:B*K,D,E:E*K,variant:o.variant,layer:0});continue
   }
   if(o.kind==='marsh')marshes.push([u,v]);
   else {
@@ -24,14 +24,14 @@ function install(data){
     return Math.hypot(dx,dy)<o.scale*.31
    })
    const anchor=o.anchor||(['rock','spur'].includes(o.kind)?[o.x/L,o.y/L-.44]:null)
-   objects.push({anchor,pasture:(o.kind==='cow'||o.kind==='sheep')?o.cell:null,light:lightAt(active.mesh,o.x/L,o.y/L),id:o.variant,sprite:spriteFor(o.variant),u,v,w:o.scale*S,h:o.ratio,layer:o.layer,farmEdge})
+   objects.push({anchor,kind:o.kind,cell:o.cell,pasture:(o.kind==='cow'||o.kind==='sheep')?o.cell:null,light:lightAt(active.mesh,o.x/L,o.y/L),id:o.variant,sprite:spriteFor(o.variant),u,v,w:o.scale*S,h:o.ratio,layer:o.layer,farmEdge})
   }
  }
  objects.sort((a,b)=>a.layer-b.layer||a.v-b.v);
- naturalSprites=objects;refreshGame();
+ naturalSprites=objects;
  function line(points){
   const path=new Path2D();points.forEach(([u,v],i)=>path[i?'lineTo':'moveTo'](...project(u/L,v/L)));
-  path.center=project(points[0][0]/L,points[0][1]/L);return path
+  path.points=points.map(([u,v])=>project(u/L,v/L));path.center=path.points[0];return path
  }
  // Borders belong to the same plane as the selectable grid.
  borders=data.borders.map(points=>{
@@ -65,7 +65,7 @@ function install(data){
    channels.push({path,u,v,width:span,glint,angle,x:u+Math.cos(a)*span*.48,y:v+Math.sin(a)*span*.48})
   }
  }
- bakeWater();
+ bakeWater();refreshGame();
 }
 function project(x,y){return [x*S,(y*S-world.height(x,y))*K]}
 let naturalSprites,sceneRevision;
@@ -74,8 +74,6 @@ let naturalSprites,sceneRevision;
 function clearPastures(g){
  const capitals=(g.towns||[]).filter(t=>t.type==='capital')
  if(!capitals.length&&!tracks.length)return
- const pen=tracks.length?document.createElement('canvas').getContext('2d'):null
- if(pen)pen.lineWidth=.39*S
  const byCell=new Map()
  tracks.forEach((path,n)=>{
   const [a,b,c,d]=g.roads[n]
@@ -103,13 +101,13 @@ function clearPastures(g){
   const taken=[]
   for(const index of group){
    const o=objects[index]
-   let best=Infinity,choice=o
-   for(let a=0;a<9;a++)for(let b=0;b<8;b++){
-    const gx=x+(a-4)*.09,gy=y-.19+b*.086
+   let best=Infinity,choice=null
+   for(let a=0;a<11;a++)for(let b=0;b<11;b++){
+    const gx=x+(a-5)*.087,gy=y-.36+b*.078
     if(world.coast(gx,gy)<.33)continue
     const [u,v]=project(gx,gy)
     let cost=(routes.length ? .12 : .055)*Math.hypot(o.u-u,o.v-v)
-    if(routes.some(path=>pen.isPointInStroke(path,u,v-.052*S)))cost+=25
+    if(routes.length&&spriteRoadDistance(routes,{...o,u,v},.58)<CLEAR_WIDTH/2)continue
     if(routes.length)cost+=Math.max(0,world.field(gx,gy,'scree')-.23)*9
     for(const [cx,cy] of walls){
      const dx=Math.abs(cx-u)/S,dy=(v-cy)/S
@@ -119,20 +117,36 @@ function clearPastures(g){
     for(const p of taken)cost+=3*Math.max(0,.45*S-Math.hypot(u-p.u,1.34*(v-p.v)))
     if(cost<best){best=cost;choice={...o,u,v}}
    }
-   objects[index]=choice;taken.push(choice)
+   objects[index]=choice||o;taken.push(choice||o)
   }
  }
 }
 function refreshGame(){
  const g=active.grid,L=g.cellSize??128;
  world.cities=(g.towns||[]).map(t=>({city:t.name,x:t.x+shift(t.y)+.5+(t.dx||0),y:t.y+.5+(t.dy||0)}))
- objects=naturalSprites.slice()
- tracks=planTracks(g)
- clearPastures(g)
+ const sites=[]
  for(const o of siteSprites(g,L,(type,level)=>buildingSprite[type+level]?.name)){
   const [u,v]=project(o.x/L,o.y/L)
-  objects.push({light:lightAt(active.mesh,o.x/L,o.y/L),id:o.variant,sprite:spriteFor(o.variant),u,v,w:o.scale*S,h:1,layer:o.layer})
+  sites.push({cell:o.cell,light:lightAt(active.mesh,o.x/L,o.y/L),id:o.variant,sprite:spriteFor(o.variant),u,v,w:o.scale*S,h:1,layer:o.layer})
  }
+ tracks=planTracks(g,sites)
+ roadBridges=planRoadBridges(tracks)
+ const near=corridor(tracks)
+ objects=[]
+ for(const o of naturalSprites){
+  const roads=near(o.u,o.v)
+  if(!roads.length){objects.push(o);continue}
+  if(o.id===-2){
+   const r=Math.hypot(o.A,o.B)+Math.hypot(o.D,o.E)
+   objects.push(roadDistance(roads,o.u,o.v)<r/2+8?{...o,roads}:o)
+  }else if(o.pasture||o.kind==='peak'||o.kind==='ridge'||o.kind==='saddle')objects.push(o)
+  else{
+   // Lower silhouette of the artwork, not merely its placement point.
+   if(spriteRoadDistance(roads,o,.7)>CLEAR_WIDTH/2)objects.push(o)
+  }
+ }
+ clearPastures(g)
+ objects.push(...sites)
  objects.sort((a,b)=>a.layer-b.layer||a.v-b.v)
  for(const t of g.units||[]){
   const s=sprite[{wood:'unit-woodcutter',farm:'farmer',scout:'unit-scout'}[t.kind]],farm=s.name==='farmer',img=s.image;

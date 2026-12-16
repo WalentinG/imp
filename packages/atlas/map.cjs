@@ -21,9 +21,10 @@ const at=(x,y,type)=>({type,x,y,pointerType:type==='pointermove'?'mouse':'touch'
 const touch=(canvas,x,y)=>{canvas.onpointerdown(at(x,y,'pointerdown'));canvas.onpointerup(at(x,y,'pointerup'))}
 
 async function main(){
- const {grid,boards}=party,view=page(),seen=[]
+ const {grid,boards}=party,view=page(),seen=[],orders=[]
+ let allowed=true
  const map=await view.run(fs.readFileSync('dist/map.js','utf8')+';return Atlas')
-  .openMap({onCell:cell=>seen.push(cell)})
+  .openMap({onCell:cell=>seen.push(cell),validateRoad:()=>allowed,onRoadOrder:order=>orders.push(order)})
  map.open(grid)
  const frozen=structuredClone(boards),empty=view.paint(),builds=map.buildCount()
 
@@ -70,6 +71,25 @@ async function main(){
  assert.notEqual(board.owners[10],board.owners[36])
  for(const t of board.towns)assert.equal(tap(t.x,t.y).province,t.province)
  assert.deepEqual(tap(0,0),{x:0,y:0,province:0,owner:null})
+
+ // Preview and confirmation submit only a validated road order; the map
+ // must not invent a game-state mutation or move the engineer.
+ const works=board.units.filter(u=>u.kind==='engineer')
+ const candidates=u=>{
+  const a=u.x+(u.y&1)-1
+  return [[u.x-1,u.y],[u.x+1,u.y],[a,u.y-1],[a+1,u.y-1],[a,u.y+1],[a+1,u.y+1]]
+ }
+ const exists=(u,x,y)=>board.roads.some(([a,b,c,d])=>a===u.x&&b===u.y&&c===x&&d===y||c===u.x&&d===u.y&&a===x&&b===y)
+ const unit=works.find(u=>candidates(u).some(([x,y])=>grid.cells[y]?.[x]&&!['~','?'].includes(grid.cells[y][x])&&!exists(u,x,y)))
+ const [tx,ty]=candidates(unit).find(([x,y])=>grid.cells[y]?.[x]&&!['~','?'].includes(grid.cells[y][x])&&!exists(unit,x,y))
+ const selection={...unit,id:'test-engineer'}
+ const tapRoad=()=>{map.look(tx,ty,1);view.paint();touch(view.canvas,width/2,height/2)}
+ assert(map.selectEngineer(selection))
+ allowed=false;tapRoad();tapRoad();assert.equal(orders.length,0)
+ allowed=true;tapRoad();assert.equal(orders.length,0)
+ tapRoad();assert.deepEqual(orders,[{power:unit.owner,unit:'test-engineer',order:'road',x:tx,y:ty}])
+ assert.deepEqual(boards,frozen);assert.equal(map.buildCount(),builds)
+ assert(map.selectEngineer(selection));tapRoad();map.cancelRoad();tapRoad();assert.equal(orders.length,1)
 
  // Перетаскивание — не касание.
  seen.length=0
