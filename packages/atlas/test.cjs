@@ -166,3 +166,18 @@ for(const [input,expected] of [[portugalGrid(),31],[w.randomInput(1055),692],[w.
  }
  assert(turns>=3,'eastern shoreline lost its coves')
 }
+
+// An empty ocean has seeded depth even where no shore is in the frame.
+{
+ const sea=seed=>w.generateWorld({version:1,layout:'staggered',w:16,h:12,seed,cells:Array(12).fill('~'.repeat(16))}).mesh.verts
+ const a=sea(31),b=sea(32)
+ assert.deepEqual(a,sea(31))
+ let light=-Infinity,deep=0,changed=false
+ for(let k=3;k<a.length;k+=10){
+  assert(a[k]<0 && Number.isFinite(a[k]))
+  assert.equal(a[k-1],0)
+  changed ||= a[k]!==b[k]
+  light=Math.max(light,a[k]);deep=Math.min(deep,a[k])
+ }
+ assert(changed && light-deep>2,'offshore basins lost depth variation')
+}

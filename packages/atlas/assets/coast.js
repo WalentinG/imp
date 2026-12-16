@@ -1,7 +1,37 @@
 'use strict';
 // Keep the light fixed. The shore normal moves the stones, never the camera.
 function createCoastPainter({ctx,sprite,spriteAt,shadow,S,live}){
- const stones=[]
+ const stones=[],wash=[]
+ // Broken wash against the waterline of outlying rocks. Build four
+ // small transparent masks once, away from the per-frame draw loop.
+ function foam(seed){
+  const image=document.createElement('canvas')
+  image.width=96;image.height=64
+  const c=image.getContext('2d')
+  const point=a=>{
+   const r=1+.17*Math.cos(3*a+seed)+.09*Math.sin(7*a+2*seed)+.07*Math.sin(14*a)
+   return [48+25*r*Math.cos(a),32+14*r*Math.sin(a)]
+  }
+  for(let i=0;i<95;i++){
+   const a=i*.06614,weight=.5+.5*Math.sin(a*5+seed+Math.cos(a*9))
+   const [x,y]=point(a),[u,v]=point(a+.11)
+   for(let layer=0;layer<3;layer++){
+    c.strokeStyle=['#329da7','#96e5dc','#fbfffa'][layer]
+    c.lineWidth=[15,6,2.8][layer]
+    c.globalAlpha=[.24,.43,.96][layer]*weight
+    c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke()
+   }
+   c.fillStyle='#e6fffb'
+   c.fillRect(x+8*Math.sin(i*71),y+6*Math.cos(i*37),1.5,1.5)
+  }
+  return image
+ }
+ function skerry(x,y,k,w,h){
+  const m=k%4
+  wash[m]??=foam(m+1)
+  ctx.drawImage(wash[m],x-.84*w,y-.69*h,1.68*w,1.16*h)
+  place(x,y,k,w,h)
+ }
  function prepare(sheet){
   const side=sheet.width/4
   for(let i=0;i<16;i++){
@@ -69,11 +99,11 @@ function drawCliffs(rocks,visible){
   }
   if(t>.53){
    const gap=w*(.32+.15*t),size=w*(.24+.27*t)
-   place(u-dx*gap-dy*r,(base-dy*gap+dx*r)*K,12+(id%4),size,size*.71)
+   skerry(u-dx*gap-dy*r,(base-dy*gap+dx*r)*K,12+(id%4),size,size*.71)
   }
   if(t>.93&&depth>.45){
    const x=u-dx*len*.51,y=v-dy*len*.51
-   if(meshSample(active.mesh,x/S,y/S,3)<-.58)place(x,y*K,8+(id%4),w*.48,w*.41)
+   if(meshSample(active.mesh,x/S,y/S,3)<-.58)skerry(x,y*K,8+(id%4),w*.48,w*.41)
   }
  }
 }

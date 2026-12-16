@@ -14,6 +14,18 @@ layout(location=0) in vec4 vertex;
 layout(location=1) in vec3 slope;
 layout(location=2) in vec3 habitat;
 layout(location=3) in float hardness;
+out vec3 current;
+// Low-frequency wind field evaluated once per vertex, in world units.
+float lattice(vec2 p){
+ vec3 a=fract(p.xyx*vec3(.1031,.1030,.0973));
+ a+=dot(a,a.yzx+33.33);
+ return fract((a.x+a.y)*a.z);
+}
+float noiseAt(vec2 p){
+ vec2 a=floor(p),f=fract(p); f=f*f*(3.-2.*f);
+ return mix(mix(lattice(a),lattice(a+vec2(1,0)),f.x),
+            mix(lattice(a+vec2(0,1)),lattice(a+vec2(1)),f.x),f.y);
+}
 out float bedrock;
 out vec3 cover;
 uniform vec4 view;
@@ -23,6 +35,11 @@ out vec3 normal;
 void main(){
  bedrock=hardness;
  uv=vertex.xy;
+ vec2 p=mat2(.91,.415,-.415,.91)*uv;
+ float turn=noiseAt(p*.126+12.6)-.5;
+ float drift=noiseAt(p*vec2(.091,.16)+turn)-.5;
+ float gust=noiseAt(p*vec2(.21,.57)+vec2(drift,turn)*1.31);
+ current=vec3(turn,drift,gust);
  relief=vertex.zw;
  normal=slope;cover=habitat;
  vec2 pos=vec2(uv.x*64.,uv.y*64.-vertex.z);
@@ -33,6 +50,7 @@ in vec2 uv;
 in vec2 relief;
 in vec3 normal;
 uniform int diagnostic;
+in vec3 current;
 in float bedrock;
 in vec3 cover;
 uniform sampler2D meadow,hill,deep,shoal;
@@ -47,12 +65,14 @@ void main(){
  vec3 rough=texture(hill,uv/4.+drift*.053).rgb;
  // Keep swells and breaking water anchored to the map at every zoom.
  vec2 swell=mat2(.8,.6,-.6,.8)*uv;
- vec3 wave=texture(deep,uv/8.6+drift*.06).rgb;
- vec3 ripples=texture(deep,swell/3.7).rgb;
- // Long wind streaks and short cross-waves share map coordinates.
  vec2 wind=mat2(.91,.415,-.415,.91)*uv;
- vec3 chop=texture(deep,wind*vec2(.19,.56)+drift*.044).rgb;
- float sheen=texture(shoal,wind*vec2(.33,1.16)+drift*.05).r;
+ vec2 flow=current.xy;
+ float gust=smoothstep(.14,.89,current.z+.32*flow.y);
+ vec2 stream=wind+vec2(flow.x+.18*flow.y,.51*flow.y+.26*flow.x);
+ vec3 wave=texture(deep,uv/8.6+flow*.34+drift*.04).rgb;
+ vec3 ripples=texture(deep,swell/3.7-flow*.19).rgb;
+ vec3 chop=texture(deep,stream*vec2(.195,.48)+drift*.046).rgb;
+ float sheen=texture(shoal,stream*vec2(.38,.77)+drift*.082).r;
  float grain=rough.g-.36;
  float shore=relief.y+.68*grain+.32*(chop.g-.21);
  vec3 shallows=texture(shoal,uv/4.8).rgb;
@@ -61,13 +81,41 @@ void main(){
  // Broad sand bars are broken up by darker submerged ridges.
  float bar=texture(shoal,wind*vec2(.23,.48)+drift*.12).g;
  float bed=shore+drift.r*.91+2.37*(pool-.32)+1.96*(bar-.34);
- float shelf=smoothstep(-2.65,.16,bed-.54*bedrock);
+ float shoalSlope=smoothstep(.24,.82,bedrock+.47*flow.y);
+ float shelf=smoothstep(-2.92+.68*shoalSlope,.16,bed-.48*shoalSlope);
  float reef=smoothstep(.26,.52,bar+.37*grain);
- vec3 sea=mix(mix(wave,ripples,.21),chop,.49)*vec3(1.29,1.02,1.01);
+ // Low sun catches long bands of swell, strongest in gusts.
+ vec3 waves=mix(mix(wave,ripples,.24),chop,.30+.31*gust);
+ float depth=max(0.,-relief.y-3.5);
+ float basin=smoothstep(.15,9.5,depth+1.7*flow.x);
+ float bank=1.-smoothstep(.0,2.95,depth+flow.y*3.2+1.46*(gust-.5)+1.4*bedrock);
+ vec3 body=mix(vec3(.031,.171,.253),vec3(.029,.135,.208),basin);
+ body+=bank*vec3(.002,.033,.026);
+ vec3 sea=body+(waves-vec3(.032,.195,.28))*vec3(.92,.86,.88)*(.67+.55*gust);
+ sea+=vec3(.031,.072,.085)*(flow.x+.74*flow.y+.57*(gust-.5));
  vec3 lagoon=mix(vec3(.61,.78,.89),vec3(.83,1.28,1.17),reef)*shallows;
+ // Refracted bands over submerged ledges. Deep water off a headland
+ // remains dark while sheltered sand banks show through the surface.
+ float shoalPatch=smoothstep(.25,.52,bar+.48*(pool-.32)+.44*flow.x);
+ float sandBank=bank*shoalPatch*(1.-.69*bedrock);
+ sea+=vec3(.006,.062,.035)*sandBank;
  vec3 ocean=mix(sea,lagoon,shelf);
- ocean+=vec3(.145,.18,.22)*smoothstep(.034,.125,sheen)*(.3+.7*reef);
- ocean+=vec3(.74,.77,.74)*smoothstep(.071,.15,sheen)*smoothstep(.169,.27,chop.g);
+ float silk=texture(deep,stream*vec2(.105,.24)+flow*.18+drift*.044).g;
+ float scatter=smoothstep(.22,.36,silk+.08*flow.y)*(.18+.82*gust);
+ ocean+=vec3(.155,.195,.235)*scatter;
+ ocean+=vec3(.145,.18,.22)*smoothstep(.034,.125,sheen)*(.2+.8*gust);
+ ocean+=vec3(.83,.84,.79)*smoothstep(.062,.145,sheen)*smoothstep(.16,.265,chop.g)*(.23+.94*gust);
+ // Long broken wind rows survive minification. Use filtered texture
+ // samples instead of subpixel noise for individual whitecaps.
+ float overview=smoothstep(.008,.034,length(dFdx(uv)));
+ vec2 rows=stream*vec2(.176,.415)+vec2(.07*flow.y,.18*flow.x)+drift*.052;
+ vec2 rollers=texture(deep,rows).gb;
+ float comb=texture(shoal,stream*vec2(.135,.43)+.17*flow).g;
+ float gustLine=smoothstep(.30,.49,comb+.21*(gust-.5));
+ float whitecap=smoothstep(.263-.028*overview,.37,rollers.x+.21*(rollers.y-.26));
+ ocean+=vec3(.53,.61,.61)*whitecap*gustLine*(.13+.72*gust)*(.18+1.1*overview);
+ ocean+=vec3(.085,.11,.135)*(rollers.x-.19)*1.3;
+ ocean=max(ocean,vec3(.012,.072,.133));
  // Broken crests in the shallows, fading out offshore.
  float surge=texture(shoal,swell/2.7+drift*.045).g;
  float wash=1.-smoothstep(.08,.93,abs(shore+.34+grain*.72));
@@ -86,7 +134,14 @@ void main(){
  float glint=smoothstep(.095,.25,streak)*smoothstep(.31,.435,surge);
  ocean+=vec3(.47,.50,.48)*glint*shelf;
  float spray=smoothstep(.328,.40,turbulence)*lace;
- ocean=mix(ocean,vec3(.89,.98,.96),clamp(wash*crest*.53+spray*.66+froth*.48,0.,1.));
+ // A discontinuous outer breaker follows the shelf. Keep the second
+ // line away from the sand, and let gaps expose the darker trough.
+ float outer=abs(shore+.67+.29*flow.y+.76*(surge-.36)+.47*grain);
+ float plume=(1.-smoothstep(.018,.145,outer))*smoothstep(.28,.46,breaker+.14*(gust-.5));
+ float pocket=smoothstep(.12,.75,bedrock)*smoothstep(-.85,-.02,shore);
+ ocean*=1.-.31*pocket;
+ ocean+=vec3(.01,.07,.055)*backwash*reef;
+ ocean=mix(ocean,vec3(.89,.98,.96),clamp(wash*crest*.53+spray*.62+froth*.44+plume*.65,0.,1.));
  float detail=texture(hill,uv/1.8,.95).g-.36;
  vec2 crags=vec2(dFdx(detail),dFdy(detail));
  vec3 n=normalize(vec3(normal.xy*1.49+vec2(detail,grain)*.39+clamp(crags*.48,-.135,.135),1.));
@@ -138,8 +193,8 @@ void main(){
  soil+=vec3(.008,.013,.021)*(1.-daylight);
  soil+=vec3(.19,.165,.09)*(blade-.36)*coverLight;
  // Wet sand, windblown upper beach and a broken line of swash.
- float dune=shore+.67*detail+.48*grit+.44*(folds-.37);
- float dry=smoothstep(.035,.21,shore+detail*.24);
+ float dune=shore+.58*detail+.43*grit+.38*(folds-.37)+.17*flow.x;
+ float dry=smoothstep(.025,.20,shore+detail*.25+.14*(surge-.34));
  vec3 sand=mix(vec3(.58,.445,.285),vec3(.89,.76,.52),dry);
  sand+=.23*detail+.17*grit+.18*grain+.12*(normal.z-1.);
  sand=mix(sand,vec3(.32,.31,.17)+.39*detail,wet*.89);
@@ -152,7 +207,7 @@ void main(){
  soil=mix(soil,mix(sand,lip,ledge),1.-smoothstep(.24,.60,dune+.17*wet));
  float shoalLight=smoothstep(-.86,.0,shore+.9*grain);
  ocean=mix(ocean,vec3(.37,.79,.71)+.38*detail,shoalLight*(.37-.22*ledge));
- float swash=1.-smoothstep(.012,.098+.045*ledge,abs(shore+.064+.18*ledge+.41*(breaker-.34)));
+ float swash=1.-smoothstep(.011,.075+.051*ledge,abs(shore+.038+.17*ledge+.34*(breaker-.34)));
  ocean=mix(ocean,vec3(.93,.99,.92),swash*clamp(.68+3.3*grain+1.6*(surge-.35),.06,.96));
  if(diagnostic!=0){
   vec3 clay=vec3(.62,.55,.43)*normal.z;

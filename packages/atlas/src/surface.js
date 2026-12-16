@@ -197,6 +197,39 @@ function shoreline(nx,ny,steps){
   const slope=clamp(1.02-.116*land+1.06*hard+.49*bank,.56,2.26)
   distance[k]=-d*mix(slope,1,smooth(clamp((d-2.25)/1.25)))
  }
+ // Continue the exact one-cell coastal band with an eight-neighbour
+ // distance transform. Two sweeps keep the cost linear on large maps.
+ const reach=new Float32Array(N),diag=Math.SQRT2
+ for(let k=0;k<N;k++)reach[k]=values[k]>0?0:steps*18
+ for(const dir of [1,-1]){
+  for(let j=dir===1?0:ny;j>=0&&j<=ny;j+=dir){
+   for(let i=dir===1?0:nx;i>=0&&i<=nx;i+=dir){
+    const k=j*stride+i,prev=k-stride*dir
+    let r=reach[k]
+    if(!r)continue
+    if(i-dir>=0&&i-dir<=nx)r=Math.min(r,reach[k-dir]+1)
+    if(prev>=0&&prev<N){
+     r=Math.min(r,reach[prev]+1)
+     if(i>0)r=Math.min(r,reach[prev-1]+diag)
+     if(i<nx)r=Math.min(r,reach[prev+1]+diag)
+    }
+    reach[k]=r
+   }
+  }
+ }
+ // Bend the offshore contours into banks and basins. Seeded relief
+ // stays fixed to the map as the camera moves, also in all-water worlds.
+ for(let k=0;k<N;k++){
+  if(distance[k]!==-3.5)continue
+  const x=(k%stride)/steps-2,y=Math.floor(k/stride)/steps-2
+  const warp=coastNoise(x,y,6.5,2011)*2.8
+  const u=.86*x+.51*y+warp,v=.86*y-.51*x
+  const basin=coastNoise(u,v+warp,9,2012)
+  const bank=coastNoise(u,v*1.86+warp,4.6,2013)
+  const offshore=Math.max(0,reach[k]/steps-1)
+  const depth=offshore*(.92+.38*basin+.29*bank)
+  distance[k]=-3.5-Math.min(depth,11+4*basin+1.5*bank)
+ }
  return {coastSamples:distance,hardnessMap,inland}
 }
  const steps=8,nx=(W+5)*steps,ny=(H+4)*steps;
