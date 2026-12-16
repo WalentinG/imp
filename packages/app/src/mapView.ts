@@ -13,8 +13,10 @@ export interface MapView {
   readonly root: HTMLElement;
   /** Перерисовать снимок державы; прокрутка и выбранная клетка остаются. */
   show(game: Game, me: PowerId): void;
-  /** Подсветить клетки: куда можно отдать приказ. Пустой список снимает подсветку. */
+  /** Подсветить клетки: куда можно отдать приказ. Ни одной не видно — карта едет к первой. Пустой список снимает подсветку. */
   hint(cells: readonly { x: number; y: number }[]): void;
+  /** Обвести клетку и поставить её посередине. */
+  look(cell: { x: number; y: number }): void;
 }
 
 export function mapView(onCell: (x: number, y: number) => void): MapView {
@@ -62,6 +64,12 @@ export function mapView(onCell: (x: number, y: number) => void): MapView {
     if (over > 0) box.scrollBy(0, over);
   });
 
+  /** Клетку — в середину окна. */
+  const center = ({ x, y }: { x: number; y: number }): void => box.scrollTo((x + 0.5) * CELL * zoom - box.clientWidth / 2, (y + 0.5) * CELL * zoom - box.clientHeight / 2);
+  const visible = ({ x, y }: { x: number; y: number }): boolean => {
+    const [left, top, size] = [x * CELL * zoom - box.scrollLeft, y * CELL * zoom - box.scrollTop, CELL * zoom];
+    return left >= 0 && top >= 0 && left + size <= box.clientWidth && top + size <= box.clientHeight;
+  };
   const scale = (by: number): void => {
     const was = zoom;
     const middle = [box.scrollLeft + box.clientWidth / 2, box.scrollTop + box.clientHeight / 2] as const;
@@ -78,6 +86,12 @@ export function mapView(onCell: (x: number, y: number) => void): MapView {
     hint(cells) {
       hinted = cells.map(({ x, y }) => `${x},${y}`);
       mark();
+      if (cells[0] && !cells.some(visible)) center(cells[0]);
+    },
+    look(cell) {
+      picked = `${cell.x},${cell.y}`;
+      mark();
+      center(cell);
     },
     show(now, me) {
       const first = !svg();
@@ -90,7 +104,7 @@ export function mapView(onCell: (x: number, y: number) => void): MapView {
       mark();
       // Первый показ — со своей столицей посередине.
       const home = first && board.towns.find((t) => t.type === 'capital' && board.owners[t.province] === me);
-      if (home) requestAnimationFrame(() => box.scrollTo((home.x + 0.5) * CELL * zoom - box.clientWidth / 2, (home.y + 0.5) * CELL * zoom - box.clientHeight / 2));
+      if (home) requestAnimationFrame(() => center(home));
     },
   };
 }

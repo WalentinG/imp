@@ -30,7 +30,7 @@ export interface GameActions {
 export function gameScreen(party: Party, actions: GameActions): HTMLElement {
   const top = el('header');
   const map = mapView((x, y) => card.pick(x, y));
-  const card = cellCard(party, { draft: (next) => show(actions.setDraft(next)), hint: map.hint });
+  const card = cellCard(party, { draft: (next) => show(actions.setDraft(next)), hint: map.hint, look: map.look });
   const economy = economyScreen(party, { draft: (next) => show(actions.setDraft(next)) });
   const market = marketScreen(party, { draft: (next) => show(actions.setDraft(next)) });
   const science = scienceScreen(party, { draft: (next) => show(actions.setDraft(next)) });
@@ -41,7 +41,7 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
   const result = reportScreen({
     go(line) {
       open(line.cell ? 0 : Math.max(0, TABS.indexOf(line.tab ?? '')));
-      if (line.cell) (map.hint([line.cell]), card.pick(line.cell.x, line.cell.y));
+      if (line.cell) (card.open(line.cell.x, line.cell.y), map.hint([line.cell]));
     },
     toStart: actions.toStart,
   });

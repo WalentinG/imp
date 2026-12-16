@@ -10,19 +10,23 @@ import { unitName } from './names.ts';
 import { plain } from './orderWords.ts';
 import type { Party } from './party.ts';
 import { canAim } from './unknown.ts';
-import { aimed, choices, describe, targets } from './unitOrders.ts';
+import { aimed, choices, describe, idleCells, targets } from './unitOrders.ts';
 
 export interface CardActions {
   /** Записать новый черновик; экран в ответ зовёт `show`. */
   draft(next: Draft): void;
   /** Подсветить клетки на карте. */
   hint(cells: readonly { x: number; y: number }[]): void;
+  /** Показать клетку посередине карты. */
+  look(cell: { x: number; y: number }): void;
 }
 
 export interface CellCard {
   readonly root: HTMLElement;
   /** Касание клетки на карте. */
   pick(x: number, y: number): void;
+  /** Открыть клетку по строке итога: недоделанный выбор цели сбрасывается. */
+  open(x: number, y: number): void;
   show(party: Party): void;
 }
 
@@ -32,6 +36,8 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
   let picked: { x: number; y: number } | null = null;
   /** Приказ ждёт вторую клетку. */
   let aim: Aim | null = null;
+  /** Какую из подсвеченных целей показать следующей. */
+  let target = 0;
   let note = '';
 
   const line = (text: string, className = ''): HTMLElement => el('p', { textContent: text, className });
@@ -42,9 +48,12 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
   };
 
   const takeAim = (next: Aim): void => {
-    aim = next;
-    actions.hint(next.hints);
+    // Ближние цели — первыми: к ним карта едет сама и их раньше показывает «Цель».
+    const far = ({ x, y }: { x: number; y: number }): number => (picked ? Math.hypot(x - picked.x, y - picked.y) : 0);
+    aim = { ...next, hints: [...next.hints].sort((a, b) => far(a) - far(b)) };
+    target = 0;
     render();
+    actions.hint(aim.hints);
   };
   const force = forceCard({ draft: (next) => actions.draft(next), aim: takeAim, redraw: () => render() });
 
@@ -70,17 +79,31 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
 
   function render(): void {
     if (aim) {
-      fill(root, line(aim.ask), note ? line(note, 'warn') : null, el('div', { className: 'acts' }, button('Отмена', () => (stopAim(), render()))));
+      const { ask, hints } = aim;
+      const next = (): void => (actions.look(hints[target]!), (target = (target + 1) % hints.length), render());
+      fill(root, line(ask), note ? line(note, 'warn') : null, el('div', { className: 'acts' }, button('Отмена', () => (stopAim(), render())), hints.length > 0 && button(`Цель ${target + 1} из ${hints.length} ›`, next)));
       return;
     }
-    if (!picked) return void fill(root, line('Коснитесь клетки.'));
+    const idle = idleCells(seenOf(party), party.me, party.draft);
+    const toIdle = (): void => {
+      picked = idle[(idle.findIndex(({ x, y }) => x === picked?.x && y === picked.y) + 1) % idle.length]!;
+      render();
+      actions.look(picked);
+    };
+    const free = idle.length > 0 && el('div', { className: 'acts' }, button(`Отряды без приказа: ${idle.length} ›`, toIdle));
+    if (!picked) return void fill(root, free, line('Коснитесь клетки.'));
     const info = cellInfo(party.game, seenOf(party), party.me, picked.x, picked.y);
-    fill(root, ...info.lines.map((text) => line(text)), ...info.units.map(unitRow), ...force.rows(party, picked.x, picked.y));
+    fill(root, free, ...info.lines.map((text) => line(text)), ...info.units.map(unitRow), ...force.rows(party, picked.x, picked.y));
   }
 
   render();
   return {
     root,
+    open(x, y) {
+      stopAim();
+      picked = { x, y };
+      render();
+    },
     pick(x, y) {
       if (!aim) {
         picked = { x, y };

@@ -1,9 +1,9 @@
 // Приказы отряду с карточки клетки: что предложить, можно ли и почему нет. DOM здесь нет.
-import type { Game, Order, Verdict } from '@imp/rules';
+import type { Game, Order, PowerId, Verdict } from '@imp/rules';
 import type { Cell } from '@imp/rules/board';
 import type { Good } from '@imp/rules/content';
 import { CIVILIANS, fortOf, levelOf, type CiviliansState, type Unit } from '@imp/rules/modules/civilians';
-import { check } from './draft.ts';
+import { check, orderOf, type Draft } from './draft.ts';
 import { offerAt } from './lots.ts';
 import { withTech, type TechRow } from './techText.ts';
 import { hiddenCells } from './unknown.ts';
@@ -62,6 +62,13 @@ function worth(seen: Game, unit: Unit, order: string): readonly Cell[] {
   if (unit.kind !== 'explorer') return [];
   const hidden = hiddenCells(seen, unit.power);
   return cells.filter((c) => !hidden.has(c.id) && c.terrain && !c.terrain.water && c.neighbors.some((n) => hidden.has(n)));
+}
+
+/** Клетки своих отрядов, которые не заняты работой и ещё без приказа. */
+export function idleCells(seen: Game, me: PowerId, draft: Draft): { x: number; y: number }[] {
+  const { units } = seen.state.modules[CIVILIANS] as CiviliansState;
+  const idle = units.filter((u) => u.power === me && !orderOf(draft, u.id) && check(seen, orderFor(u, 'sleep')).ok);
+  return [...new Set(idle.map((u) => u.cell))].map((id) => seen.board.cells[id]!).map(({ x, y }) => ({ x, y }));
 }
 
 export const describe = (order: Order): string => (TEXT[order.order] ?? order.order) + (typeof order.x === 'number' ? ` в (${order.x}, ${order.y})` : '');

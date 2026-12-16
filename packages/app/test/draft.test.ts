@@ -2,11 +2,12 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Game, Order } from '@imp/rules';
 import { cellAt } from '@imp/rules/board';
+import { CIVILIANS } from '@imp/rules/modules/civilians';
 import { ownerOf } from '@imp/rules/modules/politics';
 import { cellInfo, civilians } from '../src/cellInfo.ts';
 import { check, drop, orderOf, put, seenOf } from '../src/draft.ts';
 import { begin, endTurn, findWorld, loadParty, politics, saveParty, type Party } from '../src/party.ts';
-import { aimed, choices, describe, targets } from '../src/unitOrders.ts';
+import { aimed, choices, describe, idleCells, targets } from '../src/unitOrders.ts';
 
 const start = (): Party => {
   const found = findWorld(1);
@@ -101,4 +102,19 @@ test('Часть 5: построены дорога, порт и уровень,
   party = untilFree(party, engineer);
   assert.ok(civilians(seenOf(party)).ports.includes(coast.id), 'порт');
   assert.match(cellInfo(party.game, seenOf(party), party.me, coast.x, coast.y).lines[0]!, /порт/);
+});
+
+test('Часть 11: «отряды без приказа» — клетки своих свободных отрядов; с приказом и за работой отряд из них уходит', () => {
+  const party = start();
+  const seen = seenOf(party);
+  const mine = civilians(seen).units.filter((u) => u.power === party.me);
+  const cells = idleCells(seen, party.me, []);
+  assert.equal(cells.length, new Set(mine.map((u) => u.cell)).size);
+  const all = mine.map((u): Order => ({ power: party.me, order: 'sleep', unit: u.id }));
+  assert.deepEqual(idleCells(seen, party.me, all), []);
+  // Долгую работу на старте не начать: наук нет, поэтому работа вписана руками.
+  const land = civilians(seen);
+  const works = mine.map((u) => ({ unit: u.id, power: u.power, kind: 'improve' as const, cell: u.cell, to: null, turnsLeft: 2 }));
+  const busy: Game = { ...seen, state: { ...seen.state, modules: { ...seen.state.modules, [CIVILIANS]: { ...land, works } } } };
+  assert.deepEqual(idleCells(busy, party.me, []), []);
 });
