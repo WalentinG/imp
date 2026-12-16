@@ -1,7 +1,7 @@
 'use strict';
 // Карта без редактора: вход для экрана игры. Собирается в dist/map.js, на странице нужны канвы #land и #map.
 // openMap({onCell}) один раз готовит картинки и касания; дальше open — мир партии, show — снимок viewFor, look — камера на клетку.
-async function openMap({onCell=()=>{},validateRoad=()=>false,onRoadOrder=()=>{}}={}){
+async function openMap({onCell=()=>{},onView,frame=true,validateRoad=()=>false,onRoadOrder=()=>{}}={}){
  let engineer=null,pending=null
  function cancel(){engineer=pending=roadPreview=null;invalidate()}
  function order(x,y){
@@ -13,7 +13,7 @@ async function openMap({onCell=()=>{},validateRoad=()=>false,onRoadOrder=()=>{}}
  bindPointer({tap:e=>{
   const cell=active&&cellAt(e);
   if(!cell)return;
-  hover=cell;invalidate(); // подсвечена последняя клетка, которой коснулись
+  if(frame){hover=cell;invalidate()} // подсвечена последняя клетка, которой коснулись
   const [x,y]=cell;
   if(engineer!==null){
    const next=order(x,y)
@@ -23,13 +23,27 @@ async function openMap({onCell=()=>{},validateRoad=()=>false,onRoadOrder=()=>{}}
   }
   onCell({x,y,...areaOf(active,x,y)})
  }});
- addEventListener('resize',()=>{if(active)resize()});
+ // Размер канвы на странице поменялся: левый верхний угол карты остаётся на месте, кадр рисуется сразу — без мигания.
+ // У скрытой канвы размера нет: карта ждёт показа и возвращается той же.
+ // Где на канве угол клетки 0,0 и сколько точек в клетке.
+ if(onView)onFrame=()=>onView({left:viewW/2-cx*zoom,top:viewH/2-cy*zoom,cell:S*zoom});
+ let sized=false;
+ function fit(){
+  const w=canvas.clientWidth,h=canvas.clientHeight,ratio=Math.min(devicePixelRatio,2);
+  if(!active||!w||!h||sized&&w===viewW&&h===viewH&&ratio===dpr)return;
+  if(sized){cx+=(w-viewW)/2/zoom;cy+=(h-viewH)/2/zoom}
+  sized=true;resize(w,h);draw()
+ }
+ new ResizeObserver(fit).observe(canvas);
+ addEventListener('resize',fit);
  return {
-  open(grid){
+  open(grid,{keepView=false}={}){
    const next=generateWorld(grid);
-   engineer=pending=roadPreview=null;hover=null;install(next);
-   cx=(W+.5)*S/2;cy=H*S*K/2;zoom=1;
-   resize()
+   engineer=pending=roadPreview=null;if(!keepView)hover=null;
+   install(next);
+   if(!keepView){cx=(W+.5)*S/2;cy=H*S*K/2;zoom=1}
+   if(!sized)resize(); // канва ещё скрыта: размер до первого показа — окно
+   fit();invalidate()
   },
   show(board){cancel();setBoard(active,board);invalidate()},
   selectEngineer({id,x,y,owner}={}){
@@ -40,6 +54,16 @@ async function openMap({onCell=()=>{},validateRoad=()=>false,onRoadOrder=()=>{}}
   },
   cancelRoad:cancel,
   look(x,y,scale=zoom){cx=(x+shift(y)+.5)*S;cy=(y+.5)*S*K;zoom=scale;invalidate()},
+  zoomBy(k){scaleAt(viewW/2,viewH/2,k)},
+  color:owner=>active?.board&&ownerColors(active).get(owner)||null,
+  // Клетка целиком в кадре: камера сдвигается ровно настолько, насколько та вышла за край.
+  reveal(x,y){
+   fit();
+   const into=(from,to,c,half)=>to-c>half?to-half:from-c<-half?from+half:c;
+   const left=(x+shift(y))*S,top=y*S*K,gap=4/zoom;
+   cx=into(left-gap,left+S+gap,cx,viewW/2/zoom);cy=into(top-gap,top+S*K+gap,cy,viewH/2/zoom);
+   invalidate()
+  },
   buildCount:()=>landBuilds
  }
 }

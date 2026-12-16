@@ -29,6 +29,20 @@ export interface Marks {
   readonly orders: readonly Mark[];
 }
 
+/** Тень на закрытых клетках: контур по рядам, `s` — сторона клетки. */
+export function veilPath(hidden: readonly string[], s: number): string {
+  const closed = new Set(hidden);
+  return hidden
+    .map((key) => key.split(',').map(Number) as [number, number])
+    .filter(([x, y]) => !closed.has(`${x - 1},${y}`))
+    .map(([x, y]) => {
+      let end = x + 1;
+      while (closed.has(`${end},${y}`)) end++;
+      return `M${(x + (y & 1) / 2) * s} ${y * s}h${(end - x) * s}v${s}h${(x - end) * s}z`;
+    })
+    .join('');
+}
+
 /** `s` — сторона клетки на рисунке. */
 export function drawMarks({ picked, hints, orders }: Marks, s: number): string {
   const left = (x: number, y: number): number => (x + (y & 1) / 2) * s;

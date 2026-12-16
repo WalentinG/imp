@@ -1,10 +1,16 @@
 'use strict';
 // Касания, колесо и перетаскивание. Одни и те же у редактора и у карты без него, поэтому касание даёт одну клетку.
 const CLICK_SLOP=6; // пикселей экрана
+// Точка окна → точка канвы.
+function onCanvas(x,y){
+ const box=canvas.getBoundingClientRect?.();
+ return box?[x-box.left,y-box.top]:[x,y]
+}
 // Клетка под точкой экрана или null за краем карты.
 function cellAt(p){
- const y=Math.floor((cy+(p.y-innerHeight/2)/zoom)/(S*K));
- const x=Math.floor((cx+(p.x-innerWidth/2)/zoom)/S-shift(y));
+ const [px,py]=onCanvas(p.x,p.y);
+ const y=Math.floor((cy+(py-viewH/2)/zoom)/(S*K));
+ const x=Math.floor((cx+(px-viewW/2)/zoom)/S-shift(y));
  return x<0||y<0||x>=W||y>=H?null:[x,y]
 }
 // tap(e) — касание без сдвига; hover(e) — указатель без перетаскивания.
@@ -12,7 +18,7 @@ function cellAt(p){
 function bindPointer({tap,hover=()=>{},start=()=>{},end=()=>{},brush}){
  const pointers=new Map();
  let press=null,gesture=false;
- canvas.onwheel=e=>{e.preventDefault();scaleAt(e.x,e.y,Math.exp(-e.deltaY*.0015))};
+ canvas.onwheel=e=>{e.preventDefault();scaleAt(...onCanvas(e.x,e.y),Math.exp(-e.deltaY*.0015))};
  canvas.oncontextmenu=e=>e.preventDefault();
  canvas.onpointerdown=e=>{
   hover(e);
@@ -33,7 +39,7 @@ function bindPointer({tap,hover=()=>{},start=()=>{},end=()=>{},brush}){
   cx-=(e.x-prev.x)/zoom/pointers.size;cy-=(e.y-prev.y)/zoom/pointers.size;
   if(other){
    const dist=t=>Math.hypot(t.x-other.x,t.y-other.y);
-   scaleAt((e.x+other.x)/2,(e.y+other.y)/2,dist(e)/Math.max(1,dist(prev)));
+   scaleAt(...onCanvas((e.x+other.x)/2,(e.y+other.y)/2),dist(e)/Math.max(1,dist(prev)));
   }
   invalidate();
  };

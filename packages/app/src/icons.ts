@@ -1,7 +1,7 @@
 // Иконки: один лист `icons.webp`, 7 × 10 клеток по 64 точки; порядок имён — как на листе.
 import { el } from './dom.ts';
 
-const [COLS, ROWS, SIDE] = [7, 10, 64];
+const [COLS, ROWS] = [7, 10];
 
 /** Товары — их имена в `content`; отряды и классы кораблей — тоже; вкладки — их русские названия; `terrain:` — знак клетки, `arm:` — род войск. */
 export const ICONS = [
@@ -29,11 +29,4 @@ export function icon(name: string): HTMLElement | null {
   const node = el('i', { className: 'ico', ariaHidden: 'true' });
   node.style.backgroundPosition = `${(place[0] * 100) / (COLS - 1)}% ${(place[1] * 100) / (ROWS - 1)}%`;
   return node;
-}
-
-/** Та же иконка внутри SVG: окно на лист в квадрате (x, y, side). */
-export function svgIcon(name: string, x: number, y: number, side: number): string {
-  const place = placeOf(name);
-  if (!place) return '';
-  return `<svg x="${x}" y="${y}" width="${side}" height="${side}" viewBox="${place[0] * SIDE} ${place[1] * SIDE} ${SIDE} ${SIDE}"><image href="icons.webp" width="${COLS * SIDE}" height="${ROWS * SIDE}"/></svg>`;
 }

@@ -5,6 +5,8 @@ const ctx=canvas.getContext('2d'),gl=ground.getContext('webgl2',{alpha:false,ant
 let provinceView=false;
 let world,zoom=1,cx,cy,dpr,showGrid=false,scheduled=false;
 let hover=null; // клетка [x,y] под курсором
+let onFrame=null; // зовётся после каждого кадра: слой хозяина страницы едет вместе с картой
+let viewW=innerWidth,viewH=innerHeight; // размер канвы на странице; вне редактора она меньше окна
 if(gl===null)throw Error('Для карты нужен WebGL 2')
 let diagnostic=0;
 // Меняющиеся значения модули читают отсюда в момент рисования.
@@ -23,13 +25,13 @@ let drawWheat;
 function terrain(){terrainLayer.upload(active.mesh,K)}
 function stroke(paths,color,width){
  ctx.strokeStyle=color;ctx.lineWidth=width;
- for(const path of paths)if(!path.center||Math.abs(path.center[0]-cx)<innerWidth/zoom/2+90&&Math.abs(path.center[1]-cy)<innerHeight/zoom/2+90)ctx.stroke(path);
+ for(const path of paths)if(!path.center||Math.abs(path.center[0]-cx)<viewW/zoom/2+90&&Math.abs(path.center[1]-cy)<viewH/zoom/2+90)ctx.stroke(path);
 }
 function draw(){
  scheduled=false;
 
  if(sceneRevision!==active.revision)refreshGame();
- const w=innerWidth,h=innerHeight;
+ const w=viewW,h=viewH;
  zoom=clamp(zoom,.04,8);
  cx=clamp(cx,0,(W+.5)*S);
  cy=clamp(cy,0,H*S*K);
@@ -97,6 +99,7 @@ function draw(){
  if(roadStart&&String(roadStart)!==String(hover))overlay.drawHover(...roadStart);
  if(hover)overlay.drawHover(...hover);
  if(showGrid)overlay.drawGrid(labels,visible);
+ onFrame?.();
 }
 function renderWorld(data,target,camera={},options={}){
  const L=data.grid.cellSize??128;
@@ -112,15 +115,16 @@ function renderWorld(data,target,camera={},options={}){
 function invalidate(){
  if(!scheduled){scheduled=true;requestAnimationFrame(draw)}
 }
-function resize(){
+function resize(w=innerWidth,h=innerHeight){
+ viewW=w;viewH=h;
  dpr=Math.min(devicePixelRatio,2);
- for(const c of [canvas,ground]){c.width=innerWidth*dpr;c.height=innerHeight*dpr}
+ for(const c of [canvas,ground]){c.width=viewW*dpr;c.height=viewH*dpr}
  gl.viewport(0,0,ground.width,ground.height);invalidate();
 }
 function scaleAt(x,y,f){
  const old=zoom;
  zoom=clamp(old*f,.1,8);
- cx+=(x-innerWidth/2)*(1/old-1/zoom);cy+=(y-innerHeight/2)*(1/old-1/zoom);invalidate();
+ cx+=(x-viewW/2)*(1/old-1/zoom);cy+=(y-viewH/2)*(1/old-1/zoom);invalidate();
 }
 // Порядок важен: вырезки берут исходную картинку до её обработки.
 async function initialize(){

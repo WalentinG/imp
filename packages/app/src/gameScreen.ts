@@ -30,7 +30,7 @@ export interface GameActions {
 
 export function gameScreen(party: Party, actions: GameActions): HTMLElement {
   const top = el('header');
-  const map = mapView(party.game.grid, (x, y) => card.pick(x, y));
+  const map = mapView((x, y) => card.pick(x, y));
   const card = cellCard(party, { draft: (next) => show(actions.setDraft(next)), mark: map.mark, focus: map.focus });
   const economy = economyScreen(party, { draft: (next) => show(actions.setDraft(next)) });
   const market = marketScreen(party, { draft: (next) => show(actions.setDraft(next)) });

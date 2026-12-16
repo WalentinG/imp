@@ -2,12 +2,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { viewFor, type GameEvent, type Grid } from '@imp/rules';
-import { generateWorld, renderWorld, setBoard } from '@imp/sketch';
 import { seenOf } from '../src/draft.ts';
 import { draftMarks } from '../src/draftMarks.ts';
 import { attackReach, landingReach, mission, sailReach, whole } from '../src/forceOrders.ts';
 import { maskGrid } from '../src/landMask.ts';
-import { russianMap } from '../src/mapWords.ts';
+import { mapData } from '../src/mapData.ts';
 import type { Party } from '../src/party.ts';
 import { realmsOf } from '../src/tribes.ts';
 import { provinceCell, provinceName } from '../src/places.ts';
@@ -18,13 +17,8 @@ import { CAPITAL, ME, cell, isHidden, landfall, ships, start, turn } from './new
 
 const found = landfall(start());
 
-/** Карта, какой её рисует экран; `grid` — сетка партии или подменённая. */
-function drawn(party: Party, grid: Grid = party.game.grid): string {
-  const board = viewFor(party.game, ME);
-  const world = generateWorld(maskGrid(grid, board.hidden));
-  setBoard(world, board);
-  return russianMap(renderWorld(world));
-}
+/** Всё, что экран отдаёт карте; `grid` — сетка партии или подменённая. */
+const drawn = (party: Party, grid: Grid = party.game.grid): string => JSON.stringify(mapData({ ...party.game, grid }, ME));
 
 test('Новый Свет: рисунок карты не зависит от того, что лежит на закрытых клетках', () => {
   for (const party of [start(), found]) {
@@ -43,12 +37,10 @@ test('Новый Свет: рисунок карты не зависит от т
 });
 
 test('Новый Свет: имена на карте русские, неизвестных племён на ней нет', () => {
-  const names = (svg: string): string => [...svg.matchAll(/>([^<>]+)<\/(?:text|title)>/g)].map((m) => m[1]).join('\n');
-  const [before, after] = [names(drawn(start())), names(drawn(found))];
-  assert.match(before, /ПОРТУГАЛИЯ/);
+  const names = (party: Party): string => mapData(party.game, ME).board.towns.map((t) => t.name).join('\n');
+  const [before, after] = [names(start()), names(found)];
   assert.doesNotMatch(before, /Инки|Ацтеки/i);
-  assert.match(after, /ИНКИ/);
-  assert.match(after, /столица Инки/);
+  assert.match(after, /Инки/);
   assert.doesNotMatch(after, /Ацтеки|portugal|england|inca|aztec/i);
 });
 

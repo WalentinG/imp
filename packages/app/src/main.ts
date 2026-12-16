@@ -1,4 +1,5 @@
 // Вход страницы: какой экран показан и когда партия записывается.
+import { loadAtlas } from './atlas.ts';
 import { gameScreen } from './gameScreen.ts';
 import { begin, endTurn, type Party } from './party.ts';
 import { startScreen } from './startScreen.ts';
@@ -31,4 +32,6 @@ function play(party: Party, fresh = false): void {
   );
 }
 
+// Карта грузится, пока игрок на «Начале»; не вышло — скажет и повторит вкладка «Карта».
+loadAtlas().catch(() => {});
 toStart();

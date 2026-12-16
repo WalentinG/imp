@@ -5,16 +5,20 @@ const width=390,height=844
 // Страница с телефонным окном. У карты на ней только две канвы: за любым другим элементом она обращаться не должна.
 function page(elements={}){
  const canvas=createCanvas(width,height);canvas.setPointerCapture=()=>{}
+ // Канва на странице: её место и размер, как в браузере.
+ const box={left:0,top:0,width,height},watchers=[]
+ canvas.getBoundingClientRect=()=>box
+ Object.defineProperties(canvas,{clientWidth:{get:()=>box.width},clientHeight:{get:()=>box.height}})
  const gl=new Proxy({},{get:()=>()=>true}),frames=[]
  const env={Image,Path2D,innerWidth:width,innerHeight:height,devicePixelRatio:1,window:{},
-  addEventListener(){},matchMedia:()=>({matches:true}),requestAnimationFrame:fn=>frames.push(fn),
+  addEventListener(){},ResizeObserver:class{constructor(fn){watchers.push(fn)}observe(){}},matchMedia:()=>({matches:true}),requestAnimationFrame:fn=>frames.push(fn),
   document:{createElement:kind=>kind==='canvas'?createCanvas(96,96):elements.make(),querySelector(s){
    if(s==='#map')return canvas
    if(s==='#land')return {getContext:()=>gl}
    if(elements.find)return elements.find(s)
    throw Error('карта ищет на странице '+s)
   }}}
- return {canvas,run:(code,more={})=>new Function(...Object.keys(env),...Object.keys(more),code)(...Object.values(env),...Object.values(more)),
+ return {canvas,place(next){Object.assign(box,next);for(const fn of watchers)fn()},run:(code,more={})=>new Function(...Object.keys(env),...Object.keys(more),code)(...Object.values(env),...Object.values(more)),
   paint(){for(const fn of frames.splice(0))fn();return Buffer.from(canvas.getContext('2d').getImageData(0,0,width,height).data)}}
 }
 const at=(x,y,type)=>({type,x,y,pointerType:type==='pointermove'?'mouse':'touch',button:0,pointerId:1})
@@ -55,9 +59,9 @@ function signsVisible(view,map,{grid,all}){
 
 async function main(){
  const {grid,boards}=party,view=page(),seen=[],orders=[]
- let allowed=true
+ let allowed=true,camera=null
  const map=await view.run(fs.readFileSync('dist/map.js','utf8')+';return Atlas')
-  .openMap({onCell:cell=>seen.push(cell),validateRoad:()=>allowed,onRoadOrder:order=>orders.push(order)})
+  .openMap({onCell:cell=>seen.push(cell),onView:at=>{camera=at},validateRoad:()=>allowed,onRoadOrder:order=>orders.push(order)})
  map.open(grid)
  const frozen=structuredClone(boards),empty=view.paint(),builds=map.buildCount()
 
@@ -126,10 +130,35 @@ async function main(){
 
  signsVisible(view,map,party);assert.equal(map.buildCount(),builds)
 
+ // Канва меньше окна и не в его углу: касание даёт ту же клетку; сжатие снизу карту не сдвигает; скрытая канва камеру не сбивает.
+ {
+  const cellUnder=(px,py)=>{view.paint();seen.length=0;touch(view.canvas,px,py);return seen[0]&&[seen[0].x,seen[0].y]}
+  map.look(23,16,.7)
+  const corner=cellUnder(20,30),low=cellUnder(200,700)
+  view.place({top:96,height:600})
+  assert.deepEqual(cellUnder(20,126),corner)
+  view.place({width:0,height:0});view.place({width,height:600})
+  assert.deepEqual(cellUnder(20,126),corner)
+  // Клетка ушла под карточку — reveal возвращает её в кадр, а видимую не двигает.
+  view.place({height:400});map.reveal(...low)
+  const y=Array.from({length:400},(_,n)=>n).filter(n=>String(cellUnder(200,96+n))===String(low))
+  assert(y.length>25,'клетка не в кадре')
+  const kept=cellUnder(20,126);map.reveal(...low);assert.deepEqual(cellUnder(20,126),kept)
+  // Кнопки масштаба держат середину.
+  const middle=cellUnder(195,296);map.zoomBy(1.25);assert.deepEqual(cellUnder(195,296),middle)
+  // onView: по нему хозяин страницы попадает своим слоем в ту же клетку.
+  const {left,top,cell}=camera,px=left+(middle[0]+(middle[1]&1)*.5+.5)*cell,py=top+(middle[1]+.5)*cell
+  assert.deepEqual(cellUnder(px,96+py),middle)
+  assert.equal(map.color('france'),'#2a52be');assert.equal(map.color('никто'),null)
+  view.place({top:0,height});assert.equal(map.buildCount(),builds)
+ }
+
  // Перетаскивание — не касание.
  seen.length=0
  view.canvas.onpointerdown(at(100,100,'pointerdown'));view.canvas.onpointermove(at(140,100,'pointermove'));view.canvas.onpointerup(at(140,100,'pointerup'))
  assert.equal(seen.length,0)
+ // Открылись новые клетки: земля другая, место на карте прежнее.
+ {view.paint();const was={...camera};map.open(grid,{keepView:true});map.show(boards[0]);view.paint();assert.deepEqual(camera,was);assert.equal(map.buildCount(),builds+1)}
  console.log('map without editor passed')
 }
 main().catch(error=>{console.error(error.message.slice(0,600),(error.stack||'').split('\n').filter(l=>l.includes('map.cjs')).join('\n'));process.exit(1)})

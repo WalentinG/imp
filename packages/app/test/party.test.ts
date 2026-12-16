@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { bot, byCountry } from '@imp/bots';
 import { saveGame, viewFor } from '@imp/rules';
-import { generateWorld, renderWorld, setBoard } from '@imp/sketch';
 import { check, seenOf } from '../src/draft.ts';
+import { mapData } from '../src/mapData.ts';
 import { begin, endTurn, findWorld, loadParty, saveParty, type Party } from '../src/party.ts';
 import { forget, keep, recall, type Shelf } from '../src/storage.ts';
 
@@ -47,11 +47,17 @@ test('Часть 4: сохранение другой версии не откр
   assert.throws(() => loadParty('{}'));
 });
 
-test('Часть 4: снимок игрока рисуется схемой, у клеток есть data-cell', () => {
+test('Часть 1: земля для карты за партию не меняется, имена городов русские', () => {
   const party = start();
-  const world = generateWorld(party.game.grid);
-  setBoard(world, viewFor(party.game, party.me));
-  assert.match(renderWorld(world, { cell: 40 }), /data-cell="0,0"/);
+  const first = mapData(party.game, party.me);
+  const later = mapData(turns(party, 10).game, party.me);
+  assert.deepEqual(later.grid, first.grid);
+  assert.deepEqual(first.board.owners, viewFor(party.game, party.me).owners);
+  for (const { name } of first.board.towns) assert.match(name, /^[А-Яа-яЁё]/);
+  // Всё, что есть в мирах, atlas принимает, даже когда Новый Свет открыт.
+  const open = mapData(party.game, party.me, []);
+  for (const row of open.grid.cells) assert.match(row, /^[~.gphrsFbMw]+$/);
+  assert.match(party.game.grid.cells.join(''), /[utcnid]/);
 });
 
 test('Часть 3: 30 ходов, за игрока приказы даёт бот; сохранил, загрузил, сыграл дальше — то же состояние', () => {
