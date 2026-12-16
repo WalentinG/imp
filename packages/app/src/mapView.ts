@@ -10,14 +10,16 @@ export interface MapView {
   readonly root: HTMLElement;
   /** Перерисовать снимок державы; прокрутка и выбранная клетка остаются. */
   show(game: Game, me: PowerId): void;
+  /** Подсветить клетки: куда можно отдать приказ. Пустой список снимает подсветку. */
+  hint(cells: readonly { x: number; y: number }[]): void;
 }
 
-/** `onCell` получает клетку и её описание из схемы. */
-export function mapView(game: Game, onCell: (x: number, y: number, about: string) => void): MapView {
+export function mapView(game: Game, onCell: (x: number, y: number) => void): MapView {
   const world: World = generateWorld(game.grid);
   const box = el('div', { className: 'map' });
   let zoom = 1;
   let picked: string | null = null;
+  let hinted: readonly string[] = [];
 
   const svg = (): SVGSVGElement | null => box.querySelector('svg');
   const fit = (): void => {
@@ -26,16 +28,21 @@ export function mapView(game: Game, onCell: (x: number, y: number, about: string
     s.style.width = `${Number(s.getAttribute('width')) * zoom}px`;
     s.style.height = 'auto';
   };
+  const frame = (s: SVGSVGElement, key: string, more: Record<string, string>): void => {
+    const cell = s.querySelector(`[data-cell="${key}"]`);
+    if (!cell) return;
+    const rect = document.createElementNS(SVG, 'rect');
+    for (const a of ['x', 'y', 'width', 'height']) rect.setAttribute(a, cell.getAttribute(a) ?? '0');
+    Object.entries({ class: 'app-mark', fill: 'none', 'stroke-width': '4', 'pointer-events': 'none', ...more }).forEach(([k, v]) => rect.setAttribute(k, v));
+    rect.style.filter = 'drop-shadow(0 0 2px #000)';
+    s.append(rect);
+  };
   const mark = (): void => {
     const s = svg();
-    s?.querySelector('#app-picked')?.remove();
-    const cell = picked && s?.querySelector(`[data-cell="${picked}"]`);
-    if (!s || !cell) return;
-    const frame = document.createElementNS(SVG, 'rect');
-    for (const a of ['x', 'y', 'width', 'height']) frame.setAttribute(a, cell.getAttribute(a) ?? '0');
-    Object.entries({ id: 'app-picked', fill: 'none', stroke: '#fff', 'stroke-width': '4', 'paint-order': 'stroke' }).forEach(([k, v]) => frame.setAttribute(k, v));
-    frame.style.filter = 'drop-shadow(0 0 2px #000)';
-    s.append(frame);
+    if (!s) return;
+    s.querySelectorAll('.app-mark').forEach((old) => old.remove());
+    for (const key of hinted) frame(s, key, { stroke: '#ffd400', 'stroke-dasharray': '6 4' });
+    if (picked) frame(s, picked, { stroke: '#fff' });
   };
 
   box.addEventListener('click', (event) => {
@@ -44,7 +51,7 @@ export function mapView(game: Game, onCell: (x: number, y: number, about: string
     picked = cell.getAttribute('data-cell')!;
     mark();
     const [x, y] = picked.split(',').map(Number) as [number, number];
-    onCell(x, y, cell.querySelector('title')?.textContent ?? '');
+    onCell(x, y);
   });
 
   const scale = (by: number): void => {
@@ -55,6 +62,10 @@ export function mapView(game: Game, onCell: (x: number, y: number, about: string
 
   return {
     root,
+    hint(cells) {
+      hinted = cells.map(({ x, y }) => `${x},${y}`);
+      mark();
+    },
     show(now, me) {
       const first = !svg();
       const board = viewFor(now, me);

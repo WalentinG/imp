@@ -21,6 +21,11 @@ function play(party: Party, fresh = false): void {
         keep(shelf, now);
         return now;
       },
+      setDraft(draft) {
+        now = { ...now, draft };
+        keep(shelf, now);
+        return now;
+      },
       toStart,
     }),
   );

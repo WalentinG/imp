@@ -1,8 +1,10 @@
-// Экран партии: строка сверху, вкладки, карта, клетка под пальцем, «Закончить ход».
+// Экран партии: строка сверху, вкладки, карта, карточка клетки, «Закончить ход».
 import { seenBy } from '@imp/rules';
 import { playing, provincesHeld, provincesToWin } from '@imp/rules/modules/politics';
 import { STOCK, type StockState } from '@imp/rules/modules/stock';
+import { cellCard } from './cellCard.ts';
 import { button, el } from './dom.ts';
+import type { Draft } from './draft.ts';
 import { mapView } from './mapView.ts';
 import { powerName } from './names.ts';
 import { politics, type Party } from './party.ts';
@@ -13,6 +15,8 @@ const TABS: readonly (readonly [name: string, part: number])[] = [['Карта',
 export interface GameActions {
   /** Считает ход и возвращает новую партию. */
   endTurn(): Party;
+  /** Записывает черновик приказов и возвращает партию с ним. */
+  setDraft(draft: Draft): Party;
   toStart(): void;
 }
 
@@ -25,8 +29,8 @@ function ending({ game, me }: Party): string | null {
 
 export function gameScreen(party: Party, actions: GameActions): HTMLElement {
   const top = el('header');
-  const cellLine = el('p', { className: 'cell', textContent: 'Коснитесь клетки.' });
-  const map = mapView(party.game, (_x, _y, about) => (cellLine.textContent = about));
+  const map = mapView(party.game, (x, y) => card.pick(x, y));
+  const card = cellCard(party, { draft: (next) => show(actions.setDraft(next)), hint: map.hint });
   const stub = el('p', { className: 'stub' });
   const end = button('Закончить ход', () => show(actions.endTurn()), 'wide main');
 
@@ -34,12 +38,13 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
   const open = (index: number): void => {
     const [name, part] = TABS[index]!;
     [...tabs.children].forEach((tab, i) => tab.classList.toggle('on', i === index));
-    map.root.hidden = cellLine.hidden = part !== 0;
+    map.root.hidden = card.root.hidden = part !== 0;
     stub.hidden = part === 0;
     stub.textContent = `«${name}» появится в части ${part} плана экрана.`;
   };
   TABS.forEach(([name], i) => tabs.append(button(name, () => open(i))));
 
+  let shown: Party['game'] | null = null;
   function show(now: Party): void {
     const { game, me } = now;
     const money = (seenBy(game, me).state.modules[STOCK] as StockState)[me]?.money ?? 0;
@@ -50,11 +55,13 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
       el('span', { textContent: `казна ${money} · области ${provincesHeld(game.state.settings, politics(game), me)} / ${provincesToWin(game.board, game.state.settings)}` }),
     );
     end.disabled = over !== null;
-    if (over) end.textContent = `Партия окончена. ${over}`;
-    map.show(game, me);
+    end.textContent = over ? `Партия окончена. ${over}` : `Закончить ход${now.draft.length ? ` · приказов: ${now.draft.length}` : ''}`;
+    // Черновик карту не меняет: она перерисовывается только с новым ходом.
+    if (game !== shown) map.show((shown = game), me);
+    card.show(now);
   }
 
-  const root = el('main', { className: 'game' }, top, tabs, map.root, stub, cellLine, end);
+  const root = el('main', { className: 'game' }, top, tabs, map.root, stub, card.root, end);
   open(0);
   show(party);
   return root;
