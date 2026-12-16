@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { distance, type CellId } from '@imp/rules/board';
+import { SIZES } from '../src/plan.ts';
+import { stretch } from '../src/shape.ts';
 import { whole, worlds, type Made } from './maps.ts';
 
 const steps = ({ board }: Made, a: CellId, b: CellId): number => distance(board.cells[a]!, board.cells[b]!);
@@ -30,12 +32,13 @@ test('Ь7: сетка 46 × 33, суши около 720 клеток — мат�
   }
 });
 
-test('Ь42: Англия всегда на острове — одна или, на каких-то картах, с одной малой страной; чужих держав там нет', () => {
+test('Ь42: Англия всегда на острове — одна или, на каких-то картах, с Альбой; чужих держав там нет', () => {
   const guests = worlds.map((world) => {
     const isle = isleOf(world);
     const here = world.countries.filter((c) => c.cells.some((id) => isle.has(id)));
     assert.equal(here.reduce((sum, c) => sum + c.cells.length, 0), isle.size);
     assert.deepEqual(here.filter((c) => c.power).map((c) => c.name), ['england']);
+    assert.ok(here.every((c) => c.power || c.name === 'alba'));
     return here.length - 1;
   });
   assert.deepEqual([...new Set(guests)].sort(), [0, 1]);
@@ -47,9 +50,9 @@ test('Ь8: на карте шесть держав и шесть малых ст
   for (const { countries } of worlds) assert.deepEqual([countries.filter((c) => c.power).length, countries.filter((c) => !c.power).length], [6, 6]);
 });
 
-test('Ь9: столицы держав на берегу и дальше друг от друга, чем с любой другой клетки своего берега; потом так же центры малых стран', () => {
+test('Ь9: столицы держав на берегу и дальше друг от друга, чем с любой другой клетки своего берега; потом так же центры малых стран; Португалия — по Ь46', () => {
   for (const world of worlds) {
-    const powers = world.countries.filter((c) => c.power).map((c) => c.capital);
+    const powers = world.countries.filter((c) => c.power && c.name !== 'portugal').map((c) => c.capital);
     const minors = world.countries.filter((c) => !c.power).map((c) => c.capital);
     const coast = world.land.filter((id) => world.board.cells[id]!.neighbors.some((n) => isSea(world, n)));
     const isle = isleOf(world);
@@ -78,27 +81,63 @@ test('Ь10: столица державы на равнине у моря, во�
     }
 });
 
-test('Ь11: земля страны — одно целое, площади держав равны', () => {
-  for (const { board, countries } of worlds) {
-    for (const { cells } of countries) assert.ok(whole(board, cells));
-    const sizes = countries.filter((c) => c.power).map((c) => c.cells.length);
-    assert.ok(Math.max(...sizes) - Math.min(...sizes) <= 4, sizes.join());
-  }
+const mean = (list: readonly number[]): number => list.reduce((a, b) => a + b, 0) / list.length;
+/** Среднее по мирам для одной страны. */
+const average = (name: string, value: (world: Made, cells: readonly CellId[]) => number): number =>
+  mean(worlds.map((world) => value(world, world.countries.find((c) => c.name === name)!.cells)));
+/** На какой доле карт две страны граничат по суше. */
+const together = (a: string, b: string): number =>
+  mean(worlds.map(({ board, countries }) => {
+    const other = new Set(countries.find((c) => c.name === b)!.cells);
+    return Number(countries.find((c) => c.name === a)!.cells.some((id) => board.cells[id]!.neighbors.some((n) => other.has(n))));
+  }));
+
+test('Ь11: земля страны — одно целое', () => {
+  for (const { board, countries } of worlds) for (const { cells } of countries) assert.ok(whole(board, cells));
 });
 
-test('Ь12: у державы 3–5 областей, вместе 24, у малой страны 4–5, вместе 27; площадь державы от их числа не зависит', () => {
-  const area: Record<number, number[]> = { 3: [], 4: [], 5: [] };
-  for (const { board, countries, land } of worlds) {
-    const counts = (power: boolean): number[] => countries.filter((c) => c.power === power).map((c) => c.provinces.length);
+test('Ь12: у Франции пять областей, у прочих держав по четыре, вместе 25; у малой страны 4–5, вместе 26', () => {
+  for (const { board, countries } of worlds) {
     const sum = (list: number[]): number => list.reduce((a, b) => a + b, 0);
-    assert.ok(counts(true).every((n) => n >= 3 && n <= 5) && sum(counts(true)) === 24);
-    assert.ok(counts(false).every((n) => n >= 4 && n <= 5) && sum(counts(false)) === 27);
-    for (const c of countries) if (c.power) area[c.provinces.length]!.push(c.cells.length / land.length);
+    for (const c of countries) if (c.power) assert.equal(c.provinces.length, c.name === 'france' ? 5 : 4);
+    const minors = countries.filter((c) => !c.power).map((c) => c.provinces.length);
+    assert.ok(minors.every((n) => n >= 4 && n <= 5) && sum(minors) === 26);
     // Область цельная и не мелкая.
     for (const { cells } of board.provinces.values()) assert.ok(whole(board, cells) && cells.length >= 8);
   }
-  const mean = Object.values(area).map((list) => list.reduce((a, b) => a + b, 0) / list.length);
-  assert.ok(Math.max(...mean) / Math.min(...mean) < 1.02, mean.join());
+});
+
+test('Ь43: размер державы — по таблице, отклонение не больше трёх клеток', () => {
+  for (const { countries } of worlds)
+    for (const { name, power, cells } of countries) {
+      if (!power) continue;
+      const [provinces, size] = SIZES[name as keyof typeof SIZES];
+      assert.ok(Math.abs(cells.length - provinces * size) <= 3, `${name}: ${cells.length}`);
+    }
+});
+
+test('Ь44: настоящие соседи рядом чаще, чем случайные, но не всегда', () => {
+  for (const [a, b] of [['france', 'flanders'], ['flanders', 'holland'], ['holland', 'denmark'], ['denmark', 'sweden'], ['france', 'bern'], ['bern', 'genoa'], ['genoa', 'corsica']] as const) {
+    const share = together(a, b);
+    assert.ok(share >= 0.5 && share < 1, `${a}–${b}: ${share}`);
+  }
+  // Столицы держав далеко друг от друга, поэтому эта пара труднее; случайно она выпадала на 5% карт.
+  assert.ok(together('spain', 'france') >= 0.25);
+});
+
+test('Ь45: Франция и Голландия в среднем кучнее Швеции', () => {
+  const form = (name: string): number => average(name, (_, cells) => stretch(new Set(cells)));
+  assert.ok(form('sweden') > form('france') + 0.05 && form('sweden') > form('holland') + 0.05);
+});
+
+test('Ь46: Португалия граничит с Испанией, столица у моря и не ближе семи шагов от испанской; берега на клетку земли у неё больше, чем у Испании и Франции', () => {
+  assert.equal(together('portugal', 'spain'), 1);
+  for (const world of worlds) {
+    const capital = (name: string): CellId => world.countries.find((c) => c.name === name)!.capital;
+    assert.ok(steps(world, capital('portugal'), capital('spain')) >= 7);
+  }
+  const shore = (name: string): number => average(name, (world, cells) => cells.filter((id) => world.board.cells[id]!.neighbors.some((n) => isSea(world, n))).length / cells.length);
+  for (const other of ['france', 'spain']) assert.ok(shore('portugal') > shore(other), `${other}: ${shore(other)} против ${shore('portugal')}`);
 });
 
 test('Ь13: рек до девяти, от гор к морю кратчайшим путём, не через города', () => {

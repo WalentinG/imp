@@ -71,7 +71,10 @@ export function makeLand(random: Random, size: number): { island: Cells; mainlan
   const [side, rest] = [way >= wide + high, way % (wide + high)];
   const along: Point = rest < wide ? [rest, 0] : [wide, rest - wide];
   const center: Point = side ? [W - 1 - inset - along[0], H - 1 - inset - along[1]] : [inset + along[0], inset + along[1]];
-  const island = grow(random, new Set(OPEN), size, center, (dx, dy) => (0.6 * (dx * dx + dy * dy)) / (radius * radius));
+  // Ь45: остров вытянут вдоль своего края карты.
+  const [flat, steep] = [0.35, 0.9];
+  const [byX, byY] = rest < wide ? [flat, steep] : [steep, flat];
+  const island = grow(random, new Set(OPEN), size, center, (dx, dy) => (byX * dx * dx + byY * dy * dy) / (radius * radius));
   let coast = new Set(island);
   for (let i = 0; i < STRAIT; i++) coast = new Set([...coast].flatMap((id) => [id, ...NEIGHBORS[id]!]));
   const middle: Point = [W / 2 + (W / 2 - center[0]) / 4, H / 2 + (H / 2 - center[1]) / 4];

@@ -14,7 +14,7 @@ export function spread(random: Random, field: Cells, allowed: readonly (readonly
   };
   const room = (id: CellId, others: readonly CellId[]): number => Math.min(...others.map((o) => from(o).get(id)!));
   const farthest = (i: number, others: readonly CellId[]): CellId => allowed[i]!.reduce((a, b) => (room(b, others) > room(a, others) ? b : a));
-  const points = taken.length ? [] : [pick(random, allowed[0]!)];
+  const points = taken.length || !allowed.length ? [] : [pick(random, allowed[0]!)];
   while (points.length < allowed.length) points.push(farthest(points.length, [...taken, ...points]));
   for (let moved = true, round = 0; moved && round < 50; round++) {
     moved = false;
