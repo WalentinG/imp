@@ -15,11 +15,11 @@ export interface Played {
 
 const politics = (game: Game): PoliticsState => game.state.modules[POLITICS] as PoliticsState;
 
-/** `watch` видит каждый ход: события и партию до него. */
-export function play(game: Game, bots: (power: PowerId) => Bot, turns = TURNS, watch?: (events: readonly GameEvent[], before: Game) => void): Played {
+/** `watch` видит каждый ход: события и партию до него; `pass` — что сделать с партией перед ходом. */
+export function play(game: Game, bots: (power: PowerId) => Bot, turns = TURNS, watch?: (events: readonly GameEvent[], before: Game) => void, pass: (game: Game) => Game = (same) => same): Played {
   let n = 0;
   while (n < turns && !politics(game).winner) {
-    const before = game;
+    const before = (game = pass(game));
     const orders = playing(game.board, game.state.settings, politics(game)).flatMap((power) => bots(power)(seenBy(before, power), power));
     const result = resolveTurn(game, orders);
     if (result.status !== 'done') throw new Error(`Ход ${before.state.turn} ждёт ответов, а боты на вопросы не отвечают`);

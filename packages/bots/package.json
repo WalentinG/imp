@@ -8,7 +8,9 @@
   "scripts": {
     "typecheck": "tsc -p . --incremental --tsBuildInfoFile node_modules/.cache/tsc.tsbuildinfo",
     "test": "tsc -p . --incremental --tsBuildInfoFile node_modules/.cache/tsc.tsbuildinfo && node --disable-warning=ExperimentalWarning --test test/*.test.ts",
-    "tournament": "node --disable-warning=ExperimentalWarning tournament/run.ts"
+    "tournament": "node --disable-warning=ExperimentalWarning tournament/run.ts",
+    "balance:newworld": "node --disable-warning=ExperimentalWarning tournament/balance.ts",
+    "journal:newworld": "node --disable-warning=ExperimentalWarning tournament/journalNewWorld.ts"
   },
   "dependencies": {
     "@imp/rules": "*"
