@@ -1,6 +1,6 @@
 // Что другие модули видят у diplomacy: отношения держав с малыми странами на карте, представительства, войны.
 
-import type { DeepReadonly, PowerId } from '../../core/index.ts';
+import type { DeepReadonly, GameEvent, PowerId } from '../../core/index.ts';
 import type { Mission } from '../../content/index.ts';
 
 export const DIPLOMACY = 'diplomacy';
@@ -42,6 +42,10 @@ type State = DeepReadonly<DiplomacyState>;
 
 /** А6: отношения державы со страной; у страны не с карты их нет — ноль. */
 export const relationOf = (state: State, power: PowerId, minor: string): number => state.relations[power]?.[minor] ?? 0;
+
+/** Отношения со страной на начало хода: война, объявленная в этот ход, их уже обнулила (Ю7). Спрашивать до сводки. */
+export const relationAtStart = (state: State, events: readonly GameEvent[], power: PowerId, minor: string): number =>
+  events.filter((e) => e.type === 'diplomacy/relation').map((e) => e.data as Relation).find((r) => r.power === power && r.minor === minor)?.from ?? relationOf(state, power, minor);
 
 export const missionOf = (state: State, power: PowerId, minor: string): Mission | null => state.missions[power]?.[minor] ?? null;
 

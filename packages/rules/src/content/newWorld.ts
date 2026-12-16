@@ -11,6 +11,9 @@ export const isRich = (good: Good): good is Rich => good in RICHES;
 /** Й23: цена клетки — столько единиц того, что она даёт [Н]. */
 const LAND_UNITS = 5;
 
+/** Й31: доля выручки за сырьё с купленной земли при нулевых отношениях, в процентах [Н]; отношения добавляют ещё половину себя. */
+export const PROFIT_SHARE = 50;
+
 /** Й22, Й23: за сколько продаётся клетка с этим товаром; null — не продаётся: еда и лошади. */
 export function landPrice(good: Good): number | null {
   if (isRich(good)) return LAND_UNITS * RICHES[good];

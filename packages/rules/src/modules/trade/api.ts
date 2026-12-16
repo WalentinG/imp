@@ -50,6 +50,13 @@ export function tradeCargo(events: readonly GameEvent[], powers: readonly PowerI
   return cargo;
 }
 
+/** Данные события trade/profit: держава получит долю выручки страны за сырьё с купленной земли (Й31). */
+export interface Profit {
+  readonly power: PowerId;
+  readonly country: string;
+  readonly money: number;
+}
+
 /** Данные события trade/cut: план выполнен не целиком. `market` — не нашлось другой стороны. */
 export interface Cut {
   readonly power: PowerId;

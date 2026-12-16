@@ -1,6 +1,6 @@
 // trade — торговля (Т1–Т8, Ф1–Ф5, Б1–Б8, Ц1–Ц6, В1–В8), воюющие не торгуют (Ю6).
 // Фаза trade: принять план, провести сделки, сдвинуть цены, списать проданное и плату.
-// Фаза naval, после navy: объявить приход купленного и выручки без пойманного.
+// Фаза naval, после navy: объявить приход купленного и выручки без пойманного, прибыль с купленной земли (profit.ts, Й31).
 // Проверка приказа — checks.ts, сделки по одному товару — deals.ts, цены — prices.ts,
 // малые страны — minors.ts.
 //
@@ -20,6 +20,7 @@ import { checkTrade, planOf } from './checks.ts';
 import { tradeGood, type Trader } from './deals.ts';
 import { checkMinors, minorsAt } from './minors.ts';
 import { nextPrice } from './prices.ts';
+import { profits } from './profit.ts';
 
 type Plans = Record<PowerId, TradePlan>;
 type Tally = Partial<Record<Good, number>>;
@@ -105,9 +106,11 @@ export const trade = defineModule<TradeState>({
       return { state: { plans, prices }, events };
     },
 
-    naval: ({ board, settings, read, events }) => {
+    naval: (ctx) => {
+      const { board, settings, read, events } = ctx;
       const book = dealsIn(events);
-      return { events: playing(board, settings, read<PoliticsState>(POLITICS)).flatMap((power) => income(power, book, caughtFrom(events, power, 'trade'), settings.powers)) };
+      const incomes = playing(board, settings, read<PoliticsState>(POLITICS)).flatMap((power) => income(power, book, caughtFrom(events, power, 'trade'), settings.powers));
+      return { events: [...incomes, ...profits(ctx)] };
     },
   },
 });

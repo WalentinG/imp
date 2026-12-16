@@ -4,7 +4,7 @@
 import type { PowerId } from '../../core/index.ts';
 import { START_PRICE, isTradeGood, type TradeGood } from '../../content/index.ts';
 import type { ReadCtx, Settings } from '../../engine/index.ts';
-import { CIVILIANS, yieldOf, type CiviliansState } from '../civilians/api.ts';
+import { CIVILIANS, lotOf, yieldOf, type CiviliansState } from '../civilians/api.ts';
 import { POLITICS, minorsLeft, minorsOnMap, type PoliticsState } from '../politics/api.ts';
 import { TECHNOLOGY, type TechnologyState } from '../technology/api.ts';
 import { waysIn } from '../transport/api.ts';
@@ -29,19 +29,28 @@ export const minorsOf = (settings: Settings): readonly Minor[] => (settings.modu
 /** Что продаёт земля страны с карты за ход. */
 export interface Harvest {
   readonly sells: Lots;
+  /** Й31: сколько из этого дают клетки, купленные державой. */
+  readonly shares: Readonly<Record<PowerId, Lots>>;
 }
 
 /** В6, Й30: сырьё связанных клеток страны, с каждой — меньшее из выработки и уровня перевозки; едой и богатствами не торгуют (Т1, Й13). */
 export function harvest({ board, read }: Pick<ReadCtx, 'board' | 'read'>, country: string): Harvest {
   const land = read<CiviliansState>(CIVILIANS);
   const sells: Lots = {};
+  const shares: Record<PowerId, Lots> = {};
+  const put = (lots: Lots, good: TradeGood, n: number): void => {
+    lots[good] = (lots[good] ?? 0) + n;
+  };
   for (const [cell, way] of waysIn(board, read<PoliticsState>(POLITICS), land, read<TechnologyState>(TECHNOLOGY), country)) {
     const crop = yieldOf(board, land, cell);
     if (!crop || !isTradeGood(crop.good)) continue;
     const count = Math.min(crop.amount, Math.max(way.land, way.water));
-    if (count) sells[crop.good] = (sells[crop.good] ?? 0) + count;
+    if (!count) continue;
+    put(sells, crop.good, count);
+    const buyer = lotOf(land, cell);
+    if (buyer) put((shares[buyer] ??= {}), crop.good, count);
   }
-  return { sells };
+  return { sells, shares };
 }
 
 /** Страны на торгах этого хода: с карты — со своей землёй (В6), если ещё не присоединились (А14); остальные — по настройке (В8). */
