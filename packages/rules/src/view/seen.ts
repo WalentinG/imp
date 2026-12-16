@@ -25,10 +25,10 @@ const NO_WORKERS = Object.fromEntries(WORKER_LEVELS.map((level) => [level, { tot
 const AT_ANCHOR: Mission = { kind: 'anchor', courage: 'normal' };
 
 /** Земля без того, что стоит на закрытых клетках; дорога видна, когда открыты оба конца. */
-function onOpen(land: CiviliansState, open: Sight['cell']): Pick<CiviliansState, 'units' | 'levels' | 'forts' | 'roads' | 'rails' | 'ports' | 'towns'> {
-  const keyed = (record: Record<CellId, number>): Record<CellId, number> => Object.fromEntries(Object.entries(record).filter(([id]) => open(Number(id))));
+function onOpen(land: CiviliansState, open: Sight['cell']): Pick<CiviliansState, 'units' | 'levels' | 'lots' | 'forts' | 'roads' | 'rails' | 'ports' | 'towns'> {
+  const keyed = <T>(record: Record<CellId, T>): Record<CellId, T> => Object.fromEntries(Object.entries(record).filter(([id]) => open(Number(id))));
   const both = (sections: [CellId, CellId][]): [CellId, CellId][] => sections.filter((s) => s.every(open));
-  return { units: land.units.filter((u) => open(u.cell)), levels: keyed(land.levels), forts: keyed(land.forts), roads: both(land.roads), rails: both(land.rails), ports: land.ports.filter(open), towns: land.towns.filter(open) };
+  return { units: land.units.filter((u) => open(u.cell)), levels: keyed(land.levels), lots: keyed(land.lots), forts: keyed(land.forts), roads: both(land.roads), rails: both(land.rails), ports: land.ports.filter(open), towns: land.towns.filter(open) };
 }
 
 /** Что скрыто в части состояния каждого модуля (Ъ6); модулей, которых здесь нет, не скрывают ничего. */

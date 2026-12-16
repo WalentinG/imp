@@ -24,6 +24,19 @@ export interface Returned {
   readonly cell: CellId;
 }
 
+/** Данные события civilians/bought: держава купила клетку (Й21). */
+export interface Bought {
+  readonly power: PowerId;
+  readonly cell: CellId;
+  readonly price: number;
+}
+
+/** Данные события civilians/lotLost: покупка пропала, область сменила хозяина. */
+export interface LotLost {
+  readonly power: PowerId;
+  readonly cell: CellId;
+}
+
 export interface Unit {
   /** "portugal-builder-1". */
   id: string;
@@ -64,6 +77,8 @@ export interface CiviliansState {
   deposits: Record<CellId, Ore>;
   /** Что разведала держава: вид руды или null — пусто (Г30, Г31). */
   surveys: Record<PowerId, Record<CellId, Ore | null>>;
+  /** Й21: клетка чужой страны → держава, которая её купила. */
+  lots: Record<CellId, PowerId>;
   /** Й6: какие клетки Нового Света держава открыла, по возрастанию номера; без племён — пусто. */
   seen: Record<PowerId, CellId[]>;
 }
@@ -71,6 +86,8 @@ export interface CiviliansState {
 type State = DeepReadonly<CiviliansState>;
 
 export const levelOf = (state: State, cell: CellId): number => state.levels[cell] ?? 0;
+/** Й21: кто купил клетку; null — никто. */
+export const lotOf = (state: State, cell: CellId): PowerId | null => state.lots[cell] ?? null;
 export const fortOf = (state: State, cell: CellId): number => state.forts[cell] ?? 0;
 
 const joined = (pairs: State['roads'], a: CellId, b: CellId): boolean => pairs.some(([u, v]) => (u === a && v === b) || (u === b && v === a));

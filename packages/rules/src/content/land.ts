@@ -5,7 +5,7 @@
 
 import type { Bundle, Ore } from './goods.ts';
 
-export const UNIT_KINDS = ['builder', 'engineer', 'explorer', 'railBuilder'] as const;
+export const UNIT_KINDS = ['builder', 'engineer', 'explorer', 'railBuilder', 'merchant'] as const;
 export type UnitKind = (typeof UNIT_KINDS)[number];
 
 /** Г1: отряды державы в начале партии. Первый встаёт в столицу, остальные — на соседние клетки. */

@@ -5,6 +5,7 @@ export * from './goods.ts';
 export * from './industry.ts';
 export * from './land.ts';
 export * from './navy.ts';
+export * from './newWorld.ts';
 export * from './technology.ts';
 export * from './terrain.ts';
 export * from './trade.ts';

@@ -16,12 +16,13 @@ const sectionOf = ({ unit, target, work }: Task): string | null => (work?.kind =
 
 /** Й27: что приказ занимает на весь срок: клетку и участок. Разведка и переходы никому не мешают. */
 function sitesOf(task: Task): string[] {
+  if (task.order.order === 'buy') return [`lot:${task.target}`]; // Й24
   if (!task.work || task.work.kind === 'survey') return [];
   const section = sectionOf(task);
   return [`${task.unit.cell}`, ...(section ? [section] : [])];
 }
 
-/** Й27: одно место в один ход заняли двое — остаётся тот, кто раньше по Б3. */
+/** Й24, Й27: на одно место в один ход пришли двое — остаётся тот, кто раньше по Б3. */
 function contest(tasks: readonly Task[], env: Env, dropped: Dropped[]): Task[] {
   const row = turnOrder(env.settings.powers, env.turn);
   const taken = new Set<string>();
@@ -31,7 +32,7 @@ function contest(tasks: readonly Task[], env: Env, dropped: Dropped[]): Task[] {
     if (sites.some((site) => taken.has(site))) lost.add(task);
     else for (const site of sites) taken.add(site);
   }
-  dropped.push(...tasks.filter((t) => lost.has(t)).map(({ order }) => ({ order, reason: 'здесь уже строят' })));
+  dropped.push(...tasks.filter((t) => lost.has(t)).map(({ order }) => ({ order, reason: order.order === 'buy' ? 'землю купила другая держава' : 'здесь уже строят' })));
   return tasks.filter((t) => !lost.has(t));
 }
 

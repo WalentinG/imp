@@ -11,7 +11,8 @@ import { STOCK, has, type StockState } from '../stock/api.ts';
 import { TECHNOLOGY, fortCap, levelCap, railTerrain, townsOpen, type TechnologyState } from '../technology/api.ts';
 import { links } from '../transport/api.ts';
 import { barred, offLimits, type Land } from './access.ts';
-import { CIVILIANS, fortOf, hasRail, hasRoad, levelOf, unitAt, type CiviliansState, type Unit, type WorkKind } from './api.ts';
+import { offer } from './lots.ts';
+import { CIVILIANS, fortOf, hasRail, hasRoad, levelOf, lotOf, unitAt, type CiviliansState, type Unit, type WorkKind } from './api.ts';
 
 type State = DeepReadonly<CiviliansState>;
 
@@ -41,9 +42,10 @@ const WHO: Readonly<Record<string, UnitKind | null>> = {
   rail: 'railBuilder',
   port: 'engineer',
   fort: 'engineer',
+  buy: 'merchant',
   prospect: 'explorer',
 };
-const TITLE: Readonly<Record<UnitKind, string>> = { builder: 'строитель', engineer: 'инженер', explorer: 'старатель', railBuilder: 'путеец' };
+const TITLE: Readonly<Record<UnitKind, string>> = { builder: 'строитель', engineer: 'инженер', explorer: 'старатель', railBuilder: 'путеец', merchant: 'купец' };
 
 const nearWater = (board: Board, cell: Cell): boolean => cell.river || cell.neighbors.some((n) => board.cells[n]!.terrain?.water);
 
@@ -89,7 +91,7 @@ export function inspect(order: Order, env: Env): Task | string {
     case 'improve': {
       const terrain = here.terrain!;
       if (shut) return shut;
-      if (!mine(here)) return 'земля не куплена'; // Й26
+      if (!mine(here) && lotOf(state, here.id) !== unit.power) return 'земля не куплена'; // Й26
       if (!terrain.resource) return 'клетка без ресурса';
       let good = terrain.resource as Good;
       if (terrain.needsSurvey) {
@@ -144,6 +146,12 @@ export function inspect(order: Order, env: Env): Task | string {
       const level = fortOf(state, here.id);
       if (!FORT_WORK[level + 1]) return 'предел уровня';
       return level >= fortCap(env.science, unit.power) ? 'нужна наука' : task(here.id, 'fort', FORT_WORK[level + 1]!);
+    }
+    case 'buy': {
+      const price = shut ?? offer(env, unit.power, here);
+      if (typeof price === 'string') return price;
+      const cost = { money: price };
+      return env.stock && !has(env.stock, unit.power, cost) ? 'не хватает денег' : { order, unit, target: here.id, cost, work: null };
     }
     case 'prospect': {
       if (!here.terrain!.needsSurvey) return 'не клетка руды';

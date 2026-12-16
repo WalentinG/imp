@@ -1,7 +1,7 @@
-// civilians — строитель, инженер, старатель, путеец и их работа на земле (К1–К8, Г1–Г32, Ж1–Ж5, Ж8–Ж10), форты (Г25–Г27), покупка отрядов (О1–О5).
+// civilians — строитель, инженер, старатель, путеец, купец и их работа на земле (К1–К8, Г1–Г32, Ж1–Ж5, Ж8–Ж10), форты (Г25–Г27), покупка отрядов (О1–О5) и земли (Й20–Й24).
 //
 // Ход: в фазе 0 модуль объявляет складу расход по принятым приказам; в сухопутной фазе форты теряют уровни (Ч21), столицы павших держав становятся городами с портом (Э5); в фазе гражданских
-// отряды на потерянной земле гибнут или возвращаются (access.ts), оплаченные приказы исполняются, стройки продвигаются
+// пропадают покупки на земле, сменившей хозяина (lots.ts), отряды на потерянной земле гибнут или возвращаются (access.ts), оплаченные приказы исполняются, стройки продвигаются
 // на ход (works.ts), появляются купленные отряды (hire.ts), последними открываются земли Нового Света (explore.ts).
 
 import type { GameEvent } from '../../core/index.ts';
@@ -16,6 +16,7 @@ import { evict } from './access.ts';
 import { check, envOf } from './checks.ts';
 import { explore } from './explore.ts';
 import { checkHire, freePlaces, hires, newUnit } from './hire.ts';
+import { buy, lapse } from './lots.ts';
 import { forUnits, plan } from './plan.ts';
 import { raise, settleMinor } from './start.ts';
 import { advance } from './works.ts';
@@ -32,7 +33,7 @@ export const civilians = defineModule<CiviliansState>({
   id: CIVILIANS,
 
   init: ({ board, settings, rng }) => {
-    const state: CiviliansState = { units: [], works: [], levels: {}, roads: [], rails: [], ports: [], towns: [], forts: {}, deposits: {}, surveys: {}, seen: {} };
+    const state: CiviliansState = { units: [], works: [], levels: {}, roads: [], rails: [], ports: [], towns: [], forts: {}, deposits: {}, surveys: {}, lots: {}, seen: {} };
     // Г25, Й12: у городов Нового Света фортов нет.
     const overseas = newWorld(settings);
     for (const { cell, province } of board.towns) if (!overseas.has(province)) state.forts[cell] = START_FORT;
@@ -66,7 +67,7 @@ export const civilians = defineModule<CiviliansState>({
     return state;
   },
 
-  orders: ifPlaying({ move: check, improve: check, road: check, rail: check, port: check, town: check, fort: check, prospect: check, sleep: check, disband: check, hire: checkHire }),
+  orders: ifPlaying({ move: check, improve: check, road: check, rail: check, port: check, town: check, fort: check, prospect: check, buy: check, sleep: check, disband: check, hire: checkHire }),
 
   phases: {
     orders: (ctx) => {
@@ -108,13 +109,13 @@ export const civilians = defineModule<CiviliansState>({
       };
 
       const env = { ...envOf(ctx, state, false), state };
-      events.push(...evict(env, ctx.events));
+      events.push(...lapse(env), ...evict(env, ctx.events));
 
       const { tasks, dropped } = plan(forUnits(ctx.orders), env);
       for (const task of tasks) {
         const unit = state.units.find((u) => u.id === task.unit.id)!;
         if (task.cost && !granted(ctx.events, claimId(unit.id))) {
-          dropped.push({ order: task.order, reason: 'не хватило материалов' });
+          dropped.push({ order: task.order, reason: task.order.order === 'buy' ? 'не хватило денег' : 'не хватило материалов' });
           continue;
         }
         unit.asleep = task.order.order === 'sleep';
@@ -124,6 +125,8 @@ export const civilians = defineModule<CiviliansState>({
         } else if (task.order.order === 'move') {
           events.push({ type: 'civilians/moved', data: { unit: unit.id, power: unit.power, from: unit.cell, to: task.target } });
           unit.cell = task.target!;
+        } else if (task.order.order === 'buy') {
+          events.push(buy(state, unit, task.cost!.money!));
         } else if (task.work) {
           const section = task.work.kind === 'road' || task.work.kind === 'rail';
           state.works.push({ unit: unit.id, power: unit.power, kind: task.work.kind, cell: unit.cell, to: section ? task.target : null, turnsLeft: task.work.turns });
