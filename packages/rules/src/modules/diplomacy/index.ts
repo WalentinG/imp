@@ -8,6 +8,7 @@ import { GIFTS, MISSIONS, MISSION_COST, type Mission } from '../../content/index
 import { defineModule } from '../../engine/index.ts';
 import { fallenIn, ifPlaying, minorsOnMap } from '../politics/api.ts';
 import { claim, granted, type Claim } from '../stock/api.ts';
+import { TECHNOLOGY, scienceAtStart, type TechnologyState } from '../technology/api.ts';
 import { DIPLOMACY, type AidPlan, type Aided, type DiplomacyState, type Joined, type Opened, type Relation, type Ties } from './api.ts';
 import { checkAlly, checkLeave } from './alliance.ts';
 import { checkAid, checkConsulate, checkEmbassy, checkJoin } from './checks.ts';
@@ -84,14 +85,14 @@ export const diplomacy = defineModule<DiplomacyState>({
 
     diplomacy: diplomacyPhase,
 
-    summary: ({ self, orders, events, settings }) => {
+    summary: ({ self, orders, events, settings, read }) => {
       const fallen = fallenIn(events);
       const state = forget(structuredClone(self) as DiplomacyState, fallen);
       const out: GameEvent[] = [];
       const given = gifts(self.aid).filter((g) => granted(events, claimId('aid', g.power, g.minor)));
       out.push(...given.map((data) => ({ type: 'diplomacy/aided', data })));
       const gift = (power: PowerId, minor: string): number => GIFTS.get(given.find((g) => g.power === power && g.minor === minor)?.sum ?? 0) ?? 0;
-      const price = warPrice(self, events, settings.powers);
+      const price = warPrice(self, events, settings.powers, scienceAtStart(read<TechnologyState>(TECHNOLOGY), events));
       for (const [power, ties] of Object.entries(state.relations)) {
         const lost = penalty(events, power);
         for (const [minor, from] of Object.entries(ties)) {

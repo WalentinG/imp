@@ -1,4 +1,4 @@
-// Науки: предшественники, ярусы, цены, числа проектов и что наука открывает. Источник: «Свод правил — наука», разделы 1–5; «Железные дороги и города», раздел 3; «Дипломатия», раздел 3; «Армия и бой», разделы 3 и 7; «Флот», раздел 8.
+// Науки: предшественники, ярусы, цены, числа проектов и что наука открывает. Источник: «Свод правил — наука», разделы 1–5; «Железные дороги и города», раздел 3; «Дипломатия», раздел 3; «Армия и бой», разделы 3 и 7; «Флот», раздел 8; «Договоры», раздел 7.
 // Проценты целые, чтобы деньги считались без дробей.
 
 import type { GunKind, RegimentKind } from './army.ts';
@@ -34,6 +34,10 @@ interface Row {
   readonly ship?: ShipKind;
   /** А3: разрешает посольства [М]. */
   readonly embassies?: true;
+  /** У27: объявить войну вдвое дешевле [М]. */
+  readonly mildWars?: true;
+  /** У29: разрешает звать в империю другие державы [М]. */
+  readonly unions?: true;
   /** У20: на сколько разных товаров можно подать заявки [М]. */
   readonly bids?: number;
   /** У21: на сколько процентов среднего дохода больше предел долга [Н]. */
@@ -42,7 +46,7 @@ interface Row {
   readonly discount?: number;
 }
 
-/** Порядок — как в разделе 4 свода «Наука», потом военные — как в разделе 7 свода «Армия и бой», потом корабельные — как в разделе 8 свода «Флот». */
+/** Порядок — как в разделе 4 свода «Наука», потом военные — как в разделе 7 свода «Армия и бой», потом три науки договоров — раздел 7 свода «Договоры», потом корабельные — как в разделе 8 свода «Флот». */
 const TABLE = {
   landEnclosure: { needs: [], levels: { grain: 2 } },
   seedDrill: { needs: ['landEnclosure'], levels: { grain: 3 } },
@@ -116,6 +120,10 @@ const TABLE = {
   highGradeSteel: { needs: ['heavyArtillery', 'industrialFunding', 'modernMilitaryFunding'], regiment: 'siegeArtillery' },
   dynamite: { needs: ['laterSteamEngine', 'banking', 'explosives'], rails: ['M'] },
   safetyLamp: { needs: ['largeCoalMines', 'dynamite'], levels: { coal: 4 } },
+  // Науки договоров. «Национализм» ничего не открывает сам (У28): по мануалу он поднимает предел полков в бою, а предела у нас нет.
+  propaganda: { needs: ['nationalBureaucracy', 'university'], mildWars: true },
+  nationalism: { needs: ['propaganda', 'masterArtisans', 'modernForts'] },
+  empireBuilding: { needs: ['nationalism', 'banking'], unions: true },
   // Корабельные науки. «Каперские компании» ничего не открывают сами: их польза — улов, часть 8в. «Речные пароходы» без «промысла мехов» (Новый Свет, этап 9).
   superiorHullDesign: { needs: [], ship: 'fluyte' },
   navigation: { needs: ['superiorHullDesign'], ship: 'sloop' },
@@ -155,6 +163,8 @@ export interface Tech {
   readonly guns?: GunKind;
   readonly ship?: ShipKind;
   readonly embassies?: true;
+  readonly mildWars?: true;
+  readonly unions?: true;
   readonly bids?: number;
   readonly credit: number;
   readonly discount: number;

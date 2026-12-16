@@ -1,7 +1,7 @@
-// Что другие модули видят у technology: что держава знает и изучает и что ей открыто (У15–У22, Ж1, Ж3, Ж8, Г27, У23, У25, А3, Щ49).
+// Что другие модули видят у technology: что держава знает и изучает и что ей открыто (У15–У22, Ж1, Ж3, Ж8, Г27, У23, У25, А3, Щ49, У27, У29).
 // Имён наук здесь и в других модулях нет: что даёт наука, записано в её строке таблицы.
 
-import type { DeepReadonly, PowerId } from '../../core/index.ts';
+import type { DeepReadonly, GameEvent, PowerId } from '../../core/index.ts';
 import { CARRY, GUNS, MAX_BIDS, START_FORT, TECHS, TECH_IDS, levelWithoutScience, type Good, type GunKind, type RecipeId, type RegimentKind, type ShipKind, type Tech, type TechId, type WorkerLevel } from '../../content/index.ts';
 
 export const TECHNOLOGY = 'technology';
@@ -79,6 +79,18 @@ export function gunsOf(state: State, owner: string | null): GunKind {
 
 /** А3: можно ли открывать посольства. */
 export const embassiesOpen = (state: State, power: PowerId): boolean => learned(state, power).some((tech) => tech.embassies);
+
+/** У27: вдвое ли меньше цена объявления войны. */
+export const mildWars = (state: State, power: PowerId): boolean => learned(state, power).some((tech) => tech.mildWars);
+
+/** У29: можно ли звать в империю другие державы. */
+export const unionsOpen = (state: State, power: PowerId): boolean => learned(state, power).some((tech) => tech.unions);
+
+/** Науки без открытых в этот ход: сводка идёт после фазы `research`, а новая наука действует со следующего хода. */
+export const scienceAtStart = (state: State, events: readonly GameEvent[]): State => {
+  const fresh = events.filter((e) => e.type === 'technology/learned').map((e) => e.data as Learned);
+  return Object.fromEntries(Object.entries(state).map(([power, own]) => [power, { ...own, known: own.known.filter((id) => !fresh.some((l) => l.power === power && l.tech === id)) }]));
+};
 
 /** У20: на сколько разных товаров держава подаёт заявки за ход. */
 export const bidLimit = (state: State, power: PowerId): number => Math.max(MAX_BIDS, ...learned(state, power).map((tech) => tech.bids ?? 0));
