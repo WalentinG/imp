@@ -35,6 +35,14 @@ export interface Built {
   readonly kind: ShipKind;
 }
 
+/** Данные события navy/refitted: корабль переделан и стал другого вида (Щ9). */
+export interface Refitted {
+  readonly power: PowerId;
+  readonly ship: string;
+  readonly from: ShipKind;
+  readonly kind: ShipKind;
+}
+
 /** Данные события navy/fed: сколько еды съели корабли державы и сколько осталось голодными. */
 export interface Fed {
   readonly power: PowerId;

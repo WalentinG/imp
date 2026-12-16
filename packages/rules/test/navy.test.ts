@@ -194,3 +194,49 @@ test('Щ11: корабли павшей державы исчезают', () => 
   assert.deepEqual(saidIn(fall.events, 'navy/orderDropped').map((d) => d.reason), ['держава пала']);
   assert.deepEqual(saidIn(fall.events, 'navy/fed').map((d) => d.power), ['portugal', 'spain']); // павшая не ест
 });
+
+const refit = (ships: string[], kind: string, power = P): Order => ({ power, order: 'refit', ships, kind });
+const C1 = 'portugal-carrack-1';
+const C2 = 'portugal-carrack-2';
+
+test('Щ9: каракку можно переделать в открытый вид того же рода ниже в таблице; цена нового вида, крестьянин не нужен, урон и очки остаются', () => {
+  const start = patch(hulls('superiorHullDesign', 'largeHulls'), 'navy', {
+    ships: [
+      { id: C1, owner: P, kind: 'carrack', damage: 30, points: 7 },
+      { id: C2, owner: P, kind: 'carrack', damage: 0, points: 0 },
+    ],
+  });
+  const game = staff(stocked(start, { [P]: { grain: 99, lumber: 99, castIron: 99, cloth: 99 } }), { peasant: 0 }); // крестьян нет: корабль достаётся без них
+  assert.equal(why(game, refit([C1], 'fluyte')), 'принят');
+  const { game: next, events } = resolveTurn(game, [refit([C1], 'fluyte')]);
+  assert.deepEqual(nav(next).ships[0], { id: C1, owner: P, kind: 'fluyte', damage: 20, points: 7 }); // 30 − 10 за еду в этом же ходу
+  assert.deepEqual(saidIn(events, 'navy/refitted'), [{ power: P, ship: C1, from: 'carrack', kind: 'fluyte' }]);
+  const before = resolveTurn(game, []).game;
+  assert.deepEqual(['lumber', 'castIron', 'cloth'].map((g) => shelf(before)[g as 'lumber'] - shelf(next)[g as 'lumber']), [7, 2, 2]);
+  assert.equal(ind(before).workers[P]!.peasant.total, ind(next).workers[P]!.peasant.total);
+  // До production корабль возит трюмы прежнего вида: в этот ход их ещё 6, со следующего 7.
+  assert.deepEqual([saidIn(events, 'navy/holds')[0]!.holds, said<Holds>(next, 'navy/holds')[0]!.holds], [6, 7]);
+  // Два корабля сразу: цена за каждый.
+  const both = resolveTurn(game, [refit([C1, C2], 'fluyte')]);
+  assert.deepEqual(nav(both.game).ships.map((s) => s.kind), ['fluyte', 'fluyte']);
+  assert.equal(shelf(before).lumber - shelf(both.game).lumber, 14);
+});
+
+test('Щ9: проверка приказа — вид, род, наука, материалы; второй приказ на тот же корабль падает целиком', () => {
+  const game = hulls('superiorHullDesign', 'navigation');
+  assert.equal(why(game, refit([C1], 'raft')), 'нет такого вида корабля');
+  assert.equal(why(game, refit([], 'fluyte')), 'нет кораблей');
+  assert.equal(why(game, refit([C1, C1], 'fluyte')), 'корабль назван дважды');
+  assert.equal(why(game, refit(['portugal-carrack-9'], 'fluyte')), 'нет такого корабля');
+  assert.equal(why(duo(), refit(['spain-carrack-1'], 'fluyte', P)), 'нет такого корабля'); // чужой
+  assert.equal(why(game, refit([C1], 'sloop')), 'корабль нельзя переделать в этот вид'); // другой род
+  assert.equal(why(game, refit([C1], 'carrack')), 'корабль нельзя переделать в этот вид'); // не ниже в таблице
+  assert.equal(why(solo(), refit([C1], 'fluyte')), 'нужна наука');
+  assert.equal(why(stocked(game, { [P]: { lumber: 6 } }), refit([C1], 'fluyte')), 'не хватает материалов');
+  // Первый приказ платит, второй на тот же корабль не просит ничего и падает.
+  const clash = resolveTurn(stocked(game, { [P]: { lumber: 14, castIron: 4, cloth: 4 } }), [refit([C1], 'fluyte'), refit([C1, C2], 'fluyte')]);
+  assert.equal(shelf(clash.game).lumber, 7); // второй приказ ничего не заплатил
+  assert.deepEqual(saidIn(clash.events, 'navy/refitted').map((r) => r.ship), [C1]);
+  assert.deepEqual(saidIn(clash.events, 'navy/orderDropped').map((d) => d.reason), ['корабль уже в другом приказе']);
+  assert.deepEqual(nav(clash.game).ships.map((s) => s.kind), ['fluyte', 'carrack']);
+});

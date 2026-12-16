@@ -13,9 +13,10 @@ import { defineModule } from '../../engine/index.ts';
 import { draft } from '../industry/api.ts';
 import { POLITICS, fallenIn, ifPlaying, playing, type PoliticsState } from '../politics/api.ts';
 import { STOCK, claim, granted, type StockState } from '../stock/api.ts';
-import { NAVY, holdsOf, type Built, type Fed, type Holds, type Lost, type NavyState, type Ship } from './api.ts';
+import { NAVY, holdsOf, type Built, type Fed, type Holds, type Lost, type NavyState, type Refitted, type Ship } from './api.ts';
 import { checkBuild, layings } from './build.ts';
 import { feed } from './feed.ts';
+import { checkRefit, refitCost, refits, refitted } from './refit.ts';
 import { newShip } from './ships.ts';
 
 export interface NavySettings {
@@ -33,7 +34,7 @@ export const navy = defineModule<NavyState>({
     return { ships };
   },
 
-  orders: ifPlaying({ build: checkBuild }),
+  orders: ifPlaying({ build: checkBuild, refit: checkRefit }),
 
   phases: {
     orders: (ctx) => ({
@@ -42,6 +43,9 @@ export const navy = defineModule<NavyState>({
         ...layings(ctx.orders, ctx)
           .filter((l) => !l.short)
           .flatMap((l) => [claim(l.claim, l.order.power, SHIPS[l.kind].cost), draft(l.claim, l.order.power)]),
+        ...refits(ctx.orders)
+          .filter((r) => !r.clash)
+          .map((r) => claim(r.claim, r.order.power, refitCost(r.kind, r.ships.length))),
       ],
     }),
 
@@ -59,6 +63,21 @@ export const navy = defineModule<NavyState>({
         const ship = newShip(ships, power, kind);
         ships.push(ship);
         events.push({ type: 'navy/built', data: { power, ship: ship.id, kind } satisfies Built });
+      }
+      // Щ9: до этого места корабли возили трюмы прежнего вида.
+      for (const { order, kind, ships: ids, claim: id, clash } of refits(ctx.orders)) {
+        const { power } = order;
+        const mine = ids.map((i) => ships.findIndex((s) => s.id === i && s.owner === power));
+        const reason = fallen.includes(power) ? 'держава пала' : clash ? 'корабль уже в другом приказе' : mine.includes(-1) ? 'корабля нет' : granted(ctx.events, id) ? null : 'не хватило материалов';
+        if (reason) {
+          events.push({ type: 'navy/orderDropped', data: { order, reason } });
+          continue;
+        }
+        for (const at of mine) {
+          const was = ships[at]!;
+          ships[at] = refitted(was, kind);
+          events.push({ type: 'navy/refitted', data: { power, ship: was.id, from: was.kind, kind } satisfies Refitted });
+        }
       }
       return { state: { ships }, events };
     },
