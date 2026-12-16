@@ -9,7 +9,8 @@ import { seenOf, type Draft } from './draft.ts';
 import { shelfOf } from './economyNeeds.ts';
 import type { Party } from './party.ts';
 import { moreLot, trade, tradePlanOf, withLot, type Side } from './tradeOrders.ts';
-import { powerName, word } from './words.ts';
+import { knowledge } from './unknown.ts';
+import { word } from './words.ts';
 
 export interface MarketScreen {
   readonly root: HTMLElement;
@@ -29,6 +30,7 @@ export function marketScreen(first: Party, actions: { draft(next: Draft): void }
     const { me, draft } = party;
     const seen: Game = seenOf(party);
     const { prices } = trade(seen);
+    const { name } = knowledge(party);
     const plan = tradePlanOf(seen, draft, me);
     const shelf = shelfOf(seen, me);
 
@@ -62,8 +64,8 @@ export function marketScreen(first: Party, actions: { draft(next: Draft): void }
 
       title('Прошлый ход'),
       ...deals.map((d) => line(d.buyer === me
-        ? `Куплено: ${word('good', d.good)} ${d.count} по ${d.price} — ${powerName(d.seller)}`
-        : `Продано: ${word('good', d.good)} ${d.count} по ${d.price} — ${powerName(d.buyer)}`)),
+        ? `Куплено: ${word('good', d.good)} ${d.count} по ${d.price} — ${name(d.seller)}`
+        : `Продано: ${word('good', d.good)} ${d.count} по ${d.price} — ${name(d.buyer)}`)),
       ...cuts.map((c) => line(`План урезан: ${c.side === 'bid' ? 'купить' : 'продать'} ${word('good', c.good)} — ${c.count} из ${c.planned}, ${CUT[c.reason]}.`, 'warn')),
       deals.length + cuts.length === 0 && line('Сделок не было.', 'note'),
     );

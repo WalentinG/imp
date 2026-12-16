@@ -7,6 +7,7 @@ import { ARMY, type ArmyState, type Regiment } from '@imp/rules/modules/army';
 import { NAVY, type NavyState, type Ship } from '@imp/rules/modules/navy';
 import { POLITICS, capitalOf, rulerOf, type PoliticsState } from '@imp/rules/modules/politics';
 import { check, type Draft } from './draft.ts';
+import { hiddenCells } from './unknown.ts';
 
 /** Поле приказа с именами: полки или корабли. */
 export type Key = 'regiments' | 'ships';
@@ -77,28 +78,35 @@ function reach(seen: Game, targets: readonly (readonly [Order, Cell])[]): Reach 
   return { open, verdict: open.length ? { ok: true } : (answers[0]?.[0] ?? { ok: false, reason: 'некуда' }) };
 }
 
-/** Области как цели приказа: клетка области — её город, а без города — первая клетка суши. Сперва те, что `first`: их отказ важнее. */
-function provinces(seen: Game, make: (to: number) => Order, first: (province: number) => boolean): Reach {
+/** Области как цели приказа: клетка области — её город, а без города или с закрытым городом — первая открытая клетка суши; закрытых целиком областей здесь нет (Й16). Сперва те, что `first`: их отказ важнее. */
+function provinces(seen: Game, me: PowerId, make: (to: number) => Order, first: (province: number) => boolean): Reach {
   const { board } = seen;
+  const hidden = hiddenCells(seen, me);
   const all = [...board.provinces.values()].filter((p) => p.id !== 0).sort((a, b) => Number(first(b.id)) - Number(first(a.id)));
-  return reach(seen, all.map((p) => [make(p.id), board.cells[p.town ?? p.cells.find((id) => !board.cells[id]!.terrain?.water) ?? p.cells[0]!]!] as const));
+  return reach(seen, all.flatMap((p) => {
+    const open = p.cells.filter((id) => !hidden.has(id));
+    const shown = open.find((id) => id === p.town) ?? open.find((id) => !board.cells[id]!.terrain?.water) ?? open[0];
+    return shown === undefined ? [] : [[make(p.id), board.cells[shown]!] as const];
+  }));
 }
 
 /** Куда полки могут перейти: свои области. */
 export const marchReach = (seen: Game, me: PowerId, regiments: readonly Regiment[]): Reach =>
-  provinces(seen, (to) => march(me, regiments.map((r) => r.id), to), (p) => regiments.every((r) => r.province !== p));
+  provinces(seen, me, (to) => march(me, regiments.map((r) => r.id), to), (p) => regiments.every((r) => r.province !== p));
 
 /** Какие области полки могут атаковать, по суше и через море; отказ — у соседней чужой области. */
 export const attackReach = (seen: Game, me: PowerId, regiments: readonly Regiment[]): Reach =>
-  provinces(seen, (to) => attack(me, regiments.map((r) => r.id), to), (p) => rulerOf(seen.state.modules[POLITICS] as PoliticsState, p) !== me && regiments.some((r) => borders(seen.board, r.province, p)));
+  provinces(seen, me, (to) => attack(me, regiments.map((r) => r.id), to), (p) => rulerOf(seen.state.modules[POLITICS] as PoliticsState, p) !== me && regiments.some((r) => borders(seen.board, r.province, p)));
 
 /** У каких областей корабли могут встать на высадку; отказ — у области на берегу их зоны. */
 export const landingReach = (seen: Game, me: PowerId, ships: readonly Ship[]): Reach =>
-  provinces(seen, (to) => mission(me, ships.map((s) => s.id), 'landing', to), (p) => ships.some((s) => s.at !== undefined && coastTouches(seen.board, p, s.at)));
+  provinces(seen, me, (to) => mission(me, ships.map((s) => s.id), 'landing', to), (p) => ships.some((s) => s.at !== undefined && coastTouches(seen.board, p, s.at)));
 
-/** В какие зоны моря корабли доплывут за ход: по первой клетке зоны. */
+/** В какие зоны моря корабли доплывут за ход: по первой клетке зоны. Закрытую зону (Й7) показывает её клетка у открытого моря; зона, закрытая и вокруг, не названа. */
 export function sailReach(seen: Game, me: PowerId, ships: readonly Ship[]): Reach {
   const { board } = seen;
-  const zones = seaZones(board).cells.map((_, i) => board.cells[zoneCell(board, i + 1)]!).filter((cell) => seaZones(board).zoneOf.get(cell.id) !== ships[0]?.at);
+  const hidden = hiddenCells(seen, me);
+  const edge = (id: number): boolean => board.cells[id]!.neighbors.some((n) => !hidden.has(n));
+  const zones = seaZones(board).cells.map((cells, i) => (hidden.has(zoneCell(board, i + 1)) ? cells.find(edge) : zoneCell(board, i + 1))).flatMap((id) => (id === undefined ? [] : [board.cells[id]!])).filter((cell) => seaZones(board).zoneOf.get(cell.id) !== ships[0]?.at);
   return reach(seen, zones.map((cell) => [sail(me, ships.map((s) => s.id), cell), cell] as const));
 }

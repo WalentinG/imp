@@ -28,10 +28,10 @@ const TEXT: Readonly<Record<string, (order: Order, seen: Game) => string>> = {
   join: (o) => `присоединить: ${powerName(str(o.minor ?? o.to))}`,
   war: (o) => `объявить войну: ${powerName(str(o.to))}`,
   peace: (o) => `мир: ${powerName(str(o.to))}`,
-  march: (o, seen) => `поход в область ${provinceName(seen, Number(o.to))}`,
-  attack: (o, seen) => `атака на область ${provinceName(seen, Number(o.to))}`,
+  march: (o, seen) => `поход в область ${provinceName(seen, o.power, Number(o.to))}`,
+  attack: (o, seen) => `атака на область ${provinceName(seen, o.power, Number(o.to))}`,
   sail: (o) => (Array.isArray(o.to) ? `плыть в море (${o.to.join(', ')})` : 'плыть домой'),
-  mission: (o, seen) => `задание «${named('task', o.kind)}»${typeof o.to === 'number' ? ` у области ${provinceName(seen, o.to)}` : ''}`,
+  mission: (o, seen) => `задание «${named('task', o.kind)}»${typeof o.to === 'number' ? ` у области ${provinceName(seen, o.power, o.to)}` : ''}`,
 };
 
 /** Приказ словами. `seen` — партия глазами игрока: по ней отряд получает имя. */
@@ -43,7 +43,7 @@ export function orderText(seen: Game, order: Order): string {
   return TEXT[order.order]?.(order, seen) ?? order.order;
 }
 
-const CODES = new RegExp(`(?<![A-Za-z])(${Object.keys(WORDS.country).join('|')})(?![A-Za-z])`, 'g');
+const CODES = new RegExp(`(?<![A-Za-z])(${[...Object.keys(WORDS.country), ...Object.keys(WORDS.tribe)].join('|')})(?![A-Za-z])`, 'g');
 
 /** Причина отказа без кодов стран: «войны с spain нет» → «войны с Испания нет». */
 export const plain = (reason: string): string => reason.replace(CODES, (code) => powerName(code));

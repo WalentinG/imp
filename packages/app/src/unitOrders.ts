@@ -1,18 +1,22 @@
 // Приказы отряду с карточки клетки: что предложить, можно ли и почему нет. DOM здесь нет.
 import type { Game, Order, Verdict } from '@imp/rules';
+import type { Cell } from '@imp/rules/board';
 import type { Good } from '@imp/rules/content';
 import { CIVILIANS, fortOf, levelOf, type CiviliansState, type Unit } from '@imp/rules/modules/civilians';
 import { check } from './draft.ts';
+import { offerAt } from './lots.ts';
 import { withTech, type TechRow } from './techText.ts';
+import { hiddenCells } from './unknown.ts';
 
 /** Приказы на клетке отряда и приказы, которым нужна вторая клетка. */
 const HERE: Readonly<Record<string, readonly (readonly [order: string, label: string])[]>> = {
   builder: [['improve', 'Улучшить']],
   engineer: [['port', 'Порт'], ['fort', 'Форт']],
   explorer: [['prospect', 'Разведать']],
+  merchant: [['buy', 'Купить землю']],
 };
 const AIMED: Readonly<Record<string, readonly (readonly [order: string, label: string])[]>> = { engineer: [['road', 'Дорога']] };
-const TEXT: Readonly<Record<string, string>> = { move: 'идти', road: 'дорога', improve: 'улучшить', port: 'порт', fort: 'форт', prospect: 'разведать' };
+const TEXT: Readonly<Record<string, string>> = { move: 'идти', road: 'дорога', improve: 'улучшить', port: 'порт', fort: 'форт', prospect: 'разведать', buy: 'купить землю' };
 
 export interface Choice {
   readonly label: string;
@@ -40,15 +44,24 @@ function named(seen: Game, unit: Unit, order: string, verdict: Verdict): Verdict
 /** Кнопки отряда. У приказа со второй клеткой отказ один — отряд занят: его называет проверка `sleep`. */
 export function choices(seen: Game, unit: Unit): Choice[] {
   const free = check(seen, orderFor(unit, 'sleep'));
-  const here = (HERE[unit.kind] ?? []).map(([order, label]) => ({ label, order: orderFor(unit, order), verdict: named(seen, unit, order, check(seen, orderFor(unit, order))) }));
+  const price = offerAt(seen, unit.power, seen.board.cells[unit.cell]!)?.price;
+  const here = (HERE[unit.kind] ?? []).map(([order, label]) => ({ label: order === 'buy' && price ? `${label} за ${price}` : label, order: orderFor(unit, order), verdict: named(seen, unit, order, check(seen, orderFor(unit, order))) }));
   const far = [...(AIMED[unit.kind] ?? []), ['move', 'Идти'] as const].map(([order, label]) => ({ label: `${label}…`, order, verdict: free }));
   return [...here, ...far];
 }
 
-/** Соседние клетки, куда приказ со второй клеткой можно отдать: для дороги их подсвечивает карта. */
+/** Клетки, которые карта подсвечивает под приказ: для дороги — соседние, купцу — где продаётся земля, старателю — у края неоткрытого (Й8). */
 export function targets(seen: Game, unit: Unit, order: string): { x: number; y: number }[] {
-  const near = seen.board.cells[unit.cell]?.neighbors ?? [];
-  return near.map((id) => seen.board.cells[id]!).filter((c) => check(seen, aimed(unit, order, c.x, c.y)).ok).map(({ x, y }) => ({ x, y }));
+  return worth(seen, unit, order).filter((c) => check(seen, aimed(unit, order, c.x, c.y)).ok).map(({ x, y }) => ({ x, y }));
+}
+
+function worth(seen: Game, unit: Unit, order: string): readonly Cell[] {
+  const { cells } = seen.board;
+  if (order === 'road') return (cells[unit.cell]?.neighbors ?? []).map((id) => cells[id]!);
+  if (unit.kind === 'merchant') return cells.filter((c) => offerAt(seen, unit.power, c));
+  if (unit.kind !== 'explorer') return [];
+  const hidden = hiddenCells(seen, unit.power);
+  return cells.filter((c) => !hidden.has(c.id) && c.terrain && !c.terrain.water && c.neighbors.some((n) => hidden.has(n)));
 }
 
 export const describe = (order: Order): string => (TEXT[order.order] ?? order.order) + (typeof order.x === 'number' ? ` в (${order.x}, ${order.y})` : '');

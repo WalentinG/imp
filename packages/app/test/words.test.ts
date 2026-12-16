@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as content from '@imp/rules/content';
 import { makeWorld } from '@imp/worlds';
-import { powerName, word, WORDS, type WordGroup } from '../src/words.ts';
+import { powerName, townName, word, WORDS, type WordGroup } from '../src/words.ts';
 
 /** Все списки имён из `content`: группа словаря → имена. */
 const CONTENT: Readonly<Partial<Record<WordGroup, readonly string[]>>> = {
@@ -49,4 +49,5 @@ test('Часть 3: у каждой страны и города из worlds е�
 test('Часть 3: имена держав переехали в словарь, незнакомое имя не роняет экран', () => {
   assert.equal(powerName('england'), 'Англия');
   assert.equal(word('good', 'нет такого'), 'нет такого');
+  assert.deepEqual(['London', 'Lisbon 4', 'aztec', 'aztec 2', 'Nowhere'].map(townName), ['Лондон', 'Лиссабон 4', 'Ацтеки', 'Ацтеки 2', 'Nowhere']);
 });

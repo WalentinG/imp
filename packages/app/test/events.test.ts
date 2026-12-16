@@ -7,7 +7,7 @@ import { begin, endTurn, findWorld, type Party } from '../src/party.ts';
 const ME = 'england';
 const types = (events: readonly GameEvent[]): string[] => visibleEvents(events, ME).map((event) => event.type);
 
-test('Часть 3, вопрос 7: чужие войны, мир, бои, захваты и победы видны', () => {
+test('Часть 3, вопрос 7: чужие войны, мир, бои, захваты, победы и колонии видны', () => {
   const events: GameEvent[] = [
     { type: 'diplomacy/war', data: { power: 'france', to: 'spain', reason: 'own' } },
     { type: 'diplomacy/peace', data: { power: 'france', to: 'spain' } },
@@ -17,6 +17,8 @@ test('Часть 3, вопрос 7: чужие войны, мир, бои, за�
     { type: 'politics/captured', data: { power: 'france', from: 'spain', province: 7 } },
     { type: 'politics/fallen', data: { country: 'spain', power: 'france', provinces: [] } },
     { type: 'politics/won', data: { power: 'france', provinces: 20, needed: 20 } },
+    { type: 'politics/colonized', data: { power: 'france', tribe: 'aztec' } },
+    { type: 'politics/freed', data: { tribe: 'aztec' } },
   ];
   assert.deepEqual(types(events), [...PUBLIC_EVENTS]);
 });

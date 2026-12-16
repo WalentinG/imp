@@ -8,6 +8,7 @@ import { forceCard, type Aim } from './forceCard.ts';
 import { unitName } from './names.ts';
 import { plain } from './orderWords.ts';
 import type { Party } from './party.ts';
+import { canAim } from './unknown.ts';
 import { aimed, choices, describe, targets } from './unitOrders.ts';
 
 export interface CardActions {
@@ -54,8 +55,10 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     const buttons = choices(seen, unit).map(({ label, order, verdict }) => {
       const go = (): void => {
         if (typeof order !== 'string') return actions.draft(put(party.draft, order));
-        const ask = order === 'road' ? 'дорога — коснитесь соседней клетки' : 'куда идти — коснитесь клетки';
-        takeAim({ ask: `${name}: ${ask}`, hints: order === 'road' ? targets(seen, unit, order) : [], make: (x, y) => aimed(unit, order, x, y), put });
+        const hints = targets(seen, unit, order);
+        const why = unit.kind === 'merchant' ? 'продаётся земля' : 'рядом неоткрытое';
+        const ask = order === 'road' ? 'дорога — коснитесь соседней клетки' : `куда идти — коснитесь клетки${hints.length ? `. Подсвечено, где ${why}: ${hints.length}` : ''}`;
+        takeAim({ ask: `${name}: ${ask}`, hints, make: (x, y) => aimed(unit, order, x, y), put });
       };
       const b = button(verdict.ok ? label : `${label} — ${verdict.reason}`, go);
       b.disabled = !verdict.ok;
@@ -83,6 +86,10 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
         return render();
       }
       const { make, put: place } = aim;
+      if (!canAim(seenOf(party), party.me, aim.hints, x, y)) {
+        note = 'Нельзя: место не открыто.';
+        return render();
+      }
       const order = make(x, y);
       const verdict = check(seenOf(party), order);
       if (!verdict.ok) {

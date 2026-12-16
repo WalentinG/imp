@@ -71,6 +71,9 @@ const country: Names = {
   alba: 'Шотландия', bern: 'Берн', corsica: 'Корсика', denmark: 'Дания', flanders: 'Фландрия', genoa: 'Генуя',
 };
 
+/** Племена Нового Света: пока только с карты `packages/rules/test/newWorld.ts`, мануал имён не называет. */
+const tribe: Names = { aztec: 'Ацтеки', inca: 'Инки', maya: 'Майя', sioux: 'Сиу', tupi: 'Тупи' };
+
 /** Города `@imp/worlds`: ключ — имя города на карте. */
 const town: Names = {
   London: 'Лондон', Bristol: 'Бристоль', York: 'Йорк', Norwich: 'Норидж', Plymouth: 'Плимут',
@@ -88,7 +91,7 @@ const town: Names = {
 };
 
 export const WORDS = {
-  good, recipe, regiment, arm, ship, tech, country, town,
+  good, recipe, regiment, arm, ship, tech, country, tribe, town,
   shipClass: { merchant: 'торговый', fast: 'быстрый', battle: 'боевой' },
   unit: { builder: 'строитель', engineer: 'инженер', explorer: 'старатель', railBuilder: 'путеец', merchant: 'купец' },
   worker: { peasant: 'крестьянин', apprentice: 'ученик', journeyman: 'подмастерье', master: 'мастер' },
@@ -106,4 +109,8 @@ export type WordGroup = keyof typeof WORDS;
 /** Русское имя; незнакомое имя возвращается как есть, чтобы экран не падал. */
 export const word = (group: WordGroup, id: string): string => (WORDS[group] as Names)[id] ?? id;
 
-export const powerName = (id: string): string => word('country', id);
+/** Держава, малая страна или племя. */
+export const powerName = (id: string): string => word('country', word('tribe', id));
+
+/** Город, с номером или без: «Lisbon 4» → «Лиссабон 4»; город племени зовётся по племени: «aztec 2» → «Ацтеки 2». */
+export const townName = (name: string): string => name.replace(/^\D*[^\d\s]/, (base) => word('town', powerName(base)));

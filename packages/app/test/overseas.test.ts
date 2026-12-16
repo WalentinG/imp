@@ -1,0 +1,86 @@
+// Новый Свет на экране: берег открыт, земля куплена, племя стало колонией — одной партией, приказами с экранов.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { cellInfo, civilians } from '../src/cellInfo.ts';
+import { aidWith, countryOrder, diplomacy, joinGaps } from '../src/countryOrders.ts';
+import { check, seenOf } from '../src/draft.ts';
+import { offerAt } from '../src/lots.ts';
+import { orderText } from '../src/orderWords.ts';
+import type { Party } from '../src/party.ts';
+import { realmsOf } from '../src/tribes.ts';
+import { report } from '../src/turnReport.ts';
+import { aimed, choices, targets } from '../src/unitOrders.ts';
+import { CAPITAL, ME, TRIBE, cell, isHidden, landfall, said, start, turn, unitOf } from './newWorld.ts';
+
+const told = (party: Party, pattern: RegExp) => report(party).lines.find((line) => pattern.test(line.text));
+const card = (party: Party, at: { x: number; y: number }): string => cellInfo(party.game, seenOf(party), ME, at.x, at.y).lines.join('\n');
+const button = (party: Party, kind: string, label: RegExp) => choices(seenOf(party), unitOf(party, kind)).find((c) => label.test(c.label))!;
+/** Старатель на берегу: ещё открывает и сам разведывает руду, на которой стоит. */
+const scouted = (party: Party, at: { x: number; y: number }): Party => turn(party, aimed(unitOf(party, 'explorer'), 'move', at.x, at.y));
+
+test('Новый Свет: берег открыт кораблём, внутренние земли — старателем, в итоге хода видно и то и другое', () => {
+  let party = start();
+  const inland = { x: 41, y: 2 };
+  assert.equal(isHidden(party, cell(party, CAPITAL)), true);
+  assert.deepEqual([realmsOf(seenOf(party)).tribes, realmsOf(seenOf(party)).distant], [[], []]);
+  assert.equal(said(party, aimed(unitOf(party, 'explorer'), 'move', CAPITAL.x, CAPITAL.y)), 'земля не открыта');
+
+  party = landfall(party);
+  assert.equal(isHidden(party, cell(party, CAPITAL)), false, 'берег открыт');
+  assert.equal(isHidden(party, cell(party, inland)), true, 'глубь — нет');
+  assert.equal(told(party, /^Найдена столица племени: Инки$/)?.tab, 'Страны');
+  const line = told(party, /^Открыты новые земли: клеток суши \d+, моря \d+$/)!;
+  assert.equal(isHidden(party, cell(party, line.cell!)), false);
+  assert.deepEqual(realmsOf(seenOf(party)).tribes, [TRIBE]);
+  assert.match(card(party, CAPITAL), /столица Инки .*\n.*Инки/);
+
+  // Старателю подсвечены клетки у края неоткрытого, и каждая из них открыта.
+  const hints = targets(seenOf(party), unitOf(party, 'explorer'), 'move');
+  assert.ok(hints.length > 0 && hints.every((at) => !isHidden(party, cell(party, at))));
+  const edge = hints.find((at) => cell(party, at).neighbors.includes(cell(party, inland).id))!;
+  party = scouted(party, edge);
+  assert.equal(isHidden(party, cell(party, inland)), false);
+  assert.ok(told(party, /^Открыты новые земли: клеток суши \d+$/));
+});
+
+test('Новый Свет: купец покупает клетку с карточки, дружба делает племя колонией; отказы называют причину', () => {
+  let party = landfall(start());
+  assert.equal(said(party, countryOrder(ME, 'war', TRIBE)), 'с племенем войны не объявляют');
+  assert.equal(said(party, countryOrder(ME, 'embassy', TRIBE)), 'нет консульства');
+  party = turn(party, countryOrder(ME, 'consulate', TRIBE), { power: ME, order: 'hire', kind: 'merchant' });
+  assert.ok(told(party, /^Открыто консульство: Инки$/));
+
+  // Клетки на продажу: цена видна на карточке; пока посольства нет, купца туда не пустят.
+  const farm = seenOf(party).board.cells.find((c) => c.code === 'c' && offerAt(seenOf(party), ME, c) && c.province === cell(party, CAPITAL).province)!;
+  assert.match(card(party, farm), /земля продаётся за 500, даёт хлопок/);
+  assert.equal(said(party, aimed(unitOf(party, 'merchant'), 'move', farm.x, farm.y)), 'нет посольства');
+  assert.deepEqual(targets(seenOf(party), unitOf(party, 'merchant'), 'move'), []);
+  const home = button(party, 'merchant', /^Купить землю$/).verdict;
+  assert.equal(!home.ok && home.reason, 'эту землю не продают');
+
+  party = turn(party, countryOrder(ME, 'embassy', TRIBE));
+  assert.ok(targets(seenOf(party), unitOf(party, 'merchant'), 'move').some(({ x, y }) => x === farm.x && y === farm.y));
+  party = turn(party, aimed(unitOf(party, 'merchant'), 'move', farm.x, farm.y), aidWith(seenOf(party), [], ME, TRIBE, 3000));
+  const buy = button(party, 'merchant', /^Купить землю за 500$/);
+  assert.equal(buy.verdict.ok, true);
+  assert.equal(orderText(seenOf(party), buy.order as never), 'купец, купить землю');
+  party = turn(party, buy.order as never);
+  assert.equal(civilians(seenOf(party)).lots[farm.id], ME);
+  assert.deepEqual(told(party, /^Куплена земля за 500$/)?.cell, { x: farm.x, y: farm.y });
+  assert.match(card(party, farm), /землю купила держава: Португалия/);
+  const again = button(party, 'merchant', /^Купить землю$/).verdict;
+  assert.equal(!again.ok && again.reason, 'земля уже куплена');
+
+  const join = countryOrder(ME, 'join', TRIBE);
+  assert.match(joinGaps(seenOf(party), ME, TRIBE).join(), /отношения \d+ из 100/);
+  for (let n = 0; n < 25 && !check(seenOf(party), join).ok; n++) party = turn(party);
+  assert.equal(said(party, join), '');
+  party = turn(party, join);
+  assert.deepEqual(realmsOf(seenOf(party)).colonies.filter((c) => c.host === ME), [{ tribe: TRIBE, host: ME }]);
+  assert.equal(realmsOf(seenOf(party)).tribes.includes(TRIBE), false);
+  assert.equal(told(party, /^Новая колония: Инки$/)?.tab, 'Страны');
+  assert.match(card(party, CAPITAL), /Инки, колония: Португалия/);
+  assert.equal(civilians(seenOf(party)).lots[farm.id], ME, 'своя покупка цела');
+  assert.equal(said(party, countryOrder(ME, 'consulate', TRIBE)), 'это колония');
+  assert.equal(diplomacy(seenOf(party)).missions[ME]?.[TRIBE], undefined);
+});

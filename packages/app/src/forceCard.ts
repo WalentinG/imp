@@ -30,7 +30,7 @@ export const LANDING_NOTE = 'Высадка идёт три хода: выйти
 
 const regimentLabel = (r: Regiment): string => `${word('regiment', r.kind)}${isBroken(r) ? ', разбит' : r.losses ? `, потери ${r.losses}` : ''}`;
 const shipLabel = (s: Ship): string => `${word('ship', s.kind)}${s.damage ? `, урон ${s.damage}` : ''}`;
-const duty = (seen: Game, s: Ship): string => (s.mission ? `${word('task', s.mission.kind)}${s.mission.to ? ` у области ${provinceName(seen, s.mission.to)}` : ''}` : 'в порту столицы');
+const duty = (seen: Game, s: Ship): string => (s.mission ? `${word('task', s.mission.kind)}${s.mission.to ? ` у области ${provinceName(seen, s.owner, s.mission.to)}` : ''}` : 'в порту столицы');
 
 export function forceCard(actions: ForceActions): { rows(party: Party, x: number, y: number): HTMLElement[] } {
   /** Кого игрок снял с приказа: по умолчанию идут все свободные. С новым ходом отметки сбрасываются. */
@@ -83,7 +83,7 @@ export function forceCard(actions: ForceActions): { rows(party: Party, x: number
     const ships = group('Корабли', 'ships', here.ships, (s) => `${shipLabel(s)} (${duty(seen, s)})`, (going) => {
       const ids = going.map((s) => s.id);
       return [
-        far('Плыть', 'Корабли: куда плыть — коснитесь клетки моря', sailReach(seen, me, going), (px, py) => sail(me, ids, { x: px, y: py })),
+        far('Плыть', 'Корабли: куда плыть — коснитесь клетки моря; тёмная подсвеченная — неоткрытые воды', sailReach(seen, me, going), (px, py) => sail(me, ids, { x: px, y: py })),
         ...(going[0]!.at === undefined ? [] : [now(sail(me, ids, 'home'))]),
         now(mission(me, ids, 'anchor')),
         now(mission(me, ids, 'patrol')),

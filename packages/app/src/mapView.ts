@@ -1,8 +1,9 @@
-// Карта: схема @imp/sketch, касание клетки по data-cell, масштаб. Земля считается один раз за партию.
+// Карта: схема @imp/sketch, касание клетки по data-cell, масштаб. Земля считается заново, только когда открылись новые клетки.
 import { viewFor, type Game, type PowerId } from '@imp/rules';
 import { generateWorld, renderWorld, setBoard, type World } from '@imp/sketch';
 import { button, el } from './dom.ts';
-import { word } from './words.ts';
+import { maskGrid } from './landMask.ts';
+import { russianMap } from './mapWords.ts';
 
 const CELL = 40;
 const SVG = 'http://www.w3.org/2000/svg';
@@ -15,8 +16,9 @@ export interface MapView {
   hint(cells: readonly { x: number; y: number }[]): void;
 }
 
-export function mapView(game: Game, onCell: (x: number, y: number) => void): MapView {
-  const world: World = generateWorld(game.grid);
+export function mapView(onCell: (x: number, y: number) => void): MapView {
+  let world: World | null = null;
+  let closed = '';
   const box = el('div', { className: 'map' });
   let zoom = 1;
   let picked: string | null = null;
@@ -79,9 +81,10 @@ export function mapView(game: Game, onCell: (x: number, y: number) => void): Map
     show(now, me) {
       const first = !svg();
       const board = viewFor(now, me);
-      // Схема подписывает города именем из снимка: подписи на карте — те же, что в карточке и в итоге.
-      setBoard(world, { ...board, towns: board.towns.map((t) => ({ ...t, name: word('town', t.name) })) });
-      box.innerHTML = renderWorld(world, { cell: CELL });
+      if (!world || closed !== board.hidden.join()) world = generateWorld(maskGrid(now.grid, board.hidden));
+      closed = board.hidden.join();
+      setBoard(world, board);
+      box.innerHTML = russianMap(renderWorld(world, { cell: CELL }));
       fit();
       mark();
       // Первый показ — со своей столицей посередине.

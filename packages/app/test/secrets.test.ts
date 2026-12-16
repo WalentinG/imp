@@ -1,0 +1,132 @@
+// Новый Свет: неоткрытого экран не выдаёт — ни картой, ни выбором цели, ни итогом хода.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { viewFor, type GameEvent, type Grid } from '@imp/rules';
+import { generateWorld, renderWorld, setBoard } from '@imp/sketch';
+import { seenOf } from '../src/draft.ts';
+import { attackReach, landingReach, sailReach } from '../src/forceOrders.ts';
+import { maskGrid } from '../src/landMask.ts';
+import { russianMap } from '../src/mapWords.ts';
+import type { Party } from '../src/party.ts';
+import { realmsOf } from '../src/tribes.ts';
+import { provinceCell, provinceName } from '../src/places.ts';
+import { report } from '../src/turnReport.ts';
+import { canAim } from '../src/unknown.ts';
+import type { Regiment } from '@imp/rules/modules/army';
+import { CAPITAL, ME, cell, isHidden, landfall, ships, start, turn } from './newWorld.ts';
+
+const found = landfall(start());
+
+/** Карта, какой её рисует экран; `grid` — сетка партии или подменённая. */
+function drawn(party: Party, grid: Grid = party.game.grid): string {
+  const board = viewFor(party.game, ME);
+  const world = generateWorld(maskGrid(grid, board.hidden));
+  setBoard(world, board);
+  return russianMap(renderWorld(world));
+}
+
+test('Новый Свет: рисунок карты не зависит от того, что лежит на закрытых клетках', () => {
+  for (const party of [start(), found]) {
+    const { grid } = party.game;
+    const closed = new Set(viewFor(party.game, ME).hidden);
+    assert.ok(closed.size > 0);
+    const other = (rows: readonly string[], sign: (x: number, y: number) => string): string[] => rows.map((row, y) => [...row].map((c, x) => (closed.has(`${x},${y}`) ? sign(x, y) : c)).join(''));
+    const changed = { ...grid, cells: other(grid.cells, (x, y) => '~.M'[(x + y) % 3]!), provinces: other(grid.provinces!, (x) => '0pq'[x % 3]!) };
+    assert.equal(drawn(party, changed), drawn(party));
+  }
+  // Реки и квадраты областей обрываются на закрытом.
+  const tiny = { version: 1, layout: 'staggered', w: 3, h: 1, seed: 1, cells: ['...'], rivers: [[[0, 0], [1, 0], [2, 0]]], riverSquares: [[[0, 0], [1, 0], [4, 0], [5, 0]]], provinceSquares: ['11223344', '11223344'] } as unknown as Grid;
+  const { cells, rivers, riverSquares, provinceSquares } = maskGrid(tiny, ['2,0']);
+  assert.deepEqual([cells, rivers, riverSquares], [['..~'], [[[0, 0], [1, 0]]], [[[0, 0], [1, 0]]]]);
+  assert.deepEqual(provinceSquares, ['11200344', '11200344'], 'клетка x чётного ряда — квадраты 2x − 1 и 2x');
+});
+
+test('Новый Свет: имена на карте русские, неизвестных племён на ней нет', () => {
+  const names = (svg: string): string => [...svg.matchAll(/>([^<>]+)<\/(?:text|title)>/g)].map((m) => m[1]).join('\n');
+  const [before, after] = [names(drawn(start())), names(drawn(found))];
+  assert.match(before, /ПОРТУГАЛИЯ/);
+  assert.doesNotMatch(before, /Инки|Ацтеки/i);
+  assert.match(after, /ИНКИ/);
+  assert.match(after, /столица Инки/);
+  assert.doesNotMatch(after, /Ацтеки|portugal|england|inca|aztec/i);
+});
+
+test('Новый Свет: цели приказов — только открытые клетки, а в закрытое плывут лишь на подсвеченную', () => {
+  const regiments = [{ id: `${ME}-knights-1`, owner: ME, kind: 'knights', province: 4, losses: 0, points: 0 }] as Regiment[];
+  const seen = seenOf(found);
+  const landing = landingReach(seen, ME, ships(found));
+  assert.ok(landing.open.length > 0, 'на племя высаживаются без войны');
+  for (const at of [...landing.open, ...attackReach(seen, ME, regiments).open]) assert.equal(isHidden(found, cell(found, at)), false);
+
+  const party = start();
+  const { open } = sailReach(seenOf(party), ME, ships(party));
+  const dark = open.filter((at) => isHidden(party, cell(party, at)));
+  const { cells } = party.game.board;
+  for (const at of dark) assert.ok(cell(party, at).neighbors.some((id) => !isHidden(party, cells[id]!)), 'подсвечен край закрытого');
+  assert.equal(canAim(seenOf(party), ME, open, dark[0]!.x, dark[0]!.y), true);
+  assert.equal(canAim(seenOf(party), ME, open, CAPITAL.x, CAPITAL.y), false);
+  assert.equal(canAim(seenOf(party), ME, [], dark[0]!.x, dark[0]!.y), false);
+  assert.equal(canAim(seenOf(party), ME, [], 0, 9), true, 'открытое море');
+});
+
+test('Новый Свет: итог хода молчит о незнакомых землях и племенах', () => {
+  const at = cell(found, CAPITAL);
+  const others: GameEvent[] = [
+    { type: 'civilians/discovered', data: { power: 'spain', cells: [at.id] } },
+    { type: 'army/battle', data: { province: at.province, attacker: 'spain', defender: 'inca', won: true } },
+    { type: 'politics/captured', data: { power: 'spain', from: 'inca', province: at.province } },
+    { type: 'politics/fallen', data: { country: 'inca', power: 'spain', provinces: [] } },
+    { type: 'politics/colonized', data: { power: 'spain', tribe: 'inca' } },
+    { type: 'politics/freed', data: { tribe: 'inca' } },
+  ];
+  const deal: GameEvent = { type: 'trade/deal', data: { seller: 'inca', buyer: ME, good: 'cotton', count: 1, price: 100 } };
+  const texts = (party: Party, events: readonly GameEvent[]): string[] => report({ ...party, events }).lines.map((line) => line.text);
+  assert.deepEqual(texts(start(), [...others, deal]), ['Куплено: хлопок × 1 по 100 — продавец неизвестное племя']);
+  // Открыл в этот же ход — о прошедшем в нём ещё не знает.
+  const own = found.events.find((e) => e.type === 'civilians/discovered' && (e.data as { power: string }).power === ME)!;
+  assert.deepEqual(texts(found, [...others, own]).filter((text) => /Испания/.test(text)), []);
+  // Знакомое племя: те же события видны, чужое открытие — нет.
+  assert.deepEqual(texts(found, [...others, deal]), [
+    'Бой за область Инки: нападает Испания, защищается Инки — нападение удалось',
+    'Область Инки взята: Испания; прежний владелец — Инки',
+    'Пала страна: Инки; столицу взяла Испания',
+    'Племя Инки — теперь колония, хозяин — Испания',
+    'Племя Инки больше не колония: хозяин пал',
+    'Куплено: хлопок × 1 по 100 — продавец Инки',
+  ]);
+});
+
+test('Новый Свет: область, открытая с краю, не называет свой город и не ведёт к нему', () => {
+  const seen = seenOf(found);
+  const [known, edge] = [cell(found, CAPITAL).province, cell(found, CAPITAL).province + 1];
+  const { cells, town } = seen.board.provinces.get(edge)!;
+  assert.ok(cells.some((id) => !isHidden(found, seen.board.cells[id]!)) && isHidden(found, seen.board.cells[town!]!));
+  assert.deepEqual([provinceName(seen, ME, known), provinceCell(seen, ME, known)], ['Инки', CAPITAL]);
+  assert.deepEqual([provinceName(seen, ME, edge), provinceCell(seen, ME, edge)], [`№ ${edge}`, undefined]);
+});
+
+test('Новый Свет: прибыль, богатства, потерянная земля и вернувшийся отряд — строками итога', () => {
+  const id = cell(found, CAPITAL).id;
+  const events: GameEvent[] = [
+    { type: 'trade/profit', data: { power: ME, country: 'inca', money: 70 } },
+    { type: 'transport/riches', data: { power: ME, goods: { spices: 2 }, money: 100 } },
+    { type: 'civilians/lotLost', data: { power: ME, cell: id } },
+    { type: 'civilians/returned', data: { power: ME, unit: `${ME}-merchant-1`, cell: id } },
+  ];
+  assert.deepEqual(report({ ...found, events }).lines.map((line) => line.text), [
+    'Купленная земля потеряна: у области новый хозяин',
+    'Отряд вернулся домой: купец — на прежней клетке стоять больше нельзя',
+    'Богатства привезены: пряности 2 — казна получила 100',
+    'Прибыль с купленной земли: Инки — 70',
+  ]);
+});
+
+test('Новый Свет: за тридцать ходов ботов ни одна строка итога не назвала незнакомого племени', () => {
+  let party = start();
+  for (let n = 0; n < 30; n++) {
+    party = turn(party);
+    assert.deepEqual([realmsOf(seenOf(party)).tribes, realmsOf(seenOf(party)).distant, realmsOf(seenOf(party)).colonies], [[], [], []]);
+    const text = report(party).lines.map((line) => line.text).join('\n');
+    assert.doesNotMatch(text, /Ацтеки|Инки|Майя|Сиу|Тупи|aztec|inca|maya|sioux|tupi/, `ход ${n + 1}`);
+  }
+});

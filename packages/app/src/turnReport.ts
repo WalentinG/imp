@@ -1,5 +1,7 @@
 // Итог хода: события, которые игрок вправе видеть, строками по-русски; сперва важное. DOM нет.
 import type { GameEvent, Order } from '@imp/rules';
+import type { Discovered } from '@imp/rules/modules/civilians';
+import type { Colonized } from '@imp/rules/modules/politics';
 import { seenOf } from './draft.ts';
 import { endingOf, type Ending } from './ending.ts';
 import { visibleEvents } from './events.ts';
@@ -7,6 +9,8 @@ import { bundleText, orderText, plain } from './orderWords.ts';
 import type { Party } from './party.ts';
 import { provinceCell, provinceName } from './places.ts';
 import { claimText, REPEATED } from './refusals.ts';
+import { NEW_WORLD, colonyLine, discoveries } from './newWorldReport.ts';
+import { knowledge } from './unknown.ts';
 import { powerName, word } from './words.ts';
 
 /** Порядок в итоге: важное, построенное, открытое, привезённое, проданное. */
@@ -31,7 +35,7 @@ export interface Report {
 type Data = Record<string, any>; // данные события описаны в api модуля-источника; здесь читаются только названные поля
 /** Область: имя и клетка её города. */
 type Land = (province: unknown) => { name: string; cell?: Line['cell'] };
-type Writer = (d: Data, at: (cell: unknown) => Line['cell'], land: Land) => Omit<Line, 'rank'> | null;
+export type Writer = (d: Data, at: (cell: unknown) => Line['cell'], land: Land) => Omit<Line, 'rank'> | null;
 
 const name = (id: unknown): string => (id ? powerName(String(id)) : 'никто');
 /** Вид полка или корабля из его имени: `england-arquebusiers-1`. Погибшего в состоянии уже нет. */
@@ -50,10 +54,12 @@ const PUBLIC: Readonly<Record<string, Writer>> = {
   'politics/captured': captured,
   'politics/fallen': (d) => ({ text: `Пала страна: ${name(d.country)}; столицу взяла ${name(d.power)}`, tab: 'Страны' }),
   'politics/won': (d) => ({ text: `Победа: ${name(d.power)}, областей ${d.provinces} из ${d.needed} нужных` }),
+  'politics/freed': (d) => ({ text: `Племя ${name(d.tribe)} больше не колония: хозяин пал`, tab: 'Страны' }),
 };
 
 /** Свои события: писатель зовётся, только если `power` события — игрок (у сделки — продавец или покупатель). */
 const OWN: Readonly<Record<string, readonly [rank: number, write: Writer]>> = {
+  ...NEW_WORLD,
   'diplomacy/peaceOffered': [0, (d) => ({ text: `Мир предложен: ${name(d.to)}`, tab: 'Страны' })],
   'politics/annexed': [0, (d) => ({ text: `Присоединена страна: ${name(d.minor)}`, tab: 'Страны' })],
   'army/died': [0, (d) => ({ text: `Полк погиб: ${word('regiment', kindOf(d.regiment))} — ${d.reason}`, bad: true })],
@@ -96,8 +102,9 @@ export function report(party: Party): Report {
     const found = game.board.cells[Number(cell)];
     return found && { x: found.x, y: found.y };
   };
-  const land: Land = (province) => ({ name: provinceName(game, Number(province)), cell: provinceCell(game, Number(province)) });
-  const events = visibleEvents(party.events, me);
+  const known = knowledge(party);
+  const events = visibleEvents(party.events, me).filter((event) => !known.secret(event));
+  const land: Land = (province) => ({ name: provinceName(seen, me, Number(province)), cell: provinceCell(seen, me, Number(province)) });
   /** С кем мир уже заключён этим ходом: звать к согласию поздно. */
   const settled = new Set(events.filter((e) => e.type === 'diplomacy/peace').map((e) => e.data as Data).flatMap(({ power, to }) => (power === me ? [to] : to === me ? [power] : [])));
   const retaken = new Set(events.filter((e) => e.type === 'politics/captured').map((e) => (e.data as Data).province));
@@ -118,7 +125,11 @@ export function report(party: Party): Report {
       const sold = d.seller === me;
       const key = `${sold ? 'Продано' : 'Куплено'}: ${word('good', d.good)}`;
       const deal = deals.get(key) ?? { sold, price: d.price, count: 0, with: [] };
-      deals.set(key, { ...deal, count: deal.count + d.count, with: [...deal.with, name(sold ? d.buyer : d.seller)] });
+      deals.set(key, { ...deal, count: deal.count + d.count, with: [...deal.with, known.name(sold ? d.buyer : d.seller)] });
+    } else if (event.type === 'civilians/discovered') {
+      lines.push(...discoveries(seen, d as Discovered));
+    } else if (event.type === 'politics/colonized') {
+      lines.push({ rank: 0, ...colonyLine(me, d as Colonized) });
     } else if (event.type === 'stock/plundered') {
       lines.push({ rank: 0, ...(d.from === me ? { bad: true as const } : {}), text: `Казна разграблена: ${name(d.from)} теряет ${d.money}, получает ${name(d.power)}` });
     } else if (PUBLIC[event.type]) {

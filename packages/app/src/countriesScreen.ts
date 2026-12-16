@@ -2,13 +2,14 @@
 import type { Game } from '@imp/rules';
 import { MISSION_COST } from '@imp/rules/content';
 import { alliedWith, atWar, missionOf, relationOf, standingOf } from '@imp/rules/modules/diplomacy';
-import { minorsLeft, playing, provincesHeld, type PoliticsState, POLITICS } from '@imp/rules/modules/politics';
+import { playing, provincesHeld, type PoliticsState, POLITICS } from '@imp/rules/modules/politics';
 import { button, el, fill } from './dom.ts';
 import { check, seenOf, type Draft } from './draft.ts';
 import { GIFT_STEPS, aidPlanOf, checkAid, countryOrder, diplomacy, joinGaps, ordered, toggled, withAid, type CountryOrder } from './countryOrders.ts';
 import { plain } from './orderWords.ts';
 import type { Party } from './party.ts';
 import { withTech } from './techText.ts';
+import { realmsOf } from './tribes.ts';
 import { powerName, word } from './words.ts';
 
 export interface CountriesScreen {
@@ -51,7 +52,8 @@ export function countriesScreen(first: Party, actions: { draft(next: Draft): voi
       ], warOrPeace(other, offered));
     }
 
-    function minor(country: string): HTMLElement {
+    /** Малая страна или независимое племя: племени войны не объявляют (Й16), и становится оно колонией (Й37). */
+    function minor(country: string, tribe = false): HTMLElement {
       const mission = missionOf(state, me, country);
       const gaps = joinGaps(seen, me, country).map(plain);
       const sum = aidPlanOf(seen, draft, me)[country] ?? 0;
@@ -65,24 +67,36 @@ export function countriesScreen(first: Party, actions: { draft(next: Draft): voi
       };
       return block(powerName(country), [
         `отношения ${relationOf(state, me, country)} · ${mission ? word('mission', mission) : 'представительства нет'}${atWar(state, me, country) ? ' · война' : ''}`,
-        gaps.length ? `Для присоединения не хватает: ${gaps.join('; ')}.` : 'Можно присоединить.',
+        gaps.length ? `${tribe ? 'Чтобы стало колонией, не хватает' : 'Для присоединения не хватает'}: ${gaps.join('; ')}.` : tribe ? 'Можно сделать колонией.' : 'Можно присоединить.',
+        tribe && 'Нападают без объявления войны: по карте, с кораблей — через высадку.',
       ],
         !mission && act('consulate', country, `Консульство за ${MISSION_COST.consulate.money}`),
         mission === 'consulate' && act('embassy', country, `Посольство за ${MISSION_COST.embassy.money}`),
         mission === 'embassy' && el('span', { className: 'acts' }, 'помощь за ход:', gift(-1), el('b', { textContent: String(sum) }), gift(1)),
-        mission === 'embassy' && act('join', country, 'Присоединить'),
-        warOrPeace(country, false));
+        mission === 'embassy' && act('join', country, tribe ? 'Сделать колонией' : 'Присоединить'),
+        !tribe && warOrPeace(country, false));
     }
 
+    const colony = ({ tribe, host }: { tribe: string; host: string }): HTMLElement =>
+      block(powerName(tribe), host === me
+        ? ['Ваша колония. Сырьё предлагает сначала вам, прибыль с купленной там земли — вся ваша; вашим отрядам посольство не нужно.']
+        : [`Колония, хозяин — ${powerName(host)}. Дел с ней нет; напасть можно, только воюя с хозяином.`]);
+
     const others = playing(seen.board, settings, politics).filter((p) => p !== me);
-    const minors = minorsLeft(settings, politics);
+    const { minors, tribes, distant, colonies, overseas } = realmsOf(seen);
     fill(root,
       line('Приказы уйдут в конце хода; до тех пор любой можно отменить той же кнопкой.', 'note'),
       title('Державы'),
       ...others.map(power),
       title('Малые страны'),
-      ...minors.map(minor),
+      ...minors.map((id) => minor(id)),
       minors.length === 0 && line('Независимых малых стран не осталось.', 'note'),
+      overseas && title('Племена Нового Света'),
+      ...tribes.map((id) => minor(id, true)),
+      ...distant.map((id) => block(powerName(id), ['Столица не открыта: дел с племенем пока нет.'])),
+      overseas && tribes.length + distant.length === 0 && line('Независимых племён вы не знаете. Земли открывает корабль у берега и старатель на суше.', 'note'),
+      colonies.length > 0 && title('Колонии'),
+      ...colonies.map(colony),
     );
   }
 

@@ -1,7 +1,7 @@
 // Белый список событий (вопрос 7 плана экрана): что игрок видит в итоге хода. DOM нет.
 import type { GameEvent, PowerId } from '@imp/rules';
 
-/** Чужие события, которые видят все: войны, мир, бои, захваты, победы. Остальное чужое — тайна. */
+/** Чужие события, которые видят все: войны, мир, бои, захваты, победы, колонии. О незнакомых землях молчит `knowledge` из `unknown.ts`. Остальное чужое — тайна. */
 export const PUBLIC_EVENTS: ReadonlySet<string> = new Set([
   'diplomacy/war',
   'diplomacy/peace',
@@ -11,6 +11,8 @@ export const PUBLIC_EVENTS: ReadonlySet<string> = new Set([
   'politics/captured',
   'politics/fallen',
   'politics/won',
+  'politics/colonized',
+  'politics/freed',
 ]);
 
 const fields = (data: unknown): Record<string, unknown> => (data && typeof data === 'object' ? (data as Record<string, unknown>) : {});

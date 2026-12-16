@@ -1,10 +1,12 @@
 // Что карточка говорит о клетке: вид земли, уровень, чья область, кто стоит, что строится. DOM здесь нет.
 import { viewFor, type Game, type PowerId } from '@imp/rules';
 import { cellAt } from '@imp/rules/board';
+import { hostOf, POLITICS, type PoliticsState } from '@imp/rules/modules/politics';
 import { CIVILIANS, type CiviliansState, type Unit } from '@imp/rules/modules/civilians';
+import { offerAt } from './lots.ts';
 import { oreName, powerName, unitName, workName } from './names.ts';
 import { provinceName } from './places.ts';
-import { word } from './words.ts';
+import { townName } from './words.ts';
 
 export interface CellInfo {
   /** Строки карточки сверху вниз. */
@@ -31,7 +33,7 @@ export function cellInfo(game: Game, seen: Game, me: PowerId, x: number, y: numb
   const ore = !terrain.needsSurvey ? null : survey === undefined ? 'руда не разведана' : survey === null ? 'месторождения нет' : `месторождение: ${oreName(survey)}`;
   const fort = at(view.forts)[0];
   const first = [
-    town ? `${town.type === 'capital' ? 'столица' : 'город'} ${word('town', town.name)}` : null,
+    town ? `${town.type === 'capital' ? 'столица' : 'город'} ${townName(town.name)}` : null,
     terrain.name,
     terrain.maxLevel ? `уровень ${view.levels[key] ?? 0} из ${terrain.maxLevel}` : null,
     ore,
@@ -40,7 +42,11 @@ export function cellInfo(game: Game, seen: Game, me: PowerId, x: number, y: numb
   ];
 
   const owner = view.owners[cell.province];
-  const whose = !cell.province ? null : `область ${provinceName(seen, cell.province)} — ${owner ? powerName(owner) : 'ничья'}`;
+  const host = owner && hostOf(seen.state.modules[POLITICS] as PoliticsState, owner);
+  const whose = !cell.province ? null : `область ${provinceName(seen, me, cell.province)} — ${owner ? powerName(owner) : 'ничья'}${host && host !== owner ? `, колония: ${powerName(host)}` : ''}`;
+  const lot = at(view.lots)[0];
+  const offer = offerAt(seen, me, cell);
+  const sale = lot ? `землю купила держава: ${powerName(lot.owner)}` : offer ? `земля продаётся за ${offer.price}, даёт ${oreName(offer.good)}` : null;
 
   const stand = [
     ...at(view.units).map((u) => `${unitName(u.kind)} (${powerName(u.owner)})`),
@@ -51,7 +57,7 @@ export function cellInfo(game: Game, seen: Game, me: PowerId, x: number, y: numb
 
   const join = (parts: readonly (string | null)[]): string => parts.filter(Boolean).join(' · ');
   return {
-    lines: [join([...first, `(${x}, ${y})`]), join([whose, `стоит: ${stand.join(', ') || 'никого'}`]), ...(works.length ? [`строится: ${works.join('; ')}`] : [])],
+    lines: [join([...first, `(${x}, ${y})`]), join([whose, `стоит: ${stand.join(', ') || 'никого'}`]), ...(sale ? [sale] : []), ...(works.length ? [`строится: ${works.join('; ')}`] : [])],
     units: land.units.filter((u) => u.power === me && u.cell === cell.id),
   };
 }
