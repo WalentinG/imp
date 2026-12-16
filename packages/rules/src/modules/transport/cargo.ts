@@ -1,8 +1,9 @@
-// Груз державы за ход: что выработали клетки и города, каким путём оно едет и что влезло в трюмы (П5–П10, К7, Ж11–Ж14, Щ14).
+// Груз державы за ход: что выработали клетки и города, каким путём оно едет и что влезло в трюмы (П5–П10, К7, Ж11–Ж14, Й36, Щ14).
 
 import type { DeepReadonly, PowerId } from '../../core/index.ts';
 import type { Board, CellId, ProvinceId } from '../../board/index.ts';
 import { GOODS, type Bundle, type Good } from '../../content/index.ts';
+import type { Settings } from '../../engine/index.ts';
 import { yieldOf, type CiviliansState } from '../civilians/api.ts';
 import { capitalOf, type PoliticsState } from '../politics/api.ts';
 import type { TechnologyState } from '../technology/api.ts';
@@ -69,7 +70,7 @@ function byPort(waiting: ReadonlyMap<CellId, Tally>, loaded: Tally, ports: reado
   });
 }
 
-export function ship(board: Board, politics: DeepReadonly<PoliticsState>, land: DeepReadonly<CiviliansState>, science: DeepReadonly<TechnologyState>, power: PowerId, holds: number, split: Bundle | null): Load {
+export function ship(board: Board, settings: Settings, politics: DeepReadonly<PoliticsState>, land: DeepReadonly<CiviliansState>, science: DeepReadonly<TechnologyState>, power: PowerId, holds: number, split: Bundle | null): Load {
   const byLand: Tally = {};
   const waiting: Tally = {};
   const queued = new Map<CellId, Tally>();
@@ -97,7 +98,7 @@ export function ship(board: Board, politics: DeepReadonly<PoliticsState>, land: 
     if (!carried.has(province)) carried.set(province, {});
     put(carried.get(province)!, made.good, dry + wet);
   }
-  for (const goods of townGoods(board, land, science, power, roads, carried)) {
+  for (const goods of townGoods(board, settings, land, science, power, roads, carried)) {
     put(byLand, goods.good, goods.dry);
     queue(roads.get(goods.town)!.port, goods.good, goods.wet);
     put(lost, goods.good, goods.lost);

@@ -32,6 +32,8 @@ export const isRecipe = (name: string): name is RecipeId => (RECIPE_IDS as reado
 
 /** Ж13: что делает улучшенный город, в порядке, в котором рецептам достаются ресурсы области. */
 export const TOWN_RECIPES: readonly RecipeId[] = ['steel', 'bronze', 'clothWool', 'lumber', 'castIron'];
+/** Й36: что ещё делает город Нового Света, после остальных [М]. */
+export const NEW_WORLD_TOWN_RECIPES: readonly RecipeId[] = ['clothCotton', 'sugar', 'cigars', 'hats'];
 /** Ж11: на 1 материал города уходит столько закладок обычного рецепта: 4 ресурса вместо 2 [М]. */
 export const TOWN_BATCH = 2;
 

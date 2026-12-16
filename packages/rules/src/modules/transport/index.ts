@@ -27,7 +27,7 @@ function shipments(ctx: PhaseCtx<TransportState>, split: TransportState['split']
   const politics = ctx.read<PoliticsState>(POLITICS);
   const land = ctx.read<CiviliansState>(CIVILIANS);
   const science = ctx.read<TechnologyState>(TECHNOLOGY);
-  return playing(ctx.board, ctx.settings, politics).map((power) => ship(ctx.board, politics, land, science, power, heldIn(ctx.events, power), split[power] ?? null));
+  return playing(ctx.board, ctx.settings, politics).map((power) => ship(ctx.board, ctx.settings, politics, land, science, power, heldIn(ctx.events, power), split[power] ?? null));
 }
 
 export const transport = defineModule<TransportState>({
