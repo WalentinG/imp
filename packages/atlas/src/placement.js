@@ -224,7 +224,7 @@ function placeNature(world,{w,h,at,extendY,rand,noise,flowMap,farmland,S,mountai
       overlap=Math.max(overlap,intrusion)
      }
      const shoreClearance=meshSample(world.mesh,u,v,3)
-     const score=space-2.1*Math.max(0,1.11-shoreClearance)-overlap*2.45-(peaks.length?3.5*Math.max(0,.35-space):0)-.46*world.stone[idx]+.24*flowMap.distance(u,v)-Math.max(0,.17-world.coastDist[idx])*3-(c==='p'&&u<x-.11&&v>y+.04?.44:0);
+     const score=space-2.35*Math.max(0,1.28-shoreClearance)-overlap*2.45-(peaks.length?3.5*Math.max(0,.35-space):0)-.46*world.stone[idx]+.24*flowMap.distance(u,v)-Math.max(0,.17-world.coastDist[idx])*3-(c==='p'&&u<x-.11&&v>y+.04?.44:0);
      if(score>best){best=score;choice=[u,v]}
     }
     taken.push(choice);

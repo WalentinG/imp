@@ -96,8 +96,8 @@ function shoreline(nx,ny,steps){
   const phase=.65*coastNoise(x,y,1.72,1100)
   const arc=mix(Math.cos(4.2*x+phase),Math.cos(4.55*y+1.72+phase),axis)
   const drive=shape*.66+.95*arc
-  const wave=(drive>0?2.03:1.30)*drive+.29*headland
-  const change=clamp(mix(wave,1.48+1.21*arc,margin)+mix(.16*ledge+.065*cut,outcrop,hard),-.82,1.95)
+  const wave=(drive>0?2.16:1.42)*drive+.37*headland
+  const change=clamp(mix(wave,1.69+1.36*arc,margin)+mix(.16*ledge+.065*cut,outcrop,hard),-.82,1.95)
   const taper=1-smooth(clamp((Math.abs(base)-1.16)/.59))
   const delta=change*taper*smooth(clamp((riverDistance(x,y)-.11)/.29))
   // Preserve the sign at the centre of every playable cell.
@@ -106,6 +106,24 @@ function shoreline(nx,ny,steps){
   return base+delta*smooth(clamp(radius/.32))
  }
  for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++)values[j*stride+i]=contour(i/steps-2,j/steps-2);
+ // Relax the signed contour before extracting crossings. Lock cell centres
+ // and leave the fine edge of exposed granite rougher than sheltered sand.
+ const raw=values.slice()
+ for(let j=1;j<ny;j++)for(let i=1;i<nx;i++){
+  const k=j*stride+i
+  if(Math.abs(raw[k])>1.58)continue
+  const centre=j%steps===steps/2 && (i-steps*shift(Math.floor(j/steps)))%steps===steps/2
+  if(centre)continue
+  const lateral=raw[k-1]+raw[k+1]+raw[k-stride]+raw[k+stride]
+  const diagonal=raw[k-stride-1]+raw[k-stride+1]+raw[k+stride-1]+raw[k+stride+1]
+  const weight=.88-.29*hardness(i/steps-2,j/steps-2)
+  values[k]=mix(raw[k],(2*lateral+diagonal)/12,weight)
+ }
+ function sample(a,b){
+  const i=clamp(Math.floor(a),0,nx-1),j=clamp(Math.floor(b),0,ny-1)
+  const k=j*stride+i,u=clamp(a-i)
+  return mix(mix(values[k],values[k+1],u),mix(values[k+stride],values[k+stride+1],u),clamp(b-j))
+ }
  function crossing(i,j,d,e,t){
   const a=i+d*t,b=j+e*t,x=a/steps-2,y=b/steps-2;
   for(let l=Math.max(0,j-7);l<=Math.min(ny,j+8);l++)for(let k=Math.max(0,i-7);k<=Math.min(nx,i+8);k++){
@@ -115,7 +133,7 @@ function shoreline(nx,ny,steps){
   const key=Math.floor(a/.95)+','+Math.floor(b/.95);
   if(occupied.has(key))return;
   occupied.add(key);
-  const dx=contour(x+.125,y)-contour(x-.125,y),dy=contour(x,y+.125)-contour(x,y-.125);
+  const dx=sample(a+1,b)-sample(a-1,b),dy=sample(a,b+1)-sample(a,b-1);
   const theta=Math.atan2(dy/K,dx);
   const rock=world.field(x,y,'scree');
   const hash=Math.sin(x*34+y*73);
@@ -129,11 +147,14 @@ function shoreline(nx,ny,steps){
    const kind=wet>.22||riverDistance(x,y)<.35?2:hard>.36||joint(i,j,711)<.24?3:joint(i,j,712)<.53?0:1
    const inset=kind===2?.052:kind===3?.038:.13+.12*joint(i,j,713)
    const u=x+inset*Math.cos(theta),v=y+inset*Math.sin(theta)
-   if(contour(u,v)>.035&&riverDistance(u,v)>.11)
+   if(sample((u+2)*steps,(v+2)*steps)>.035&&riverDistance(u,v)>.11)
     strand.push([u,v,kind,(kind===3?.09:.16)*(.65+joint(i,j,714))])
    return
   }
-  const family=hard>.64?0:4
+  // Use coherent runs of stone with shorter turf breaks in between.
+  const ledge=coastNoise(x,y,.41,1048)
+  if(hard<.70&&ledge<-.39)return
+  const family=hard+.14*ledge>.64?0:4
   const id=family+Math.min(3,Math.floor(2+2*coastNoise(x,y,.29,682)))
   const len=S*(family===4?.73:.94)*(.57+.112*hash+.10*rock+.045*depth+.114*coastNoise(x,y,.42,947));
   // Keep the finer shoreline samples for the water even where a single
@@ -141,19 +162,22 @@ function shoreline(nx,ny,steps){
   for(let n=rocks.length-1;n>=0;n--){
    const [u,v,angle,other]=rocks[n]
    if(y*S-v>S*.6)break
-   if(Math.cos(angle-theta)>.56&&Math.hypot(x*S-u,y*S-v)<S*(id<4&&other<4?.125:.11))return
+   if(Math.cos(angle-theta)>.56&&Math.hypot(x*S-u,y*S-v)<S*(id<4&&other<4?.19:.15))return
   }
-  rocks.push([x*S,y*S,theta,id,len,rock,depth,joint(i,j,741)])
+  rocks.push([x*S,y*S,theta,id,len,rock,depth,joint(i,j,741),ledge])
  }
  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
   const k=j*stride+i,v=values[k];
   if((v>0)!==(values[k+1]>0))crossing(i,j,1,0,v/(v-values[k+1]));
   if((v>0)!==(values[k+stride]>0))crossing(i,j,0,1,v/(v-values[k+stride]))
  }
+ // Preserve physical distance separately from optical depth and beach width.
+ const inland=new Float32Array(N)
  // In the water the signed value is optical depth. Sample land around
  // each point to distinguish enclosed shallows from exposed rock faces.
  for(let k=0;k<N;k++){
   const d=Math.sqrt(distance[k])*3.5
+  if(values[k]>0)inland[k]=d/3.5
   if(d>=3.5){distance[k]=values[k]>0?d:-d;continue}
   const i=k%stride,j=Math.floor(k/stride)
   const x=i/steps-2,y=j/steps-2
@@ -173,22 +197,43 @@ function shoreline(nx,ny,steps){
   const slope=clamp(1.02-.116*land+1.06*hard+.49*bank,.56,2.26)
   distance[k]=-d*mix(slope,1,smooth(clamp((d-2.25)/1.25)))
  }
- return {coastSamples:distance,hardnessMap}
+ return {coastSamples:distance,hardnessMap,inland}
 }
  const steps=8,nx=(W+5)*steps,ny=(H+4)*steps;
  const bearings=[[6,0],[-6,0],[0,6],[0,-6],[4,4],[4,-4],[-4,4],[-4,-4]]
- const {coastSamples,hardnessMap}=shoreline(nx,ny,steps);
+ const {coastSamples,hardnessMap,inland}=shoreline(nx,ny,steps);
  const verts=new Float32Array((nx+1)*(ny+1)*10),ids=new Uint32Array(nx*ny*6);
  // Sample the shared mesh once, including a one-vertex skirt for centered differences.
  const stride=nx+3;
  const elevations=new Float32Array(stride*(ny+3));
  for(let j=-1;j<=ny+1;j++)for(let i=-1;i<=nx+1;i++){
   const x=i/steps-2,y=j/steps-2
-  const k=clamp(j,0,ny)*(nx+1)+clamp(i,0,nx)
-  const d=coastSamples[k],hard=hardnessMap[k]/255
-  const shelf=smooth(clamp(d/.82))*(1-smooth(clamp((d-1.05)/2.35)))
-  const lift=shelf*smooth(clamp((hard-.26)/.59))*(10+3*coastNoise(x,y,.58,1041))
-  elevations[(j+1)*stride+i+1]=(world.height(x,y)*smooth(clamp(d/.5))+lift)*K
+  const col=clamp(i,0,nx),k=clamp(j,0,ny)*(nx+1)+col
+  const d=inland[k]
+  if(d<=0)continue
+  const base=world.height(x,y)
+  let height=base
+  if(d<1){
+   // Average the geology over a quarter cell. Roll the crest back from
+   // the water, then fade into the existing upland without a second ridge.
+   let weight=0,total=0
+   for(let t=-2;t<=2;t++)for(let r=-2;r<=2;r++){
+    const q=k+t*(nx+1)+r
+    if(q<0||q>=inland.length||inland[q]>=1||col+r<0||col+r>nx)continue
+    const w=(3-Math.abs(t))*(3-Math.abs(r))
+    weight+=w
+    total+=w*hardnessMap[q]
+   }
+   const hard=smooth(clamp((total/(255*Math.max(1,weight))-.20)/.58))
+   const terrace=coastNoise(x,y,.81,1041)
+   const ramp=smooth(clamp(d/mix(.45,.235,hard)))
+   const shoulder=1-smooth(clamp((d-.22-.08*terrace)/.69))
+   const fold=coastNoise(x+.33*terrace,y,.38,1048)
+   const lift=mix(.7,13.8,hard)*(1+.24*terrace+.14*fold)*shoulder
+   const bank=smooth(clamp((riverDistance(x,y)-.10)/.32))
+   height=base*smooth(clamp(d/.14))+ramp*lift*bank*(1-.62*clamp(base/15))
+  }
+  elevations[(j+1)*stride+i+1]=height*K
  }
  // The summit silhouette casts beyond the mesh without folding its projection.
  const casters=elevations.slice()

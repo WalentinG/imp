@@ -45,31 +45,35 @@ function drawCliffs(rocks,visible){
   ctx.drawImage(shadow,u-.46*w,v-.19*h,w*1.14,h*.52)
   ctx.drawImage(atlas,(kind%2)*side,Math.floor(kind/2)*side,side,side,u-w*.5,v-h*(kind%2?.81:.93),w,h)
  }
- for(const [u,v,theta,id,len,rock,depth,t] of rocks){
+ for(const [u,v,theta,id,len,rock,depth,t,ledge] of rocks){
   if(!visible(u,v*K))continue
   const dx=Math.cos(theta),dy=Math.sin(theta)
   const front=Math.max(0,-dy)
-  const w=len*(.41+.30*t+.085*rock)
-  const h=w*(.80+.39*front+.09*depth)
+  const w=len*(.46+.36*t+.085*rock+.13*ledge)
+  // Project the rise behind the waterline onto the exposed face.
+  const base=v-world.height(u/S,v/S)
+  const rise=world.height(u/S+.19*dx,v/S+.19*dy)-(v-base)
+  const exposed=1-Math.max(0,dy)*.61
+  const h=w*(.69+.29*front)+Math.min(w*.45,Math.max(0,rise))*(.37+.54*front+.33*Math.abs(dx))*K*exposed
   const k=(id+Math.floor(t*19))%4
   const row=id>=4?8:Math.abs(dx)>.61?4:0
-  const r=-w*.09,base=v-world.height(u/S,v/S)
+  const r=-w*(.055+.08*(1-exposed))
   place(u-dx*r,(base-dy*r)*K,row+k,w,h,theta)
-  if(t>.34){
+  if(t>.40){
    const x=u+dx*w*.27,y=v+dy*w*.27
    const z=(y-world.height(x/S,y/S))*K
-   if(world.coast(x/S,y/S)>.04){
+   if(meshSample(active.mesh,x/S,y/S,3)>.04){
     const size=w*(.53+t*.32)
     ctx.drawImage(atlas,side,0,side,side,x-size*.5,z-size*.48,size,size*.65)
    }
   }
-  if(t>.35){
+  if(t>.53){
    const gap=w*(.32+.15*t),size=w*(.24+.27*t)
    place(u-dx*gap-dy*r,(base-dy*gap+dx*r)*K,12+(id%4),size,size*.71)
   }
-  if(t>.975&&depth>.45){
+  if(t>.93&&depth>.45){
    const x=u-dx*len*.51,y=v-dy*len*.51
-   if(live.world.coast(x/S,y/S)<-.58)place(x,y*K,8+(id%4),w*.48,w*.41)
+   if(meshSample(active.mesh,x/S,y/S,3)<-.58)place(x,y*K,8+(id%4),w*.48,w*.41)
   }
  }
 }

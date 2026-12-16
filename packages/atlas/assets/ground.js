@@ -61,7 +61,7 @@ void main(){
  // Broad sand bars are broken up by darker submerged ridges.
  float bar=texture(shoal,wind*vec2(.23,.48)+drift*.12).g;
  float bed=shore+drift.r*.91+2.37*(pool-.32)+1.96*(bar-.34);
- float shelf=smoothstep(-2.65,.16,bed);
+ float shelf=smoothstep(-2.65,.16,bed-.54*bedrock);
  float reef=smoothstep(.26,.52,bar+.37*grain);
  vec3 sea=mix(mix(wave,ripples,.21),chop,.49)*vec3(1.29,1.02,1.01);
  vec3 lagoon=mix(vec3(.61,.78,.89),vec3(.83,1.28,1.17),reef)*shallows;
@@ -81,7 +81,7 @@ void main(){
  float runup=shore+1.04+.94*(pool-.32)+1.35*(rip-.24);
  float curl=1.-smoothstep(.018,.19,abs(runup));
  float froth=curl*smoothstep(.235,.415,breaker*.56+rip*.44+grain*.5);
- ocean+=vec3(.052,.124,.102)*backwash*(.36+.8*reef);
+ ocean+=vec3(.044,.091,.082)*backwash*(.36+.8*reef);
  float streak=texture(shoal,swell/vec2(4.5,2.8)).r;
  float glint=smoothstep(.095,.25,streak)*smoothstep(.31,.435,surge);
  ocean+=vec3(.47,.50,.48)*glint*shelf;
@@ -144,12 +144,16 @@ void main(){
  sand+=.23*detail+.17*grit+.18*grain+.12*(normal.z-1.);
  sand=mix(sand,vec3(.32,.31,.17)+.39*detail,wet*.89);
  float ledge=smoothstep(.30,.58,bedrock+detail*.45);
+ // Light the steep side below the grass along the same slope as the mesh.
+ float face=ledge*smoothstep(.22,.76,length(normal.xy))*(1.-smoothstep(.75,1.6,shore));
+ vec3 granite=(vec3(.38,.35,.30)+.56*grit+.46*detail+.27*grain)*exposure;
+ soil=mix(soil,granite,.69*face);
  vec3 lip=mix(vec3(.23,.19,.14),soil*1.17,smoothstep(.01,.36,dune))+.46*detail+.22*grain;
  soil=mix(soil,mix(sand,lip,ledge),1.-smoothstep(.24,.60,dune+.17*wet));
  float shoalLight=smoothstep(-.86,.0,shore+.9*grain);
- ocean=mix(ocean,vec3(.37,.79,.71)+.38*detail,shoalLight*.43);
- float swash=1.-smoothstep(.017,.12+.055*ledge,abs(shore+.064+.18*ledge+.41*(breaker-.34)));
- ocean=mix(ocean,vec3(.93,.99,.92),swash*clamp(.84+2.6*grain,.12,.96));
+ ocean=mix(ocean,vec3(.37,.79,.71)+.38*detail,shoalLight*(.37-.22*ledge));
+ float swash=1.-smoothstep(.012,.098+.045*ledge,abs(shore+.064+.18*ledge+.41*(breaker-.34)));
+ ocean=mix(ocean,vec3(.93,.99,.92),swash*clamp(.68+3.3*grain+1.6*(surge-.35),.06,.96));
  if(diagnostic!=0){
   vec3 clay=vec3(.62,.55,.43)*normal.z;
   vec3 illumination=vec3(.54*normal.z);
