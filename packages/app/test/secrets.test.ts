@@ -5,7 +5,7 @@ import { viewFor, type GameEvent, type Grid } from '@imp/rules';
 import { generateWorld, renderWorld, setBoard } from '@imp/sketch';
 import { seenOf } from '../src/draft.ts';
 import { draftMarks } from '../src/draftMarks.ts';
-import { attack, attackReach, landingReach, sailReach, whole } from '../src/forceOrders.ts';
+import { attackReach, landingReach, mission, sailReach, whole } from '../src/forceOrders.ts';
 import { maskGrid } from '../src/landMask.ts';
 import { russianMap } from '../src/mapWords.ts';
 import type { Party } from '../src/party.ts';
@@ -79,8 +79,10 @@ test('Новый Свет: подсветка целых областей и з�
   const coast = landingReach(seenOf(found), ME, ships(found)).open;
   for (const at of whole(seenOf(found), ME, coast)) assert.equal(isHidden(found, cell(found, at)), false);
   const edge = cell(found, CAPITAL).province + 1;
-  const regiment = (seenOf(found).state.modules.army as { regiments: Regiment[] }).regiments.find((r) => r.owner === ME)!;
-  for (const { to } of draftMarks(seenOf(found), ME, [attack(ME, [regiment.id], edge)])) assert.equal(isHidden(found, cell(found, to)), false);
+  const order = mission(ME, ships(found).map((s) => s.id), 'landing', edge);
+  const marks = draftMarks(seenOf(found), ME, [order]);
+  assert.equal(marks.length, 1);
+  assert.equal(isHidden(found, cell(found, marks[0]!.to)), false);
 });
 
 test('Новый Свет: итог хода молчит о незнакомых землях и племенах', () => {
