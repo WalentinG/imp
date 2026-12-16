@@ -7,7 +7,7 @@ import { isBroken, type Regiment } from '../src/modules/army/api.ts';
 import { battle } from '../src/modules/army/battle.ts';
 import { fortOf } from '../src/modules/civilians/api.ts';
 import type { DiplomacyState } from '../src/modules/diplomacy/api.ts';
-import { capitalOf, playing } from '../src/modules/politics/api.ts';
+import { capitalOf, minorsLeft, playing } from '../src/modules/politics/api.ts';
 import { gunsOf, regimentOpen } from '../src/modules/technology/api.ts';
 import type { Lots } from '../src/modules/trade/api.ts';
 import { arm, civ, ind, patch, pol, shelf, stocked, tec } from './helpers.ts';
@@ -115,17 +115,33 @@ function withGun(bids: Lots, gun: Lots): Lots {
   return Object.fromEntries([...all.filter(kept), ...Object.entries(gun), ...all.filter((bid) => !kept(bid) && !(bid[0] in gun))].slice(0, MAX_BIDS));
 }
 
+/** Что договоры меняют в поведении воина (pledge.ts); без них он нападает на любого и мирится, когда хочет. */
+export interface Vow {
+  /** Начинает ли войны сам. */
+  readonly attacks: boolean;
+  /** На кого не нападает. */
+  readonly spares: readonly PowerId[];
+  /** Ждёт ли с миром союзника. */
+  readonly waits: (enemy: string) => boolean;
+}
+const FREE: Vow = { attacks: true, spares: [], waits: () => false };
+
+/** Брать нечего даже всей армией или армии почти нет — война ни к чему. */
+const tired = (game: Game, power: PowerId, enemy: string, army: readonly Regiment[]): boolean => army.length < WEAK || !aim(game, power, [enemy], army);
+export const wantsPeace = (game: Game, power: PowerId, enemy: string): boolean => tired(game, power, enemy, arm(game).filter((r) => r.owner === power && fit(r)));
+
 /** Война и мир, улучшение, переходы и атаки. */
-function wage(game: Game, power: PowerId): Order[] {
+function wage(game: Game, power: PowerId, vow: Vow): Order[] {
   const { wars } = game.state.modules.diplomacy as DiplomacyState;
-  const others = playing(game.board, game.state.settings, pol(game)).filter((p) => p !== power);
+  const powers = playing(game.board, game.state.settings, pol(game));
+  const others = [...powers, ...minorsLeft(game.state.settings, pol(game))].filter((p) => p !== power);
   const enemies = others.filter((p) => wars.some((w) => w.includes(p) && w.includes(power)));
   // В мирное время по полку за ход — в алебардисты.
   const better = enemies.length || shelf(game, power).castIron < 3 ? undefined : arm(game).find((r) => r.owner === power && REGIMENTS[r.kind].arm === 'lineInfantry' && r.kind !== lineKind(game, power));
   const army = arm(game).filter((r) => r.owner === power && fit(r) && r !== better);
   const orders: Order[] = better ? [{ power, order: 'upgrade', regiments: [better.id] }] : [];
 
-  const n = guard(game, power, enemies, army);
+  const n = guard(game, power, enemies.filter((e) => powers.includes(e)), army);
   const [stay, strike] = [army.slice(0, n), army.slice(n)];
   const send = (regiments: readonly Regiment[], to: ProvinceId): void => {
     const going = regiments.filter((r) => r.province !== to).map((r) => r.id);
@@ -140,20 +156,19 @@ function wage(game: Game, power: PowerId): Order[] {
     if (wins(game, ready, arm(game).filter((r) => r.province === target.to), target.to)) orders.push({ power, order: 'attack', regiments: ready.map((r) => r.id), to: target.to });
     else send(strike, target.from);
   }
-  // Брать нечего даже всей армией — война ни к чему.
-  for (const enemy of enemies) if (army.length < WEAK || !aim(game, power, [enemy], army)) orders.push({ power, order: 'peace', to: enemy });
+  for (const enemy of enemies) if (tired(game, power, enemy, army) && !vow.waits(enemy)) orders.push({ power, order: 'peace', to: enemy });
 
   // Одна война за раз, и только с тем, у кого есть что взять.
   const row = game.state.settings.powers;
-  if (!enemies.length && !target && army.length >= ARMY && game.state.turn % COUNCIL === row.indexOf(power)) {
+  if (vow.attacks && !enemies.length && !target && army.length >= ARMY && game.state.turn % COUNCIL === row.indexOf(power)) {
     const size = (p: PowerId): number => arm(game).filter((r) => r.owner === p).length;
-    const prey = others.filter((p) => aim(game, power, [p], army)).sort((a, b) => size(a) - size(b))[0];
+    const prey = others.filter((p) => !vow.spares.includes(p) && aim(game, power, [p], army)).sort((a, b) => size(a) - size(b))[0];
     if (prey) orders.push({ power, order: 'war', to: prey });
   }
   return orders;
 }
 
-export function warrior(game: Game, power: PowerId): Order[] {
+export function warrior(game: Game, power: PowerId, vow = FREE): Order[] {
   const kind = muster(game, power);
   const regiments = arm(game).filter((r) => r.owner === power).length + (kind ? 1 : 0);
   return [
@@ -167,6 +182,6 @@ export function warrior(game: Game, power: PowerId): Order[] {
       return [{ ...order, bids: withGun(order.bids as Lots, gun), offers }];
     }),
     ...study(game, power, shelf(game, power).money > RESERVE, WISH),
-    ...wage(game, power),
+    ...wage(game, power, vow),
   ];
 }

@@ -6,7 +6,7 @@ import { PORTUGAL } from './helpers.ts';
 export const SIX = ['england', 'france', 'holland', 'portugal', 'spain', 'sweden'] as const;
 
 /** Столбцы моря между копиями. */
-const GAP = 2;
+export const GAP = 2;
 
 /** Копия сетки в ряду: новый номер её прежней области и какие города оставить. */
 export interface Copy {

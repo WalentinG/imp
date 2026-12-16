@@ -26,12 +26,11 @@ function aidFor(minors: readonly string[], budget: number): AidPlan {
   return plan;
 }
 
-export function diplomat(game: Game, power: PowerId): Order[] {
+/** Представительства, приглашения, пакты и помощь. */
+export function embassies(game: Game, power: PowerId): Order[] {
   const state = game.state.modules.diplomacy as DiplomacyState;
   const relation = (minor: string, of = power): number => relationOf(state, of, minor);
   const orders: Order[] = [];
-  if (game.state.turn === 1) orders.push({ power, order: 'holds', split: {} }); // трюмы — торговле, а не грузу новых портов
-
   const open = embassiesOpen(tec(game), power);
   if (!open && game.state.turn === 1) orders.push(research({ diplomaticExpertise: 40 }, power));
 
@@ -53,5 +52,11 @@ export function diplomat(game: Game, power: PowerId): Order[] {
   orders.push(...friends.filter((m) => !ready(m) && !hasPact(state, power, m)).map((minor) => ({ power, order: 'pact', minor })));
   const plan = aidFor(friends.filter((m) => !ready(m)), Math.max(0, money * SHARE));
   if (JSON.stringify(plan) !== JSON.stringify(state.aid[power])) orders.push({ power, order: 'aid', plan });
-  return [...bot(game, power), ...orders];
+  return orders;
 }
+
+export const diplomat = (game: Game, power: PowerId): Order[] => [
+  ...bot(game, power),
+  ...(game.state.turn === 1 ? [{ power, order: 'holds', split: {} }] : []), // трюмы — торговле, а не грузу новых портов
+  ...embassies(game, power),
+];
