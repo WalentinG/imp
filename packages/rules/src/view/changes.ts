@@ -3,7 +3,7 @@
 
 import type { PowerId } from '../core/index.ts';
 import type { Ore, UnitKind } from '../content/index.ts';
-import { EMPTY_BOARD, canonical, type BoardView, type RoadView, type TownView, type WorkView } from './board.ts';
+import { EMPTY_BOARD, canonical, type BoardView, type FleetView, type RoadView, type TownView, type WorkView } from './board.ts';
 
 export type Change =
   | { op: 'owner'; province: number; owner: PowerId | null }
@@ -13,6 +13,7 @@ export type Change =
   | { op: 'port'; x: number; y: number; on: boolean }
   | { op: 'fort'; x: number; y: number; on: boolean; level: number }
   | { op: 'army'; x: number; y: number; owner: string; size: number }
+  | { op: 'fleet'; x: number; y: number; owner: string; size: number }
   | { op: 'deposit'; x: number; y: number; kind: Ore | null }
   | { op: 'unit'; x: number; y: number; kind: UnitKind | null }
   | { op: 'work'; x: number; y: number; kind: WorkView['kind']; turnsLeft: number };
@@ -23,6 +24,7 @@ const at = (key: string): { x: number; y: number } => {
 };
 const cellKey = (item: { x: number; y: number }): string => `${item.x},${item.y}`;
 const index = <T extends { x: number; y: number }>(list: readonly T[]): Record<string, T> => Object.fromEntries(list.map((item) => [cellKey(item), item]));
+const ownerKey = (item: { x: number; y: number; owner: string }): string => `${item.x},${item.y},${item.owner}`;
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 
 /** Для каждого ключа, значение которого изменилось: было → стало (undefined — нет). Сначала пропавшие, потом новые. */
@@ -48,6 +50,8 @@ export function boardChanges(before: BoardView | null, after: BoardView): Change
   for (const [key, , port] of changed(index(a.ports), index(b.ports))) out.push({ op: 'port', ...at(key), on: !!port });
   for (const [key, , fort] of changed(index(a.forts), index(b.forts))) out.push({ op: 'fort', ...at(key), on: !!fort, level: fort?.level ?? 0 });
   for (const [key, was, army] of changed(index(a.armies), index(b.armies))) out.push({ op: 'army', ...at(key), owner: (army ?? was)!.owner, size: army?.size ?? 0 });
+  const fleets = (list: readonly FleetView[]) => Object.fromEntries(list.map((f) => [ownerKey(f), f]));
+  for (const [, was, fleet] of changed(fleets(a.fleets), fleets(b.fleets))) out.push({ op: 'fleet', x: (fleet ?? was)!.x, y: (fleet ?? was)!.y, owner: (fleet ?? was)!.owner, size: fleet?.size ?? 0 });
   for (const [key, , kind] of changed(a.deposits, b.deposits)) out.push({ op: 'deposit', ...at(key), kind: kind ?? null });
   for (const [key, , unit] of changed(index(a.units), index(b.units))) out.push({ op: 'unit', ...at(key), kind: unit?.kind ?? null });
   for (const [key, was, work] of changed(index(a.works), index(b.works)))
@@ -74,6 +78,7 @@ export function applyChanges(board: BoardView | null, changes: readonly Change[]
     } else if (c.op === 'port') next.ports = put(next.ports, c.x, c.y, c.on ? { x: c.x, y: c.y } : null);
     else if (c.op === 'fort') next.forts = put(next.forts, c.x, c.y, c.on ? { x: c.x, y: c.y, level: c.level } : null);
     else if (c.op === 'army') next.armies = put(next.armies, c.x, c.y, c.size > 0 ? { x: c.x, y: c.y, owner: c.owner, size: c.size } : null);
+    else if (c.op === 'fleet') next.fleets = [...next.fleets.filter((f) => ownerKey(f) !== `${c.x},${c.y},${c.owner}`), ...(c.size > 0 ? [{ x: c.x, y: c.y, owner: c.owner, size: c.size }] : [])];
     else if (c.op === 'deposit') c.kind === null ? delete next.deposits[key] : (next.deposits[key] = c.kind);
     else if (c.op === 'unit') next.units = put(next.units, c.x, c.y, c.kind ? { x: c.x, y: c.y, kind: c.kind } : null);
     else if (c.op === 'work') next.works = put(next.works, c.x, c.y, c.turnsLeft > 0 ? { x: c.x, y: c.y, kind: c.kind, turnsLeft: c.turnsLeft } : null);

@@ -1,13 +1,14 @@
-// Снимок игровых слоёв для мира и UI: поля Grid v1 по docs/board-contract.md, версия 4.
+// Снимок игровых слоёв для мира и UI: поля Grid v1 по docs/board-contract.md, версия 5.
 // Собирается из частей состояния модулей только через их api.ts.
 
 import type { PowerId } from '../core/index.ts';
-import type { Board, Cell } from '../board/index.ts';
+import { zoneCell, type Board, type Cell } from '../board/index.ts';
 import type { Ore, UnitKind } from '../content/index.ts';
 import type { GameState } from '../engine/index.ts';
 import { ARMY, type ArmyState } from '../modules/army/api.ts';
 import { CIVILIANS, knownDeposits, type CiviliansState } from '../modules/civilians/api.ts';
-import { POLITICS, capitalCells, type PoliticsState } from '../modules/politics/api.ts';
+import { NAVY, type NavyState } from '../modules/navy/api.ts';
+import { POLITICS, capitalCells, capitalOf, type PoliticsState } from '../modules/politics/api.ts';
 
 export interface TownView {
   x: number;
@@ -42,6 +43,13 @@ export interface ArmyView {
   /** Число полков. */
   size: number;
 }
+/** Корабли одной державы в одном месте: в зоне моря — первая клетка зоны, дома — клетка порта-столицы. */
+export interface FleetView {
+  x: number;
+  y: number;
+  owner: string;
+  size: number;
+}
 export type RoadView = [x: number, y: number, u: number, v: number];
 
 /** `board` контракта. Порядок внутри полей постоянный: по рядам сверху вниз, в ряду слева направо. */
@@ -54,15 +62,17 @@ export interface BoardView {
   ports: { x: number; y: number }[];
   forts: FortView[];
   armies: ArmyView[];
+  fleets: FleetView[];
   units: UnitView[];
   owners: Record<string, PowerId>;
   deposits: Record<string, Ore>;
   works: WorkView[];
 }
 
-export const EMPTY_BOARD: BoardView = Object.freeze({ levels: {}, towns: [], roads: [], rails: [], ports: [], forts: [], armies: [], units: [], owners: {}, deposits: {}, works: [] });
+export const EMPTY_BOARD: BoardView = Object.freeze({ levels: {}, towns: [], roads: [], rails: [], ports: [], forts: [], armies: [], fleets: [], units: [], owners: {}, deposits: {}, works: [] });
 
 const byCell = (a: { x: number; y: number }, b: { x: number; y: number }): number => a.y - b.y || a.x - b.x;
+const byFleet = (a: FleetView, b: FleetView): number => byCell(a, b) || (a.owner < b.owner ? -1 : a.owner > b.owner ? 1 : 0);
 const bySection = (a: RoadView, b: RoadView): number => a[1] - b[1] || a[0] - b[0] || a[3] - b[3] || a[2] - b[2];
 const keyOrder = (a: string, b: string): number => {
   const [ax, ay] = a.split(',').map(Number);
@@ -82,6 +92,7 @@ export function canonical(board: BoardView): BoardView {
     ports: [...board.ports].sort(byCell),
     forts: [...board.forts].sort(byCell),
     armies: [...board.armies].sort(byCell),
+    fleets: [...board.fleets].sort(byFleet),
     units: [...board.units].sort(byCell),
     owners: sortKeys(board.owners, (a, b) => Number(a) - Number(b)),
     deposits: sortKeys(board.deposits, keyOrder),
@@ -113,6 +124,14 @@ export function viewFor(board: Board, state: GameState, power: PowerId): BoardVi
     return here.length ? [{ ...xy(town ?? cells[0]!), owner: here[0]!.owner, size: here.length }] : [];
   });
 
+  /** Щ15: корабли в зоне или дома, по одному отряду на державу и место. */
+  const { ships } = state.modules[NAVY] as NavyState;
+  const spot = (s: (typeof ships)[number]): string => `${s.owner}|${s.at ?? 0}`;
+  const fleets = [...new Map(ships.map((s) => [spot(s), s])).values()].map((first): FleetView => {
+    const id = first.at === undefined ? capitalOf(politics, first.owner) : zoneCell(board, first.at);
+    return { ...xy(id), owner: first.owner, size: ships.filter((s) => spot(s) === spot(first)).length };
+  });
+
   return canonical({
     levels: keyed(land.levels),
     towns: board.towns.map((t) => ({ ...xy(t.cell), type: t.capital && capitals.has(t.cell) ? 'capital' : 'town', name: t.name, province: t.province, ...(land.towns.includes(t.cell) ? { upgraded: true as const } : {}) })),
@@ -121,6 +140,7 @@ export function viewFor(board: Board, state: GameState, power: PowerId): BoardVi
     ports: land.ports.filter((id) => !capitals.has(id)).map(xy),
     forts: Object.entries(land.forts).map(([id, level]) => ({ ...xy(Number(id)), level })),
     armies,
+    fleets,
     units: land.units.map((u) => ({ ...xy(u.cell), kind: u.kind })),
     owners: Object.fromEntries(Object.entries(politics.owners)),
     deposits: keyed(knownDeposits(land, power)),

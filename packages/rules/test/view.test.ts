@@ -1,4 +1,4 @@
-// Слой view: снимок board по контракту версии 4, changes как разница снимков, и приёмка этапа 2.
+// Слой view: снимок board по контракту версии 5, changes как разница снимков, и приёмка этапа 2.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { START_STOCK } from '../src/content/index.ts';
@@ -7,6 +7,8 @@ import { EMPTY_BOARD } from '../src/view/index.ts';
 import type { Shipment } from '../src/modules/transport/api.ts';
 import { BUILDER, ENGINEER, EXPLORER, at, civ, cmd, duo, fleet, shelf, solo, staff } from './helpers.ts';
 import { lands } from './lands.ts';
+import { nav, patch } from './helpers.ts';
+import { SKY, sea } from './sea.ts';
 
 /** Приказы приёмочной партии по ходам: ферма (5,3), потом дорога к ней, потом порт на (1,4). */
 const SCRIPT: Order[][] = [
@@ -19,15 +21,16 @@ const SCRIPT: Order[][] = [
   [{ power: 'portugal', order: 'holds', split: { timber: 1 } }],
 ];
 
-test('снимок на начало партии: поля контракта версии 4', () => {
+test('снимок на начало партии: поля контракта версии 5', () => {
   const board = viewFor(solo(), 'portugal');
-  assert.deepEqual(Object.keys(board), ['levels', 'towns', 'roads', 'rails', 'ports', 'forts', 'armies', 'units', 'owners', 'deposits', 'works']);
+  assert.deepEqual(Object.keys(board), ['levels', 'towns', 'roads', 'rails', 'ports', 'forts', 'armies', 'fleets', 'units', 'owners', 'deposits', 'works']);
   assert.deepEqual(board.levels, { '4,3': 1, '3,4': 1, '5,4': 1, '3,5': 1, '4,5': 1 });
   assert.deepEqual(board.towns.map((t) => `${t.name}:${t.type}:${t.x},${t.y}:${t.province}`), ['Oporto:town:5,1:2', 'Lisbon:capital:4,4:1', 'Alex:town:9,4:3']);
   assert.deepEqual(board.units, [{ x: 3, y: 4, kind: 'builder' }, { x: 4, y: 4, kind: 'engineer' }, { x: 5, y: 4, kind: 'explorer' }]);
   assert.deepEqual(board.owners, { 1: 'portugal', 2: 'portugal', 3: 'portugal', 4: 'portugal', 5: 'portugal' });
   assert.deepEqual([board.roads, board.rails, board.ports, board.armies, board.works, board.deposits], [[], [], [], [], [], {}]);
   assert.deepEqual(board.forts, [{ x: 5, y: 1, level: 1 }, { x: 4, y: 4, level: 1 }, { x: 9, y: 4, level: 1 }]);
+  assert.deepEqual(board.fleets, [{ x: 4, y: 4, owner: 'portugal', size: 2 }]); // две каракки дома, в порту столицы
   assert.throws(() => viewFor(solo(), 'spain'), /Нет державы/);
 });
 
@@ -136,4 +139,34 @@ test('партия с модулями правил повторяется то�
   assert.equal(saveGame(play(loadGame(saveGame(play(start, 0, 5))), 5, 40)), saveGame(straight));
   assert.deepEqual(viewFor(loadGame(saveGame(straight)), 'portugal'), viewFor(straight, 'portugal'));
   assert.equal(shelf(straight).grain, shelf(solo()).grain + 2 * 3 + 3 * 37);
+});
+
+test('Щ15: флоты в снимке — по державе и месту; операция fleet ведёт снимок и размер 0 убирает отряд', () => {
+  const E1 = 'england-carrack-1';
+  const home = sea();
+  const out = patch(home, 'navy', { ships: nav(home).ships.map((s) => (s.id === E1 ? { ...s, at: 2, mission: { kind: 'anchor', courage: 'normal' } } : s)) });
+  const before = viewFor(home, 'england').fleets;
+  const after = viewFor(out, 'england').fleets;
+  assert.equal(before.length, 6); // по отряду дома у каждой державы
+  assert.equal(after.length, 7); // каракка вышла в зону 2, другая осталась в порту
+  const sorted = [...after].sort((a, b) => a.y - b.y || a.x - b.x || (a.owner < b.owner ? -1 : 1));
+  assert.deepEqual(after, sorted); // канонический порядок
+  const zone = after.find((f) => f.owner === 'england' && f.size === 1)!;
+  assert.ok(zone.y < SKY); // зона в море, выше суши
+  const home1 = after.find((f) => f.owner === 'england' && f.y >= SKY)!;
+  assert.equal(home1.size, 1);
+  const changes = boardChanges(viewFor(home, 'england'), viewFor(out, 'england'));
+  assert.deepEqual(changes.filter((c) => c.op === 'fleet'), [
+    { op: 'fleet', x: zone.x, y: zone.y, owner: 'england', size: 1 }, // как в снимке: сверху вниз
+    { op: 'fleet', x: home1.x, y: home1.y, owner: 'england', size: 1 },
+  ]);
+  assert.deepEqual(applyChanges(viewFor(home, 'england'), changes), viewFor(out, 'england'));
+  const gone = [{ op: 'fleet', x: zone.x, y: zone.y, owner: 'england', size: 0 } as const];
+  assert.equal(applyChanges(viewFor(out, 'england'), gone).fleets.length, 6);
+  // Два флота разных держав в одной зоне — две записи в одной клетке.
+  const both = patch(out, 'navy', { ships: nav(out).ships.map((s) => (s.id === 'france-carrack-1' ? { ...s, at: 2, mission: { kind: 'anchor', courage: 'normal' } } : s)) });
+  const pair = viewFor(both, 'england').fleets.filter((f) => f.x === zone.x && f.y === zone.y);
+  assert.deepEqual(pair.map((f) => f.owner), ['england', 'france']);
+  const diff = boardChanges(viewFor(out, 'england'), viewFor(both, 'england')).filter((c) => c.op === 'fleet');
+  assert.equal(diff.length, 2); // france вышла из дома и встала в зоне
 });
