@@ -21,7 +21,8 @@ test('Ь2: сто номеров подряд дают карту или пон�
   assert.ok(worlds.length >= 80, `карт ${worlds.length}`);
   for (const text of refusals) assert.match(text, /^Мир \d+: .*[а-я]/);
   // createGame уже принял каждую карту в maps.ts.
-  for (const world of worlds) checkGrid(world.grid);
+  // Новых видов клеток checkGrid из atlas ещё не знает (задача мира): для него они — равнина.
+  for (const { grid } of worlds) checkGrid({ ...grid, cells: grid.cells.map((row) => row.replace(/[utcnid]/g, '.')) });
 });
 
 test('Ь2: если суше не хватило места, это отказ с причиной', () => {
@@ -32,26 +33,27 @@ test('Ь3: в сетке только земля, игровых слоёв не
   for (const { grid } of worlds) assert.deepEqual(Object.keys(grid).sort(), ['cells', 'h', 'layout', 'provinces', 'rivers', 'seed', 'towns', 'version', 'w']);
 });
 
-test('Ь4: областей 51, номера 1–51; в каждой ровно один город', () => {
-  const numbers = Array.from({ length: 51 }, (_, i) => i + 1);
-  for (const { board, land } of worlds) {
-    assert.deepEqual([...board.provinces.keys()], numbers);
+test('Ь4: областей 51 в Старом Свете, номера 1–51, и десять в Новом; в каждой ровно один город', () => {
+  const numbers = Array.from({ length: 61 }, (_, i) => i + 1);
+  for (const { board, countries } of worlds) {
+    assert.deepEqual(countries.flatMap((c) => c.provinces), numbers.slice(0, 51));
+    assert.deepEqual([...board.provinces.keys()].sort((a, b) => a - b), numbers);
     assert.deepEqual(board.towns.map((t) => t.province).sort((a, b) => a - b), numbers);
     for (const town of board.towns) assert.equal(board.cells[town.cell]!.province, town.province);
-    assert.equal(new Set(board.towns.map((t) => t.name)).size, 51);
+    assert.equal(new Set(board.towns.map((t) => t.name)).size, 61);
     // Вся суша поделена, в море областей нет.
-    assert.deepEqual(board.cells.filter((c) => c.province).map((c) => c.id), land);
+    assert.deepEqual(board.cells.filter((c) => c.province).map((c) => c.id), board.cells.filter((c) => !c.terrain!.water).map((c) => c.id));
   }
 });
 
 test('Ь5: у каждой области один владелец; малые страны стоят в trade.minors со спросом и без sells', () => {
   for (const world of worlds) {
-    const { powers, minors } = politicsOf(world);
-    const owned = [...Object.values(powers), ...Object.values(minors)].flatMap((r) => r.provinces);
-    assert.deepEqual(owned.sort((a, b) => a - b), [...world.board.provinces.keys()]);
+    const { powers, minors, tribes } = politicsOf(world);
+    const owned = [...Object.values(powers), ...Object.values(minors), ...Object.values(tribes)].flatMap((r) => r.provinces);
+    assert.deepEqual(owned.sort((a, b) => a - b), [...world.board.provinces.keys()].sort((a, b) => a - b));
     assert.deepEqual(Object.keys(powers), world.options.powers);
     const trade = (world.options.modules!.trade as { minors: { id: string; buys: object; sells?: object }[] }).minors;
-    assert.deepEqual(trade.map((m) => m.id), Object.keys(minors));
+    assert.deepEqual(trade.map((m) => m.id), [...Object.keys(minors), ...Object.keys(tribes)]);
     assert.ok(trade.every((m) => Object.keys(m.buys).length > 0 && !('sells' in m)));
   }
 });

@@ -15,6 +15,8 @@ const RIVAL_CAPITAL = -3;
 const CAPITAL_NEAR = 8;
 const MINOR = 8;
 const PROVINCE = 5;
+/** Ь21л: за каждую зону пути дальше среднего. */
+const VOYAGE = -1;
 
 export interface Realm {
   readonly name: string;
@@ -30,6 +32,7 @@ export interface Price {
   readonly rivals: number;
   readonly minors: number;
   readonly provinces: number;
+  readonly tribes: number;
   readonly total: number;
 }
 
@@ -83,14 +86,15 @@ function neighboursOf(board: Board, realm: Realm, ownerOf: ReadonlyMap<number, R
   return found;
 }
 
-/** Ь21: отчёт о цене старта. `ore` — руда выбранной партии; без неё руда считается по шансу. */
-export function priceStart(board: Board, realms: readonly Realm[], ore?: Ore): Report {
+/** Ь21: отчёт о цене старта. `ore` — руда выбранной партии, без неё руда считается по шансу; `voyages` — путь держав до племён (Ь21л), без него эта часть — 0. */
+export function priceStart(board: Board, realms: readonly Realm[], ore?: Ore, voyages?: ReadonlyMap<string, number>): Report {
   const powers = realms.filter((r) => r.power);
   const ownerOf = new Map(realms.flatMap((r) => r.provinces.map((p) => [p, r] as const)));
   const neighbours = new Map(realms.map((r) => [r, neighboursOf(board, r, ownerOf)]));
   const rivalsOf = (r: Realm): Realm[] => [...neighbours.get(r)!].filter((n) => n.power);
   const lands = powers.map((p) => landValue(board, p, ore));
   const mean = lands.reduce((a, b) => a + b, 0) / lands.length;
+  const voyage = powers.reduce((sum, { name }) => sum + (voyages?.get(name) ?? 0), 0) / powers.length;
   const prices = powers.map((power, i): [string, Price] => {
     const land = (100 * lands[i]!) / mean;
     const sea = SEA_SIDE * seaSides(board, power);
@@ -98,7 +102,8 @@ export function priceStart(board: Board, realms: readonly Realm[], ore?: Ore): R
     const rivals = rivalsOf(power).reduce((sum, rival) => sum + RIVAL + (near(rival) ? RIVAL_CAPITAL : 0), 0);
     const minors = [...neighbours.get(power)!].filter((n) => !n.power).reduce((sum, minor) => sum + MINOR / rivalsOf(minor).length, 0);
     const provinces = PROVINCE * power.provinces.length;
-    return [power.name, { land, sea, rivals, minors, provinces, total: land + sea + rivals + minors + provinces }];
+    const tribes = voyages ? VOYAGE * (voyages.get(power.name)! - voyage) : 0;
+    return [power.name, { land, sea, rivals, minors, provinces, tribes, total: land + sea + rivals + minors + provinces + tribes }];
   });
   const totals = prices.map(([, { total }]) => total);
   return { powers: Object.fromEntries(prices), spread: (Math.max(...totals) - Math.min(...totals)) / Math.max(...totals) };

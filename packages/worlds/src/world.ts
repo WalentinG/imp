@@ -10,6 +10,7 @@ import { MINORS, POWERS } from './names.ts';
 import { chooseSeed } from './ore.ts';
 import type { Price } from './price.ts';
 import { extraStock } from './stock.ts';
+import { makeNewWorld } from './tribes.ts';
 import { sealed } from './walls.ts';
 
 /** Ь2: первые три идут в createGame(grid, options, seed) без правки. */
@@ -31,7 +32,7 @@ export interface WorldReport {
 /** Ь25: столько номеров подряд пробуется, прежде чем сдаться. */
 const TRIES = 50;
 
-/** Ь5: спрос малой страны, как на картах тестов правил. */
+/** Ь5, Ь51: спрос малой страны и племени, как на картах тестов правил. */
 const BUYS: Minor['buys'] = { cloth: 1, lumber: 1, paper: 1, bronze: 1, castIron: 1 };
 
 /** Ь1, Ь25: мир по номеру, а если он не вышел — по следующему, который вышел. */
@@ -56,16 +57,17 @@ export function tryWorld(world: number): World {
 
 function build(world: number): World {
   const { land, plans, countries, divide } = makeCountries(world);
-  const { draft } = evenCells(evenAreas(world, land, plans, countries, divide));
+  const { draft } = evenCells(evenAreas(world, land, plans, countries, divide, makeNewWorld(world, land)));
   const shut = draft.nations.find((nation) => sealed(draft, nation));
   if (shut) throw new Refusal(`${shut.name}: горы закрыли страну целиком`);
   const { seed, report } = chooseSeed(draft, optionsOf(draft));
   return { grid: gridOf(draft), options: optionsOf(draft, { stock: { extra: extraStock(report) } }), seed, report: { world, ...report } };
 }
 
-function optionsOf({ nations }: Draft, more: GameOptions['modules'] = {}): GameOptions {
+function optionsOf({ nations, west }: Draft, more: GameOptions['modules'] = {}): GameOptions {
   const owned = (power: boolean): Record<string, { provinces: readonly number[] }> =>
     Object.fromEntries(nations.filter((n) => n.power === power).map(({ name, numbers }) => [name, { provinces: numbers }]));
-  const minors: Minor[] = Object.keys(MINORS).map((id) => ({ id, buys: BUYS }));
-  return { powers: Object.keys(POWERS), modules: { politics: { powers: owned(true), minors: owned(false) }, trade: { minors }, ...more } };
+  const tribes = Object.fromEntries(west.tribes.map(({ name, number }) => [name, { provinces: [number] }]));
+  const minors: Minor[] = [...Object.keys(MINORS), ...Object.keys(tribes)].map((id) => ({ id, buys: BUYS }));
+  return { powers: Object.keys(POWERS), modules: { politics: { powers: owned(true), minors: owned(false), tribes }, trade: { minors }, ...more } };
 }

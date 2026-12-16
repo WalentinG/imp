@@ -3,6 +3,7 @@ import type { Country, Divide } from './countries.ts';
 import { makeDraft, ranked } from './draft.ts';
 import { Refusal, type Cells } from './field.ts';
 import type { Plan } from './plan.ts';
+import type { NewWorld } from './tribes.ts';
 import { raiseWalls, type Walled } from './walls.ts';
 
 const ROUNDS = 10;
@@ -31,11 +32,11 @@ function shift(plans: readonly Plan[], table: ReadonlyMap<string, number>, order
 }
 
 /** Самая ровная из карт, что вышли за десять переделов; местность каждый раз новая, горы на границах (Ь48) тоже. */
-export function evenAreas(world: number, land: Cells, plans: readonly Plan[], countries: readonly Country[], divide: Divide): Walled {
+export function evenAreas(world: number, land: Cells, plans: readonly Plan[], countries: readonly Country[], divide: Divide, west: NewWorld): Walled {
   const table = new Map(plans.map(({ name, area }) => [name, area]));
   const strays = ({ name, power, cells }: Country): boolean => power && Math.abs(cells.size - table.get(name)!) > STRAY * table.get(name)!;
   const stuck = new Set<string>();
-  let now = raiseWalls(makeDraft(world, land, countries, 0));
+  let now = raiseWalls(makeDraft(world, land, countries, west, 0));
   let best = now;
   let areas = plans;
   for (let round = 1; round <= ROUNDS && best.report.spread > EVEN; round++) {
@@ -43,7 +44,7 @@ export function evenAreas(world: number, land: Cells, plans: readonly Plan[], co
     if (!next) break;
     try {
       const divided = divide(next.plans);
-      now = raiseWalls(makeDraft(world, land, divided, round));
+      now = raiseWalls(makeDraft(world, land, divided, west, round));
       areas = next.plans;
       if (now.report.spread < best.report.spread && !divided.some(strays)) best = now;
     } catch (error) {

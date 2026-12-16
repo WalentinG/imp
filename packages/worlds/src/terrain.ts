@@ -27,8 +27,8 @@ function fixedOf(random: Random, { name, power, capital, cells }: Country, count
 }
 
 /** Меняет местами пары клеток страны, пока от этого растут пятна. */
-function gather(random: Random, free: readonly CellId[], codes: Map<CellId, Code>): void {
-  const kin = (id: CellId, code: Code, but: CellId): number => NEIGHBORS[id]!.filter((n) => n !== but && codes.get(n) === code).length;
+export function gather<C extends string>(random: Random, free: readonly CellId[], codes: Map<CellId, C>): void {
+  const kin = (id: CellId, code: C, but: CellId): number => NEIGHBORS[id]!.filter((n) => n !== but && codes.get(n) === code).length;
   for (let i = 0; i < free.length * SWAPS; i++) {
     const [a, b] = [free[Math.floor(random() * free.length)]!, free[Math.floor(random() * free.length)]!];
     const [x, y] = [codes.get(a)!, codes.get(b)!];

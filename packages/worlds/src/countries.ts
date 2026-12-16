@@ -1,6 +1,6 @@
 // Ь7–Ь12, Ь42–Ь46: земля и столица каждой страны.
 import { coastOf, spread } from './centers.ts';
-import { ALL, NEIGHBORS, Refusal, type CellId, type Cells } from './field.ts';
+import { NEIGHBORS, OLD, Refusal, W, field, type CellId, type Cells } from './field.ts';
 import { LAND, makeLand } from './land.ts';
 import { nameSeats } from './neighbours.ts';
 import { makePlan, total, type Plan } from './plan.ts';
@@ -38,7 +38,7 @@ export function makeCountries(world: number): { land: Cells; plans: readonly Pla
 
 function settle(random: Random, plans: readonly Plan[], island: Cells, mainland: Cells): Divide {
   // Ь9: расстояние — шаги по карте напрямик, а не по суше: столицы на двух берегах залива — соседи.
-  const map = new Set(ALL);
+  const map = new Set(field(OLD, W));
   const there = (power: boolean): string[] => plans.filter((p) => !p.island && p.power === power && p.name !== 'portugal').map((p) => p.name);
   const [powers, minors] = [there(true), there(false)];
   const guests = plans.filter((p) => p.island && !p.power).map((p) => p.name);

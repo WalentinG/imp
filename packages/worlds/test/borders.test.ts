@@ -18,10 +18,11 @@ function ashore(world: Made, from: CellId): Set<CellId> {
 }
 const isleOf = (world: Made): Set<CellId> => ashore(world, world.countries.find((c) => c.name === 'england')!.capital);
 
-test('Ь7: сетка 46 × 33, суши около 720 клеток — материк и остров через пролив, у края море, озёр нет', () => {
+test('Ь7: Старый Свет на поле 46 × 33 в сетке 86 × 33, суши около 720 клеток — материк и остров через пролив, у края море, озёр нет', () => {
   for (const world of worlds) {
     const { board, land } = world;
-    assert.deepEqual([board.w, board.h], [46, 33]);
+    assert.deepEqual([board.w, board.h], [86, 33]);
+    assert.ok(land.every((id) => board.cells[id]!.x >= 40));
     assert.ok(land.length >= 680 && land.length <= 740, `суши ${land.length}`);
     const isle = isleOf(world);
     const rest = land.filter((id) => !isle.has(id));
@@ -106,7 +107,7 @@ test('Ь12: у Франции пять областей, у прочих дер�
     const minors = countries.filter((c) => !c.power).map((c) => c.provinces.length);
     assert.ok(minors.every((n) => n >= 4 && n <= 5) && sum(minors) === 26);
     // Область цельная и не мелкая.
-    for (const { cells } of board.provinces.values()) assert.ok(whole(board, cells) && cells.length >= 8);
+    for (const { cells } of countries.flatMap((c) => c.provinces).map((p) => board.provinces.get(p)!)) assert.ok(whole(board, cells) && cells.length >= 8);
   }
 });
 

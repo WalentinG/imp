@@ -13,8 +13,10 @@ import { makeDraft, priceOf, type Draft, type Nation } from '../src/draft.ts';
 import { NEIGHBORS } from '../src/field.ts';
 import { Refusal, makeWorld } from '../src/index.ts';
 import { priceStart } from '../src/price.ts';
+import { voyagesOf } from '../src/sail.ts';
 import { extraStock } from '../src/stock.ts';
 import { raiseWalls, sealed } from '../src/walls.ts';
+import { makeNewWorld } from '../src/tribes.ts';
 import { tryWorld } from '../src/world.ts';
 import { refusals, worlds, type Made } from './maps.ts';
 
@@ -26,8 +28,9 @@ const areasOf = (draft: Draft): Map<string, number> => new Map(powersOf(draft).m
 /** Те же шаги, что у мира, но порознь: до отбраковки, после Ь22 с Ь48, после Ь23. */
 const steps = worlds.slice(0, 20).map(({ report: { world } }) => {
   const { land, plans, countries, divide } = makeCountries(world);
-  const raw = makeDraft(world, land, countries, 0);
-  const areas = evenAreas(world, land, plans, countries, divide);
+  const west = makeNewWorld(world, land);
+  const raw = makeDraft(world, land, countries, west, 0);
+  const areas = evenAreas(world, land, plans, countries, divide, west);
   return { raw, areas, cells: evenCells(areas) };
 });
 
@@ -93,18 +96,22 @@ test('Ь23: клетка меняется только на «много» ил�
 });
 
 test('Ь24: разброс по настоящей руде не больше 10%, и отчёт считан по ней; номер партии — первый подходящий', () => {
-  for (const { board, countries, report, ...world } of worlds) {
+  const voyagesIn = (board: Made['board'], countries: Made['countries'], tribes: Made['tribes']) => voyagesOf(board, countries, tribes.flatMap((t) => t.provinces));
+  for (const { board, countries, tribes, report, ...world } of worlds) {
+    const voyages = voyagesIn(board, countries, tribes);
     assert.ok(report.spread <= 0.1, `мир ${report.world}: ${report.spread}`);
     const deposits = depositsOf(world);
-    const { powers, spread } = priceStart(board, countries, (id) => id in deposits);
+    const { powers, spread } = priceStart(board, countries, (id) => id in deposits, voyages);
     assert.deepEqual([powers, spread], [report.powers, report.spread]);
   }
-  for (const { board, countries, options, grid, seed } of worlds.slice(0, 10))
+  for (const { board, countries, tribes, options, grid, seed } of worlds.slice(0, 10)) {
+    const voyages = voyagesIn(board, countries, tribes);
     for (let n = 1; n < seed; n++) {
       const deposits = depositsOf({ grid, options, seed: n });
       const enough = countries.every((c) => !c.power || ['iron', 'coal'].every((ore) => c.cells.some((id) => deposits[id] === ore)));
-      assert.ok(!enough || priceStart(board, countries, (id) => id in deposits).spread > 0.1, `номер ${n} раньше ${seed}`);
+      assert.ok(!enough || priceStart(board, countries, (id) => id in deposits, voyages).spread > 0.1, `номер ${n} раньше ${seed}`);
     }
+  }
 });
 
 test('Ь25: не вышел мир — берётся следующий, и отчёт называет его номер', () => {
@@ -117,7 +124,7 @@ test('Ь25: не вышел мир — берётся следующий, и о�
 });
 
 test('Ь26: за каждый процент отставания — 5% стартового склада и казны, не больше 50%', () => {
-  const price = (total: number) => ({ land: total, sea: 0, rivals: 0, minors: 0, provinces: 0, total });
+  const price = (total: number) => ({ land: total, sea: 0, rivals: 0, minors: 0, provinces: 0, tribes: 0, total });
   const extra = extraStock({ powers: { top: price(100), near: price(98), far: price(90), lost: price(50) }, spread: 0.5 });
   const half: Bundle = { lumber: 5, castIron: 5, grain: 4, paper: 3, cloth: 2, money: 1250 };
   assert.deepEqual(extra, { near: { lumber: 1, castIron: 1, grain: 1, paper: 1, money: 250 }, far: half, lost: half });

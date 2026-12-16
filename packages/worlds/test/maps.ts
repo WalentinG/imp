@@ -14,25 +14,31 @@ export interface Country {
 
 export interface Made extends World {
   readonly board: Board;
+  /** Державы и малые страны. */
   readonly countries: readonly Country[];
+  /** Племена: `cells` — вся область вместе со скалами. */
+  readonly tribes: readonly Country[];
+  /** Суша Старого Света. */
   readonly land: readonly CellId[];
 }
 
 type Realms = Record<string, { provinces: number[] }>;
-export const politicsOf = (world: World): { powers: Realms; minors: Realms } => world.options.modules!.politics as { powers: Realms; minors: Realms };
+export const politicsOf = (world: World): { powers: Realms; minors: Realms; tribes: Realms } => world.options.modules!.politics as { powers: Realms; minors: Realms; tribes: Realms };
 
 function made(world: World): Made {
   // Ь2: карту принимает createGame.
   const { board } = createGame(world.grid, world.options, world.seed);
-  const countries = Object.entries(politicsOf(world)).flatMap(([kind, realms]) =>
+  const { powers, minors, tribes } = politicsOf(world);
+  const realmsOf = (realms: Realms): Country[] =>
     Object.entries(realms).map(([name, { provinces }]): Country => ({
       name,
-      power: kind === 'powers',
+      power: realms === powers,
       provinces,
       capital: board.towns.find((t) => t.capital && provinces.includes(t.province))!.cell,
       cells: provinces.flatMap((p) => board.provinces.get(p)!.cells),
-    })));
-  return { ...world, board, countries, land: board.cells.filter((c) => !c.terrain!.water).map((c) => c.id) };
+    }));
+  const countries = [...realmsOf(powers), ...realmsOf(minors)];
+  return { ...world, board, countries, tribes: realmsOf(tribes), land: countries.flatMap(({ cells }) => cells).sort((a, b) => a - b) };
 }
 
 export const refusals: string[] = [];

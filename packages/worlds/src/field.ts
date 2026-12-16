@@ -1,14 +1,19 @@
 // Поле мира: размер, соседство и расстояния. Клетка — её номер y * W + x, как в board правил.
 import { neighborCoords } from '@imp/rules/board';
 
-/** Ь7. */
-export const W = 46;
+/** Ь7: вся сетка. С запада на восток: Новый Свет, океан, Старый Свет. */
+export const W = 86;
 export const H = 33;
+/** Столбцы Нового Света — до этого, столбцы Старого — с `OLD`; между ними океан. */
+export const NEW = 16;
+export const OLD = 40;
 
 export type CellId = number;
 export type Cells = ReadonlySet<CellId>;
 
 export const ALL: readonly CellId[] = Array.from({ length: W * H }, (_, id) => id);
+/** Поле в столбцах от `from` до `to`, не считая последнего. */
+export const field = (from: number, to: number): CellId[] => ALL.filter((id) => id % W >= from && id % W < to);
 export const xy = (id: CellId): [number, number] => [id % W, Math.floor(id / W)];
 
 export const NEIGHBORS: readonly (readonly CellId[])[] = ALL.map((id) =>

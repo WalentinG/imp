@@ -23,13 +23,8 @@ const SWAY = 0.15;
 
 const between = (random: Random, [from, to]: readonly [number, number]): number => from + (to - from) * random();
 
-/** Клетки каждого вида у страны в `size` клеток; в сумме ровно `size`. */
-function countsOf(random: Random, name: string, size: number): Counts {
-  const tilt = TILT[name];
-  const parts = CODES.map((code) => {
-    const lean = code === tilt?.much ? between(random, MUCH) : code === tilt?.little ? between(random, LITTLE) : 1;
-    return SHARES[code] * lean * between(random, [1 - SWAY, 1 + SWAY]);
-  });
+/** Целые числа, пропорциональные `parts`; в сумме ровно `size`. */
+export function apportion(parts: readonly number[], size: number): number[] {
   const whole = parts.reduce((a, b) => a + b);
   const exact = parts.map((part) => (part * size) / whole);
   const counts = exact.map(Math.floor);
@@ -37,6 +32,17 @@ function countsOf(random: Random, name: string, size: number): Counts {
   const order = exact.map((n, i) => [n - counts[i]!, i] as const).sort((a, b) => b[0] - a[0] || a[1] - b[1]);
   const left = size - counts.reduce((a, b) => a + b);
   for (const [, i] of order.slice(0, left)) counts[i]!++;
+  return counts;
+}
+
+/** Клетки каждого вида у страны в `size` клеток; в сумме ровно `size`. */
+function countsOf(random: Random, name: string, size: number): Counts {
+  const tilt = TILT[name];
+  const parts = CODES.map((code) => {
+    const lean = code === tilt?.much ? between(random, MUCH) : code === tilt?.little ? between(random, LITTLE) : 1;
+    return SHARES[code] * lean * between(random, [1 - SWAY, 1 + SWAY]);
+  });
+  const counts = apportion(parts, size);
   return Object.fromEntries(CODES.map((code, i) => [code, counts[i]!])) as Counts;
 }
 

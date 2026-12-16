@@ -22,7 +22,7 @@ export function chooseSeed(draft: Draft, options: GameOptions): { seed: number; 
   for (let seed = 1; seed <= SEEDS; seed++) {
     const deposits = depositsOf(grid, options, seed);
     if (!powers.every(({ cells }) => MUST.every((ore) => [...cells].some((id) => deposits[id] === ore)))) continue;
-    const report = priceStart(board, realms, (id: CellId) => id in deposits);
+    const report = priceStart(board, realms, (id: CellId) => id in deposits, draft.voyages);
     if (report.spread <= FAIR) return { seed, report };
   }
   throw new Refusal(`за ${SEEDS} номеров партии ровной руды не нашлось`);
