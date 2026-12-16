@@ -15,6 +15,7 @@
     "journal:rails": "node --disable-warning=ExperimentalWarning test/journalRails.ts",
     "journal:war": "node --disable-warning=ExperimentalWarning test/journalWar.ts",
     "journal:treaties": "node --disable-warning=ExperimentalWarning test/journalTreaties.ts",
+    "journals:update": "node --disable-warning=ExperimentalWarning test/journalHashes.ts",
     "test": "tsc -p . && node --disable-warning=ExperimentalWarning --test test/*.test.ts",
     "test:fast": "tsc -p . && node --disable-warning=ExperimentalWarning --test $(find test -name '*.test.ts' ! -name 'stage*')",
     "test:mod": "sh scripts/test-mod.sh"
