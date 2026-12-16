@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { resolveTurn, seenBy, type Game, type GameEvent, type PowerId } from '@imp/rules';
+import type { Bought } from '@imp/rules/modules/civilians';
 import type { Colonized } from '@imp/rules/modules/politics';
 import { tribesOnMap } from '@imp/rules/modules/politics';
 import { newWorld } from '../../rules/test/newWorld.ts';
@@ -15,13 +16,18 @@ const cast = byCountry(SIX);
 const colonies: Colonized[] = [];
 const taken: { power: PowerId; from: string | null }[] = [];
 const refused: GameEvent[] = [];
+const bought: Bought[] = [];
+/** Каждый десятый ход партии: на них сверяются решения по увиденному и по полной партии. */
+const turns: Game[] = [];
 let early: Game | undefined;
 /** Одна партия на 200 ходов на все тесты: шесть ботов «по стране» на карте с Новым Светом. */
 const played = play(newWorld(3), (power) => (game, p) => bot(game, p, cast[power]), 200, (events, before) => {
   if (before.state.turn === 40) early = before;
+  if (before.state.turn % 10 === 0) turns.push(before);
+  bought.push(...events.filter((e) => e.type === 'civilians/bought').map((e) => e.data as Bought));
   colonies.push(...events.filter((e) => e.type === 'politics/colonized').map((e) => e.data as Colonized));
   taken.push(...raids(events, before));
-  refused.push(...events.filter((e) => e.type === 'engine/orderRejected'));
+  refused.push(...events.filter((e) => e.type === 'engine/orderRejected' || e.type === 'stock/refused'));
 });
 
 test('Ъ40: на карте без Нового Света числа о племенах ничего не меняют', () => {
@@ -50,6 +56,15 @@ test('Ъ43: земли племён без войны берёт с моря т�
   for (const { power, from } of taken) assert.deepEqual([power, share.includes(from!)], ['spain', true]);
 });
 
-test('10д: за 200 ходов на карте с Новым Светом правила не отклонили ни одного приказа', () => {
+test('Ъ44: землю за морем покупают только те, кто дружит с племенами', () => {
+  assert.ok(bought.length > 0);
+  for (const { power } of bought) assert.ok(CHARACTERS[power as keyof typeof CHARACTERS].tribes > 0, power);
+});
+
+test('Ъ4: и на карте с Новым Светом на увиденном и на полной партии приказы одни и те же', () => {
+  for (const game of turns) for (const p of SIX) assert.deepEqual(bot(game, p, cast[p]), bot(seenBy(game, p), p, cast[p]), `ход ${game.state.turn}, ${p}`);
+});
+
+test('10д: за 200 ходов на карте с Новым Светом правила не отклонили ни одного приказа и склад ни в чём не отказал', () => {
   assert.deepEqual(refused.map((e) => e.data), []);
 });

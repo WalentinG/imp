@@ -11,7 +11,7 @@ import { dispatch } from './voyage.ts';
 
 /** Что держава ещё не открыла; одно на состояние и державу. */
 const closed = new WeakMap<object, Map<PowerId, ReadonlySet<CellId>>>();
-function hidden(game: Game, power: PowerId): ReadonlySet<CellId> {
+export function hidden(game: Game, power: PowerId): ReadonlySet<CellId> {
   const state = civ(game);
   const known = closed.get(state) ?? new Map<PowerId, ReadonlySet<CellId>>();
   closed.set(state, known);

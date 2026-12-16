@@ -1,7 +1,7 @@
 // Гражданские: строитель поднимает клетки, инженер ведёт дороги.
 import type { Game, Order, PowerId } from '@imp/rules';
-import { FOODS, LEVEL_WORK, roadWork, type Bundle, type Good } from '@imp/rules/content';
-import { levelOf, unitAt, yieldOf, type Unit } from '@imp/rules/modules/civilians';
+import { FOODS, FORT_WORK, LEVEL_WORK, roadWork, type Bundle, type Good } from '@imp/rules/content';
+import { fortOf, levelOf, unitAt, yieldOf, type Unit } from '@imp/rules/modules/civilians';
 import { capitalOf, cellsOf } from '@imp/rules/modules/politics';
 import { levelCap, recipeOpen } from '@imp/rules/modules/technology';
 import { links } from '@imp/rules/modules/transport';
@@ -46,7 +46,7 @@ function ranks(game: Game, power: PowerId, hungry: boolean): (good: Good) => num
 }
 
 /** Материалов хватает, и последний чугун не уходит мимо железа. */
-const spares = (game: Game, power: PowerId, good: Good | null, cost: Bundle): boolean =>
+export const spares = (game: Game, power: PowerId, good: Good | null, cost: Bundle): boolean =>
   affords(game, power, cost) && (good === 'iron' || income(game, power, 'iron') > 0 || shelf(game, power).castIron - (cost.castIron ?? 0) >= IRON);
 
 /** Строитель поднимает самую нужную клетку, из таких — самую низкую; только то, что перевозка вывезет. */
@@ -113,6 +113,19 @@ function pave(game: Game, power: PowerId, rank: (good: Good) => number): Order[]
   const [from, to] = [path[step - 1]!, path[step]!];
   if (here.cell === from) return spares(game, power, goal.good, ROAD) ? [{ power, order: 'road', unit: id, ...spot(game, to) }] : [];
   return unitAt(civ(game), from) ? [] : [{ power, order: 'move', unit: id, ...spot(game, from) }];
+}
+
+/** Сколько материалов уйдёт на стройки из `orders`. */
+export function worksCost(game: Game, orders: readonly Order[]): Bundle {
+  const total: Record<string, number> = {};
+  for (const { order, unit, x, y } of orders) {
+    const cell = civ(game).units.find((u) => u.id === unit)?.cell;
+    if (cell === undefined) continue;
+    const { cells } = game.board;
+    const spec = order === 'improve' ? LEVEL_WORK[levelOf(civ(game), cell) + 1] : order === 'fort' ? FORT_WORK[fortOf(civ(game), cell) + 1] : order === 'road' ? roadWork(cells[cell]!.code, cells.find((c) => c.x === x && c.y === y)!.code) : undefined;
+    for (const [good, n] of Object.entries(spec?.cost ?? {})) total[good] = (total[good] ?? 0) + n!;
+  }
+  return total;
 }
 
 /** Приказы обоим. Материалов на двоих может не хватить, а клетка нужна одному: инженер уступает строителю. */

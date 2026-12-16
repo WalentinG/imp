@@ -3,6 +3,7 @@ import { validate, type Game, type Order, type PowerId } from '@imp/rules';
 import { MAX_PAYMENT, REGIMENTS, REGIMENT_KINDS, TECHS, TECH_IDS, type TechId } from '@imp/rules/content';
 import { placesOf, regimentOpen, type ResearchPlan } from '@imp/rules/modules/technology';
 import type { Character } from '../character.ts';
+import { landed, settles } from './estates.ts';
 import { homeOf, minorsOf, neighboursOf, overland, pol, powersOf, provincesOf, shelf, tec } from './parts.ts';
 
 /** Казна, ниже которой бот не копит на корабль и пушку и не открывает представительств. */
@@ -43,13 +44,16 @@ const steel = (game: Game, power: PowerId): TechId[] =>
 /** Ъ19: любимые науки характера; корабельные — только кому плыть, посольства — только когда есть малые страны. */
 const favourites = (game: Game, power: PowerId, { techs }: Character): TechId[] => list(...techs.filter((id) => (seaward(game, power) || !path(id).some((t) => TECHS[t].ship)) && (id !== 'diplomaticExpertise' || minorsOf(game).length > 0)));
 
+/** Ъ48: кто покупает землю за морем, учит купца, а с первой клеткой — драгоценные металлы и камни. */
+const estates = (game: Game, power: PowerId, character: Character): TechId[] => (settles(game, character) ? list('merchantCompanies', ...(landed(game, power) ? (['preciousStones', 'preciousMetals'] as const) : [])) : []);
+
 /** Вкладывает в проекты по очереди, сколько можно, пока в казне остаётся запас; остальные ждут без денег (Ъ17). Приказа нет, если план прежний. `cost` — сколько денег уйдёт. */
 export function study(game: Game, power: PowerId, character: Character): { orders: Order[]; cost: number } {
   const { known, plan } = tec(game)[power]!;
   const begun = TECH_IDS.filter((id) => id in plan);
   // Й47, Й48: наук Нового Света на картах без него нет, а где он есть, часть ждёт находки: закрытую науку проверка не пустит и с нулём.
   const open = (id: TechId): boolean => validate(game, { power, order: 'research', plan: { [id]: 0 } }).ok;
-  const fresh = [...new Set([...steel(game, power), ...behind(game, power), ...favourites(game, power, character), ...(seaward(game, power) ? SEA : LAND)])]
+  const fresh = [...new Set([...steel(game, power), ...behind(game, power), ...estates(game, power, character), ...favourites(game, power, character), ...(seaward(game, power) ? SEA : LAND)])]
     .filter((id) => !known.includes(id) && !(id in plan) && open(id))
     .slice(0, Math.max(0, placesOf(known) - begun.length));
   const next: ResearchPlan = { ...plan };
