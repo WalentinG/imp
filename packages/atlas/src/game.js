@@ -40,13 +40,14 @@ function setRoad(w,x,y,u,v,on=true){
 // Виды отрядов движка → фигуры мира. Остальным видам фигуры пока нет, они не рисуются.
 const FIGURES={builder:'wood',engineer:'farm',explorer:'scout'}
 // Снимок движка (viewFor) заменяет игровые слои целиком, землю не трогает.
-// Слои без своего знака (владельцы, войска, флоты, стройки, месторождения, форты) лежат в world.board.
+// На клетку одна фигура; всех, кто на ней стоит, и остальные слои показывают знаки (signs.js) по world.board.
 function setBoard(w,board){
  const g=w.grid
  w.board=structuredClone(board)
  g.levels={...w.board.levels}
  for(const layer of ['towns','roads','ports'])g[layer]=(w.board[layer]||[]).slice()
- g.units=(w.board.units||[]).filter(u=>FIGURES[u.kind]).map(u=>({...u,kind:FIGURES[u.kind]}))
+ const first=(u,i,all)=>all.findIndex(v=>v.x===u.x&&v.y===u.y)===i
+ g.units=(w.board.units||[]).filter(u=>FIGURES[u.kind]).filter(first).map(u=>({...u,kind:FIGURES[u.kind]}))
  g.forts=[]
  w.crossings=capitalCrossings(w,g.cellSize??128)
  w.revision++
@@ -85,12 +86,13 @@ function buildBoundaries(world,{w,h,areas,extendY,noise,S}){
   for(let n=0;n<4;n++){
    const k=i*2+(j&1)+(n&1),l=2*j+(n>>1),id=areas.rows[l][k];
    if(id==='0')continue;
+   // borderSides: знаки областей по обе стороны линии, первый — слева по ходу для вертикальной, снизу для горизонтальной.
    const right=areas.rows[l][k+1],down=areas.rows[l+1]?.[k];
    if(right&&right!=='0'&&right!==id){
     const start=extendY&&l===0?-4:l,end=extendY&&l===2*h-1?l+4:l;
-    for(let y0=start;y0<=end;y0++)world.borders.push(provinceEdge((k+1)/2,y0/2,true,S,noise))
+    for(let y0=start;y0<=end;y0++){world.borders.push(provinceEdge((k+1)/2,y0/2,true,S,noise));world.borderSides.push([id,right])}
    }
-   if(down&&down!=='0'&&down!==id)world.borders.push(provinceEdge(k/2,(l+1)/2,false,S,noise))
+   if(down&&down!=='0'&&down!==id){world.borders.push(provinceEdge(k/2,(l+1)/2,false,S,noise));world.borderSides.push([down,id])}
   }
 
  }

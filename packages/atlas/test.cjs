@@ -181,3 +181,14 @@ for(const [input,expected] of [[portugalGrid(),31],[w.randomInput(1055),692],[w.
  }
  assert(changed && light-deep>2,'offshore basins lost depth variation')
 }
+
+// Области, чьи знаки отличаются регистром, — разные: между n и N (23 и 49) есть граница, как между n и m.
+{
+ const edges=sign=>w.generateWorld({version:1,layout:'staggered',w:6,h:4,seed:7,cells:Array(4).fill('......'),provinces:Array(4).fill('nnn'+sign.repeat(3))})
+ const a=edges('N'),b=edges('m')
+ assert(a.borders.length>0);assert.deepEqual(a.borders,b.borders)
+ assert.equal(a.borderSides.length,a.borders.length)
+ assert(a.borderSides.every(pair=>String([...pair].sort())==='N,n'))
+ assert.deepEqual(a.provinces,Array(4).fill('nnnNNN'))
+ assert.equal(edges('n').borders.length,0)
+}

@@ -12,8 +12,8 @@ function resolveRegions(g,at){
   map.set(k,id)
  }
  for(const r of regions){
-  const id=Number(r.id).toString(36);
-  if(!/^[1-9a-z]$/.test(id))throw Error('Номер области');
+  const id=SIGNS[r.id];
+  if(!id||id==='0')throw Error('Номер области');
   for(const c of r.cells||[])assign(listed,c,id);
   for(const q of r.squares||[])assign(squares,q,id)
  }
@@ -23,11 +23,11 @@ function resolveRegions(g,at){
  for(let y=0;y<h;y++){
   let line='';
   for(let x=0;x<w;x++){
-   const base=provinces?.[y]?.[x]?.toLowerCase()||listed.get(key(x,y))||'0';
+   const base=provinces?.[y]?.[x]||listed.get(key(x,y))||'0';
    const votes={};
    for(let n=0;n<4;n++){
     const k=2*x+(y&1)+(n&1),j=y*2+(n>>1),i=k-1;
-    let id=src?(src[j][i+offset]?.toLowerCase()||'0'):squares.size?(squares.get(key(i,j))||'0'):base;
+    let id=src?(src[j][i+offset]||'0'):squares.size?(squares.get(key(i,j))||'0'):base;
     if(at(x,y)==='~')id='0';
     rows[j][k]=id;
     if(id!=='0')votes[id]=(votes[id]||0)+1

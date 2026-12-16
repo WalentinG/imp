@@ -1,4 +1,4 @@
-const {codes,limit,shift,provinceNumber,neighbors,emptyGrid,put,squareCell,checkGrid,readGrid,validatedGridCopy,editGrid}=(()=>{
+const {codes,limit,shift,SIGNS,provinceNumber,neighbors,emptyGrid,put,squareCell,checkGrid,readGrid,validatedGridCopy,editGrid}=(()=>{
 const codes='~.gphrsFbMw',limit=c=>4;
 const shift=y=>(y&1)*.5;
 // Знак области в сетке → её номер: 1–9, a–z (10–35), A–Z (36–61). Регистр важен.
@@ -56,5 +56,5 @@ function editGrid(grid,x,y,newCell){
  checkGrid(g);return g
 }
 
-return {codes,limit,shift,provinceNumber,neighbors,emptyGrid,put,squareCell,checkGrid,readGrid,validatedGridCopy,editGrid};
+return {codes,limit,shift,SIGNS,provinceNumber,neighbors,emptyGrid,put,squareCell,checkGrid,readGrid,validatedGridCopy,editGrid};
 })();

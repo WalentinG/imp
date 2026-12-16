@@ -17,7 +17,8 @@ const coast=createCoastPainter({ctx,sprite,spriteAt,shadow,S,live});
 const ranges=createRangePainter({ctx,sprite,spriteAt,illuminate,shadow,clamp,smooth,mix,lightAt,SUN,S,live});
 const towns=createTowns({sprite,clamp,smooth});
 const drawMarshes=createMarshPainter({ctx,S,live});
-const overlay=createOverlay({ctx,S,shift,project,codes,live});
+const overlay=createOverlay({ctx,S,shift,project,codes,provinceNumber,live});
+const signs=createSigns({ctx,S,shift,live,placeSigns,provinceNumber});
 let drawWheat;
 function terrain(){terrainLayer.upload(active.mesh,K)}
 function stroke(paths,color,width){
@@ -49,6 +50,7 @@ function draw(){
  drawInfrastructure();
 
  function boundaryLayer(){
+ signs.drawBands()
  if(showBorders){
   stroke(borders,'#251b1099',1.29);
   stroke(borders,'#fffce7ec',.68)
@@ -87,6 +89,7 @@ function draw(){
  if(!boundaries)boundaryLayer()
  if(provinceView)overlay.drawProvinces(visible);
  overlay.drawCityLabels();
+ signs.drawSigns(visible);
  if(roadPreview){
   ctx.save();ctx.strokeStyle='#fff1a5';ctx.lineWidth=ROAD_WIDTH;ctx.globalAlpha=.72
   ctx.setLineDash([5,3]);ctx.stroke(roadPreview);ctx.restore()

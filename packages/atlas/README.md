@@ -21,7 +21,8 @@ Grid v1 → traceWater → mountainPlan → buildRelief → surfaceMesh → plac
 - `setCity(world,x,y,{name,type})` или `null`.
 - `setRoad(world,x,y,u,v,on)` — участок между соседними клетками.
 - `setPort(world,x,y,on)`, `setFort(world,x,y,on)` — схематичные знаки.
-- `setBoard(world,снимок)` — заменяет все игровые слои снимком движка `viewFor`. Отряды builder, engineer, explorer рисуются фигурами wood, farm, scout; слои без знаков лежат в `world.board`.
+- `setBoard(world,снимок)` — заменяет все игровые слои снимком движка `viewFor`. Отряды builder, engineer, explorer рисуются фигурами wood, farm, scout, по одной на клетку.
+- `placeSigns(world)` — знаки последнего снимка: `{kind,x,y,dx,dy,…}`. Владельцы областей, полки, флоты, пять видов отрядов, стройки, месторождения, форты с уровнем; рисует их assets/signs.js. Без снимка знаков нет. Краски держав те же, что у `@imp/sketch`; малым странам — по порядку появления и до конца партии.
 - `areaOf(world,x,y)` → `{province,owner}`: номер области по сетке, владелец из снимка.
 
 Сохраняйте `world.grid`. `world.land` только читать.
@@ -52,6 +53,7 @@ map.buildCount()    // сколько раз считалась земля
 | `npm run -s proof` | Португалия: world-level1.png, world-level4.png, dist/proof.json |
 | `node proof.cjs 1055` | world-1055.png; так же 1056, 1057 |
 | `node proof.cjs Portugal reference` | кадр как в reference.png; смотреть — reference-small.jpg, полный нужен только site/compare.html |
+| `node signs-proof.cjs [x y приближение]` | world-signs.png: все знаки на партии, окно телефона 390×844 |
 | `npm run -s ranges` | world-ridge1.png, ridge2, ridge99 |
 
 При успехе команды почти молчат, при ошибке печатают причину и файл:строку. Снимкам нужны @napi-rs/canvas, Python, Pillow, EGL и GLES 3 (surfaceless). Кадр 1319×1193. Снимки не запускать параллельно: у них общие временные файлы. Сравнение «до / после»: снять кадр до правки, после — сравнить файлы.

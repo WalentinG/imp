@@ -17,8 +17,8 @@ function report(error){
  process.exit(1);
 }
 process.on('uncaughtException',report);
-module.exports=function run(body,innerWidth=1319,innerHeight=1193){
- const devicePixelRatio=1,window={},control={value:'Portugal'};
+module.exports=function run(body,innerWidth=1319,innerHeight=1193,devicePixelRatio=1){
+ const window={},control={value:'Portugal'};
  const overlay=createCanvas(innerWidth,innerHeight);
  const mock=new Proxy({VERTEX_SHADER:'vs',FRAGMENT_SHADER:'fs',createShader:t=>t,shaderSource:(t,s)=>fs.writeFileSync(t,s),bufferData:(t,data)=>fs.writeFileSync(data instanceof Float32Array?'verts':data instanceof Uint8Array?'hardness':'ids',Buffer.from(data.buffer)),uniform4f:(t,...v)=>fs.writeFileSync('view',v.join(' '))},{get:(o,k)=>o[k]||(()=>true)});
  const document={querySelector:s=>s==='#map'?overlay:s==='#land'?{getContext:()=>mock}:control,createElement:()=>createCanvas(96,96)};

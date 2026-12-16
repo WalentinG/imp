@@ -20,6 +20,39 @@ function page(elements={}){
 const at=(x,y,type)=>({type,x,y,pointerType:type==='pointermove'?'mouse':'touch',button:0,pointerId:1})
 const touch=(canvas,x,y)=>{canvas.onpointerdown(at(x,y,'pointerdown'));canvas.onpointerup(at(x,y,'pointerup'))}
 
+// Каждый знак виден: без него кадр над его клеткой другой. Снимок party.all — партия и знаки, которых в ней к концу нет.
+function signsVisible(view,map,{grid,all}){
+ const shot=(board,x,y)=>{map.show(board);map.look(x,y,.68);return view.paint()}
+ const full=new Map() // полный кадр один на место; вся Англия помещается в кадр вокруг 40, 18
+ const without=(x,y,drop,name)=>{
+  const board=structuredClone(all);drop(board)
+  const at=x>=36&&y>12?[40,18]:[x,y],key=String(at)
+  if(!full.has(key))full.set(key,shot(all,...at))
+  assert(!full.get(key).equals(shot(board,...at)),'не виден знак: '+name)
+ }
+ // По одному знаку каждого вида и оба отряда общей клетки: перебор всех двухсот не влезает в память.
+ const tried=new Set(),fresh=name=>!tried.has(name)&&tried.add(name)
+ for(const layer of ['units','armies','fleets','works','forts'])all[layer].forEach((o,i)=>{
+  const name=layer+' '+(o.kind??o.level??'')+(layer==='units'&&o.x===40&&o.y===18?' '+o.owner:'')
+  if(fresh(name))without(o.x,o.y,b=>b[layer].splice(i,1),name)
+ })
+ for(const [key,ore] of Object.entries(all.deposits))if(fresh(ore))without(...key.split(',').map(Number),b=>{delete b.deposits[key]},ore)
+ for(const t of all.towns)if(fresh('owner '+all.owners[t.province]))without(t.x,t.y,b=>{delete b.owners[t.province]},'owner '+t.province)
+ const kinds=(layer,key='kind')=>new Set(all[layer].map(o=>o[key])).size
+ assert.deepEqual([kinds('units'),kinds('works'),new Set(Object.values(all.deposits)).size,kinds('forts','level')],[5,6,8,4])
+
+ const {generateWorld,setBoard,placeSigns}=require('./dist/world'),world=setBoard(generateWorld(grid),all)
+ const signs=placeSigns(world),seat=n=>all.towns.find(t=>t.province===n)
+ const flag=n=>signs.find(s=>s.kind==='owner'&&s.x===seat(n).x&&s.y===seat(n).y)
+ assert.notEqual(flag(10).color,flag(36).color)
+ const pair=signs.filter(s=>s.kind==='unit'&&s.x===40&&s.y===18)
+ assert.equal(pair.length,2);assert(pair[0].color!==pair[1].color&&Math.abs(pair[0].dx-pair[1].dx)>.25)
+ // Краска держится, когда страна исчезла с карты.
+ const color=flag(36).color,gone=Object.fromEntries(Object.entries(all.owners).map(([n,o])=>[n,o==='alba'?'england':o]))
+ setBoard(world,{...all,owners:gone})
+ assert.equal(placeSigns(world).find(s=>s.kind==='owner'&&s.x===seat(36).x&&s.y===seat(36).y).color,color)
+}
+
 async function main(){
  const {grid,boards}=party,view=page(),seen=[],orders=[]
  let allowed=true
@@ -90,6 +123,8 @@ async function main(){
  tapRoad();assert.deepEqual(orders,[{power:unit.owner,unit:'test-engineer',order:'road',x:tx,y:ty}])
  assert.deepEqual(boards,frozen);assert.equal(map.buildCount(),builds)
  assert(map.selectEngineer(selection));tapRoad();map.cancelRoad();tapRoad();assert.equal(orders.length,1)
+
+ signsVisible(view,map,party);assert.equal(map.buildCount(),builds)
 
  // Перетаскивание — не касание.
  seen.length=0

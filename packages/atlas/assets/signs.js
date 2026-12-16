@@ -1,0 +1,107 @@
+'use strict';
+// Знаки партии поверх карты: схематичные значки из placeSigns и полосы цвета по границе двух владельцев.
+// Издали значок растёт, но не выходит к соседям; флаг области растёт сильнее и лежит под остальными.
+function createSigns({ctx,S,shift,live,placeSigns,provinceNumber}){
+const INK='#1c1710',PAPER='#fff8e4';
+const ORES={iron:['#6b6b6b','Fe'],coal:['#222222','C'],copper:['#b8642a','Cu'],tin:['#7f96a2','Sn'],silver:['#9aa3a8','Ag'],gold:['#c99700','Au'],gems:['#1f9d63','Gm'],diamonds:['#2f9fd0','Dm']};
+// Рисунки внутри значка, поле от −4 до 4.
+const GLYPHS=Object.fromEntries(Object.entries({
+ builder:'M-3.6 -3.4H2.2L3.8 -1.6M-3.6 -3.4V-1.2H2.4M-.6 -1V4', // молоток
+ engineer:'M0 -4L-3.2 4M0 -4L3.2 4M-2 .8H2', // циркуль
+ explorer:'M1.8 -1A2.7 2.7 0 1 1 -3.6 -1A2.7 2.7 0 1 1 1.8 -1M1 1L3.8 3.8', // лупа
+ railBuilder:'M-2 -4V4M2 -4V4M-3.8 -2.4H3.8M-3.8 0H3.8M-3.8 2.4H3.8', // рельсы
+ merchant:'M-1.6 -4H1.6L.8 -2C4.8 .4 4 4 0 4S-4.8 .4 -.8 -2Z', // мешок
+ level:'M0 4V-3.6M-3.2 -.6L0 -3.8L3.2 -.6', // стрелка вверх
+ road:'M-1.4 -4L-3.6 4M1.4 -4L3.6 4M0 -3V-1.4M0 .4V2.6', // дорога
+ rail:'M-2 -4V4M2 -4V4M-3.8 -2.4H3.8M-3.8 0H3.8M-3.8 2.4H3.8',
+ port:'M0 -3.6V3.8M-2 -2H2M-3.6 1C-3.4 4.6 3.4 4.6 3.6 1', // якорь
+ town:'M-3.8 0L0 -3.8L3.8 0M-2.6 -.6V3.8H2.6V-.6', // дом
+ fort:'M-3.4 3.8V-3.6H-1.6V-1.8H-.9V-3.6H.9V-1.8H1.6V-3.6H3.4V3.8Z' // башня
+}).map(([name,d])=>[name,new Path2D(d)]));
+const SHAPES={
+ flag:new Path2D('M-4.5 -8H7.5L4.8 -4L7.5 0H-4.5Z'),
+ shield:new Path2D('M-7 -8H7V0C7 4.5 3 7 0 8.5C-3 7 -7 4.5 -7 0Z'),
+ hull:new Path2D('M-10 1H10L6.5 8.5H-6.5Z'),
+ sail:new Path2D('M-1 -9.5V-.5H-7.5C-5 -3 -3 -6 -1 -9.5ZM1 -9.5C5 -7.5 7 -4 7.5 -.5H1Z'),
+ tower:new Path2D('M-7 8V-8H-3.6V-5H-1.7V-8H1.7V-5H3.6V-8H7V8Z'),
+ ore:new Path2D('M0 -9L9 0L0 9L-9 0Z'),
+ disc:new Path2D('M8 0A8 8 0 1 1 -8 0A8 8 0 1 1 8 0Z'),
+ board:new Path2D('M-12 -7H12V7H-12Z')
+};
+function plate(shape,color){
+ ctx.lineWidth=3.4;ctx.strokeStyle=INK;ctx.stroke(shape);
+ ctx.lineWidth=1.5;ctx.strokeStyle=PAPER;ctx.stroke(shape);
+ ctx.fillStyle=color;ctx.fill(shape)
+}
+function glyph(name){
+ const path=GLYPHS[name];if(!path)return;
+ ctx.strokeStyle='#0008';ctx.lineWidth=2.9;ctx.stroke(path);
+ ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke(path)
+}
+function text(value,x,y,size=10){
+ ctx.font='bold '+size+'px sans-serif';
+ ctx.strokeStyle='#000b';ctx.lineWidth=2.2;ctx.strokeText(value,x,y);
+ ctx.fillStyle='#fff';ctx.fillText(value,x,y)
+}
+const PAINT={
+ owner(s){
+  ctx.strokeStyle=INK;ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(-5.5,-9);ctx.lineTo(-5.5,9);ctx.stroke();
+  plate(SHAPES.flag,s.color)
+ },
+ army(s){plate(SHAPES.shield,s.color);text(s.count,0,3)},
+ fleet(s){plate(SHAPES.sail,'#f4ecd8');plate(SHAPES.hull,s.color);text(s.count,0,7.5,9)},
+ unit(s){plate(SHAPES.disc,s.color);glyph(s.unit)},
+ fort(s){plate(SHAPES.tower,'#75695d');text(s.count,0,5.5)},
+ deposit(s){const [color,sign]=ORES[s.ore]||['#666','?'];plate(SHAPES.ore,color);text(sign,0,3,8)},
+ work(s){
+  plate(SHAPES.board,'#d96f00');
+  ctx.save();ctx.translate(-5.5,0);glyph(s.work);ctx.restore();
+  text(s.count,6,3.6)
+ }
+};
+let board,signs=[],bands=[];
+// Полоса идёт по обе стороны границы, только там, где владельцы разные.
+function refresh(active){
+ board=active.board;signs=placeSigns(active);bands=[];
+ if(!board)return;
+ const L=active.grid.cellSize??128,k=S/L,{K}=live,paths=new Map();
+ active.borders.forEach((points,n)=>{
+  const owners=active.borderSides[n].map(sign=>board.owners?.[provinceNumber(sign)]);
+  if(owners[0]===owners[1])return;
+  owners.forEach((owner,side)=>{
+   if(!owner)return;
+   if(!paths.has(owner))paths.set(owner,new Path2D());
+   const path=paths.get(owner),gap=side?-2.7:2.7;
+   points.forEach(([x,y],i)=>{
+    const a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)];
+    const dx=b[0]-a[0],dy=(b[1]-a[1])*K,d=Math.hypot(dx,dy)||1;
+    path[i?'lineTo':'moveTo'](x*k-dy/d*gap,y*k*K+dx/d*gap)
+   })
+  })
+ });
+ bands=[...paths].map(([owner,path])=>[active.colors.get(owner),path])
+}
+function current(){
+ const {active}=live;
+ if(active.board!==board)refresh(active);
+ return !!board
+}
+function drawBands(){
+ if(!current())return;
+ ctx.save();ctx.globalAlpha=.8;ctx.lineWidth=4.2;
+ for(const [color,path] of bands){ctx.strokeStyle=color;ctx.stroke(path)}
+ ctx.restore()
+}
+function drawSigns(visible){
+ if(!current())return;
+ const {zoom,K}=live,size=max=>Math.min(max,Math.max(.6,1/zoom)),small=size(1.25),large=size(2.2);
+ ctx.save();ctx.lineCap=ctx.lineJoin='round';ctx.textAlign='center';
+ for(const s of signs){
+  const x=(s.x+shift(s.y)+.5+s.dx)*S,y=(s.y+.5)*S*K+s.dy*S,k=s.kind==='owner'?large:small;
+  if(!visible(x,y))continue;
+  ctx.save();ctx.translate(x,y);ctx.scale(k,k);PAINT[s.kind](s);ctx.restore()
+ }
+ ctx.restore()
+}
+return {drawBands,drawSigns};
+}

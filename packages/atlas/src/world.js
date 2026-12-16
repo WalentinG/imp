@@ -8,7 +8,7 @@ function compute(grid){
  const {w,h,seed,cells,cellSize:S=128}=grid,res=8;
  const {noise,rand}=randomField(seed),N=w*h*64;
  const extendY=grid.edgeY==="continue";
- const world={grid,extendY,res,objects:[],borders:[],rivers:[]};
+ const world={grid,extendY,res,objects:[],borders:[],borderSides:[],rivers:[]};
  for(const k of ['height','forest','coastDist','moisture','stone','wet'])world[k]=new Float32Array(N);
  const raw=(x,y)=>cells[y]?.[x]??'~',map=cells.map(s=>s.split(''));
  for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(raw(x,y)==='?'){
@@ -38,4 +38,4 @@ function compute(grid){
  world.land=Object.freeze(Object.fromEntries(['ranges','height','moisture','forest','stone','wet','coastDist','rivers','mesh','objects'].map(k=>[k,world[k]])))
  return world
 }
-if(typeof module!=='undefined')module.exports={generateWorld,updateCell,sampleScene,randomInput,neighbors,setBoard,areaOf,setBuilding,setCity,setFort,setPort,setRoad,buildCount:()=>landBuilds};
+if(typeof module!=='undefined')module.exports={generateWorld,updateCell,sampleScene,randomInput,neighbors,setBoard,areaOf,placeSigns,setBuilding,setCity,setFort,setPort,setRoad,buildCount:()=>landBuilds};

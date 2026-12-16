@@ -1,13 +1,13 @@
 'use strict';
 // Служебные слои поверх карты: провинции, подписи городов, сетка с кодами клеток, подсветка клетки.
-function createOverlay({ctx,S,shift,project,codes,live}){
+function createOverlay({ctx,S,shift,project,codes,provinceNumber,live}){
 function drawProvinces(visible){
  const {zoom,K,W,H,active}=live;
   ctx.save();ctx.textAlign='center';ctx.font='bold 9px sans-serif';
   for(let j=0;j<2*H;j++)for(let i=0;i<=2*W;i++){
    const id=active.provinceSquares[j][i],x=i*S/2,y=j*S*K/2;
    if(id==='0'||!visible(x,y))continue;
-   ctx.fillStyle='hsla('+(parseInt(id,36)*137.508%360)+',72%,51%,.34)';
+   ctx.fillStyle='hsla('+(provinceNumber(id)*137.508%360)+',72%,51%,.34)';
    ctx.fillRect(x,y,S/2,S*K/2);
    ctx.strokeStyle='#111a';ctx.lineWidth=1/zoom;
    ctx.strokeRect(x,y,S/2,S*K/2);
@@ -22,7 +22,10 @@ function drawCityLabels(){
  for(const [index,t] of world.cities.entries()){
   let [x,y]=project(t.x,t.y+.48);
   // Leave the foreground free for grazing animals below the gate.
-  const baseline=y+(active.grid.towns[index].type==='capital'?5:11)
+  const town=active.grid.towns[index],at=o=>o.x===town.x&&o.y===town.y
+  // Под знаками полков и флота имя ниже, иначе они его закрывают.
+  const below=active.board?.armies?.some(at)||active.board?.fleets?.some(at)?14:0
+  const baseline=y+(town.type==='capital'?5:11)+below
   ctx.strokeText(t.city,x,baseline);ctx.fillText(t.city,x,baseline);
  }
 }

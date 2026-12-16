@@ -14,5 +14,12 @@ for(let turn=0;turn<20;turn++){
  game=result.game
  boards.push(viewFor(game,me))
 }
+// Снимок со всеми знаками: последний снимок партии и то, чего в ней к этому ходу нет, — положено руками у берегов Англии.
+const last=boards.at(-1),all=structuredClone(last),other=powers[1]
+all.units.push({x:40,y:18,owner:other,kind:'merchant'},{x:39,y:20,owner:me,kind:'railBuilder'},{x:38,y:18,owner:me,kind:'merchant'})
+all.works.push({x:40,y:18,kind:'road',turnsLeft:2},{x:41,y:19,kind:'level',turnsLeft:1},{x:39,y:20,kind:'rail',turnsLeft:3},{x:37,y:15,kind:'port',turnsLeft:2},{x:36,y:17,kind:'town',turnsLeft:4},{x:39,y:16,kind:'fort',turnsLeft:5})
+Object.assign(all.deposits,{'38,14':'silver','36,15':'gold','36,19':'gems','36,20':'diamonds'})
+for(const [x,y,level] of [[39,16,2],[36,17,3],[38,21,4]])all.forts.find(f=>f.x===x&&f.y===y).level=level
+all.fleets.push({x:43,y:21,owner:me,size:2},{x:43,y:21,owner:other,size:12})
 fs.mkdirSync(new URL('dist/',import.meta.url),{recursive:true})
-fs.writeFileSync(new URL('dist/party.js',import.meta.url),'const party='+JSON.stringify({me,grid,boards})+'\n')
+fs.writeFileSync(new URL('dist/party.js',import.meta.url),'const party='+JSON.stringify({me,grid,boards,all})+'\n')
