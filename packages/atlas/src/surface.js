@@ -25,7 +25,15 @@ function terrainSampler(data){
 function surfaceMesh(data){
  const W=data.grid.w,H=data.grid.h,K=1,S=64,rocks=[];
  const world=terrainSampler(data)
- const coastNoise=randomField(data.grid.seed).noise
+ const {noise:coastNoise,rand:joint}=randomField(data.grid.seed)
+ // Piecewise planar rock joints. Rotated triangles give the shore straight
+ // runs and abrupt changes of direction without following grid rows.
+ function fracture(u,v){
+  const i=Math.floor(u),j=Math.floor(v),x=u-i,y=v-j
+  const a=joint(i,j,981),b=joint(i+1,j,981),c=joint(i,j+1,981),d=joint(i+1,j+1,981)
+  const f=x+y<1?a*(1-x-y)+b*x+c*y:d*(x+y-1)+b*(1-y)+c*(1-x)
+  return clamp((f-.5)*3.6,-1,1)
+ }
 // Zero crossings of the terrain mesh, in cell coordinates.
 function shoreline(nx,ny,steps){
  const stride=nx+1,N=stride*(ny+1),values=new Float32Array(N),distance=new Float32Array(N).fill(1),occupied=new Set();
@@ -39,7 +47,10 @@ function shoreline(nx,ny,steps){
   const cut=coastNoise(v,u*1.51,.243,942)
   const tooth=coastNoise(u,v,.146,943)
   const headland=clamp((4*base-world.coast(x-.52,y)-world.coast(x+.52,y)-world.coast(x,y-.52)-world.coast(x,y+.52))*.42)
-  const erosion=.39*ledge+.24*cut+.139*tooth+.055+.41*headland
+  const fault=fracture((u+.32*v)/.61,v/.47)
+  // Preserve narrow capes and cut deeper notches on long straight runs.
+  const block=fracture(v/.89,(u-.24*v)/.75)
+  const erosion=.15*ledge+.12*cut+.082*tooth+.16+.53*headland+.53*fault+.49*block+.31*Math.max(0,block)
   return base+erosion*(1-smooth(clamp((Math.abs(base)-.18)/.77)))
  }
  for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++)values[j*stride+i]=contour(i/steps-2,j/steps-2);
@@ -49,7 +60,7 @@ function shoreline(nx,ny,steps){
    const pos=l*stride+k;
    distance[pos]=Math.min(distance[pos],((a-k)**2+(b-l)**2)/64)
   }
-  const key=Math.floor(a/2)+','+Math.floor(b/2);
+  const key=Math.floor(a/1.5)+','+Math.floor(b/1.5);
   if(occupied.has(key))return;
   occupied.add(key);
   const dx=contour(x+.125,y)-contour(x-.125,y),dy=contour(x,y+.125)-contour(x,y-.125);
@@ -60,9 +71,16 @@ function shoreline(nx,ny,steps){
   const depth=Math.max(0,-world.coast(x-.24*Math.cos(theta),y-.24*Math.sin(theta)));
   // Adjacent cuts share geology, and distant edits never renumber the coast.
   const exposure=coastNoise(x,y,1.14,681)+rock*.62+depth*.16
-  const family=exposure>-.03?0:4
+  const family=exposure>-.22||depth>1.03?0:4
   const id=family+Math.min(3,Math.floor(2+2*coastNoise(x,y,.29,682)))
   const len=S*(.57+.112*hash+.10*rock+.045*depth+.114*coastNoise(x,y,.42,947));
+  // Keep the finer shoreline samples for the water even where a single
+  // large face spans several crossings. Preserve corners with opposed normals.
+  for(let n=rocks.length-1;n>=0;n--){
+   const [u,v,angle,other]=rocks[n]
+   if(y*S-v>S*.6)break
+   if(Math.cos(angle-theta)>.56&&Math.hypot(x*S-u,y*S-v)<S*(id<4&&other<4?.365:.27))return
+  }
   rocks.push([x*S,y*S,theta,id,len,rock,depth])
  }
  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
