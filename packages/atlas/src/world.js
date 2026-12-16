@@ -30,7 +30,7 @@ function compute(grid){
  context.mountains=mountainPlan(context)
  world.ranges={summits:[...context.mountains.nodes.values()],links:context.mountains.edges}
  buildRelief(world,context)
- world.mesh=surfaceMesh(world)
+ world.mesh=surfaceMesh(world,flowMap.distance)
  placeNature(world,context)
  buildBoundaries(world,{w,h,areas,extendY,noise,S})
  world.revision=0

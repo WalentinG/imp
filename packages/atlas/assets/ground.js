@@ -13,12 +13,15 @@ shader(gl.VERTEX_SHADER,`
 layout(location=0) in vec4 vertex;
 layout(location=1) in vec3 slope;
 layout(location=2) in vec3 habitat;
+layout(location=3) in float hardness;
+out float bedrock;
 out vec3 cover;
 uniform vec4 view;
 out vec2 uv;
 out vec2 relief;
 out vec3 normal;
 void main(){
+ bedrock=hardness;
  uv=vertex.xy;
  relief=vertex.zw;
  normal=slope;cover=habitat;
@@ -30,6 +33,7 @@ in vec2 uv;
 in vec2 relief;
 in vec3 normal;
 uniform int diagnostic;
+in float bedrock;
 in vec3 cover;
 uniform sampler2D meadow,hill,deep,shoal;
 out vec4 color;
@@ -82,7 +86,7 @@ void main(){
  float glint=smoothstep(.095,.25,streak)*smoothstep(.31,.435,surge);
  ocean+=vec3(.47,.50,.48)*glint*shelf;
  float spray=smoothstep(.328,.40,turbulence)*lace;
- ocean=mix(ocean,vec3(.89,.98,.96),clamp(wash*crest*.94+spray*1.18+froth*.88,0.,1.));
+ ocean=mix(ocean,vec3(.89,.98,.96),clamp(wash*crest*.64+spray*.84+froth*.53,0.,1.));
  float detail=texture(hill,uv/1.8,.95).g-.36;
  vec2 crags=vec2(dFdx(detail),dFdy(detail));
  vec3 n=normalize(vec3(normal.xy*1.49+vec2(detail,grain)*.39+clamp(crags*.48,-.135,.135),1.));
@@ -133,6 +137,19 @@ void main(){
  soil*=mix(vec3(.93,1.015,1.06),vec3(1.18,1.14,.88),daylight)*exposure;
  soil+=vec3(.008,.013,.021)*(1.-daylight);
  soil+=vec3(.19,.165,.09)*(blade-.36)*coverLight;
+ // Wet sand, windblown upper beach and a broken line of swash.
+ float dune=shore+.67*detail+.48*grit+.44*(folds-.37);
+ float dry=smoothstep(.035,.21,shore+detail*.24);
+ vec3 sand=mix(vec3(.58,.445,.285),vec3(.89,.76,.52),dry);
+ sand+=.23*detail+.17*grit+.18*grain+.12*(normal.z-1.);
+ sand=mix(sand,vec3(.32,.31,.17)+.39*detail,wet*.89);
+ float ledge=smoothstep(.30,.58,bedrock+detail*.45);
+ vec3 lip=mix(vec3(.23,.19,.14),soil*1.17,smoothstep(.01,.36,dune))+.46*detail+.22*grain;
+ soil=mix(soil,mix(sand,lip,ledge),1.-smoothstep(.24,.60,dune+.17*wet));
+ float shoalLight=smoothstep(-.86,.0,shore+.9*grain);
+ ocean=mix(ocean,vec3(.37,.79,.71)+.38*detail,shoalLight*.43);
+ float swash=1.-smoothstep(.017,.163+.09*ledge,abs(shore+.064+.18*ledge+.41*(breaker-.34)));
+ ocean=mix(ocean,vec3(.93,.99,.92),swash*clamp(.84+2.6*grain,.12,.96));
  if(diagnostic!=0){
   vec3 clay=vec3(.62,.55,.43)*normal.z;
   vec3 illumination=vec3(.54*normal.z);
@@ -148,7 +165,7 @@ gl.useProgram(program);
 let count;
 const debugUniform=gl.getUniformLocation(program,'diagnostic')
 const view=gl.getUniformLocation(program,'view');
-const buffer=gl.createBuffer(),indices=gl.createBuffer();
+const buffer=gl.createBuffer(),indices=gl.createBuffer(),coastBuffer=gl.createBuffer();
 function upload(mesh,K){
  const {verts:base,ids}=mesh,verts=K===1?base:base.slice();
  if(K!==1)for(let i=0;i<verts.length;i+=10){verts[i+1]*=K;verts[i+2]*=K}
@@ -159,6 +176,9 @@ function upload(mesh,K){
  gl.vertexAttribPointer(1,3,gl.FLOAT,false,40,16);
  gl.enableVertexAttribArray(2);gl.vertexAttribPointer(2,3,gl.FLOAT,false,40,28);
 
+ gl.bindBuffer(gl.ARRAY_BUFFER,coastBuffer);
+ gl.bufferData(gl.ARRAY_BUFFER,mesh.hardnessMap,gl.STATIC_DRAW);
+ gl.enableVertexAttribArray(3);gl.vertexAttribPointer(3,1,gl.UNSIGNED_BYTE,true,0,0);
  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,indices);
  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,ids,gl.STATIC_DRAW);
  count=ids.length;

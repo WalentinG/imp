@@ -14,7 +14,7 @@ const terrainLayer=createGround({gl,SUN});
 const {spriteAt,illuminate,castShadow,shadow}=createSpritePainter({ctx,clamp,SUN,live});
 const cutSheet=createSheetCutter({sprite,clamp});
 const trees=createTreePrep({sprite,clamp,smooth});
-const coast=createCoastPainter({ctx,sprite,spriteAt,shadow,clamp,smooth,shift,SUN,S,live});
+const coast=createCoastPainter({ctx,sprite,spriteAt,shadow,S,live});
 const ranges=createRangePainter({ctx,sprite,spriteAt,illuminate,shadow,clamp,smooth,mix,lightAt,SUN,S,live});
 const towns=createTowns({sprite,clamp,smooth});
 const drawMarshes=createMarshPainter({ctx,S,live});
@@ -126,6 +126,6 @@ async function initialize(){
  for(const s of all)if(s.foot)ranges.blendFootprint(s);
  for(const s of all)if(s.cut)trees.cutCrown(s);
  for(const s of all)if(s.canopy)trees.shadeCanopy(s);
- coast.prepare(all.filter(s=>s.use==='coast'));
+ coast.prepare(sprite.granite.image);
  terrainLayer.bindTextures(['meadow','hill','deep','shoal'].map(name=>sprite['tex-'+name].image));
 }

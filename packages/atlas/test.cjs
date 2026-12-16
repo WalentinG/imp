@@ -6,6 +6,12 @@ global.portugalGrid=new Function(require("fs").readFileSync("assets/portugal.js"
 for(const input of [pt,w.randomInput(1055),...Array.from({length:13},(_,i)=>w.sampleScene(i))]){
  const copy=structuredClone(input)
  const a=w.generateWorld(input)
+ assert.equal(a.mesh.hardnessMap.length,a.mesh.verts.length/10)
+ for(const piece of a.mesh.rocks)assert(piece.every(Number.isFinite))
+ for(const [u,v,kind,size] of a.mesh.strand){
+  assert(Number.isFinite(u+v+size)&&size>0&&kind>=0&&kind<4)
+ }
+ if(input===pt)assert(a.mesh.rocks.length>0&&a.mesh.strand.length>0)
  if(old)assert.deepEqual(a,old.generateWorld(input))
  const b=w.updateCell(a,4,3,'M')
  assert.deepEqual(b,w.generateWorld(b.grid))
