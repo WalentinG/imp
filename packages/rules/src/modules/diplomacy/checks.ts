@@ -11,7 +11,7 @@ import { DIPLOMACY, atWar, missionOf, relationOf, type DiplomacyState } from './
 const own = (ctx: ReadCtx): DeepReadonly<DiplomacyState> => ctx.read<DiplomacyState>(DIPLOMACY);
 
 /** Почему с этой страной нельзя иметь дел; null — можно: она независима, на карте, и войны с ней нет (Ю7). */
-function closed(ctx: ReadCtx, power: PowerId, minor: string): string | null {
+export function closed(ctx: ReadCtx, power: PowerId, minor: string): string | null {
   if (!minorsLeft(ctx.settings, ctx.read<PoliticsState>(POLITICS)).includes(minor)) return 'нет такой малой страны на карте';
   return atWar(own(ctx), power, minor) ? 'идёт война' : null;
 }

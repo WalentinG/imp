@@ -36,3 +36,8 @@ export const FRIEND_RELATION = 50;
 export const WAR_FRIENDS_PENALTY = 10;
 /** Ы7: на сколько лучше относятся к объявившему державы, у которых с жертвой отношения ниже нуля [Н]. */
 export const WAR_ENEMIES_BONUS = 5;
+
+/** Ы9: сколько отношений даёт пакт о ненападении, один раз [Н]. */
+export const PACT_RELATION = 10;
+/** Ы11: на сколько падают отношения со всеми, когда держава нарушила слово [Н]. */
+export const BREACH_PENALTY = 30;

@@ -10,7 +10,8 @@ import { fallenIn, ifPlaying, minorsOnMap } from '../politics/api.ts';
 import { claim, granted, type Claim } from '../stock/api.ts';
 import { DIPLOMACY, type AidPlan, type Aided, type DiplomacyState, type Joined, type Opened, type Relation, type Ties } from './api.ts';
 import { checkAid, checkConsulate, checkEmbassy, checkJoin } from './checks.ts';
-import { fromDeals, penalty } from './relations.ts';
+import { fromDeals, fromPact, penalty } from './relations.ts';
+import { checkPact, settle } from './pact.ts';
 import { warPrice } from './price.ts';
 import { moveStanding, startStanding, withoutFallen } from './standing.ts';
 import { checkPeace, checkWar, declare, reconcile } from './war.ts';
@@ -49,9 +50,9 @@ const without = <T>(ties: Ties<T>, gone: readonly string[]): Ties<T> =>
   Object.fromEntries(Object.entries(ties).map(([power, tie]) => [power, Object.fromEntries(Object.entries(tie).filter(([minor]) => !gone.includes(minor) && !gone.includes(power)))]));
 
 /** Э6, Э8: павших стран в дипломатии нет: ни отношений, ни представительств, ни войн с предложениями мира. */
-const forget = ({ relations, missions, aid, wars, offers, standing }: DiplomacyState, fallen: readonly string[]): DiplomacyState => {
+const forget = ({ relations, missions, aid, wars, offers, pacts, standing }: DiplomacyState, fallen: readonly string[]): DiplomacyState => {
   const alive = (pair: [string, string]): boolean => !pair.some((country) => fallen.includes(country));
-  return { relations: without(relations, fallen), missions: without(missions, fallen), aid: without(aid, fallen), wars: wars.filter(alive), offers: offers.filter(alive), standing: withoutFallen(standing, fallen) };
+  return { relations: without(relations, fallen), missions: without(missions, fallen), aid: without(aid, fallen), wars: wars.filter(alive), offers: offers.filter(alive), pacts: pacts.filter(alive), standing: withoutFallen(standing, fallen) };
 };
 
 /** А8: подарки этого хода по планам всех держав. */
@@ -63,10 +64,10 @@ export const diplomacy = defineModule<DiplomacyState>({
 
   init: ({ settings }) => {
     const each = <T>(tie: () => Record<string, T>): Ties<T> => Object.fromEntries(settings.powers.map((p) => [p, tie()]));
-    return { relations: each(() => Object.fromEntries(minorsOnMap(settings).map((m) => [m, 0]))), missions: each(() => ({})), aid: each(() => ({})), wars: [], offers: [], standing: startStanding(settings.powers) };
+    return { relations: each(() => Object.fromEntries(minorsOnMap(settings).map((m) => [m, 0]))), missions: each(() => ({})), aid: each(() => ({})), wars: [], offers: [], pacts: [], standing: startStanding(settings.powers) };
   },
 
-  orders: ifPlaying({ consulate: checkConsulate, embassy: checkEmbassy, aid: checkAid, join: checkJoin, war: checkWar, peace: checkPeace }),
+  orders: ifPlaying({ consulate: checkConsulate, embassy: checkEmbassy, aid: checkAid, join: checkJoin, war: checkWar, peace: checkPeace, pact: checkPact }),
 
   phases: {
     orders: ({ self, orders }) => {
@@ -94,19 +95,27 @@ export const diplomacy = defineModule<DiplomacyState>({
     diplomacy: ({ self, orders, settings }) => {
       const gone = joins(orders);
       const left = gone.map((j) => j.minor);
-      const { wars: going, offers } = structuredClone(self) as DiplomacyState;
+      const { wars: going, offers, pacts } = structuredClone(self) as DiplomacyState;
       const state: DiplomacyState = {
         relations: without(self.relations, left),
         missions: without(self.missions, left),
         aid: without(self.aid, left),
         wars: going.filter(([, to]) => !left.includes(to)),
         offers,
+        pacts: pacts.filter(([, minor]) => !left.includes(minor)),
         standing: { ...self.standing },
       };
+      const start = wars(orders, gone);
+      const pact = (o: Order): string | null => (left.includes(o.minor as string) ? GONE : start.some((w) => w.power === o.power && w.to === o.minor) ? 'война объявлена в этот ход' : null);
       const peace = orders.filter((o, i) => o.order === 'peace' && isFirst(o, i, orders) && !gone.some((j) => j.minor === o.to));
       return {
         state,
-        events: [...gone.map((data) => ({ type: 'diplomacy/joined', data })), ...declare(state, wars(orders, gone)), ...reconcile(state, peace, settings.powers)],
+        events: [
+          ...gone.map((data) => ({ type: 'diplomacy/joined', data })),
+          ...declare(state, start),
+          ...reconcile(state, peace, settings.powers),
+          ...settle(state, orders.filter((o, i) => o.order === 'pact' && isFirst(o, i, orders)), pact),
+        ],
       };
     },
 
@@ -121,7 +130,7 @@ export const diplomacy = defineModule<DiplomacyState>({
       for (const [power, ties] of Object.entries(state.relations)) {
         const lost = penalty(events, power);
         for (const [minor, from] of Object.entries(ties)) {
-          const to = Math.max(0, from + fromDeals(self, events, power, minor) + gift(power, minor) - lost + (price.relations[power]?.[minor] ?? 0));
+          const to = Math.max(0, from + fromDeals(self, events, power, minor) + gift(power, minor) + fromPact(events, power, minor) - lost + (price.relations[power]?.[minor] ?? 0));
           ties[minor] = to;
           if (to !== from) out.push({ type: 'diplomacy/relation', data: { power, minor, from, to } satisfies Relation });
         }
