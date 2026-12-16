@@ -40,11 +40,30 @@ function install(data){
   path.center=[points[0][0]*S/L,points[0][1]*S*K/L];
   return path
  });
- for(const {points,width} of data.rivers)for(let i=1;i<points.length;i++){
-  const path=line(points.slice(i-1,i+1)),[u,v]=path.center;
-  const h=width[i]*S/L,glint=Math.sin(u*371+v*291),span=h*(.81+.115*Math.sin(u*.14+v*.08)+.065*glint);
-  const [x,y]=project(points[i][0]/L,points[i][1]/L),angle=Math.atan2(y-v,x-u),a=angle+(glint>0?1:-1)*Math.PI/2;
-  channels.push({path,u,v,width:span,glint,angle,x:u+Math.cos(a)*span*.48,y:v+Math.sin(a)*span*.48})
+ // Extend outgoing channels through the same two-cell apron as the mesh.
+ // Keep render-only samples out of the game river and crossing data.
+ function visibleReach(river){
+  if(!data.extendY||!river.points.length)return river
+  const [x,y]=river.points.at(-1),edge=y<0?-1:y>H*L?1:0
+  if(!edge)return river
+  const points=river.points.slice(),width=river.width.slice()
+  const distance=2*L-Math.abs(y-(edge>0?H*L:0))
+  const count=Math.ceil(distance/(L*.05))
+  for(let i=1;i<=count;i++){
+   const t=i/count
+   points.push([x+.072*L*t*Math.sin(t*6+x/L),y+edge*distance*t])
+   width.push(river.width.at(-1))
+  }
+  return {points,width}
+ }
+ for(const river of data.rivers){
+  const {points,width}=visibleReach(river)
+  for(let i=1;i<points.length;i++){
+   const path=line(points.slice(i-1,i+1)),[u,v]=path.center;
+   const h=width[i]*S/L,glint=Math.sin(u*371+v*291),span=h*(.81+.115*Math.sin(u*.14+v*.08)+.065*glint);
+   const [x,y]=project(points[i][0]/L,points[i][1]/L),angle=Math.atan2(y-v,x-u),a=angle+(glint>0?1:-1)*Math.PI/2;
+   channels.push({path,u,v,width:span,glint,angle,x:u+Math.cos(a)*span*.48,y:v+Math.sin(a)*span*.48})
+  }
  }
  bakeWater();
 }
