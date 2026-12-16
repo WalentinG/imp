@@ -1,0 +1,57 @@
+// Производство и торговля: делает самый выгодный по нынешним ценам материал, покупает на него сырьё, продаёт готовое.
+import type { Game, PowerId } from '@imp/rules';
+import { RECIPES, RECIPE_IDS, type Good, type RecipeId, type TradeGood } from '@imp/rules/content';
+import type { Plan } from '@imp/rules/modules/industry';
+import { holdsOf } from '@imp/rules/modules/navy';
+import { bidLimit, recipeOpen } from '@imp/rules/modules/technology';
+import type { Lots } from '@imp/rules/modules/trade';
+import { labor, nav, shelf, tec, trd } from './parts.ts';
+
+const inputsOf = (recipe: RecipeId): [TradeGood, number][] => Object.entries(RECIPES[recipe].input) as [TradeGood, number][];
+
+export interface Deals {
+  readonly plan: Plan;
+  readonly bids: Lots;
+  readonly offers: Lots;
+}
+
+/** `wants` — чего из готового не хватает самой державе: это бот делает раньше, чем самое выгодное. */
+export function deals(game: Game, power: PowerId, wants: Lots): Deals {
+  const { prices } = trd(game);
+  const holds = holdsOf(nav(game), power);
+  const left: Record<Good, number> = { ...shelf(game, power) };
+  const full = labor(game, power);
+
+  const profit = (id: RecipeId): number => prices[RECIPES[id].output as TradeGood] - inputsOf(id).reduce((sum, [good, n]) => sum + n * prices[good], 0);
+  // Сортировка устойчива: при равной выгоде раньше тот, кто раньше в таблице рецептов.
+  const open = RECIPE_IDS.filter((id) => recipeOpen(tec(game), power, id));
+  const ranked = open.filter((id) => profit(id) > 0).sort((a, b) => profit(b) - profit(a));
+  const lack = (id: RecipeId): number => wants[RECIPES[id].output as TradeGood] ?? 0;
+  const own = Object.keys(wants).flatMap((good) => open.filter((id) => RECIPES[id].output === good && lack(id) > 0));
+
+  // Из сырья на складе — сначала нужное самому, потом самое выгодное, остатком труда — следующее.
+  const plan: Plan = {};
+  let free = full;
+  const make = (id: RecipeId, most: number): void => {
+    const count = Math.min(most, Math.floor(free / RECIPES[id].labor), ...inputsOf(id).map(([good, n]) => Math.floor(left[good] / n)));
+    if (count <= 0) return;
+    plan[id] = (plan[id] ?? 0) + count;
+    free -= count * RECIPES[id].labor;
+    for (const [good, n] of inputsOf(id)) left[good] -= count * n;
+  };
+  for (const id of own) make(id, lack(id));
+  for (const id of ranked) make(id, Infinity);
+
+  // На следующий ход — сырьё на весь труд: сперва под нужное самому, потом под самое выгодное. Его может не достаться,
+  // поэтому оставшиеся заявки (Т4) — под следующие по выгоде.
+  const bids: Lots = {};
+  for (const [id, most] of [...own.map((id) => [id, lack(id)] as const), ...ranked.map((id) => [id, Infinity] as const)]) {
+    const wanted = inputsOf(id)
+      .map(([good, n]) => [good, Math.min(holds, n * Math.min(most, Math.floor(full / RECIPES[id].labor)) - left[good])] as const)
+      .filter(([good, n]) => n > 0 && !(good in bids));
+    if (Object.keys(bids).length + wanted.length <= bidLimit(tec(game), power)) Object.assign(bids, Object.fromEntries(wanted));
+  }
+
+  const ready = RECIPE_IDS.map((id) => RECIPES[id].output as TradeGood).map((good) => [good, Math.min(left[good], holds)] as const);
+  return { plan, bids, offers: Object.fromEntries(ready.filter(([, n]) => n > 0)) };
+}

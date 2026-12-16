@@ -1,0 +1,59 @@
+// Какие науки учить: начатое бот держит, свободные места занимает тем, в чём отстал от соседей, потом — по своему списку.
+import type { Game, Order, PowerId } from '@imp/rules';
+import { MAX_PAYMENT, REGIMENTS, REGIMENT_KINDS, TECHS, TECH_IDS, isNewWorldTech, type TechId } from '@imp/rules/content';
+import { placesOf, regimentOpen, type ResearchPlan } from '@imp/rules/modules/technology';
+import { homeOf, neighboursOf, overland, pol, powersOf, provincesOf, shelf, tec } from './parts.ts';
+
+/** Казна, ниже которой бот не копит на корабль и пушку и не открывает представительств. */
+export const RESERVE = 1000;
+/** Сколько наука оставляет в казне на сырьё. */
+const PURSE = 200;
+
+/** Наука со всеми предшественниками, от первых к ней самой. */
+const path = (id: TechId): TechId[] => [...TECHS[id].needs.flatMap(path), id];
+const list = (...goals: readonly TechId[]): TechId[] => [...new Set(goals.flatMap(path))];
+
+/** К чему бот идёт: еда и форты, первая пушка, печатный станок, пехота со сталью, дороги, дальше — прочие военные. */
+const GOALS: readonly TechId[] = ['landEnclosure', 'mineEngineering', 'animalHusbandry', 'seedDrill', 'horseArtillery', 'printingPress', 'bayonet', 'roadConstruction', 'weaponCraftsmanship', 'moldboardPlow', 'artilleryTactics', 'siegeEngineering', 'explosives', 'diplomaticExpertise', 'empireBuilding'];
+const CHEAP = [...TECH_IDS].sort((a, b) => TECHS[a].price - TECHS[b].price);
+const LAND = list(...GOALS, ...CHEAP);
+/** Кому плыть, тому раньше всего шлюп и галеон, потом фрегат. */
+const SEA = list('navigation', 'convoying', ...GOALS.slice(0, 7), 'advancedHullDesign', ...GOALS, ...CHEAP);
+
+/** Ъ15: науки, которыми соседи открыли виды полков и кораблей, а держава ещё нет, — с предшественниками. Корабли — только кому плыть. */
+function behind(game: Game, power: PowerId): TechId[] {
+  const { known } = tec(game)[power]!;
+  const fleet = seaward(game, power);
+  const ours = provincesOf(game, power).flatMap((p) => neighboursOf(game.board, p)).map((p) => pol(game).owners[p]);
+  const near = powersOf(game).filter((p) => p !== power && (fleet || ours.includes(p)));
+  return list(...near.flatMap((p) => tec(game)[p]!.known).filter((id) => !known.includes(id) && (TECHS[id].regiment || (fleet && TECHS[id].ship))).sort((a, b) => TECHS[a].price - TECHS[b].price));
+}
+
+/** Есть ли держава, до которой по суше не дойти: тогда нужен флот. */
+export function seaward(game: Game, power: PowerId): boolean {
+  const land = overland(game, power);
+  return powersOf(game).some((p) => !land.has(homeOf(game, p)));
+}
+
+/** Ъ16: открыт вид полка, которому нужна сталь, — учить плавку. */
+const steel = (game: Game, power: PowerId): TechId[] =>
+  REGIMENT_KINDS.some((kind) => 'steel' in REGIMENTS[kind].cost && regimentOpen(tec(game), power, kind)) ? list('crucibleProcess') : [];
+
+/** Вкладывает в проекты по очереди, сколько можно, пока в казне остаётся запас; остальные ждут без денег (Ъ17). Приказа нет, если план прежний. `cost` — сколько денег уйдёт. */
+export function study(game: Game, power: PowerId): { orders: Order[]; cost: number } {
+  const { known, plan } = tec(game)[power]!;
+  const begun = TECH_IDS.filter((id) => id in plan);
+  // Й47: наук Нового Света на картах без него нет.
+  const fresh = [...new Set([...steel(game, power), ...behind(game, power), ...(seaward(game, power) ? SEA : LAND)])]
+    .filter((id) => !isNewWorldTech(id) && !known.includes(id) && !(id in plan) && TECHS[id].needs.every((need) => known.includes(need)))
+    .slice(0, Math.max(0, placesOf(known) - begun.length));
+  const next: ResearchPlan = { ...plan };
+  let cost = 0;
+  for (const id of [...begun, ...fresh]) {
+    const pay = (TECHS[id].price * MAX_PAYMENT) / 100;
+    next[id] = shelf(game, power).money - cost - pay >= PURSE ? pay : 0;
+    cost += next[id]!;
+  }
+  const orders = fresh.length || begun.some((id) => next[id] !== plan[id]) ? [{ power, order: 'research', plan: next }] : [];
+  return { orders, cost };
+}
