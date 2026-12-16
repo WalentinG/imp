@@ -3,13 +3,15 @@ const get=s=>document.querySelector(s),palette=get('aside'),menu=get('details'),
 const narrow=()=>matchMedia('(max-width:940px)').matches;
 const undoStack=[],field=get('input'),toggle=get('#grid');
 let brush=-1,lastPoint=null,painting=false,origin=null,roadTarget=null;
+const ROAD_BRUSH=18;
 function remember(){
  undoStack.push({token:active.landToken,grid:structuredClone(active.grid),cx,cy,zoom,K});
  if(undoStack.length>24)undoStack.shift()
 }
 function selectBrush(id){
  if(id!==-1&&diagnostic){diagnostic=0;invalidate()}
- brush=id;origin=null;roadTarget=null;roadPreview=null;invalidate();pan.setAttribute('aria-pressed',id===-1);
+ brush=id;origin=null;roadTarget=null;roadPreview=null;roadStart=null;invalidate();pan.setAttribute('aria-pressed',id===-1);
+ get('#road').setAttribute('aria-pressed',id===ROAD_BRUSH);
  get('#brushes').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',id===i));
  if(narrow())palette.hidden=true
 }
@@ -30,9 +32,15 @@ function setHover(cell){
  hover=cell;invalidate()
 }
 const hoverAt=e=>{
- const cell=e.pointerType==='touch'?null:cellAt(e)
+ const cell=e.pointerType==='touch'?null:cellAt(e),changed=String(cell)!==String(hover)
  setHover(cell)
  if(brush===17&&origin&&cell){previewRoad(origin,...cell);invalidate()}
+ if(brush===ROAD_BRUSH&&changed){
+  roadPreview=null;
+  if(roadStart&&cell&&canDrawRoad(...roadStart,...cell,active.grid))
+   previewRoad({x:roadStart[0],y:roadStart[1]},...cell)
+  invalidate()
+ }
 };
 // Клик в режиме «Двигать»: следующий уровень по кругу, после предела пусто.
 function cycleLevel(p){
@@ -43,11 +51,28 @@ function cycleLevel(p){
  const level=active.grid.levels?.[x+','+y]??0,max='sr'.includes(c)?1:4;
  remember();setBuilding(active,x,y,level<max?level+1:0);invalidate()
 }
+// Free construction in the editor only. An edge is committed immediately;
+// the next click extends it without adding or moving any game unit.
+function paintRoad(x,y){
+ const g=active.grid
+ if('~?'.includes(g.cells[y][x]))return
+ const start=roadStart
+ roadPreview=null
+ if(start&&start[0]===x&&start[1]===y)roadStart=null
+ else{
+  if(start&&canDrawRoad(...start,x,y,g)){
+   remember();setRoad(active,...start,x,y)
+  }
+  roadStart=[x,y]
+ }
+ invalidate()
+}
 function paint(p){
  const cell=cellAt(p);
  if(!cell||lastPoint===cell.join())return;
  const [x,y]=cell;
  lastPoint=x+','+y;
+ if(brush===ROAD_BRUSH){paintRoad(x,y);return}
  if(brush>=12&&painting)return;
  const g=structuredClone(active.grid),hit=t=>t.x===x&&t.y===y;
  if(brush===17){
@@ -115,17 +140,18 @@ function bind(){
  scenes.forEach((name,id)=>button(name,()=>loadGrid(sampleScene(id>=9?id+1:id))));
  get('#paletteToggle').onclick=()=>{palette.hidden=!palette.hidden;menu.open=false};
  menu.ontoggle=()=>{if(menu.open&&narrow())palette.hidden=true};
+ get('#road').onclick=()=>{pan.textContent='Двигать';selectBrush(brush===ROAD_BRUSH?-1:ROAD_BRUSH)};
  pan.onclick=()=>{pan.textContent='Двигать';selectBrush(-1)};
  toggle.onclick=()=>{provinceView=false;labels=showGrid&&!labels;showGrid=labels||!showGrid;toggle.textContent=labels?'Коды':showGrid?'Линии':'Сетка';toggle.setAttribute('aria-pressed',showGrid);invalidate()};
  get('#random').onclick=()=>loadGrid(randomInput(!field.value||+field.value===active.grid.seed?crypto.getRandomValues(new Uint32Array(1))[0]:Number(field.value)||1055));
  field.onkeydown=e=>{if(e.key==='Enter'&&Number.isFinite(+field.value)){field.blur();loadGrid(randomInput(+field.value))}};
  get('#clear').onclick=()=>loadGrid(emptyGrid(W,H,active.grid.seed));
- get('#undo').onclick=()=>{roadPreview=null;roadTarget=null;origin=null;const t=undoStack.pop();if(!t)return;({cx,cy,zoom,K}=t);field.value=t.grid.seed;if(t.token===active.landToken&&active.projection===K){
+ get('#undo').onclick=()=>{roadPreview=null;roadStart=null;roadTarget=null;origin=null;const t=undoStack.pop();if(!t)return;({cx,cy,zoom,K}=t);field.value=t.grid.seed;if(t.token===active.landToken&&active.projection===K){
   active.grid=t.grid;active.crossings=capitalCrossings(active,t.grid.cellSize??128);active.revision++
  }else install(generateWorld(t.grid));invalidate()};
  get('#plus').onclick=()=>scaleAt(innerWidth/2,innerHeight/2,1.3);
  get('#minus').onclick=()=>scaleAt(innerWidth/2,innerHeight/2,1/1.3);
- canvas.onpointerleave=()=>{setHover(null);if(brush===17){roadPreview=null;invalidate()}};
+ canvas.onpointerleave=()=>{setHover(null);if(brush===17||brush===ROAD_BRUSH){roadPreview=null;invalidate()}};
  bindPointer({
   tap:cycleLevel,hover:hoverAt,
   start(){menu.open=false;lastPoint=null},

@@ -111,6 +111,25 @@ get('#undo').onclick();assert.deepEqual(active.grid.units,demoUnits);
  get('#undo').onclick();get('#undo').onclick();assert.deepEqual(active.grid,before)
  selectBrush(-1)
 }
+// Free road brush remains usable after clearing the map without units.
+{
+ const before=structuredClone(active.grid)
+ get('#clear').onclick();assert.equal(active.grid.units?.length??0,0)
+ const land=active.land,builds=landBuilds
+ get('#road').onclick();assert.equal(brush,ROAD_BRUSH);assert.equal(get('#road')['aria-pressed'],true)
+ click(4,3);assert.deepEqual(roadStart,[4,3]);assert.equal(active.grid.roads?.length??0,0)
+ click(4,4);click(5,4);assert.deepEqual(active.grid.roads,[[4,3,4,4],[4,4,5,4]])
+ click(4,4);assert.equal(active.grid.roads.length,2) // travel along existing edge
+ click(4,4);assert.equal(roadStart,null)
+ click(1,1);click(7,1);assert.equal(active.grid.roads.length,2) // not neighbours
+ assert.deepEqual(roadStart,[7,1])
+ put(active.grid,8,1,'~');click(8,1);assert.deepEqual(roadStart,[7,1]);put(active.grid,8,1,'.')
+ assert.equal(active.grid.units?.length??0,0);assert.equal(active.land,land);assert.equal(landBuilds,builds)
+ get('#undo').onclick();assert.equal(active.grid.roads.length,1);assert.equal(roadStart,null)
+ get('#undo').onclick();assert.equal(active.grid.roads?.length??0,0)
+ get('#undo').onclick();assert.deepEqual(active.grid,before)
+ selectBrush(-1);assert.equal(get('#road')['aria-pressed'],false)
+}
 selectBrush(9);click(3,3);assert.equal(active.grid.cells[3][3],'M');
 toggle.onclick();assert(showGrid);toggle.onclick();assert(labels);toggle.onclick();assert(!showGrid);
 for(let i=0;i<13;i++){

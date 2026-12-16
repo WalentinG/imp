@@ -91,6 +91,7 @@ function draw(){
   ctx.save();ctx.strokeStyle='#fff1a5';ctx.lineWidth=ROAD_WIDTH;ctx.globalAlpha=.72
   ctx.setLineDash([5,3]);ctx.stroke(roadPreview);ctx.restore()
  }
+ if(roadStart&&String(roadStart)!==String(hover))overlay.drawHover(...roadStart);
  if(hover)overlay.drawHover(...hover);
  if(showGrid)overlay.drawGrid(labels,visible);
 }

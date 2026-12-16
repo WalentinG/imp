@@ -146,13 +146,16 @@ function drawCrossings(visible){
 
 
 // Atlas does not resolve game turns. Validate/submit are supplied by the game host.
+function canDrawRoad(a,b,x,y,board){
+ if(!neighbors(a,b).some(([i,j])=>i===x&&j===y))return false
+ if(!board.cells?.[y]?.[x]||'~?'.includes(board.cells[y][x]))return false
+ return !(board.roads||[]).some(([i,j,k,l])=>i===a&&j===b&&k===x&&l===y||k===a&&l===b&&i===x&&j===y)
+}
 function roadOrder(unit,x,y,board){
- if(!unit||unit.kind!=='engineer'||!neighbors(unit.x,unit.y).some(([a,b])=>a===x&&b===y))return null
- if(!active.grid.cells[y]?.[x]||'~?'.includes(active.grid.cells[y][x]))return null
- if((board.roads||[]).some(([a,b,c,d])=>a===unit.x&&b===unit.y&&c===x&&d===y||c===unit.x&&d===unit.y&&a===x&&b===y))return null
+ if(!unit||unit.kind!=='engineer'||!canDrawRoad(unit.x,unit.y,x,y,{...active.grid,roads:board.roads}))return null
  return {power:unit.owner,unit:unit.id,order:'road',x,y}
 }
-let roadPreview=null
+let roadPreview=null,roadStart=null
 function previewRoad(unit,x,y){
  roadPreview=null
  if(!unit)return

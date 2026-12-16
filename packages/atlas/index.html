@@ -19,6 +19,8 @@ strong{padding:0 12px;font: bold 20px Georgia;color:#f3d18c}
 aside{left:12px;top:max(76px,calc(env(safe-area-inset-top) + 66px));max-height:calc(100dvh - 155px);overflow:auto;width:199px}
 aside button,details button{text-align:left;width:100%;display:flex;align-items:center;gap:9px}
 aside img{width:34px;height:33px;object-fit:contain}
+#road{margin-bottom:5px;border:1px solid #f3d18c52}
+.road-icon{width:34px;height:33px;flex:none;border-radius:5px;background:linear-gradient(125deg,#415331 0 31%,#88754f 32% 38%,#c5ad7d 39% 43%,#918057 44% 56%,#c5ad7d 57% 61%,#88754f 62% 68%,#415331 69% 100%)}
 aside label{display:block;padding:8px}
 aside select{width:100%}
 option{background:#142425;color:white}
@@ -44,7 +46,7 @@ summary{padding:10px;cursor:pointer}
 <body>
 <canvas id="land"></canvas><canvas id="map"></canvas>
 <header><strong>Атлас</strong><button id="paletteToggle">Кисти</button><label for="seed">Seed</label><input id="seed" aria-label="Seed" value="1502" maxlength="64"><button id="random" class="fill">Случайный мир</button><button id="clear">Очистить</button></header>
-<aside><section id="brushes"></section><label>Постройка<select id="level"><option value="0">Без постройки</option><option value="1">Уровень 1</option><option value="2">Уровень 2</option><option value="3">Уровень 3</option><option value="4">Уровень 4</option></select></label></aside>
+<aside><button id="road" aria-pressed="false" title="Выберите начальную клетку, затем соседние. Повторный клик по началу сбрасывает выбор."><span class="road-icon" aria-hidden="true"></span>Дорога</button><section id="brushes"></section><label>Постройка<select id="level"><option value="0">Без постройки</option><option value="1">Уровень 1</option><option value="2">Уровень 2</option><option value="3">Уровень 3</option><option value="4">Уровень 4</option></select></label></aside>
 <details><summary>Сцены и JSON</summary></details>
 <footer><button id="pan" aria-pressed="true">Двигать</button><button id="grid" aria-pressed="false">Сетка</button><button id="undo">Отменить</button><button id="minus" aria-label="Отдалить">−</button><button id="plus" aria-label="Приблизить">+</button></footer>
 <div id="status">Подготовка карты…</div>
