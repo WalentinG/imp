@@ -1,5 +1,7 @@
 // Итог турнира и замера мест текстом, таблицами для заметок свода.
+import { LEVEL_NAMES, type Level } from '../src/index.ts';
 import { SIX, type MapName } from './maps.ts';
+import type { Rungs } from './levels.ts';
 import type { Casts } from './cast.ts';
 import type { Match, Seats } from './match.ts';
 import { beats, percent, row, shareIn, shareOf, type Share } from './score.ts';
@@ -58,4 +60,15 @@ export function castReport(all: readonly Casts[], maps: readonly MapName[]): str
     }),
     part('Больше всего боевых кораблей разом, среднее', (some, i) => mean(games(some).map((g) => g.raiders[i]!), 2)),
   ].join('\n');
+}
+
+/** Приёмка 10г: как часто на каждом уровне побеждает бот на месте человека — среди партий с победой и среди всех. */
+export function levelsReport(all: readonly Rungs[], maps: readonly MapName[]): string {
+  const line = (level: Level): string => {
+    const some = all.map((r) => ({ map: r.map, ...r.levels[level] }));
+    const won = (map: MapName): number => total(some.filter((r) => r.map === map).map((r) => r.won));
+    const [ended, games] = [some.map((r) => ({ hits: r.won, of: r.won + r.lost })), some.map((r) => ({ hits: r.won, of: r.won + r.lost + r.none }))];
+    return `| ${[level, `${total(games.map((g) => g.of))}; ${total(ended.map((g) => g.of))}`, ...maps.map(won), total(some.map((r) => r.won)), range(shareOf(ended)), range(shareOf(games))].join(' | ')} |`;
+  };
+  return ['Победы бота на месте человека по уровням', table(['Уровень', 'Партий; с победой', ...maps, 'все', 'Доля среди побед (95%)', 'Доля всех партий (95%)'], LEVEL_NAMES.map(line)), ''].join('\n');
 }

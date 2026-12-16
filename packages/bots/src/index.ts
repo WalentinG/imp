@@ -8,3 +8,5 @@ export { colonist, warrior } from './overseas/index.ts';
 export type { Bot } from './type.ts';
 /** Характеры (Ъ19–Ъ21): таблица и раздача; бот берёт характер третьим доводом. */
 export { CHARACTERS, MOODS, PLAIN, byCountry, inMood, shuffled, type Character, type Mood } from './character.ts';
+/** Сложность (Ъ26–Ъ28): уровень партии — фора на старте человеку или ботам. */
+export { LEVELS, LEVEL_NAMES, atLevel, type Level, type LevelsByItem } from './level.ts';

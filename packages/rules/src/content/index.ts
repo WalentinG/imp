@@ -2,6 +2,7 @@ export * from './army.ts';
 export * from './credit.ts';
 export * from './diplomacy.ts';
 export * from './goods.ts';
+export * from './headStart.ts';
 export * from './industry.ts';
 export * from './land.ts';
 export * from './navy.ts';

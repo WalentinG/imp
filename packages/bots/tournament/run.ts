@@ -1,5 +1,6 @@
 // Запуск турнира: npm run tournament. В npm test не входит.
-//   --rival previous|first|seats|characters   с кем играть; seats — замер мест шестью одинаковыми ботами, characters — шестью с характерами; без ключа — обе версии
+//   --rival previous|first|seats|characters|levels   с кем играть; seats — замер мест шестью одинаковыми ботами, characters — шестью с характерами,
+//                                  levels — бот на месте человека на пяти уровнях сложности; без ключа — обе версии
 //   --map border,islands           карты; без ключа — все три
 //   --games 1-25                   номера партий
 //   --save файл                    дописывать итог каждого номера и пропускать уже сыгранные: так прогон идёт частями
@@ -8,20 +9,24 @@ import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { bot, first, previous } from '../src/index.ts';
 import { casts, type Casts } from './cast.ts';
+import { rungs, type Rungs } from './levels.ts';
 import { MAP_NAMES, type MapName } from './maps.ts';
 import { match, seats, type Match, type Seats } from './match.ts';
-import { castReport, matchReport, seatsReport } from './report.ts';
+import { castReport, levelsReport, matchReport, seatsReport } from './report.ts';
 import { accepted } from './score.ts';
 
 const RIVALS = { previous, first } as const;
-type Task = keyof typeof RIVALS | 'seats' | 'characters';
-type Line = { readonly task: Task } & (Match | Seats | Casts);
+type Alone = 'seats' | 'characters' | 'levels';
+type Task = keyof typeof RIVALS | Alone;
+type Line = { readonly task: Task } & (Match | Seats | Casts | Rungs);
 
 const { values } = parseArgs({ options: { rival: { type: 'string' }, map: { type: 'string' }, games: { type: 'string', default: '1-25' }, save: { type: 'string' } } });
 const tasks = (values.rival?.split(',') ?? ['previous', 'first']) as Task[];
 const maps = (values.map?.split(',') ?? MAP_NAMES) as MapName[];
 const [from, to = from] = values.games!.split('-').map(Number) as [number, number?];
-const alone = (t: Task): t is 'seats' | 'characters' => t === 'seats' || t === 'characters';
+const ALONE = { seats: (map, seed) => seats(map, seed, bot), characters: (map, seed) => casts(map, seed, bot), levels: (map, seed) => rungs(map, seed, bot) } as const satisfies Record<Alone, (map: MapName, seed: number) => Seats | Casts | Rungs>;
+const REPORTS = { seats: seatsReport, characters: castReport, levels: levelsReport } as const;
+const alone = (t: Task): t is Alone => t in ALONE;
 const wrong = [...tasks.filter((t) => !alone(t) && !(t in RIVALS)), ...maps.filter((m) => !MAP_NAMES.includes(m))];
 if (wrong.length || !(from >= 1 && to! >= from)) throw new Error(`Не понял: ${wrong.join(', ') || values.games}`);
 
@@ -33,7 +38,7 @@ for (const map of maps)
       if (lines.some((l) => l.task === task && l.map === map && l.seed === seed)) continue;
       // Прежняя версия пока та же, что первая: второй раз партии не играются.
       const twin = alone(task) ? undefined : lines.find((l) => !alone(l.task) && l.task !== task && l.map === map && l.seed === seed && RIVALS[l.task] === RIVALS[task]);
-      const line: Line = twin ? { ...twin, task } : { task, ...(task === 'seats' ? seats(map, seed, bot) : task === 'characters' ? casts(map, seed, bot) : match(map, seed, bot, RIVALS[task])) };
+      const line: Line = twin ? { ...twin, task } : { task, ...(alone(task) ? ALONE[task](map, seed) : match(map, seed, bot, RIVALS[task])) };
       lines.push(line);
       if (values.save) appendFileSync(values.save, `${JSON.stringify(line)}\n`);
       else console.error(JSON.stringify(line));
@@ -42,5 +47,5 @@ for (const map of maps)
 // Итог — по всему файлу: другие его части могли сыграть раньше или рядом.
 const all = values.save ? read() : lines;
 const of = (task: Task): never[] => all.filter((l) => l.task === task && maps.includes(l.map)) as never[];
-for (const task of tasks) console.log(task === 'seats' ? seatsReport(of(task), maps) : task === 'characters' ? castReport(of(task), maps) : matchReport(task, of(task), maps));
+for (const task of tasks) console.log(alone(task) ? REPORTS[task](of(task), maps) : matchReport(task, of(task), maps));
 if (tasks.includes('previous') && tasks.includes('first')) console.log(`Новый бот ${accepted({ previous: of('previous'), first: of('first') }, MAP_NAMES) ? 'принят' : 'не принят'} (Ъ35–Ъ37)`);
