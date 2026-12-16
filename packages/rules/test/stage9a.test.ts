@@ -9,7 +9,7 @@ import { sail } from './fleets.ts';
 import { tribes } from './tribes.ts';
 
 const P = 'portugal';
-/** Зерна хватает: без еды корабли за шесть ходов гибнут. */
+/** Зерна хватает: без еды корабли за семь ходов гибнут. */
 const start = (): Game => tribes({ stock: { start: { grain: 300 } } });
 const P1 = 'portugal-carrack-1';
 const key = (game: Game, id: number): string => `${game.board.cells[id]!.x},${game.board.cells[id]!.y}`;
