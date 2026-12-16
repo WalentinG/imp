@@ -1,10 +1,11 @@
-// Проверка приказа research по состоянию на начало хода (раздел 7 свода).
+// Проверка приказа research по состоянию на начало хода (раздел 7 свода; Й46).
 
 import { OK, no, type Order, type Verdict } from '../../core/index.ts';
 import { MAX_PAYMENT, TECHS, isTech } from '../../content/index.ts';
 import type { ReadCtx } from '../../engine/index.ts';
 import { STOCK, has, type StockState } from '../stock/api.ts';
 import { TECHNOLOGY, type TechnologyState } from './api.ts';
+import { unfound } from './newWorld.ts';
 import { placesOf } from './progress.ts';
 
 /** { order: 'research', plan: { sawMill: 40 } } — наука → сколько долларов в ход; {} — снять всё. */
@@ -19,6 +20,8 @@ export function checkResearch(order: Order, ctx: ReadCtx): Verdict {
     if (science.known.includes(id)) return no(`наука ${id} уже известна`);
     const missing = TECHS[id].needs.find((need) => !science.known.includes(need));
     if (missing) return no(`для ${id} сначала нужна наука ${missing}`);
+    const goods = unfound(ctx, order.power, id);
+    if (goods) return no(`для ${id} сначала нужно найти в Новом Свете: ${goods.join(' или ')}`);
     if (!Number.isSafeInteger(money) || (money as number) < 0) return no(`число для ${id} не целое или меньше нуля`);
     if ((money as number) * 100 > TECHS[id].price * MAX_PAYMENT) return no(`на ${id} больше пятой части цены за ход`);
     total += money as number;
