@@ -1,11 +1,13 @@
 // Наука: правила У1–У14 свода «Наука».
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { TECHS, TECH_IDS, type TechId } from '../src/content/index.ts';
+import { TECHS, TECH_IDS, isNewWorldTech, type TechId } from '../src/content/index.ts';
 import { resolveTurn, validate, type Game, type TurnResult } from '../src/index.ts';
 import { duo, research, sci, shelf, solo, stocked, studying, trio, turn, unlucky } from './helpers.ts';
 
 const P = 'portugal';
+/** Науки без двадцати новых: те — в technologyNewWorld.test.ts. */
+const OLD = TECH_IDS.filter((id) => !isNewWorldTech(id));
 const ok = (game: Game, plan: object): boolean => validate(game, research(plan)).ok;
 const why = (game: Game, plan: unknown): string => {
   const verdict = validate(game, research(plan as object));
@@ -13,9 +15,9 @@ const why = (game: Game, plan: unknown): string => {
 };
 const data = (result: TurnResult, type: string): any[] => result.events.filter((e) => e.type === type).map((e) => e.data);
 
-test('таблица наук: 87 штук, сумма ярусов 317, предшественники существуют, кругов нет, ярусы как в своде', () => {
-  assert.equal(TECH_IDS.length, 87);
-  assert.equal(TECH_IDS.reduce((sum, id) => sum + TECHS[id].tier, 0), 317);
+test('таблица наук без Нового Света: 87 штук, сумма ярусов 317, предшественники существуют, кругов нет, ярусы как в своде', () => {
+  assert.equal(OLD.length, 87);
+  assert.equal(OLD.reduce((sum, id) => sum + TECHS[id].tier, 0), 317);
   // Предшественник всегда ярусом ниже: значит, кругов нет.
   for (const id of TECH_IDS) for (const need of TECHS[id].needs) assert.ok(TECHS[need].tier < TECHS[id].tier, `${need} → ${id}`);
   const tiers: Record<number, TechId[]> = {
@@ -27,14 +29,14 @@ test('таблица наук: 87 штук, сумма ярусов 317, пре�
     6: ['industrialIronMining', 'emplacedSiegeGuns', 'modernMilitaryFunding', 'longRangeRifles', 'needleGun', 'scouting', 'repeatingCarbines', 'dynamite', 'empireBuilding', 'merchantSteamships', 'advancedIronWorking'],
     7: ['eliteTraining', 'fieldArtillery', 'highGradeSteel', 'safetyLamp'],
   };
-  for (const [tier, ids] of Object.entries(tiers)) assert.deepEqual(TECH_IDS.filter((id) => TECHS[id].tier === Number(tier)), ids, `ярус ${tier}`);
+  for (const [tier, ids] of Object.entries(tiers)) assert.deepEqual(OLD.filter((id) => TECHS[id].tier === Number(tier)), ids, `ярус ${tier}`);
 });
 
 test('У4: цена — $200 за ярус; ярус на 1 больше самого высокого из предшественников', () => {
   assert.deepEqual([TECHS.sawMill.tier, TECHS.sawMill.price], [1, 200]);
   assert.deepEqual([TECHS.cattleBreeding.tier, TECHS.cattleBreeding.price], [4, 800]); // животноводство — 2, университет — 3
   assert.deepEqual([TECHS.industrialIronMining.tier, TECHS.industrialIronMining.price], [6, 1200]);
-  assert.equal(TECH_IDS.reduce((sum, id) => sum + TECHS[id].price, 0), 63_400);
+  assert.equal(OLD.reduce((sum, id) => sum + TECHS[id].price, 0), 63_400);
 });
 
 test('У1: изучать можно науку из таблицы, которую держава не знает и все предшественники которой знает', () => {

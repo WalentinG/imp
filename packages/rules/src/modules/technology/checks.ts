@@ -1,11 +1,11 @@
-// Проверка приказа research по состоянию на начало хода (раздел 7 свода; Й46).
+// Проверка приказа research по состоянию на начало хода (раздел 7 свода; Й46–Й49).
 
 import { OK, no, type Order, type Verdict } from '../../core/index.ts';
-import { MAX_PAYMENT, TECHS, isTech } from '../../content/index.ts';
+import { MAX_PAYMENT, TECHS } from '../../content/index.ts';
 import type { ReadCtx } from '../../engine/index.ts';
 import { STOCK, has, type StockState } from '../stock/api.ts';
 import { TECHNOLOGY, type TechnologyState } from './api.ts';
-import { unfound } from './newWorld.ts';
+import { needsHere, techHere, unfound } from './newWorld.ts';
 import { placesOf } from './progress.ts';
 
 /** { order: 'research', plan: { sawMill: 40 } } — наука → сколько долларов в ход; {} — снять всё. */
@@ -16,9 +16,9 @@ export function checkResearch(order: Order, ctx: ReadCtx): Verdict {
   const entries = Object.entries(plan as Record<string, unknown>);
   let total = 0;
   for (const [id, money] of entries) {
-    if (!isTech(id)) return no(`нет науки ${id}`);
+    if (!techHere(ctx.settings, id)) return no(`нет науки ${id}`);
     if (science.known.includes(id)) return no(`наука ${id} уже известна`);
-    const missing = TECHS[id].needs.find((need) => !science.known.includes(need));
+    const missing = needsHere(ctx.settings, id).find((need) => !science.known.includes(need));
     if (missing) return no(`для ${id} сначала нужна наука ${missing}`);
     const goods = unfound(ctx, order.power, id);
     if (goods) return no(`для ${id} сначала нужно найти в Новом Свете: ${goods.join(' или ')}`);

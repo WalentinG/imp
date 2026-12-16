@@ -1,4 +1,4 @@
-// Что другие модули видят у technology: что держава знает и изучает и что ей открыто (У15–У22, Ж1, Ж3, Ж8, Г27, У23, У25, А3, Щ49, У27, У29).
+// Что другие модули видят у technology: что держава знает и изучает и что ей открыто (У15–У22, Ж1, Ж3, Ж8, Г27, У23, У25, А3, Щ49, У27, У29, Й49).
 // Имён наук здесь и в других модулях нет: что даёт наука, записано в её строке таблицы.
 
 import type { DeepReadonly, GameEvent, PowerId } from '../../core/index.ts';
@@ -97,6 +97,9 @@ export const scienceAtStart = (state: State, events: readonly GameEvent[]): Stat
   const fresh = events.filter((e) => e.type === 'technology/learned').map((e) => e.data as Learned);
   return Object.fromEntries(Object.entries(state).map(([power, own]) => [power, { ...own, known: own.known.filter((id) => !fresh.some((l) => l.power === power && l.tech === id)) }]));
 };
+
+/** Й20, Й49: можно ли нанимать купцов. */
+export const merchantsOpen = (state: State, power: PowerId): boolean => learned(state, power).some((tech) => tech.merchants);
 
 /** У20: на сколько разных товаров держава подаёт заявки за ход. */
 export const bidLimit = (state: State, power: PowerId): number => Math.max(MAX_BIDS, ...learned(state, power).map((tech) => tech.bids ?? 0));

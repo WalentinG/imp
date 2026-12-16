@@ -1,7 +1,7 @@
 // Корабли и трюмы: правила Щ1–Щ14, Щ49 свода «Флот», по одному тесту на правило. Часть 8а.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { SHIPS, SHIP_KINDS, TECHS, TECH_IDS, type ShipKind, type TechId } from '../src/content/index.ts';
+import { SHIPS, SHIP_KINDS, TECHS, TECH_IDS, isNewWorldTech, type ShipKind, type TechId } from '../src/content/index.ts';
 import { loadGame, resolveTurn, saveGame, validate, type Game, type Order } from '../src/index.ts';
 import { holdsOf, type Built, type Holds } from '../src/modules/navy/api.ts';
 import { shipOpen } from '../src/modules/technology/api.ts';
@@ -123,14 +123,14 @@ test('Щ49: каракка открыта сразу, каждый осталь�
 });
 
 test('раздел 8: 13 корабельных наук, сумма ярусов 49, цена $9 800; предшественники и ярусы по таблице', () => {
-  const naval = TECH_IDS.slice(TECH_IDS.indexOf('superiorHullDesign'));
+  const naval = TECH_IDS.slice(TECH_IDS.indexOf('superiorHullDesign')).filter((id) => !isNewWorldTech(id));
   assert.equal(naval.length, 13);
   assert.equal(naval.reduce((sum, id) => sum + TECHS[id].tier, 0), 49);
   assert.equal(naval.reduce((sum, id) => sum + TECHS[id].price, 0), 9_800);
   assert.deepEqual(naval.map((id) => TECHS[id].tier), [1, 2, 2, 3, 3, 3, 4, 4, 5, 5, 5, 6, 6]);
   assert.deepEqual(TECHS.largeHulls.needs, ['windSawMill', 'navigation', 'convoying']);
   assert.deepEqual(TECHS.privateeringCompanies.needs, ['navigation', 'diplomaticExpertise']);
-  assert.deepEqual(TECHS.riverboats.needs, ['earlySteamEngine']); // «промысел мехов» — Новый Свет
+  assert.deepEqual(TECHS.riverboats.needs, ['earlySteamEngine']); // «промысел мехов» — только с Новым Светом (Й49)
   assert.deepEqual(TECHS.advancedIronWorking.needs, ['shipOfTheLine', 'industrialFunding', 'paddlewheels']);
   assert.equal(TECHS.privateeringCompanies.ship, undefined); // корабля не открывает, поднимает улов (Щ50)
 });

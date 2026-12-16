@@ -4,12 +4,13 @@
 // Настройки: modules.technology = { known: ['sawMill', …] } — что все державы знают с начала (У14).
 
 import type { GameEvent, Order, PowerId } from '../../core/index.ts';
-import { isTech, type TechId } from '../../content/index.ts';
+import type { TechId } from '../../content/index.ts';
 import { defineModule } from '../../engine/index.ts';
 import { POLITICS, ifPlaying, playing, type PoliticsState } from '../politics/api.ts';
 import { claim, granted } from '../stock/api.ts';
 import { TECHNOLOGY, type Advanced, type Learned, type ResearchPlan, type Science, type TechnologyState } from './api.ts';
 import { checkResearch } from './checks.ts';
+import { techHere } from './newWorld.ts';
 import { gainOf, restOf } from './progress.ts';
 
 export interface TechnologySettings {
@@ -24,7 +25,7 @@ export const technology = defineModule<TechnologyState>({
 
   init: ({ settings }) => {
     const known = [...new Set((settings.modules[TECHNOLOGY] as TechnologySettings | undefined)?.known ?? [])];
-    for (const id of known) if (!isTech(id)) throw new Error(`technology: нет науки ${id}`);
+    for (const id of known) if (!techHere(settings, id)) throw new Error(`technology: нет науки ${id}`);
     return Object.fromEntries(settings.powers.map((p) => [p, { known: [...known], plan: {}, saved: {} }]));
   },
 

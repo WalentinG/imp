@@ -1,15 +1,22 @@
-// Науки: ярусы, цены, числа проектов и что открыто без наук. Источник: «Свод правил — наука», разделы 1–3 и 5. Сама таблица — techTable.ts.
+// Науки: ярусы, цены, числа проектов и что открыто без наук. Источник: «Свод правил — наука», разделы 1–3 и 5. Сами таблицы — techTable.ts и techTableNewWorld.ts.
 
 import type { Bundle, Good } from './goods.ts';
 import type { TechRow } from './techRow.ts';
 import { TECH_TABLE } from './techTable.ts';
+import { NEW_WORLD_TABLE } from './techTableNewWorld.ts';
 
-export type TechId = keyof typeof TECH_TABLE;
-export const TECH_IDS = Object.freeze(Object.keys(TECH_TABLE)) as readonly TechId[];
+/** Науки Нового Света стоят последними. */
+const TABLE = { ...TECH_TABLE, ...NEW_WORLD_TABLE };
+
+export type TechId = keyof typeof TABLE;
+export const TECH_IDS = Object.freeze(Object.keys(TABLE)) as readonly TechId[];
+/** Й47: наука, которой на карте без Нового Света нет. */
+export const isNewWorldTech = (id: TechId): boolean => id in NEW_WORLD_TABLE;
 export const isTech = (name: string): name is TechId => (TECH_IDS as readonly string[]).includes(name);
 
 export interface Tech extends TechRow {
   readonly needs: readonly TechId[];
+  readonly newWorldNeeds?: readonly TechId[];
   /** У4: 1 без предшественников, иначе на 1 больше самого высокого из них. */
   readonly tier: number;
   /** У4: цена в долларах. */
@@ -25,7 +32,7 @@ export interface Tech extends TechRow {
 const TIER_PRICE = 200;
 
 // Здесь же tsc проверяет, что все предшественники есть в таблице.
-const ROWS: Readonly<Record<TechId, TechRow & { readonly needs: readonly TechId[] }>> = TECH_TABLE;
+const ROWS: Readonly<Record<TechId, TechRow & { readonly needs: readonly TechId[]; readonly newWorldNeeds?: readonly TechId[] }>> = TABLE;
 const tierOf = (id: TechId): number => 1 + Math.max(0, ...ROWS[id].needs.map(tierOf));
 
 export const TECHS = Object.freeze(

@@ -1,4 +1,4 @@
-// Таблица наук: предшественники и что наука открывает; поля строки — techRow.ts. Источник: «Свод правил — наука», раздел 4; «Железные дороги и города», раздел 3; «Дипломатия», раздел 3; «Армия и бой», разделы 3 и 7; «Флот», раздел 8; «Договоры», раздел 7; условия «НС» — «Новый Свет», раздел 8.
+// Таблица наук: предшественники и что наука открывает; поля строки — techRow.ts. Источник: «Свод правил — наука», раздел 4; «Железные дороги и города», раздел 3; «Дипломатия», раздел 3; «Армия и бой», разделы 3 и 7; «Флот», раздел 8; «Договоры», раздел 7; условия «НС» и Й49 — «Новый Свет», раздел 8. Двадцать наук Нового Света — techTableNewWorld.ts.
 
 import type { TechRow } from './techRow.ts';
 
@@ -35,7 +35,7 @@ export const TECH_TABLE = {
   trainedJourneymen: { needs: ['cigarProduction', 'printingPress'], training: 'journeyman' },
   masterArtisans: { needs: ['trainedJourneymen', 'university', 'hatProduction'], training: 'master' },
   roadConstruction: { needs: ['sawMill', 'landEnclosure', 'ironMining'], roads: 2 },
-  merchantCompanies: { needs: [] },
+  merchantCompanies: { needs: [], merchants: true },
   tradeFairs: { needs: ['merchantCompanies', 'sugarRefining'], bids: 6 },
   moneyLending: { needs: ['landEnclosure'], credit: 25, discount: 2 },
   banking: { needs: ['masterArtisans', 'tradeFairs'], credit: 25, discount: 2 },
@@ -66,7 +66,7 @@ export const TECH_TABLE = {
   heavyArtillery: { needs: ['modernForts', 'crucibleProcess'], regiment: 'heavyArtillery' },
   heavyEmplacedArtillery: { needs: ['roadConstruction', 'nationalBureaucracy', 'siegeEngineering'], guns: 'heavy' },
   emplacedSiegeGuns: { needs: ['heavyArtillery', 'heavyEmplacedArtillery'], guns: 'siege' },
-  modernMilitaryFunding: { needs: ['banking', 'modernForts'] },
+  modernMilitaryFunding: { needs: ['banking', 'modernForts'], newWorldNeeds: ['largeStones'] },
   longRangeRifles: { needs: ['earlyRifles', 'crucibleProcess'], regiment: 'sharpshooters' },
   needleGun: { needs: ['industrialFunding', 'bayonet', 'earlyRifles'], regiment: 'rifleInfantry' },
   eliteTraining: { needs: ['modernMilitaryFunding', 'needleGun', 'explosives'], regiment: 'guards' },
@@ -80,7 +80,7 @@ export const TECH_TABLE = {
   propaganda: { needs: ['nationalBureaucracy', 'university'], mildWars: true },
   nationalism: { needs: ['propaganda', 'masterArtisans', 'modernForts'] },
   empireBuilding: { needs: ['nationalism', 'banking'], unions: true },
-  // Корабельные науки. «Каперские компании» ничего не открывают сами: их польза — улов, часть 8в. «Речные пароходы» без «промысла мехов» (Новый Свет, этап 9).
+  // Корабельные науки. «Каперские компании» ничего не открывают сами: их польза — улов, часть 8в. «Речные пароходы» поднимают меха (Й49).
   superiorHullDesign: { needs: [], ship: 'fluyte' },
   navigation: { needs: ['superiorHullDesign'], ship: 'sloop' },
   convoying: { needs: ['merchantCompanies'], ship: 'galleon' },
@@ -91,7 +91,7 @@ export const TECH_TABLE = {
   shipOfTheLine: { needs: ['largeHulls', 'largeCopperTinMines'], ship: 'shipOfTheLine' },
   clipperShips: { needs: ['circularSaw', 'advancedHullDesign'], ship: 'clipper' },
   paddlewheels: { needs: ['advancedHullDesign', 'earlySteamEngine'], ship: 'raider' },
-  riverboats: { needs: ['earlySteamEngine'] },
+  riverboats: { needs: ['earlySteamEngine'], newWorldNeeds: ['furTrapping'], levels: { furs: 3 } },
   merchantSteamships: { needs: ['paddlewheels', 'riverboats'], ship: 'steamship' },
   advancedIronWorking: { needs: ['shipOfTheLine', 'industrialFunding', 'paddlewheels'], ship: 'ironclad' },
 } as const satisfies Readonly<Record<string, TechRow>>;

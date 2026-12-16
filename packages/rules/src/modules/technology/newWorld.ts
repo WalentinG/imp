@@ -1,10 +1,16 @@
-// Науки и Новый Свет (Й46, Й47): какой товар надо найти прежде науки. Что держава открыла и разведала, говорит civilians.
+// Науки и Новый Свет (Й46, Й47, Й49): какие науки есть на карте, кто их предшественники и какой товар надо найти прежде. Что держава открыла и разведала, говорит civilians.
 
 import type { PowerId } from '../../core/index.ts';
-import { TECHS, type Good, type TechId } from '../../content/index.ts';
-import type { ReadCtx } from '../../engine/index.ts';
+import { TECHS, isNewWorldTech, isTech, type Good, type TechId } from '../../content/index.ts';
+import type { ReadCtx, Settings } from '../../engine/index.ts';
 import { CIVILIANS, hiddenFrom, knownDeposits, type CiviliansState } from '../civilians/api.ts';
 import { newWorld } from '../politics/api.ts';
+
+/** Й47: есть ли такая наука в этой партии. */
+export const techHere = (settings: Settings, name: string): name is TechId => isTech(name) && (!isNewWorldTech(name) || newWorld(settings).size > 0);
+
+/** Й47, Й49: предшественники науки в этой партии. */
+export const needsHere = (settings: Settings, id: TechId): readonly TechId[] => [...TECHS[id].needs, ...(newWorld(settings).size ? (TECHS[id].newWorldNeeds ?? []) : [])];
 
 /** Й46: товары, которые держава нашла: клетка открыта, а руда под ней разведана. */
 function foundGoods({ board, settings, read }: ReadCtx, power: PowerId): Set<Good> {
