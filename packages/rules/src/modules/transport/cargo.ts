@@ -8,6 +8,7 @@ import { yieldOf, type CiviliansState } from '../civilians/api.ts';
 import { capitalOf, type PoliticsState } from '../politics/api.ts';
 import type { TechnologyState } from '../technology/api.ts';
 import { portsOf, ways, type PortCargo, type Shipment } from './api.ts';
+import { hoards } from './riches.ts';
 import { townGoods } from './towns.ts';
 
 export type Tally = Partial<Record<Good, number>>;
@@ -111,8 +112,15 @@ export function ship(board: Board, settings: Settings, politics: DeepReadonly<Po
     if (port === capital) put(byLand, 'fish', fish);
     else queue(port, 'fish', fish);
   }
+  // Й32: чужие порты — после своих.
+  const abroad = hoards(board, settings, politics, land, science, power);
+  for (const { good, made, wet, port } of abroad) {
+    queue(port, good, wet);
+    put(lost, good, made - wet);
+  }
+  const foreign = land.ports.filter((port) => abroad.some((h) => h.port === port));
   const byWater = load(waiting, holds, trimmed(split, holds));
   for (const good of GOODS) put(lost, good, (waiting[good] ?? 0) - (byWater[good] ?? 0));
   const holdsUsed = Object.values(byWater).reduce((sum, n) => sum + n, 0);
-  return { shipment: { power, byLand: ordered(byLand), byWater: ordered(byWater), lost: ordered(lost), holdsUsed }, ports: byPort(queued, byWater, ports) };
+  return { shipment: { power, byLand: ordered(byLand), byWater: ordered(byWater), lost: ordered(lost), holdsUsed }, ports: byPort(queued, byWater, [...ports, ...foreign]) };
 }

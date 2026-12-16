@@ -46,6 +46,13 @@ export interface Shipment {
   readonly holdsUsed: number;
 }
 
+/** Данные события transport/riches: богатства приехали и стали деньгами (Й34). */
+export interface Riches {
+  readonly power: PowerId;
+  readonly goods: Bundle;
+  readonly money: number;
+}
+
 /** Данные события transport/booked (фаза 0): сколько трюмов займёт перевозка этого хода и что она повезёт. */
 export interface Booking {
   readonly power: PowerId;

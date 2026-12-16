@@ -53,6 +53,12 @@ export interface FleetView {
   owner: string;
   size: number;
 }
+/** Й21: клетка чужой страны, которую купила держава `owner`. */
+export interface LotView {
+  x: number;
+  y: number;
+  owner: PowerId;
+}
 export type RoadView = [x: number, y: number, u: number, v: number];
 
 /** `board` контракта. Порядок внутри полей постоянный: по рядам сверху вниз, в ряду слева направо. */
@@ -70,11 +76,13 @@ export interface BoardView {
   fleets: FleetView[];
   units: UnitView[];
   owners: Record<string, PowerId>;
+  /** Купленное видно всем. */
+  lots: LotView[];
   deposits: Record<string, Ore>;
   works: WorkView[];
 }
 
-export const EMPTY_BOARD: BoardView = Object.freeze({ hidden: [], levels: {}, towns: [], roads: [], rails: [], ports: [], forts: [], armies: [], fleets: [], units: [], owners: {}, deposits: {}, works: [] });
+export const EMPTY_BOARD: BoardView = Object.freeze({ hidden: [], levels: {}, towns: [], roads: [], rails: [], ports: [], forts: [], armies: [], fleets: [], units: [], owners: {}, lots: [], deposits: {}, works: [] });
 
 const byCell = (a: { x: number; y: number }, b: { x: number; y: number }): number => a.y - b.y || a.x - b.x;
 /** По клетке, на одной клетке — по названию державы. */
@@ -102,6 +110,7 @@ export function canonical(board: BoardView): BoardView {
     fleets: [...board.fleets].sort(byOwner),
     units: [...board.units].sort(byOwner),
     owners: sortKeys(board.owners, (a, b) => Number(a) - Number(b)),
+    lots: [...board.lots].sort(byCell),
     deposits: sortKeys(board.deposits, keyOrder),
     works: [...board.works].sort(byCell),
   };
@@ -153,6 +162,7 @@ export function viewFor(board: Board, state: GameState, power: PowerId): BoardVi
     fleets,
     units: land.units.filter((u) => open(u.cell)).map((u) => ({ ...xy(u.cell), owner: u.power, kind: u.kind })),
     owners: Object.fromEntries(Object.entries(politics.owners).filter(([id]) => sight.province(Number(id)))),
+    lots: Object.entries(land.lots).filter(([id]) => open(Number(id))).map(([id, owner]) => ({ ...xy(Number(id)), owner })),
     deposits: keyed(knownDeposits(land, power)),
     works: land.works.flatMap((w) => (w.kind === 'survey' || !open(w.cell) ? [] : [{ ...xy(w.cell), kind: w.kind, turnsLeft: w.turnsLeft }])),
   });

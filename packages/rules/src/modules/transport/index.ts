@@ -4,7 +4,7 @@
 // Сам груз считает cargo.ts. Трюмы даёт флот: сколько их у державы в этот ход, объявляет navy (Щ12).
 
 import type { GameEvent, PowerId } from '../../core/index.ts';
-import { GOODS, isGood, type Bundle } from '../../content/index.ts';
+import { GOODS, cashed, isGood, type Bundle } from '../../content/index.ts';
 import { defineModule, type PhaseCtx } from '../../engine/index.ts';
 import { no, OK } from '../../core/index.ts';
 import { CIVILIANS, type CiviliansState } from '../civilians/api.ts';
@@ -12,7 +12,7 @@ import { NAVY, caughtFrom, heldIn, holdsOf, type NavyState } from '../navy/api.t
 import { POLITICS, ifPlaying, playing, type PoliticsState } from '../politics/api.ts';
 import { deposit } from '../stock/api.ts';
 import { TECHNOLOGY, type TechnologyState } from '../technology/api.ts';
-import { TRANSPORT, type Booking, type Shipment, type TransportState } from './api.ts';
+import { TRANSPORT, type Booking, type Riches, type Shipment, type TransportState } from './api.ts';
 import { ordered, put, ship, type Load, type Tally } from './cargo.ts';
 
 /** П9: деление трюмов с учётом приказов `holds` этого хода. */
@@ -28,6 +28,13 @@ function shipments(ctx: PhaseCtx<TransportState>, split: TransportState['split']
   const land = ctx.read<CiviliansState>(CIVILIANS);
   const science = ctx.read<TechnologyState>(TECHNOLOGY);
   return playing(ctx.board, ctx.settings, politics).map((power) => ship(ctx.board, ctx.settings, politics, land, science, power, heldIn(ctx.events, power), split[power] ?? null));
+}
+
+/** Что приехало, ложится на склад, а богатства — сразу деньгами (Й34). */
+function arrived(power: PowerId, cargo: Tally): GameEvent[] {
+  const { riches, money, goods } = cashed(ordered(cargo));
+  if (!money) return [deposit(power, goods)];
+  return [{ type: 'transport/riches', data: { power, goods: riches, money } satisfies Riches }, deposit(power, { ...goods, money })];
 }
 
 export const transport = defineModule<TransportState>({
@@ -77,7 +84,7 @@ export const transport = defineModule<TransportState>({
           put(byWater, good, (shipment.byWater[good] ?? 0) - (caught[good] ?? 0));
           put(goods, good, (shipment.byLand[good] ?? 0) + (byWater[good] ?? 0));
         }
-        events.push({ type: 'transport/shipped', data: { ...shipment, byWater } satisfies Shipment }, deposit(power, ordered(goods)));
+        events.push({ type: 'transport/shipped', data: { ...shipment, byWater } satisfies Shipment }, ...arrived(power, goods));
       }
       return { state: { split, used }, events };
     },

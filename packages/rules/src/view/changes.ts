@@ -9,6 +9,7 @@ export type Change =
   /** `hide` бывает только в списке от пустой карты: открытое не закрывается (Й6). */
   | { op: 'reveal' | 'hide'; x: number; y: number }
   | { op: 'owner'; province: number; owner: PowerId | null }
+  | { op: 'lot'; x: number; y: number; owner: PowerId | null }
   | { op: 'level'; x: number; y: number; level: number }
   | { op: 'town'; x: number; y: number; town: TownView | null }
   | { op: 'road' | 'rail'; x: number; y: number; u: number; v: number; on: boolean }
@@ -43,6 +44,7 @@ export function boardChanges(before: BoardView | null, after: BoardView): Change
   const cells = (board: BoardView): Record<string, true> => Object.fromEntries(board.hidden.map((key) => [key, true]));
   for (const [key, , now] of changed(cells(a), cells(b))) out.push({ op: now ? 'hide' : 'reveal', ...at(key) });
   for (const [province, , owner] of changed(a.owners, b.owners)) out.push({ op: 'owner', province: Number(province), owner: owner ?? null });
+  for (const [key, , lot] of changed(index(a.lots), index(b.lots))) out.push({ op: 'lot', ...at(key), owner: lot?.owner ?? null });
   for (const [key, , level] of changed(a.levels, b.levels)) out.push({ op: 'level', ...at(key), level: level ?? 0 });
   for (const [key, , town] of changed(index(a.towns), index(b.towns))) out.push({ op: 'town', ...at(key), town: town ?? null });
   const sections = (list: readonly RoadView[]) => Object.fromEntries(list.map((r) => [r.join(), r]));
@@ -75,6 +77,7 @@ export function applyChanges(board: BoardView | null, changes: readonly Change[]
     const key = 'x' in c ? `${c.x},${c.y}` : '';
     if (c.op === 'reveal' || c.op === 'hide') next.hidden = [...next.hidden.filter((k) => k !== key), ...(c.op === 'hide' ? [key] : [])];
     else if (c.op === 'owner') c.owner === null ? delete next.owners[c.province] : (next.owners[c.province] = c.owner);
+    else if (c.op === 'lot') next.lots = put(next.lots, c.x, c.y, c.owner === null ? null : { x: c.x, y: c.y, owner: c.owner });
     else if (c.op === 'level') c.level === 0 ? delete next.levels[key] : (next.levels[key] = c.level);
     else if (c.op === 'town') next.towns = put(next.towns, c.x, c.y, c.town);
     else if (c.op === 'road' || c.op === 'rail') {

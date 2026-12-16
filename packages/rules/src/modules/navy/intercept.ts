@@ -2,7 +2,7 @@
 
 import type { DeepReadonly, GameEvent, PowerId } from '../../core/index.ts';
 import { portZone, type CellId, type ZoneId } from '../../board/index.ts';
-import { PATROL_CATCH, SHIPS, type Good } from '../../content/index.ts';
+import { PATROL_CATCH, SHIPS, cashed, type Good } from '../../content/index.ts';
 import type { PhaseCtx } from '../../engine/index.ts';
 import { DIPLOMACY, atWar, type DiplomacyState } from '../diplomacy/api.ts';
 import { POLITICS, capitalOf, ownerOf, playing, type PoliticsState } from '../politics/api.ts';
@@ -63,7 +63,9 @@ function report(hunter: PowerId, power: PowerId, at: CellId | null, taken: Retur
     for (const tally of prize ? [group.goods, group.prize, booty] : [group.goods]) tally[lot.good] = (tally[lot.good] ?? 0) + 1;
   }
   const caught = [...groups.values()].map((group): GameEvent => ({ type: 'navy/caught', data: { hunter, power, ...group } satisfies Caught }));
-  return Object.keys(booty).length ? [...caught, deposit(hunter, booty)] : caught;
+  if (!Object.keys(booty).length) return caught;
+  const { money, goods } = cashed(booty); // Й34: богатства — деньгами
+  return [...caught, deposit(hunter, money ? { ...goods, money } : goods)];
 }
 
 /** `ships` — корабли после боёв, `home` — кто простоял весь ход дома: они охраняют груз (Щ37), сами при этом целы (Щ40). */

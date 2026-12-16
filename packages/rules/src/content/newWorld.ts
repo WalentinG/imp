@@ -1,6 +1,6 @@
 // Числа Нового Света. Источник: «Свод правил — новый свет», разделы 5 и 6.
 
-import type { Good } from './goods.ts';
+import type { Bundle, Good } from './goods.ts';
 import { START_PRICE, isTradeGood } from './trade.ts';
 
 /** Й34: сколько долларов даёт единица богатства: пряности [М], остальные [И]. */
@@ -10,6 +10,13 @@ export const isRich = (good: Good): good is Rich => good in RICHES;
 
 /** Й23: цена клетки — столько единиц того, что она даёт [Н]. */
 const LAND_UNITS = 5;
+
+/** Й34: приехавшие богатства — сразу деньги; остальной груз как был. */
+export function cashed(cargo: Bundle): { readonly riches: Bundle; readonly money: number; readonly goods: Bundle } {
+  const part = (rich: boolean): Bundle => Object.fromEntries((Object.entries(cargo) as [Good, number][]).filter(([good]) => isRich(good) === rich));
+  const riches = part(true);
+  return { riches, money: (Object.entries(riches) as [Rich, number][]).reduce((sum, [good, n]) => sum + n * RICHES[good], 0), goods: part(false) };
+}
 
 /** Й31: доля выручки за сырьё с купленной земли при нулевых отношениях, в процентах [Н]; отношения добавляют ещё половину себя. */
 export const PROFIT_SHARE = 50;

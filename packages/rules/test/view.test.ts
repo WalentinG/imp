@@ -23,7 +23,7 @@ const SCRIPT: Order[][] = [
 
 test('снимок на начало партии: поля контракта версии 6', () => {
   const board = viewFor(solo(), 'portugal');
-  assert.deepEqual(Object.keys(board), ['hidden', 'levels', 'towns', 'roads', 'rails', 'ports', 'forts', 'armies', 'fleets', 'units', 'owners', 'deposits', 'works']);
+  assert.deepEqual(Object.keys(board), ['hidden', 'levels', 'towns', 'roads', 'rails', 'ports', 'forts', 'armies', 'fleets', 'units', 'owners', 'lots', 'deposits', 'works']);
   assert.deepEqual(board.levels, { '4,3': 1, '3,4': 1, '5,4': 1, '3,5': 1, '4,5': 1 });
   assert.deepEqual(board.towns.map((t) => `${t.name}:${t.type}:${t.x},${t.y}:${t.province}`), ['Oporto:town:5,1:2', 'Lisbon:capital:4,4:1', 'Alex:town:9,4:3']);
   assert.deepEqual(board.units, [{ x: 3, y: 4, owner: 'portugal', kind: 'builder' }, { x: 4, y: 4, owner: 'portugal', kind: 'engineer' }, { x: 5, y: 4, owner: 'portugal', kind: 'explorer' }]);
