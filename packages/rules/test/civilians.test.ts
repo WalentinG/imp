@@ -129,11 +129,11 @@ test('Г4: отряд ходит только по своей земле; пер
 });
 
 test('Г5: если область захвачена, гражданские отряды в ней погибают', () => {
-  let game = turn(solo(), [cmd('move', BUILDER, 5, 3)]);
-  game = patch(game, 'politics', { ...pol(game), owners: { ...pol(game).owners, 3: 'spain' } });
+  let game = turn(duo(), [cmd('move', BUILDER, 5, 0)]);
+  game = patch(game, 'politics', { ...pol(game), owners: { ...pol(game).owners, 2: 'spain' } });
   const result = resolveTurn(game, []);
   assert.equal(unit(result.game, BUILDER), undefined);
-  assert.equal(civ(result.game).units.length, 2);
+  assert.equal(civ(result.game).units.filter((u) => u.power === 'portugal').length, 2);
   assert.ok(result.events.some((e) => e.type === 'civilians/died'));
 });
 

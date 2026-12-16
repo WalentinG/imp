@@ -9,14 +9,12 @@ import { POLITICS, capitalCells, ownerOf, type PoliticsState } from '../politics
 import { STOCK, has, type StockState } from '../stock/api.ts';
 import { TECHNOLOGY, fortCap, levelCap, railTerrain, townsOpen, type TechnologyState } from '../technology/api.ts';
 import { links } from '../transport/api.ts';
+import { offLimits, type Land } from './access.ts';
 import { CIVILIANS, fortOf, hasRail, hasRoad, levelOf, unitAt, type CiviliansState, type Unit, type WorkKind } from './api.ts';
 
 type State = DeepReadonly<CiviliansState>;
 
-interface Env {
-  readonly board: Board;
-  readonly politics: DeepReadonly<PoliticsState>;
-  readonly state: State;
+interface Env extends Land {
   readonly science: DeepReadonly<TechnologyState>;
   /** null — материалы не проверять (их уже списал или не списал склад). */
   readonly stock: DeepReadonly<StockState> | null;
@@ -67,8 +65,7 @@ function inspect(order: Order, env: Env): Task | string {
   const there = (): Cell | string => {
     const cell = typeof order.x === 'number' && typeof order.y === 'number' ? cellAt(board, order.x, order.y) : undefined;
     if (!cell?.terrain) return 'нет такой клетки';
-    if (cell.terrain.water) return 'море';
-    return mine(cell) ? cell : 'чужая клетка';
+    return offLimits(env, unit.power, unit.kind, cell.id) ?? cell;
   };
 
   switch (order.order) {
@@ -76,7 +73,7 @@ function inspect(order: Order, env: Env): Task | string {
       const to = there();
       if (typeof to === 'string') return to;
       if (to.id === here.id) return 'отряд уже здесь';
-      return unitAt(state, to.id) ? 'клетка занята' : task(to.id);
+      return unitAt(state, to.id, unit.power) ? 'клетка занята' : task(to.id);
     }
     case 'improve': {
       const terrain = here.terrain!;
@@ -146,13 +143,13 @@ function inspect(order: Order, env: Env): Task | string {
 /**
  * Приказы хода вместе: каждый проверен сам, но два могут мешать друг другу.
  * Первый по порядку остаётся, второй отпадает: один приказ на отряд (Г22),
- * одна клетка — один отряд (Г2), один участок дороги или рельсов — одна стройка.
+ * на клетке один отряд от державы (Г2, Й27), один участок дороги или рельсов — одна стройка.
  */
 export function plan(orders: readonly Order[], env: Env): { tasks: Task[]; dropped: { order: Order; reason: string }[] } {
   const tasks: Task[] = [];
   const dropped: { order: Order; reason: string }[] = [];
   const busy = new Set<string>();
-  const taken = new Set<CellId>();
+  const taken = new Set<string>();
   const edges = new Set<string>();
   for (const order of orders) {
     const task = inspect(order, env);
@@ -160,11 +157,11 @@ export function plan(orders: readonly Order[], env: Env): { tasks: Task[]; dropp
     if (typeof task !== 'string') {
       const edge = task.work?.kind === 'road' || task.work?.kind === 'rail' ? [task.unit.cell, task.target].sort().join('-') : null;
       if (busy.has(task.unit.id)) reason = 'отряду уже отдан приказ';
-      else if (order.order === 'move' && taken.has(task.target!)) reason = 'клетка занята';
+      else if (order.order === 'move' && taken.has(`${order.power}:${task.target}`)) reason = 'клетка занята';
       else if (edge && edges.has(edge)) reason = 'этот участок уже строят';
       else {
         busy.add(task.unit.id);
-        if (order.order === 'move') taken.add(task.target!);
+        if (order.order === 'move') taken.add(`${order.power}:${task.target}`);
         if (edge) edges.add(edge);
         tasks.push(task);
       }
@@ -176,6 +173,7 @@ export function plan(orders: readonly Order[], env: Env): { tasks: Task[]; dropp
 
 export const envOf = (ctx: ReadCtx, state: State, withStock: boolean): Env => ({
   board: ctx.board,
+  settings: ctx.settings,
   politics: ctx.read<PoliticsState>(POLITICS),
   state,
   science: ctx.read<TechnologyState>(TECHNOLOGY),

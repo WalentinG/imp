@@ -17,7 +17,7 @@ export function freePlaces(board: Board, politics: DeepReadonly<PoliticsState>, 
   const far = (id: CellId): number => distance(board.cells[id]!, capital);
   // Номера клеток идут по y, потом по x — это и есть порядок при равном расстоянии.
   return cellsOf(board, politics, power)
-    .filter((id) => board.cells[id]!.terrain?.water === false && !unitAt(state, id))
+    .filter((id) => board.cells[id]!.terrain?.water === false && !unitAt(state, id, power))
     .sort((a, b) => far(a) - far(b) || a - b);
 }
 

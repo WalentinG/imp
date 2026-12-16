@@ -5,7 +5,24 @@ import type { DeepReadonly, PowerId } from '../../core/index.ts';
 import type { Board, CellId } from '../../board/index.ts';
 import type { Good, Ore, UnitKind } from '../../content/index.ts';
 
+/** Й5, Й6: что от державы скрыто. */
+export { hiddenFrom } from './hidden.ts';
+
 export const CIVILIANS = 'civilians';
+
+/** Данные события civilians/discovered: что держава открыла в этот ход (Й7, Й8). */
+export interface Discovered {
+  readonly power: PowerId;
+  readonly cells: readonly CellId[];
+}
+
+/** Данные события civilians/returned: отряд вернулся домой, стоять на чужой земле ему больше нельзя (Й28). */
+export interface Returned {
+  readonly power: PowerId;
+  readonly unit: string;
+  /** Где он теперь. */
+  readonly cell: CellId;
+}
 
 export interface Unit {
   /** "portugal-builder-1". */
@@ -47,6 +64,8 @@ export interface CiviliansState {
   deposits: Record<CellId, Ore>;
   /** Что разведала держава: вид руды или null — пусто (Г30, Г31). */
   surveys: Record<PowerId, Record<CellId, Ore | null>>;
+  /** Й6: какие клетки Нового Света держава открыла, по возрастанию номера; без племён — пусто. */
+  seen: Record<PowerId, CellId[]>;
 }
 
 type State = DeepReadonly<CiviliansState>;
@@ -58,7 +77,8 @@ const joined = (pairs: State['roads'], a: CellId, b: CellId): boolean => pairs.s
 export const hasRoad = (state: State, a: CellId, b: CellId): boolean => joined(state.roads, a, b);
 export const hasRail = (state: State, a: CellId, b: CellId): boolean => joined(state.rails, a, b);
 
-export const unitAt = (state: State, cell: CellId): DeepReadonly<Unit> | undefined => state.units.find((u) => u.cell === cell);
+/** Й27: отряд державы на клетке; без `power` — первый, чей бы ни был. */
+export const unitAt = (state: State, cell: CellId, power?: PowerId): DeepReadonly<Unit> | undefined => state.units.find((u) => u.cell === cell && (power === undefined || u.power === power));
 
 /** К2–К5: что клетка вырабатывает за ход; null — ничего. Рыба сюда не входит (К7, её собирает порт). */
 export function yieldOf(board: Board, state: State, cell: CellId): { good: Good; amount: number } | null {
