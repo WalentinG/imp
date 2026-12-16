@@ -35,6 +35,8 @@ interface Cut {
 
 export interface War {
   readonly game: Game;
+  /** Партия после каждого хода: `games[n]` — после хода n + 1. */
+  readonly games: readonly Game[];
   readonly turns: (readonly GameEvent[])[];
   readonly cuts: readonly Cut[];
   readonly text: string;
@@ -75,6 +77,7 @@ const mark = (game: Game): string[] =>
 /** `pass` — что делать с партией после каждого хода; `bot` — кто играет; `more` — строки журнала сверх военных. */
 export function playWar(game: Game, pass: (game: Game) => Game = (g) => g, turns = TURNS, bot = (game: Game, power: string): Order[] => warrior(game, power), more: (events: readonly GameEvent[], before: Game) => string[] = () => []): War {
   const all: (readonly GameEvent[])[] = [];
+  const games: Game[] = [];
   const cuts: Cut[] = [];
   const text: string[] = [];
   for (let i = 0; i < turns; i++) {
@@ -82,6 +85,7 @@ export function playWar(game: Game, pass: (game: Game) => Game = (g) => g, turns
     const before = game;
     const result = resolveTurn(game, alive(game).flatMap((power) => bot(before, power)));
     game = pass(result.game);
+    games.push(game);
     all.push(result.events);
     const told = [...more(result.events, before), ...lines(result.events, arm(before))];
     for (const { province, from } of said(result.events, 'politics/captured') as Captured[])
@@ -98,7 +102,7 @@ export function playWar(game: Game, pass: (game: Game) => Game = (g) => g, turns
     if (told.length) text.push(`  ход ${turn}, ${year}: ${told.join('; ')}`);
     if (MARKS.includes(turn)) text.push(`  — после хода ${turn}:`, ...mark(game));
   }
-  return { game, turns: all, cuts, text: text.join('\n') };
+  return { game, games, turns: all, cuts, text: text.join('\n') };
 }
 
 /** Взятые форты, под которыми у атакующего была конная артиллерия. Полк зовётся по виду, с которым нанят; на этой карте новее неё ничего не открывают. */

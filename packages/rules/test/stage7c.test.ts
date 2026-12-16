@@ -34,7 +34,7 @@ test('приёмка 7в: воин кормит армию: рабочие це�
 });
 
 test('приёмка 7в: павшей державы нет ни в сделках, ни в производстве, ни в процентах, склад её замер', () => {
-  for (const [i, { turns, game }] of wars.entries()) {
+  for (const [i, { turns, game, games }] of wars.entries()) {
     for (const [n, events] of turns.entries())
       for (const { country } of said(events, 'politics/fallen') as Fallen[]) {
         const named = (d: any): boolean => [d.power, d.seller, d.buyer].includes(country);
@@ -43,8 +43,7 @@ test('приёмка 7в: павшей державы нет ни в сделк�
         const later = turns.slice(n + 1).flat().filter((e) => /^(trade|industry|credit|stock|technology|transport|civilians|army)\//.test(e.type) && named(e.data ?? {}));
         assert.deepEqual(later, [], `партия ${SEEDS[i]}: ${country}`);
         assert.ok(!alive(game).includes(country) && !Object.values(pol(game).owners).includes(country));
-        const before = playWar(border(SEEDS[i]), undefined, n + 1).game;
-        assert.deepEqual(shelf(game, country), shelf(before, country));
+        assert.deepEqual(shelf(game, country), shelf(games[n]!, country));
       }
   }
 });

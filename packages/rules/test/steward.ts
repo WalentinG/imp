@@ -88,7 +88,14 @@ function pave(game: Game, power: PowerId): Order[] {
   }
   return [];
 }
-const laid = (game: Game, a: number, b: number): boolean => civ(game).roads.some(([u, v]) => (u === a && v === b) || (u === b && v === a));
+/** Дороги состояния как множество: список один на состояние, поэтому множество строится один раз. */
+const built = new WeakMap<object, Set<string>>();
+const key = (a: number, b: number): string => (a < b ? `${a}-${b}` : `${b}-${a}`);
+const laid = (game: Game, a: number, b: number): boolean => {
+  const roads = civ(game).roads;
+  if (!built.has(roads)) built.set(roads, new Set(roads.map(([u, v]) => key(u, v))));
+  return built.get(roads)!.has(key(a, b));
+};
 
 /** Порядок советов: еда, люди, стройка; торговля оставляет запас на них. `regiments` — сколько полков ест из того же прихода, корабли бот считает сам. */
 export function steward(game: Game, power: PowerId, regiments = 0): Order[] {
