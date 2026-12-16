@@ -3,6 +3,9 @@
 import type { GameEvent, PowerId } from '../../core/index.ts';
 import type { TradeGood } from '../../content/index.ts';
 
+/** Малая страна в настройке партии (В1–В3). */
+export type { Minor } from './minors.ts';
+
 export const TRADE = 'trade';
 
 /** Товар → сколько. */

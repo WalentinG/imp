@@ -4,7 +4,12 @@
   "private": true,
   "description": "Движок правил: чистые функции, без экрана и картинок",
   "type": "module",
-  "exports": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./content": "./src/content/index.ts",
+    "./board": "./src/board/index.ts",
+    "./modules/*": "./src/modules/*/api.ts"
+  },
   "scripts": {
     "typecheck": "tsc -p .",
     "journal": "node --disable-warning=ExperimentalWarning test/journal.ts",

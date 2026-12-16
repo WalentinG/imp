@@ -4,6 +4,11 @@ import type { DeepReadonly, GameEvent, PowerId } from '../../core/index.ts';
 import type { CellId, ProvinceId, ZoneId } from '../../board/index.ts';
 import { SHIPS, type Bundle, type Courage, type Good, type MissionKind, type ShipKind } from '../../content/index.ts';
 
+/** Мощь флота (Щ24), его ход и число шагов между местами (Щ18): для тех, кто решает, куда плыть. */
+export { might } from './fleets.ts';
+export { speedOf } from './battle.ts';
+export { stepsBetween } from './route.ts';
+
 export const NAVY = 'navy';
 
 /** Щ20: задание флота; держится, пока его не сменят, переход его снимает. */

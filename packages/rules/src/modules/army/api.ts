@@ -5,6 +5,9 @@ import type { PowerId } from '../../core/index.ts';
 import { MEDALS, type RegimentKind } from '../../content/index.ts';
 import type { Tally } from '../industry/api.ts';
 
+/** Расчёт боя без случайности (Ч17): бот узнаёт исход заранее той же функцией, что и движок. */
+export { battle, type BattleResult, type Fighter } from './battle.ts';
+
 export const ARMY = 'army';
 
 export interface Regiment {

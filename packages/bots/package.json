@@ -1,0 +1,19 @@
+{
+  "name": "@imp/bots",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Соперники: бот, прежние версии бота и турнир между ними",
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "tsc -p . && node --disable-warning=ExperimentalWarning --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@imp/rules": "*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "^5.9.0"
+  }
+}

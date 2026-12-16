@@ -4,6 +4,9 @@
 import type { DeepReadonly, GameEvent, PowerId } from '../../core/index.ts';
 import { CARRY, GUNS, MAX_BIDS, START_FORT, TECHS, TECH_IDS, levelWithoutScience, type Good, type GunKind, type RecipeId, type RegimentKind, type ShipKind, type Tech, type TechId, type WorkerLevel } from '../../content/index.ts';
 
+/** У2, У13: сколько проектов держава ведёт одновременно. */
+export { placesOf } from './progress.ts';
+
 export const TECHNOLOGY = 'technology';
 
 /** Наука → сколько долларов вкладывать за ход; ноль — проект ждёт чужих знаний (У3). */
