@@ -1,17 +1,17 @@
-// Ь1, Ь2, Ь5, Ь6, Ь25: номер мира → сетка, настройки, номер партии и цена старта.
+// Ь1, Ь2, Ь5, Ь6, Ь25, Ь27: номер мира → сетка, настройки, номер партии и цена старта.
 import type { GameOptions, Grid } from '@imp/rules';
 import type { Minor } from '@imp/rules/modules/trade';
 import { evenAreas } from './areas.ts';
 import { evenCells } from './cells.ts';
 import { makeCountries } from './countries.ts';
-import { gridOf, type Draft } from './draft.ts';
+import { gridOf, makeDraft, type Draft } from './draft.ts';
 import { Refusal } from './field.ts';
 import { MINORS, POWERS } from './names.ts';
-import { chooseSeed } from './ore.ts';
+import { FAIR, chooseSeed, type Range } from './ore.ts';
 import type { Price } from './price.ts';
 import { extraStock } from './stock.ts';
 import { makeNewWorld } from './tribes.ts';
-import { sealed } from './walls.ts';
+import { raiseWalls, sealed } from './walls.ts';
 
 /** Ь2: первые три идут в createGame(grid, options, seed) без правки. */
 export interface World {
@@ -36,20 +36,27 @@ const TRIES = 50;
 const BUYS: Minor['buys'] = { cloth: 1, lumber: 1, paper: 1, bronze: 1, castIron: 1 };
 
 /** Ь1, Ь25: мир по номеру, а если он не вышел — по следующему, который вышел. */
-export function makeWorld(world: number): World {
+export const makeWorld = (world: number): World => next(world, tryWorld);
+
+/** Ь27: нарочно перекошенный мир для турнира: разброс 20–40%, без Ь22, Ь23 и доплаты Ь26. Номер не вышел — следующий. */
+export const makeSkewed = (world: number): World => next(world, (n) => named(n, skewed));
+
+function next(world: number, make: (n: number) => World): World {
   if (!Number.isSafeInteger(world)) throw new Error(`Номер мира — целое число, а не ${world}`);
   for (let n = world; ; n++)
     try {
-      return tryWorld(n);
+      return make(n);
     } catch (error) {
       if (!(error instanceof Refusal) || n - world >= TRIES) throw error;
     }
 }
 
 /** Мир ровно с этим номером; не вышел — исключение Refusal с причиной. */
-export function tryWorld(world: number): World {
+export const tryWorld = (world: number): World => named(world, build);
+
+function named(world: number, make: (n: number) => World): World {
   try {
-    return build(world);
+    return make(world);
   } catch (error) {
     throw error instanceof Refusal ? new Refusal(`Мир ${world}: ${error.message}`) : error;
   }
@@ -58,10 +65,25 @@ export function tryWorld(world: number): World {
 function build(world: number): World {
   const { land, plans, countries, divide } = makeCountries(world);
   const { draft } = evenCells(evenAreas(world, land, plans, countries, divide, makeNewWorld(world, land)));
+  const made = finish(draft, [0, FAIR]);
+  return { ...made, options: optionsOf(draft, { stock: { extra: extraStock(made.report) } }) };
+}
+
+/** Ь27: разброс перекошенного мира. */
+const SKEWED: Range = [0.2, 0.4];
+
+function skewed(world: number): World {
+  const { land, countries } = makeCountries(world);
+  return finish(raiseWalls(makeDraft(world, land, countries, makeNewWorld(world, land), 0)).draft, SKEWED);
+}
+
+/** Из готовой карты — мир с номером партии, при котором разброс лежит в границах. */
+function finish(draft: Draft, range: Range): World {
   const shut = draft.nations.find((nation) => sealed(draft, nation));
   if (shut) throw new Refusal(`${shut.name}: горы закрыли страну целиком`);
-  const { seed, report } = chooseSeed(draft, optionsOf(draft));
-  return { grid: gridOf(draft), options: optionsOf(draft, { stock: { extra: extraStock(report) } }), seed, report: { world, ...report } };
+  const options = optionsOf(draft);
+  const { seed, report } = chooseSeed(draft, options, range);
+  return { grid: gridOf(draft), options, seed, report: { world: draft.world, ...report } };
 }
 
 function optionsOf({ nations, west }: Draft, more: GameOptions['modules'] = {}): GameOptions {

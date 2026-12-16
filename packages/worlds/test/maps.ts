@@ -25,7 +25,7 @@ export interface Made extends World {
 type Realms = Record<string, { provinces: number[] }>;
 export const politicsOf = (world: World): { powers: Realms; minors: Realms; tribes: Realms } => world.options.modules!.politics as { powers: Realms; minors: Realms; tribes: Realms };
 
-function made(world: World): Made {
+export function made(world: World): Made {
   // Ь2: карту принимает createGame.
   const { board } = createGame(world.grid, world.options, world.seed);
   const { powers, minors, tribes } = politicsOf(world);
