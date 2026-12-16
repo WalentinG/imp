@@ -6,10 +6,10 @@
 
 import type { GameEvent } from '../../core/index.ts';
 import type { CellId } from '../../board/index.ts';
-import { DEPOSITS, START_FORT, START_UNITS, UNIT_COST, type Ore } from '../../content/index.ts';
+import { DEPOSITS, NEW_WORLD_DEPOSITS, START_FORT, START_UNITS, UNIT_COST, type Ore } from '../../content/index.ts';
 import { defineModule } from '../../engine/index.ts';
 import type { Battle } from '../army/api.ts';
-import { POLITICS, capitalOf, cellsOf, fallenIn, ifPlaying, minorsOnMap, ownerOf, startingPolitics, type PoliticsState } from '../politics/api.ts';
+import { POLITICS, capitalOf, cellsOf, fallenIn, ifPlaying, minorsOnMap, newWorld, ownerOf, startingPolitics, type PoliticsState } from '../politics/api.ts';
 import { claim, granted } from '../stock/api.ts';
 import { CIVILIANS, fortOf, levelOf, unitAt, type CiviliansState, type Work } from './api.ts';
 import { check, envOf, forUnits, plan } from './checks.ts';
@@ -37,9 +37,10 @@ export const civilians = defineModule<CiviliansState>({
     const state: CiviliansState = { units: [], works: [], levels: {}, roads: [], rails: [], ports: [], towns: [], forts: {}, deposits: {}, surveys: {} };
     for (const { cell } of board.towns) state.forts[cell] = START_FORT;
 
-    // К6: месторождения по всей карте, от номера партии.
+    // К6, Й4: месторождения по всей карте, от номера партии.
+    const overseas = newWorld(settings);
     for (const cell of board.cells) {
-      const table = DEPOSITS[cell.code];
+      const table = (overseas.has(cell.province) ? NEW_WORLD_DEPOSITS : DEPOSITS)[cell.code];
       if (!table) continue;
       const lies = rng.float() < table.chance;
       const roll = rng.float();

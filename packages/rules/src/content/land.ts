@@ -53,10 +53,19 @@ export const NO_PORT_TERRAIN: readonly string[] = ['h', 'b', 'M'];
 /** К8: уровень клеток вокруг столицы в начале партии [Н]. */
 export const CAPITAL_RING_LEVEL = 1;
 
-/** К5, К6: шанс месторождения на клетке и веса видов руды [Н]. Ключ — код клетки. */
-export const DEPOSITS: Readonly<Record<string, { readonly chance: number; readonly kinds: readonly (readonly [Ore, number])[] }>> = Object.freeze({
+/** Шанс месторождения на клетке и веса видов руды. Ключ — код клетки. */
+type Deposits = Readonly<Record<string, { readonly chance: number; readonly kinds: readonly (readonly [Ore, number])[] }>>;
+/** К5, К6: Старый Свет [Н]. */
+export const DEPOSITS: Deposits = Object.freeze({
   b: { chance: 0.5, kinds: [['iron', 3], ['coal', 3], ['copper', 2]] },
   M: { chance: 0.5, kinds: [['iron', 3], ['coal', 3], ['copper', 2]] },
+  w: { chance: 0.5, kinds: [['tin', 1]] },
+});
+/** Й4: Новый Свет; что и где [М], шансы [Н]. */
+export const NEW_WORLD_DEPOSITS: Deposits = Object.freeze({
+  b: { chance: 0.5, kinds: [['iron', 2], ['coal', 2], ['copper', 1], ['silver', 3]] },
+  M: { chance: 0.5, kinds: [['iron', 2], ['coal', 2], ['copper', 1], ['gold', 2], ['gems', 1]] },
+  d: { chance: 0.25, kinds: [['diamonds', 1]] },
   w: { chance: 0.5, kinds: [['tin', 1]] },
 });
 

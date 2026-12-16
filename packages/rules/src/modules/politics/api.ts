@@ -97,6 +97,8 @@ export interface PoliticsSettings {
   readonly powers?: Readonly<Record<PowerId, Realm>>;
   /** З1: малые страны на карте. */
   readonly minors?: Readonly<Record<string, Realm>>;
+  /** Й1: племена; их области на всю партию — Новый Свет. */
+  readonly tribes?: Readonly<Record<string, Realm>>;
 }
 
 const given = (settings: Settings): PoliticsSettings => (settings.modules[POLITICS] as PoliticsSettings | undefined) ?? {};
@@ -106,6 +108,9 @@ export const minorsOnMap = (settings: Settings): readonly string[] => Object.key
 
 /** Малые страны, которые ещё независимы: у присоединённой (А13) и у павшей (Э8) столицы нет. */
 export const minorsLeft = (settings: Settings, state: State): string[] => minorsOnMap(settings).filter((m) => m in state.capitals);
+
+/** Й1: области Нового Света, чьи бы они ни были сейчас; остальные — Старый Свет. */
+export const newWorld = (settings: Settings): ReadonlySet<ProvinceId> => new Set(Object.values(given(settings).tribes ?? {}).flatMap((own) => own.provinces));
 
 function capitalIn(board: Board, owner: string, provinces: readonly ProvinceId[], given?: readonly [number, number]): CellId {
   if (given) {
@@ -124,7 +129,7 @@ function capitalIn(board: Board, owner: string, provinces: readonly ProvinceId[]
  * а расставить отряды и стартовые постройки без столиц и областей нельзя.
  */
 export function startingPolitics(board: Board, settings: Settings): PoliticsState {
-  const { powers, minors = {} } = given(settings);
+  const { powers, minors = {}, tribes = {} } = given(settings);
   const all = [...board.provinces.keys()];
   if (!powers && settings.powers.length > 1) throw new Error('politics: для нескольких держав нужны настройки областей');
   const state: PoliticsState = { owners: {}, capitals: {}, winner: null };
@@ -141,8 +146,8 @@ export function startingPolitics(board: Board, settings: Settings): PoliticsStat
     if (!own) throw new Error(`politics: нет областей для ${power}`);
     settle(power, own);
   }
-  for (const [minor, own] of Object.entries(minors)) {
-    if (!minor || settings.powers.includes(minor)) throw new Error(`politics: имя малой страны пустое или занято: ${minor}`);
+  for (const [minor, own] of [...Object.entries(minors), ...Object.entries(tribes)]) {
+    if (!minor || settings.powers.includes(minor) || state.capitals[minor] !== undefined) throw new Error(`politics: имя малой страны пустое или занято: ${minor}`);
     settle(minor, own);
   }
   for (const power of Object.keys(powers ?? {}))

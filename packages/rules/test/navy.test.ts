@@ -54,7 +54,7 @@ test('Щ12: трюмы державы — сумма трюмов её кора�
   assert.deepEqual(said<Holds>(solo(), 'navy/holds'), [{ power: P, holds: 6 }]);
   assert.equal(validate(solo(), order({ grain: 3, fish: 3 })).ok, true);
   assert.deepEqual(validate(solo(), order({ grain: 4, fish: 3 })), { ok: false, reason: 'трюмов всего 6, а роздано 7' });
-  assert.equal(validate(solo(), order({ gold: 1 })).ok, false);
+  assert.equal(validate(solo(), order({ ivory: 1 })).ok, false);
   assert.equal(said<Shipment>(built(solo(fleet(0)), { ports: [[1, 4]], levels: [[1, 4, 1]] }), 'transport/shipped')[0]!.holdsUsed, 0);
 });
 

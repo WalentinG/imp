@@ -27,7 +27,7 @@ export interface Grid {
 /** Номер области — один знак строки `provinces` по основанию 36: 1–9, дальше a–z; 0 — нет области. */
 export const provinceNumber = (sign: string): number => parseInt(sign, 36);
 
-const CODES = /^[~.gphrsFbMw?]+$/;
+const CODES = /^[~.gphrsFbMwutcnid?]+$/;
 
 /** Проверяет то, на что опирается движок. Ошибка — исключение с понятным текстом. */
 export function assertGrid(g: Grid): void {

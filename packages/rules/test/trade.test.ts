@@ -12,9 +12,9 @@ const refusal = (order: Order, game = solo()): string | null => {
 };
 
 test('Т1: торгуют сырьём и материалами; едой и деньгами — нет', () => {
-  assert.deepEqual(GOODS.filter((g) => !(TRADE_GOODS as readonly string[]).includes(g)), ['grain', 'meat', 'fish', 'money']);
+  assert.deepEqual(GOODS.filter((g) => !(TRADE_GOODS as readonly string[]).includes(g)), ['grain', 'meat', 'fish', 'spices', 'silver', 'gold', 'gems', 'diamonds', 'money']);
   for (const good of TRADE_GOODS) assert.equal(refusal(deal(P, { [good]: 1 })), null, good);
-  for (const good of ['grain', 'meat', 'fish', 'money']) assert.equal(refusal(deal(P, { [good]: 1 })), `товаром ${good} не торгуют`);
+  for (const good of ['grain', 'meat', 'fish', 'gold', 'money']) assert.equal(refusal(deal(P, { [good]: 1 })), `товаром ${good} не торгуют`);
 });
 
 test('Т2: порядок товаров всегда один', () => {
@@ -44,7 +44,7 @@ test('Т8: один товар нельзя в одном плане и поку
 });
 
 test('раздел 8: отказы приказа trade', () => {
-  assert.equal(refusal(deal(P, { gold: 1 } as object)), 'нет товара gold');
+  assert.equal(refusal(deal(P, { ivory: 1 } as object)), 'нет товара ivory');
   for (const n of [0, -1, 1.5, '2', null]) assert.equal(refusal(deal(P, { coal: n } as object)), 'число для coal не целое или меньше 1');
   assert.equal(refusal({ power: P, order: 'trade', bids: 3 }), 'нужна таблица: товар → сколько');
   assert.equal(refusal(deal(P, {}, { cloth: 5 })), 'на складе нет столько cloth');

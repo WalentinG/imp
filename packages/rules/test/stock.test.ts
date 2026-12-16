@@ -42,7 +42,7 @@ test('С2: стартовый склад — доски, чугун, зерно,
   const start = Object.entries(shelf(newGame())).filter(([, n]) => n > 0);
   assert.deepEqual(Object.fromEntries(start), { lumber: 10, castIron: 10, grain: 8, paper: 6, cloth: 4, money: 2500 });
   assert.equal(shelf(newGame({ start: { lumber: 3 } })).castIron, 0);
-  assert.throws(() => newGame({ start: { gold: 1 } as Bundle }), /стартовый склад/);
+  assert.throws(() => newGame({ start: { ivory: 1 } as Bundle }), /стартовый склад/);
 });
 
 test('Д1: казна — строка money на складе: целое число; без предела долга трата не уводит её ниже нуля', () => {

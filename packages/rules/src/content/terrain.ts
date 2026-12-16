@@ -1,7 +1,7 @@
-// Виды клеток Старого Света. Источник: «Свод правил — земля и перевозки», раздел 2;
+// Виды клеток. Источник: «Свод правил — земля и перевозки», раздел 2; Нового Света — «Свод правил — новый свет», раздел 2;
 // коды — docs/grid-v1.md. Числа правятся здесь, не в коде модулей.
 
-export type Resource = 'grain' | 'meat' | 'wool' | 'horses' | 'timber' | 'ore' | 'tin' | 'fish';
+export type Resource = 'grain' | 'meat' | 'wool' | 'horses' | 'timber' | 'ore' | 'tin' | 'fish' | 'sugarCane' | 'tobacco' | 'cotton' | 'furs' | 'spices' | 'diamonds';
 
 export interface Terrain {
   readonly code: string;
@@ -36,6 +36,13 @@ export const TERRAIN: Readonly<Record<string, Terrain>> = Object.freeze({
   b: t('b', 'голые холмы', 'ore', 4, true),
   M: t('M', 'горы', 'ore', 4, true),
   w: t('w', 'болото', 'tin', 4, true),
+  // Й3: Новый Свет.
+  u: t('u', 'тростник', 'sugarCane', 4),
+  t: t('t', 'табак', 'tobacco', 4),
+  c: t('c', 'хлопок', 'cotton', 4),
+  n: t('n', 'тундра', 'furs', 4),
+  i: t('i', 'пряности', 'spices', 4),
+  d: t('d', 'пустыня', 'diamonds', 4, true),
 });
 
 /** Код клетки за краем видимой части карты: в игре её нет. */
