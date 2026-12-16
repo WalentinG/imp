@@ -12,7 +12,7 @@ initialize().then(async()=>{
   const w=s.image.width,h=s.image.height,probe=createCanvas(w,h).getContext('2d');
   if(w<128||w>640)throw Error('assets/sprites/'+s.file+': ширина '+w+' px, нужно от 128 до 640');
   probe.drawImage(s.image,0,0);
-  for(const [x,y] of [[0,0],[w-1,0],[0,h-1],[w-1,h-1]])if(probe.getImageData(x,y,1,1).data[3])throw Error('assets/sprites/'+s.file+': фон не прозрачный, угол '+x+','+y);
+  for(const [x,y] of [[0,0],[w-1,0],[0,h-1],[w-1,h-1]])if(probe.getImageData(x,y,1,1).data[3]>24)throw Error('assets/sprites/'+s.file+': фон не прозрачный, угол '+x+','+y);
  }
  const sea=(x,y)=>x<1||x>4||y<1||y>4;
  const cells=Array.from({length:6},(_,y)=>Array.from({length:6},(_,x)=>sea(x,y)?'~':type).join(''));

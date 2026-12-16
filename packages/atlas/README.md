@@ -37,7 +37,7 @@ Grid v1 → traceWater → mountainPlan → buildRelief → surfaceMesh → plac
 | `node proof.cjs Portugal reference` | кадр как в reference.png |
 | `npm run -s ranges` | world-ridge1.png, ridge2, ridge99 |
 
-При успехе команды почти молчат, при ошибке печатают причину и файл:строку. Снимкам нужны @napi-rs/canvas, Python, Pillow, EGL и GLES 3 (surfaceless). Кадр 1319×1193. Сравнение «до / после»: снять кадр до правки, после — сравнить файлы.
+При успехе команды почти молчат, при ошибке печатают причину и файл:строку. Снимкам нужны @napi-rs/canvas, Python, Pillow, EGL и GLES 3 (surfaceless). Кадр 1319×1193. Снимки не запускать параллельно: у них общие временные файлы. Сравнение «до / после»: снять кадр до правки, после — сравнить файлы.
 
 ## Редактор
 

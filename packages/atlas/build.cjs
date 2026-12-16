@@ -4,9 +4,11 @@ process.chdir(__dirname)
 const read=file=>fs.readFileSync(file,'utf8')
 const fail=text=>{console.error('build: '+text);process.exit(1)}
 
+// Нулевой байт в первой строке: grep и rg считают собранный файл двоичным и не печатают его строки.
+const BUILT='//\0 собрано build.cjs, не править и не читать\n'
 const modules=['math','grid','scenarios','water','regions','mountains','relief','lighting','surface','placement','game','world']
 fs.mkdirSync('dist',{recursive:true})
-fs.writeFileSync('dist/world.js',"'use strict';\n"+modules.map(m=>read('src/'+m+'.js')).join('\n'))
+fs.writeFileSync('dist/world.js',BUILT+"'use strict';\n"+modules.map(m=>read('src/'+m+'.js')).join('\n'))
 
 // Таблица спрайтов: одна запись — одна строка файла, поэтому ошибка называет строку.
 const TABLE='assets/sprites.json',MAGIC={png:'89504e47',webp:'52494646'}
@@ -57,6 +59,6 @@ const table=rows.map((row,n)=>{
  }
  return out
 })
-fs.writeFileSync('dist/sprite-data.js','const spriteTable='+JSON.stringify(table)+';\n')
+fs.writeFileSync('dist/sprite-data.js',BUILT+'const spriteTable='+JSON.stringify(table)+';\n')
 
 fs.writeFileSync('Atlas-79.html',read('index.html').replace(/<script src="((?:assets|dist)\/[^"]+)"><\/script>/g,(_,file)=>'<script>\n'+read(file)+'\n</script>'))
