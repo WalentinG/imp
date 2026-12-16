@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { boardChanges, createGame, viewFor, type Change, type Grid } from '@imp/rules';
 import { makeWorld } from '@imp/worlds';
-import { applyChanges, cellAt, generateWorld, renderPage, renderWorld, setBoard, setBuilding } from '../src/index.ts';
+import { applyChanges, cellAt, generateWorld, renderMini, renderPage, renderWorld, setBoard, setBuilding, unitFigure } from '../src/index.ts';
 import { BOARD, GRID } from './fixture.ts';
 
 const drawn = (): string => {
@@ -20,8 +20,40 @@ test('повторяемость: одинаковая сетка и снимо�
 
 test('каждое поле board нарисовано своим слоем', () => {
   const svg = drawn();
-  for (const id of ['land', 'glyphs', 'tint', 'rivers', 'coast', 'borders', 'bands', 'hidden', 'grid', 'roads', 'rails', 'lots', 'levels', 'deposits', 'towns', 'ports', 'forts', 'works', 'units', 'armies', 'fleets', 'labels'])
+  for (const id of ['land', 'glyphs', 'tint', 'rivers', 'coast', 'borders', 'bands', 'hidden', 'grid', 'roads', 'rails', 'lots', 'levels', 'deposits', 'towns', 'ports', 'forts', 'works', 'units', 'armies', 'fleets', 'labels', 'names'])
     assert.ok(layerOf(svg, id).length > 0, `слой ${id} пуст`);
+});
+
+test('глазами державы: своя земля без заливки и с самой толстой каймой, чужая приглушена', () => {
+  const { grid, options, seed } = makeWorld(1);
+  const world = generateWorld(grid);
+  setBoard(world, viewFor(createGame(grid, options, seed), 'england'));
+  const [mine, all] = [renderWorld(world, { me: 'england' }), renderWorld(world)];
+  const red = /fill="#c8102e"/g;
+  assert.ok((layerOf(all, 'tint').match(red) ?? []).length > 0);
+  assert.equal(layerOf(mine, 'tint').match(red), null);
+  const widths = (svg: string): Record<string, number> => Object.fromEntries([...layerOf(svg, 'bands').matchAll(/stroke="(#\w+)" stroke-width="([\d.]+)"/g)].map((m) => [m[1], Number(m[2])]));
+  const { '#c8102e': own, '#fff': under, ...others } = widths(mine);
+  assert.ok(own! > Math.max(...Object.values(others)) && under! > own!);
+});
+
+test('имена стран и городов даёт вызывающий; название страны крупнее названия города', () => {
+  const world = generateWorld(GRID);
+  setBoard(world, BOARD);
+  const svg = renderWorld(world, { names: (kind, id) => `${kind === 'town' ? 'г.' : 'с.'}${id}` });
+  assert.match(layerOf(svg, 'labels'), />г\./);
+  assert.match(layerOf(svg, 'names'), />С\./);
+});
+
+test('у каждого вида отряда свой силуэт', () => {
+  const kinds = ['builder', 'engineer', 'explorer', 'railBuilder', 'merchant'];
+  assert.equal(new Set(kinds.map((kind) => unitFigure(kind, '#000'))).size, kinds.length);
+});
+
+test('мини-карта: цвета хозяев, закрытое тёмное и без хозяина', () => {
+  const world = generateWorld(GRID);
+  setBoard(world, BOARD);
+  assert.equal((renderMini(world).match(/#2b2f36/g) ?? []).length, 2);
 });
 
 test('закрытая клетка ничего о себе не говорит', () => {

@@ -1,18 +1,21 @@
 // Страница со схемой: рисунок, переключатели слоёв, масштаб и легенда. Один файл, открывается без сервера.
 import { renderWorld, type RenderOptions } from './draw.ts';
+import { capitalFigure, farmstead, shipFigure, soldier, townFigure, unitFigure } from './figures.ts';
 import { esc, makeScene } from './scene.ts';
 import { DEPOSITS, TERRAIN, UNITS } from './terrain.ts';
 import type { World } from './world.ts';
 
 const LAYERS: readonly (readonly [id: string, name: string])[] = [
   ['glyphs', 'ресурсы'], ['tint', 'заливка стран'], ['bands', 'кайма стран'], ['borders', 'области'], ['rivers', 'реки'], ['grid', 'сетка'],
-  ['levels', 'постройки'], ['deposits', 'месторождения'], ['roads', 'дороги'], ['rails', 'рельсы'], ['towns', 'города'], ['labels', 'подписи'],
+  ['levels', 'постройки'], ['deposits', 'месторождения'], ['roads', 'дороги'], ['rails', 'рельсы'], ['towns', 'города'], ['labels', 'подписи'], ['names', 'страны'],
   ['ports', 'порты'], ['forts', 'форты'], ['units', 'отряды'], ['works', 'стройки'], ['armies', 'полки'], ['fleets', 'флоты'], ['lots', 'купленное'],
 ];
 
 const item = (mark: string, text: string): string => `<span class="it">${mark}<span>${esc(text)}</span></span>`;
 const swatch = (fill: string, inner = ''): string => `<svg width="22" height="22" viewBox="0 0 20 20"><rect width="20" height="20" fill="${fill}" stroke="#999"/>${inner}</svg>`;
 const round = (fill: string, sign: string): string => `<svg width="22" height="22" viewBox="0 0 20 20" font-family="sans-serif"><circle cx="10" cy="10" r="8" fill="${fill}"/><text x="10" y="13.5" font-size="9" font-weight="700" text-anchor="middle" fill="#fff">${sign}</text></svg>`;
+
+const drawn = (figure: string, box = '-2 -1 30 32'): string => `<svg width="26" height="26" viewBox="${box}">${figure}</svg>`;
 
 /** Легенда: виды клеток, которые есть на этой карте, страны, знаки. */
 export function renderLegend(world: World): string {
@@ -23,15 +26,15 @@ export function renderLegend(world: World): string {
     group('Земля', codes.map((code) => item(swatch(TERRAIN[code]!.fill, TERRAIN[code]!.glyph), TERRAIN[code]!.name + (TERRAIN[code]!.resource ? ` — ${TERRAIN[code]!.resource}` : '')))) +
     group('Страны', scene.owners.map((owner) => item(swatch(scene.color(owner)), owner + (world.board.colonies[owner] ? ` (колония ${world.board.colonies[owner]})` : '')))) +
     group('Месторождения', Object.values(DEPOSITS).map(([color, sign, name]) => item(round(color, sign), name))) +
-    group('Отряды', Object.values(UNITS).map(([sign, name]) => item(round('#666', sign), name))) +
+    group('Отряды', Object.entries(UNITS).map(([kind, [, name]]) => item(drawn(unitFigure(kind, '#666')), name))) +
     group('Знаки', [
-      item(swatch('#fff', '<rect x="4" y="4" width="12" height="12" fill="none" stroke="#111" stroke-width="2"/>'), 'столица'),
-      item(swatch('#fff', '<circle cx="10" cy="10" r="5" fill="none" stroke="#111" stroke-width="2"/>'), 'город; второе кольцо — улучшен'),
-      item(swatch('#fff', '<rect x="3" y="13" width="4" height="4" fill="#5b3a1a"/><rect x="8" y="13" width="4" height="4" fill="#5b3a1a"/>'), 'точки внизу клетки — уровень постройки'),
+      item(drawn(capitalFigure('#666'), '4 -2 32 34'), 'столица'),
+      item(drawn(townFigure('#666'), '4 4 32 28'), 'город; звезда под ним — улучшен'),
+      item(drawn(farmstead(2), '-1 -1 24 24'), 'домики в углу клетки — уровень постройки'),
       item(swatch('#fff', '<path d="M4 3h12v7q0 5-6 7q-6-2-6-7z" fill="#444"/>'), 'форт, цифра — уровень'),
       item(swatch('#ff8a00'), 'стройка, цифра — сколько ходов осталось'),
-      item(swatch('#fff', '<path d="M7 3v14" stroke="#111"/><rect x="7" y="3" width="9" height="7" fill="#666" stroke="#111"/>'), 'полки, цифра — сколько'),
-      item(swatch('#9cc3dd', '<path d="M2 11h16l-3 5h-10z" fill="#666" stroke="#111"/><path d="M10 11V2l6 9z" fill="#fff" stroke="#111"/>'), 'корабли, цифра — сколько'),
+      item(drawn(soldier('#666')), 'полки, цифра — сколько'),
+      item(drawn(shipFigure('#666'), '-2 0 36 30'), 'корабли, цифра — сколько'),
       item(swatch('#fff', '<path d="M0 0h13L0 13z" fill="#666"/>'), 'клетка куплена державой'),
       item(swatch('#2b2f36'), 'не открыто'),
     ])

@@ -1,8 +1,8 @@
 // Рисунок мира: SVG строкой. Слои — группы с id `sk-<имя>`, их можно прятать и заменять по одному.
 import { drawGame } from './drawGame.ts';
 import { drawLand, symbols } from './drawLand.ts';
-import { drawBands, drawLabels, drawTint } from './drawRealms.ts';
-import { makeScene } from './scene.ts';
+import { drawBands, drawLabels, drawNames, drawTint } from './drawRealms.ts';
+import { makeScene, type NameOf } from './scene.ts';
 import type { World } from './world.ts';
 
 export interface RenderOptions {
@@ -14,17 +14,21 @@ export interface RenderOptions {
   readonly borders?: boolean;
   /** Заливка земли цветом страны. */
   readonly tint?: boolean;
+  /** Чьими глазами карта: земля этой державы яркая, с толстой каймой, чужая приглушена. */
+  readonly me?: string;
+  /** Имена стран и городов на экране; без него — как в снимке. */
+  readonly names?: NameOf;
 }
 
 /** Чистая функция: тот же мир и те же настройки дают ту же строку. */
 export function renderWorld(world: World, options: RenderOptions = {}): string {
-  const scene = makeScene(world, options.cell ?? 40);
+  const scene = makeScene(world, options.cell ?? 40, options.me, options.names);
   const [width, height] = [(world.land.w + 0.5) * scene.s, world.land.h * scene.s];
   const land = drawLand(scene, { grid: options.grid ?? true, borders: options.borders ?? true });
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" font-family="sans-serif" pointer-events="none">` +
     `<defs>${symbols()}</defs><rect width="${width}" height="${height}" fill="#9cc3dd"/>` +
-    land.ground + ((options.tint ?? true) ? drawTint(scene) : '') + land.lines + drawBands(scene) + land.cover +
+    land.ground + ((options.tint ?? true) ? drawTint(scene) : '') + land.lines + drawBands(scene) + land.cover + drawNames(scene) +
     drawGame(scene) +
     drawLabels(scene) +
     '</svg>'

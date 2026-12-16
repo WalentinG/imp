@@ -21,7 +21,8 @@ const svg = renderWorld(world, { cell: 40 }); // строка SVG
 
 - `setBuilding`, `setCity`, `setRoad`, `setPort`, `setFort` — как у atlas; у `setRoad` седьмой аргумент `true` — рельсы, у `setFort` пятый — уровень.
 - `applyChange` знает все операции раздела 5 контракта, неизвестную пропускает.
-- `renderWorld` — чистая функция. Слои — группы `<g id="sk-имя">`: `land glyphs tint rivers coast borders bands hidden grid roads rails lots levels deposits towns ports forts works units armies fleets labels`. Настройки: `cell`, `grid`, `borders`, `tint`.
+- `renderWorld` — чистая функция. Слои — группы `<g id="sk-имя">`: `land glyphs tint rivers coast borders bands hidden grid roads rails lots levels deposits towns ports forts works units armies fleets labels`, названия стран — `names`. Настройки: `cell`, `grid`, `borders`, `tint`; `me` — чьими глазами карта (своя земля яркая, с толстой каймой, чужая приглушена); `names(вид, имя)` — имена стран и городов для экрана.
+- `renderMini(world, me)` — мини-карта: клетка 1×1 цвета хозяина. `unitFigure`, `soldier`, `shipFigure` — те же фигурки, что на карте, для карточек экрана.
 - Клетка земли — `<rect data-cell="x,y">` с подсказкой `<title>`: вид, ресурс, уровень, месторождение, область, владелец. Указатель ловят только они. `cellAt(world, px, py, cell)` — клетка под точкой.
 - `renderPage(world, заголовок)` — страница одним файлом: схема, переключатели слоёв, масштаб, легенда (`renderLegend`).
 
@@ -40,6 +41,7 @@ const svg = renderWorld(world, { cell: 40 }); // строка SVG
 | `src/terrain.ts`, `colors.ts` | таблицы: виды клеток и их значки, месторождения, отряды, цвета стран |
 | `src/draw.ts` | собирает рисунок из слоёв |
 | `src/drawLand.ts`, `drawRealms.ts`, `drawGame.ts` | слои земли, стран, игры |
+| `src/figures.ts` | фигурки отрядов, полка, корабля, города, столицы, построек |
 | `src/scene.ts` | общее для слоёв: владельцы, цвета, помощники SVG |
 | `src/page.ts` | страница и легенда |
 | `test/fixture.ts` | карта 6×5, где есть каждый слой снимка |
