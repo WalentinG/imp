@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { SHIPS, SHIP_KINDS, TECHS, TECH_IDS, type ShipKind, type TechId } from '../src/content/index.ts';
-import { resolveTurn, validate, type Game, type Order } from '../src/index.ts';
+import { loadGame, resolveTurn, saveGame, validate, type Game, type Order } from '../src/index.ts';
 import { holdsOf, type Built, type Holds } from '../src/modules/navy/api.ts';
 import { shipOpen } from '../src/modules/technology/api.ts';
 import type { Shipment } from '../src/modules/transport/api.ts';
@@ -239,4 +239,20 @@ test('Щ9: проверка приказа — вид, род, наука, ма�
   assert.deepEqual(saidIn(clash.events, 'navy/refitted').map((r) => r.ship), [C1]);
   assert.deepEqual(saidIn(clash.events, 'navy/orderDropped').map((d) => d.reason), ['корабль уже в другом приказе']);
   assert.deepEqual(nav(clash.game).ships.map((s) => s.kind), ['fluyte', 'carrack']);
+});
+
+test('приёмка 8а: партия на portugal.json в 20 ходов строит корабль, трюмов становится больше; сохранение после каждого хода ничего не меняет', () => {
+  const plan = (game: Game, i: number): Order[] => (i === 3 ? [build('carrack')] : i === 9 ? [build('carrack')] : []);
+  const run = (reload: boolean): Game => {
+    let game = stocked(solo(), { [P]: { grain: 99, lumber: 99, castIron: 99, cloth: 99 } });
+    for (let i = 0; i < 20; i++) {
+      game = resolveTurn(game, plan(game, i)).game;
+      if (reload) game = loadGame(saveGame(game));
+    }
+    return game;
+  };
+  const straight = run(false);
+  assert.equal(holdsOf(nav(straight), P), 12); // шесть стартовых трюмов и две новые каракки
+  assert.deepEqual(nav(straight).ships.map((s) => s.id), ['portugal-carrack-1', 'portugal-carrack-2', 'portugal-carrack-3', 'portugal-carrack-4']);
+  assert.equal(saveGame(run(true)), saveGame(straight));
 });
