@@ -3,10 +3,11 @@
 import type { DeepReadonly, GameEvent, PowerId } from '../../core/index.ts';
 import type { Board, CellId } from '../../board/index.ts';
 import { CARRY, type Bundle } from '../../content/index.ts';
-import type { CiviliansState } from '../civilians/api.ts';
+import { lotOf, type CiviliansState } from '../civilians/api.ts';
 import { heldIn } from '../navy/api.ts';
 import { capitalOf, cellsOf, type PoliticsState } from '../politics/api.ts';
 import { roadLevel, type TechnologyState } from '../technology/api.ts';
+import { network } from './network.ts';
 
 export const TRANSPORT = 'transport';
 
@@ -68,11 +69,7 @@ export function freeHolds(events: readonly GameEvent[], power: PowerId): number 
   return heldIn(events, power) - booked.holds;
 }
 
-/**
- * П1–П5, П7, П12, Ж6, Ж7: связь клеток державы со столицей. Дороги считаются только
- * по своей земле, поэтому захват области на пути рвёт связь сам. Уровень дорог — у науки (У19).
- * Груз клетки по воде возит порт с лучшим уровнем, при равенстве — построенный раньше.
- */
+/** П1–П5, П7, П12, Ж6, Ж7: связь клеток державы со столицей. Уровень дорог — у науки (У19). */
 export function ways(
   board: Board,
   politics: DeepReadonly<PoliticsState>,
@@ -80,61 +77,25 @@ export function ways(
   science: DeepReadonly<TechnologyState>,
   power: PowerId,
 ): Map<CellId, Way> {
-  const own = new Set(cellsOf(board, politics, power));
-  const result = new Map<CellId, Way>([...own].map((id) => [id, { land: 0, water: 0, port: null }]));
-  const around = (id: CellId): CellId[] => [id, ...board.cells[id]!.neighbors].filter((n) => own.has(n));
-  /** `port` — порт, который возит; null — по суше. */
-  const raise = (cells: Iterable<CellId>, port: CellId | null, level: number): void => {
-    for (const id of cells)
-      for (const n of around(id)) {
-        const way = result.get(n)!;
-        if (port === null) way.land = Math.max(way.land, level);
-        else if (level > way.water) [way.water, way.port] = [level, port];
-      }
-  };
-
-  const next = new Map<CellId, CellId[]>();
-  for (const road of land.roads) {
-    const a = road[0]!;
-    const b = road[1]!;
-    if (own.has(a) && own.has(b)) {
-      next.set(a, [...(next.get(a) ?? []), b]);
-      next.set(b, [...(next.get(b) ?? []), a]);
-    }
-  }
-  /** Клетки дороги, которая без разрывов доходит до `start`. */
-  const roadFrom = (start: CellId): CellId[] => {
-    const seen = new Set<CellId>();
-    const queue = [start];
-    for (let id = queue.pop(); id !== undefined; id = queue.pop())
-      for (const n of next.get(id) ?? [])
-        if (!seen.has(n)) {
-          seen.add(n);
-          queue.push(n);
-        }
-    seen.delete(start);
-    return [...seen];
-  };
-
   const road = roadLevel(science, power);
-  const railed = new Set(land.rails.filter(([a, b]) => own.has(a!) && own.has(b!)).flat());
-  /** Дорога от `start` и рельсы на ней. Рельсы лежат только на дорогах, поэтому путь ищется по дорогам. */
-  const raiseRoad = (start: CellId, port: CellId | null): void => {
-    const path = roadFrom(start);
-    raise(path, port, road);
-    raise(path.filter((id) => railed.has(id)), port, CARRY.rail);
+  const hubs = [{ cell: capitalOf(politics, power), port: false }, ...land.ports.map((cell) => ({ cell, port: true }))];
+  return network(board, land, new Set(cellsOf(board, politics, power)), hubs, () => road);
+}
+
+/** Й29: связь клеток малой страны или племени: `land` — с её городом, `water` — с её портом. Дорогу ведёт на уровне своей науки тот, кто купил клетку; без покупателя она простая. */
+export function waysIn(
+  board: Board,
+  politics: DeepReadonly<PoliticsState>,
+  land: DeepReadonly<CiviliansState>,
+  science: DeepReadonly<TechnologyState>,
+  country: string,
+): Map<CellId, Way> {
+  const hubs = [...board.towns.map(({ cell }) => ({ cell, port: false })), ...land.ports.map((cell) => ({ cell, port: true }))];
+  const road = (cell: CellId): number => {
+    const buyer = lotOf(land, cell);
+    return buyer === null ? CARRY.road : roadLevel(science, buyer);
   };
-  const capital = capitalOf(politics, power);
-  if (own.has(capital)) {
-    raise([capital], null, CARRY.capital);
-    raiseRoad(capital, null);
-  }
-  for (const port of land.ports)
-    if (own.has(port)) {
-      raise([port], port, CARRY.port);
-      raiseRoad(port, port);
-    }
-  return result;
+  return network(board, land, new Set(cellsOf(board, politics, country)), hubs, road);
 }
 
 /** То же без портов: только уровни. */

@@ -1,12 +1,13 @@
 // Малые страны на торгах: запись в настройке партии (В1–В5). Склада и казны у них нет.
 // Страна, которая стоит на карте, продаёт сырьё со своей земли (В6).
 
-import type { DeepReadonly, PowerId } from '../../core/index.ts';
-import type { Board } from '../../board/index.ts';
+import type { PowerId } from '../../core/index.ts';
 import { START_PRICE, isTradeGood, type TradeGood } from '../../content/index.ts';
 import type { ReadCtx, Settings } from '../../engine/index.ts';
 import { CIVILIANS, yieldOf, type CiviliansState } from '../civilians/api.ts';
-import { POLITICS, cellsOf, minorsLeft, minorsOnMap, type PoliticsState } from '../politics/api.ts';
+import { POLITICS, minorsLeft, minorsOnMap, type PoliticsState } from '../politics/api.ts';
+import { TECHNOLOGY, type TechnologyState } from '../technology/api.ts';
+import { waysIn } from '../transport/api.ts';
 import { TRADE, type Lots } from './api.ts';
 import { lotsError } from './checks.ts';
 
@@ -25,24 +26,31 @@ export interface TradeSettings {
 /** Малые страны партии в порядке настройки; без настройки их нет (В5). */
 export const minorsOf = (settings: Settings): readonly Minor[] => (settings.modules[TRADE] as TradeSettings | undefined)?.minors ?? [];
 
-/** В6: всё сырьё, что даёт земля страны за ход; едой не торгуют (Т1). */
-function harvest(board: Board, politics: DeepReadonly<PoliticsState>, land: DeepReadonly<CiviliansState>, minor: string): Lots {
-  const lots: Lots = {};
-  for (const cell of cellsOf(board, politics, minor)) {
+/** Что продаёт земля страны с карты за ход. */
+export interface Harvest {
+  readonly sells: Lots;
+}
+
+/** В6, Й30: сырьё связанных клеток страны, с каждой — меньшее из выработки и уровня перевозки; едой и богатствами не торгуют (Т1, Й13). */
+export function harvest({ board, read }: Pick<ReadCtx, 'board' | 'read'>, country: string): Harvest {
+  const land = read<CiviliansState>(CIVILIANS);
+  const sells: Lots = {};
+  for (const [cell, way] of waysIn(board, read<PoliticsState>(POLITICS), land, read<TechnologyState>(TECHNOLOGY), country)) {
     const crop = yieldOf(board, land, cell);
-    if (crop && isTradeGood(crop.good)) lots[crop.good] = (lots[crop.good] ?? 0) + crop.amount;
+    if (!crop || !isTradeGood(crop.good)) continue;
+    const count = Math.min(crop.amount, Math.max(way.land, way.water));
+    if (count) sells[crop.good] = (sells[crop.good] ?? 0) + count;
   }
-  return lots;
+  return { sells };
 }
 
 /** Страны на торгах этого хода: с карты — со своей землёй (В6), если ещё не присоединились (А14); остальные — по настройке (В8). */
 export function minorsAt(ctx: ReadCtx): readonly Minor[] {
   const onMap = minorsOnMap(ctx.settings);
-  const [politics, land] = [ctx.read<PoliticsState>(POLITICS), ctx.read<CiviliansState>(CIVILIANS)];
-  const left = minorsLeft(ctx.settings, politics);
+  const left = minorsLeft(ctx.settings, ctx.read<PoliticsState>(POLITICS));
   return minorsOf(ctx.settings)
     .filter((m) => !onMap.includes(m.id) || left.includes(m.id))
-    .map((m) => (onMap.includes(m.id) ? { ...m, sells: harvest(ctx.board, politics, land, m.id) } : m));
+    .map((m) => (onMap.includes(m.id) ? { ...m, sells: harvest(ctx, m.id).sells } : m));
 }
 
 /** Проверка настройки на старте партии. Имя отличает страну в событиях, поэтому не повторяется. */
