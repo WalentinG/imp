@@ -1,8 +1,9 @@
 // Match the two triangles used by the GPU, including the diagonal.
-function projectedHeight(mesh,x,y){
+function projectedHeight(mesh,x,y){return meshSample(mesh,x,y,2)}
+function meshSample(mesh,x,y,channel){
  const {cols,verts}=mesh
  const u=clamp((x+2)*8,0,cols-1.00001),v=clamp((y+2)*8,0,verts.length/(10*cols)-1.00001)
- const i=Math.floor(u),j=Math.floor(v),k=10*(i+j*cols)+2,du=u-i,dv=v-j
+ const i=Math.floor(u),j=Math.floor(v),k=10*(i+j*cols)+channel,du=u-i,dv=v-j
  const a=verts[k],b=verts[k+10],c=verts[k+cols*10],d=verts[k+cols*10+10]
  return du+dv<=1?a*(1-du-dv)+b*du+c*dv:d*(du+dv-1)+b*(1-dv)+c*(1-du)
 }
@@ -26,16 +27,39 @@ function surfaceMesh(data,riverDistance=()=>.8){
  const W=data.grid.w,H=data.grid.h,K=1,S=64,rocks=[],strand=[];
  const world=terrainSampler(data)
  const {noise:coastNoise,rand:joint}=randomField(data.grid.seed)
+ // Staggered rows have a half-cell offset. Break up long coasts with
+ // alternating spurs and recesses, shifting their phase along the strike.
+ function spur(x,y){
+  const phase=coastNoise(x,y,2.1,1021)
+  const a=Math.cos(5.15*y-.93*x+1.96+phase*1.4)
+  const b=Math.sin(4.31*x+1.05*y+phase)
+  return .73*a+.42*b+.29*coastNoise(x,y,.54,1022)
+ }
+ // Keep a rounded shoulder around cultivated cells. Neighbouring
+ // plots share the same margin without cutting across the sea cell centre.
+ function apron(x,y){
+  let d=1
+  for(let row=Math.floor(y)-1;row<=Math.floor(y)+1;row++){
+   const cells=data.grid.cells[row]
+   if(!cells)continue
+   const u=x-shift(row)-.5
+   for(let col=Math.floor(u);col<=Math.ceil(u);col++){
+    if(cells[col]==='g')d=Math.min(d,Math.hypot(u-col,y-row-.5))
+   }
+  }
+  return smooth(clamp((1.02-d)/.40))
+ }
  // Shared coastal profile. Sample the hinterland even when the contour
  // falls outside its cell. Broad noise keeps adjacent beaches connected.
- function hardness(x,y){
+ function hardness(x,y,drive=spur(x,y),margin=apron(x,y)){
   const f=world.coast
   const bend=clamp((4*f(x,y)-f(x-.61,y)-f(x+.61,y)-f(x,y-.61)-f(x,y+.61))*.31,-1,1)
   const dx=f(x+.23,y)-f(x-.23,y),dy=f(x,y+.23)-f(x,y-.23)
   const t=.32/Math.max(.01,Math.hypot(dx,dy)),u=x+t*dx,v=y+t*dy
   const stone=world.field(u,v,'scree'),wet=world.field(u,v,'marsh')
   const geology=.47+.33*bend+.51*stone+.39*coastNoise(x,y,1.36,681)+.21*coastNoise(x,y,.65,689)
-  return clamp(geology-.45*wet)*smooth(clamp((riverDistance(x,y)-.17)/.38))
+  const cape=smooth(clamp((drive+.02)*1.4))
+  return clamp(geology-.19*wet+.49*cape+.43*margin)*smooth(clamp((riverDistance(x,y)-.13)/.30))
  }
  // Piecewise planar rock joints. Rotated triangles give the shore straight
  // runs and abrupt changes of direction without following grid rows.
@@ -52,7 +76,7 @@ function shoreline(nx,ny,steps){
  // anchors and the water shader must see the same displaced contour.
  function contour(x,y){
   const base=world.coast(x,y)
-  if(Math.abs(base)>.95)return base
+  if(Math.abs(base)>=1.75)return base
   const u=.8*x+.6*y,v=.8*y-.6*x
   const ledge=coastNoise(u*.72,v*1.35,.49,941)
   const cut=coastNoise(v,u*1.51,.243,942)
@@ -61,8 +85,25 @@ function shoreline(nx,ny,steps){
   const fault=fracture((u+.32*v)/.61,v/.47)
   // Preserve narrow capes and cut deeper notches on long straight runs.
   const block=fracture(v/.89,(u-.24*v)/.75)
-  const erosion=.15*ledge+.12*cut+.082*tooth+.16+.53*headland+.53*fault+.49*block+.31*Math.max(0,block)
-  return base+mix(.12*ledge+.052*cut,erosion,smooth(clamp(hardness(x,y)*1.6)))*(1-smooth(clamp((Math.abs(base)-.18)/.77)))
+  const shape=spur(x,y),margin=apron(x,y)
+  const hard=hardness(x,y,shape,margin)
+  const outcrop=.25*ledge+.17*cut+.095*tooth+.32*fault+.24*block
+  // Push across the broad slope, so a spur can continue beyond
+  // the steep transition in the original distance field.
+  const dx=world.coast(x+.34,y)-world.coast(x-.34,y)
+  const dy=world.coast(x,y+.34)-world.coast(x,y-.34)
+  const axis=dx*dx/(dx*dx+dy*dy+.001)
+  const phase=.65*coastNoise(x,y,1.72,1100)
+  const arc=mix(Math.cos(4.2*x+phase),Math.cos(4.55*y+1.72+phase),axis)
+  const drive=shape*.66+.95*arc
+  const wave=(drive>0?2.03:1.30)*drive+.29*headland
+  const change=clamp(mix(wave,1.48+1.21*arc,margin)+mix(.16*ledge+.065*cut,outcrop,hard),-.82,1.95)
+  const taper=1-smooth(clamp((Math.abs(base)-1.16)/.59))
+  const delta=change*taper*smooth(clamp((riverDistance(x,y)-.11)/.29))
+  // Preserve the sign at the centre of every playable cell.
+  const row=Math.floor(y),col=Math.floor(x-shift(row))
+  const radius=Math.hypot(x-shift(row)-col-.5,y-row-.5)
+  return base+delta*smooth(clamp(radius/.32))
  }
  for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++)values[j*stride+i]=contour(i/steps-2,j/steps-2);
  function crossing(i,j,d,e,t){
@@ -142,7 +183,12 @@ function shoreline(nx,ny,steps){
  const stride=nx+3;
  const elevations=new Float32Array(stride*(ny+3));
  for(let j=-1;j<=ny+1;j++)for(let i=-1;i<=nx+1;i++){
-  elevations[(j+1)*stride+i+1]=world.height(i/steps-2,j/steps-2)*K;
+  const x=i/steps-2,y=j/steps-2
+  const k=clamp(j,0,ny)*(nx+1)+clamp(i,0,nx)
+  const d=coastSamples[k],hard=hardnessMap[k]/255
+  const shelf=smooth(clamp(d/.82))*(1-smooth(clamp((d-1.05)/2.35)))
+  const lift=shelf*smooth(clamp((hard-.26)/.59))*(10+3*coastNoise(x,y,.58,1041))
+  elevations[(j+1)*stride+i+1]=(world.height(x,y)*smooth(clamp(d/.5))+lift)*K
  }
  // The summit silhouette casts beyond the mesh without folding its projection.
  const casters=elevations.slice()

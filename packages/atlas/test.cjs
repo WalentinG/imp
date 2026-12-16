@@ -141,3 +141,28 @@ for(const [input,expected] of [[portugalGrid(),31],[w.randomInput(1055),692],[w.
   }
  }
 }
+// A rocky rim rises above sea level, with coves between the eastern spurs.
+{
+ const {verts,cols,hardnessMap}=w.generateWorld(portugalGrid()).mesh
+ let raised=0
+ for(let k=0;k<verts.length;k+=10){
+  const height=verts[k+2],shore=verts[k+3]
+  if(shore<0)assert.equal(height,0,'water vertex above sea level')
+  if(shore>.35&&shore<1.2&&hardnessMap[k/10]>190&&height>6)raised++
+ }
+ assert(raised>8,'missing cliff relief')
+ const east=[]
+ for(let j=0;j<=26;j++){
+  let i=9*8
+  while(i>5*8&&verts[10*((j+16)*cols+i+16)+3]<0)i--
+  east.push(i)
+ }
+ let turns=0,sign=0
+ for(let i=1;i<east.length;i++){
+  const direction=Math.sign(east[i]-east[i-1])
+  if(!direction)continue
+  if(sign&&sign!==direction)turns++
+  sign=direction
+ }
+ assert(turns>=3,'eastern shoreline lost its coves')
+}

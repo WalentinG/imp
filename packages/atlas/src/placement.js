@@ -166,7 +166,7 @@ function placeNature(world,{w,h,at,extendY,rand,noise,flowMap,farmland,S,mountai
     if(scrub){
      const shelter=smooth(clamp((terrain.coast(u,v)-.10)/1.15))
      const tall=n===0||n===1&&shelter>.42
-     const size=tall?(n===0?.57:.43)+.15*r(1320+n):.23+.18*r(1350+n)
+     const size=(tall?(n===0?.57:.43)+.15*r(1320+n):.23+.18*r(1350+n))*(coastalScrub?1.34:1)
      add(tall?'tree':'shrub',tall?6:7,u,v+size*.32,size,tall?.88+.18*r(1360+n):.74)
      continue
     }
@@ -223,7 +223,8 @@ function placeNature(world,{w,h,at,extendY,rand,noise,flowMap,farmland,S,mountai
       const intrusion=Math.min(radius-Math.abs(peak.u-u),1.98-dy,dy+.48)
       overlap=Math.max(overlap,intrusion)
      }
-     const score=space-overlap*2.45-(peaks.length?3.5*Math.max(0,.35-space):0)-.46*world.stone[idx]+.24*flowMap.distance(u,v)-Math.max(0,.17-world.coastDist[idx])*3-(c==='p'&&u<x-.11&&v>y+.04?.44:0);
+     const shoreClearance=meshSample(world.mesh,u,v,3)
+     const score=space-2.1*Math.max(0,1.11-shoreClearance)-overlap*2.45-(peaks.length?3.5*Math.max(0,.35-space):0)-.46*world.stone[idx]+.24*flowMap.distance(u,v)-Math.max(0,.17-world.coastDist[idx])*3-(c==='p'&&u<x-.11&&v>y+.04?.44:0);
      if(score>best){best=score;choice=[u,v]}
     }
     taken.push(choice);

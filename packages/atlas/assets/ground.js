@@ -86,7 +86,7 @@ void main(){
  float glint=smoothstep(.095,.25,streak)*smoothstep(.31,.435,surge);
  ocean+=vec3(.47,.50,.48)*glint*shelf;
  float spray=smoothstep(.328,.40,turbulence)*lace;
- ocean=mix(ocean,vec3(.89,.98,.96),clamp(wash*crest*.64+spray*.84+froth*.53,0.,1.));
+ ocean=mix(ocean,vec3(.89,.98,.96),clamp(wash*crest*.53+spray*.66+froth*.48,0.,1.));
  float detail=texture(hill,uv/1.8,.95).g-.36;
  vec2 crags=vec2(dFdx(detail),dFdy(detail));
  vec3 n=normalize(vec3(normal.xy*1.49+vec2(detail,grain)*.39+clamp(crags*.48,-.135,.135),1.));
@@ -101,7 +101,7 @@ void main(){
  float variation=detail*.54+grain*.31+drift.g*.27;
  float foothill=smoothstep(.04,.8,cover.x+variation);
  float canopy=smoothstep(.045,.9,cover.y+variation);
- float wet=smoothstep(.12,.95,cover.z+variation);
+ float wet=smoothstep(.12,.95,cover.z+variation)*(1.-smoothstep(2.,7.,relief.x)*bedrock);
  vec3 moss=vec3(.275,.285,.102)+vec3(.56,.54,.31)*(folds+detail-.37);
  vec3 slate=vec3(.345,.325,.28)+grain*.56+detail*.44;
  soil=mix(soil,moss,foothill*.48);
@@ -148,7 +148,7 @@ void main(){
  soil=mix(soil,mix(sand,lip,ledge),1.-smoothstep(.24,.60,dune+.17*wet));
  float shoalLight=smoothstep(-.86,.0,shore+.9*grain);
  ocean=mix(ocean,vec3(.37,.79,.71)+.38*detail,shoalLight*.43);
- float swash=1.-smoothstep(.017,.163+.09*ledge,abs(shore+.064+.18*ledge+.41*(breaker-.34)));
+ float swash=1.-smoothstep(.017,.12+.055*ledge,abs(shore+.064+.18*ledge+.41*(breaker-.34)));
  ocean=mix(ocean,vec3(.93,.99,.92),swash*clamp(.84+2.6*grain,.12,.96));
  if(diagnostic!=0){
   vec3 clay=vec3(.62,.55,.43)*normal.z;

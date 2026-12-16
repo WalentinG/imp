@@ -49,17 +49,17 @@ function drawCliffs(rocks,visible){
   if(!visible(u,v*K))continue
   const dx=Math.cos(theta),dy=Math.sin(theta)
   const front=Math.max(0,-dy)
-  const w=len*(.35+.26*t+.085*rock)
-  const h=w*(.62+.34*front+.12*depth)
+  const w=len*(.41+.30*t+.085*rock)
+  const h=w*(.80+.39*front+.09*depth)
   const k=(id+Math.floor(t*19))%4
   const row=id>=4?8:Math.abs(dx)>.61?4:0
   const r=-w*.09,base=v-world.height(u/S,v/S)
   place(u-dx*r,(base-dy*r)*K,row+k,w,h,theta)
-  if(t>.51){
+  if(t>.34){
    const x=u+dx*w*.27,y=v+dy*w*.27
    const z=(y-world.height(x/S,y/S))*K
    if(world.coast(x/S,y/S)>.04){
-    const size=w*(.4+t*.24)
+    const size=w*(.53+t*.32)
     ctx.drawImage(atlas,side,0,side,side,x-size*.5,z-size*.48,size,size*.65)
    }
   }
