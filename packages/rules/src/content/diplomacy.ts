@@ -44,3 +44,6 @@ export const BREACH_PENALTY = 30;
 
 /** Ы13: с каких отношений держав можно предложить союз [Н]. */
 export const ALLY_STANDING = 0;
+
+/** Ы24: с каких отношений со страной держава может вступиться за неё [Н]. */
+export const DEFEND_RELATION = 50;

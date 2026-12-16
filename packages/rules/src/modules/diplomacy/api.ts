@@ -27,6 +27,8 @@ export interface DiplomacyState {
   alliances: string[];
   /** Ы16: вызовы союзникам, которые ещё ждут ответа: с прошлого хода. */
   calls: Call[];
+  /** Ы23: просьбы о защите: страна и напавшая на неё держава; живут до конца следующего хода. */
+  pleas: [string, PowerId][];
   /** Ы12: предложения союза, на которые ещё можно ответить (этого хода и прошлого): от кого и кому. */
   proposals: [PowerId, PowerId][];
 }
@@ -142,4 +144,10 @@ export interface AllianceEnded {
   readonly power: PowerId;
   readonly with: PowerId;
   readonly reason: 'leave' | 'refusal' | 'war' | 'peace';
+}
+
+/** Данные события diplomacy/pleaded: страна просит защиты от напавшей державы (Ы23). */
+export interface Pleaded {
+  readonly minor: string;
+  readonly attacker: PowerId;
 }
