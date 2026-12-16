@@ -73,7 +73,7 @@ const mark = (game: Game): string[] =>
   });
 
 /** `pass` — что делать с партией после каждого хода; `bot` — кто играет; `more` — строки журнала сверх военных. */
-export function playWar(game: Game, pass: (game: Game) => Game = (g) => g, turns = TURNS, bot = (game: Game, power: string): Order[] => warrior(game, power), more: (events: readonly GameEvent[]) => string[] = () => []): War {
+export function playWar(game: Game, pass: (game: Game) => Game = (g) => g, turns = TURNS, bot = (game: Game, power: string): Order[] => warrior(game, power), more: (events: readonly GameEvent[], before: Game) => string[] = () => []): War {
   const all: (readonly GameEvent[])[] = [];
   const cuts: Cut[] = [];
   const text: string[] = [];
@@ -83,7 +83,7 @@ export function playWar(game: Game, pass: (game: Game) => Game = (g) => g, turns
     const result = resolveTurn(game, alive(game).flatMap((power) => bot(before, power)));
     game = pass(result.game);
     all.push(result.events);
-    const told = [...more(result.events), ...lines(result.events, arm(before))];
+    const told = [...more(result.events, before), ...lines(result.events, arm(before))];
     for (const { province, from } of said(result.events, 'politics/captured') as Captured[])
       if (from && linked(before, province) && !linked(game, province) && !cuts.some((c) => c.province === province && !c.back)) {
         cuts.push({ province, turn, from });
