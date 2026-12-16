@@ -2,7 +2,10 @@
 //   --rival previous|first|seats|characters|levels   с кем играть; seats — замер мест шестью одинаковыми ботами, characters — шестью с характерами,
 //                                  levels — бот на месте человека на пяти уровнях сложности; без ключа — обе версии
 //   --map border,islands           карты; без ключа — все три
+//                                  newWorld — карта с Новым Светом, только по имени и не для версий бота
 //   --games 1-25                   номера партий
+//   --turns 150                    до какого хода играть characters
+//   --try '{"stock":{"money":4000}}'   пробные числа склада, характеров или форы на этот запуск (trial.ts); у каждой пробы свой файл --save
 //   --save файл                    дописывать итог каждого номера и пропускать уже сыгранные: так прогон идёт частями
 // Сменился бот или правила — начинай новый файл: старые итоги уже не его.
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
@@ -10,24 +13,27 @@ import { parseArgs } from 'node:util';
 import { bot, first, previous } from '../src/index.ts';
 import { casts, type Casts } from './cast.ts';
 import { rungs, type Rungs } from './levels.ts';
-import { MAP_NAMES, type MapName } from './maps.ts';
+import { MAPS, MAP_NAMES, type MapName } from './maps.ts';
 import { match, seats, type Match, type Seats } from './match.ts';
 import { castReport, levelsReport, matchReport, seatsReport } from './report.ts';
+import { TURNS } from './play.ts';
 import { accepted } from './score.ts';
+import { tryOut, type Trial } from './trial.ts';
 
 const RIVALS = { previous, first } as const;
 type Alone = 'seats' | 'characters' | 'levels';
 type Task = keyof typeof RIVALS | Alone;
 type Line = { readonly task: Task } & (Match | Seats | Casts | Rungs);
 
-const { values } = parseArgs({ options: { rival: { type: 'string' }, map: { type: 'string' }, games: { type: 'string', default: '1-25' }, save: { type: 'string' } } });
+const { values } = parseArgs({ options: { rival: { type: 'string' }, map: { type: 'string' }, games: { type: 'string', default: '1-25' }, save: { type: 'string' }, try: { type: 'string' }, turns: { type: 'string', default: String(TURNS) } } });
+if (values.try) tryOut(JSON.parse(values.try) as Trial);
 const tasks = (values.rival?.split(',') ?? ['previous', 'first']) as Task[];
 const maps = (values.map?.split(',') ?? MAP_NAMES) as MapName[];
 const [from, to = from] = values.games!.split('-').map(Number) as [number, number?];
-const ALONE = { seats: (map, seed) => seats(map, seed, bot), characters: (map, seed) => casts(map, seed, bot), levels: (map, seed) => rungs(map, seed, bot) } as const satisfies Record<Alone, (map: MapName, seed: number) => Seats | Casts | Rungs>;
+const ALONE = { seats: (map, seed) => seats(map, seed, bot), characters: (map, seed) => casts(map, seed, bot, Number(values.turns)), levels: (map, seed) => rungs(map, seed, bot) } as const satisfies Record<Alone, (map: MapName, seed: number) => Seats | Casts | Rungs>;
 const REPORTS = { seats: seatsReport, characters: castReport, levels: levelsReport } as const;
 const alone = (t: Task): t is Alone => t in ALONE;
-const wrong = [...tasks.filter((t) => !alone(t) && !(t in RIVALS)), ...maps.filter((m) => !MAP_NAMES.includes(m))];
+const wrong = [...tasks.filter((t) => !alone(t) && !(t in RIVALS)), ...maps.filter((m) => !(m in MAPS))];
 if (wrong.length || !(from >= 1 && to! >= from)) throw new Error(`Не понял: ${wrong.join(', ') || values.games}`);
 
 const read = (): Line[] => (values.save && existsSync(values.save) ? readFileSync(values.save, 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line) as Line) : []);

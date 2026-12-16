@@ -2,7 +2,8 @@
 import { LEVEL_NAMES, type Level } from '../src/index.ts';
 import { SIX, type MapName } from './maps.ts';
 import type { Rungs } from './levels.ts';
-import type { Casts } from './cast.ts';
+import { ROUND } from './deal.ts';
+import { PATHS, type Cast, type Casts } from './cast.ts';
 import type { Match, Seats } from './match.ts';
 import { beats, percent, row, shareIn, shareOf, type Share } from './score.ts';
 
@@ -52,8 +53,19 @@ export function castReport(all: readonly Casts[], maps: readonly MapName[]): str
     return `${title}\n${table(['Карта', 'Партий; с победой', ...SIX], rows.map(line))}\n`;
   };
   const games = (some: readonly Casts[]): Casts['games'] => some.flatMap((c) => c.games);
+  const wins = (some: readonly Casts[], is: (g: Cast) => boolean): string =>
+    `${games(some).filter(is).length}: ${range(shareOf(some.map((c) => ({ hits: c.games.filter(is).length, of: c.games.filter((g) => g.winner).length }))))}`;
+  const length = ([name, some]: (typeof rows)[number]): string => {
+    const ends = games(some).filter((g) => g.winner).map((g) => g.turns).sort((a, b) => a - b);
+    return `| ${[name, games(some).length, range(shareOf(some.map((c) => ({ hits: c.games.filter((g) => g.winner).length, of: c.games.length })))), ends[0] ?? '—', mean(ends, 0), ...PATHS.map((path) => wins(some, (g) => g.path === path))].join(' | ')} |`;
+  };
   return [
-    part('Победы (95%)', (some, i) => `${games(some).filter((g) => g.winner === SIX[i]).length}: ${range(shareOf(some.map((c) => ({ hits: c.games.filter((g) => g.winner === SIX[i]).length, of: c.games.filter((g) => g.winner).length }))))}`),
+    `Длина партии и пути победы\n${table(['Карта', 'Партий', 'Доля с победой (95%)', 'Первая победа, ход', 'Средний ход победы', 'Мир', 'Война', 'Колонии'], rows.map(length))}\n`,
+    `Победы по месту, с запада на восток\n${table(['Карта', ...SIX.map((_, i) => String(i + 1))], rows.map(([name, some]) => `| ${[name, ...SIX.map((_, i) => wins(some, (g) => g.place === i))].join(' | ')} |`))}\n`,
+    part('Победы (95%)', (some, i) => wins(some, (g) => g.winner === SIX[i])),
+    part('Областей Старого Света к концу партии, среднее', (some, i) => mean(games(some).map((g) => g.held[i]!), 2)),
+    `То же по месту, с запада на восток\n${table(['Карта', ...SIX.map((_, i) => String(i + 1))], rows.map(([name, some]) => `| ${[name, ...SIX.map((_, place) => mean(some.flatMap((c) => c.games.map((g, i) => g.held[SIX.findIndex((p) => p === ROUND[i]![place])]!)), 2))].join(' | ')} |`))}\n`,
+    part('Колоний к концу партии, всего', (some, i) => String(total(games(some).map((g) => g.colonies[i]!)))),
     part('Ход первой своей войны, среднее; в скольких партиях была', (some, i) => {
       const wars = games(some).flatMap((g) => g.wars[i] ?? []);
       return `${mean(wars, 0)}; ${wars.length}`;

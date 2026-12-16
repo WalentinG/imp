@@ -6,9 +6,11 @@
 npm test -w @imp/bots          # типы, бот на трёх картах, правила турнира; входит в npm test корня
 npm run tournament             # новый бот против previous и first: 3 карты × 25 номеров × 20 раздач, на каждого
 npm run tournament -- --rival seats --map border --games 1-50   # замер мест: шесть одинаковых ботов по кругу
-npm run tournament -- --rival characters --games 1-12           # шесть характеров по кругу: победы, первая война, флот
+npm run tournament -- --rival characters --games 1-12           # шесть характеров по кругу: места, страны, пути, длина партии
 npm run tournament -- --rival levels --games 1-12              # бот на месте человека на пяти уровнях, 216 партий на уровень; соседние уровни различает только больший прогон
 npm run tournament -- --map islands --games 1-5 --save /tmp/v2.jsonl   # частями
+npm run tournament -- --rival characters --map newWorld --turns 200 --games 1-4   # карта с Новым Светом — только по имени
+npm run tournament -- --rival characters --try '{"stock":{"money":4000}}' --save /tmp/m4000.jsonl   # пробное число: stock, characters, headStart
 node tournament/colonies.ts --games 1-12   # из packages/bots: шесть ботов на карте с Новым Светом — колонии, области племён, отказы
 ```
 
@@ -61,7 +63,7 @@ colonist, warrior                               // боты Нового Све�
 | `src/overseas/realm.ts` и то, что он зовёт | хозяйство ботов Нового Света: люди, стройки, трюмы, разведка |
 | `src/overseas/colonist.ts`, `gifts.ts`, `estates.ts`, `defence.ts` | колонизатор: подарки, земля за морем, оборона столицы |
 | `src/overseas/warrior.ts`, `campaign.ts`, `landing.ts`, `muster.ts` | воин: кому объявить войну, несколько десантов разом, какие полки нанять |
-| `tournament/` | карты, раздачи, партия, счёт, запуск |
+| `tournament/` | карты, раздачи, партия, счёт, запуск; `trial.ts` — пробные числа на один запуск |
 
 Боты Нового Света стоят на `src/first`, а не на `src/bot`: новая версия бота их не меняет. Приказы они проверяют через `validate`: план с закрытой наукой правила отклоняют целиком.
 
