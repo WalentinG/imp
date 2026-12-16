@@ -1,0 +1,63 @@
+// Война и мир: когда объявлять, с кем мириться; сами удары — land.ts и sea.ts.
+import type { Game, Order, PowerId } from '@imp/rules';
+import { REGIMENTS } from '@imp/rules/content';
+import type { Regiment } from '@imp/rules/modules/army';
+import { alliesOf, atWar } from '@imp/rules/modules/diplomacy';
+import { friendsOf } from './embassy.ts';
+import { WEAK, armyOf, isFit } from './force.ts';
+import { landOrders, landTarget } from './land.ts';
+import { lineKind } from './muster.ts';
+import { affords, dip, minorsOf, powersOf, regimentsOf } from './parts.ts';
+import { landing, seaOrders } from './sea.ts';
+
+/** С такой армией бот объявляет войну соседу; за море хватает меньшей: области там часто пустые, под одним фортом. */
+const ARMY = 7;
+const LEGION = 5;
+/** Раз в столько ходов держава решает, начинать ли войну; у каждой свой ход. */
+const COUNCIL = 6;
+
+/** Брать у врага нечего даже всей армией, или армии почти нет — война ни к чему. */
+const pointless = (game: Game, power: PowerId, enemy: string, army: readonly Regiment[]): boolean =>
+  army.length < WEAK || !(landTarget(game, power, [enemy], army) || (powersOf(game).includes(enemy) && landing(game, power, [enemy], army)));
+
+/** Ы22: мириться вместе. С врагом бот мирится, только когда того же хотят все, кто с той и с другой стороны воюет как союзник. */
+function waits(game: Game, power: PowerId, enemy: string): boolean {
+  const state = dip(game);
+  const tired = (p: PowerId, foe: string): boolean => pointless(game, p, foe, armyOf(game, p));
+  // Вызов ещё без ответа: союзник вступит в войну в этот же ход.
+  return (
+    state.calls.some(({ victim, attacker }) => (victim === power && attacker === enemy) || (victim === enemy && attacker === power)) ||
+    alliesOf(state, power).some((f) => atWar(state, f, enemy) && !tired(f, enemy)) ||
+    alliesOf(state, enemy).some((other) => atWar(state, power, other) && !tired(power, other))
+  );
+}
+
+/** Одна война за раз, и только с тем, у кого есть что взять: сосед, а нет его — держава за морем. Союзников и друзей бот не трогает. */
+function declare(game: Game, power: PowerId, army: readonly Regiment[]): Order[] {
+  if (game.state.turn % COUNCIL !== game.state.settings.powers.indexOf(power) % COUNCIL) return [];
+  const spared = [power, ...alliesOf(dip(game), power), ...friendsOf(game, power)];
+  const rivals = powersOf(game).filter((p) => !spared.includes(p));
+  const weakest = (list: string[]): string | undefined => list.sort((a, b) => regimentsOf(game, a).length - regimentsOf(game, b).length)[0];
+  const near = army.length < ARMY ? [] : [...rivals, ...minorsOf(game).filter((m) => !spared.includes(m))].filter((p) => landTarget(game, power, [p], army));
+  const prey = weakest(near) ?? (army.length < LEGION ? undefined : weakest(rivals.filter((p) => landing(game, power, [p], army))));
+  return prey ? [{ power, order: 'war', to: prey }] : [];
+}
+
+/** Улучшение полка, переходы, атаки, флот, мир и война. */
+export function warfare(game: Game, power: PowerId, mayUpgrade: boolean): Order[] {
+  const rivals = powersOf(game).filter((p) => p !== power && atWar(dip(game), power, p));
+  const enemies = [...rivals, ...minorsOf(game).filter((m) => atWar(dip(game), power, m))];
+  // В мирное время по полку за ход — в алебардисты.
+  const better = enemies.length || !mayUpgrade ? undefined : regimentsOf(game, power).find((r) => REGIMENTS[r.kind].arm === 'lineInfantry' && r.kind !== lineKind(game, power));
+  const army = regimentsOf(game, power).filter((r) => isFit(r) && r !== better);
+
+  const land = landOrders(game, power, enemies, rivals, army);
+  const sea = seaOrders(game, power, rivals, army, land.length > 0);
+  return [
+    ...(better ? [{ power, order: 'upgrade', regiments: [better.id] }] : []),
+    ...land,
+    ...sea,
+    ...enemies.filter((e) => pointless(game, power, e, army) && !waits(game, power, e)).map((to) => ({ power, order: 'peace', to })),
+    ...(enemies.length || land.length ? [] : declare(game, power, army)),
+  ];
+}

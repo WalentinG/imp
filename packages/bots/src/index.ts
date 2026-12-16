@@ -1,3 +1,6 @@
 // Открытый API @imp/bots. Правила о ботах не знают (Ъ1).
 export { bot } from './bot/index.ts';
+/** Версии для турнира (Ъ37, Ъ38): прежняя и первая. */
+export { bot as previous } from './previous/index.ts';
+export { bot as first } from './first/index.ts';
 export type { Bot } from './type.ts';
