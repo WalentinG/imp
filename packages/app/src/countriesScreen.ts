@@ -6,6 +6,7 @@ import { playing, provincesHeld, type PoliticsState, POLITICS } from '@imp/rules
 import { button, el, fill } from './dom.ts';
 import { check, seenOf, type Draft } from './draft.ts';
 import { GIFT_STEPS, aidPlanOf, checkAid, countryOrder, diplomacy, joinGaps, ordered, toggled, withAid, type CountryOrder } from './countryOrders.ts';
+import { icon } from './icons.ts';
 import { plain } from './orderWords.ts';
 import type { Party } from './party.ts';
 import { withTech } from './techText.ts';
@@ -41,8 +42,8 @@ export function countriesScreen(first: Party, actions: { draft(next: Draft): voi
     /** Война и мир: что из двух предложить, решает то, идёт ли война. */
     const warOrPeace = (country: string, offered: boolean): HTMLButtonElement =>
       atWar(state, me, country) ? act('peace', country, offered ? 'Принять мир' : 'Предложить мир') : act('war', country, 'Объявить войну');
-    const block = (head: string, notes: readonly (string | false)[], ...buttons: (HTMLElement | false)[]): HTMLElement =>
-      el('div', { className: 'country' }, el('p', {}, el('b', { textContent: head })), ...notes.filter((n): n is string => !!n).map((n) => line(n)), el('div', { className: 'acts' }, ...buttons));
+    const block = (head: string | HTMLElement, notes: readonly (string | false)[], ...buttons: (HTMLElement | false)[]): HTMLElement =>
+      el('div', { className: 'country' }, el('p', {}, head instanceof HTMLElement ? head : el('b', { textContent: head })), ...notes.filter((n): n is string => !!n).map((n) => line(n)), el('div', { className: 'acts' }, ...buttons));
 
     function power(other: string): HTMLElement {
       const offered = state.offers.some(([from, to]) => from === other && to === me);
@@ -65,7 +66,7 @@ export function countriesScreen(first: Party, actions: { draft(next: Draft): voi
         b.disabled = !verdict?.ok;
         return b;
       };
-      return block(powerName(country), [
+      return block(el('span', {}, mission && icon(mission), el('b', { textContent: powerName(country) })), [
         `отношения ${relationOf(state, me, country)} · ${mission ? word('mission', mission) : 'представительства нет'}${atWar(state, me, country) ? ' · война' : ''}`,
         gaps.length ? `${tribe ? 'Чтобы стало колонией, не хватает' : 'Для присоединения не хватает'}: ${gaps.join('; ')}.` : tribe ? 'Можно сделать колонией.' : 'Можно присоединить.',
         tribe && 'Нападают без объявления войны: по карте, с кораблей — через высадку.',

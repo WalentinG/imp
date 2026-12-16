@@ -29,9 +29,9 @@ const OPENS: Partial<Record<EconomyOrder, (tech: TechRow, of: string) => boolean
   train: (t, of) => t.training === of,
   hire: (t, of) => (of === 'merchant' ? !!t.merchants : of === 'railBuilder' && !!t.rails),
 };
-/** Чья иконка у строки: у рецепта — его товар, у корабля — его класс; у рабочих и полков иконок на листе нет. */
+/** Чья иконка у строки: у рецепта — его товар, у корабля — его класс, у полка — род войск. */
 const pictureOf = (order: EconomyOrder, of: string): string =>
-  order === 'produce' ? RECIPES[of as keyof typeof RECIPES].output : order === 'build' ? `ship:${SHIPS[of as keyof typeof SHIPS].class}` : order === 'hire' ? of : '';
+  order === 'produce' ? RECIPES[of as keyof typeof RECIPES].output : order === 'build' ? `ship:${SHIPS[of as keyof typeof SHIPS].class}` : order === 'enlist' ? `arm:${REGIMENTS[of as keyof typeof REGIMENTS].arm}` : order === 'recruit' ? 'peasant' : of;
 const title = (text: string): HTMLElement => el('h3', { textContent: text });
 const line = (text: string, className = ''): HTMLElement => el('p', { textContent: text, className });
 
@@ -77,7 +77,9 @@ export function economyScreen(first: Party, actions: { draft(next: Draft): void 
       stock.length ? el('p', { className: 'goods' }, ...stock.map((good) => el('span', {}, icon(good), `${word('good', good)} ${shelf[good]}${asked[good] ? ` (нужно ${asked[good]})` : ''}`))) : line('Склад пуст.'),
 
       title('Рабочие и труд'),
-      line(WORKER_LEVELS.filter((level) => workers[level].total > 0).map((level) => `${word('worker', level)}: ${workers[level].total}${workers[level].sick ? `, больных ${workers[level].sick}` : ''}`).join(' · ') || 'Рабочих нет.'),
+      WORKER_LEVELS.some((level) => workers[level].total > 0)
+        ? el('p', { className: 'goods' }, ...WORKER_LEVELS.filter((level) => workers[level].total > 0).map((level) => el('span', {}, icon(level), `${word('worker', level)}: ${workers[level].total}${workers[level].sick ? `, больных ${workers[level].sick}` : ''}`)))
+        : line('Рабочих нет.'),
       line(`Труд на ход ${work.have}, план просит ${work.asked} · крестьян в полки и на корабли: ${peasantsAsked(draft, me)} · трюмы ${holdsOf(seen.state.modules[NAVY] as NavyState, me)}`),
 
       title('План производства'),
