@@ -1,10 +1,8 @@
 'use strict';
 const get=s=>document.querySelector(s),palette=get('aside'),menu=get('details'),pan=get('#pan');
 const narrow=()=>matchMedia('(max-width:940px)').matches;
-const undoStack=[],pointers=new Map();
-const CLICK_SLOP=6; // пикселей экрана
-let press=null;
-let brush=-1,gesture=false,lastPoint=null,painting=false,origin=null;
+const undoStack=[],field=get('input'),toggle=get('#grid');
+let brush=-1,lastPoint=null,painting=false,origin=null;
 function remember(){
  undoStack.push({token:active.landToken,grid:structuredClone(active.grid),cx,cy,zoom,K});
  if(undoStack.length>24)undoStack.shift()
@@ -25,12 +23,6 @@ function loadGrid(g){
  cx=(W<=12?W/2+.25:world.cities[0]?.x??W/2)*S-offset/(2*zoom);
  cy=(W<=12?H/2:world.cities[0]?.y??H/2)*S*K;
  menu.open=false;selectBrush(-1);invalidate()
-}
-// Клетка под точкой экрана или null за краем карты.
-function cellAt(p){
- const y=Math.floor((cy+(p.y-innerHeight/2)/zoom)/(S*K));
- const x=Math.floor((cx+(p.x-innerWidth/2)/zoom)/S-shift(y));
- return x<0||y<0||x>=W||y>=H?null:[x,y]
 }
 // Подсветка клетки под курсором. У касания наведения нет.
 function setHover(cell){
@@ -115,40 +107,13 @@ function bind(){
  }else install(generateWorld(t.grid));invalidate()};
  get('#plus').onclick=()=>scaleAt(innerWidth/2,innerHeight/2,1.3);
  get('#minus').onclick=()=>scaleAt(innerWidth/2,innerHeight/2,1/1.3);
- canvas.onwheel=e=>{e.preventDefault();scaleAt(e.x,e.y,Math.exp(-e.deltaY*.0015))};
- canvas.oncontextmenu=e=>e.preventDefault();
  canvas.onpointerleave=()=>setHover(null);
- canvas.onpointerdown=e=>{
-  hoverAt(e);
-  canvas.setPointerCapture(e.pointerId);menu.open=false;
-  pointers.set(e.pointerId,e);lastPoint=null;
-  press=pointers.size===1&&brush===-1&&e.button===0?e:null;
-  gesture=pointers.size>1||brush<0||e.button!==0;
-  if(!gesture&&e.pointerType==="mouse"&&brush<11)paint(e);
- };
- canvas.onpointermove=e=>{
-  if(!gesture)hoverAt(e); // при перетаскивании клетка едет вместе с курсором
-  const prev=pointers.get(e.pointerId);if(!prev)return;
-  pointers.set(e.pointerId,e);
-  if(press&&Math.hypot(e.x-press.x,e.y-press.y)>CLICK_SLOP)press=null;
-  if(!gesture){if(brush<11)paint(e);return}
-  const other=[...pointers.values()].find(p=>p!==e);
-  cx-=(e.x-prev.x)/zoom/pointers.size;cy-=(e.y-prev.y)/zoom/pointers.size;
-  if(other){
-   const dist=t=>Math.hypot(t.x-other.x,t.y-other.y);
-   scaleAt((e.x+other.x)/2,(e.y+other.y)/2,dist(e)/Math.max(1,dist(prev)));
-  }
-  invalidate();
- };
- function finish(e){
-  if(!pointers.has(e.pointerId))return;
-  if(!gesture&&e.type==='pointerup')paint(e);
-  if(press&&e.type==='pointerup'&&Math.hypot(e.x-press.x,e.y-press.y)<=CLICK_SLOP)cycleLevel(e);
-  press=null;
-  pointers.delete(e.pointerId);
-  if(!pointers.size){gesture=false;painting=false;lastPoint=null}
- }
- canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=finish;
+ bindPointer({
+  tap:cycleLevel,hover:hoverAt,
+  start(){menu.open=false;lastPoint=null},
+  end(){painting=false;lastPoint=null},
+  brush:{active:()=>brush>=0,stroke:e=>{if(brush<11)paint(e)},drop:paint}
+ });
  palette.hidden=narrow();
  window.onresize=()=>{palette.hidden=narrow();resize()};
  dpr=1;loadGrid(portugalGrid());resize();

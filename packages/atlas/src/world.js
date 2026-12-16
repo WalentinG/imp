@@ -38,4 +38,4 @@ function compute(grid){
  world.land=Object.freeze(Object.fromEntries(['ranges','height','moisture','forest','stone','wet','coastDist','rivers','mesh','objects'].map(k=>[k,world[k]])))
  return world
 }
-if(typeof module!=='undefined')module.exports={generateWorld,updateCell,sampleScene,randomInput,neighbors,setBuilding,setCity,setFort,setPort,setRoad,buildCount:()=>landBuilds};
+if(typeof module!=='undefined')module.exports={generateWorld,updateCell,sampleScene,randomInput,neighbors,setBoard,areaOf,setBuilding,setCity,setFort,setPort,setRoad,buildCount:()=>landBuilds};

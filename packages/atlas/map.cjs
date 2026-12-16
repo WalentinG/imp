@@ -1,0 +1,80 @@
+// Карта без редактора на настоящей партии (dist/party.js): снимки viewFor, касания, счёт земли.
+const fs=require('fs'),assert=require('node:assert/strict'),{createCanvas,Image,Path2D}=require('@napi-rs/canvas')
+const party=new Function(fs.readFileSync('dist/party.js','utf8')+';return party')()
+const width=390,height=844
+// Страница с телефонным окном. У карты на ней только две канвы: за любым другим элементом она обращаться не должна.
+function page(elements={}){
+ const canvas=createCanvas(width,height);canvas.setPointerCapture=()=>{}
+ const gl=new Proxy({},{get:()=>()=>true}),frames=[]
+ const env={Image,Path2D,innerWidth:width,innerHeight:height,devicePixelRatio:1,window:{},
+  addEventListener(){},matchMedia:()=>({matches:true}),requestAnimationFrame:fn=>frames.push(fn),
+  document:{createElement:kind=>kind==='canvas'?createCanvas(96,96):elements.make(),querySelector(s){
+   if(s==='#map')return canvas
+   if(s==='#land')return {getContext:()=>gl}
+   if(elements.find)return elements.find(s)
+   throw Error('карта ищет на странице '+s)
+  }}}
+ return {canvas,run:(code,more={})=>new Function(...Object.keys(env),...Object.keys(more),code)(...Object.values(env),...Object.values(more)),
+  paint(){for(const fn of frames.splice(0))fn();return Buffer.from(canvas.getContext('2d').getImageData(0,0,width,height).data)}}
+}
+const at=(x,y,type)=>({type,x,y,pointerType:type==='pointermove'?'mouse':'touch',button:0,pointerId:1})
+const touch=(canvas,x,y)=>{canvas.onpointerdown(at(x,y,'pointerdown'));canvas.onpointerup(at(x,y,'pointerup'))}
+
+async function main(){
+ const {grid,boards}=party,view=page(),seen=[]
+ const map=await view.run(fs.readFileSync('dist/map.js','utf8')+';return Atlas')
+  .openMap({onCell:cell=>seen.push(cell)})
+ map.open(grid)
+ const frozen=structuredClone(boards),empty=view.paint(),builds=map.buildCount()
+
+ // Снимок принят и нарисован; земля за 20 снимков не пересчитана; снимок движка не тронут.
+ const [x,y]=boards.at(-1).roads.find(([a,b])=>!boards[0].roads.some(r=>r[0]===a&&r[1]===b))
+ map.look(x,y,2)
+ map.show(boards[0]);const before=view.paint()
+ for(const board of boards.slice(1)){map.show(board);view.paint()}
+ const after=view.paint()
+ assert(!before.equals(empty)&&!after.equals(before),'новые дороги и уровни не видны')
+ assert.equal(boards.length,21)
+ assert.equal(map.buildCount(),builds)
+ assert.deepEqual(boards,frozen)
+
+ // Редактор на той же карте: клетка под курсором в тех же точках экрана.
+ const fake=()=>({value:'0',children:[],setAttribute(){},append(...a){this.children.push(...a)},querySelectorAll(){return this.children},blur(){}})
+ const found={},editor=page({make:fake,find:s=>found[s]??=fake()})
+ const files=[...fs.readFileSync('index.html','utf8').matchAll(/<script src="([^"]+)">/g)].map(m=>m[1])
+ const code=files.map(f=>fs.readFileSync(f,'utf8')).join('\n').split('if(!gl)get')[0]
+ const desk=await editor.run(code+`
+  return initialize().then(()=>{bind();loadGrid(grid);return {
+   camera(x,y,z){cx=(x+shift(y)+.5)*S;cy=(y+.5)*S*K;zoom=z},
+   cell(e){canvas.onpointermove(e);return hover}
+  }})`,{grid})
+ let inside=0,outside=0
+ for(const [cx,cy,zoom] of [[23,16,.3],[23,16,1],[4,19,.7],[40,18,2.6],[0,0,1],[45,32,1.3]]){
+  map.look(cx,cy,zoom);desk.camera(cx,cy,zoom);view.paint()
+  for(let n=0;n<150;n++){
+   const px=(n*97.3)%width,py=(n*211.7)%height,expected=desk.cell(at(px,py,'pointermove'))
+   seen.length=0;touch(view.canvas,px,py)
+   assert.deepEqual(seen.map(c=>[c.x,c.y]),expected?[expected]:[])
+   if(expected)inside++;else outside++
+  }
+ }
+ assert(inside>500&&outside>50)
+
+ // Владелец области — из снимка: области 10 («a») и 36 («A») разные; у моря владельца нет.
+ const board=boards.at(-1)
+ const tap=(x,y)=>{map.look(x,y,1);view.paint();seen.length=0;touch(view.canvas,width/2,height/2);return seen[0]}
+ for(const sign of ['a','A']){
+  const y=grid.provinces.findIndex(row=>row.includes(sign)),x=grid.provinces[y].indexOf(sign),province=sign==='a'?10:36
+  assert.deepEqual(tap(x,y),{x,y,province,owner:board.owners[province]})
+ }
+ assert.notEqual(board.owners[10],board.owners[36])
+ for(const t of board.towns)assert.equal(tap(t.x,t.y).province,t.province)
+ assert.deepEqual(tap(0,0),{x:0,y:0,province:0,owner:null})
+
+ // Перетаскивание — не касание.
+ seen.length=0
+ view.canvas.onpointerdown(at(100,100,'pointerdown'));view.canvas.onpointermove(at(140,100,'pointermove'));view.canvas.onpointerup(at(140,100,'pointerup'))
+ assert.equal(seen.length,0)
+ console.log('map without editor passed')
+}
+main().catch(error=>{console.error(error.message.slice(0,600),(error.stack||'').split('\n').filter(l=>l.includes('map.cjs')).join('\n'));process.exit(1)})

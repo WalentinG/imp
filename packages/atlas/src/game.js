@@ -37,6 +37,27 @@ function setRoad(w,x,y,u,v,on=true){
  w.revision++
  return w
 }
+// Виды отрядов движка → фигуры мира. Остальным видам фигуры пока нет, они не рисуются.
+const FIGURES={builder:'wood',engineer:'farm',explorer:'scout'}
+// Снимок движка (viewFor) заменяет игровые слои целиком, землю не трогает.
+// Слои без своего знака (владельцы, войска, флоты, стройки, месторождения, форты) лежат в world.board.
+function setBoard(w,board){
+ const g=w.grid
+ w.board=structuredClone(board)
+ g.levels={...w.board.levels}
+ for(const layer of ['towns','roads','ports'])g[layer]=(w.board[layer]||[]).slice()
+ g.units=(w.board.units||[]).filter(u=>FIGURES[u.kind]).map(u=>({...u,kind:FIGURES[u.kind]}))
+ g.forts=[]
+ w.crossings=capitalCrossings(w,g.cellSize??128)
+ w.revision++
+ return w
+}
+// Область клетки: номер по сетке, владелец из последнего снимка движка. Море: {province:0,owner:null}.
+function areaOf(w,x,y){
+ position(w,x,y)
+ const province=provinceNumber(w.grid.provinces?.[y][x])
+ return {province,owner:w.board?.owners?.[province]??null}
+}
 // own(тип клетки, уровень) — имя своей картинки постройки, если она есть в таблице спрайтов.
 function siteSprites(g,L,own){
  const result=[]

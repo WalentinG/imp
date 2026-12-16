@@ -2,11 +2,10 @@
 // Кадр: порядок слоёв, камера, запуск. Темы лежат в своих файлах и получают зависимости аргументом.
 const canvas=document.querySelector('#map'),ground=document.querySelector('#land');
 const ctx=canvas.getContext('2d'),gl=ground.getContext('webgl2',{alpha:false,antialias:false});
-const field=document.querySelector('input'),toggle=document.querySelector('#grid');
 let provinceView=false;
 let world,zoom=1,cx,cy,dpr,showGrid=false,scheduled=false;
 let hover=null; // клетка [x,y] под курсором
-if(gl===null){document.querySelector('#status').textContent='Для карты нужен WebGL 2';throw Error('WebGL 2')}
+if(gl===null)throw Error('Для карты нужен WebGL 2')
 let diagnostic=0;
 // Меняющиеся значения модули читают отсюда в момент рисования.
 const live={get zoom(){return zoom},get dpr(){return dpr},get K(){return K},get W(){return W},get H(){return H},get world(){return world},get active(){return active}};

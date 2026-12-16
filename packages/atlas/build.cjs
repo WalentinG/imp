@@ -1,4 +1,4 @@
-// Сборка: dist/world.js из src/, dist/sprite-data.js из assets/sprites.json, Atlas-79.html одним файлом.
+// Сборка: dist/world.js из src/, dist/sprite-data.js из assets/sprites.json, dist/map.js — карта без редактора, Atlas-79.html одним файлом.
 const fs=require('node:fs')
 process.chdir(__dirname)
 const read=file=>fs.readFileSync(file,'utf8')
@@ -60,5 +60,9 @@ const table=rows.map((row,n)=>{
  return out
 })
 fs.writeFileSync('dist/sprite-data.js',BUILT+'const spriteTable='+JSON.stringify(table)+';\n')
+
+// Карта без редактора: те же модули, что на странице редактора. Всё внутри функции, наружу — одно имя Atlas.
+const page=[...read('index.html').matchAll(/<script src="([^"]+)">/g)].map(m=>m[1]).filter(file=>!file.endsWith('editor.js'))
+fs.writeFileSync('dist/map.js',BUILT+"const Atlas={openMap:async options=>{'use strict';\n"+[...page,'assets/map.js'].map(read).join('\n')+'\nreturn openMap(options)\n}}\n')
 
 fs.writeFileSync('Atlas-79.html',read('index.html').replace(/<script src="((?:assets|dist)\/[^"]+)"><\/script>/g,(_,file)=>'<script>\n'+read(file)+'\n</script>'))

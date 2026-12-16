@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Карта без редактора · мир 46 × 33</title>
+<style>
+body{margin:0;background:#112c36;color:#fff8e7;font:15px system-ui;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+#top,#bottom{position:fixed;left:8px;right:8px;background:#111e20e6;padding:8px 12px;border-radius:12px}
+#top{top:max(8px,env(safe-area-inset-top));line-height:1.45;pointer-events:none}
+#bottom{bottom:max(8px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px}
+#cell{flex:1}
+button{font:inherit;color:#231f13;background:#f3d18c;border:0;border-radius:8px;min-height:44px;padding:0 14px}
+</style>
+</head>
+<body>
+<canvas id="land"></canvas><canvas id="map"></canvas>
+<div id="top"><div id="load">Загрузка карты…</div><div id="move">Подвигай карту: здесь появится плавность</div><div id="turn"></div></div>
+<div id="bottom"><span id="cell">Коснись клетки</span><button id="next" disabled>20 ходов</button></div>
+<script src="dist/map.js"></script><script src="dist/party.js"></script>
+<script>
+// Проверочная страница: карта без редактора, настоящая партия и два замера — загрузка и плавность.
+const text=(id,value)=>{document.getElementById(id).textContent=value}
+const sec=ms=>(ms/1000).toFixed(1).replace('.',',')+' с'
+const frame=()=>new Promise(requestAnimationFrame)
+async function main(){
+ const {me,grid,boards}=party,files=performance.now()
+ const map=await Atlas.openMap({onCell:({x,y,province,owner})=>text('cell','Клетка '+x+', '+y+(province?' · область '+province+' · '+owner:' · море'))})
+ const pictures=performance.now()
+ map.open(grid);map.show(boards[0])
+ const home=boards[0].towns.find(t=>t.type==='capital'&&boards[0].owners[t.province]===me)
+ map.look(home.x,home.y,1)
+ const world=performance.now()
+ await frame();await frame()
+ const ready=performance.now()
+ text('load','Загрузка '+sec(ready)+': файлы '+sec(files)+', картинки '+sec(pictures-files)+', мир '+sec(world-pictures)+', первый кадр '+sec(ready-world))
+ const builds=map.buildCount(),state=turn=>text('turn','Ход '+turn+' · земля посчитана раз: '+map.buildCount()+(turn?' (до ходов '+builds+')':''))
+ state(0)
+
+ // Плавность: промежутки между кадрами, пока палец на карте.
+ let held=0,last=0,gaps=[]
+ const tick=now=>{
+  if(!held)return
+  if(last)gaps.push(now-last)
+  last=now;requestAnimationFrame(tick)
+ }
+ addEventListener('pointerdown',e=>{if(e.target.id==='map'&&++held===1){last=0;gaps=[];requestAnimationFrame(tick)}},true)
+ const up=e=>{
+  if(!held||e.target.id!=='map'||--held||gaps.length<15)return
+  const sum=gaps.reduce((a,b)=>a+b,0)
+  text('move','Плавность: '+Math.round(gaps.length*1000/sum)+' кадров в секунду, худший кадр '+Math.round(Math.max(...gaps))+' мс')
+ }
+ addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true)
+
+ const next=document.getElementById('next')
+ next.disabled=false
+ next.onclick=async()=>{
+  next.disabled=true
+  for(const [turn,board] of boards.entries()){map.show(board);state(turn);await new Promise(r=>setTimeout(r,120))}
+  next.disabled=false
+ }
+}
+main().catch(error=>text('load','Ошибка: '+error.message))
+</script>
+</body></html>
