@@ -1,11 +1,12 @@
 // technology — наука державы (У1–У14). Фаза 0: запоминает план и просит у склада деньги на каждый проект.
 // Фаза research: вклад, бросок, открытие или накопление. Проверка приказа — checks.ts, числа проекта — progress.ts.
 //
-// Настройки: modules.technology = { known: ['sawMill', …] } — что все державы знают с начала (У14).
+// Настройки: modules.technology = { known: ['sawMill', …], extra: { spain: ['ironMining'] } } — что все державы
+// знают с начала (У14) и что сверх того знают отдельные (Ъ31).
 
 import type { GameEvent, Order, PowerId } from '../../core/index.ts';
 import type { TechId } from '../../content/index.ts';
-import { defineModule } from '../../engine/index.ts';
+import { defineModule, extras } from '../../engine/index.ts';
 import { POLITICS, ifPlaying, playing, type PoliticsState } from '../politics/api.ts';
 import { claim, granted } from '../stock/api.ts';
 import { TECHNOLOGY, type Advanced, type Learned, type ResearchPlan, type Science, type TechnologyState } from './api.ts';
@@ -15,6 +16,7 @@ import { gainOf, restOf } from './progress.ts';
 
 export interface TechnologySettings {
   readonly known?: readonly TechId[];
+  readonly extra?: Readonly<Record<PowerId, readonly TechId[]>>;
 }
 
 const claimId = (power: PowerId, id: TechId): string => `${TECHNOLOGY}:${power}:${id}`;
@@ -24,9 +26,10 @@ export const technology = defineModule<TechnologyState>({
   id: TECHNOLOGY,
 
   init: ({ settings }) => {
-    const known = [...new Set((settings.modules[TECHNOLOGY] as TechnologySettings | undefined)?.known ?? [])];
-    for (const id of known) if (!techHere(settings, id)) throw new Error(`technology: нет науки ${id}`);
-    return Object.fromEntries(settings.powers.map((p) => [p, { known: [...known], plan: {}, saved: {} }]));
+    const common = (settings.modules[TECHNOLOGY] as TechnologySettings | undefined)?.known ?? [];
+    const more = Object.fromEntries(extras<readonly TechId[]>(settings, TECHNOLOGY));
+    for (const id of [common, ...Object.values(more)].flat()) if (!techHere(settings, id)) throw new Error(`technology: нет науки ${id}`);
+    return Object.fromEntries(settings.powers.map((p) => [p, { known: [...new Set([...common, ...(more[p] ?? [])])], plan: {}, saved: {} }]));
   },
 
   orders: ifPlaying({ research: checkResearch }),

@@ -1,12 +1,21 @@
-// Как меняются отношения за ход: сделки (А7) и штраф за новые области (А16, Э10). Считается в сводке по событиям хода.
+// Отношения на старте (Ъ31) и как они меняются за ход: сделки (А7) и штраф за новые области (А16, Э10). Считается в сводке по событиям хода.
 
 import type { DeepReadonly, GameEvent, PowerId } from '../../core/index.ts';
 import type { ProvinceId } from '../../board/index.ts';
 import { DEAL_RELATION, PACT_RELATION, PROVINCE_PENALTY } from '../../content/index.ts';
+import { extras, type Settings } from '../../engine/index.ts';
 import type { Captured } from '../army/api.ts';
-import type { Annexed } from '../politics/api.ts';
+import { minorsOnMap, tribesOnMap, type Annexed } from '../politics/api.ts';
 import type { Deal } from '../trade/api.ts';
-import { missionOf, type DiplomacyState, type Treaty } from './api.ts';
+import { DIPLOMACY, missionOf, type DiplomacyState, type Treaty } from './api.ts';
+
+/** На старте отношения нулевые, с прибавкой (Ъ31) — сколько в ней; племён, которых ещё никто не видел, она не касается. */
+export function startRelations(settings: Settings): DiplomacyState['relations'] {
+  const more = Object.fromEntries(extras<number>(settings, DIPLOMACY));
+  for (const [power, n] of Object.entries(more)) if (!Number.isInteger(n) || n < 0) throw new Error(`diplomacy: прибавка ${power} = ${n}`);
+  const tribes = tribesOnMap(settings);
+  return Object.fromEntries(settings.powers.map((p) => [p, Object.fromEntries(minorsOnMap(settings).map((m) => [m, tribes.includes(m) ? 0 : (more[p] ?? 0)]))]));
+}
 
 /** А7: сделки державы со страной; торги заводят одну сделку на товар и пару. Представительство — на начало хода. */
 export function fromDeals(atStart: DeepReadonly<DiplomacyState>, events: readonly GameEvent[], power: PowerId, minor: string): number {

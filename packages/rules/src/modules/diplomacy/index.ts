@@ -1,18 +1,19 @@
 // diplomacy — державы и малые страны на карте (А1–А16), война и мир (Ю1–Ю4, Ю7), павшие страны (Э6, Э8).
 // Фаза 0: запоминает план помощи, просит у склада деньги на представительства и помощь. Дипломатия: присоединения, войны, мир.
 // Союзы — alliance.ts, присоединение держав — union.ts. Сводка: забывает павшие страны, меняет отношения, потом открывает оплаченные представительства.
+// Настройки: modules.diplomacy = { extra: { spain: 10 } } — отношения державы со всеми малыми странами на старте (Ъ31).
 // Нападение на племя — raid.ts, на кого можно нападать — attack.ts. Проверки приказов — checks.ts, война и мир — war.ts, счёт отношений — relations.ts.
 
 import type { DeepReadonly, GameEvent, Order, PowerId } from '../../core/index.ts';
 import { GIFTS, MISSIONS, MISSION_COST, type Mission } from '../../content/index.ts';
-import { defineModule } from '../../engine/index.ts';
+import { defineModule, extras } from '../../engine/index.ts';
 import { POLITICS, UNITED, fallenIn, ifPlaying, minorsOnMap, newWorld, playing, tribesOnMap, unitedIn, type Freed, type PoliticsState } from '../politics/api.ts';
 import { claim, granted, type Claim } from '../stock/api.ts';
 import { TECHNOLOGY, scienceAtStart, type TechnologyState } from '../technology/api.ts';
 import { DIPLOMACY, type AidPlan, type Aided, type DiplomacyState, type Joined, type Opened, type Relation, type Ties } from './api.ts';
 import { checkAlly, checkLeave } from './alliance.ts';
 import { checkAid, checkConsulate, checkEmbassy, checkJoin } from './checks.ts';
-import { fromDeals, fromPact, penalty } from './relations.ts';
+import { fromDeals, fromPact, penalty, startRelations } from './relations.ts';
 import { checkDefend } from './defend.ts';
 import { checkPact } from './pact.ts';
 import { warPrice } from './price.ts';
@@ -53,12 +54,16 @@ const forget = (state: DiplomacyState, fallen: readonly string[]): DiplomacyStat
 const gifts = (aid: DeepReadonly<DiplomacyState['aid']>): Aided[] =>
   Object.entries(aid).flatMap(([power, plan]) => Object.entries(plan).map(([minor, sum]) => ({ power, minor, sum })));
 
+export interface DiplomacySettings {
+  readonly extra?: Readonly<Record<PowerId, number>>;
+}
+
 export const diplomacy = defineModule<DiplomacyState>({
   id: DIPLOMACY,
 
   init: ({ settings }) => {
     const each = <T>(tie: () => Record<string, T>): Ties<T> => Object.fromEntries(settings.powers.map((p) => [p, tie()]));
-    return { relations: each(() => Object.fromEntries(minorsOnMap(settings).map((m) => [m, 0]))), missions: each(() => ({})), aid: each(() => ({})), wars: [], offers: [], pacts: [], standing: startStanding(settings.powers), alliances: [], proposals: [], calls: [], pleas: [], unions: [] };
+    return { relations: startRelations(settings), missions: each(() => ({})), aid: each(() => ({})), wars: [], offers: [], pacts: [], standing: startStanding(settings.powers), alliances: [], proposals: [], calls: [], pleas: [], unions: [] };
   },
 
   orders: ifPlaying({ consulate: checkConsulate, embassy: checkEmbassy, aid: checkAid, join: checkJoin, war: checkWar, peace: checkPeace, pact: checkPact, ally: checkAlly, leave: checkLeave, defend: checkDefend, absorb: checkAbsorb, yield: checkYield }),

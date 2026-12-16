@@ -3,16 +3,18 @@
 // весь приход хода, потом так же отвечает на новые запросы (еда рабочих), в фазе гражданских — на еду полков. В финансах отвечает на запросы
 // и меняет казну и предел долга, как объявлено. В фазе суши делит казну павшей державы (Э13).
 //
-// Настройки: modules.stock = { start: { lumber: 10, castIron: 10 } } — заменяет стартовый склад целиком.
+// Настройки: modules.stock = { start: { lumber: 10, castIron: 10 }, extra: { spain: { grain: 4, money: 500 } } } —
+// start заменяет стартовый склад целиком, extra прибавляет к нему отдельным державам (Ъ31).
 
-import type { GameEvent } from '../../core/index.ts';
+import type { GameEvent, PowerId } from '../../core/index.ts';
 import { GOODS, PLUNDER, START_STOCK, isGood, type Bundle, type Good } from '../../content/index.ts';
-import { defineModule, type PhaseCtx, type PhaseResult } from '../../engine/index.ts';
+import { defineModule, extras, type PhaseCtx, type PhaseResult } from '../../engine/index.ts';
 import { fallenIn, type Fallen } from '../politics/api.ts';
 import { STOCK, has, type Account, type Claim, type Deposit, type Plunder, type Refusal, type StockState } from './api.ts';
 
 export interface StockSettings {
   readonly start?: Bundle;
+  readonly extra?: Readonly<Record<PowerId, Bundle>>;
 }
 
 function checked(bundle: Bundle, what: string): [Good, number][] {
@@ -96,7 +98,8 @@ export const stock = defineModule<StockState>({
     const start = (settings.modules[STOCK] as StockSettings | undefined)?.start ?? START_STOCK;
     const shelf = Object.fromEntries(GOODS.map((g) => [g, 0])) as Record<Good, number>;
     for (const [good, n] of checked(start, 'стартовый склад')) shelf[good] = n;
-    return Object.fromEntries(settings.powers.map((p) => [p, { ...shelf, limit: 0 }]));
+    const same: StockState = Object.fromEntries(settings.powers.map((p) => [p, { ...shelf, limit: 0 }]));
+    return extras<Bundle>(settings, STOCK).reduce((state, [power, more]) => add(state, power, more, 1, `прибавка ${power}`), same);
   },
   phases: {
     orders: answerClaims,

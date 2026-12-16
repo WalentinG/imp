@@ -5,11 +5,12 @@
 // Постройка — build.ts, еда — feed.ts.
 // Модуль стоит первым в `MODULES`: корабли оплачиваются и едят раньше полков.
 //
-// Настройки: modules.navy = { start: ['carrack', 'carrack'] } — корабли каждой державы на старте.
+// Настройки: modules.navy = { start: ['carrack', 'carrack'], extra: { england: ['carrack'] } } — корабли каждой
+// державы на старте и корабли отдельных держав сверх них (Ъ31).
 
-import type { GameEvent } from '../../core/index.ts';
+import type { GameEvent, PowerId } from '../../core/index.ts';
 import { SHIPS, START_SHIPS, isShip, type ShipKind } from '../../content/index.ts';
-import { defineModule } from '../../engine/index.ts';
+import { defineModule, extras } from '../../engine/index.ts';
 import { draft } from '../industry/api.ts';
 import { POLITICS, UNITED, fallenIn, goneWhy, ifPlaying, playing, unitedIn, type PoliticsState } from '../politics/api.ts';
 import { STOCK, claim, granted, type StockState } from '../stock/api.ts';
@@ -26,6 +27,7 @@ import { arrive, leavers, voyage } from './voyage.ts';
 
 export interface NavySettings {
   readonly start?: readonly ShipKind[];
+  readonly extra?: Readonly<Record<PowerId, readonly ShipKind[]>>;
 }
 
 export const navy = defineModule<NavyState>({
@@ -33,9 +35,13 @@ export const navy = defineModule<NavyState>({
 
   init: ({ settings }) => {
     const start = (settings.modules[NAVY] as NavySettings | undefined)?.start ?? START_SHIPS;
-    for (const kind of start) if (!isShip(kind)) throw new Error(`navy: нет корабля ${String(kind)}`);
+    const fleets = [...settings.powers.map((p) => [p, start] as const), ...extras<readonly ShipKind[]>(settings, NAVY)];
     const ships: Ship[] = [];
-    for (const power of settings.powers) for (const kind of start) ships.push(newShip(ships, power, kind));
+    for (const [power, kinds] of fleets)
+      for (const kind of kinds) {
+        if (!isShip(kind)) throw new Error(`navy: нет корабля ${String(kind)}`);
+        ships.push(newShip(ships, power, kind));
+      }
     return { ships };
   },
 

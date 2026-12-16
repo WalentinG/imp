@@ -1,3 +1,4 @@
+export { extras } from './extra.ts';
 export {
   defineModule,
   type InitCtx,

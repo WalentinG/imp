@@ -3,12 +3,15 @@
 // Фаза 0: просит у склада материалы на полки и улучшения, у industry — крестьян. Производство: полки
 // павших стран исчезают, оплаченные встают в столицу. Победа: гарнизоны присоединённых стран и полки присоединённых держав (Ы32) переходят державам. Суша: переходы, атаки.
 // Фаза гражданских: полки держав едят то, что осталось после рабочих и кораблей.
+//
+// Настройки: modules.army = { extra: { spain: ['pikemen'] } } — полки отдельных держав на старте, в столице (Ъ30, Ъ31).
+//
 // Наём — enlist.ts, улучшение — upgrade.ts, приказы полкам — march.ts, атаки через море — landing.ts, атаки хода — campaign.ts, один бой — battle.ts, гарнизоны стран — garrison.ts, еда — feed.ts.
 
-import type { GameEvent } from '../../core/index.ts';
+import type { GameEvent, PowerId } from '../../core/index.ts';
 import type { ProvinceId } from '../../board/index.ts';
-import { REGIMENTS } from '../../content/index.ts';
-import { defineModule } from '../../engine/index.ts';
+import { REGIMENTS, type RegimentKind } from '../../content/index.ts';
+import { defineModule, extras } from '../../engine/index.ts';
 import type { Joined } from '../diplomacy/api.ts';
 import { draft } from '../industry/api.ts';
 import { eatenBy } from '../navy/api.ts';
@@ -19,9 +22,13 @@ import { campaign } from './campaign.ts';
 import { embark } from './landing.ts';
 import { checkEnlist, musters, newRegiment } from './enlist.ts';
 import { feed } from './feed.ts';
-import { settleMinor, settleTribe } from './garrison.ts';
+import { settleMinor, settlePower, settleTribe } from './garrison.ts';
 import { assign, checkAttack, checkMarch } from './march.ts';
 import { checkUpgrade, payUpgrades, upgrade } from './upgrade.ts';
+
+export interface ArmySettings {
+  readonly extra?: Readonly<Record<PowerId, readonly RegimentKind[]>>;
+}
 
 export const army = defineModule<ArmyState>({
   id: ARMY,
@@ -30,6 +37,7 @@ export const army = defineModule<ArmyState>({
     const politics = startingPolitics(board, settings);
     const state: ArmyState = { regiments: [] };
     for (const minor of minorsOnMap(settings)) (tribesOnMap(settings).includes(minor) ? settleTribe : settleMinor)(state.regiments as Regiment[], board, politics, minor);
+    for (const [power, kinds] of extras<readonly RegimentKind[]>(settings, ARMY)) settlePower(state.regiments as Regiment[], board, politics, power, kinds);
     return state;
   },
 
