@@ -8,8 +8,8 @@ import { SIX, sixGrid } from './six.ts';
 /** Столько рядов моря добавлено сверху. */
 export const SKY = 4;
 
-export function seaGrid(one: Grid = PORTUGAL): Grid {
-  const row = sixGrid(one);
+/** Ряд копий с общим морем над ним. */
+export function withSea(row: Grid): Grid {
   const top = (fill: string): string[] => Array.from({ length: SKY }, () => fill.repeat(row.w));
   return {
     ...row,
@@ -20,6 +20,8 @@ export function seaGrid(one: Grid = PORTUGAL): Grid {
     rivers: row.rivers!.map((path) => path.map(([x, y]) => [x, y + SKY] as const)),
   };
 }
+
+export const seaGrid = (one: Grid = PORTUGAL): Grid => withSea(sixGrid(one));
 
 /** Шесть держав (державе i — копия i) на карте с общим морем; воевать им нужно приказом `war`. */
 export const sea = (modules: Record<string, unknown> = {}, seed = 1): Game =>

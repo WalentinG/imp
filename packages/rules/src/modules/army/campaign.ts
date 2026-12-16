@@ -36,6 +36,13 @@ function armiesOf(attacks: readonly Move[], regiments: readonly Regiment[], row:
   return armies.sort((a, b) => initiative(b) - initiative(a) || row.indexOf(a.power) - row.indexOf(b.power));
 }
 
+/** Ю5, Ч6: почему атака на область этого владельца не состоится. */
+export function calledOff(ctx: PhaseCtx<ArmyState>, power: PowerId, owner: string | null): string | null {
+  if (owner === null || atWar(ctx.read<DiplomacyState>(DIPLOMACY), power, owner)) return null;
+  const pact = ctx.events.some(({ type, data }) => type === 'diplomacy/peace' && [power, owner].includes((data as Pact).power) && [power, owner].includes((data as Pact).to));
+  return pact ? 'мир' : 'область сменила владельца';
+}
+
 /** Считает атаки; `start` — полки после переходов (Ш11). */
 export function campaign(ctx: PhaseCtx<ArmyState>, start: readonly Regiment[], attacks: readonly Move[]): { regiments: Regiment[]; events: GameEvent[] } {
   const events: GameEvent[] = [];
@@ -49,16 +56,10 @@ export function campaign(ctx: PhaseCtx<ArmyState>, start: readonly Regiment[], a
     for (const { id, owner } of dead) events.push({ type: 'army/died', data: { power: owner, regiment: id, reason } satisfies Died });
     regiments = regiments.filter((r) => !dead.some((d) => d.id === r.id));
   };
-  /** Ю5, Ч6: почему атака не состоится. */
-  const called = (power: PowerId, owner: string | null): string | null => {
-    if (owner === null || atWar(ctx.read<DiplomacyState>(DIPLOMACY), power, owner)) return null;
-    const pact = ctx.events.some(({ type, data }) => type === 'diplomacy/peace' && [power, owner].includes((data as Pact).power) && [power, owner].includes((data as Pact).to));
-    return pact ? 'мир' : 'область сменила владельца';
-  };
 
   for (const { power, to, moves } of armiesOf(attacks, regiments, turnOrder(playing(ctx.board, ctx.settings, ctx.read<PoliticsState>(POLITICS)), ctx.turn))) {
     const owner = owners[to] ?? null;
-    const reason = called(power, owner);
+    const reason = calledOff(ctx, power, owner);
     if (reason) {
       for (const { order } of moves) events.push({ type: 'army/orderDropped', data: { order, reason } });
       continue;

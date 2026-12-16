@@ -3,7 +3,7 @@
 // Фаза 0: просит у склада материалы на полки и улучшения, у industry — крестьян. Производство: полки
 // павших стран исчезают, оплаченные встают в столицу. Победа: гарнизоны присоединённых стран и полки присоединённых держав (Ы32) переходят державам. Суша: переходы, атаки.
 // Фаза гражданских: полки держав едят то, что осталось после рабочих и кораблей.
-// Наём — enlist.ts, улучшение — upgrade.ts, приказы полкам — march.ts, атаки хода — campaign.ts, один бой — battle.ts, еда — feed.ts.
+// Наём — enlist.ts, улучшение — upgrade.ts, приказы полкам — march.ts, атаки через море — landing.ts, атаки хода — campaign.ts, один бой — battle.ts, еда — feed.ts.
 
 import type { GameEvent } from '../../core/index.ts';
 import type { ProvinceId } from '../../board/index.ts';
@@ -16,6 +16,7 @@ import { POLITICS, UNITED, capitalOf, fallenIn, goneWhy, ifPlaying, minorsOnMap,
 import { STOCK, claim, granted, type StockState } from '../stock/api.ts';
 import { ARMY, type ArmyState, type Battle, type Died, type Enlisted, type Fed, type GarrisonJoined, type Marched, type Regiment } from './api.ts';
 import { campaign } from './campaign.ts';
+import { embark } from './landing.ts';
 import { checkEnlist, musters, newRegiment } from './enlist.ts';
 import { feed } from './feed.ts';
 import { assign, checkAttack, checkMarch } from './march.ts';
@@ -74,8 +75,9 @@ export const army = defineModule<ArmyState>({
           events.push({ type: 'army/marched', data: { power, regiments: walking.filter((r) => r.province === from).map((r) => r.id), from, to } satisfies Marched });
         regiments = regiments.map((r) => (names.includes(r.id) ? { ...r, province: to } : r));
       }
-      const fought = campaign(ctx, regiments, attacks);
-      return { state: { regiments: fought.regiments }, events: [...events, ...fought.events] };
+      const landed = embark(ctx, regiments, attacks);
+      const fought = campaign(ctx, landed.regiments, landed.attacks);
+      return { state: { regiments: fought.regiments }, events: [...events, ...landed.events, ...fought.events] };
     },
 
     production: (ctx) => {

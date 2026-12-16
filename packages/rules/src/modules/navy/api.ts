@@ -105,6 +105,35 @@ export function caughtFrom(events: readonly GameEvent[], power: PowerId, kind: C
   return sum;
 }
 
+/** Корабль высадки: `held` — простоял у берега, `gone` — его флот проиграл бой или уклонился, `sunk` — потоплен. */
+export interface LandingShip {
+  readonly id: string;
+  readonly holds: number;
+  readonly fate: 'held' | 'gone' | 'sunk';
+}
+
+/** Данные события navy/landing: корабли, которые держали высадку с начала хода (Щ42), в порядке постройки. */
+export interface Landing {
+  readonly power: PowerId;
+  readonly province: ProvinceId;
+  /** Состоялась: хоть один корабль простоял (Щ46). */
+  readonly landed: boolean;
+  readonly ships: readonly LandingShip[];
+}
+
+/** Корабль державы держит высадку у этой области. */
+export const holdsLanding = ({ owner, mission }: DeepReadonly<Ship>, power: PowerId, to: ProvinceId): boolean => owner === power && mission?.kind === 'landing' && mission.to === to;
+
+/** Щ44: сколько полков держава может высадить в области: трюмы кораблей, которые уже держат там высадку. */
+export const berthsAt = (state: DeepReadonly<NavyState>, power: PowerId, to: ProvinceId): number =>
+  state.ships.filter((s) => holdsLanding(s, power, to)).reduce((sum, s) => sum + SHIPS[s.kind].holds, 0);
+
+/** Чем кончилась высадка державы у этой области; null — её никто не держал. Спрашивать после фазы `naval`. */
+export function landingIn(events: readonly GameEvent[], power: PowerId, to: ProvinceId): readonly LandingShip[] | null {
+  const landing = events.filter((e) => e.type === 'navy/landing').map((e) => e.data as Landing).find((l) => l.power === power && l.province === to);
+  return landing?.ships ?? null;
+}
+
 /** Данные события navy/medal: корабль получил медаль (Щ10). */
 export interface Medal {
   readonly power: PowerId;

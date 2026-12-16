@@ -4,7 +4,9 @@ import { OK, no, type DeepReadonly, type Order, type PowerId, type Verdict } fro
 import { borders, type ProvinceId } from '../../board/index.ts';
 import type { ReadCtx } from '../../engine/index.ts';
 import { DIPLOMACY, atWar, type DiplomacyState } from '../diplomacy/api.ts';
-import { POLITICS, type PoliticsState } from '../politics/api.ts';
+import { CIVILIANS, type CiviliansState } from '../civilians/api.ts';
+import { NAVY, berthsAt, type NavyState } from '../navy/api.ts';
+import { POLITICS, capitalOf, type PoliticsState } from '../politics/api.ts';
 import { ARMY, isBroken, type ArmyState, type Regiment } from './api.ts';
 
 /** Полки, названные в приказе; строка — причина отказа. */
@@ -25,6 +27,20 @@ export function checkMarch(order: Order, ctx: ReadCtx): Verdict {
   return going.some((r) => r.province === to) ? no('полк уже там') : OK;
 }
 
+/** Щ43: в области есть порт державы; столица — порт. */
+const hasPort = (ctx: ReadCtx, power: PowerId, province: ProvinceId): boolean =>
+  [capitalOf(ctx.read<PoliticsState>(POLITICS), power), ...ctx.read<CiviliansState>(CIVILIANS).ports].some((cell) => ctx.board.cells[cell]!.province === province);
+
+/** Щ42–Щ44: могут ли полки, которым по суше не дойти, атаковать через море. */
+function checkSea(going: readonly DeepReadonly<Regiment>[], power: PowerId, to: ProvinceId, ctx: ReadCtx): Verdict {
+  const aboard = going.filter((r) => !borders(ctx.board, r.province, to));
+  if (!aboard.length) return OK;
+  const berths = berthsAt(ctx.read<NavyState>(NAVY), power, to);
+  if (!berths) return no('область не граничит');
+  if (!aboard.every((r) => hasPort(ctx, power, r.province))) return no('в области полка нет порта');
+  return aboard.length > berths ? no('не хватает трюмов') : OK;
+}
+
 /** { order: 'attack', regiments: ['portugal-bowmen-1'], to: 3 } */
 export function checkAttack(order: Order, ctx: ReadCtx): Verdict {
   const going = named(order, ctx);
@@ -35,7 +51,8 @@ export function checkAttack(order: Order, ctx: ReadCtx): Verdict {
   if (typeof to !== 'number' || !ctx.board.provinces.has(to)) return no('нет такой области');
   const owner = ctx.read<PoliticsState>(POLITICS).owners[to];
   if (owner === power) return no('область своя');
-  if (!going.every((r) => borders(ctx.board, r.province, to))) return no('область не граничит');
+  const bySea = checkSea(going, power, to, ctx);
+  if (!bySea.ok) return bySea;
   if (owner === undefined) return OK; // Э9: ничья
   return atWar(ctx.read<DiplomacyState>(DIPLOMACY), power, owner) ? OK : no(`войны с ${owner} нет`);
 }

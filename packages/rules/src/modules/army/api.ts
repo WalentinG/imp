@@ -73,7 +73,7 @@ export interface Died {
   /** Владелец полка: держава или малая страна. */
   readonly power: string;
   readonly regiment: string;
-  readonly reason: 'бой' | 'голод' | 'некуда вернуться';
+  readonly reason: 'бой' | 'голод' | 'некуда вернуться' | 'утонул';
 }
 
 /** Данные события army/marched: полки одного приказа, вышедшие из одной области. */

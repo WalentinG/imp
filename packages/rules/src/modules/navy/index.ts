@@ -1,7 +1,7 @@
 // navy — корабли держав (Щ1, Щ2) и их трюмы (Щ12). У малых стран кораблей нет.
 //
 // Фаза 0: объявляет трюмы державы на ход, `transport` и `trade` берут их из события `navy/holds`; просит материалы и крестьян на корабли.
-// Фаза `naval`: переходы и задания (voyage.ts), встречи (meet.ts) и бои (clash.ts), перехват (intercept.ts, prey.ts). Производство: корабли павших исчезают, оплаченные встают дома. Фаза гражданских: корабли едят и чинятся.
+// Фаза `naval`: переходы и задания (voyage.ts), встречи (meet.ts) и бои (clash.ts), перехват (intercept.ts, prey.ts), места для десанта (landing.ts). Производство: корабли павших исчезают, оплаченные встают дома. Фаза гражданских: корабли едят и чинятся.
 // Постройка — build.ts, еда — feed.ts.
 // Модуль стоит первым в `MODULES`: корабли оплачиваются и едят раньше полков.
 //
@@ -20,6 +20,7 @@ import { intercept } from './intercept.ts';
 import { checkRefit, refitCost, refits, refitted } from './refit.ts';
 import { checkMission, checkSail } from './sail.ts';
 import { newShip } from './ships.ts';
+import { landings } from './landing.ts';
 import { meetings } from './meet.ts';
 import { arrive, leavers, voyage } from './voyage.ts';
 
@@ -53,7 +54,7 @@ export const navy = defineModule<NavyState>({
       ],
     }),
 
-    // Щ18–Щ22: переходы и задания; Щ23–Щ33: встречи и бои; Щ34–Щ41: перехват; в конце идущие домой входят в порт.
+    // Щ18–Щ22: переходы и задания; Щ23–Щ33: встречи и бои; Щ34–Щ41: перехват; Щ42–Щ46: высадки; в конце идущие домой входят в порт.
     naval: (all) => {
       // Ы32: корабли присоединённой державы исчезают до встреч, приказы им отпадают.
       const united = unitedIn(all.events);
@@ -62,7 +63,7 @@ export const navy = defineModule<NavyState>({
       const { ships, events, entering, left } = voyage(ctx);
       const fought = meetings(ctx, ships, new Set([...entering, ...left]));
       const caught = intercept(ctx, fought.ships, ships.filter((s) => s.at === undefined), fought.events);
-      return { state: { ships: arrive(fought.ships, entering) }, events: [...lost, ...events, ...fought.events, ...caught] };
+      return { state: { ships: arrive(fought.ships, entering) }, events: [...lost, ...events, ...fought.events, ...caught, ...landings(ctx.self.ships, ships, fought.ships, fought.events)] };
     },
 
     production: (ctx) => {
