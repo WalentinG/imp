@@ -11,7 +11,7 @@ import { politicsOf, refusals, worlds } from './maps.ts';
 const checkGrid = new Function(`${readFileSync(new URL('../../atlas/src/grid.js', import.meta.url), 'utf8')};return checkGrid`)() as (grid: unknown) => void;
 
 test('Ь1: тот же номер даёт тот же мир до знака, другой — другой; номер — целое число', () => {
-  for (const { seed, grid, options } of worlds.slice(0, 10)) assert.equal(JSON.stringify(makeWorld(seed)), JSON.stringify({ grid, options, seed }));
+  for (const { seed, grid, options, report } of worlds.slice(0, 10)) assert.equal(JSON.stringify(makeWorld(seed)), JSON.stringify({ grid, options, seed, report }));
   assert.equal(new Set(worlds.map(({ grid }) => grid.provinces!.join())).size, worlds.length);
   assert.throws(() => makeWorld(1.5), /целое число/);
 });

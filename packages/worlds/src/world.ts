@@ -1,19 +1,22 @@
-// Ь1–Ь6: номер мира → сетка, настройки и номер партии.
+// Ь1–Ь6: номер мира → сетка, настройки, номер партии и цена старта.
 import type { GameOptions, Grid } from '@imp/rules';
+import { buildBoard } from '@imp/rules/board';
 import type { Minor } from '@imp/rules/modules/trade';
 import { makeCountries, type Country } from './countries.ts';
 import { ALL, H, NEIGHBORS, Refusal, W, xy, type CellId } from './field.ts';
 import { MINORS, POWERS } from './names.ts';
+import { priceStart, type Report } from './price.ts';
 import { makeProvinces, type Province } from './provinces.ts';
 import { randomOf } from './random.ts';
 import { makeRivers } from './rivers.ts';
 import { layTerrain } from './terrain.ts';
 
-/** Ь2: идёт в createGame(grid, options, seed) без правки. */
+/** Ь2: первые три идут в createGame(grid, options, seed) без правки, `report` — цена старта шести держав. */
 export interface World {
   readonly grid: Grid;
   readonly options: GameOptions;
   readonly seed: number;
+  readonly report: Report;
 }
 
 /** Ь36: знак номера области. */
@@ -71,5 +74,6 @@ function build(world: number): World {
     grid,
     options: { powers: Object.keys(POWERS), modules: { politics: { powers: owned(true), minors: owned(false) }, trade: { minors } } },
     seed: world,
+    report: priceStart(buildBoard(grid), realms.map(({ name, power, numbers, capital }) => ({ name, power, provinces: numbers, capital }))),
   };
 }
