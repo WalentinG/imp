@@ -16,4 +16,4 @@
 - Карта с общим морем — `test/sea.ts`, помощники флота — `test/fleets.ts`.
 - Корабли в тестах: `nav(game)` и `fleet(n)` — флот ровно на `n` трюмов — в `test/helpers.ts`.
 - Карта островов (шесть держав по три области и общее море) — `test/islands.ts`, воин с флотом — `test/admiral.ts` (переходы кораблей — `test/fleetmoves.ts`), его партия — `test/journalSea.ts`.
-- Карта с Новым Светом (две державы, Альба, ацтеки и тупи) — `test/tribes.ts`; приёмка части 9а — `test/stage9a.test.ts`.
+- Карта с Новым Светом (две державы, Альба, ацтеки и тупи) — `test/tribes.ts`; приёмки частей 9а и 9б — `test/stage9a.test.ts`, `test/stage9b.test.ts`. Помощники там же: `charted` — всё открыто, `stand` — отряды на клетках, `embassies` — посольства с начала.
