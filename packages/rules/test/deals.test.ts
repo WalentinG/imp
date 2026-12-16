@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { resolveTurn, type Game, type Order } from '../src/index.ts';
+import type { Claim } from '../src/modules/stock/api.ts';
 import type { Cut, Deal } from '../src/modules/trade/api.ts';
 import { turnOrder } from '../src/modules/trade/api.ts';
 import { built, deal, duo, fleet, ind, nav, onTurn, patch, shelf, stocked, trd, trio, turn } from './helpers.ts';
@@ -122,6 +123,8 @@ test('Б7: проданное и плата списываются в фазе t
   assert.ok(types.lastIndexOf('stock/spent') > types.indexOf('trade/deal'));
   assert.ok(types.indexOf('stock/spent') < types.indexOf('transport/shipped'));
   assert.ok(types.indexOf('stock/received') > types.indexOf('transport/shipped'));
+  // Приход торговля объявляет после своих списаний, в фазе naval: в этом промежутке груз могут перехватить (свод «Флот», раздел 9).
+  assert.ok(types.indexOf('stock/deposit') > events.findLastIndex((e) => e.type === 'stock/spent' && (e.data as Claim).id.startsWith('trade:')));
   assert.deepEqual([shelf(game).coal, shelf(game).money], [3, 2500 - 300]);
   assert.deepEqual([shelf(game, S).coal, shelf(game, S).money], [0, 2500 + 300]);
   // Проданный сахар рабочие продавца уже не едят, а купленный достаётся рабочим покупателя в тот же ход (Е9).

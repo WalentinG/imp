@@ -1,6 +1,6 @@
 // Что другие модули видят у trade: планы торговли держав, мировые цены, очередь держав.
 
-import type { PowerId } from '../../core/index.ts';
+import type { GameEvent, PowerId } from '../../core/index.ts';
 import type { TradeGood } from '../../content/index.ts';
 
 export const TRADE = 'trade';
@@ -36,6 +36,9 @@ export interface Deal {
   readonly count: number;
   readonly price: number;
 }
+
+/** Сделки хода по порядку. Спрашивать после фазы `trade`. */
+export const dealsIn = (events: readonly GameEvent[]): Deal[] => events.filter((e) => e.type === 'trade/deal').map((e) => e.data as Deal);
 
 /** Данные события trade/cut: план выполнен не целиком. `market` — не нашлось другой стороны. */
 export interface Cut {

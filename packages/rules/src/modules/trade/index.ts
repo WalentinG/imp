@@ -1,5 +1,6 @@
 // trade — торговля (Т1–Т8, Ф1–Ф5, Б1–Б8, Ц1–Ц6, В1–В8), воюющие не торгуют (Ю6).
-// Вся работа — в фазе trade: принять план, провести сделки, сдвинуть цены, рассчитаться со складом.
+// Фаза trade: принять план, провести сделки, сдвинуть цены, списать проданное и плату.
+// Фаза naval, после navy: объявить приход купленного и выручки.
 // Проверка приказа — checks.ts, сделки по одному товару — deals.ts, цены — prices.ts,
 // малые страны — minors.ts.
 //
@@ -13,7 +14,7 @@ import { DIPLOMACY, atWar, relationOf, type DiplomacyState } from '../diplomacy/
 import { POLITICS, ifPlaying, playing, type PoliticsState } from '../politics/api.ts';
 import { STOCK, available, claim, deposit, type StockState } from '../stock/api.ts';
 import { freeHolds } from '../transport/api.ts';
-import { TRADE, turnOrder, type Deal, type Priced, type TradePlan, type TradeState } from './api.ts';
+import { TRADE, dealsIn, turnOrder, type Deal, type Priced, type TradePlan, type TradeState } from './api.ts';
 import { checkTrade, planOf } from './checks.ts';
 import { tradeGood, type Trader } from './deals.ts';
 import { checkMinors, minorsAt } from './minors.ts';
@@ -40,24 +41,28 @@ function traders(ctx: PhaseCtx<TradeState>, plans: Plans): Trader[] {
   });
 }
 
-/** Б7: проданное и плата списываются сейчас, купленное и выручка придут в поступлении. */
+const put = (tally: Tally, good: Good, n: number): void => {
+  tally[good] = (tally[good] ?? 0) + n;
+};
+
+/** Б7: проданное и плата; склад списывает их в фазе торговли. */
 function payment(power: PowerId, deals: readonly Deal[]): GameEvent[] {
   const out: Tally = {};
-  const back: Tally = {};
-  const put = (tally: Tally, good: Good, n: number): void => {
-    tally[good] = (tally[good] ?? 0) + n;
-  };
   for (const { seller, buyer, good, count, price } of deals) {
-    if (seller === power) {
-      put(out, good, count);
-      put(back, 'money', count * price);
-    }
-    if (buyer === power) {
-      put(out, 'money', count * price);
-      put(back, good, count);
-    }
+    if (seller === power) put(out, good, count);
+    if (buyer === power) put(out, 'money', count * price);
   }
-  return Object.keys(out).length ? [claim(`${TRADE}:${power}`, power, out), deposit(power, back)] : [];
+  return Object.keys(out).length ? [claim(`${TRADE}:${power}`, power, out)] : [];
+}
+
+/** Б7: купленное и выручка; склад примет их в поступлении. */
+function income(power: PowerId, deals: readonly Deal[]): GameEvent[] {
+  const back: Tally = {};
+  for (const { seller, buyer, good, count, price } of deals) {
+    if (seller === power) put(back, 'money', count * price);
+    if (buyer === power) put(back, good, count);
+  }
+  return Object.keys(back).length ? [deposit(power, back)] : [];
 }
 
 export const trade = defineModule<TradeState>({
@@ -90,6 +95,11 @@ export const trade = defineModule<TradeState>({
       }
       for (const power of playing(ctx.board, ctx.settings, ctx.read<PoliticsState>(POLITICS))) events.push(...payment(power, book));
       return { state: { plans, prices }, events };
+    },
+
+    naval: ({ board, settings, read, events }) => {
+      const book = dealsIn(events);
+      return { events: playing(board, settings, read<PoliticsState>(POLITICS)).flatMap((power) => income(power, book)) };
     },
   },
 });
