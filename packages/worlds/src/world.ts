@@ -7,6 +7,7 @@ import { MINORS, POWERS } from './names.ts';
 import { makeProvinces, type Province } from './provinces.ts';
 import { randomOf } from './random.ts';
 import { makeRivers } from './rivers.ts';
+import { layTerrain } from './terrain.ts';
 
 /** Ь2: идёт в createGame(grid, options, seed) без правки. */
 export interface World {
@@ -50,14 +51,14 @@ function build(world: number): World {
   const towns = new Set(realms.flatMap(({ parts }) => parts.map(({ town }) => town)));
   const capitals = realms.map(({ capital }) => capital);
   const rivers = makeRivers(randomOf(world, 'rivers'), land, towns, new Set(capitals.flatMap((id) => NEIGHBORS[id]!)));
-  const hills = new Set(rivers.map(([source]) => source!));
+  const terrain = layTerrain(randomOf(world, 'terrain'), countries, towns, new Set(rivers.map(([source]) => source!)));
   const grid: Grid = {
     version: 1,
     layout: 'staggered',
     w: W,
     h: H,
     seed: world,
-    cells: rows((id) => (!land.has(id) ? '~' : hills.has(id) ? 'M' : '.')),
+    cells: rows((id) => terrain.get(id) ?? '~'),
     provinces: rows((id) => SIGNS[numberOf.get(id) ?? 0]!),
     towns: realms.flatMap(({ name, parts, numbers }) =>
       parts.map(({ town }, i) => ({ x: xy(town)[0], y: xy(town)[1], type: i ? 'town' as const : 'capital' as const, name: (POWERS[name] ?? MINORS[name])![i]!, province: numbers[i]! }))),

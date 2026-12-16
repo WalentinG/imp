@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { distance, type CellId } from '@imp/rules/board';
 import { SIZES } from '../src/plan.ts';
-import { stretch } from '../src/shape.ts';
+import { roomy, stretch } from '../src/shape.ts';
 import { whole, worlds, type Made } from './maps.ts';
 
 const steps = ({ board }: Made, a: CellId, b: CellId): number => distance(board.cells[a]!, board.cells[b]!);
@@ -56,6 +56,9 @@ test('Ь9: столицы держав на берегу и дальше дру�
     const minors = world.countries.filter((c) => !c.power).map((c) => c.capital);
     const coast = world.land.filter((id) => world.board.cells[id]!.neighbors.some((n) => isSea(world, n)));
     const isle = isleOf(world);
+    // Ь9: места, где у столицы не хватит земли Ь15, не годятся.
+    const ground = (id: CellId): Set<CellId> => new Set(world.land.filter((other) => isle.has(other) === isle.has(id)));
+    const [onIsle, onMainland] = [ground(powers.find((id) => isle.has(id))!), ground(powers.find((id) => !isle.has(id))!)];
     const settled = (points: CellId[], ground: readonly CellId[], taken: CellId[]): void => {
       for (const point of points) {
         const allowed = ground.filter((id) => isle.has(id) === isle.has(point));
@@ -64,7 +67,7 @@ test('Ь9: столицы держав на берегу и дальше дру�
         assert.ok(allowed.includes(point) && allowed.every((id) => nearest(world, id, others) <= room));
       }
     };
-    settled(powers, coast, []);
+    settled(powers, coast.filter((id) => roomy(isle.has(id) ? onIsle : onMainland, id)), []);
     settled(minors, world.land, powers);
     for (const point of powers) assert.ok(nearest(world, point, powers.filter((p) => p !== point)) >= 10);
   }
@@ -155,7 +158,5 @@ test('Ь13: рек до девяти, от гор к морю кратчайши
       assert.ok(river.every((id, i) => !i || board.cells[id]!.neighbors.includes(river[i - 1]!)));
       assert.equal(river.length - 1, depth.get(river[0]!));
     }
-    // Суша пока вся равнина, кроме истоков.
-    assert.equal(world.land.filter((id) => board.cells[id]!.code !== '.').length, grid.rivers!.length);
   }
 });

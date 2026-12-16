@@ -6,12 +6,13 @@ import { nameSeats } from './neighbours.ts';
 import { makePlan, total, type Plan } from './plan.ts';
 import { cutPortugal } from './portugal.ts';
 import { randomOf, type Random } from './random.ts';
+import { roomy } from './shape.ts';
 import { split } from './split.ts';
 
 /** На столько клеток площадь страны может отойти от нужной. */
 const MISS = 3;
 /** Сколько раз страны расставляются заново, прежде чем миру отказать. */
-const TRIES = 8;
+const TRIES = 24;
 
 export interface Country extends Plan {
   readonly capital: CellId;
@@ -39,7 +40,8 @@ function settle(random: Random, plans: readonly Plan[], island: Cells, mainland:
   const [powers, minors] = [there(true), there(false)];
   const guests = plans.filter((p) => p.island && !p.power).map((p) => p.name);
   // Португалия места не ищет: сперва она и Испания — одно целое (Ь46).
-  const seats = spread(random, map, [coastOf(island), ...powers.map(() => coastOf(mainland))]);
+  const [isle, shore] = [island, mainland].map((ground) => coastOf(ground).filter((id) => roomy(ground, id)));
+  const seats = spread(random, map, [isle!, ...powers.map(() => shore!)]);
   const centers = spread(random, map, [...guests.map(() => [...island]), ...minors.map(() => [...mainland])], seats);
   const spots = [...seats.slice(1), ...centers.slice(guests.length)];
 
@@ -70,5 +72,6 @@ function check(country: Country, land: Cells): Country {
   const { name, power, capital, cells, area } = country;
   if (Math.abs(cells.size - area) > MISS) throw new Refusal(`${name}: ${cells.size} клеток, а нужно ${Math.round(area)}`);
   if (power && NEIGHBORS[capital]!.some((n) => land.has(n) && !cells.has(n))) throw new Refusal(`${name}: рядом со столицей чужая земля`);
+  if (power && !roomy(cells, capital)) throw new Refusal(`${name}: у столицы нет места лесу и холмам`);
   return country;
 }

@@ -1,7 +1,7 @@
 // Ь46: Португалия — полоса у моря, отрезанная от общей с Испанией земли.
 import { coastOf } from './centers.ts';
 import { ALL, NEIGHBORS, Refusal, distances, type CellId, type Cells } from './field.ts';
-import { around, stretch } from './shape.ts';
+import { around, roomy, stretch } from './shape.ts';
 
 /** Столицы Испании и Португалии не ближе стольких шагов. */
 export const APART = 7;
@@ -50,7 +50,7 @@ export function cutPortugal(iberia: Cells, spain: CellId, size: number, land: Ce
       const cells = strip(free, capital, size, depth, inland);
       if (!cells || !ring(capital, cells)) continue;
       const rest = new Set([...iberia].filter((id) => !cells.has(id)));
-      if (distances(rest, spain).size < rest.size) continue;
+      if (distances(rest, spain).size < rest.size || !roomy(rest, spain) || !roomy(cells, capital)) continue;
       const border = [...around(cells, 1)].filter((id) => foreign.has(id)).length;
       const score = [...cells].filter((id) => depth.get(id) === 0).length - 3 * border - 10 * stretch(rest);
       if (score > bestScore) [best, bestScore] = [{ capital, cells, rest }, score];

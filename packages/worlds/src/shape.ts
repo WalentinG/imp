@@ -1,5 +1,5 @@
 // Что видно по куску земли: форма, берег, соседи.
-import { NEIGHBORS, xy, type CellId, type Cells } from './field.ts';
+import { NEIGHBORS, distances, xy, type CellId, type Cells } from './field.ts';
 
 /** Ь45: растянутость. У круга 1, у полосы вдвое длиннее ширины — около 1,3, дальше больше. */
 export function stretch(cells: Cells): number {
@@ -20,3 +20,6 @@ export function around(cells: Cells, steps: number): Set<CellId> {
 }
 
 export const meets = (a: Cells, b: Cells): boolean => [...a].some((id) => b.has(id));
+
+/** Ь15: не дальше трёх шагов от столицы, вне её кольца, хватает земли лесу и холмам — с запасом на город и гору. */
+export const roomy = (cells: Cells, capital: CellId): boolean => [...distances(cells, capital).values()].filter((steps) => steps > 1 && steps <= 3).length >= 6;
