@@ -2,6 +2,7 @@
 
 import { OK, no, type GameEvent, type Order, type Verdict } from '../../core/index.ts';
 import type { ReadCtx } from '../../engine/index.ts';
+import { UNITED } from '../politics/api.ts';
 import { DIPLOMACY, hasPact, missionOf, type DiplomacyState, type Treaty } from './api.ts';
 import { closed } from './checks.ts';
 
@@ -31,6 +32,6 @@ export function settle(state: DiplomacyState, orders: readonly Order[], why: (or
   return events;
 }
 
-/** Ы8: почему пакт этого хода отпадает: страна присоединилась или ей в этот же ход объявили войну; null — исполняется. */
-export const pactDropped = (left: readonly string[], wars: readonly Order[]) => (o: Order): string | null =>
-  left.includes(o.minor as string) ? 'страна присоединилась в этот ход' : wars.some((w) => w.power === o.power && w.to === o.minor) ? 'война объявлена в этот ход' : null;
+/** Ы8: почему пакт этого хода отпадает: держава или страна присоединилась или стране в этот же ход объявили войну; null — исполняется. */
+export const pactDropped = (left: readonly string[], wars: readonly Order[], united: readonly string[]) => (o: Order): string | null =>
+  united.includes(o.power) ? UNITED : left.includes(o.minor as string) ? 'страна присоединилась в этот ход' : wars.some((w) => w.power === o.power && w.to === o.minor) ? 'война объявлена в этот ход' : null;

@@ -8,7 +8,7 @@ export const POLITICS = 'politics';
 export interface PoliticsState {
   /** Владелец области: держава или малая страна (З1). Области без записи ничьи. */
   owners: Record<ProvinceId, string>;
-  /** Клетка столицы державы или малой страны. У страны, которая присоединилась (А13) или пала, записи нет; у павшей державы остаётся. */
+  /** Клетка столицы державы или малой страны. У страны, которая присоединилась (А13) или пала, записи нет; у державы, павшей или присоединённой (Ы32), остаётся. */
   capitals: Record<string, CellId>;
   /** Я3: кто победил; null — пока никто. */
   winner: PowerId | null;
@@ -56,8 +56,17 @@ export interface Fallen {
   readonly provinces: readonly ProvinceId[];
 }
 
-/** Страны, павшие в этот ход. Спрашивать после фазы `land`. */
-export const fallenIn = (events: readonly GameEvent[]): string[] => events.filter((e) => e.type === 'politics/fallen').map((e) => (e.data as Fallen).country);
+/** Ы32: державы, присоединённые в этот ход. Спрашивать после фазы `victory`. */
+export const unitedIn = (events: readonly GameEvent[]): PowerId[] =>
+  events.filter((e) => e.type === 'politics/annexed').map((e) => e.data as Annexed).filter((a) => a.union).map((a) => a.minor);
+
+/** Страны, павшие в этот ход, и присоединённые державы (Ы33): после хода нет ни тех, ни других. Спрашивать после фазы `land`. */
+export const fallenIn = (events: readonly GameEvent[]): string[] => [...events.filter((e) => e.type === 'politics/fallen').map((e) => (e.data as Fallen).country), ...unitedIn(events)];
+
+export const UNITED = 'держава присоединилась в этот ход';
+/** Почему приказ державы, отданный в начале хода, отпадает (Э7, Ы32); null — она играет. */
+export const goneWhy = (events: readonly GameEvent[], power: PowerId): string | null =>
+  unitedIn(events).includes(power) ? UNITED : fallenIn(events).includes(power) ? 'держава пала' : null;
 
 /** Данные события politics/won. */
 export interface Won {
@@ -66,11 +75,13 @@ export interface Won {
   readonly needed: number;
 }
 
-/** Данные события politics/annexed: области малой страны перешли державе (А13). */
+/** Данные события politics/annexed: области малой страны или державы перешли державе (А13, Ы32). */
 export interface Annexed {
   readonly power: PowerId;
   readonly minor: string;
   readonly provinces: readonly ProvinceId[];
+  /** Ы32: присоединилась держава; `minor` — её имя. */
+  readonly union?: true;
 }
 
 /** Я1: сколько областей нужно для победы: больше половины всех, ничьи тоже в счёт. */

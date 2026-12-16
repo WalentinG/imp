@@ -31,6 +31,8 @@ export interface DiplomacyState {
   pleas: [string, PowerId][];
   /** Ы12: предложения союза, на которые ещё можно ответить (этого хода и прошлого): от кого и кому. */
   proposals: [PowerId, PowerId][];
+  /** Ы31: приглашения в империю прошлого хода, на которые ещё можно согласиться: кто звал и кого. */
+  unions: [PowerId, PowerId][];
 }
 
 /** Приказ `aid`: страна → сумма (А8). */
@@ -79,7 +81,7 @@ export interface Declared {
   readonly reason: WarReason;
 }
 
-/** Данные событий diplomacy/peaceOffered, diplomacy/peace и diplomacy/allianceOffered; в peace `power` — кто объявлял войну. */
+/** Данные событий diplomacy/peaceOffered, diplomacy/peace, diplomacy/allianceOffered и diplomacy/unionOffered; в peace `power` — кто объявлял войну. */
 export interface Pact {
   readonly power: PowerId;
   readonly to: string;
@@ -107,7 +109,7 @@ export interface Aided {
   readonly sum: number;
 }
 
-/** Данные события diplomacy/joined: страна согласилась; области передаёт politics (А13). */
+/** Данные события diplomacy/joined: страна согласилась (А12), ушла к заступнику (Ы25), или согласилась держава (Ы31, `minor` — её имя); области передаёт politics (А13). */
 export interface Joined {
   readonly power: PowerId;
   readonly minor: string;

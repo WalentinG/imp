@@ -1,13 +1,14 @@
-// Фаза `diplomacy` по шагам раздела 8 свода «Договоры»: присоединения, войны, мир, заступничество, союзы, вызовы, пакты.
+// Фаза `diplomacy` по шагам раздела 8 свода «Договоры»: присоединения, войны, мир, заступничество, союзы, вызовы, присоединение держав, пакты.
 
 import type { GameEvent, Order } from '../../core/index.ts';
 import type { PhaseCtx } from '../../engine/index.ts';
 import { parted, unite } from './alliance.ts';
-import type { DiplomacyState } from './api.ts';
+import type { DiplomacyState, Pact } from './api.ts';
 import { judge, summon } from './calls.ts';
 import { defend, plead } from './defend.ts';
 import { pactDropped, settle } from './pact.ts';
 import { isFirst, joins, without, wars } from './shared.ts';
+import { absorb } from './union.ts';
 import { declare, reconcile } from './war.ts';
 
 export function diplomacyPhase({ self, orders, settings, turn }: PhaseCtx<DiplomacyState>): { state: DiplomacyState; events: GameEvent[] } {
@@ -34,6 +35,9 @@ export function diplomacyPhase({ self, orders, settings, turn }: PhaseCtx<Diplom
   const defended = defend(state, first('defend'), settings.powers, turn);
   events.push(...defended, ...parted(state, fighting), ...judge(state, old), ...summon(state, [...declared, ...defended], settings.powers));
   events.push(...unite(state, first('leave'), first('ally')));
-  events.push(...settle(state, first('pact'), pactDropped(left, start)), ...plead(state, declared));
+  // Ы32: что держава сделала на шагах 1–8, остаётся, остальные её приказы отпадают; её войны и договоры забывает сводка.
+  const union = absorb(state, first('absorb'), first('yield'));
+  const attacks = declared.filter((e) => !union.gone.includes((e.data as Pact).power));
+  events.push(...union.events, ...settle(state, first('pact'), pactDropped(left, start, union.gone)), ...plead(state, attacks));
   return { state, events };
 }

@@ -11,7 +11,7 @@ import type { GameEvent } from '../../core/index.ts';
 import { SHIPS, START_SHIPS, isShip, type ShipKind } from '../../content/index.ts';
 import { defineModule } from '../../engine/index.ts';
 import { draft } from '../industry/api.ts';
-import { POLITICS, fallenIn, ifPlaying, playing, type PoliticsState } from '../politics/api.ts';
+import { POLITICS, UNITED, fallenIn, goneWhy, ifPlaying, playing, unitedIn, type PoliticsState } from '../politics/api.ts';
 import { STOCK, claim, granted, type StockState } from '../stock/api.ts';
 import { NAVY, holdsOf, type Battle, type Built, type Fed, type Holds, type Lost, type NavyState, type Refitted, type Ship } from './api.ts';
 import { checkBuild, layings } from './build.ts';
@@ -54,11 +54,15 @@ export const navy = defineModule<NavyState>({
     }),
 
     // Щ18–Щ22: переходы и задания; Щ23–Щ33: встречи и бои; Щ34–Щ41: перехват; в конце идущие домой входят в порт.
-    naval: (ctx) => {
+    naval: (all) => {
+      // Ы32: корабли присоединённой державы исчезают до встреч, приказы им отпадают.
+      const united = unitedIn(all.events);
+      const ctx = { ...all, self: { ships: all.self.ships.filter((s) => !united.includes(s.owner)) }, orders: all.orders.filter((o) => !united.includes(o.power)) };
+      const lost = all.orders.filter((o) => united.includes(o.power) && ['sail', 'mission'].includes(o.order)).map((order): GameEvent => ({ type: 'navy/orderDropped', data: { order, reason: UNITED } }));
       const { ships, events, entering, left } = voyage(ctx);
       const fought = meetings(ctx, ships, new Set([...entering, ...left]));
       const caught = intercept(ctx, fought.ships, ships.filter((s) => s.at === undefined), fought.events);
-      return { state: { ships: arrive(fought.ships, entering) }, events: [...events, ...fought.events, ...caught] };
+      return { state: { ships: arrive(fought.ships, entering) }, events: [...lost, ...events, ...fought.events, ...caught] };
     },
 
     production: (ctx) => {
@@ -67,7 +71,7 @@ export const navy = defineModule<NavyState>({
       const events: GameEvent[] = [];
       for (const { order, kind, claim: id, short } of layings(ctx.orders, ctx)) {
         const { power } = order;
-        const reason = fallen.includes(power) ? 'держава пала' : short ? 'не хватает крестьян' : granted(ctx.events, id) ? null : 'не хватило материалов';
+        const reason = goneWhy(ctx.events, power) ?? (short ? 'не хватает крестьян' : granted(ctx.events, id) ? null : 'не хватило материалов');
         if (reason) {
           events.push({ type: 'navy/orderDropped', data: { order, reason } });
           continue;
@@ -80,7 +84,7 @@ export const navy = defineModule<NavyState>({
       for (const { order, kind, ships: ids, claim: id, clash } of refits(ctx.orders)) {
         const { power } = order;
         const mine = ids.map((i) => ships.findIndex((s) => s.id === i && s.owner === power));
-        const reason = fallen.includes(power) ? 'держава пала' : clash ? 'корабль уже в другом приказе' : mine.includes(-1) ? 'корабля нет' : granted(ctx.events, id) ? null : 'не хватило материалов';
+        const reason = goneWhy(ctx.events, power) ?? (clash ? 'корабль уже в другом приказе' : mine.includes(-1) ? 'корабля нет' : granted(ctx.events, id) ? null : 'не хватило материалов');
         if (reason) {
           events.push({ type: 'navy/orderDropped', data: { order, reason } });
           continue;

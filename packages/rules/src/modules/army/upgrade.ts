@@ -3,6 +3,7 @@
 import { OK, no, type DeepReadonly, type GameEvent, type Order, type PowerId, type Verdict } from '../../core/index.ts';
 import { REGIMENTS, type Bundle, type Good, type RegimentKind } from '../../content/index.ts';
 import type { ReadCtx } from '../../engine/index.ts';
+import { goneWhy } from '../politics/api.ts';
 import { STOCK, claim, granted, has, type StockState } from '../stock/api.ts';
 import { ARMY, type ArmyState, type Regiment, type Upgraded } from './api.ts';
 import { newest } from './enlist.ts';
@@ -32,14 +33,14 @@ export function payUpgrades(orders: readonly Order[], ctx: ReadCtx): GameEvent[]
   );
 }
 
-/** Меняет вид оплаченных полков; потери и имя остаются. `fallen` — кто пал в этот ход. */
-export function upgrade(regiments: readonly Regiment[], orders: readonly Order[], ctx: ReadCtx & { readonly events: readonly GameEvent[] }, fallen: readonly string[]): { regiments: Regiment[]; events: GameEvent[] } {
+/** Меняет вид оплаченных полков; потери и имя остаются. */
+export function upgrade(regiments: readonly Regiment[], orders: readonly Order[], ctx: ReadCtx & { readonly events: readonly GameEvent[] }): { regiments: Regiment[]; events: GameEvent[] } {
   const events: GameEvent[] = [];
   const kinds = new Map<string, RegimentKind>();
   for (const { order, power, names } of assign(orders).upgrades)
     for (const id of names) {
       const regiment = regiments.find((r) => r.id === id);
-      const reason = fallen.includes(power) ? 'держава пала' : !granted(ctx.events, claimId(id)) ? 'не хватило материалов' : regiment ? null : 'полк погиб';
+      const reason = goneWhy(ctx.events, power) ?? (!granted(ctx.events, claimId(id)) ? 'не хватило материалов' : regiment ? null : 'полк погиб');
       if (reason) {
         events.push({ type: 'army/orderDropped', data: { order, reason } });
         continue;

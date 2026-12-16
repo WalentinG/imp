@@ -1,7 +1,7 @@
 // army — полки держав и малых стран (Ш1–Ш14, Э6, Э12), атаки и бой (Ч1–Ч21, Ю5).
 //
 // Фаза 0: просит у склада материалы на полки и улучшения, у industry — крестьян. Производство: полки
-// павших стран исчезают, оплаченные встают в столицу. Победа: гарнизоны присоединённых стран переходят державам. Суша: переходы, атаки.
+// павших стран исчезают, оплаченные встают в столицу. Победа: гарнизоны присоединённых стран и полки присоединённых держав (Ы32) переходят державам. Суша: переходы, атаки.
 // Фаза гражданских: полки держав едят то, что осталось после рабочих и кораблей.
 // Наём — enlist.ts, улучшение — upgrade.ts, приказы полкам — march.ts, атаки хода — campaign.ts, один бой — battle.ts, еда — feed.ts.
 
@@ -12,7 +12,7 @@ import { defineModule } from '../../engine/index.ts';
 import type { Joined } from '../diplomacy/api.ts';
 import { draft } from '../industry/api.ts';
 import { eatenBy } from '../navy/api.ts';
-import { POLITICS, capitalOf, fallenIn, ifPlaying, minorsOnMap, startingPolitics, type PoliticsState } from '../politics/api.ts';
+import { POLITICS, UNITED, capitalOf, fallenIn, goneWhy, ifPlaying, minorsOnMap, startingPolitics, unitedIn, type PoliticsState } from '../politics/api.ts';
 import { STOCK, claim, granted, type StockState } from '../stock/api.ts';
 import { ARMY, type ArmyState, type Battle, type Died, type Enlisted, type Fed, type GarrisonJoined, type Marched, type Regiment } from './api.ts';
 import { campaign } from './campaign.ts';
@@ -63,7 +63,10 @@ export const army = defineModule<ArmyState>({
     land: (ctx) => {
       const events: GameEvent[] = [];
       let regiments = ctx.self.regiments as Regiment[];
-      const { marches, attacks, dropped } = assign(ctx.orders);
+      // Ы32: полки присоединённой державы уже чужие, её приказы отпадают.
+      const united = unitedIn(ctx.events);
+      const { marches, attacks, dropped } = assign(ctx.orders.filter((o) => !united.includes(o.power)));
+      for (const order of ctx.orders) if (united.includes(order.power) && ['march', 'attack'].includes(order.order)) events.push({ type: 'army/orderDropped', data: { order, reason: UNITED } });
       for (const order of dropped) events.push({ type: 'army/orderDropped', data: { order, reason: 'полку уже отдан приказ' } });
       for (const { power, names, to } of marches) {
         const walking = regiments.filter((r) => names.includes(r.id));
@@ -77,11 +80,11 @@ export const army = defineModule<ArmyState>({
 
     production: (ctx) => {
       const fallen = fallenIn(ctx.events);
-      const { regiments, events } = upgrade(ctx.self.regiments.filter((r) => !fallen.includes(r.owner)), ctx.orders, ctx, fallen); // Э6, Ш12
+      const { regiments, events } = upgrade(ctx.self.regiments.filter((r) => !fallen.includes(r.owner)), ctx.orders, ctx); // Э6, Ш12
       const capital = (power: string): ProvinceId => ctx.board.cells[capitalOf(ctx.read<PoliticsState>(POLITICS), power)]!.province;
       for (const { order, kind, claim: id, short } of musters(ctx.orders, ctx)) {
         const { power } = order;
-        const reason = fallen.includes(power) ? 'держава пала' : short ? 'не хватает крестьян' : granted(ctx.events, id) ? null : 'не хватило материалов';
+        const reason = goneWhy(ctx.events, power) ?? (short ? 'не хватает крестьян' : granted(ctx.events, id) ? null : 'не хватило материалов');
         if (reason) {
           events.push({ type: 'army/orderDropped', data: { order, reason } });
           continue;

@@ -1,5 +1,5 @@
 // politics: державы и малые страны (З1), их области и столицы. Берутся из настроек партии.
-// В фазе victory — передача областей присоединённых стран (А13), потом победа по областям (Я1–Я4); в фазе land — захваты (Э1) и падения стран (Э4, Э5).
+// В фазе victory — передача областей присоединённых стран и держав (А13, Ы32), потом победа по областям (Я1–Я4); в фазе land — захваты (Э1) и падения стран (Э4, Э5).
 //
 // Настройки: modules.politics = { powers: { portugal: { provinces: [1, 2], capital?: [x, y] } }, minors: { alba: { provinces: [3] } } }.
 // Если держава одна и настроек нет, ей принадлежат все области карты.
@@ -13,12 +13,14 @@ import { POLITICS, capitalOf, minorsLeft, playing, provincesToWin, startingPolit
 
 export type { PoliticsSettings } from './api.ts';
 
-/** А13: области страны переходят державе, столица становится обычным городом. Земля и порты — у civilians, они остаются как были. */
-function annex(state: DeepReadonly<PoliticsState>, { power, minor }: Joined, out: GameEvent[]): PoliticsState {
+/** А13, Ы32: области страны или державы переходят державе, столица становится обычным городом. Земля и порты — у civilians, они остаются как были. */
+function annex(state: DeepReadonly<PoliticsState>, { power, minor }: Joined, powers: readonly string[], out: GameEvent[]): PoliticsState {
   const provinces = Object.keys(state.owners).map(Number).filter((p) => state.owners[p] === minor);
+  const union = powers.includes(minor);
   const { [minor]: _, ...capitals } = state.capitals;
-  out.push({ type: 'politics/annexed', data: { power, minor, provinces } satisfies Annexed });
-  return { ...state, owners: { ...state.owners, ...Object.fromEntries(provinces.map((p) => [p, power])) }, capitals };
+  out.push({ type: 'politics/annexed', data: { power, minor, provinces, ...(union ? { union } : {}) } satisfies Annexed });
+  // Запись о столице державы остаётся, как у павшей: по ней `playing` её и исключает (Ы33).
+  return { ...state, owners: { ...state.owners, ...Object.fromEntries(provinces.map((p) => [p, power])) }, capitals: union ? state.capitals : capitals };
 }
 
 /** Э4, Э5: кто после боёв хода остался без столицы. Остальные области павших — ничьи; запись о столице державы остаётся. */
@@ -44,7 +46,7 @@ export const politics = defineModule<PoliticsState>({
     victory: ({ self, board, settings, events }) => {
       const out: GameEvent[] = [];
       let state = self as PoliticsState;
-      for (const event of events) if (event.type === 'diplomacy/joined') state = annex(state, event.data as Joined, out);
+      for (const event of events) if (event.type === 'diplomacy/joined') state = annex(state, event.data as Joined, settings.powers, out);
       if (state.winner || settings.powers.length === 1) return { state, events: out }; // Я3, Я4
       const needed = provincesToWin(board);
       const held = (power: string): number => Object.values(state.owners).filter((owner) => owner === power).length;
