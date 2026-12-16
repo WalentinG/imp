@@ -1,7 +1,7 @@
 // Карта тестов дипломатии: Португалия и Испания, малые страны Альба (область 2, город Порту) и Берн (области 4 и 5).
 import type { Mission } from '../src/content/index.ts';
 import { createGame, resolveTurn, type Game, type GameEvent, type Order } from '../src/index.ts';
-import type { DiplomacyState } from '../src/modules/diplomacy/api.ts';
+import { pairKey, type DiplomacyState } from '../src/modules/diplomacy/api.ts';
 import { PORTUGAL, patch } from './helpers.ts';
 
 /** Денег хватает на всё, «дипломатический опыт» известен. */
@@ -47,3 +47,8 @@ export function step(game: Game, orders: Order[] = []): { game: Game; events: re
   if (bad.length) throw new Error(`отклонено: ${JSON.stringify(bad)}`);
   return result;
 }
+
+/** Союзы с начала: allied(game, ['portugal', 'spain']). */
+export const allied = (game: Game, ...pairs: [string, string][]): Game => patch(game, 'diplomacy', { ...dip(game), alliances: pairs.map(([a, b]) => pairKey(a, b)) });
+/** Отношения держав: standings(game, { 'portugal|spain': 60 }). */
+export const standings = (game: Game, part: Record<string, number>): Game => patch(game, 'diplomacy', { ...dip(game), standing: { ...dip(game).standing, ...part } });

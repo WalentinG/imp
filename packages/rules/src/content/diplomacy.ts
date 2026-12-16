@@ -41,3 +41,6 @@ export const WAR_ENEMIES_BONUS = 5;
 export const PACT_RELATION = 10;
 /** Ы11: на сколько падают отношения со всеми, когда держава нарушила слово [Н]. */
 export const BREACH_PENALTY = 30;
+
+/** Ы13: с каких отношений держав можно предложить союз [Н]. */
+export const ALLY_STANDING = 0;

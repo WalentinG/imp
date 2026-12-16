@@ -23,6 +23,10 @@ export interface DiplomacyState {
   pacts: [PowerId, string][];
   /** Ы1: отношения двух держав, одно число на пару от −100 до 100; ключ — `pairKey`. */
   standing: Record<string, number>;
+  /** Ы12: союзы держав; ключ — `pairKey`. */
+  alliances: string[];
+  /** Ы12: предложения союза, на которые ещё можно ответить (этого хода и прошлого): от кого и кому. */
+  proposals: [PowerId, PowerId][];
 }
 
 /** Приказ `aid`: страна → сумма (А8). */
@@ -40,6 +44,13 @@ export const pairKey = (a: PowerId, b: PowerId): string => (a < b ? `${a}|${b}` 
 
 /** Ы1: отношения двух держав; у пары, которой нет, — ноль. */
 export const standingOf = (state: State, a: PowerId, b: PowerId): number => state.standing[pairKey(a, b)] ?? 0;
+
+/** Ы12: союзники ли две державы. */
+export const alliedWith = (state: State, a: PowerId, b: PowerId): boolean => state.alliances.includes(pairKey(a, b));
+
+/** Ы12: союзники державы. */
+export const alliesOf = (state: State, power: PowerId): PowerId[] =>
+  state.alliances.map((key) => key.split('|')).filter((pair) => pair.includes(power)).map(([a, b]) => (a === power ? b! : a!));
 
 /** Ы8: есть ли пакт державы с малой страной. */
 export const hasPact = (state: State, power: PowerId, minor: string): boolean => state.pacts.some(([p, m]) => p === power && m === minor);
@@ -98,5 +109,18 @@ export interface Treaty {
 /** Данные события diplomacy/breach: держава нарушила слово (Ы11); `reason` — что она сделала. */
 export interface Breach {
   readonly power: PowerId;
-  readonly reason: 'pact';
+  readonly reason: 'pact' | 'ally';
+}
+
+/** Данные события diplomacy/allied: союз заключён (Ы12); имена по алфавиту. */
+export interface Allied {
+  readonly a: PowerId;
+  readonly b: PowerId;
+}
+
+/** Данные события diplomacy/allianceEnded: союз кончился; `power` — кто его кончил, `reason` — как (Ы15, Ы18, Ы11, Ы22). */
+export interface AllianceEnded {
+  readonly power: PowerId;
+  readonly with: PowerId;
+  readonly reason: 'leave' | 'refusal' | 'war' | 'peace';
 }

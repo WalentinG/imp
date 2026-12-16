@@ -3,7 +3,8 @@
 import { OK, no, type GameEvent, type Order, type Verdict } from '../../core/index.ts';
 import type { ReadCtx } from '../../engine/index.ts';
 import { POLITICS, minorsLeft, playing, type PoliticsState } from '../politics/api.ts';
-import { DIPLOMACY, atWar, hasPact, type Breach, type DiplomacyState, type Pact, type Relation } from './api.ts';
+import { end } from './alliance.ts';
+import { DIPLOMACY, alliedWith, atWar, hasPact, type Breach, type DiplomacyState, type Pact, type Relation } from './api.ts';
 
 /** { order: 'war', to: 'spain' } — держава или малая страна на карте. */
 export function checkWar(order: Order, ctx: ReadCtx): Verdict {
@@ -33,6 +34,10 @@ export function declare(state: DiplomacyState, orders: readonly Order[]): GameEv
     if (hasPact(state, power, to)) {
       state.pacts = state.pacts.filter(([p, m]) => p !== power || m !== to); // Ы10: пакт снимает только война; Ы11: слово нарушено
       events.push({ type: 'diplomacy/breach', data: { power, reason: 'pact' } satisfies Breach });
+    }
+    if (alliedWith(state, power, to)) {
+      events.push(end(state, power, to, 'war')); // Ы11: союзнику войну объявляют, только порвав слово
+      events.push({ type: 'diplomacy/breach', data: { power, reason: 'ally' } satisfies Breach });
     }
     const from = state.relations[power]![to];
     if (from === undefined) continue; // держава: отношений с ней нет
