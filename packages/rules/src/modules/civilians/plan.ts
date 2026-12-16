@@ -19,7 +19,7 @@ function sitesOf(task: Task): string[] {
   if (task.order.order === 'buy') return [`lot:${task.target}`]; // Й24
   if (!task.work || task.work.kind === 'survey') return [];
   const section = sectionOf(task);
-  return [`${task.unit.cell}`, ...(section ? [section] : [])];
+  return [`${task.site}`, ...(section ? [section] : [])];
 }
 
 /** Й24, Й27: на одно место в один ход пришли двое — остаётся тот, кто раньше по Б3. */
@@ -50,7 +50,7 @@ export function plan(orders: readonly Order[], env: Env): { tasks: Task[]; dropp
     let reason: string | null = typeof task === 'string' ? task : null;
     if (typeof task !== 'string') {
       const section = sectionOf(task);
-      const place = order.order === 'move' ? `${order.power}:${task.target}` : section && `${order.power}:${section}`;
+      const place = task.site !== task.unit.cell ? `${order.power}:${task.site}` : section && `${order.power}:${section}`;
       if (busy.has(task.unit.id)) reason = 'отряду уже отдан приказ';
       else if (place && taken.has(place)) reason = section ? 'этот участок уже строят' : 'клетка занята';
       else {

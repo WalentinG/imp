@@ -212,6 +212,32 @@ test('Г14: нельзя улучшать чужую клетку, клетку 
   assert.equal((result.events.find((e) => e.type === 'civilians/orderDropped')!.data as { reason: string }).reason, 'не хватило материалов');
 });
 
+test('Г15: улучшение и разведка на другой клетке начинаются в тот же ход; отказ — по этой клетке, а не по месту отряда', () => {
+  const game = solo();
+  const [grain, hill] = [at(game, 5, 3), at(game, 2, 5)];
+  const after = turn(game, [cmd('improve', BUILDER, 5, 3), cmd('prospect', EXPLORER, 2, 5)]);
+  assert.equal(levelOf(civ(after), grain), levelOf(civ(game), grain) + 1);
+  assert.notEqual(civ(after).surveys.portugal![hill], undefined);
+  assert.deepEqual([unit(after, BUILDER)!.cell, unit(after, EXPLORER)!.cell], [grain, hill]);
+
+  assert.equal(reason(game, cmd('improve', BUILDER, 6, 2)), 'клетка без ресурса');
+  assert.equal(reason(game, cmd('improve', BUILDER, 2, 5)), 'руда не разведана');
+  assert.equal(reason(game, cmd('prospect', EXPLORER, 5, 3)), 'не клетка руды');
+  assert.equal(reason(game, cmd('improve', BUILDER, 99, 99)), 'нет такой клетки');
+  const engineer = game.board.cells[unit(game, ENGINEER)!.cell]!;
+  assert.equal(reason(game, cmd('improve', BUILDER, engineer.x, engineer.y)), 'клетка занята');
+});
+
+test('Г15: двое своих на одну клетку — работает первый, второй получает отказ; без x, y работа идёт на месте', () => {
+  const game = solo();
+  const both = resolveTurn(game, [cmd('move', ENGINEER, 5, 3), cmd('improve', BUILDER, 5, 3)]);
+  const dropped = both.events.filter((e) => e.type === 'civilians/orderDropped').map((e) => (e.data as { reason: string }).reason);
+  assert.deepEqual(dropped, ['клетка занята']);
+  assert.equal(unit(both.game, BUILDER)!.cell, unit(game, BUILDER)!.cell);
+  const there = turn(game, [cmd('move', BUILDER, 5, 3)]);
+  assert.deepEqual(civ(turn(there, [cmd('improve', BUILDER, 5, 3)])), civ(turn(there, [cmd('improve', BUILDER)])));
+});
+
 test('Г20: инженер строит дорогу из своей клетки в соседнюю за 1 доску и 1 чугун; срок 1 ход, через холмы и болото 2, через горы 3', () => {
   const game = turn(solo(), [cmd('road', ENGINEER, 4, 3)]);
   assert.deepEqual(civ(game).roads, [[at(game, 4, 3), at(game, 4, 4)]]);

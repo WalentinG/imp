@@ -28,6 +28,8 @@ export interface Task {
   readonly order: Order;
   readonly unit: DeepReadonly<Unit>;
   readonly target: CellId | null;
+  /** Г15: клетка, где отряд окажется и возьмётся за работу. */
+  readonly site: CellId;
   readonly cost: Bundle | null;
   readonly work: { readonly kind: WorkKind; readonly turns: number } | null;
 }
@@ -47,6 +49,9 @@ const WHO: Readonly<Record<string, UnitKind | null>> = {
 };
 const TITLE: Readonly<Record<UnitKind, string>> = { builder: 'строитель', engineer: 'инженер', explorer: 'старатель', railBuilder: 'путеец', merchant: 'купец' };
 
+/** Г15: эти работы можно начать сразу на другой клетке — приказ несёт x, y. */
+const REMOTE: readonly string[] = ['improve', 'town', 'prospect', 'buy'];
+
 const nearWater = (board: Board, cell: Cell): boolean => cell.river || cell.neighbors.some((n) => board.cells[n]!.terrain?.water);
 
 /** Й27: идёт ли на клетке или на участке от неё до `target` чья-то стройка; разведка не мешает. */
@@ -60,26 +65,30 @@ export function inspect(order: Order, env: Env): Task | string {
   if (!unit || unit.power !== order.power) return 'нет такого отряда';
   const need = WHO[order.order];
   if (need && unit.kind !== need) return `это делает ${TITLE[need]}`;
-  const task = (target: CellId | null = null, kind: WorkKind | null = null, spec: { cost: Bundle; turns: number } | null = null): Task | string => {
-    if (kind && kind !== 'survey' && underWay(state, unit.cell, target)) return 'здесь уже строят';
-    if (spec && env.stock && !has(env.stock, unit.power, spec.cost)) return 'не хватает материалов';
-    return { order, unit, target, cost: spec?.cost ?? null, work: kind ? { kind, turns: spec?.turns ?? 1 } : null };
-  };
-  if (order.order === 'disband') return task();
-  if (state.works.some((w) => w.unit === unit.id)) return 'отряд занят работой';
-  if (order.order === 'sleep') return task();
-
-  const here = board.cells[unit.cell]!;
-  const mine = (cell: Cell): boolean => ownerOf(board, politics, cell.id) === unit.power;
-  /** Й26: дороги, рельсы, порты и форты строят и там, куда отряд пускает посольство. */
-  const shut = barred(env, unit.power, unit.kind, here.id);
-  /** Г23, Й29: участок не выходит за границу страны. */
-  const abroad = (to: Cell): boolean => ownerOf(board, politics, to.id) !== ownerOf(board, politics, here.id);
   const there = (): Cell | string => {
     const cell = typeof order.x === 'number' && typeof order.y === 'number' ? cellAt(board, order.x, order.y) : undefined;
     if (!cell?.terrain) return 'нет такой клетки';
     return offLimits(env, unit.power, unit.kind, cell.id) ?? cell;
   };
+  const called = REMOTE.includes(order.order) && (order.x !== undefined || order.y !== undefined) ? there() : board.cells[unit.cell]!;
+  const task = (target: CellId | null = null, kind: WorkKind | null = null, spec: { cost: Bundle; turns: number } | null = null): Task | string => {
+    if (kind && kind !== 'survey' && underWay(state, here.id, target)) return 'здесь уже строят';
+    if (spec && env.stock && !has(env.stock, unit.power, spec.cost)) return 'не хватает материалов';
+    return { order, unit, target, site: order.order === 'move' ? target! : here.id, cost: spec?.cost ?? null, work: kind ? { kind, turns: spec?.turns ?? 1 } : null };
+  };
+  // `task` зовут только ниже, когда клетка уже известна.
+  const here = typeof called === 'string' ? board.cells[unit.cell]! : called;
+  if (order.order === 'disband') return task();
+  if (state.works.some((w) => w.unit === unit.id)) return 'отряд занят работой';
+  if (order.order === 'sleep') return task();
+
+  if (typeof called === 'string') return called;
+  if (here.id !== unit.cell && unitAt(state, here.id, unit.power)) return 'клетка занята';
+  const mine = (cell: Cell): boolean => ownerOf(board, politics, cell.id) === unit.power;
+  /** Й26: дороги, рельсы, порты и форты строят и там, куда отряд пускает посольство. */
+  const shut = barred(env, unit.power, unit.kind, here.id);
+  /** Г23, Й29: участок не выходит за границу страны. */
+  const abroad = (to: Cell): boolean => ownerOf(board, politics, to.id) !== ownerOf(board, politics, here.id);
 
   switch (order.order) {
     case 'move': {
@@ -151,7 +160,7 @@ export function inspect(order: Order, env: Env): Task | string {
       const price = shut ?? offer(env, unit.power, here);
       if (typeof price === 'string') return price;
       const cost = { money: price };
-      return env.stock && !has(env.stock, unit.power, cost) ? 'не хватает денег' : { order, unit, target: here.id, cost, work: null };
+      return env.stock && !has(env.stock, unit.power, cost) ? 'не хватает денег' : { order, unit, target: here.id, site: here.id, cost, work: null };
     }
     case 'prospect': {
       if (!here.terrain!.needsSurvey) return 'не клетка руды';

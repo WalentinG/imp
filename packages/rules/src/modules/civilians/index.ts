@@ -127,12 +127,14 @@ export const civilians = defineModule<CiviliansState>({
           continue;
         }
         unit.asleep = task.order.order === 'sleep';
+        // Г4, Г15: переход или работа на другой клетке — отряд сначала оказывается там.
+        if (task.site !== unit.cell) {
+          events.push({ type: 'civilians/moved', data: { unit: unit.id, power: unit.power, from: unit.cell, to: task.site } });
+          unit.cell = task.site;
+        }
         if (task.order.order === 'disband') {
           remove(unit.id);
           events.push({ type: 'civilians/disbanded', data: { unit: unit.id, power: unit.power } });
-        } else if (task.order.order === 'move') {
-          events.push({ type: 'civilians/moved', data: { unit: unit.id, power: unit.power, from: unit.cell, to: task.target } });
-          unit.cell = task.target!;
         } else if (task.order.order === 'buy') {
           events.push(buy(state, unit, task.cost!.money!));
         } else if (task.work) {
