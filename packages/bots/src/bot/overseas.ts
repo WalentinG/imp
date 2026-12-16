@@ -57,16 +57,18 @@ export interface Prey {
 }
 
 export function preyOf(game: Game, power: PowerId, character: Character): Prey {
-  if (!sails(game, character)) return { tribes: [], shut: () => false };
-  const unseen = hidden(game, power);
   const overseas = newWorld(game.state.settings);
-  const friends = friendsOf(game, power);
+  if (!overseas.size) return { tribes: [], shut: () => false };
+  const unseen = hidden(game, power);
   const shut = (to: ProvinceId): boolean => {
     if (!overseas.has(to)) return false;
     const { cells } = game.board.provinces.get(to)!;
     return cells.every((c) => unseen.has(c)) || cells.some((c) => ![null, power].includes(lotOf(civ(game), c)));
   };
+  // Закрытая область на увиденном без хозяина, как ничья: `shut` нужен и тому, кто Новый Свет не ищет.
+  if (!character.cortes) return { tribes: [], shut };
+  const friends = friendsOf(game, power);
   // Доля «Кортеса» — первые племена карты: счёт не растёт, когда племя пало, и остальным остаётся с кем дружить.
-  const share = tribesOnMap(game.state.settings).slice(0, character.cortes ?? 0);
+  const share = tribesOnMap(game.state.settings).slice(0, character.cortes);
   return { tribes: knownTribes(game, power).filter((t) => share.includes(t) && !friends.includes(t)), shut };
 }

@@ -7,7 +7,7 @@ import type { Colonized } from '@imp/rules/modules/politics';
 import { tribesOnMap } from '@imp/rules/modules/politics';
 import { newWorld } from '../../rules/test/newWorld.ts';
 import { CHARACTERS, PLAIN, bot, byCountry } from '../src/index.ts';
-import { scouting } from '../src/bot/overseas.ts';
+import { hidden, preyOf, scouting } from '../src/bot/overseas.ts';
 import { MAPS, SIX } from '../tournament/maps.ts';
 import { raids } from '../tournament/newWorld.ts';
 import { play } from '../tournament/play.ts';
@@ -43,6 +43,16 @@ test('Ъ41: кому нужен Новый Свет, тот открывает �
   assert.ok(early);
   assert.deepEqual(['holland', 'portugal', 'spain'].map((p) => scouting(seenBy(early!, p), p)), [false, false, false]);
   assert.equal(scouting(seenBy(early!, 'sweden'), 'sweden'), true);
+});
+
+test('Ъ41: кто Новый Свет не ищет, не принимает закрытую землю за ничью и десант туда не шлёт', () => {
+  for (const p of ['england', 'france', 'sweden']) {
+    const seen = seenBy(early!, p);
+    const { shut } = preyOf(seen, p, cast[p]!);
+    const dark = [...seen.board.provinces].filter(([, { cells }]) => cells.every((c) => hidden(seen, p).has(c))).map(([id]) => id);
+    assert.ok(dark.length > 0, p);
+    assert.ok(dark.every(shut), p);
+  }
 });
 
 test('Ъ42: колонии берут только те, кому характер велит дружить с племенами', () => {
