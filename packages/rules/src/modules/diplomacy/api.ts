@@ -3,6 +3,9 @@
 import type { DeepReadonly, GameEvent, PowerId } from '../../core/index.ts';
 import type { Mission } from '../../content/index.ts';
 
+/** Й16, Й17: на какую область можно нападать. */
+export { noWarWith, uncharted } from './attack.ts';
+
 export const DIPLOMACY = 'diplomacy';
 
 /** Держава → малая страна на карте → что между ними. */

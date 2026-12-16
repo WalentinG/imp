@@ -16,7 +16,7 @@ const spanish = (order: Order): Order => ({ ...order, power: 'spain' });
 const [SPANISH_ENGINEER, SPANISH_RAILMAN] = ['spain-engineer-1', 'spain-railBuilder-1'];
 
 test('Й14: пока столица племени не открыта, отказ на всё; открыта — дипломатия прежняя', () => {
-  const orders = [to('aztec', 'consulate'), to('aztec', 'embassy'), aid({ aztec: 300 }), to('aztec', 'join'), { power: 'portugal', order: 'pact', minor: 'aztec' }, foe('aztec')];
+  const orders = [to('aztec', 'consulate'), to('aztec', 'embassy'), aid({ aztec: 300 }), to('aztec', 'join'), { power: 'portugal', order: 'pact', minor: 'aztec' }];
   const blind = tribes(RICH);
   assert.deepEqual(orders.map((o) => why(blind, o)), orders.map(() => 'столица племени не открыта'));
   assert.equal(why(blind, to('alba', 'consulate')), 'принят');

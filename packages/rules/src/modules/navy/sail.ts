@@ -5,7 +5,7 @@ import { cellAt, coastTouches, portZone, type CellId } from '../../board/index.t
 import { COURAGES, MISSION_KINDS } from '../../content/index.ts';
 import type { ReadCtx } from '../../engine/index.ts';
 import { CIVILIANS, type CiviliansState } from '../civilians/api.ts';
-import { DIPLOMACY, atWar, type DiplomacyState } from '../diplomacy/api.ts';
+import { DIPLOMACY, atWar, noWarWith, uncharted, type DiplomacyState } from '../diplomacy/api.ts';
 import { POLITICS, capitalCells, ownerOf, type PoliticsState } from '../politics/api.ts';
 import { NAVY, placeOf, type NavyState, type Place, type Ship } from './api.ts';
 import { speedOf } from './battle.ts';
@@ -56,11 +56,12 @@ function checkPort(order: Order, ctx: ReadCtx, zone: Place): Verdict {
 function checkShore(order: Order, ctx: ReadCtx, zone: number): Verdict {
   const to = order.to;
   if (typeof to !== 'number' || !ctx.board.provinces.has(to)) return no('нет такой области');
+  if (uncharted(ctx, order.power, to)) return no('область не открыта'); // Й16
   if (!coastTouches(ctx.board, to, zone)) return no('берег не у этой зоны');
-  const owner = ctx.read<PoliticsState>(POLITICS).owners[to];
+  const owner = ctx.read<PoliticsState>(POLITICS).owners[to] ?? null;
   if (owner === order.power) return no('область своя');
-  if (owner === undefined) return OK;
-  return atWar(ctx.read<DiplomacyState>(DIPLOMACY), order.power, owner) ? OK : no(`войны с ${owner} нет`);
+  const friend = noWarWith(ctx, order.power, to, owner);
+  return friend ? no(`войны с ${friend} нет`) : OK;
 }
 
 /** { order: 'mission', ships, kind: 'patrol', courage: 'bold' }; блокада — ещё `port: [x, y]`, высадка — `to: область`. */

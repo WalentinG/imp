@@ -27,7 +27,7 @@ export function embark(ctx: PhaseCtx<ArmyState>, regiments: readonly Regiment[],
       return [];
     };
     const ships = landingIn(ctx.events, power, to);
-    if (!ships) return drop(calledOff(ctx, power, owners[to] ?? null) ?? 'высадка сорвана');
+    if (!ships) return drop(calledOff(ctx, power, to, owners[to] ?? null) ?? 'высадка сорвана');
     const key = `${power}|${to}`;
     if (!free.has(key)) free.set(key, berths(ships));
     if (free.get(key)!.length < aboard.length) return drop('нет места на кораблях'); // Щ44

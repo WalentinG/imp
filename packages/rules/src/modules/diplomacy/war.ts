@@ -2,11 +2,10 @@
 
 import { OK, no, type GameEvent, type Order, type Verdict } from '../../core/index.ts';
 import type { ReadCtx } from '../../engine/index.ts';
-import { POLITICS, minorsLeft, playing, type PoliticsState } from '../politics/api.ts';
+import { POLITICS, minorsLeft, playing, tribesOnMap, type PoliticsState } from '../politics/api.ts';
 import { end } from './alliance.ts';
 import { DIPLOMACY, alliedWith, atWar, hasPact, type Breach, type Declared, type DiplomacyState, type Pact, type Relation, type WarReason } from './api.ts';
 import { answers } from './calls.ts';
-import { unknown } from './checks.ts';
 
 /** { order: 'war', to: 'spain' } — держава или малая страна на карте. */
 export function checkWar(order: Order, ctx: ReadCtx): Verdict {
@@ -14,7 +13,7 @@ export function checkWar(order: Order, ctx: ReadCtx): Verdict {
   if (to === power) return no('это ты сам');
   const politics = ctx.read<PoliticsState>(POLITICS);
   if (typeof to !== 'string' || ![...playing(ctx.board, ctx.settings, politics), ...minorsLeft(ctx.settings, politics)].includes(to)) return no('нет такой страны');
-  if (unknown(ctx, power, to)) return no('столица племени не открыта'); // Й14
+  if (tribesOnMap(ctx.settings).includes(to)) return no('с племенем войны не объявляют'); // Й16
   return atWar(ctx.read<DiplomacyState>(DIPLOMACY), power, to) ? no('война уже идёт') : OK;
 }
 

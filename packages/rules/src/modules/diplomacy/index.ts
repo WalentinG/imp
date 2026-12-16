@@ -1,12 +1,12 @@
 // diplomacy — державы и малые страны на карте (А1–А16), война и мир (Ю1–Ю4, Ю7), павшие страны (Э6, Э8).
 // Фаза 0: запоминает план помощи, просит у склада деньги на представительства и помощь. Дипломатия: присоединения, войны, мир.
 // Союзы — alliance.ts, присоединение держав — union.ts. Сводка: забывает павшие страны, меняет отношения, потом открывает оплаченные представительства.
-// Проверки приказов — checks.ts, война и мир — war.ts, счёт отношений — relations.ts.
+// Нападение на племя — raid.ts, на кого можно нападать — attack.ts. Проверки приказов — checks.ts, война и мир — war.ts, счёт отношений — relations.ts.
 
 import type { DeepReadonly, GameEvent, Order, PowerId } from '../../core/index.ts';
 import { GIFTS, MISSIONS, MISSION_COST, type Mission } from '../../content/index.ts';
 import { defineModule } from '../../engine/index.ts';
-import { UNITED, fallenIn, ifPlaying, minorsOnMap, unitedIn } from '../politics/api.ts';
+import { UNITED, fallenIn, ifPlaying, minorsOnMap, newWorld, tribesOnMap, unitedIn } from '../politics/api.ts';
 import { claim, granted, type Claim } from '../stock/api.ts';
 import { TECHNOLOGY, scienceAtStart, type TechnologyState } from '../technology/api.ts';
 import { DIPLOMACY, type AidPlan, type Aided, type DiplomacyState, type Joined, type Opened, type Relation, type Ties } from './api.ts';
@@ -16,6 +16,7 @@ import { fromDeals, fromPact, penalty } from './relations.ts';
 import { checkDefend } from './defend.ts';
 import { checkPact } from './pact.ts';
 import { warPrice } from './price.ts';
+import { breaches, estrange, raidPenalty, raided, raidsIn } from './raid.ts';
 import { moveStanding, startStanding, withoutFallen } from './standing.ts';
 import { GONE, dropped, isFirst, joins, without, wars } from './shared.ts';
 import { diplomacyPhase } from './steps.ts';
@@ -93,20 +94,28 @@ export const diplomacy = defineModule<DiplomacyState>({
       const given = gifts(self.aid).filter((g) => granted(events, claimId('aid', g.power, g.minor)));
       out.push(...given.map((data) => ({ type: 'diplomacy/aided', data })));
       const gift = (power: PowerId, minor: string): number => GIFTS.get(given.find((g) => g.power === power && g.minor === minor)?.sum ?? 0) ?? 0;
-      const price = warPrice(self, events, settings.powers, scienceAtStart(read<TechnologyState>(TECHNOLOGY), events));
+      const overseas = newWorld(settings);
+      const tribes = tribesOnMap(settings);
+      const raids = raidsIn(events, settings); // Й18
+      const broken = breaches(self, raids);
+      estrange(state, raids);
+      out.push(...broken);
+      const price = warPrice(self, [...events, ...broken], settings.powers, scienceAtStart(read<TechnologyState>(TECHNOLOGY), events));
       for (const [power, ties] of Object.entries(state.relations)) {
-        const lost = penalty(events, power);
+        const lost = penalty(events, power, overseas);
+        const feared = raidPenalty(events, settings, power); // Й19
         for (const [minor, from] of Object.entries(ties)) {
-          const to = Math.max(0, from + fromDeals(self, events, power, minor) + gift(power, minor) + fromPact(events, power, minor) - lost + (price.relations[power]?.[minor] ?? 0));
+          const to = raided(raids, power, minor) ? 0 : Math.max(0, from + fromDeals(self, events, power, minor) + gift(power, minor) + fromPact(events, power, minor) - lost - (tribes.includes(minor) ? feared : 0) + (price.relations[power]?.[minor] ?? 0));
           ties[minor] = to;
           if (to !== from) out.push({ type: 'diplomacy/relation', data: { power, minor, from, to } satisfies Relation });
         }
       }
-      out.push(...moveStanding(state, events, price));
+      out.push(...moveStanding(state, events, price, overseas));
       for (const { order, power, minor, mission, claim } of openings(orders)) {
         if (!events.some((e) => e.type === 'stock/claim' && (e.data as Claim).id === claim)) continue; // отпало ещё в фазе 0
         if ([power, minor].some((country) => fallen.includes(country))) out.push(dropped(order, unitedIn(events).includes(power) ? UNITED : 'страна пала в этот ход'));
         else if (!(minor in (state.relations[power] ?? {}))) out.push(dropped(order, GONE)); // страну в этот же ход взял заступник
+        else if (raided(raids, power, minor)) out.push(dropped(order, 'на племя напали в этот ход'));
         else if (granted(events, claim)) {
           state.missions[power]![minor] = mission;
           out.push({ type: 'diplomacy/opened', data: { power, minor, mission } satisfies Opened });

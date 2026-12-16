@@ -6,7 +6,7 @@ import type { ProvinceId } from '../../board/index.ts';
 import { MEDALS, REGIMENTS } from '../../content/index.ts';
 import type { PhaseCtx } from '../../engine/index.ts';
 import { CIVILIANS, fortOf, type CiviliansState } from '../civilians/api.ts';
-import { DIPLOMACY, atWar, type DiplomacyState, type Pact } from '../diplomacy/api.ts';
+import { noWarWith, type Pact } from '../diplomacy/api.ts';
 import { POLITICS, playing, type PoliticsState } from '../politics/api.ts';
 import { TECHNOLOGY, gunsOf, type TechnologyState } from '../technology/api.ts';
 import { turnOrder } from '../trade/api.ts';
@@ -36,10 +36,11 @@ function armiesOf(attacks: readonly Move[], regiments: readonly Regiment[], row:
   return armies.sort((a, b) => initiative(b) - initiative(a) || row.indexOf(a.power) - row.indexOf(b.power));
 }
 
-/** Ю5, Ч6: почему атака на область этого владельца не состоится. */
-export function calledOff(ctx: PhaseCtx<ArmyState>, power: PowerId, owner: string | null): string | null {
-  if (owner === null || atWar(ctx.read<DiplomacyState>(DIPLOMACY), power, owner)) return null;
-  const pact = ctx.events.some(({ type, data }) => type === 'diplomacy/peace' && [power, owner].includes((data as Pact).power) && [power, owner].includes((data as Pact).to));
+/** Ю5, Ч6, Й17: почему атака на область этого владельца не состоится. */
+export function calledOff(ctx: PhaseCtx<ArmyState>, power: PowerId, to: ProvinceId, owner: string | null): string | null {
+  const friend = noWarWith(ctx, power, to, owner);
+  if (friend === null) return null;
+  const pact = ctx.events.some(({ type, data }) => type === 'diplomacy/peace' && [power, friend].includes((data as Pact).power) && [power, friend].includes((data as Pact).to));
   return pact ? 'мир' : 'область сменила владельца';
 }
 
@@ -59,7 +60,7 @@ export function campaign(ctx: PhaseCtx<ArmyState>, start: readonly Regiment[], a
 
   for (const { power, to, moves } of armiesOf(attacks, regiments, turnOrder(playing(ctx.board, ctx.settings, ctx.read<PoliticsState>(POLITICS)), ctx.turn))) {
     const owner = owners[to] ?? null;
-    const reason = calledOff(ctx, power, owner);
+    const reason = calledOff(ctx, power, to, owner);
     if (reason) {
       for (const { order } of moves) events.push({ type: 'army/orderDropped', data: { order, reason } });
       continue;

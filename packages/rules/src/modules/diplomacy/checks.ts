@@ -12,7 +12,7 @@ import { DIPLOMACY, atWar, missionOf, relationOf, type DiplomacyState } from './
 const own = (ctx: ReadCtx): DeepReadonly<DiplomacyState> => ctx.read<DiplomacyState>(DIPLOMACY);
 
 /** Й14: пока держава не открыла столицу племени, дел с ним нет. */
-export const unknown = ({ board, settings, read }: ReadCtx, power: PowerId, minor: string): boolean =>
+const unknown = ({ board, settings, read }: ReadCtx, power: PowerId, minor: string): boolean =>
   hiddenFrom(board, settings, read<CiviliansState>(CIVILIANS), power).has(capitalOf(read<PoliticsState>(POLITICS), minor));
 
 /** Почему с этой страной нельзя иметь дел; null — можно: она независима, на карте, её столица открыта (Й14), и войны с ней нет (Ю7). */

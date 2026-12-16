@@ -3,7 +3,7 @@
 import { OK, no, type DeepReadonly, type Order, type PowerId, type Verdict } from '../../core/index.ts';
 import { borders, type ProvinceId } from '../../board/index.ts';
 import type { ReadCtx } from '../../engine/index.ts';
-import { DIPLOMACY, atWar, type DiplomacyState } from '../diplomacy/api.ts';
+import { noWarWith, uncharted } from '../diplomacy/api.ts';
 import { CIVILIANS, type CiviliansState } from '../civilians/api.ts';
 import { NAVY, berthsAt, type NavyState } from '../navy/api.ts';
 import { POLITICS, capitalOf, type PoliticsState } from '../politics/api.ts';
@@ -49,12 +49,13 @@ export function checkAttack(order: Order, ctx: ReadCtx): Verdict {
   const { power } = order;
   const to = order.to as ProvinceId;
   if (typeof to !== 'number' || !ctx.board.provinces.has(to)) return no('нет такой области');
-  const owner = ctx.read<PoliticsState>(POLITICS).owners[to];
+  if (uncharted(ctx, power, to)) return no('область не открыта'); // Й16
+  const owner = ctx.read<PoliticsState>(POLITICS).owners[to] ?? null;
   if (owner === power) return no('область своя');
   const bySea = checkSea(going, power, to, ctx);
   if (!bySea.ok) return bySea;
-  if (owner === undefined) return OK; // Э9: ничья
-  return atWar(ctx.read<DiplomacyState>(DIPLOMACY), power, owner) ? OK : no(`войны с ${owner} нет`);
+  const friend = noWarWith(ctx, power, to, owner);
+  return friend ? no(`войны с ${friend} нет`) : OK;
 }
 
 /** Приказ полкам, который состоится. */

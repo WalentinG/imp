@@ -1,6 +1,7 @@
 // Как меняются отношения за ход: сделки (А7) и штраф за новые области (А16, Э10). Считается в сводке по событиям хода.
 
 import type { DeepReadonly, GameEvent, PowerId } from '../../core/index.ts';
+import type { ProvinceId } from '../../board/index.ts';
 import { DEAL_RELATION, PACT_RELATION, PROVINCE_PENALTY } from '../../content/index.ts';
 import type { Captured } from '../army/api.ts';
 import type { Annexed } from '../politics/api.ts';
@@ -14,11 +15,11 @@ export function fromDeals(atStart: DeepReadonly<DiplomacyState>, events: readonl
   return DEAL_RELATION * events.filter((e) => e.type === 'trade/deal' && between(e.data as Deal)).length;
 }
 
-/** А16, Э10: сколько теряет держава у каждой оставшейся страны за области, присоединённые и захваченные в этот ход. */
-export function penalty(events: readonly GameEvent[], power: PowerId): number {
+/** А16, Э10: сколько теряет держава у каждой оставшейся страны за области Старого Света, присоединённые и захваченные в этот ход; `overseas` — Новый Свет, за него так не платят (Й19). */
+export function penalty(events: readonly GameEvent[], power: PowerId, overseas: ReadonlySet<ProvinceId>): number {
   const gained = events.map(({ type, data }) => {
-    if (type === 'politics/annexed' && (data as Annexed).power === power) return (data as Annexed).provinces.length;
-    return type === 'politics/captured' && (data as Captured).power === power ? 1 : 0;
+    if (type === 'politics/annexed' && (data as Annexed).power === power) return (data as Annexed).provinces.filter((p) => !overseas.has(p)).length;
+    return type === 'politics/captured' && (data as Captured).power === power && !overseas.has((data as Captured).province) ? 1 : 0;
   });
   return PROVINCE_PENALTY * gained.reduce((sum, n) => sum + n, 0);
 }

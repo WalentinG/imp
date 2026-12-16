@@ -2,7 +2,7 @@
 
 import type { DeepReadonly, GameEvent, Order } from '../../core/index.ts';
 import type { PhaseCtx } from '../../engine/index.ts';
-import { DIPLOMACY, atWar, type DiplomacyState } from '../diplomacy/api.ts';
+import { DIPLOMACY, atWar, noWarWith, type DiplomacyState } from '../diplomacy/api.ts';
 import { POLITICS, ownerOf, type PoliticsState } from '../politics/api.ts';
 import { placeOf, type Mission, type NavyState, type Sailed, type Ship } from './api.ts';
 import { busy } from './busy.ts';
@@ -31,9 +31,9 @@ function lapse(ship: Ship, ctx: PhaseCtx<NavyState>): Ship {
   const { mission } = ship;
   if (!mission || (mission.kind !== 'blockade' && mission.kind !== 'landing')) return ship;
   const politics = ctx.read<PoliticsState>(POLITICS);
-  const foe = mission.kind === 'blockade' ? ownerOf(ctx.board, politics, mission.port!) : (politics.owners[mission.to!] ?? null);
-  const war = foe !== null && foe !== ship.owner && atWar(ctx.read<DiplomacyState>(DIPLOMACY), ship.owner, foe);
-  return war || (mission.kind === 'landing' && foe === null) ? ship : { ...ship, mission: anchor(mission.courage) };
+  const foe = mission.kind === 'blockade' ? ownerOf(ctx.board, politics, mission.port!) : null;
+  const holds = mission.kind === 'landing' ? noWarWith(ctx, ship.owner, mission.to!, politics.owners[mission.to!] ?? null) === null : foe !== null && atWar(ctx.read<DiplomacyState>(DIPLOMACY), ship.owner, foe);
+  return holds ? ship : { ...ship, mission: anchor(mission.courage) };
 }
 
 /** Применяет принятые приказы `sail` и `mission` в порядке подачи; из двух приказов на один корабль действует первый. */
