@@ -31,16 +31,9 @@ const parties = worlds.slice(0, 2).map(({ grid, options, seed, report }): Party 
   return { world: report.world, ended: turns === TURNS || politics().winner !== null, refused };
 });
 
-/** Ошибка ботов, а не карты: `shoreOf` в packages/bots/src/bot/threat.ts считает, что у любой области есть берег. */
-const INLAND = 'берег не у этой зоны';
-
-test('приёмка части 3: партии ботов доходят до конца; отказ бывает один — высадка в область без берега', () => {
+test('приёмка части 3: партии ботов на двух мирах доходят до конца без отказов приказам', () => {
   for (const { world, ended, refused } of parties) {
     assert.ok(ended, `мир ${world}`);
-    assert.deepEqual(refused.filter((e) => (e.data as { reason: string }).reason !== INLAND), [], `мир ${world}`);
+    assert.deepEqual(refused, [], `мир ${world}`);
   }
-});
-
-test('приёмка части 3: отказов приказам нет вовсе', { todo: 'ждёт правки shoreOf в packages/bots' }, () => {
-  assert.equal(parties.flatMap(({ refused }) => refused).length, 0);
 });
