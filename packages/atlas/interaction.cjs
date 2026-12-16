@@ -10,7 +10,7 @@ const elements={'#map':canvas,'#land':{getContext(){return glMock}},input:{...el
 const glMock=new Proxy({},{get:()=>()=>true});
 const document={querySelector:s=>elements[s]??=element(),createElement:s=>s==='canvas'?createCanvas(96,96):element()};
 function requestAnimationFrame(fn){if(fn.name!=="draw")fn()}
-const code=['portugal','farmland','world','scene','wheat','render','editor'].map(n=>fs.readFileSync('assets/'+n+'.js','utf8')).join('\n');
+const code=['assets/portugal','assets/farmland','dist/world','assets/scene','assets/wheat','assets/render','assets/editor'].map(n=>fs.readFileSync(n+'.js','utf8')).join('\n');
 new Function('createCanvas','assert','innerWidth','innerHeight','window','devicePixelRatio','matchMedia','Path2D','document','requestAnimationFrame',code.split('if(!gl)get')[0]+`
 images=Array.from({length:87},()=>createCanvas(10,10));
 const sources=images.map(()=>[.5,.8]);

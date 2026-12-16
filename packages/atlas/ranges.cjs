@@ -4,7 +4,8 @@ const overlay=createCanvas(innerWidth,innerHeight);
 const mock=new Proxy({VERTEX_SHADER:'vs',FRAGMENT_SHADER:'fs',createShader:t=>t,shaderSource:(t,s)=>fs.writeFileSync(t,s),bufferData:(t,data)=>fs.writeFileSync(data instanceof Float32Array?'verts':'ids',Buffer.from(data.buffer)),uniform4f:(t,...v)=>fs.writeFileSync('view',v.join(' '))},{get:(o,k)=>o[k]||(()=>true)});
 const document={querySelector:s=>s==='#map'?overlay:s==='#land'?{getContext:()=>mock}:control,createElement:()=>createCanvas(96,96)};
 function requestAnimationFrame(f){f()}
-const code=['images','coasts','atlas','portugal','farmland','world','scene','wheat','render'].map(s=>fs.readFileSync('assets/'+s+'.js','utf8')).join('\n').replace('const img=new Image();img.src=entry[2];await img.decode();return img;', 'const bytes=Buffer.from(entry[2].split(",")[1],"base64");if(bytes[0]!==137)return loadImage(bytes);const path="texture-"+sources.indexOf(entry)+".png";fs.writeFileSync(path,bytes);return loadImage(path)')
+require('./build.cjs');
+const code=['dist/sprites','assets/portugal','assets/farmland','dist/world','assets/scene','assets/wheat','assets/render'].map(s=>fs.readFileSync(s+'.js','utf8')).join('\n').replace('const img=new Image();img.src=entry[2];await img.decode();return img;', 'const bytes=Buffer.from(entry[2].split(",")[1],"base64");if(bytes[0]!==137)return loadImage(bytes);const path="texture-"+sources.indexOf(entry)+".png";fs.writeFileSync(path,bytes);return loadImage(path)')
 new Function('require','fs','loadImage','createCanvas','Path2D','innerWidth','innerHeight','devicePixelRatio','window','document','requestAnimationFrame',code.replaceAll('const item=new Image();item.src=url;await item.decode();return item;', 'return loadImage(url)')+`
 initialize().then(()=>{
  for(const n of [1,2,99]){

@@ -25,9 +25,8 @@ for file,k in [('vs',35633),('fs',35632)]:
 g.glLinkProgram(p);g.glUseProgram(p)
 g.glUniform1i(g.glGetUniformLocation(p,b'diagnostic'),int(sys.argv[2]) if len(sys.argv)>2 else 0)
 g.glUniform4f(g.glGetUniformLocation(p,b'view'),*[c_float(float(x)) for x in open('view').read().split()])
-data=json.loads(open('assets/images.js').read().split(';\n')[0].split('=',1)[1])
 for i,name in enumerate([b'meadow',b'hill',b'deep',b'shoal']):
- im=Image.open(io.BytesIO(base64.b64decode(data[i][2].split(',')[1]))).convert('RGBA')
+ im=Image.open('assets/sprites/tex-'+name.decode()+'.webp').convert('RGBA')
  t=c_uint();g.glGenTextures(1,byref(t));g.glActiveTexture(33984+i);g.glBindTexture(3553,t)
  g.glTexImage2D(3553,0,6408,512,512,0,6408,5121,im.tobytes());g.glGenerateMipmap(3553)
  g.glUniform1i(g.glGetUniformLocation(p,name),i)

@@ -6,6 +6,8 @@ cd "$(dirname "$0")/.."
 rm -rf _site && mkdir -p _site/atlas _site/grid
 git archive HEAD | tar -x -C _site            # старые ссылки вида packages/atlas/ продолжают работать
 npm run build -w @imp/atlas
+cp -r packages/atlas/dist _site/packages/atlas/   # собранное не лежит в git: без него старая ссылка packages/atlas/ пуста
+rm -rf _site/packages/atlas/assets/sprites  # исходные картинки уже внутри dist/sprites.js
 npm run build -w @imp/gridtools
 atlas=$(ls packages/atlas/Atlas-*.html | sort -V | tail -1)
 cp "$atlas" _site/atlas/index.html

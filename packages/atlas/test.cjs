@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict')
-const w=require('./assets/world')
+const w=require('./dist/world')
 const old=process.argv[2]?require(process.argv[2]):null
 const pt=JSON.parse(require('fs').readFileSync('Portugal-75.json'))
 global.portugalGrid=new Function(require("fs").readFileSync("assets/portugal.js","utf8")+";return portugalGrid")()
@@ -49,7 +49,7 @@ for(const a of [dry,wet,world,reopened])assert(a.mesh.verts.every(Number.isFinit
 console.log('layers, persistence and mountain valley passed')
 // A planar surface should have uniform exposure, and a blocking ridge
 // should shade the south-east side only.
-const {lightField,terrainSampler}=new Function(require("fs").readFileSync("assets/world.js","utf8")+";return {lightField,terrainSampler}")()
+const {lightField,terrainSampler}=new Function(require("fs").readFileSync("dist/world.js","utf8")+";return {lightField,terrainSampler}")()
 const e=new Float32Array(43*43).fill(3)
 const plane=lightField(e,43,40,40,8)
 assert(plane.light.every(x=>x===plane.light[0]))
@@ -70,7 +70,7 @@ for(let i=1;i<world.grid.w;i++)for(let j=1;j<world.grid.h;j++){
 }
 assert(max<.001)
 console.log({checks,max})
-const {projectedHeight}=new Function(require('fs').readFileSync('assets/world.js','utf8')+';return {projectedHeight}')()
+const {projectedHeight}=new Function(require('fs').readFileSync('dist/world.js','utf8')+';return {projectedHeight}')()
 function verifyRanges(a){
  const {summits,links}=a.ranges
  const peaks=a.objects.filter(o=>o.kind==='peak')

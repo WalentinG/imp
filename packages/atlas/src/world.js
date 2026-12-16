@@ -23,7 +23,7 @@ function compute(grid){
  const areas=resolveRegions(grid,at);
  world.provinceSquares=areas.rows;world.provinces=areas.majority;
  const flowMap=traceWater(grid,noise,S);
- const factory=typeof createFarmland==='function'?createFarmland:require('./farmland.js').createFarmland;
+ const factory=typeof createFarmland==='function'?createFarmland:require('../assets/farmland.js').createFarmland;
  const farmland=factory({at,flowMap,rand,noise,clamp,mix,shift});
  world.rivers=flowMap.rivers;
  const context={w,h,at,extendY,rand,noise,flowMap,farmland,S}

@@ -3,7 +3,7 @@
   "version": "0.79.0",
   "private": true,
   "type": "commonjs",
-  "main": "assets/world.js",
+  "main": "dist/world.js",
   "scripts": {
     "build": "node build.cjs",
     "test": "node build.cjs && node test.cjs && node interaction.cjs"
