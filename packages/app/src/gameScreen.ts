@@ -8,9 +8,11 @@ import type { Draft } from './draft.ts';
 import { economyScreen } from './economyScreen.ts';
 import { endingOf } from './ending.ts';
 import { mapView } from './mapView.ts';
+import { marketScreen } from './marketScreen.ts';
 import { powerName } from './names.ts';
 import { politics, type Party } from './party.ts';
 import { reportScreen } from './reportScreen.ts';
+import { scienceScreen } from './scienceScreen.ts';
 
 /** Вкладки первой версии; у каждой, кроме карты, — номер части плана, где она появится. */
 const TABS: readonly (readonly [name: string, part: number])[] = [['Карта', 0], ['Хозяйство', 6], ['Рынок', 7], ['Наука', 7], ['Страны', 8]];
@@ -28,6 +30,10 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
   const map = mapView(party.game, (x, y) => card.pick(x, y));
   const card = cellCard(party, { draft: (next) => show(actions.setDraft(next)), hint: map.hint });
   const economy = economyScreen(party, { draft: (next) => show(actions.setDraft(next)) });
+  const market = marketScreen(party, { draft: (next) => show(actions.setDraft(next)) });
+  const science = scienceScreen(party, { draft: (next) => show(actions.setDraft(next)) });
+  /** Готовые вкладки по имени; у остальных — заглушка. */
+  const panes: Readonly<Record<string, { root: HTMLElement; show(now: Party): void }>> = { Хозяйство: economy, Рынок: market, Наука: science };
   const stub = el('p', { className: 'stub' });
   // Итог хода (часть 10) открывается сам после хода; строка итога ведёт на клетку или вкладку.
   const result = reportScreen({
@@ -45,8 +51,8 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
     const [name, part] = TABS[index]!;
     [...tabs.children].forEach((tab, i) => tab.classList.toggle('on', i === index));
     map.root.hidden = card.root.hidden = part !== 0;
-    economy.root.hidden = part !== 6;
-    stub.hidden = part === 0 || part === 6;
+    for (const [tab, pane] of Object.entries(panes)) pane.root.hidden = tab !== name;
+    stub.hidden = part === 0 || name in panes;
     stub.textContent = `«${name}» появится в части ${part} плана экрана.`;
   };
   TABS.forEach(([name], i) => tabs.append(button(name, () => open(i))));
@@ -67,10 +73,10 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
     // Черновик карту не меняет: она перерисовывается только с новым ходом.
     if (game !== shown) map.show((shown = game), me);
     card.show(now);
-    economy.show(now);
+    for (const pane of Object.values(panes)) pane.show(now);
   }
 
-  const root = el('main', { className: 'game' }, top, tabs, map.root, economy.root, stub, card.root, end, result.root);
+  const root = el('main', { className: 'game' }, top, tabs, map.root, ...Object.values(panes).map((pane) => pane.root), stub, card.root, end, result.root);
   open(0);
   show(party);
   if (endingOf(party)) result.open(party);
