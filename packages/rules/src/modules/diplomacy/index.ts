@@ -9,7 +9,7 @@ import { defineModule } from '../../engine/index.ts';
 import { fallenIn, ifPlaying, minorsOnMap } from '../politics/api.ts';
 import { claim, granted, type Claim } from '../stock/api.ts';
 import { DIPLOMACY, type AidPlan, type Aided, type DiplomacyState, type Joined, type Opened, type Relation, type Ties } from './api.ts';
-import { checkAlly, checkLeave, unite } from './alliance.ts';
+import { checkAlly, checkLeave, parted, unite } from './alliance.ts';
 import { judge, summon } from './calls.ts';
 import { checkAid, checkConsulate, checkEmbassy, checkJoin } from './checks.ts';
 import { fromDeals, fromPact, penalty } from './relations.ts';
@@ -117,6 +117,7 @@ export const diplomacy = defineModule<DiplomacyState>({
       const old = state.calls; // Ы16: вызовы прошлого хода ждут ответа до шага 6
       const declared = declare(state, start);
       state.calls = [];
+      const fighting = state.wars.map(([a, b]): [string, string] => [a, b]);
       const peace = orders.filter((o, i) => o.order === 'peace' && isFirst(o, i, orders) && !gone.some((j) => j.minor === o.to));
       return {
         state,
@@ -124,6 +125,7 @@ export const diplomacy = defineModule<DiplomacyState>({
           ...gone.map((data) => ({ type: 'diplomacy/joined', data })),
           ...declared,
           ...reconcile(state, peace, settings.powers),
+          ...parted(state, fighting),
           ...judge(state, old),
           ...summon(state, declared, settings.powers),
           ...unite(state, first('leave'), first('ally')),

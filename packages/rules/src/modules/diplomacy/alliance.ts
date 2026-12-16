@@ -57,3 +57,17 @@ export function unite(state: DiplomacyState, leaves: readonly Order[], offers: r
   state.proposals = now.filter(([a, b]) => !alliedWith(state, a, b));
   return events;
 }
+
+/** Ы22: союзники воевали с одним врагом (`before` — войны до мира хода), а теперь воюет только один — союз кончается без штрафа. Мир обоих в один ход союз не трогает. */
+export function parted(state: DiplomacyState, before: readonly [string, string][]): GameEvent[] {
+  const fought = (a: string, b: string): boolean => before.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
+  const events: GameEvent[] = [];
+  for (const key of [...state.alliances]) {
+    const [a, b] = key.split('|') as [string, string];
+    const enemies = [...new Set(before.flat())].filter((e) => e !== a && e !== b && fought(a, e) && fought(b, e));
+    const alone = enemies.find((e) => atWar(state, a, e) !== atWar(state, b, e));
+    if (alone === undefined) continue;
+    events.push(end(state, atWar(state, a, alone) ? b : a, atWar(state, a, alone) ? a : b, 'peace'));
+  }
+  return events;
+}
