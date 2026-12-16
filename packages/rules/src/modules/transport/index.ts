@@ -1,97 +1,19 @@
 // transport — перевозка выработки на склад (П1–П12, К7) и материалов городов (Ж11–Ж14). Своего на карте не держит:
 // дороги и порты принадлежат civilians, владельцы — politics. Здесь только трюмы
 // и расчёт: что связано со столицей, каким путём и сколько довезли.
-// Трюмы даёт флот: сколько их у державы в этот ход, объявляет navy (Щ12).
+// Сам груз считает cargo.ts. Трюмы даёт флот: сколько их у державы в этот ход, объявляет navy (Щ12).
 
 import type { GameEvent, PowerId } from '../../core/index.ts';
-import type { Board, ProvinceId } from '../../board/index.ts';
-import { GOODS, isGood, type Bundle, type Good } from '../../content/index.ts';
+import { GOODS, isGood, type Bundle } from '../../content/index.ts';
 import { defineModule, type PhaseCtx } from '../../engine/index.ts';
-import { no, OK, type DeepReadonly } from '../../core/index.ts';
-import { CIVILIANS, yieldOf, type CiviliansState } from '../civilians/api.ts';
+import { no, OK } from '../../core/index.ts';
+import { CIVILIANS, type CiviliansState } from '../civilians/api.ts';
 import { NAVY, heldIn, holdsOf, type NavyState } from '../navy/api.ts';
-import { POLITICS, capitalOf, ifPlaying, playing, type PoliticsState } from '../politics/api.ts';
+import { POLITICS, ifPlaying, playing, type PoliticsState } from '../politics/api.ts';
 import { deposit } from '../stock/api.ts';
 import { TECHNOLOGY, type TechnologyState } from '../technology/api.ts';
-import { TRANSPORT, links, portsOf, type Booking, type Shipment, type TransportState } from './api.ts';
-import { townGoods } from './towns.ts';
-
-type Tally = Partial<Record<Good, number>>;
-const put = (tally: Tally, good: Good, n: number): void => {
-  if (n > 0) tally[good] = (tally[good] ?? 0) + n;
-};
-/** Товары в порядке таблицы GOODS: так события и склад не зависят от порядка обхода клеток. */
-const ordered = (tally: Tally): Bundle => Object.fromEntries(GOODS.filter((g) => tally[g]).map((g) => [g, tally[g]!]));
-
-/** П9, П10: что из ждущего в портах влезает в трюмы. Трюм везёт 1 единицу за ход. */
-function load(waiting: Tally, holds: number, split: Bundle | null): Tally {
-  const loaded: Tally = {};
-  if (split) {
-    for (const good of GOODS) put(loaded, good, Math.min(waiting[good] ?? 0, split[good] ?? 0));
-    return loaded;
-  }
-  for (let free = holds, moved = true; free > 0 && moved; ) {
-    moved = false;
-    for (const good of GOODS)
-      if (free > 0 && (waiting[good] ?? 0) > (loaded[good] ?? 0)) {
-        put(loaded, good, 1);
-        free--;
-        moved = true;
-      }
-  }
-  return loaded;
-}
-
-/** Щ14: трюмов стало меньше, чем роздано приказом `holds`, — деление урезается с конца порядка товаров. */
-function trimmed(split: Bundle | null, holds: number): Bundle | null {
-  if (!split) return null;
-  let over = Object.values(split).reduce((sum, n) => sum + (n ?? 0), 0) - holds;
-  if (over <= 0) return split;
-  const cut: Tally = { ...split };
-  for (const good of [...GOODS].reverse()) {
-    const part = Math.min(cut[good] ?? 0, over);
-    if (part) cut[good] = cut[good]! - part;
-    over -= part;
-  }
-  return cut;
-}
-
-function ship(board: Board, politics: DeepReadonly<PoliticsState>, land: DeepReadonly<CiviliansState>, science: DeepReadonly<TechnologyState>, power: PowerId, holds: number, split: Bundle | null): Shipment {
-  const byLand: Tally = {};
-  const waiting: Tally = {};
-  const lost: Tally = {};
-  const ways = links(board, politics, land, science, power);
-  /** Ж12: что отдают клетки области, до деления трюмов. */
-  const carried = new Map<ProvinceId, Tally>();
-  for (const [cell, link] of ways) {
-    const made = yieldOf(board, land, cell);
-    if (!made) continue;
-    // П5, П6: по суше бесплатно, сколько даёт её уровень; до лучшего уровня добирает вода.
-    const dry = Math.min(made.amount, link.land);
-    const wet = Math.min(made.amount, Math.max(link.land, link.water)) - dry;
-    put(byLand, made.good, dry);
-    put(waiting, made.good, wet);
-    put(lost, made.good, made.amount - dry - wet);
-    const { province } = board.cells[cell]!;
-    if (!carried.has(province)) carried.set(province, {});
-    put(carried.get(province)!, made.good, dry + wet);
-  }
-  for (const goods of townGoods(board, land, science, power, ways, carried)) {
-    put(byLand, goods.good, goods.dry);
-    put(waiting, goods.good, goods.wet);
-    put(lost, goods.good, goods.lost);
-  }
-  // К7: море и клетка с рекой дают по 1 рыбе каждому порту рядом.
-  const capital = capitalOf(politics, power);
-  for (const port of portsOf(board, politics, land, power)) {
-    const fish = [port, ...board.cells[port]!.neighbors].filter((n) => board.cells[n]!.terrain!.water || board.cells[n]!.river).length;
-    put(port === capital ? byLand : waiting, 'fish', fish);
-  }
-  const byWater = load(waiting, holds, trimmed(split, holds));
-  for (const good of GOODS) put(lost, good, (waiting[good] ?? 0) - (byWater[good] ?? 0));
-  const holdsUsed = Object.values(byWater).reduce((sum, n) => sum + n, 0);
-  return { power, byLand: ordered(byLand), byWater: ordered(byWater), lost: ordered(lost), holdsUsed };
-}
+import { TRANSPORT, type Booking, type TransportState } from './api.ts';
+import { ordered, put, ship, type Load, type Tally } from './cargo.ts';
 
 /** П9: деление трюмов с учётом приказов `holds` этого хода. */
 function splitNow(ctx: PhaseCtx<TransportState>): TransportState['split'] {
@@ -101,7 +23,7 @@ function splitNow(ctx: PhaseCtx<TransportState>): TransportState['split'] {
 }
 
 /** Перевозка хода по всем державам: по земле и дорогам на начало хода. */
-function shipments(ctx: PhaseCtx<TransportState>, split: TransportState['split']): Shipment[] {
+function shipments(ctx: PhaseCtx<TransportState>, split: TransportState['split']): Load[] {
   const politics = ctx.read<PoliticsState>(POLITICS);
   const land = ctx.read<CiviliansState>(CIVILIANS);
   const science = ctx.read<TechnologyState>(TECHNOLOGY);
@@ -135,7 +57,7 @@ export const transport = defineModule<TransportState>({
   phases: {
     // Ф1: торговле нужно знать занятые трюмы раньше, чем перевозка пройдёт.
     orders: (ctx) => ({
-      events: shipments(ctx, splitNow(ctx)).map((shipment) => ({ type: 'transport/booked', data: { power: shipment.power, holds: shipment.holdsUsed, shipment } satisfies Booking })),
+      events: shipments(ctx, splitNow(ctx)).map(({ shipment, ports }) => ({ type: 'transport/booked', data: { power: shipment.power, holds: shipment.holdsUsed, shipment, ports } satisfies Booking })),
     }),
 
     delivery: (ctx) => {

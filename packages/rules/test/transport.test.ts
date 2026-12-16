@@ -114,10 +114,10 @@ test('П10: трюм перевозит 1 единицу за ход; занят
 
 test('фаза 0: transport/booked называет трюмы, которые займёт перевозка этого хода, с учётом приказа holds', () => {
   const game = built(solo(), PORT);
-  assert.deepEqual(booked(solo()), { power: 'portugal', holds: 0, shipment: shipped(solo()) });
-  assert.deepEqual(booked(game), { power: 'portugal', holds: 6, shipment: shipped(game) });
+  assert.deepEqual(booked(solo()), { power: 'portugal', holds: 0, shipment: shipped(solo()), ports: [] });
+  assert.deepEqual(booked(game), { power: 'portugal', holds: 6, shipment: shipped(game), ports: [{ port: at(game, 1, 4), goods: shipped(game).byWater }] });
   const order = holds({ wool: 2, timber: 1 });
-  assert.deepEqual(booked(game, [order]), { power: 'portugal', holds: 3, shipment: shipped(game, [order]) });
+  assert.deepEqual(booked(game, [order]), { power: 'portugal', holds: 3, shipment: shipped(game, [order]), ports: [{ port: at(game, 1, 4), goods: { wool: 2, timber: 1 } }] });
   assert.equal(shipped(game, [order]).holdsUsed, 3);
   assert.equal(booked(turn(game, [order])).holds, 3); // деление держится
 });
@@ -132,4 +132,28 @@ test('П12: связь рвётся, если область на пути к с
   assert.deepEqual(shipped(taken).lost, { timber: 1 });
   const back = patch(taken, 'politics', pol(game));
   assert.equal(link(back, 5, 2).land, 1);
+});
+
+test('Щ34: бронь говорит, из какого порта какой груз: клетку возит порт с лучшим уровнем, при равенстве — построенный раньше', () => {
+  const first = [1, 4] as [number, number];
+  const second = [1, 6] as [number, number];
+  const cargo = (ports: [number, number][], size = 40, levels = PORT.levels, roads: [number, number, number, number][] = []) => {
+    const game = built(solo(fleet(size)), { ports, levels, roads });
+    const { ports: list, shipment } = booked(game);
+    const total: Record<string, number> = {};
+    for (const { goods } of list) for (const [good, n] of Object.entries(goods)) total[good] = (total[good] ?? 0) + n;
+    assert.deepEqual(total, { ...shipment.byWater }); // по портам разложен ровно груз по воде
+    return Object.fromEntries(list.map(({ port, goods }) => [port === at(game, ...first) ? 'first' : 'second', goods]));
+  };
+  // Холмы (1,5) рядом с обоими портами: шерсть едет из того, который построен раньше.
+  assert.deepEqual([cargo([first, second]).first?.wool, cargo([first, second]).second?.wool], [2, undefined]);
+  assert.deepEqual([cargo([second, first]).first?.wool, cargo([second, first]).second?.wool], [undefined, 2]);
+  // Дорога первого порта даёт холмам (0,7) уровень 1, а второй порт рядом — 4: возит второй, хотя построен позже.
+  const road: [number, number, number, number][] = [[1, 4, 1, 5], [1, 5, 1, 6]];
+  const far = cargo([first, second], 40, [[0, 7, 1]], road);
+  const alone = cargo([first], 40, [[0, 7, 1]], road);
+  assert.deepEqual([alone.first?.wool, far.first?.wool, far.second?.wool], [1, undefined, 1]);
+  // Трюмов не хватило: раньше увозят из порта, построенного раньше.
+  const tight = cargo([first, second], 3, []);
+  assert.deepEqual(tight, { first: { fish: 2 }, second: { fish: 1 } });
 });

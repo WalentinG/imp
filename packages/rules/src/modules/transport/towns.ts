@@ -9,6 +9,7 @@ import type { Link } from './api.ts';
 
 /** Что город отправил: по суше, в ожидании трюмов и сверх уровня перевозки. */
 export interface TownGoods {
+  readonly town: CellId;
   readonly good: Good;
   readonly dry: number;
   readonly wet: number;
@@ -46,7 +47,7 @@ export function townGoods(
       const wet = Math.min(count - dry, wetLeft);
       dryLeft -= dry;
       wetLeft -= wet;
-      return { good, dry, wet, lost: count - dry - wet };
+      return { town, good, dry, wet, lost: count - dry - wet };
     });
   });
 }
