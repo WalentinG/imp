@@ -3,22 +3,23 @@
 // Фаза 0: просит у склада материалы на полки и улучшения, у industry — крестьян. Производство: полки
 // павших стран исчезают, оплаченные встают в столицу. Победа: гарнизоны присоединённых стран и полки присоединённых держав (Ы32) переходят державам. Суша: переходы, атаки.
 // Фаза гражданских: полки держав едят то, что осталось после рабочих и кораблей.
-// Наём — enlist.ts, улучшение — upgrade.ts, приказы полкам — march.ts, атаки через море — landing.ts, атаки хода — campaign.ts, один бой — battle.ts, еда — feed.ts.
+// Наём — enlist.ts, улучшение — upgrade.ts, приказы полкам — march.ts, атаки через море — landing.ts, атаки хода — campaign.ts, один бой — battle.ts, гарнизоны стран — garrison.ts, еда — feed.ts.
 
 import type { GameEvent } from '../../core/index.ts';
 import type { ProvinceId } from '../../board/index.ts';
-import { GARRISON, REGIMENTS, TRIBE_GARRISON } from '../../content/index.ts';
+import { REGIMENTS } from '../../content/index.ts';
 import { defineModule } from '../../engine/index.ts';
 import type { Joined } from '../diplomacy/api.ts';
 import { draft } from '../industry/api.ts';
 import { eatenBy } from '../navy/api.ts';
-import { POLITICS, UNITED, capitalOf, fallenIn, goneWhy, ifPlaying, minorsOnMap, startingPolitics, tribesOnMap, unitedIn, type Fallen, type PoliticsState } from '../politics/api.ts';
+import { POLITICS, UNITED, capitalOf, fallenIn, goneWhy, ifPlaying, minorsOnMap, startingPolitics, tribesOnMap, unitedIn, type Fallen, type Freed, type PoliticsState } from '../politics/api.ts';
 import { STOCK, claim, granted, type StockState } from '../stock/api.ts';
 import { ARMY, type ArmyState, type Battle, type Died, type Enlisted, type Fed, type GarrisonJoined, type Marched, type Regiment } from './api.ts';
 import { campaign } from './campaign.ts';
 import { embark } from './landing.ts';
 import { checkEnlist, musters, newRegiment } from './enlist.ts';
 import { feed } from './feed.ts';
+import { settleMinor, settleTribe } from './garrison.ts';
 import { assign, checkAttack, checkMarch } from './march.ts';
 import { checkUpgrade, payUpgrades, upgrade } from './upgrade.ts';
 
@@ -28,17 +29,7 @@ export const army = defineModule<ArmyState>({
   init: ({ board, settings }) => {
     const politics = startingPolitics(board, settings);
     const state: ArmyState = { regiments: [] };
-    for (const minor of minorsOnMap(settings)) {
-      const { province } = board.cells[capitalOf(politics, minor)]!;
-      const settle = (kinds: typeof GARRISON, where: ProvinceId): void => kinds.forEach((kind) => state.regiments.push(newRegiment(state.regiments, minor, kind, where)));
-      if (!tribesOnMap(settings).includes(minor)) {
-        settle(GARRISON, province);
-        continue;
-      }
-      // Й15: у племени полки в каждой области.
-      settle(TRIBE_GARRISON.capital, province);
-      for (const id of board.provinces.keys()) if (id !== province && politics.owners[id] === minor) settle(TRIBE_GARRISON.province, id);
-    }
+    for (const minor of minorsOnMap(settings)) (tribesOnMap(settings).includes(minor) ? settleTribe : settleMinor)(state.regiments as Regiment[], board, politics, minor);
     return state;
   },
 
@@ -95,6 +86,8 @@ export const army = defineModule<ArmyState>({
       const stranded = alive.filter((r) => nobodys.includes(r.province));
       const { regiments, events } = upgrade(alive.filter((r) => !stranded.includes(r)), ctx.orders, ctx); // Ш12
       events.unshift(...stranded.map((r) => ({ type: 'army/died', data: { power: r.owner, regiment: r.id, reason: 'некуда вернуться' } satisfies Died })));
+      // Й44: хозяин пал — у освобождённого племени снова гарнизон Й15.
+      for (const { data } of ctx.events.filter((e) => e.type === 'politics/freed')) settleTribe(regiments, ctx.board, ctx.read<PoliticsState>(POLITICS), (data as Freed).tribe);
       const capital = (power: string): ProvinceId => ctx.board.cells[capitalOf(ctx.read<PoliticsState>(POLITICS), power)]!.province;
       for (const { order, kind, claim: id, short } of musters(ctx.orders, ctx)) {
         const { power } = order;

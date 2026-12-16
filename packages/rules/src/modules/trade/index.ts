@@ -93,7 +93,8 @@ export const trade = defineModule<TradeState>({
       const politics = ctx.read<PoliticsState>(POLITICS);
       /** Й38: хозяин в своей колонии первый. */
       const relation = (power: PowerId, minor: string): number => (hostOf(politics, minor) === power ? Infinity : relationOf(ctx.read<DiplomacyState>(DIPLOMACY), power, minor));
-      const enemies = (a: string, b: string): boolean => atWar(ctx.read<DiplomacyState>(DIPLOMACY), a, b);
+      /** Ю6, Й38: воюющие не торгуют, и колония не торгует с врагом хозяина. */
+      const enemies = (a: string, b: string): boolean => atWar(ctx.read<DiplomacyState>(DIPLOMACY), hostOf(politics, a), hostOf(politics, b));
       const prices = { ...ctx.self.prices };
       const book: Deal[] = [];
       for (const good of TRADE_GOODS) {

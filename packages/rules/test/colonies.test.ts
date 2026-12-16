@@ -7,7 +7,7 @@ import { provincesHeld } from '../src/modules/politics/api.ts';
 import { why } from './fleets.ts';
 import { go } from './front.ts';
 import { BUILDER, ENGINEER, EXPLORER, arm, at, built, civ, cmd, deal, onTurn, patch, pol, shelf, stocked, unit } from './helpers.ts';
-import { aid, dip, foe, said, standings, step, ties, to } from './lands.ts';
+import { aid, dip, foe, said, standings, step, ties, to, warring } from './lands.ts';
 import { charted, embassies, stand, tribes } from './tribes.ts';
 
 const [P, S] = ['portugal', 'spain'];
@@ -47,6 +47,17 @@ test('Й38: колония торгует, как племя, а хозяин н
   }
   // Хозяину не нужно — покупают другие.
   assert.deepEqual(said(step(field, [orders[1]!]).events, 'trade/deal').map((d) => [d.seller, d.buyer, d.good]), [[S, 'aztec', 'cloth'], ['aztec', S, 'sugarCane']]);
+});
+
+test('Й38: с державой, которая воюет с хозяином, колония не торгует, свободное племя торгует', () => {
+  const field = built(colony, { levels: [[2, 4, 1], [1, 2, 0], [1, 3, 0]], roads: [[4, 4, 3, 4]] });
+  const order = deal(S, { sugarCane: 1 }, { cloth: 2 });
+  const sides = (game: Game): string[][] => said(step(game, [order]).events, 'trade/deal').map((d) => [d.seller, d.buyer]);
+  assert.deepEqual(sides(field), [[S, 'aztec'], ['aztec', S]]);
+  assert.deepEqual(sides(warring(field, [S, P])), []);
+  // Племя без хозяина чужие войны не касаются.
+  const free = built(ready(), { levels: [[2, 4, 1], [1, 2, 0], [1, 3, 0]], roads: [[4, 4, 3, 4]] });
+  assert.deepEqual(sides(warring(free, [S, P])), [[S, 'aztec'], ['aztec', S]]);
 });
 
 test('Й39: землю в колонии хозяин покупает купцом; доля прибыли 100%', () => {

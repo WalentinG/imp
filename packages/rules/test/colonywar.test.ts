@@ -72,6 +72,20 @@ function hopeless(): Game {
 }
 const UNION: Order[] = [{ power: P, order: 'absorb', to: S }, { power: S, order: 'yield', to: P }];
 
+test('Й44: у освобождённого племени снова гарнизон Й15 — в каждой области, какая у него осталась', () => {
+  const bare = (owners: object): Game => {
+    const game = invasion(1);
+    return warring(patch(patch(game, 'civilians', { ...civ(game), forts: {} }), 'politics', { ...pol(game), owners: { ...pol(game).owners, ...owners } }), [S, P]);
+  };
+  const garrison = (game: Game): [number, string][] => arm(game).filter((r) => r.owner === 'aztec').map((r) => [r.province, r.kind]);
+  const capital = ['pikemen', 'pikemen', 'bowmen', 'bowmen'].map((kind) => [6, kind]);
+  const { game } = step(bare({}), [assault(1)]);
+  assert.deepEqual(garrison(game), [...capital, [7, 'pikemen'], [7, 'bowmen']]);
+  assert.deepEqual(garrison(step(bare({ 7: S }), [assault(1)]).game), capital);
+  // Один раз: дальше гарнизон сам не растёт.
+  assert.deepEqual(garrison(step(game).game), garrison(game));
+});
+
 test('Й44: хозяин присоединился — его колонии и покупки у новой державы', () => {
   const { game, events } = step(hopeless(), UNION);
   assert.deepEqual([pol(game).colonies, said(events, 'politics/colonized'), said(events, 'politics/freed')], [{ aztec: P }, [{ power: P, tribe: 'aztec' }], []]);
