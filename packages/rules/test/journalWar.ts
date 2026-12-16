@@ -1,7 +1,7 @@
 // Партия части 7в: шесть ботов-воинов на карте с сухими границами, 150 ходов. Журнал текстом: npm run journal:war.
 import { pathToFileURL } from 'node:url';
 import type { ProvinceId } from '../src/board/index.ts';
-import { resolveTurn, type Game, type GameEvent } from '../src/index.ts';
+import { resolveTurn, type Game, type GameEvent, type Order } from '../src/index.ts';
 import { isBroken, type Battle, type Captured, type Died, type Enlisted, type Regiment } from '../src/modules/army/api.ts';
 import { playing } from '../src/modules/politics/api.ts';
 import { links } from '../src/modules/transport/api.ts';
@@ -72,18 +72,18 @@ const mark = (game: Game): string[] =>
     return `    ${power}: областей ${own}, полков ${arm(game).filter((r) => r.owner === power).length}, рабочих ${workersOf(game, power)}, еды за ход ${foodIncome(game, power)}, еды на складе ${grain + meat + fish}, казна $${money}`;
   });
 
-/** `pass` — что делать с партией после каждого хода. */
-export function playWar(game: Game, pass: (game: Game) => Game = (g) => g, turns = TURNS): War {
+/** `pass` — что делать с партией после каждого хода; `bot` — кто играет; `more` — строки журнала сверх военных. */
+export function playWar(game: Game, pass: (game: Game) => Game = (g) => g, turns = TURNS, bot = (game: Game, power: string): Order[] => warrior(game, power), more: (events: readonly GameEvent[]) => string[] = () => []): War {
   const all: (readonly GameEvent[])[] = [];
   const cuts: Cut[] = [];
   const text: string[] = [];
   for (let i = 0; i < turns; i++) {
     const { turn, year } = game.state;
     const before = game;
-    const result = resolveTurn(game, alive(game).flatMap((power) => warrior(before, power)));
+    const result = resolveTurn(game, alive(game).flatMap((power) => bot(before, power)));
     game = pass(result.game);
     all.push(result.events);
-    const told = lines(result.events, arm(before));
+    const told = [...more(result.events), ...lines(result.events, arm(before))];
     for (const { province, from } of said(result.events, 'politics/captured') as Captured[])
       if (from && linked(before, province) && !linked(game, province) && !cuts.some((c) => c.province === province && !c.back)) {
         cuts.push({ province, turn, from });
