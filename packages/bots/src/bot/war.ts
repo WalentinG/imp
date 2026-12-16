@@ -1,13 +1,13 @@
 // Война и мир: когда объявлять, с кем мириться; сами удары — land.ts и sea.ts.
 import type { Game, Order, PowerId } from '@imp/rules';
-import { REGIMENTS } from '@imp/rules/content';
+import { REGIMENTS, type Bundle } from '@imp/rules/content';
 import type { Regiment } from '@imp/rules/modules/army';
 import { alliesOf, atWar } from '@imp/rules/modules/diplomacy';
 import { friendsOf } from './embassy.ts';
 import { WEAK, armyOf, isFit } from './force.ts';
 import { byWorth, garrison, take } from './garrison.ts';
 import { landOrders, landTarget } from './land.ts';
-import { lineKind } from './muster.ts';
+import { newest } from './muster.ts';
 import { affords, dip, homeOf, minorsOf, powersOf, regimentsOf } from './parts.ts';
 import { landing, seaOrders } from './sea.ts';
 import { strangers, strengthOf } from './threat.ts';
@@ -46,11 +46,15 @@ function declare(game: Game, power: PowerId, army: readonly Regiment[]): Order[]
 }
 
 /** Улучшение полка, переходы, атаки, флот, мир и война. */
-export function warfare(game: Game, power: PowerId, mayUpgrade: boolean): Order[] {
+export function warfare(game: Game, power: PowerId, left: Game | null): Order[] {
   const rivals = powersOf(game).filter((p) => p !== power && atWar(dip(game), power, p));
   const enemies = [...rivals, ...minorsOf(game).filter((m) => atWar(dip(game), power, m))];
-  // В мирное время по полку за ход — в алебардисты.
-  const better = enemies.length || !mayUpgrade ? undefined : regimentsOf(game, power).find((r) => REGIMENTS[r.kind].arm === 'lineInfantry' && r.kind !== lineKind(game, power));
+  // В мирное время по полку за ход — в новый вид; `left` — партия с остатком склада, null — материалы заняты стройкой.
+  const better = enemies.length || !left ? undefined : regimentsOf(game, power).find((r) => {
+    const kind = newest(game, power, REGIMENTS[r.kind].arm) ?? r.kind;
+    const { cloth: _, ...cost } = REGIMENTS[kind].cost as Bundle;
+    return kind !== r.kind && affords(left, power, cost);
+  });
   const army = regimentsOf(game, power).filter((r) => isFit(r) && r !== better);
 
   // Сперва гарнизоны от нынешних врагов. Кто сильнее каждого из них, держит одну столицу: остальные полки нужнее в ударе.

@@ -32,6 +32,13 @@ const touches = (game: Game, power: PowerId, minor: string): boolean => {
   return Object.keys(owners).some((p) => owners[Number(p)] === minor && neighboursOf(game.board, Number(p)).some((n) => owners[n] === power));
 };
 
+/** Сколько денег уйдёт на представительства и подарки; план подарков держится, пока его не сменят. */
+export function embassyCost(game: Game, power: PowerId, orders: readonly Order[]): number {
+  const missions = orders.reduce((sum, { order }) => sum + (MISSION_COST[order as Mission]?.money ?? 0), 0);
+  const aid = (orders.find((o) => o.order === 'aid')?.plan ?? dip(game).aid[power]) as AidPlan;
+  return missions + Object.values(aid).reduce((sum, n) => sum + n, 0);
+}
+
 export function embassies(game: Game, power: PowerId): Order[] {
   const state = dip(game);
   const relation = (minor: string, of = power): number => relationOf(state, of, minor);

@@ -61,8 +61,8 @@ export function overland(game: Game, power: PowerId): ReadonlySet<ProvinceId> {
 /** Хватает ли на складе на этот набор. */
 export const affords = (game: Game, power: PowerId, cost: Bundle): boolean => Object.entries(cost).every(([good, n]) => shelf(game, power)[good as Good] >= n!);
 
-/** Партия, какой её увидит хозяйство: без материалов и крестьянина, ушедших в полк или на корабль. */
-export function spend(game: Game, power: PowerId, cost: Bundle): Game {
+/** Партия, какой её увидит следующее решение: без товаров и денег, которые уже потрачены, и без крестьян, ушедших в полк или на корабль. */
+export function spend(game: Game, power: PowerId, cost: Bundle, peasants = 0): Game {
   const own = shelf(game, power);
   const left = Object.fromEntries(Object.entries(cost).map(([good, n]) => [good, own[good as Good] - n!]));
   const { workers } = ind(game);
@@ -70,7 +70,7 @@ export function spend(game: Game, power: PowerId, cost: Bundle): Game {
   const modules = {
     ...game.state.modules,
     stock: { ...(game.state.modules.stock as StockState), [power]: { ...own, ...left } },
-    industry: { ...ind(game), workers: { ...workers, [power]: { ...workers[power]!, peasant: { ...peasant, total: peasant.total - 1 } } } },
+    industry: { ...ind(game), workers: { ...workers, [power]: { ...workers[power]!, peasant: { ...peasant, total: peasant.total - peasants } } } },
   };
   return { ...game, state: { ...game.state, modules } };
 }
