@@ -1,7 +1,7 @@
 // Угроза (Ъ9, Ъ12): кто достаёт до области уже в этот ход и какой силой.
 // Полк бьёт только оттуда, где стоял в начале хода, а переходы защитника идут раньше боёв, поэтому угроза видна точно.
 import type { Game, PowerId } from '@imp/rules';
-import { portZone, type ProvinceId, type ZoneId } from '@imp/rules/board';
+import { coastTouches, portZone, type ProvinceId, type ZoneId } from '@imp/rules/board';
 import { SHIPS } from '@imp/rules/content';
 import type { Regiment } from '@imp/rules/modules/army';
 import { alliesOf } from '@imp/rules/modules/diplomacy';
@@ -11,7 +11,9 @@ import { civ, dip, homeOf, nav, neighboursOf, overland, pol, powersOf, provinces
 /** Зона у берега области: в неё выходит её город. */
 export function shoreOf(game: Game, to: ProvinceId): ZoneId | null {
   const { town } = game.board.provinces.get(to)!;
-  return town === null ? null : portZone(game.board, town);
+  const zone = town === null ? null : portZone(game.board, town);
+  // Ь47: берег в горах десант не принимает.
+  return zone !== null && coastTouches(game.board, to, zone) ? zone : null;
 }
 
 /** Полки державы, которые могут напасть на область: стоят рядом или в порту, а у берега их корабли — тогда не больше, чем трюмов. Чужих заданий не видно, поэтому десантом считается любой корабль в зоне. */
