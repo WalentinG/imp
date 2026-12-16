@@ -1,107 +1,6 @@
 // Геометрия коридора общая для колеи, полей, растительности, скота и мостов.
-let tracks=[],roadBridges=[]
+let tracks=[],accessTracks=[],roadBridges=[]
 const ROAD_WIDTH=6.2,CLEAR_WIDTH=8.8
-function roadKey(a,b){return Math.floor(a/S)+','+Math.floor(b/S)}
-function corridor(paths){
- const bins=new Map()
- for(const path of paths){
-  const [a,b,c,d]=path.bounds
-  for(let j=Math.floor((b-S)/S);j<=Math.floor((d+S)/S);j++)
-   for(let i=Math.floor((a-S)/S);i<=Math.floor((c+S)/S);i++){
-    const k=i+','+j
-    if(!bins.has(k))bins.set(k,[])
-    bins.get(k).push(path)
-   }
- }
- return (u,v)=>bins.get(roadKey(u,v))||[]
-}
-function segmentDistance(x,y,a,b){
- const dx=b[0]-a[0],dy=b[1]-a[1],t=clamp(((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy||1))
- return Math.hypot(x-a[0]-dx*t,y-a[1]-dy*t)
-}
-function roadDistance(paths,u,v){
- let d=Infinity
- for(const p of paths)for(let i=1;i<p.points.length;i++)d=Math.min(d,segmentDistance(u,v,p.points[i-1],p.points[i]))
- return d
-}
-// Sample the lower silhouette; a crown may cast shade beside a road but
-// its trunk and lower branches must not conceal the travelled surface.
-function spriteRoadDistance(paths,o,fraction){
- const h=o.w*o.sprite.image.height/o.sprite.image.width*o.h
- let d=Infinity
- for(const x of [-.36,0,.36])for(const y of [0,.5,1]){
-  d=Math.min(d,roadDistance(paths,o.u+x*o.w,o.v-h*fraction*y))
- }
- return d
-}
-function roadPath(points){
- const p=new Path2D()
- points.forEach((xy,n)=>p[n?'lineTo':'moveTo'](...xy))
- p.points=points
- p.bounds=[Math.min(...points.map(p=>p[0])),Math.min(...points.map(p=>p[1])),Math.max(...points.map(p=>p[0])),Math.max(...points.map(p=>p[1]))]
- return p
-}
-function planTracks(g,sites=[]){
- const nodes=new Map(),links=new Map()
- for(const [i,j,k,l] of g.roads||[]){
-  for(const [a,b,c,d] of [[i,j,k,l],[k,l,i,j]]){
-   const key=a+','+b
-   if(!links.has(key))links.set(key,[])
-   links.get(key).push([c,d])
-  }
- }
- function junction(i,j){
-  const id=i+','+j
-  if(nodes.has(id))return nodes.get(id)
-  let x=i+shift(j)+.5,y=j+.5
-  const town=(g.towns||[]).find(t=>t.x===i&&t.y===j)
-  // The front of the settlement, rather than the middle of its rooftops.
-  if(town){x+=town.dx||0;y+=(town.dy||0)+.60}
-  const p=[x,y];nodes.set(id,p);return p
- }
- // A degree-two node has a shared tangent: both adjoining edges ease
- // into the same curve. Branch nodes retain a distinct common centre.
- function tangent(i,j,k,l){
-  const a=junction(i,j),b=junction(k,l),other=links.get(i+','+j)
-  if(other?.length!==2)return [b[0]-a[0],b[1]-a[1]]
-  const c=junction(...other.find(([x,y])=>x!==k||y!==l))
-  const dx=b[0]-c[0],dy=b[1]-c[1],d=Math.hypot(dx,dy)||1,dist=Math.hypot(b[0]-a[0],b[1]-a[1])
-  return [dx/d*dist,dy/d*dist]
- }
- function cost(a,b,ends,nearby){
-  const [u,v]=project(a,b)
-  let score=world.coast(a,b)<.07?12:0
-  for(const o of nearby){
-   if(ends.some(t=>t[0]===o.cell[0]&&t[1]===o.cell[1])&&o.layer===4)continue
-   const dx=Math.abs(u-o.u),dy=Math.abs(v-o.v+o.w*.07)
-   score+=Math.max(0,Math.min(o.w*.43+5-dx,o.w*.21+5-dy))*.8
-  }
-  return score
- }
- return (g.roads||[]).map(([i,j,k,l])=>{
-  // Canonical orientation keeps the same geometry after reversing an edge.
-  if(j>l||j===l&&i>k){[i,j,k,l]=[k,l,i,j]}
-  const [x,y]=junction(i,j),[u,v]=junction(k,l)
-  const [tx,ty]=tangent(i,j,k,l),[sx,sy]=tangent(k,l,i,j)
-  const nearby=sites.filter(o=>Math.abs(o.cell[0]-i)<=3&&Math.abs(o.cell[1]-j)<=3||Math.abs(o.cell[0]-k)<=3&&Math.abs(o.cell[1]-l)<=3)
-  let best=Infinity,points
-  for(const bend of [0,.08,-.08,.16,-.16,.24,-.24,.32,-.32]){
-   const path=[]
-   let score=Math.abs(bend)*15
-   for(let n=0;n<=32;n++){
-    const t=n/32,h=t*t*(3-2*t),f=t*(1-t)*(1-t),e=t*t*(1-t)
-    const q=16*t*t*(1-t)*(1-t)*bend
-    const a=mix(x,u,h)+tx*f+sx*e+(v-y)*q,b=mix(y,v,h)+ty*f+sy*e-(u-x)*q
-    const p=project(a,b)
-    score+=cost(a,b,[[i,j],[k,l]],nearby)
-    if(path.length)score+=Math.hypot(p[0]-path.at(-1)[0],p[1]-path.at(-1)[1])*.025
-    path.push(p)
-   }
-   if(score<best){best=score;points=path}
-  }
-  return roadPath(points)
- })
-}
 // Crossings are intersections of the actual drawn road and river, not cell centres.
 let indexedChannels=null,channelCorridor=null
 function planRoadBridges(paths){
@@ -133,34 +32,48 @@ function planRoadBridges(paths){
  return result
 }
 function drawDirt(path){
- // A feathered verged earth bed and two independent worn wheel ruts.
- for(const [c,w] of [['#493c2350',ROAD_WIDTH+2.2],['#78664480',ROAD_WIDTH+1],['#ad925e',5.0],['#8c814e',2.6]]){
-  ctx.strokeStyle=c;ctx.lineWidth=w;ctx.stroke(path)
+ const scale=path.width/ROAD_WIDTH
+ // Soft grass fringe, compacted earth, darker grass between the tracks.
+ for(const [color,width] of [['#57472d36',9.2],['#76684a79',7.9],['#a18b60',6.0],['#948358',2.5]]){
+  ctx.strokeStyle=color;ctx.lineWidth=width*scale;ctx.stroke(path)
  }
- const sides=[[],[]]
- path.points.forEach(([x,y],i)=>{
-  const a=path.points[Math.max(0,i-1)],b=path.points[Math.min(path.points.length-1,i+1)]
+ const sides=[[],[]],samples=[]
+ for(let i=1;i<path.points.length;i++){
+  const a=path.points[i-1],b=path.points[i],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/1.1))
+  for(let j=0;j<n;j++)samples.push([mix(a[0],b[0],j/n),mix(a[1],b[1],j/n)])
+ }
+ samples.push(path.points.at(-1))
+ samples.forEach(([x,y],i)=>{
+  const a=samples[Math.max(0,i-1)],b=samples[Math.min(samples.length-1,i+1)]
   const dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy)||1
+  const n=Math.sin(x*43.19+y*21.73),q=Math.sin(x*19.7-y*35.3)
   for(let j=0;j<2;j++){
-   const q=(j?1:-1)*(1.34+.25*Math.sin(x*.29+y*.23))
-   sides[j].push([x-dy/d*q,y+dx/d*q])
+   const offset=(j?1:-1)*scale*(1.35+.19*Math.sin(x*.29+y*.23))
+   sides[j].push([x-dy/d*offset,y+dx/d*offset])
+   if(i%2===0){
+    const edge=(j?1:-1)*scale*(3.1+.64*q)
+    ctx.fillStyle=n>0?'#b6ac7e70':'#655d3990'
+    ctx.fillRect(x-dy/d*edge,y+dx/d*edge,.45+.55*Math.abs(n),.38)
+   }
+  }
+  if(i%2===0){
+   ctx.fillStyle=n>0?'#776943a0':'#c4a97790'
+   ctx.fillRect(x+n*scale*1.3,y+q*.8,.4+.55*Math.abs(n),.42)
   }
  })
- for(let i=2;i<path.points.length-2;i+=2){
-  const [x,y]=path.points[i],n=Math.sin(x*43.19+y*21.73)
-  ctx.fillStyle=n>0?'#897b467f':'#d1b2789c'
-  ctx.fillRect(x+n*.6,y+n*.35,.45+Math.abs(n)*.65,.45)
- }
  for(const side of sides){
   const rut=roadPath(side)
-  ctx.strokeStyle='#c6ab76';ctx.lineWidth=1.55;ctx.stroke(rut)
-  ctx.strokeStyle='#79634491';ctx.lineWidth=.42;ctx.stroke(rut)
+  ctx.strokeStyle='#c1a77a';ctx.lineWidth=1.36*scale;ctx.stroke(rut)
+  ctx.strokeStyle='#80684995';ctx.lineWidth=.47*scale;ctx.stroke(rut)
  }
 }
 function drawInfrastructure(){
  const g=active.grid,pt=(x,y)=>project(x+shift(y)+.5,y+.5)
  ctx.save()
- for(const path of tracks)drawDirt(path)
+ for(const path of [...tracks,...accessTracks])if(path.apron){
+  ctx.strokeStyle='#9c895b75';ctx.lineWidth=9;ctx.stroke(path)
+ }
+ for(const path of [...tracks,...accessTracks])drawDirt(path)
  for(const {x,y} of g.forts||[]){
   const [u,v]=pt(x,y);ctx.fillStyle='#635345';ctx.fillRect(u-10,v-9,20,13)
   for(const i of [-10,5]){ctx.fillStyle='#c8ae87';ctx.fillRect(u+i,v-13,6,16)}

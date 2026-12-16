@@ -74,17 +74,7 @@ let naturalSprites,sceneRevision;
 function clearPastures(g){
  const capitals=(g.towns||[]).filter(t=>t.type==='capital')
  if(!capitals.length&&!tracks.length)return
- const byCell=new Map()
- tracks.forEach((path,n)=>{
-  const [a,b,c,d]=g.roads[n]
-  for(let i=Math.min(a,c)-1;i<=Math.max(a,c)+1;i++)
-   for(let j=Math.min(b,d)-1;j<=Math.max(b,d)+1;j++){
-    if(i<0||i>=g.w||j<0||j>=g.h||Math.min(Math.hypot(i-a,j-b),Math.hypot(i-c,j-d))>1.5)continue
-    const key=j*g.w+i
-    if(!byCell.has(key))byCell.set(key,[])
-    byCell.get(key).push(path)
-   }
- })
+ const near=corridor([...tracks,...accessTracks])
  const groups=new Map()
  objects.forEach((o,index)=>{
   if(!o.pasture)return
@@ -95,19 +85,21 @@ function clearPastures(g){
  for(const group of groups.values()){
   const [i,j]=objects[group[0]].pasture,x=i+shift(j)+.5,y=j+.5
   const nearby=capitals.filter(t=>Math.abs(x-t.x-shift(t.y)-.5)<1.55&&Math.abs(y-t.y-.5)<1.55)
-  const routes=byCell.get(j*g.w+i)||[]
+  const routes=near(x*S,project(x,y)[1])
   if((!nearby.length||objects[group[0]].sprite.name.startsWith('sheep'))&&!routes.length)continue
   const walls=nearby.map(t=>project(t.x+shift(t.y)+.5+(t.dx||0),t.y+.88+(t.dy||0)))
   const taken=[]
   for(const index of group){
    const o=objects[index]
+   if(routes.length&&!nearby.length&&!overlapsRoad(routes,o)){taken.push(o);continue}
    let best=Infinity,choice=null
-   for(let a=0;a<11;a++)for(let b=0;b<11;b++){
-    const gx=x+(a-5)*.087,gy=y-.36+b*.078
+   const count=routes.length?13:11
+   for(let a=0;a<count;a++)for(let b=0;b<count;b++){
+    const gx=x+(a-(count-1)/2)*(routes.length?.076:.087),gy=y+(routes.length?-.41:-.36)+b*(routes.length?.074:.078)
     if(world.coast(gx,gy)<.33)continue
     const [u,v]=project(gx,gy)
     let cost=(routes.length ? .12 : .055)*Math.hypot(o.u-u,o.v-v)
-    if(routes.length&&spriteRoadDistance(routes,{...o,u,v},.58)<CLEAR_WIDTH/2)continue
+    if(routes.length&&overlapsRoad(routes,{...o,u,v}))continue
     if(routes.length)cost+=Math.max(0,world.field(gx,gy,'scree')-.23)*9
     for(const [cx,cy] of walls){
      const dx=Math.abs(cx-u)/S,dy=(v-cy)/S
@@ -130,8 +122,10 @@ function refreshGame(){
   sites.push({cell:o.cell,light:lightAt(active.mesh,o.x/L,o.y/L),id:o.variant,sprite:spriteFor(o.variant),u,v,w:o.scale*S,h:1,layer:o.layer})
  }
  tracks=planTracks(g,sites)
- roadBridges=planRoadBridges(tracks)
- const near=corridor(tracks)
+ accessTracks=planAccess(tracks,sites)
+ const all=[...tracks,...accessTracks]
+ roadBridges=planRoadBridges(all)
+ const near=corridor(all)
  objects=[]
  for(const o of naturalSprites){
   const roads=near(o.u,o.v)
@@ -141,8 +135,8 @@ function refreshGame(){
    objects.push(roadDistance(roads,o.u,o.v)<r/2+8?{...o,roads}:o)
   }else if(o.pasture||o.kind==='peak'||o.kind==='ridge'||o.kind==='saddle')objects.push(o)
   else{
-   // Lower silhouette of the artwork, not merely its placement point.
-   if(spriteRoadDistance(roads,o,.7)>CLEAR_WIDTH/2)objects.push(o)
+   // Opaque artwork contour, not merely its placement point.
+   if(!overlapsRoad(roads,o))objects.push(o)
   }
  }
  clearPastures(g)

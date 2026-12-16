@@ -1,0 +1,95 @@
+// Shared projected road geometry and cached sprite silhouettes.
+function roadKey(a,b){return Math.floor(a/S)+','+Math.floor(b/S)}
+function corridor(paths){
+ const bins=new Map()
+ for(const path of paths){
+  const [a,b,c,d]=path.bounds
+  for(let j=Math.floor((b-S)/S);j<=Math.floor((d+S)/S);j++)
+   for(let i=Math.floor((a-S)/S);i<=Math.floor((c+S)/S);i++){
+    const k=i+','+j
+    if(!bins.has(k))bins.set(k,[])
+    bins.get(k).push(path)
+   }
+ }
+ return (u,v)=>bins.get(roadKey(u,v))||[]
+}
+function segmentDistance(x,y,a,b){
+ const dx=b[0]-a[0],dy=b[1]-a[1],t=clamp(((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy||1))
+ return Math.hypot(x-a[0]-dx*t,y-a[1]-dy*t)
+}
+function roadDistance(paths,u,v){
+ let d=Infinity
+ for(const p of paths)for(let i=1;i<p.points.length;i++)d=Math.min(d,segmentDistance(u,v,p.points[i-1],p.points[i]))
+ return d
+}
+// Use the same anchor, size and town corrections as the painter. Alpha
+// contours are cached per artwork, not per object or road.
+const roadMasks=new WeakMap()
+function roadSpriteBox(o){
+ const s=o.sprite,t=towns.TOWN[s.name],w=o.w*(t?t.widen:1)
+ const h=w*s.image.height/s.image.width*o.h*(t?1.065:1)
+ return {x:o.u-w*s.anchor[0],y:o.v+(t?t.drop*S:0)-h*s.anchor[1],w,h}
+}
+function roadMask(s){
+ if(roadMasks.has(s.image))return roadMasks.get(s.image)
+ const tile=document.createElement('canvas'),n=24
+ tile.width=tile.height=n
+ const c=tile.getContext('2d');c.drawImage(s.image,0,0,n,n)
+ const pixels=c.getImageData(0,0,n,n).data,rows=[]
+ for(let j=0;j<n;j++){
+  let start=-1
+  for(let i=0;i<=n;i++){
+   const opaque=i<n&&pixels[(j*n+i)*4+3]>55
+   if(opaque&&start<0)start=i
+   if(!opaque&&start>=0){rows.push([start/n,j/n,i/n,(j+1)/n]);start=-1}
+  }
+ }
+ if(!rows.length)rows.push([0,0,1,1])
+ roadMasks.set(s.image,rows);return rows
+}
+function roadObstacle(o){
+ const {x,y,w,h}=roadSpriteBox(o)
+ return {o,x,y,w,h,rows:roadMask(o.sprite).map(([a,b,c,d])=>[x+a*w,y+b*h,x+c*w,y+d*h])}
+}
+function obstacleDistance(o,x,y){
+ if(x<o.x-14||x>o.x+o.w+14||y<o.y-14||y>o.y+o.h+14)return 14
+ let d=14
+ for(const [a,b,c,e] of o.rows){
+  d=Math.min(d,Math.hypot(Math.max(a-x,0,x-c),Math.max(b-y,0,y-e)))
+  if(!d)break
+ }
+ return d
+}
+// Expanded occupied strips vs. segments: conservative clearance, including
+// pixel-sized branches, with bounds checks before the narrow phase.
+function segmentHitsBox(a,b,x,y,u,v){
+ let lo=0,hi=1
+ for(const [start,delta,min,max] of [[a[0],b[0]-a[0],x,u],[a[1],b[1]-a[1],y,v]]){
+  if(!delta){if(start<min||start>max)return false;continue}
+  const l=(min-start)/delta,h=(max-start)/delta
+  lo=Math.max(lo,Math.min(l,h));hi=Math.min(hi,Math.max(l,h))
+  if(lo>hi)return false
+ }
+ return true
+}
+function roadClearance(path){return path.clearWidth??CLEAR_WIDTH}
+function overlapsRoad(paths,o){
+ const box=roadObstacle(o)
+ for(const p of paths){
+  const r=roadClearance(p)/2,[a,b,c,d]=p.bounds
+  if(a>box.x+box.w+r||c<box.x-r||b>box.y+box.h+r||d<box.y-r)continue
+  for(let i=1;i<p.points.length;i++){
+   const a=p.points[i-1],b=p.points[i]
+   if(!segmentHitsBox(a,b,box.x-r,box.y-r,box.x+box.w+r,box.y+box.h+r))continue
+   if(box.rows.some(([x,y,u,v])=>segmentHitsBox(a,b,x-r,y-r,u+r,v+r)))return true
+  }
+ }
+ return false
+}
+function roadPath(points,width=ROAD_WIDTH){
+ const p=new Path2D()
+ points.forEach((xy,n)=>p[n?'lineTo':'moveTo'](...xy))
+ p.points=points;p.width=width;p.clearWidth=width+(CLEAR_WIDTH-ROAD_WIDTH)
+ p.bounds=[Math.min(...points.map(p=>p[0])),Math.min(...points.map(p=>p[1])),Math.max(...points.map(p=>p[0])),Math.max(...points.map(p=>p[1]))]
+ return p
+}

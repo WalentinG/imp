@@ -70,12 +70,12 @@ function drawWheat(ctx,o){
    pen.lineJoin=pen.lineCap='round'
    pen.globalCompositeOperation='source-atop'
    for(const [color,width] of [['#696537',CLEAR_WIDTH+3],['#3e2e16',CLEAR_WIDTH+1.4],['#d0ac68',CLEAR_WIDTH+.65]]){
-    pen.strokeStyle=color;pen.lineWidth=width
-    for(const road of o.roads)pen.stroke(road)
+    pen.strokeStyle=color;
+    for(const road of o.roads){pen.lineWidth=roadClearance(road)+width-CLEAR_WIDTH;pen.stroke(road)}
    }
    pen.globalCompositeOperation='destination-out';pen.lineWidth=CLEAR_WIDTH
    pen.strokeStyle='#000'
-   for(const road of o.roads)pen.stroke(road)
+   for(const road of o.roads){pen.lineWidth=roadClearance(road);pen.stroke(road)}
    o.roadTile=cut
   }
   ctx.drawImage(o.roadTile,u-w/2-5,v-h/2-6,w+10,h+12)
