@@ -12,5 +12,5 @@
     "ranges": "node ranges.cjs",
     "show": "node show.cjs"
   },
-  "devDependencies": {"@napi-rs/canvas":"0.1.100"}
+  "devDependencies": {"@imp/bots":"*","@imp/rules":"*","@napi-rs/canvas":"0.1.100"}
 }

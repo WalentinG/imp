@@ -7,7 +7,7 @@
   "exports": "./src/index.ts",
   "scripts": {
     "typecheck": "tsc -p . --incremental --tsBuildInfoFile node_modules/.cache/tsc.tsbuildinfo",
-    "test": "tsc -p . --incremental --tsBuildInfoFile node_modules/.cache/tsc.tsbuildinfo && node --disable-warning=ExperimentalWarning --test test/*.test.ts",
+    "test": "tsc -p . --incremental --tsBuildInfoFile node_modules/.cache/tsc.tsbuildinfo && node --disable-warning=ExperimentalWarning --test --test-concurrency=$(node -p 'os.availableParallelism()') test/*.test.ts",
     "tournament": "node --disable-warning=ExperimentalWarning tournament/run.ts",
     "tournament:fair": "node --disable-warning=ExperimentalWarning tournament/fair/run.ts",
     "balance:newworld": "node --disable-warning=ExperimentalWarning tournament/balance.ts",
