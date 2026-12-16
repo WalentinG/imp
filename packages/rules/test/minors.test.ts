@@ -1,7 +1,7 @@
 // Малые страны: правила Б4, Ф4, Ф5, В1–В5 свода торговли, по одному тесту на правило; приёмка части 4а.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { START_PRICE } from '../src/content/index.ts';
+import { START_PRICE, START_STOCK } from '../src/content/index.ts';
 import { loadGame, resolveTurn, saveGame, type Game, type Order } from '../src/index.ts';
 import type { Cut, Deal, Priced } from '../src/modules/trade/api.ts';
 import { wants, type Minor } from '../src/modules/trade/minors.ts';
@@ -93,7 +93,8 @@ test('В5: без настройки малых стран нет', () => {
 });
 
 test('приёмка части 4а: партия с планом торговли через сохранение совпадает точь-в-точь', () => {
-  const start = (): Game => game([{ id: 'saxony', sells: { coal: 5, wool: 4, timber: 4 }, buys: { cloth: 3, paper: 2 } }]);
+  // Еды на все 20 ходов: корабли едят (Щ6), а без них трюмов нет.
+  const start = (): Game => game([{ id: 'saxony', sells: { coal: 5, wool: 4, timber: 4 }, buys: { cloth: 3, paper: 2 } }], { stock: { start: { ...START_STOCK, grain: 200 } } });
   const script: Record<number, Order[]> = {
     1: [deal(P, { wool: 2, timber: 2 }), deal(S, { wool: 2 }, { paper: 2 })],
     2: [{ power: P, order: 'produce', plan: { clothWool: 1, paper: 1 } }],

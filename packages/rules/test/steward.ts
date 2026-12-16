@@ -28,6 +28,9 @@ export function foodIncome(game: Game, power: PowerId): number {
   }, fish);
 }
 
+/** Щ6: корабли едят из того же прихода, что рабочие и полки. */
+export const shipsOf = (game: Game, power: PowerId): number => nav(game).ships.filter((s) => s.owner === power).length;
+
 export const workersOf = (game: Game, power: PowerId): number => Object.values(ind(game).workers[power]!).reduce((sum, crew) => sum + crew.total, 0);
 export const labor = (game: Game, power: PowerId): number => laborOf(ind(game).workers[power]!);
 
@@ -87,9 +90,9 @@ function pave(game: Game, power: PowerId): Order[] {
 }
 const laid = (game: Game, a: number, b: number): boolean => civ(game).roads.some(([u, v]) => (u === a && v === b) || (u === b && v === a));
 
-/** Порядок советов: еда, люди, стройка; торговля оставляет запас на них. `regiments` — сколько полков ест из того же прихода. */
+/** Порядок советов: еда, люди, стройка; торговля оставляет запас на них. `regiments` — сколько полков ест из того же прихода, корабли бот считает сам. */
 export function steward(game: Game, power: PowerId, regiments = 0): Order[] {
-  const spare = foodIncome(game, power) - workersOf(game, power) - regiments;
+  const spare = foodIncome(game, power) - workersOf(game, power) - regiments - shipsOf(game, power);
   const own = shelf(game, power);
   const holds = holdsOf(nav(game), power);
   const builder = build(game, power, spare <= 2);

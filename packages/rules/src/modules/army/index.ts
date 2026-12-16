@@ -2,7 +2,7 @@
 //
 // Фаза 0: просит у склада материалы на полки и улучшения, у industry — крестьян. Производство: полки
 // павших стран исчезают, оплаченные встают в столицу. Победа: гарнизоны присоединённых стран переходят державам. Суша: переходы, атаки.
-// Фаза гражданских: полки держав едят то, что осталось после рабочих.
+// Фаза гражданских: полки держав едят то, что осталось после рабочих и кораблей.
 // Наём — enlist.ts, улучшение — upgrade.ts, приказы полкам — march.ts, атаки хода — campaign.ts, один бой — battle.ts, еда — feed.ts.
 
 import type { GameEvent } from '../../core/index.ts';
@@ -11,6 +11,7 @@ import { GARRISON, REGIMENTS } from '../../content/index.ts';
 import { defineModule } from '../../engine/index.ts';
 import type { Joined } from '../diplomacy/api.ts';
 import { draft } from '../industry/api.ts';
+import { eatenBy } from '../navy/api.ts';
 import { POLITICS, capitalOf, fallenIn, ifPlaying, minorsOnMap, startingPolitics, type PoliticsState } from '../politics/api.ts';
 import { STOCK, claim, granted, type StockState } from '../stock/api.ts';
 import { ARMY, type ArmyState, type Battle, type Died, type Enlisted, type Fed, type GarrisonJoined, type Marched, type Regiment } from './api.ts';
@@ -102,7 +103,10 @@ export const army = defineModule<ArmyState>({
       for (const power of settings.powers) {
         const own = regiments.filter((r) => eats(r, power));
         if (!own.length) continue;
-        const meal = feed(own, read<StockState>(STOCK)[power]!, fought);
+        // Щ6: полки едят то, что осталось после кораблей.
+        const left: Record<string, number> = { ...read<StockState>(STOCK)[power]! };
+        for (const [good, n] of Object.entries(eatenBy(before, power))) left[good] = left[good]! - n;
+        const meal = feed(own, left, fought);
         if (meal.hungry < own.length) events.push(claim(`${ARMY}:food:${power}`, power, meal.eaten));
         events.push({ type: 'army/fed', data: { power, eaten: meal.eaten, hungry: meal.hungry } satisfies Fed });
         for (const regiment of meal.died) events.push({ type: 'army/died', data: { power, regiment, reason: 'голод' } satisfies Died });

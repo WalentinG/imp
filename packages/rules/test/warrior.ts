@@ -12,7 +12,7 @@ import { gunsOf, regimentOpen } from '../src/modules/technology/api.ts';
 import type { Lots } from '../src/modules/trade/api.ts';
 import { arm, civ, ind, patch, pol, shelf, stocked, tec } from './helpers.ts';
 import { CHEAPEST, RESERVE, study } from './scholar.ts';
-import { foodIncome, steward, workersOf } from './steward.ts';
+import { foodIncome, shipsOf, steward, workersOf } from './steward.ts';
 
 /** Крестьян, которых бот в полки не отдаёт. */
 const HANDS = 4;
@@ -39,7 +39,7 @@ const affords = (game: Game, power: PowerId, kind: RegimentKind): boolean => Obj
 /** Кого нанять: на двух стрелков — лучника или конную артиллерию, если её есть из чего сделать, — один пикинёр или алебардист; на что хватает склада и людей и что прокормит земля. */
 function muster(game: Game, power: PowerId): RegimentKind | null {
   const own = arm(game).filter((r) => r.owner === power);
-  const eaters = workersOf(game, power) + own.length;
+  const eaters = workersOf(game, power) + own.length + shipsOf(game, power);
   if (ind(game).workers[power]!.peasant.total <= HANDS || eaters > foodIncome(game, power) || own.length >= workersOf(game, power)) return null;
   const foot = own.filter((r) => REGIMENTS[r.kind].arm === 'lineInfantry').length;
   const gun = regimentOpen(tec(game), power, 'horseArtillery') && affords(game, power, 'horseArtillery');

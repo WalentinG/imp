@@ -1,7 +1,7 @@
 // Что другие модули видят у navy: корабли державы и сколько у неё трюмов.
 
 import type { DeepReadonly, GameEvent, PowerId } from '../../core/index.ts';
-import { SHIPS, type ShipKind } from '../../content/index.ts';
+import { SHIPS, type Bundle, type ShipKind } from '../../content/index.ts';
 
 export const NAVY = 'navy';
 
@@ -33,6 +33,26 @@ export interface Built {
   readonly power: PowerId;
   readonly ship: string;
   readonly kind: ShipKind;
+}
+
+/** Данные события navy/fed: сколько еды съели корабли державы и сколько осталось голодными. */
+export interface Fed {
+  readonly power: PowerId;
+  readonly eaten: Bundle;
+  readonly hungry: number;
+}
+
+/** Данные события navy/lost: корабль погиб. */
+export interface Lost {
+  readonly power: PowerId;
+  readonly ship: string;
+  readonly reason: 'голод';
+}
+
+/** Щ6: сколько еды в этот ход уже съели корабли державы; полки едят остальное. Спрашивать после фазы `civilians` модуля `navy`. */
+export function eatenBy(events: readonly GameEvent[], power: PowerId): Bundle {
+  const fed = events.find((e) => e.type === 'navy/fed' && (e.data as Fed).power === power);
+  return fed ? (fed.data as Fed).eaten : {};
 }
 
 /** Щ3: сколько крестьян в этот ход уже попросили корабли; полки берут остальных. Спрашивать после фазы 0 модуля `navy`. */

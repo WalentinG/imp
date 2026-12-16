@@ -5,7 +5,7 @@ import { RECIPES, RECIPE_IDS, type Bundle, type Good, type TechId } from '../src
 import { resolveTurn, validate, type Game, type Order } from '../src/index.ts';
 import { laborOf, type Crew } from '../src/modules/industry/api.ts';
 import { feed } from '../src/modules/industry/feed.ts';
-import { civ, duo, ind, patch, research, shelf, solo, staff, turn } from './helpers.ts';
+import { civ, duo, fleet, ind, patch, research, shelf, solo, staff, turn } from './helpers.ts';
 
 const produce = (plan: Record<string, unknown>): Order => ({ power: 'portugal', order: 'produce', plan });
 const train = (plan: Record<string, unknown>): Order => ({ power: 'portugal', order: 'train', plan });
@@ -15,7 +15,7 @@ const hire: Order = { power: 'portugal', order: 'hire', kind: 'builder' };
 /** Науки всех рецептов и всех уровней рабочих. */
 const ALL: TechId[] = ['cottonWeaving', 'crucibleProcess', 'sugarRefining', 'cigarProduction', 'hatProduction', 'apprenticeWorkers', 'trainedJourneymen', 'masterArtisans'];
 /** Партия, где всё открыто, со своим стартовым складом. */
-const open = (start: Bundle = {}): Game => solo({ technology: { known: ALL }, stock: { start } });
+const open = (start: Bundle = {}): Game => solo({ technology: { known: ALL }, ...fleet(0), stock: { start } });
 const reason = (game: Game, order: Order): string | null => {
   const verdict = validate(game, order);
   return verdict.ok ? null : verdict.reason;

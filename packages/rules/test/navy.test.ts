@@ -6,7 +6,9 @@ import { resolveTurn, validate, type Game, type Order } from '../src/index.ts';
 import { holdsOf, type Built, type Holds } from '../src/modules/navy/api.ts';
 import { shipOpen } from '../src/modules/technology/api.ts';
 import type { Shipment } from '../src/modules/transport/api.ts';
-import { arm, built, duo, fleet, ind, nav, patch, shelf, solo, staff, stocked, tec, turn } from './helpers.ts';
+import { arm, built, civ, duo, fleet, ind, nav, patch, shelf, solo, staff, stocked, tec, turn } from './helpers.ts';
+import { front, hit } from './front.ts';
+import { said as saidIn, step } from './lands.ts';
 import { SIX } from './six.ts';
 import { twelve } from './twelve.ts';
 
@@ -131,4 +133,64 @@ test('раздел 8: 13 корабельных наук, сумма ярусо�
   assert.deepEqual(TECHS.riverboats.needs, ['earlySteamEngine']); // «промысел мехов» — Новый Свет
   assert.deepEqual(TECHS.advancedIronWorking.needs, ['shipOfTheLine', 'industrialFunding', 'paddlewheels']);
   assert.equal(TECHS.privateeringCompanies.ship, undefined); // польза каперов — часть 8в
+});
+
+/** Столица в горах, без рыбы и земли: вся еда — со склада. Корабли Португалии с таким уроном. */
+const INLAND = { politics: { powers: { portugal: { provinces: [1, 2, 3, 4, 5], capital: [7, 6] } } } };
+function afloat(damage: number[], food: object, peasant = 0, extra: object = {}): Game {
+  const game = staff(solo({ ...INLAND, stock: { start: food }, ...extra }), { peasant });
+  const ships = damage.map((d, i) => ({ id: `portugal-carrack-${i + 1}`, owner: P, kind: 'carrack', damage: d, points: 0 }));
+  return patch(patch(game, 'civilians', { ...civ(game), levels: {} }), 'navy', { ships });
+}
+const damage = (game: Game): number[] => nav(game).ships.map((s) => s.damage);
+
+test('Щ6: корабль съедает 1 еду за ход, после рабочих, раньше полков, и ту, которой больше', () => {
+  const regiment = { id: 'portugal-levies-1', owner: P, kind: 'levies', province: 1, losses: 0, points: 0 };
+  const start = patch(afloat([0, 0], { grain: 5, meat: 4 }, 2), 'army', { regiments: [regiment] });
+  const { game, events } = resolveTurn(start, []);
+  assert.deepEqual(events.filter((e) => e.type === 'industry/fed').map((e) => (e.data as { eaten: object }).eaten), [{ grain: 2 }]); // рабочие: зерна 5 против 4
+  assert.deepEqual(saidIn(events, 'navy/fed'), [{ power: P, eaten: { meat: 1, grain: 1 }, hungry: 0 }]);
+  assert.deepEqual(saidIn(events, 'army/fed'), [{ power: P, eaten: { meat: 1 }, hungry: 0 }]); // полку досталось то, что осталось
+  assert.deepEqual([shelf(game).grain, shelf(game).meat], [2, 2]);
+  // Еды только на рабочих: они сыты, корабли и полк голодны.
+  const poor = resolveTurn(patch(afloat([0, 0], { grain: 2 }, 2), 'army', { regiments: [regiment] }), []);
+  assert.equal((poor.events.find((e) => e.type === 'industry/fed')!.data as { died: number }).died, 0);
+  assert.deepEqual(saidIn(poor.events, 'navy/fed'), [{ power: P, eaten: {}, hungry: 2 }]);
+  assert.deepEqual(saidIn(poor.events, 'army/fed'), [{ power: P, eaten: {}, hungry: 1 }]);
+  // Еды на корабль, а на полк не хватает: корабли едят первыми.
+  const short = resolveTurn(patch(afloat([0, 0], { grain: 2 }), 'army', { regiments: [regiment] }), []);
+  assert.deepEqual([saidIn(short.events, 'navy/fed')[0]!.hungry, saidIn(short.events, 'army/fed')[0]!.hungry], [0, 1]);
+});
+
+test('Щ7: корабль без еды получает 25 урона; на 100 корабля нет', () => {
+  const { game, events } = resolveTurn(afloat([0, 74, 75, 90], {}), []);
+  assert.deepEqual(damage(game), [25, 99]);
+  assert.deepEqual(saidIn(events, 'navy/lost'), [
+    { power: P, ship: 'portugal-carrack-3', reason: 'голод' },
+    { power: P, ship: 'portugal-carrack-4', reason: 'голод' },
+  ]);
+  // Новый корабль без еды живёт четыре хода.
+  let ship = afloat([0], {});
+  const seen: number[][] = [];
+  for (let i = 0; i < 4; i++) seen.push(damage((ship = resolveTurn(ship, []).game)));
+  assert.deepEqual(seen, [[25], [50], [75], []]);
+  assert.equal(holdsOf(nav(ship), P), 0); // без кораблей нет и трюмов
+});
+
+test('Щ8: сытый корабль чинит 10 урона, голодный — нет', () => {
+  assert.deepEqual(damage(resolveTurn(afloat([0, 4, 10, 60], { grain: 10 }), []).game), [0, 0, 0, 50]);
+  // Еды на одного: первый по постройке поел, второй получил урон.
+  assert.deepEqual(damage(resolveTurn(afloat([60, 60], { grain: 1 }), []).game), [50, 85]);
+});
+
+test('Щ11: корабли павшей державы исчезают', () => {
+  const archers: Parameters<typeof front>[0] = Array.from({ length: 5 }, () => ['portugal', 'bowmen', 1]);
+  const start = stocked(front(archers), { france: { lumber: 10, castIron: 10, cloth: 4 } });
+  assert.deepEqual(nav(start).ships.map((s) => s.owner), ['portugal', 'portugal', 'spain', 'spain', 'france', 'france']);
+  // Португалия берёт столицу Франции; приказ Франции на корабль в этот же ход оплачен раньше, но корабля не будет.
+  const fall = step(start, [hit(5, ...archers.map((_, i) => `portugal-bowmen-${i + 1}`)), { power: 'france', order: 'build', kind: 'carrack', count: 1 }]);
+  assert.deepEqual(saidIn(fall.events, 'politics/fallen').map((f) => f.country), ['france']);
+  assert.deepEqual(nav(fall.game).ships.map((s) => s.owner), ['portugal', 'portugal', 'spain', 'spain']);
+  assert.deepEqual(saidIn(fall.events, 'navy/orderDropped').map((d) => d.reason), ['держава пала']);
+  assert.deepEqual(saidIn(fall.events, 'navy/fed').map((d) => d.power), ['portugal', 'spain']); // павшая не ест
 });

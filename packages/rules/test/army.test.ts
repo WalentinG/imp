@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { REGIMENTS } from '../src/content/index.ts';
 import { createGame, resolveTurn, validate, type Game, type Grid, type Order } from '../src/index.ts';
-import { arm, civ, duo, ind, patch, pol, shelf, solo, staff } from './helpers.ts';
+import { arm, civ, duo, fleet, ind, patch, pol, shelf, solo, staff } from './helpers.ts';
 import { lands, said, ties, to } from './lands.ts';
 
 const refuse = (reason: string) => ({ ok: false, reason });
@@ -104,7 +104,7 @@ const INLAND = { politics: { powers: { portugal: { provinces: [1, 2, 3, 4, 5], c
 /** Полки Португалии с такими потерями; земля еды не даёт, на складе только это. */
 function troops(losses: number[], food: object, peasant = 0): Game {
   const regiments = losses.map((n, i) => ({ id: `portugal-levies-${i + 1}`, owner: 'portugal', kind: 'levies', province: 1, losses: n, points: 0 }));
-  const game = staff(solo({ ...INLAND, stock: { start: food } }), { peasant });
+  const game = staff(solo({ ...INLAND, ...fleet(0), stock: { start: food } }), { peasant });
   return patch(patch(game, 'civilians', { ...civ(game), levels: {} }), 'army', { regiments });
 }
 const losses = (game: Game): number[] => arm(game).map((r) => r.losses);

@@ -85,7 +85,7 @@ test('П7: клетки вокруг столицы перевозятся с у
 });
 
 test('П8: перевезённое приходит на склад в конце хода и доступно со следующего', () => {
-  const result = resolveTurn(staff(solo(), {}), []); // без рабочих: никто не ест
+  const result = resolveTurn(staff(solo(fleet(0)), {}), []); // без рабочих и кораблей: никто не ест
   const types = result.events.map((e) => e.type).filter((type) => !type.startsWith('industry/') && !type.startsWith('navy/'));
   assert.deepEqual(types, ['transport/booked', 'transport/shipped', 'stock/deposit', 'stock/received']);
   const start = shelf(solo()).grain;

@@ -1,6 +1,8 @@
 // navy — корабли держав (Щ1, Щ2) и их трюмы (Щ12). У малых стран кораблей нет.
 //
-// Фаза 0: объявляет трюмы державы на ход, `transport` и `trade` берут их из события `navy/holds`.
+// Фаза 0: объявляет трюмы державы на ход, `transport` и `trade` берут их из события `navy/holds`; просит материалы и крестьян на корабли.
+// Производство: корабли павших исчезают, оплаченные встают дома. Фаза гражданских: корабли едят и чинятся.
+// Постройка — build.ts, еда — feed.ts.
 // Модуль стоит первым в `MODULES`: корабли оплачиваются и едят раньше полков.
 //
 // Настройки: modules.navy = { start: ['carrack', 'carrack'] } — корабли каждой державы на старте.
@@ -10,9 +12,10 @@ import { SHIPS, START_SHIPS, isShip, type ShipKind } from '../../content/index.t
 import { defineModule } from '../../engine/index.ts';
 import { draft } from '../industry/api.ts';
 import { POLITICS, fallenIn, ifPlaying, playing, type PoliticsState } from '../politics/api.ts';
-import { claim, granted } from '../stock/api.ts';
-import { NAVY, holdsOf, type Built, type Holds, type NavyState, type Ship } from './api.ts';
+import { STOCK, claim, granted, type StockState } from '../stock/api.ts';
+import { NAVY, holdsOf, type Built, type Fed, type Holds, type Lost, type NavyState, type Ship } from './api.ts';
 import { checkBuild, layings } from './build.ts';
+import { feed } from './feed.ts';
 import { newShip } from './ships.ts';
 
 export interface NavySettings {
@@ -44,7 +47,7 @@ export const navy = defineModule<NavyState>({
 
     production: (ctx) => {
       const fallen = fallenIn(ctx.events);
-      const ships = [...ctx.self.ships] as Ship[];
+      const ships = ctx.self.ships.filter((s) => !fallen.includes(s.owner)) as Ship[]; // Щ11
       const events: GameEvent[] = [];
       for (const { order, kind, claim: id, short } of layings(ctx.orders, ctx)) {
         const { power } = order;
@@ -56,6 +59,23 @@ export const navy = defineModule<NavyState>({
         const ship = newShip(ships, power, kind);
         ships.push(ship);
         events.push({ type: 'navy/built', data: { power, ship: ship.id, kind } satisfies Built });
+      }
+      return { state: { ships }, events };
+    },
+
+    // Щ6: корабли едят после рабочих, раньше полков.
+    civilians: ({ self, settings, read }) => {
+      const events: GameEvent[] = [];
+      let ships = self.ships as Ship[];
+      for (const power of settings.powers) {
+        const own = ships.filter((s) => s.owner === power);
+        if (!own.length) continue;
+        const meal = feed(own, read<StockState>(STOCK)[power]!);
+        if (meal.hungry < own.length) events.push(claim(`${NAVY}:food:${power}`, power, meal.eaten));
+        events.push({ type: 'navy/fed', data: { power, eaten: meal.eaten, hungry: meal.hungry } satisfies Fed });
+        for (const ship of meal.died) events.push({ type: 'navy/lost', data: { power, ship, reason: 'голод' } satisfies Lost });
+        const after = new Map(meal.ships.map((s) => [s.id, s]));
+        ships = ships.flatMap((s) => (s.owner === power ? (after.get(s.id) ?? []) : s));
       }
       return { state: { ships }, events };
     },

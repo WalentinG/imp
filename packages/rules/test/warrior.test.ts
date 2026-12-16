@@ -7,7 +7,7 @@ import { border } from './border.ts';
 import { arm } from './helpers.ts';
 import { said } from './lands.ts';
 import { SIX } from './six.ts';
-import { foodIncome, workersOf } from './steward.ts';
+import { foodIncome, shipsOf, workersOf } from './steward.ts';
 import { warrior } from './warrior.ts';
 
 test('карта 7в: 18 областей, у каждой город; держава граничит по суше с соседями слева и справа', () => {
@@ -24,12 +24,12 @@ test('бот-воин: за 50 ходов у каждой державы арм�
   for (let n = 1; n <= 50; n++) {
     const { events, game: next } = resolveTurn(game, SIX.flatMap((power) => warrior(game, power)));
     assert.deepEqual(events.filter((e) => /Rejected|Dropped|refused|bankrupt/.test(e.type)), [], `ход ${n}`);
-    assert.ok(said(events, 'industry/fed').every((d) => d.died === 0) && said(events, 'army/fed').every((d) => d.hungry === 0), `ход ${n}`);
+    assert.ok(said(events, 'industry/fed').every((d) => d.died === 0) && said(events, 'army/fed').every((d) => d.hungry === 0) && said(events, 'navy/fed').every((d) => d.hungry === 0), `ход ${n}`);
     game = next;
   }
   for (const power of SIX) {
     const regiments = arm(game).filter((r) => r.owner === power).length;
     assert.ok(regiments >= 5, `${power}: полков ${regiments}`);
-    assert.ok(workersOf(game, power) + regiments <= foodIncome(game, power), power);
+    assert.ok(workersOf(game, power) + regiments + shipsOf(game, power) <= foodIncome(game, power), power);
   }
 });

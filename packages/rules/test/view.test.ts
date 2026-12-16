@@ -1,10 +1,11 @@
 // Слой view: снимок board по контракту версии 4, changes как разница снимков, и приёмка этапа 2.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { START_STOCK } from '../src/content/index.ts';
 import { applyChanges, boardChanges, loadGame, resolveTurn, saveGame, viewFor, type Change, type Game, type Order } from '../src/index.ts';
 import { EMPTY_BOARD } from '../src/view/index.ts';
 import type { Shipment } from '../src/modules/transport/api.ts';
-import { BUILDER, ENGINEER, EXPLORER, at, civ, cmd, duo, shelf, solo, staff } from './helpers.ts';
+import { BUILDER, ENGINEER, EXPLORER, at, civ, cmd, duo, fleet, shelf, solo, staff } from './helpers.ts';
 import { lands } from './lands.ts';
 
 /** Приказы приёмочной партии по ходам: ферма (5,3), потом дорога к ней, потом порт на (1,4). */
@@ -91,7 +92,8 @@ test('форты с уровнем и полки приходят в снимк�
 });
 
 test('приёмка этапа 2: дорога к ферме даёт зерно на следующий ход; снимок и накопленные changes совпадают', () => {
-  let game: Game = staff(solo(), {}); // без рабочих: зерно на складе — ровно привезённое
+  // Без рабочих; один корабль съедает 1 зерно из большого запаса (Щ6), остальное на складе — привезённое.
+  let game: Game = staff(solo({ ...fleet(3), stock: { start: { ...START_STOCK, grain: 999 } } }), {});
   let board = viewFor(game, 'portugal');
   const changes: Change[] = boardChanges(null, board);
   const grain: number[] = [];
@@ -110,7 +112,7 @@ test('приёмка этапа 2: дорога к ферме даёт зерн�
   }
   // Ход 2: ферма (5,3) построена. Ход 3: она уже даёт зерно, но дороги нет — оно пропадает;
   // в этот же ход инженер кладёт дорогу. Ход 4: зерно фермы на складе.
-  assert.deepEqual(grain, [2, 2, 2, 3, 3, 3, 3]);
+  assert.deepEqual(grain, [1, 1, 1, 2, 2, 2, 2]);
   assert.deepEqual(lost, [undefined, undefined, 1, undefined, undefined, undefined, undefined]);
   assert.deepEqual([shelf(game).lumber, shelf(game).castIron], [3, 3]);
 
@@ -128,7 +130,7 @@ test('партия с модулями правил повторяется то�
     for (let i = from; i < to; i++) game = resolveTurn(game, SCRIPT[i] ?? []).game;
     return game;
   };
-  const start = staff(solo({}, 9), {});
+  const start = staff(solo(fleet(0), 9), {});
   const straight = play(start, 0, 40);
   assert.equal(saveGame(play(start, 0, 40)), saveGame(straight));
   assert.equal(saveGame(play(loadGame(saveGame(play(start, 0, 5))), 5, 40)), saveGame(straight));

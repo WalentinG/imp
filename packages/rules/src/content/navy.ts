@@ -40,3 +40,8 @@ export const isShip = (name: unknown): name is ShipKind => typeof name === 'stri
 
 /** Щ2: корабли державы на старте, по умолчанию две каракки — те же 6 трюмов [Н]. */
 export const START_SHIPS: readonly ShipKind[] = Object.freeze(['carrack', 'carrack'] as const);
+
+/** Щ7: урон корабля за ход без еды; на 100 корабля нет [Н]. */
+export const SHIP_HUNGER = 25;
+/** Щ8: сколько урона чинит за ход сытый корабль [Н]. */
+export const SHIP_REPAIR = 10;

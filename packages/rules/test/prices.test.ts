@@ -12,7 +12,8 @@ const F = 'france';
 const events = (game: Game, orders: Order[], type: string): any[] => resolveTurn(game, orders).events.filter((e) => e.type === type).map((e) => e.data);
 const priced = (game: Game, orders: Order[]): Priced => events(game, orders, 'trade/priced')[0];
 /** Угля у Испании вдоволь, денег у всех тоже. */
-const rich = (): Game => stocked(trio(), { [S]: { coal: 100 }, [P]: { money: 99999 }, [F]: { money: 99999 } });
+// Еды на 30 ходов с запасом: корабли едят (Щ6), а без них трюмов нет.
+const rich = (): Game => stocked(trio(), { [S]: { coal: 100, grain: 999 }, [P]: { money: 99999, grain: 999 }, [F]: { money: 99999, grain: 999 } });
 const dearer = [deal(P, { coal: 2 }), deal(S, {}, { coal: 1 })];
 const cheaper = [deal(S, {}, { coal: 1 })];
 const coal = (game: Game): number => trd(game).prices.coal;
