@@ -74,9 +74,9 @@ function paint(p){
  invalidate()
 }
 function bind(){
- const icons=[2,0,62,54,52,19,11,61,59,69,11,74,81,33,83,83,83];
+ const icons=['tex-deep','tex-meadow','field-a','cow-a','sheep-a','horses','shrubs','oaks-dense','rock','massif-a','shrubs','town','unit-woodcutter','farmer','unit-scout','unit-scout','unit-scout'];
  [...types,'Город ±','Лесоруб','Земледелец','Разведчик','Переместить','Убрать фигуру'].forEach((name,id)=>{
-  const b=document.createElement('button'),icon=document.createElement('img'),img=images[icons[id]];
+  const b=document.createElement('button'),icon=document.createElement('img'),img=sprite[icons[id]].image;
   icon.src=img.src||img.toDataURL();icon.alt='';b.append(icon,name);b.onclick=()=>{pan.textContent='Двигать';selectBrush(id)};get('#brushes').append(b)
  });
  function button(name,fn){const b=document.createElement('button');b.textContent=name;b.onclick=fn;menu.append(b)}

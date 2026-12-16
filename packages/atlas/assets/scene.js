@@ -24,7 +24,7 @@ function install(data){
     return Math.hypot(dx,dy)<o.scale*.31
    })
    const anchor=o.anchor||(['rock','spur'].includes(o.kind)?[o.x/L,o.y/L-.44]:null)
-   objects.push({anchor,pasture:(o.kind==='cow'||o.kind==='sheep')?o.cell:null,light:lightAt(active.mesh,o.x/L,o.y/L),id:o.variant,u,v,w:o.scale*S,h:o.ratio,layer:o.layer,farmEdge})
+   objects.push({anchor,pasture:(o.kind==='cow'||o.kind==='sheep')?o.cell:null,light:lightAt(active.mesh,o.x/L,o.y/L),id:o.variant,sprite:spriteFor(o.variant),u,v,w:o.scale*S,h:o.ratio,layer:o.layer,farmEdge})
   }
  }
  objects.sort((a,b)=>a.layer-b.layer||a.v-b.v);
@@ -181,7 +181,7 @@ function clearPastures(g){
   const [i,j]=objects[group[0]].pasture,x=i+shift(j)+.5,y=j+.5
   const nearby=capitals.filter(t=>Math.abs(x-t.x-shift(t.y)-.5)<1.55&&Math.abs(y-t.y-.5)<1.55)
   const routes=byCell.get(j*g.w+i)||[]
-  if((!nearby.length||objects[group[0]].id<50)&&!routes.length)continue
+  if((!nearby.length||objects[group[0]].sprite.name.startsWith('sheep'))&&!routes.length)continue
   const walls=nearby.map(t=>project(t.x+shift(t.y)+.5+(t.dx||0),t.y+.88+(t.dy||0)))
   const taken=[]
   for(const index of group){
@@ -212,17 +212,18 @@ function refreshGame(){
  objects=naturalSprites.slice()
  tracks=planTracks(g)
  clearPastures(g)
- for(const o of siteSprites(g,L)){
+ for(const o of siteSprites(g,L,(type,level)=>buildingSprite[type+level]?.name)){
   const [u,v]=project(o.x/L,o.y/L)
-  objects.push({light:lightAt(active.mesh,o.x/L,o.y/L),id:o.variant,u,v,w:o.scale*S,h:1,layer:o.layer})
+  objects.push({light:lightAt(active.mesh,o.x/L,o.y/L),id:o.variant,sprite:spriteFor(o.variant),u,v,w:o.scale*S,h:1,layer:o.layer})
  }
  objects.sort((a,b)=>a.layer-b.layer||a.v-b.v)
  for(const t of g.units||[]){
-  const id={wood:77,farm:29,scout:79}[t.kind],w=Math.min(.96,.98*images[id+4].width/images[id+4].height)*S*(id===29?.74:1);
-  const u=(t.x+shift(t.y)+.5)*S,v=(t.y+(id===29?.46:.5))*S*K;
-  const sprite=images[id+4],height=w*sprite.height/sprite.width;
-  const [ax,ay]=sources[id+4];
-  objects.push({light:lightAt(active.mesh,u/S,v/(S*K)),id,u:u+(ax-.5)*w,v:v+(ay-.5)*height,w,h:1,layer:5})
+  const s=sprite[{wood:'unit-woodcutter',farm:'farmer',scout:'unit-scout'}[t.kind]],farm=s.name==='farmer',img=s.image;
+  const w=Math.min(.96,.98*img.width/img.height)*S*(farm?.74:1);
+  const u=(t.x+shift(t.y)+.5)*S,v=(t.y+(farm?.46:.5))*S*K;
+  const height=w*img.height/img.width;
+  const [ax,ay]=s.anchor;
+  objects.push({light:lightAt(active.mesh,u/S,v/(S*K)),id:s.id,sprite:s,u:u+(ax-.5)*w,v:v+(ay-.5)*height,w,h:1,layer:5})
   
   
  }

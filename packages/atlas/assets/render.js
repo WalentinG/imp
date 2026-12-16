@@ -3,7 +3,7 @@ const canvas=document.querySelector('#map'),ground=document.querySelector('#land
 const ctx=canvas.getContext('2d'),gl=ground.getContext('webgl2',{alpha:false,antialias:false});
 const field=document.querySelector('input'),toggle=document.querySelector('#grid');
 let provinceView=false;
-let world,images,zoom=1,cx,cy,dpr,showGrid=false,count,scheduled=false;
+let world,zoom=1,cx,cy,dpr,showGrid=false,count,scheduled=false;
 let hover=null; // клетка [x,y] под курсором
 if(gl===null){document.querySelector('#status').textContent='Для карты нужен WebGL 2';throw Error('WebGL 2')}
 const program=gl.createProgram();
@@ -154,16 +154,17 @@ let diagnostic=0;
 const debugUniform=gl.getUniformLocation(program,'diagnostic')
 const view=gl.getUniformLocation(program,'view');
 const buffer=gl.createBuffer(),indices=gl.createBuffer();
-async function prepareAtlas(atlas,cols=3){
- const size=atlas.width/cols;
- for(let i=0;i<cols*cols;i++){
-  const tile=document.createElement('canvas');
+// Режет лист на клетки и убирает пурпурный фон. Правки клеток заданы в таблице: dim, fade.
+function cutSheet(sheet){
+ const cols=sheet.cols,size=sheet.image.width/cols;
+ for(const s of Object.values(sprite))if(s.sheet===sheet.name){
+  const i=s.cell,tile=document.createElement('canvas');
   tile.width=tile.height=size;
   const c=tile.getContext('2d');
-  c.drawImage(atlas,-(i%cols)*size,-Math.floor(i/cols)*size);
+  c.drawImage(sheet.image,-(i%cols)*size,-Math.floor(i/cols)*size);
   const pixels=c.getImageData(0,0,size,size),rgba=pixels.data;
   for(let j=0;j<rgba.length;j+=4){
-   if(cols===3&&(i===5||i===4)&&rgba[j+1]>rgba[j+2]){
+   if(s.dim&&rgba[j+1]>rgba[j+2]){
     rgba[j]*=.75;rgba[j+1]*=.86;rgba[j+2]*=.81;
    }
    const spill=Math.min(rgba[j],rgba[j+2])-rgba[j+1];
@@ -173,23 +174,22 @@ async function prepareAtlas(atlas,cols=3){
     rgba[j]=Math.min(rgba[j],rgba[j+1]+42);
    }
   }
-  if(cols===2)for(let j=0;j<rgba.length;j+=4){
+  if(sheet.fade)for(let j=0;j<rgba.length;j+=4){
    const x=(j/4)%size,y=Math.floor(j/4/size);
    const end=.748+.022*Math.sin(x*.072)+.012*Math.cos(x*.127);
    rgba[j+3]*=clamp((end-y/size)*8)*clamp(Math.min(x,size-x)/size*9);
   }
   c.putImageData(pixels,0,0);
-  images.push(tile);
-  sources.push([.5,cols===2?.74:.94]);
+  s.image=tile;
  }
 }
 
 // Downsample oversized assets in stages to preserve fine foliage at map scale.
 const reduced=new Map();
-function spriteAt(index,span){
- let image=images[index],step=0;
+function spriteAt(s,span){
+ let image=s.image,step=0;
  while(image.width>span*2.15&&image.width>60){
-  const key=index*16+(++step);
+  const key=s.name+'/'+(++step);
   if(!reduced.has(key)){
    const tile=document.createElement('canvas');
    tile.width=Math.ceil(image.width/2);
@@ -202,7 +202,7 @@ function spriteAt(index,span){
  return image;
 }
 
-let coastStart;
+let cliffs;
 // Isolated skerries use the same stone as their parent cliff. Reject
 // points in narrow channels and keep a gap of open water behind each rock.
 function drawSkerry(u,v,theta,len,depth){
@@ -230,7 +230,7 @@ function drawSkerry(u,v,theta,len,depth){
   ctx.stroke()
  }
  ctx.rotate(-theta)
- const img=spriteAt((t>.93?10:64)+4,r*zoom*dpr*3)
+ const img=spriteAt(t>.93?sprite.saddle:sprite.spur,r*zoom*dpr*3)
  ctx.globalAlpha=1
  ctx.beginPath()
  ctx.ellipse(0,-.53,1.02,1.12,0,0,Math.PI*2)
@@ -276,22 +276,22 @@ function illuminate(source,light){
  cache.set(level,tile)
  return tile
 }
-function castShadow(id,u,v,w,h,ax,ay,light){
- const tree=id===3||id===4||id===5||id===6||id===7||id===56||id===57||id>=73&&id<=76||id>=80;
- const herd=id>=48&&id<=51||id===15,unit=id===29||id>=77&&id<=79;
- const field=id>=20&&id<=23||id===58||id===59;
- if(!(tree||herd||unit||field||id===69||id===70||id>=24&&id<=27))return;
- if(!silhouettes.has(id)){
+const REACH={town:.32,tree:.54,herd:.69,unit:.68,building:.44};
+function castShadow(s,u,v,w,h,ax,ay,light){
+ const kind=s.cast;
+ if(!kind)return;
+ const tree=kind==='tree',herd=kind==='herd',unit=kind==='unit',field=kind==='field';
+ if(!silhouettes.has(s)){
   const tile=document.createElement('canvas');
   tile.width=tile.height=96;
   const c=tile.getContext('2d');
-  const source=spriteAt(id+4,84);
+  const source=spriteAt(s,84);
   for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){
     c.globalAlpha=.15/(1+.24*(i*i+j*j));
     c.drawImage(source,5+i,5+j,86,86)
   }
   c.globalAlpha=1;c.globalCompositeOperation='source-in';
-  c.fillStyle='#10100b';c.fillRect(0,0,96,96);silhouettes.set(id,tile)
+  c.fillStyle='#10100b';c.fillRect(0,0,96,96);silhouettes.set(s,tile)
  }
  ctx.save();
  ctx.translate(u,v);
@@ -299,11 +299,11 @@ function castShadow(id,u,v,w,h,ax,ay,light){
   ctx.globalAlpha=.55;
   ctx.translate(w*.029,h*.065)
  }else{
-  const reach=(id===69||id===70)?.32:id===6?.72:tree?.54:herd?.69:unit?.68:.44;
+  const reach=s.reach??REACH[kind];
   ctx.globalAlpha=(herd?.60:tree?.47:.49)*clamp(light,.47,1.12);
   ctx.transform(1,0,-reach,-reach*SUN.y/SUN.x*K,0,0)
  }
- ctx.drawImage(silhouettes.get(id),-w*(ax+5/86),-h*(ay+5/86),w*96/86,h*96/86);
+ ctx.drawImage(silhouettes.get(s),-w*(ax+5/86),-h*(ay+5/86),w*96/86,h*96/86);
  ctx.restore();
  if(herd||unit||tree){
   ctx.globalAlpha=.88;
@@ -316,9 +316,9 @@ let drawWheat;
 // summit, flanks and foot. Only visible ranges need a composited texture.
 const rockTiles=new Map()
 function rockTile(o){
- const source=images[o.id+4], [ax,ay]=sources[o.id+4]
+ const source=o.sprite.image,[ax,ay]=o.sprite.anchor
  // Reuse shared atlas levels at strategic zoom, avoiding cache churn.
- if(zoom<.95||o.w*zoom<54||o.id===55)return illuminate(spriteAt(o.id+4,o.w*zoom*dpr),o.light)
+ if(zoom<.95||o.w*zoom<54||o.sprite.lit==='flat')return illuminate(spriteAt(o.sprite,o.w*zoom*dpr),o.light)
  const cap=zoom<1.7?192:432
  const width=Math.min(source.width,cap)
  if(rockTiles.get(o)?.width===width)return rockTiles.get(o)
@@ -351,7 +351,8 @@ function rockTile(o){
 }
 // Draw foothill trees with their parent slope, before nearer ridges and water.
 function drawTreeline(o){
- if(o.id<61||o.id>68||o.id===64||o.w*zoom<68)return
+ if(!o.sprite.treeline||o.w*zoom<68)return
+ const firs=[sprite['fir-a'],sprite['fir-b'],sprite['fir-c']]
  const [x,y]=o.anchor
  const phase=Math.sin(x*83+y*119)
  const flank=phase>0?1:-1
@@ -362,8 +363,7 @@ function drawTreeline(o){
   const v=base+i*.016*o.w+jitter*.034*o.w
   const gx=u/S,gy=v/(S*K)
   if(world.coast(gx,gy)<.34||world.field(gx,gy,'scree')<.28)continue
-  const id=80+(i+Math.floor(2+phase))%3
-  const w=S*(.082+.049*(1-jitter)),img=spriteAt(id+4,w*zoom*dpr)
+  const w=S*(.082+.049*(1-jitter)),img=spriteAt(firs[(i+Math.floor(2+phase))%3],w*zoom*dpr)
   const h=w*img.height/img.width
   ctx.drawImage(shadow,u-w*.6,v-h*.24,w*1.45,h*.38)
   ctx.drawImage(illuminate(img,o.light*.8),u-w*.5,v-h*.96,w,h)
@@ -372,7 +372,7 @@ function drawTreeline(o){
 function drawRanges(visible){
  for(const o of naturalSprites){
   if(!o.anchor||!visible(o.u,o.v))continue
-  const tile=rockTile(o),[ax,ay]=sources[o.id+4]
+  const tile=rockTile(o),[ax,ay]=o.sprite.anchor
   const h=o.w*tile.height/tile.width*o.h
   ctx.drawImage(tile,o.u-o.w*ax,o.v-h*ay,o.w,h)
   drawTreeline(o)
@@ -408,7 +408,7 @@ function draw(){
   const row=Math.floor(gy),col=Math.floor(gx-shift(row))
   const farm=active.grid.cells[row]?.[col]==='g'
   ctx.translate(-width*(farm?.125:.032),0)
-  const image=spriteAt(coastStart+id,width*zoom*dpr)
+  const image=spriteAt(cliffs[id],width*zoom*dpr)
   // Local -X faces the sea. Project the fixed sun onto that face,
   // independent of the rotation used to follow the coast.
   const sunward=-(Math.cos(theta)*SUN.x+Math.sin(theta)*SUN.y)
@@ -462,31 +462,30 @@ function draw(){
  let boundaries=false
  for(const o of objects){
   if(!boundaries&&o.layer>=3){boundaryLayer();boundaries=true}
-  const {id,u,h:ratio}=o;
-  const city=id===69||id===70
-  const width=o.w*(id===69?1.015:id===70?1.035:1)
-  const v=o.v+(id===69?.055*S:0)
-  if(id===-2||o.anchor)continue
+  if(o.id===-2||o.anchor)continue
+  const {u,h:ratio,sprite:s}=o;
+  const town=TOWN[s.name]
+  const width=o.w*(town?town.widen:1)
+  const v=o.v+(town?town.drop*S:0)
   if(!visible(u,v))continue;
-  const img=images[id+4],height=width*img.height/img.width*ratio*(city?1.065:1);
-  const [ax,ay]=sources[id+4];
-  if(city){
+  const img=s.image,height=width*img.height/img.width*ratio*(town?1.065:1);
+  const [ax,ay]=s.anchor;
+  if(town){
    ctx.save()
    ctx.globalAlpha=.68
-   ctx.drawImage(silhouettesForTown.get(id),u-width*ax+width*.015,v-height*ay+height*.032,width,height)
+   ctx.drawImage(silhouettesForTown.get(s),u-width*ax+width*.015,v-height*ay+height*.032,width,height)
    ctx.restore()
   }
-  if(!o.farmEdge)castShadow(id,u,v,width,height,ax,ay,o.light);
-  if(id>=56&&id<=57||id>=16&&id<20||id===69||id===70||id>=73&&id<=79){
-   ctx.globalAlpha=city?.54:o.farmEdge?.32:.84;
+  if(!o.farmEdge)castShadow(s,u,v,width,height,ax,ay,o.light);
+  if(s.ground==='wide'){
+   ctx.globalAlpha=town?.54:o.farmEdge?.32:.84;
    ctx.drawImage(shadow,u-width*.29,v-height*.52,width*1.21,height*.76);
   }
-  const ridge=id===10||id>=61&&id<=68||id===55;
-  ctx.globalAlpha=o.farmEdge?.41:ridge ? .46 : id>=65 ? .79 : id>=52 ? .35 : .82;
-  if(ridge)ctx.drawImage(shadow,u-width*.42,v-height*.47,width*1.1,height*.65);
+  ctx.globalAlpha=o.farmEdge?.41:s.ridge?.46:s.shade??.82;
+  if(s.ridge)ctx.drawImage(shadow,u-width*.42,v-height*.47,width*1.1,height*.65);
   else ctx.drawImage(shadow,u-width*.45,v-height*.34,width*1.22,height*.59);
   ctx.globalAlpha=1;
-  ctx.drawImage(illuminate(spriteAt(id+4,width*zoom*dpr),o.light),u-width*ax,v-height*ay,width,height);
+  ctx.drawImage(illuminate(spriteAt(s,width*zoom*dpr),o.light),u-width*ax,v-height*ay,width,height);
  }
  if(!boundaries)boundaryLayer()
  if(provinceView){
@@ -585,46 +584,46 @@ function scaleAt(x,y,f){
  cx+=(x-innerWidth/2)*(1/old-1/zoom);cy+=(y-innerHeight/2)*(1/old-1/zoom);invalidate();
 }
 // Blend the bottom of each cutout into its actual ground. Keep summit silhouettes crisp.
-function blendFootprint(id){
- const source=images[id+4];
+function blendFootprint(s){
+ const source=s.image;
  const tile=document.createElement('canvas');
  tile.width=source.width;tile.height=source.height;
  const c=tile.getContext('2d');
  c.drawImage(source,0,0);
  const pixels=c.getImageData(0,0,tile.width,tile.height);
  const data=pixels.data;
- const forest=id===56||id===57||id>=73;
- const low=id===55||id===64;
+ const forest=s.foot==='forest',low=s.foot==='low',summit=s.foot==='summit';
  for(let y=0;y<tile.height;y++)for(let x=0;x<tile.width;x++){
   const k=(x+tile.width*y)*4;
   if(!data[k+3])continue;
   const u=x/tile.width,v=y/tile.height;
   const rough=.035*Math.sin(u*38)+.02*Math.sin(u*89+y*.08);
-  const edge=(id===68 ? .75 : id===64 ? .77 : .94)+rough;
+  const edge=(s.edge??.94)+rough;
   const blend=smooth(clamp((edge-v)/(forest ? .18 : low ? .31 : .24)));
   data[k+3]*=blend;
-  if(id===55||id>=61&&id<=68){
+  if(low||summit){
    const foot=smooth(clamp((v-.43+rough)/.48))
    const luma=.25*data[k]+.62*data[k+1]+.13*data[k+2]
    // Lift snow and sunlit facets, keeping fissures dark and mossy feet soft.
-   const summit=id>=61&&id!==64
    const snow=summit?smooth(clamp((luma-111)/92))*(1-foot):0
    const delta=summit?(luma-97)*.085+snow*17:(91-luma)*.13
    data[k]+=delta+foot*6;data[k+1]+=delta+foot*9;data[k+2]+=delta-foot*7
    data[k+3]*=1-(summit?.24:.52)*foot
   }
-  const warmth=low ? .23 : forest ? .055 : id>=61&&id<=68 ? .025 : .086;
+  const warmth=low ? .23 : forest ? .055 : summit ? .025 : .086;
   const shade=1-warmth*(.6+.4*v);
   data[k]*=shade;data[k+1]*=shade;data[k+2]*=shade;
  }
  c.putImageData(pixels,0,0);
- images[id+4]=tile;
+ s.image=tile;
 }
 // Recover the visible wall base and exclude background left inside the atlas cutout.
 // Coordinates are sprite-local, independent of the town's map position.
+// Поправки размера и посадки городов на карте.
+const TOWN={capital:{widen:1.015,drop:.055},town:{widen:1.035,drop:0}}
 const silhouettesForTown=new Map()
-function finishTown(id){
- const src=images[id+4],tile=document.createElement('canvas')
+function finishTown(s){
+ const src=s.image,tile=document.createElement('canvas')
  const w=tile.width=src.width,h=tile.height=src.height
  const c=tile.getContext('2d')
  c.drawImage(src,0,0)
@@ -657,17 +656,17 @@ function finishTown(id){
   }
  }
  c.putImageData(frame,0,0)
- images[id+4]=tile
+ s.image=tile
  const contact=document.createElement('canvas')
  contact.width=w;contact.height=h
  const shadow=contact.getContext('2d')
  shadow.drawImage(tile,0,0)
  shadow.globalCompositeOperation='source-in'
  shadow.fillStyle='#201909';shadow.fillRect(0,0,w,h)
- silhouettesForTown.set(id,contact)
+ silhouettesForTown.set(s,contact)
 }
 function prepareCapital(){
- const src=images[73],tile=document.createElement('canvas');
+ const src=sprite.capital.image,tile=document.createElement('canvas');
  tile.width=540;tile.height=410;
  const c=tile.getContext('2d');c.drawImage(src,0,0,540,410);
  const rgba=c.getImageData(0,0,540,410),p=rgba.data;
@@ -686,11 +685,11 @@ function prepareCapital(){
  c.globalCompositeOperation='destination-in';c.beginPath();
  for(const [x,y] of outline)c.lineTo(x,y);
  c.closePath();c.fill();
- images[73]=tile
+ sprite.capital.image=tile
 }
 // Bake crown self-shading once, before the zoom cache samples the sprites.
-function shadeCanopy(id){
- const source=images[id+4],tile=document.createElement('canvas')
+function shadeCanopy(s){
+ const source=s.image,tile=document.createElement('canvas')
  const w=tile.width=source.width,h=tile.height=source.height
  const c=tile.getContext('2d')
  c.drawImage(source,0,0)
@@ -701,7 +700,7 @@ function shadeCanopy(id){
   const depth=smooth(clamp(.72*y/h+.28*x/w))
   const sun=smooth(clamp((d[k+1]-80)/120))
   // Scrub has sun-bleached foliage and visible woody stems.
-  if(id===6){
+  if(s.canopy==='scrub'){
    const leaf=smooth(clamp((d[k+1]-d[k+2])/55))
    const light=.98-.42*depth+.14*sun
    d[k]=(d[k]+leaf*(14+24*sun))*light
@@ -715,16 +714,16 @@ function shadeCanopy(id){
   d[k+2]=d[k+2]*shade+depth*5
  }
  c.putImageData(pixels,0,0)
- images[id+4]=tile
+ s.image=tile
 }
 // Recover a standing sheep from the flock, and turn the second cow toward
 // the opposite side. Both keep the same ground anchors and cast eastward.
 function prepareLivestock(){
  const sheep=document.createElement('canvas')
  sheep.width=90;sheep.height=87
- sheep.getContext('2d').drawImage(images[16],0,3,88,87,0,0,90,87)
- images[49+4]=sheep
- const src=images[51+4],cow=document.createElement('canvas')
+ sheep.getContext('2d').drawImage(sprite['sheep-flock'].image,0,3,88,87,0,0,90,87)
+ sprite['sheep-b'].image=sheep
+ const src=sprite['cow-b'].image,cow=document.createElement('canvas')
  cow.width=src.width;cow.height=src.height
  const c=cow.getContext('2d')
  c.translate(cow.width,0);c.scale(-1,1);c.drawImage(src,0,0)
@@ -735,7 +734,7 @@ function prepareLivestock(){
   for(let ch=0;ch<3;ch++)frame.data[k+ch]*=light
  }
  c.putImageData(frame,0,0)
- images[51+4]=cow
+ sprite['cow-b'].image=cow
 }
 // Taper overlapping cliff ends and fade the inland grass into the ground.
 // Cache by source mip and exposure, never by world position.
@@ -789,47 +788,42 @@ function featherShore(src){
  c.putImageData(frame,0,0)
  return tile
 }
-async function initialize(){
- images=await Promise.all(sources.map(async entry=>{
-  const img=new Image();img.src=entry[2];await img.decode();return img;
- }));
- const peaks=images.pop();sources.pop();
- const atlas=images.pop();sources.pop();await prepareAtlas(atlas);await prepareAtlas(peaks,2);
- const extra=await Promise.all(detailsAtlas.map(async url=>{const item=new Image();item.src=url;await item.decode();return item;}));
- for(const img of extra){images.push(img);sources.push([.5,.91])}
- drawWheat=createWheatPainter({source:images[24],makeCanvas:()=>document.createElement('canvas'),randomField,mix,clamp});
- prepareCapital();
- finishTown(69);finishTown(70);
- prepareLivestock();
- for(const id of [10,52,53,54,55,56,57,61,62,63,64,65,66,67,68,73,74,75,76])blendFootprint(id);
- sources[68+4]=[.49,.71];
- // Individual firs fill narrow gaps between the forest and open terrain.
- const tree=images[7];
- for(const [left,top,width,height] of [[85,0,96,149],[0,54,81,145],[140,121,75,123]]){
-  const tile=document.createElement('canvas');
-  tile.width=width;tile.height=height;
-  const c=tile.getContext('2d');
-  c.drawImage(tree,left,top,width,height,0,0,width,height);
-  const cut=c.getImageData(0,0,width,height);
-  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
-   const k=(y*width+x)*4;
-   const depth=y/height,side=Math.abs(x/width-.5);
-   const limit=depth>.86 ? .14 : depth*.52+.12;
-   cut.data[k+3]*=clamp((limit-side)*14);
-  }
-  c.putImageData(cut,0,0);
-  images.push(tile);sources.push([.5,.96]);
+// Individual firs fill narrow gaps between the forest and open terrain.
+function cutCrown(s){
+ const [from,left,top,width,height]=s.cut;
+ const tile=document.createElement('canvas');
+ tile.width=width;tile.height=height;
+ const c=tile.getContext('2d');
+ c.drawImage(sprite[from].image,left,top,width,height,0,0,width,height);
+ const cut=c.getImageData(0,0,width,height);
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+  const k=(y*width+x)*4;
+  const depth=y/height,side=Math.abs(x/width-.5);
+  const limit=depth>.86 ? .14 : depth*.52+.12;
+  cut.data[k+3]*=clamp((limit-side)*14);
  }
-
- for(const id of [3,4,5,6,80,81,82])shadeCanopy(id);
- coastStart=images.length;images.push(...await Promise.all(coastAtlas.map(async url=>{const item=new Image();item.src=url;await item.decode();return item;})));
- for(let i=coastStart;i<images.length;i++)images[i]=featherShore(images[i]);
+ c.putImageData(cut,0,0);
+ s.image=tile;
+}
+// Порядок важен: вырезки берут исходную картинку до её обработки.
+async function initialize(){
+ await loadSprites();
+ const all=Object.values(sprite);
+ for(const s of all)if(s.use==='sheet')cutSheet(s);
+ drawWheat=createWheatPainter({source:sprite['wheat-a'].image,makeCanvas:()=>document.createElement('canvas'),randomField,mix,clamp});
+ prepareCapital();
+ finishTown(sprite.capital);finishTown(sprite.town);
+ prepareLivestock();
+ for(const s of all)if(s.foot)blendFootprint(s);
+ for(const s of all)if(s.cut)cutCrown(s);
+ for(const s of all)if(s.canopy)shadeCanopy(s);
+ cliffs=all.filter(s=>s.use==='coast');
+ for(const s of cliffs)s.image=featherShore(s.image);
  ['meadow','hill','deep','shoal'].forEach((name,i)=>{
   gl.activeTexture(gl.TEXTURE0+i);
   gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,images[i]);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,sprite['tex-'+name].image);
   gl.generateMipmap(gl.TEXTURE_2D);
   gl.uniform1i(gl.getUniformLocation(program,name),i);
  });
-
 }

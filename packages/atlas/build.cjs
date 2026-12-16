@@ -1,4 +1,4 @@
-// Сборка: dist/world.js из src/, dist/sprites.js из assets/sprites.json, Atlas-79.html одним файлом.
+// Сборка: dist/world.js из src/, dist/sprite-data.js из assets/sprites.json, Atlas-79.html одним файлом.
 const fs=require('node:fs')
 process.chdir(__dirname)
 const read=file=>fs.readFileSync(file,'utf8')
@@ -10,35 +10,53 @@ fs.writeFileSync('dist/world.js',"'use strict';\n"+modules.map(m=>read('src/'+m+
 
 // Таблица спрайтов: одна запись — одна строка файла, поэтому ошибка называет строку.
 const TABLE='assets/sprites.json',MAGIC={png:'89504e47',webp:'52494646'}
+const KEYS=['name','file','sheet','cell','cut','use','cols','fade','dim','id','anchor','type','level','cast','reach','ground','ridge','shade','lit','treeline','foot','edge','canopy']
+const ENUM={use:['texture','sheet','coast'],cast:['tree','herd','unit','field','town','building'],ground:['wide'],lit:['flat'],foot:['forest','low','summit','plain'],canopy:['leaf','scrub']}
+const CELLS='.gphrsFbMw' // типы клеток grid v1, на которых бывают постройки
 let rows
 try{rows=JSON.parse(read(TABLE))}catch(e){fail(TABLE+': '+e.message)}
-const names=new Set(),ids=new Set()
-const url=(row,n)=>{
+const byName=new Map(rows.map(row=>[row.name,row])),names=new Set(),ids=new Set(),sites=new Set()
+const table=rows.map((row,n)=>{
  const bad=text=>fail(TABLE+', строка '+(n+2)+' ('+(row.name||'без имени')+'): '+text)
+ const unknown=Object.keys(row).find(key=>!KEYS.includes(key))
+ if(unknown)bad('неизвестное поле '+unknown)
  if(!/^[a-z0-9-]+$/.test(row.name||''))bad('имя — строчные латинские буквы, цифры и дефис')
  if(names.has(row.name))bad('имя уже занято')
  names.add(row.name)
- const ext=String(row.file).split('.').pop(),path='assets/sprites/'+row.file
- if(!MAGIC[ext])bad('файл должен быть .png или .webp')
- if(!fs.existsSync(path))bad('нет файла '+path)
- const bytes=fs.readFileSync(path)
- if(bytes.subarray(0,4).toString('hex')!==MAGIC[ext])bad(path+' не является '+ext)
- if(row.use){
-  if(!['texture','sheet','coast'].includes(row.use))bad('use: texture, sheet или coast')
- }else{
-  if(!Number.isInteger(row.id)||ids.has(row.id))bad('id — целое число, не занятое другой записью')
-  ids.add(row.id)
-  if(!(Array.isArray(row.anchor)&&row.anchor.length===2&&row.anchor.every(v=>typeof v==='number'&&v>=0&&v<=1)))bad('anchor — [x,y] долями ширины и высоты, от 0 до 1')
+ for(const key in ENUM)if(key in row&&!ENUM[key].includes(row[key]))bad(key+': '+ENUM[key].join(', '))
+ if(['file','sheet','cut'].filter(key=>key in row).length!==1)bad('нужно ровно одно из полей file, sheet, cut')
+ const out={...row}
+ if('file' in row){
+  const ext=String(row.file).split('.').pop(),path='assets/sprites/'+row.file
+  if(!MAGIC[ext])bad('файл должен быть .png или .webp')
+  if(!fs.existsSync(path))bad('нет файла '+path)
+  const bytes=fs.readFileSync(path)
+  if(bytes.subarray(0,4).toString('hex')!==MAGIC[ext])bad(path+' не является '+ext)
+  out.url='data:image/'+ext+';base64,'+bytes.toString('base64')
  }
- return 'data:image/'+ext+';base64,'+bytes.toString('base64')
-}
-const urls=rows.map(url),pick=test=>rows.map((row,n)=>test(row)?[row,urls[n]]:null).filter(Boolean)
-const sources=[
- ...pick(r=>r.use==='texture').map(([,u])=>[0,0,u]),
- ...pick(r=>r.id<52).map(([r,u])=>[...r.anchor,u]),
- ...pick(r=>r.use==='sheet').map(([,u])=>[0,0,u])]
-fs.writeFileSync('dist/sprites.js','const sources='+JSON.stringify(sources)+
- ';\nconst detailsAtlas='+JSON.stringify(pick(r=>r.id>=65).map(([,u])=>u))+
- ';\nconst coastAtlas='+JSON.stringify(pick(r=>r.use==='coast').map(([,u])=>u))+';\n')
+ if('sheet' in row){
+  const sheet=byName.get(row.sheet)
+  if(sheet?.use!=='sheet')bad('sheet: нет листа '+row.sheet)
+  if(!Number.isInteger(row.cell)||row.cell<0||row.cell>=sheet.cols**2)bad('cell: номер клетки листа от 0 до '+(sheet.cols**2-1))
+ }
+ if('cut' in row&&!(byName.get(row.cut[0])?.file&&row.cut.length===5&&row.cut.slice(1).every(Number.isInteger)))bad('cut: [имя спрайта с файлом, x, y, ширина, высота]')
+ if(row.use){
+  if(row.use==='sheet'&&!Number.isInteger(row.cols))bad('cols: сколько клеток в ряду листа')
+  return out
+ }
+ if(!(Array.isArray(row.anchor)&&row.anchor.length===2&&row.anchor.every(v=>typeof v==='number'&&v>=0&&v<=1)))bad('anchor — [x,y] долями ширины и высоты, от 0 до 1')
+ if('type' in row){
+  if('id' in row)bad('постройке типа клетки поле id не нужно')
+  if(row.type.length!==1||!CELLS.includes(row.type))bad('type: один тип клетки из '+CELLS)
+  if(![1,2,3,4].includes(row.level))bad('level: уровень постройки от 1 до 4')
+  if(sites.has(row.type+row.level))bad('для типа '+row.type+' уровень '+row.level+' уже задан')
+  sites.add(row.type+row.level)
+ }else{
+  if(!Number.isInteger(row.id)||ids.has(row.id))bad('id — целое число, не занятое другой записью (или type и level для постройки)')
+  ids.add(row.id)
+ }
+ return out
+})
+fs.writeFileSync('dist/sprite-data.js','const spriteTable='+JSON.stringify(table)+';\n')
 
 fs.writeFileSync('Atlas-79.html',read('index.html').replace(/<script src="((?:assets|dist)\/[^"]+)"><\/script>/g,(_,file)=>'<script>\n'+read(file)+'\n</script>'))

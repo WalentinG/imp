@@ -37,14 +37,16 @@ function setRoad(w,x,y,u,v,on=true){
  w.revision++
  return w
 }
-function siteSprites(g,L){
+// own(тип клетки, уровень) — имя своей картинки постройки, если она есть в таблице спрайтов.
+function siteSprites(g,L,own){
  const result=[]
  function add(x,y,variant,scale,dx,dy,layer){
   result.push({cell:[x,y],variant,scale,x:(x+.5+shift(y)+dx)*L,y:(y+.5+dy)*L,ratio:1,layer})
  }
  for(const [key,n] of Object.entries(g.levels||{})){
   if(!n)continue
-  const [x,y]=key.split(',').map(Number)
+  const [x,y]=key.split(',').map(Number),custom=own?.(g.cells[y][x],n)
+  if(custom){add(x,y,custom,.35+.115*n,.12,.23,3);continue}
   // Third level is a pair of barns, so it never reads as a larger second level.
   if(n===3){add(x,y,25,.5,-.2,.1,3);add(x,y,25,.58,.2,.27,3);continue}
   add(x,y,[0,24,25,0,26][n],.35+.115*n,.12,.23,3)
