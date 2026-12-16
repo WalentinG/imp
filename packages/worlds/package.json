@@ -1,0 +1,19 @@
+{
+  "name": "@imp/worlds",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Честная карта: генератор политической карты для партии",
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc -p . --incremental --tsBuildInfoFile node_modules/.cache/tsc.tsbuildinfo",
+    "test": "tsc -p . --incremental --tsBuildInfoFile node_modules/.cache/tsc.tsbuildinfo && node --disable-warning=ExperimentalWarning --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@imp/rules": "*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "^5.9.0"
+  }
+}

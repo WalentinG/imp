@@ -1,0 +1,38 @@
+// Поле мира: размер, соседство и расстояния. Клетка — её номер y * W + x, как в board правил.
+import { neighborCoords } from '@imp/rules/board';
+
+/** Ь7. */
+export const W = 46;
+export const H = 33;
+
+export type CellId = number;
+export type Cells = ReadonlySet<CellId>;
+
+export const ALL: readonly CellId[] = Array.from({ length: W * H }, (_, id) => id);
+export const xy = (id: CellId): [number, number] => [id % W, Math.floor(id / W)];
+
+export const NEIGHBORS: readonly (readonly CellId[])[] = ALL.map((id) =>
+  neighborCoords(...xy(id)).filter(([x, y]) => x >= 0 && x < W && y >= 0 && y < H).map(([x, y]) => y * W + x));
+
+/** Мир с таким номером построить нельзя; текст говорит почему. */
+export class Refusal extends Error {}
+
+const ONE = (): number => 1;
+
+/** Длина кратчайшего пути от `from` до каждой клетки `cells`, не выходя из них; `cost` — цена входа в клетку. */
+export function distances(cells: Cells, from: CellId, cost: (id: CellId) => number = ONE): Map<CellId, number> {
+  const far = new Map([[from, 0]]);
+  let wave = new Set([from]);
+  while (wave.size) {
+    const next = new Set<CellId>();
+    for (const a of wave)
+      for (const b of NEIGHBORS[a]!) {
+        const way = far.get(a)! + cost(b);
+        if (!cells.has(b) || way >= (far.get(b) ?? Infinity)) continue;
+        far.set(b, way);
+        next.add(b);
+      }
+    wave = next;
+  }
+  return far;
+}
