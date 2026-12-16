@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { bot, byCountry } from '@imp/bots';
 import { saveGame, viewFor } from '@imp/rules';
 import { generateWorld, renderWorld, setBoard } from '@imp/sketch';
+import { check, seenOf } from '../src/draft.ts';
 import { begin, endTurn, findWorld, loadParty, saveParty, type Party } from '../src/party.ts';
 import { forget, keep, recall, type Shelf } from '../src/storage.ts';
 
@@ -50,4 +52,23 @@ test('Часть 4: снимок игрока рисуется схемой, у 
   const world = generateWorld(party.game.grid);
   setBoard(world, viewFor(party.game, party.me));
   assert.match(renderWorld(world, { cell: 40 }), /data-cell="0,0"/);
+});
+
+test('Часть 3: 30 ходов, за игрока приказы даёт бот; сохранил, загрузил, сыграл дальше — то же состояние', () => {
+  const played = (party: Party): Party => {
+    const seen = seenOf(party);
+    const draft = bot(seen, party.me, byCountry(party.game.state.settings.powers)[party.me]);
+    for (const order of draft) assert.ok(check(seen, order).ok, `ход ${party.game.state.turn}: ${order.order}`);
+    assert.ok(draft.length > 0, `ход ${party.game.state.turn}: приказов нет`);
+    return endTurn({ ...party, draft });
+  };
+  let party = start();
+  let copy = party;
+  for (let turn = 0; turn < 30; turn++) {
+    if (turn === 15) copy = loadParty(saveParty(party));
+    party = played(party);
+    copy = played(copy);
+  }
+  assert.equal(party.game.state.turn, 31);
+  assert.equal(saveParty(copy), saveParty(party));
 });
