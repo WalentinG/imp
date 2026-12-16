@@ -1,6 +1,6 @@
 // Ь21: цена старта державы = земля + положение. Земля — в долларах за ход, средняя по державам — 100 очков.
-import { distance, type Board, type Cell, type CellId } from '@imp/rules/board';
-import { DEPOSITS, START_PRICE, WALL_TERRAIN, isTradeGood, terrainOf } from '@imp/rules/content';
+import { borders, distance, type Board, type CellId } from '@imp/rules/board';
+import { DEPOSITS, START_PRICE, isTradeGood, terrainOf } from '@imp/rules/content';
 import { pathsOf, watersAt } from './paths.ts';
 
 /** Ь21б: еда и руда стоят как сырьё. */
@@ -72,15 +72,22 @@ export function seaSides(board: Board, realm: Realm): number {
   return sides.filter((n) => n >= SEA_SIDE_CELLS).length;
 }
 
-/** Ь47: по клетке ходят войска; граница, закрытая горами, соседства не даёт (Ь48). */
-const open = ({ code, terrain }: Cell): boolean => !terrain!.water && !WALL_TERRAIN.includes(code);
+/** С кем страна граничит по суше. Закрытую горами границу правила границей не считают (Ь47), поэтому и здесь её нет (Ь48). */
+function neighboursOf(board: Board, realm: Realm, ownerOf: ReadonlyMap<number, Realm>): Set<Realm> {
+  const found = new Set<Realm>();
+  for (const p of realm.provinces)
+    for (const q of new Set(board.provinces.get(p)!.cells.flatMap((id) => board.cells[id]!.neighbors.map((n) => board.cells[n]!.province)))) {
+      const other = ownerOf.get(q);
+      if (other && other !== realm && !found.has(other) && borders(board, p, q)) found.add(other);
+    }
+  return found;
+}
 
 /** Ь21: отчёт о цене старта. `ore` — руда выбранной партии; без неё руда считается по шансу. */
 export function priceStart(board: Board, realms: readonly Realm[], ore?: Ore): Report {
   const powers = realms.filter((r) => r.power);
   const ownerOf = new Map(realms.flatMap((r) => r.provinces.map((p) => [p, r] as const)));
-  const neighbours = new Map(realms.map((r) => [r, new Set(cellsOf(board, r).map((id) => board.cells[id]!).filter(open).flatMap((cell) => cell.neighbors)
-    .map((n) => board.cells[n]!).filter(open).map((cell) => ownerOf.get(cell.province)!).filter((other) => other && other !== r))]));
+  const neighbours = new Map(realms.map((r) => [r, neighboursOf(board, r, ownerOf)]));
   const rivalsOf = (r: Realm): Realm[] => [...neighbours.get(r)!].filter((n) => n.power);
   const lands = powers.map((p) => landValue(board, p, ore));
   const mean = lands.reduce((a, b) => a + b, 0) / lands.length;
