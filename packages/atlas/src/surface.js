@@ -29,7 +29,20 @@ function surfaceMesh(data){
 // Zero crossings of the terrain mesh, in cell coordinates.
 function shoreline(nx,ny,steps){
  const stride=nx+1,N=stride*(ny+1),values=new Float32Array(N),distance=new Float32Array(N).fill(1),occupied=new Set();
- for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++)values[j*stride+i]=world.coast(i/steps-2,j/steps-2);
+ // Oblique fracture lines interrupt the smooth cell envelope. The rock
+ // anchors and the water shader must see the same displaced contour.
+ function contour(x,y){
+  const base=world.coast(x,y)
+  if(Math.abs(base)>.95)return base
+  const u=.8*x+.6*y,v=.8*y-.6*x
+  const ledge=coastNoise(u*.72,v*1.35,.49,941)
+  const cut=coastNoise(v,u*1.51,.243,942)
+  const tooth=coastNoise(u,v,.146,943)
+  const headland=clamp((4*base-world.coast(x-.52,y)-world.coast(x+.52,y)-world.coast(x,y-.52)-world.coast(x,y+.52))*.42)
+  const erosion=.39*ledge+.24*cut+.139*tooth+.055+.41*headland
+  return base+erosion*(1-smooth(clamp((Math.abs(base)-.18)/.77)))
+ }
+ for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++)values[j*stride+i]=contour(i/steps-2,j/steps-2);
  function crossing(i,j,d,e,t){
   const a=i+d*t,b=j+e*t,x=a/steps-2,y=b/steps-2;
   for(let l=Math.max(0,j-7);l<=Math.min(ny,j+8);l++)for(let k=Math.max(0,i-7);k<=Math.min(nx,i+8);k++){
@@ -39,7 +52,7 @@ function shoreline(nx,ny,steps){
   const key=Math.floor(a/2)+','+Math.floor(b/2);
   if(occupied.has(key))return;
   occupied.add(key);
-  const dx=world.coast(x+.17,y)-world.coast(x-.17,y),dy=world.coast(x,y+.17)-world.coast(x,y-.17);
+  const dx=contour(x+.125,y)-contour(x-.125,y),dy=contour(x,y+.125)-contour(x,y-.125);
   const theta=Math.atan2(dy/K,dx);
   const rock=world.field(x,y,'scree');
   const hash=Math.sin(x*34+y*73);
@@ -49,7 +62,7 @@ function shoreline(nx,ny,steps){
   const exposure=coastNoise(x,y,1.14,681)+rock*.62+depth*.16
   const family=exposure>-.03?0:4
   const id=family+Math.min(3,Math.floor(2+2*coastNoise(x,y,.29,682)))
-  const len=S*(.65+.095*hash+.10*rock+.045*depth);
+  const len=S*(.57+.112*hash+.10*rock+.045*depth+.114*coastNoise(x,y,.42,947));
   rocks.push([x*S,y*S,theta,id,len,rock,depth])
  }
  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
@@ -57,10 +70,26 @@ function shoreline(nx,ny,steps){
   if((v>0)!==(values[k+1]>0))crossing(i,j,1,0,v/(v-values[k+1]));
   if((v>0)!==(values[k+stride]>0))crossing(i,j,0,1,v/(v-values[k+stride]))
  }
- for(let k=0;k<N;k++)distance[k]=(values[k]>0?1:-1)*Math.sqrt(distance[k])*3.5;
+ // In the water the signed value is optical depth. Sample land around
+ // each point to distinguish enclosed shallows from exposed rock faces.
+ for(let k=0;k<N;k++){
+  const d=Math.sqrt(distance[k])*3.5
+  if(values[k]>0||d>=3.5){distance[k]=values[k]>0?d:-d;continue}
+  const i=k%stride,j=Math.floor(k/stride)
+  const x=i/steps-2,y=j/steps-2
+  let land=0
+  for(const [a,b] of bearings){
+   const u=i+a,v=j+b
+   if(u>=0&&u<=nx&&v>=0&&v<=ny)land+=smooth(clamp(.5+values[v*stride+u]*.85))
+  }
+  const bank=coastNoise(x,y,1.23,948)+.52*coastNoise(x,y,.43,949)
+  const slope=clamp(1.39-.119*land+.64*bank,.56,2.26)
+  distance[k]=-d*mix(slope,1,smooth(clamp((d-2.25)/1.25)))
+ }
  return distance
 }
  const steps=8,nx=(W+5)*steps,ny=(H+4)*steps;
+ const bearings=[[6,0],[-6,0],[0,6],[0,-6],[4,4],[4,-4],[-4,4],[-4,-4]]
  const coastSamples=shoreline(nx,ny,steps);
  const verts=new Float32Array((nx+1)*(ny+1)*10),ids=new Uint32Array(nx*ny*6);
  // Sample the shared mesh once, including a one-vertex skirt for centered differences.
