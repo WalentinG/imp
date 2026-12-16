@@ -65,26 +65,39 @@ function placeNature(world,{w,h,at,extendY,rand,noise,flowMap,farmland,S,mountai
    const peakSite=mountains.nodes.get(j*w+i)
    const {u,v}=peakSite
    const elevation=terrain.height(u,v)/21
-   const east=near[1]==='M'||near[0]==='M';
+
    const shoulder=peakSite.power<.846&&m>=2
    // Preserve the ridge profile, avoiding identical adjacent silhouettes.
    // Extended flanks run southwest from the crest of variants 66 and 67.
    const along=longFlanks.has(peakSite)
    // Keep the exposed end of a range single. Reserve compound silhouettes
    // for its interior, where the next flank overlaps the smaller peak.
-   const variants=!m?[62,68]:shoulder?[62,68,61]:
-     interior.has(peakSite)&&along?[66,62,67,68]:east?[68,62,61]:[62,68]
-   const used=new Set(adj.map(([a,b])=>summits.get(a+','+b)))
-   const free=variants.filter(id=>!used.has(id))
-   const options=free.length?free:variants
-   const peak=options[Math.floor(r(1701)*options.length)]
+   const variants=interior.has(peakSite)&&along?[66,62,67,68,61]:[62,68,61]
+   // Match visible silhouettes across a two-cell gap, including staggered rows.
+   // Keep snow on strong nodes and lower the shoulders between them.
+   const costs=variants.map(id=>{
+    let cost=r(1701+id)*.72
+    if(shoulder&&id>=65)cost+=1.4
+    if(!shoulder&&id<65)cost+=.42
+    if(!m&&id===61)cost+=.8
+    for(let b=j-2;b<=j;b++)for(let a=i-3;a<=i+3;a++){
+     const other=summits.get(a+','+b)
+     if(other===undefined)continue
+     const d=Math.hypot(x-a-shift(b)-.5,j-b)
+     if(d>2.65)continue
+     if(other===id)cost+=d<1.2?4:(2.7-d)*.98
+     else if(other>=65&&id>=65)cost+=.28/d
+    }
+    return cost
+   })
+   const peak=variants[costs.indexOf(Math.min(...costs))]
    summits.set(i+','+j,peak)
    const low=peak<65;
    const width=(low?1.76:m<=2?2.25:2.06+m*.068)*(.71+.33*elevation)*(.96+.08*r(1702))
-   const ratio=(low?1.14:1.01)*(.88+.23*elevation)*(.56+.5*peakSite.power)*(shoulder?.89:1)*(.94+.12*r(1703))
+   const ratio=(low?1.14:1.01)*(.88+.23*elevation)*(.56+.5*peakSite.power)*(shoulder?.89:1)*(.86+.23*r(1703))
    // A long western spur and a shorter eastern face leave a shaded saddle.
    // Offset the artwork so the main summit stays above its terrain node.
-   const stretch=along?(low?1.32:1.12):low?1.13:1
+   const stretch=along?(low?1.32:1.12):low?1.13:1.05
    const inset=peak===62?.073:peak===66?.106:peak===67?.064:0
    add('peak',peak,u-inset*width*stretch,v+(low?.57:.62)+.12*elevation,width*stretch,ratio*(low?1.16:1)/stretch)
    part.objects.at(-1).anchor=[u,v]
@@ -166,10 +179,13 @@ function placeNature(world,{w,h,at,extendY,rand,noise,flowMap,farmland,S,mountai
     const riparian=1-smooth(clamp((bank-.15)/.57))
     const fir=r(65+n)<clamp(mixPine-.43*riparian+.68*(world.height[idx]-world.height[center])-.72*(world.moisture[idx]-world.moisture[center])+.18*noise(u,v,.87,381),.03,.97),clump=n<4;
     // Use oblique groups for the canopy and individual silhouettes along its rim.
-    const vigor=clamp(.54+.64*noise(u,v,.75,898));
+    const vigor=clamp(.49+.87*noise(u,v,.75,898)+.22*(r(1800+n)-.5));
     let width=clump?.78+.22*vigor:(fir?.27:.39)+.13*vigor+.12*r(1250+n);
     // Taper the canopy at exposed edges without filling adjoining scrub.
-    if(hit!=='F')width*=hit==='s'?.4:.69;
+    if(hit!=='F'){
+     const fringe=clamp((Math.hypot(u-x,v-y)-.44)*3)
+     width*=hit==='s'?.4:mix(.84,.38,fringe)
+    }
     else if(!clump)width*=.79+.29*world.forest[idx];
     if(hit==='h'||hit==='b')width*=.78;
     width=Math.min(width,bank*2.7);
@@ -203,11 +219,11 @@ function placeNature(world,{w,h,at,extendY,rand,noise,flowMap,farmland,S,mountai
      let overlap=0
      for(const peak of peaks){
       const dy=peak.v-v
-      const radius=.71-.27*Math.max(0,dy-.46)
+      const radius=.84-.31*Math.max(0,dy-.46)
       const intrusion=Math.min(radius-Math.abs(peak.u-u),1.98-dy,dy+.48)
       overlap=Math.max(overlap,intrusion)
      }
-     const score=space-overlap*1.75-(peaks.length?3.5*Math.max(0,.35-space):0)-.46*world.stone[idx]+.24*flowMap.distance(u,v)-Math.max(0,.17-world.coastDist[idx])*3-(c==='p'&&u<x-.11&&v>y+.04?.44:0);
+     const score=space-overlap*2.45-(peaks.length?3.5*Math.max(0,.35-space):0)-.46*world.stone[idx]+.24*flowMap.distance(u,v)-Math.max(0,.17-world.coastDist[idx])*3-(c==='p'&&u<x-.11&&v>y+.04?.44:0);
      if(score>best){best=score;choice=[u,v]}
     }
     taken.push(choice);
