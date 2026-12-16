@@ -5,6 +5,7 @@ import { levelOf, unitAt, yieldOf, type Unit } from '@imp/rules/modules/civilian
 import { capitalOf, cellsOf } from '@imp/rules/modules/politics';
 import { levelCap } from '@imp/rules/modules/technology';
 import { links } from '@imp/rules/modules/transport';
+import { fortify } from './forts.ts';
 import { affords, civ, pol, shelf, tec } from './parts.ts';
 
 const isFood = (good: Good): boolean => (FOODS as readonly Good[]).includes(good);
@@ -53,12 +54,14 @@ const laid = (game: Game, a: number, b: number): boolean => {
   return built.get(roads)!.has(key(a, b));
 };
 
-/** Инженер ведёт дорогу к ближайшему по срокам месту, рядом с которым есть непривязанная клетка с едой или лесом. */
+/** Инженер сперва строит форты (Ъ14), потом ведёт дорогу к ближайшему по срокам месту, рядом с которым есть непривязанная клетка с едой или лесом. */
 function pave(game: Game, power: PowerId): Order[] {
   const { board } = game;
   const id = `${power}-engineer-1`;
   const here = idle(game, id);
   if (!here) return [];
+  const forts = fortify(game, power, here);
+  if (forts.length) return forts;
   const own = new Set(cellsOf(board, pol(game), power).filter((c) => !board.cells[c]!.terrain!.water));
   const link = linksOf(game, power);
   const wanted = (c: number): boolean => own.has(c) && link.get(c)!.land === 0 && ['grain', 'meat', 'timber'].includes(board.cells[c]!.terrain!.resource ?? '');
@@ -89,5 +92,5 @@ function pave(game: Game, power: PowerId): Order[] {
 /** Приказы обоим. Материалов на двоих может не хватить, а клетка нужна одному: инженер уступает строителю. */
 export function works(game: Game, power: PowerId, hungry: boolean): Order[] {
   const builder = build(game, power, hungry);
-  return [...builder, ...pave(game, power).filter((o) => !builder.some((b) => (b.order === 'improve' && o.order === 'road') || (b.order === 'move' && o.order === 'move' && b.x === o.x && b.y === o.y)))];
+  return [...builder, ...pave(game, power).filter((o) => !builder.some((b) => (b.order === 'improve' && o.order !== 'move') || (b.order === 'move' && o.order === 'move' && b.x === o.x && b.y === o.y)))];
 }

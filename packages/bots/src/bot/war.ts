@@ -5,10 +5,12 @@ import type { Regiment } from '@imp/rules/modules/army';
 import { alliesOf, atWar } from '@imp/rules/modules/diplomacy';
 import { friendsOf } from './embassy.ts';
 import { WEAK, armyOf, isFit } from './force.ts';
+import { byWorth, garrison, take } from './garrison.ts';
 import { landOrders, landTarget } from './land.ts';
 import { lineKind } from './muster.ts';
-import { affords, dip, minorsOf, powersOf, regimentsOf } from './parts.ts';
+import { affords, dip, homeOf, minorsOf, powersOf, regimentsOf } from './parts.ts';
 import { landing, seaOrders } from './sea.ts';
+import { strangers, strengthOf } from './threat.ts';
 
 /** С такой армией бот объявляет войну соседу; за море хватает меньшей: области там часто пустые, под одним фортом. */
 const ARMY = 7;
@@ -51,10 +53,19 @@ export function warfare(game: Game, power: PowerId, mayUpgrade: boolean): Order[
   const better = enemies.length || !mayUpgrade ? undefined : regimentsOf(game, power).find((r) => REGIMENTS[r.kind].arm === 'lineInfantry' && r.kind !== lineKind(game, power));
   const army = regimentsOf(game, power).filter((r) => isFit(r) && r !== better);
 
-  const land = landOrders(game, power, enemies, rivals, army);
-  const sea = seaOrders(game, power, rivals, army, land.length > 0);
+  // Сперва гарнизоны от нынешних врагов. Кто сильнее каждого из них, держит одну столицу: остальные полки нужнее в ударе.
+  const strong = rivals.every((r) => strengthOf(game, power) > strengthOf(game, r));
+  const posts = garrison(game, power, rivals, army, strong ? [homeOf(game, power)] : byWorth(game, power));
+  const strike = army.filter((r) => ![...posts.values()].some((post) => post.includes(r)));
+  const land = landOrders(game, power, enemies, strike);
+  const sea = seaOrders(game, power, rivals, strike, land.length > 0);
+  // Кому дела не нашлось — в гарнизоны от всех, кто достаёт, а не только от врагов (Ъ12).
+  const busy = new Set([...land, ...sea].flatMap((o) => (o.regiments ?? []) as string[]));
+  const rest = garrison(game, power, strangers(game, power), strike.filter((r) => !busy.has(r.id)), byWorth(game, power).filter((p) => !posts.has(p)));
   return [
     ...(better ? [{ power, order: 'upgrade', regiments: [better.id] }] : []),
+    ...take(power, posts),
+    ...take(power, rest),
     ...land,
     ...sea,
     ...enemies.filter((e) => pointless(game, power, e, army) && !waits(game, power, e)).map((to) => ({ power, order: 'peace', to })),

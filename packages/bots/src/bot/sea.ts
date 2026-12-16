@@ -7,17 +7,12 @@ import { berthsAt, might, stepsBetween, type Ship } from '@imp/rules/modules/nav
 import { capitalOf } from '@imp/rules/modules/politics';
 import { postedIn, wins } from './force.ts';
 import { homeOf, isMerchant, nav, overland, pol, shipsOf } from './parts.ts';
+import { shoreOf } from './threat.ts';
 import { dispatch, type Duty } from './voyage.ts';
 
 const berths = (ships: readonly Ship[]): number => ships.reduce((sum, s) => sum + SHIPS[s.kind].holds, 0);
 /** Зона, в которую выходит столица; null — моря рядом нет. */
 const zoneOf = (game: Game, power: PowerId): ZoneId | null => portZone(game.board, capitalOf(pol(game), power));
-/** Зона у берега области: в неё выходит её город. */
-function shoreOf(game: Game, to: ProvinceId): ZoneId | null {
-  const { town } = game.board.provinces.get(to)!;
-  return town === null ? null : portZone(game.board, town);
-}
-
 /** Купцы — в том порядке, в каком их берут под десант: кто уже в море, потом новые. */
 const merchantsOf = (game: Game, power: PowerId): Ship[] => shipsOf(game, power).reverse().filter(isMerchant).sort((a, b) => Number(a.at === undefined) - Number(b.at === undefined));
 

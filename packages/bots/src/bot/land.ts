@@ -1,19 +1,10 @@
-// Война по суше: гарнизон столицы, цель и удар.
+// Война по суше: цель и удар.
 import type { Game, Order, PowerId } from '@imp/rules';
 import type { ProvinceId } from '@imp/rules/board';
 import type { Regiment } from '@imp/rules/modules/army';
 import { armyOf, fight, fortIn, postedIn, wins } from './force.ts';
+import { take } from './garrison.ts';
 import { homeOf, neighboursOf, pol } from './parts.ts';
-
-/** Сколько полков оставить в столице, чтобы её не взял самый сильный из врагов, который до неё достаёт. */
-function guard(game: Game, power: PowerId, enemies: readonly PowerId[], army: readonly Regiment[]): number {
-  const home = homeOf(game, power);
-  const near = new Set(neighboursOf(game.board, home).map((p) => pol(game).owners[p]));
-  const threats = enemies.filter((e) => near.has(e)).map((e) => armyOf(game, e));
-  let n = 0;
-  while (n < army.length && threats.some((threat) => wins(game, threat, army.slice(0, n), home))) n++;
-  return n;
-}
 
 /** Стоит ли брать: столица врага кончает войну (Э6), ничью никто не отбивает; за остальное бот берётся, если полков не меньше, чем у врага, или если отобьётся на следующий ход от всех сразу. */
 function keeps(game: Game, army: readonly Regiment[], to: ProvinceId): boolean {
@@ -50,18 +41,11 @@ export function landTarget(game: Game, power: PowerId, foes: readonly (string | 
   );
 }
 
-/** Переходы и атака; пусто — по суше дела нет. */
-export function landOrders(game: Game, power: PowerId, enemies: readonly string[], rivals: readonly PowerId[], army: readonly Regiment[]): Order[] {
-  const n = guard(game, power, rivals, army);
-  const [stay, strike] = [army.slice(0, n), army.slice(n)];
-  const send = (regiments: readonly Regiment[], to: ProvinceId): Order[] => {
-    const going = regiments.filter((r) => r.province !== to).map((r) => r.id);
-    return going.length ? [{ power, order: 'march', regiments: going, to }] : [];
-  };
-  const orders = send(stay, homeOf(game, power));
+/** Переход к цели или атака полками, которые не в гарнизонах; пусто — по суше дела нет. */
+export function landOrders(game: Game, power: PowerId, enemies: readonly string[], strike: readonly Regiment[]): Order[] {
   const target = landTarget(game, power, [undefined, ...enemies], strike);
-  if (!target) return orders;
+  if (!target) return [];
   const ready = strike.filter((r) => neighboursOf(game.board, r.province).includes(target.to));
-  if (wins(game, ready, postedIn(game, target.to), target.to)) return [...orders, { power, order: 'attack', regiments: ready.map((r) => r.id), to: target.to }];
-  return [...orders, ...send(strike, target.from)];
+  if (wins(game, ready, postedIn(game, target.to), target.to)) return [{ power, order: 'attack', regiments: ready.map((r) => r.id), to: target.to }];
+  return take(power, new Map([[target.from, strike]]));
 }

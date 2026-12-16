@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { createGame, loadGame, resolveTurn, saveGame, seenBy, validate, type Game, type GameEvent, type Order, type PowerId } from '@imp/rules';
-import { bot } from '../src/index.ts';
+import { bot, first, type Bot } from '../src/index.ts';
 import { MAPS, MAP_NAMES, SIX, type MapName } from '../tournament/maps.ts';
 import { TURNS } from '../tournament/play.ts';
 
@@ -13,19 +13,20 @@ interface Step {
   readonly events: readonly GameEvent[];
 }
 
-/** Вся партия карты до последнего хода, даже после победы; считается один раз. */
-const runs = new Map<MapName, Step[]>();
-function run(map: MapName): Step[] {
-  if (runs.has(map)) return runs.get(map)!;
+/** Вся партия карты до последнего хода, даже после победы; считается один раз на версию. */
+const runs = new Map<Bot, Map<MapName, Step[]>>([[bot, new Map()], [first, new Map()]]);
+function run(map: MapName, who = bot): Step[] {
+  const done = runs.get(who)!;
+  if (done.has(map)) return done.get(map)!;
   const steps: Step[] = [];
   let game = MAPS[map](1);
   for (let i = 0; i < TURNS; i++) {
-    const orders = Object.fromEntries(SIX.map((p) => [p, bot(seenBy(game, p), p)]));
+    const orders = Object.fromEntries(SIX.map((p) => [p, who(seenBy(game, p), p)]));
     const result = resolveTurn(game, Object.values(orders).flat());
     steps.push({ game, orders, events: result.events });
     game = result.game;
   }
-  runs.set(map, steps);
+  done.set(map, steps);
   return steps;
 }
 const said = (steps: readonly Step[], type: string): any[] => steps.flatMap((s) => s.events.filter((e) => e.type === type).map((e) => e.data));
@@ -98,10 +99,10 @@ test('Ъ8: имён стран нет и в коде бота', () => {
 });
 
 test('версия 1 — все пятеро в одном: растёт, воюет по суше и с моря, дружит со странами и держит союзника', () => {
-  const count = (map: MapName, type: string): number => said(run(map), type).length;
+  const count = (map: MapName, type: string): number => said(run(map, first), type).length;
   for (const map of MAP_NAMES) for (const type of ['industry/recruited', 'army/enlisted', 'diplomacy/war', 'diplomacy/allied', 'technology/learned']) assert.ok(count(map, type) > 0, `${map}: ${type}`);
   assert.ok(count('border', 'army/captured') > 0);
-  assert.ok(count('islands', 'navy/built') > 0 && said(run('islands'), 'navy/landing').some((l) => l.landed) && count('islands', 'army/captured') > 0);
+  assert.ok(count('islands', 'navy/built') > 0 && said(run('islands', first), 'navy/landing').some((l) => l.landed) && count('islands', 'army/captured') > 0);
   for (const type of ['diplomacy/opened', 'diplomacy/pact', 'diplomacy/joined']) assert.ok(count('neighbours', type) > 0, type);
   // Где до всех можно дойти, флот не строят.
   assert.deepEqual([count('border', 'navy/built'), count('neighbours', 'navy/built')], [0, 0]);

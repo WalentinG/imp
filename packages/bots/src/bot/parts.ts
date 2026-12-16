@@ -38,6 +38,9 @@ export const eatersOf = (game: Game, power: PowerId): number => workersOf(game, 
 /** Область столицы державы или страны. */
 export const homeOf = (game: Game, owner: string): ProvinceId => game.board.cells[capitalOf(pol(game), owner)]!.province;
 
+/** Области державы по возрастанию номера. */
+export const provincesOf = (game: Game, power: PowerId): ProvinceId[] => [...game.board.provinces.keys()].filter((p) => pol(game).owners[p] === power);
+
 /** Граница областей не меняется, а спрашивают о ней часто: соседи считаются один раз на карту. */
 const near = new WeakMap<Board, ReadonlyMap<ProvinceId, readonly ProvinceId[]>>();
 export function neighboursOf(board: Board, province: ProvinceId): readonly ProvinceId[] {
