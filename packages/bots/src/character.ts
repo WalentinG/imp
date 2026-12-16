@@ -1,0 +1,56 @@
+// Характеры (Ъ19–Ъ21): строка чисел для одного и того же бота. Кому какой — решает тот, кто ведёт партию; движок и решения бота имён стран не знают (Ъ8).
+import type { PowerId } from '@imp/rules';
+import type { TechId } from '@imp/rules/content';
+
+export interface Character {
+  /** С такой армией бот объявляет войну соседу; за море хватает на два полка меньше: области там часто пустые. */
+  readonly army: number;
+  /** Раньше этого хода бот войны не объявляет. */
+  readonly since: number;
+  /** Сколько держать купцов и боевых кораблей, если есть к кому плыть. */
+  readonly merchants: number;
+  readonly raiders: number;
+  /** Сколько малых стран обхаживать разом. */
+  readonly minors: number;
+  /** Науки раньше прочих. */
+  readonly techs: readonly TechId[];
+  /** Из возможных целей берёт того, кто уже воюет. */
+  readonly sly?: true;
+}
+
+/** Бот без характера: числа версии 2. */
+export const PLAIN: Character = { army: 7, since: 1, merchants: 3, raiders: 2, minors: Infinity, techs: [] };
+
+/** Таблица раздела 4 свода «Соперники». */
+export const CHARACTERS = {
+  england: { army: 7, since: 50, merchants: 3, raiders: 4, minors: 1, techs: ['navigation', 'privateeringCompanies', 'advancedHullDesign'] },
+  spain: { army: 6, since: 40, merchants: 3, raiders: 1, minors: 0, techs: ['weaponCraftsmanship', 'horseArtillery', 'bayonet'] },
+  sweden: { army: 5, since: 30, merchants: 2, raiders: 1, minors: 0, techs: ['horseArtillery'] },
+  france: { army: 8, since: 50, merchants: 3, raiders: 2, minors: 1, techs: ['horseArtillery', 'printingPress', 'bayonet', 'roadConstruction'], sly: true },
+  holland: { army: 8, since: 70, merchants: 4, raiders: 2, minors: 2, techs: ['merchantCompanies', 'moneyLending', 'diplomaticExpertise'] },
+  portugal: { army: 9, since: 90, merchants: 4, raiders: 1, minors: 2, techs: ['printingPress', 'ironMining', 'roadConstruction', 'diplomaticExpertise'] },
+} as const satisfies Readonly<Record<string, Character>>;
+
+/** Ъ21: нрав партии — сколько полков прибавить к порогу войны и ходов к её началу, всем сразу. */
+export const MOODS = { calm: { army: 2, since: 20 }, usual: { army: 0, since: 0 }, warlike: { army: -2, since: -20 } } as const;
+export type Mood = keyof typeof MOODS;
+
+export const inMood = (c: Character, mood: Mood): Character => ({ ...c, army: c.army + MOODS[mood].army, since: Math.max(1, c.since + MOODS[mood].since) });
+
+type Cast = Readonly<Record<PowerId, Character>>;
+
+/** Ъ20, «по стране»: у каждой державы характер её имени. */
+export const byCountry = (powers: readonly PowerId[], mood: Mood = 'usual'): Cast =>
+  Object.fromEntries(powers.map((p) => [p, inMood((CHARACTERS as Cast)[p] ?? PLAIN, mood)]));
+
+/** Ъ20, «вперемешку»: те же шесть характеров без повторов, розданы по номеру партии. */
+export function shuffled(powers: readonly PowerId[], number: number, mood: Mood = 'usual'): Cast {
+  const left: Character[] = Object.values(CHARACTERS);
+  // Номер перестановки: множитель взаимно прост с 720, поэтому соседние партии непохожи, а за 720 партий встретятся все раздачи.
+  let code = (number * 427) % 720;
+  return Object.fromEntries(powers.map((p) => {
+    const at = code % (left.length || 1);
+    code = Math.floor(code / (left.length || 1));
+    return [p, inMood(left.splice(at, 1)[0] ?? PLAIN, mood)];
+  }));
+}

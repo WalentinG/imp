@@ -4,6 +4,7 @@ import type { Game, Order, PowerId } from '@imp/rules';
 import { DEFEND_RELATION, GIFTS, JOIN_RELATION, MISSION_COST, type Mission } from '@imp/rules/content';
 import { alliedWith, atWar, hasPact, missionOf, relationOf, type AidPlan } from '@imp/rules/modules/diplomacy';
 import { embassiesOpen } from '@imp/rules/modules/technology';
+import type { Character } from '../character.ts';
 import { dip, minorsOf, neighboursOf, pol, shelf, tec } from './parts.ts';
 import { RESERVE } from './science.ts';
 
@@ -39,14 +40,14 @@ export function embassyCost(game: Game, power: PowerId, orders: readonly Order[]
   return missions + Object.values(aid).reduce((sum, n) => sum + n, 0);
 }
 
-export function embassies(game: Game, power: PowerId): Order[] {
+export function embassies(game: Game, power: PowerId, character: Character): Order[] {
   const state = dip(game);
   const relation = (minor: string, of = power): number => relationOf(state, of, minor);
   const open = embassiesOpen(tec(game), power);
   const orders: Order[] = [];
 
-  // Ближе к согласию — раньше.
-  const minors = minorsOf(game).filter((m) => !atWar(state, power, m) && (missionOf(state, power, m) || !touches(game, power, m))).sort((a, b) => relation(b) - relation(a));
+  // Ближе к согласию — раньше; сколько стран разом, решает характер (Ъ19).
+  const minors = minorsOf(game).filter((m) => !atWar(state, power, m) && (missionOf(state, power, m) || !touches(game, power, m))).sort((a, b) => relation(b) - relation(a)).slice(0, character.minors);
   let money = shelf(game, power).money - RESERVE;
   for (const minor of minors) {
     const mission = missionOf(state, power, minor);

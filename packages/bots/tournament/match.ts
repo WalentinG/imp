@@ -1,5 +1,5 @@
 // Один номер партии: турнир двух версий (Ъ32) и замер мест.
-import type { Bot } from '../src/index.ts';
+import { byCountry, type Bot } from '../src/index.ts';
 import { DEALS, ROUND } from './deal.ts';
 import { SIX, seated, type MapName } from './maps.ts';
 import { TURNS, play } from './play.ts';
@@ -14,10 +14,11 @@ export interface Match {
   readonly none: number;
 }
 
-/** Ъ33: обе версии играют одну и ту же партию карты, без событий, форы и характеров. */
+/** Ъ33: обе версии играют одну и ту же партию карты, без событий и форы; характеры у сторон одни и те же, «по стране». Версии 1 и 2 характеров не знают. */
 export function match(map: MapName, seed: number, fresh: Bot, old: Bot, turns = TURNS): Match {
+  const characters = byCountry(SIX);
   const winners = DEALS.map((mine) => {
-    const { winner } = play(seated(map, seed), (power) => (mine.includes(power) ? fresh : old), turns);
+    const { winner } = play(seated(map, seed), (power) => (game, p) => (mine.includes(power) ? fresh : old)(game, p, characters[power]), turns);
     return winner && (mine.includes(winner) ? 'won' : 'lost');
   });
   const count = (what: string | null): number => winners.filter((w) => w === what).length;

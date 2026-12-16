@@ -2,6 +2,7 @@
 import type { Game, Order, PowerId } from '@imp/rules';
 import { MAX_PAYMENT, REGIMENTS, REGIMENT_KINDS, TECHS, TECH_IDS, isNewWorldTech, type TechId } from '@imp/rules/content';
 import { placesOf, regimentOpen, type ResearchPlan } from '@imp/rules/modules/technology';
+import type { Character } from '../character.ts';
 import { homeOf, neighboursOf, overland, pol, powersOf, provincesOf, shelf, tec } from './parts.ts';
 
 /** Казна, ниже которой бот не копит на корабль и пушку и не открывает представительств. */
@@ -39,12 +40,15 @@ export function seaward(game: Game, power: PowerId): boolean {
 const steel = (game: Game, power: PowerId): TechId[] =>
   REGIMENT_KINDS.some((kind) => 'steel' in REGIMENTS[kind].cost && regimentOpen(tec(game), power, kind)) ? list('crucibleProcess') : [];
 
+/** Ъ19: любимые науки характера; корабельные — только кому плыть. */
+const favourites = (game: Game, power: PowerId, { techs }: Character): TechId[] => list(...techs.filter((id) => seaward(game, power) || !path(id).some((t) => TECHS[t].ship)));
+
 /** Вкладывает в проекты по очереди, сколько можно, пока в казне остаётся запас; остальные ждут без денег (Ъ17). Приказа нет, если план прежний. `cost` — сколько денег уйдёт. */
-export function study(game: Game, power: PowerId): { orders: Order[]; cost: number } {
+export function study(game: Game, power: PowerId, character: Character): { orders: Order[]; cost: number } {
   const { known, plan } = tec(game)[power]!;
   const begun = TECH_IDS.filter((id) => id in plan);
   // Й47: наук Нового Света на картах без него нет.
-  const fresh = [...new Set([...steel(game, power), ...behind(game, power), ...(seaward(game, power) ? SEA : LAND)])]
+  const fresh = [...new Set([...steel(game, power), ...behind(game, power), ...favourites(game, power, character), ...(seaward(game, power) ? SEA : LAND)])]
     .filter((id) => !isNewWorldTech(id) && !known.includes(id) && !(id in plan) && TECHS[id].needs.every((need) => known.includes(need)))
     .slice(0, Math.max(0, placesOf(known) - begun.length));
   const next: ResearchPlan = { ...plan };

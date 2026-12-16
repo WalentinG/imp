@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Game, Order } from '@imp/rules';
-import { bot } from '../src/index.ts';
+import { PLAIN, bot } from '../src/index.ts';
 import { regimentGoal, ship } from '../src/bot/muster.ts';
 import { MAPS, MAP_NAMES, SIX } from '../tournament/maps.ts';
 import { play } from '../tournament/play.ts';
@@ -45,7 +45,7 @@ test('боевой корабль — лучший из открытых: фре
     const { modules } = game.state;
     const workers = (modules.industry as { workers: Record<string, { peasant: object }> }).workers;
     const industry = { ...(modules.industry as object), workers: { ...workers, [US]: { ...workers[US], peasant: { ...workers[US]!.peasant, total: 5 } } } };
-    return ship({ ...game, state: { ...game.state, modules: { ...modules, navy: { ships: fleet }, industry } } } as Game, US, -9).build;
+    return ship({ ...game, state: { ...game.state, modules: { ...modules, navy: { ships: fleet }, industry } } } as Game, US, -9, PLAIN).build;
   };
   assert.deepEqual([built(), built('navigation'), built('navigation', 'convoying'), built('convoying', 'advancedHullDesign')], [null, 'sloop', 'galleon', 'frigate']);
 });

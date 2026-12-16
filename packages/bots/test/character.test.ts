@@ -1,0 +1,84 @@
+// Характеры: свод «Соперники», Ъ19–Ъ21 и приёмка 10в. Замер на 60 партий — npm run tournament -- --rival characters.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { CHARACTERS, PLAIN, bot, byCountry, inMood, shuffled, type Character } from '../src/index.ts';
+import { embassies } from '../src/bot/embassy.ts';
+import { ship } from '../src/bot/muster.ts';
+import { study } from '../src/bot/science.ts';
+import { cast } from '../tournament/cast.ts';
+import { ROUND } from '../tournament/deal.ts';
+import { MAPS, SIX } from '../tournament/maps.ts';
+import { patch, troops, withArmy, withScience, withStock } from './state.ts';
+import type { Game } from '@imp/rules';
+
+const [US, FOE, THIRD, FAR] = ['england', 'france', 'holland', 'portugal'] as const;
+const border = MAPS.border(1);
+const at = (game: Game, turn: number): Game => ({ ...game, state: { ...game.state, turn } });
+const wars = (game: Game, character: Partial<Character>, power: string = US): unknown[] => bot(game, power, { ...PLAIN, ...character }).filter((o) => o.order === 'war').map((o) => o.to);
+
+test('Ъ19: характер — строка чисел: порог и ход войны', () => {
+  const game = withArmy(at(border, 40), troops(US, 2, 7, 'musketeers'), troops(FOE, 4, 2));
+  assert.deepEqual([wars(game, { army: 7 }), wars(game, { army: 8 })], [[FOE], []]);
+  assert.deepEqual([wars(game, { since: 40 }), wars(game, { since: 41 })], [[FOE], []]);
+});
+
+test('Ъ19: расчётливый из возможных целей берёт того, кто уже воюет', () => {
+  // Соседи Франции — Англия и Голландия; Голландия сильнее, но воюет с Португалией.
+  const game = patch(withArmy(border, troops(FOE, 5, 14, 'musketeers'), troops(US, 3, 1), troops(THIRD, 9, 2), troops(FAR, 12, 2)), 'diplomacy', { wars: [[FAR, THIRD]] });
+  assert.deepEqual([wars(game, {}, FOE), wars(game, { sly: true }, FOE)], [[US], [THIRD]]);
+});
+
+test('Ъ19: купцы и боевые корабли — сколько велит характер; у любителя флота первые боевые дешёвые', () => {
+  const stocked = withStock(withScience(MAPS.islands(1), US, 'navigation', 'convoying'), US, { lumber: 20, bronze: 9, cloth: 9, castIron: 9 });
+  const fleet = (carracks: number, sloops: number): Game => patch(stocked, 'navy', { ships: [...Array<string>(carracks).fill('carrack'), ...Array<string>(sloops).fill('sloop')].map((kind, i) => ({ id: `${US}-${kind}-${i}`, owner: US, kind, damage: 0, points: 0 })) });
+  const wanted = (game: Game, character: Character): string | null => {
+    const { build, goal } = ship(game, US, 99, character);
+    return build ?? ({ 5: goal.castIron ? 'carrack' : 'sloop', 11: 'galleon' }[goal.lumber ?? 0] ?? null);
+  };
+  const { england, sweden, holland } = CHARACTERS;
+  assert.deepEqual([wanted(fleet(2, 0), sweden), wanted(fleet(2, 1), sweden)], ['galleon', null]);
+  assert.deepEqual([wanted(fleet(3, 0), holland), wanted(fleet(4, 0), holland)], ['carrack', 'galleon']);
+  assert.deepEqual([0, 1, 2, 3, 4].map((n) => wanted(fleet(3, n), england)), ['sloop', 'sloop', 'galleon', 'galleon', null]);
+});
+
+test('Ъ19: обхаживает столько малых стран, сколько велит характер', () => {
+  const rich = withStock(MAPS.neighbours(1), US, { money: 20000 });
+  const opened = (minors: number): number => embassies(rich, US, { ...PLAIN, minors }).filter((o) => o.order === 'consulate').length;
+  assert.deepEqual([0, 1, 2].map(opened), [0, 1, 2]);
+});
+
+test('Ъ19: любимые науки раньше прочих; корабельные — только кому плыть', () => {
+  const first = (game: Game, techs: Character['techs']): string[] => Object.keys((study(game, US, { ...PLAIN, techs }).orders[0] as { plan?: object } | undefined)?.plan ?? {});
+  assert.ok(first(border, ['merchantCompanies']).includes('merchantCompanies') && !first(border, []).includes('merchantCompanies'));
+  assert.ok(!first(border, ['navigation']).includes('superiorHullDesign'));
+  assert.ok(first(MAPS.islands(1), ['navigation']).includes('superiorHullDesign'));
+});
+
+test('Ъ20: «по стране» — характер своего имени; «вперемешку» — те же шесть без повторов, по номеру партии', () => {
+  assert.deepEqual(byCountry(SIX), CHARACTERS);
+  const all = new Set<string>();
+  for (let n = 1; n <= 720; n++) {
+    const mixed = shuffled(SIX, n);
+    assert.equal(new Set(SIX.map((p) => JSON.stringify(mixed[p]))).size, 6, `партия ${n}`);
+    all.add(JSON.stringify(mixed));
+  }
+  assert.equal(all.size, 720);
+  assert.deepEqual(shuffled(SIX, 5), shuffled(SIX, 5));
+});
+
+test('Ъ21: нрав — всем ±2 полка к порогу войны и ±20 ходов к её началу', () => {
+  const { sweden } = CHARACTERS;
+  assert.deepEqual([inMood(sweden, 'calm'), inMood(sweden, 'usual'), inMood(sweden, 'warlike')], [{ ...sweden, army: 7, since: 50 }, sweden, { ...sweden, army: 3, since: 10 }]);
+  for (const deal of [byCountry(SIX, 'calm'), shuffled(SIX, 3, 'calm')]) assert.deepEqual(SIX.map((p) => deal[p]!.army).sort((a, b) => a - b), [7, 8, 9, 10, 10, 11]);
+});
+
+test('приёмка 10в: вперемешку характер держится за новой державой', () => {
+  const mixed = shuffled(SIX, 2);
+  const who = (c: Character): number => SIX.findIndex((p) => JSON.stringify(mixed[p]) === JSON.stringify(c));
+  const [late, early, admiral] = [who(CHARACTERS.portugal), who(CHARACTERS.sweden), who(CHARACTERS.england)];
+  assert.ok(SIX[late] !== 'portugal' && SIX[early] !== 'sweden' && SIX[admiral] !== 'england');
+  const { wars: first, raiders } = cast('islands', 1, ROUND[0]!, bot, 120, mixed);
+  SIX.forEach((p, i) => assert.ok(first[i] === null || first[i]! >= mixed[p]!.since, `${p}: ${first[i]}`));
+  assert.ok(first[early]! < (first[late] ?? Infinity), `${first}`);
+  assert.equal(raiders[admiral], Math.max(...raiders), `${raiders}`);
+});

@@ -93,9 +93,9 @@ test('Ъ8: от имён стран решения не зависят', () => {
   }
 });
 
-test('Ъ8: имён стран нет и в коде бота', () => {
+test('Ъ8: имён стран нет и в коде бота; они только в таблице характеров', () => {
   const src = new URL('../src/', import.meta.url);
-  for (const file of (readdirSync(src, { recursive: true }) as string[]).filter((f) => f.endsWith('.ts')))
+  for (const file of (readdirSync(src, { recursive: true }) as string[]).filter((f) => f.endsWith('.ts') && f !== 'character.ts'))
     assert.doesNotMatch(readFileSync(new URL(file, src), 'utf8'), /england|france|holland|portugal|spain|sweden|saxony|alba|Англи|Франци|Голланди|Португали|Испани|Швеци/i, file);
 });
 

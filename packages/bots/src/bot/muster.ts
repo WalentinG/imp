@@ -3,15 +3,13 @@ import type { Game, PowerId } from '@imp/rules';
 import { FOODS, LINE, REGIMENTS, REGIMENT_KINDS, SHIPS, type Arm, type Bundle, type Good, type RegimentKind, type ShipKind } from '@imp/rules/content';
 import type { Lots } from '@imp/rules/modules/trade';
 import { regimentOpen, shipOpen } from '@imp/rules/modules/technology';
+import type { Character } from '../character.ts';
 import { affords, eatersOf, ind, isMerchant, regimentsOf, shelf, shipsOf, tec, workersOf } from './parts.ts';
 import { RESERVE, seaward } from './science.ts';
 import { foodIncome } from './works.ts';
 
 /** Крестьян, которых бот не отдаёт ни в полки, ни на корабли. */
 const HANDS = 4;
-/** Сколько держать купцов — они и возят товар, и высаживают десант — и боевых кораблей. */
-const MERCHANTS = 3;
-const RAIDERS = 2;
 
 /** Новейший открытый вид рода: старше него уже не наймёшь (У24). */
 export const newest = (game: Game, power: PowerId, arm: Arm): RegimentKind | undefined => REGIMENT_KINDS.filter((kind) => REGIMENTS[kind].arm === arm && regimentOpen(tec(game), power, kind)).at(-1);
@@ -53,18 +51,23 @@ export function regimentGoal(game: Game, power: PowerId): Lots {
 /** Из двух запасов — больший по каждому товару. */
 export const atLeast = (a: Bundle, b: Bundle): Lots => Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map((good) => [good, Math.max(a[good as Good] ?? 0, b[good as Good] ?? 0)]));
 
-/** Какой корабль нужен: сперва под десант, потом боевой. Флот держит тот, кому до соперника только морем. */
-function wantedShip(game: Game, power: PowerId): ShipKind | null {
+/** Столько боевых кораблей должны быть лучшими; если нужно больше, первыми идут самые дешёвые: флот нужен раньше. */
+const BEST_SHIPS = 2;
+
+/** Какой корабль нужен: сперва под десант, потом боевой. Купцы и возят товар, и высаживают десант. Флот держит тот, кому до соперника только морем. */
+function wantedShip(game: Game, power: PowerId, { merchants: most, raiders }: Character): ShipKind | null {
   if (!seaward(game, power)) return null;
   const own = shipsOf(game, power);
   const merchants = own.filter(isMerchant).length;
-  if (merchants < MERCHANTS) return 'carrack';
-  return own.length - merchants < RAIDERS ? ((['frigate', 'galleon', 'sloop'] as const).find((kind) => shipOpen(tec(game), power, kind)) ?? null) : null;
+  if (merchants < most) return 'carrack';
+  const armed = own.length - merchants;
+  const best = (['frigate', 'galleon', 'sloop'] as const).filter((kind) => shipOpen(tec(game), power, kind));
+  return armed < raiders ? (best.at(armed < raiders - BEST_SHIPS ? -1 : 0) ?? null) : null;
 }
 
 /** Строить ли корабль сейчас; нет — сколько чего на него держать. `recruits` — сколько едоков уже прибавил этот ход. */
-export function ship(game: Game, power: PowerId, recruits: number): { build: ShipKind | null; goal: Lots } {
-  const kind = wantedShip(game, power);
+export function ship(game: Game, power: PowerId, recruits: number, character: Character): { build: ShipKind | null; goal: Lots } {
+  const kind = wantedShip(game, power, character);
   if (!kind) return { build: null, goal: {} };
   const { cost } = SHIPS[kind];
   const fed = ind(game).workers[power]!.peasant.total > HANDS - 1 && eatersOf(game, power) + recruits < foodIncome(game, power);

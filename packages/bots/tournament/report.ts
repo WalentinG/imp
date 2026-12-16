@@ -1,10 +1,11 @@
 // Итог турнира и замера мест текстом, таблицами для заметок свода.
 import { SIX, type MapName } from './maps.ts';
+import type { Casts } from './cast.ts';
 import type { Match, Seats } from './match.ts';
 import { beats, percent, row, shareIn, shareOf, type Share } from './score.ts';
 
 const table = (head: readonly string[], rows: readonly string[]): string => [`| ${head.join(' | ')} |`, `|${' --- |'.repeat(head.length)}`, ...rows].join('\n');
-const range = ({ share, low, high }: Share): string => `${percent(share)} (${percent(low)}–${percent(high)})`;
+const range = ({ share, low, high }: Share): string => (Number.isNaN(share) ? '—' : `${percent(share)} (${percent(low)}–${percent(high)})`);
 const total = (list: readonly number[]): number => list.reduce((sum, n) => sum + n, 0);
 
 export function matchReport(rival: string, matches: readonly Match[], maps: readonly MapName[]): string {
@@ -34,5 +35,27 @@ export function seatsReport(all: readonly Seats[], maps: readonly MapName[]): st
     'Победы по номеру в списке держав',
     table(['Карта', 'Партий; с победой', ...SIX], maps.map((map) => part(map, 'powers'))),
     '',
+  ].join('\n');
+}
+
+/** Приёмка 10в: победы держав с характерами, ход первой своей войны и сколько боевых кораблей держали. */
+export function castReport(all: readonly Casts[], maps: readonly MapName[]): string {
+  const rows = [...maps.map((map) => [map, all.filter((c) => c.map === map)] as const), ['все', all] as const];
+  const mean = (list: readonly number[], digits: number): string => (list.length ? (total(list) / list.length).toFixed(digits).replace('.', ',') : '—');
+  const part = (title: string, cell: (some: readonly Casts[], power: number) => string): string => {
+    const line = ([name, some]: (typeof rows)[number]): string => {
+      const games = some.flatMap((c) => c.games);
+      return `| ${[name, `${games.length}; ${games.filter((g) => g.winner).length}`, ...SIX.map((_, i) => cell(some, i))].join(' | ')} |`;
+    };
+    return `${title}\n${table(['Карта', 'Партий; с победой', ...SIX], rows.map(line))}\n`;
+  };
+  const games = (some: readonly Casts[]): Casts['games'] => some.flatMap((c) => c.games);
+  return [
+    part('Победы (95%)', (some, i) => `${games(some).filter((g) => g.winner === SIX[i]).length}: ${range(shareOf(some.map((c) => ({ hits: c.games.filter((g) => g.winner === SIX[i]).length, of: c.games.filter((g) => g.winner).length }))))}`),
+    part('Ход первой своей войны, среднее; в скольких партиях была', (some, i) => {
+      const wars = games(some).flatMap((g) => g.wars[i] ?? []);
+      return `${mean(wars, 0)}; ${wars.length}`;
+    }),
+    part('Больше всего боевых кораблей разом, среднее', (some, i) => mean(games(some).map((g) => g.raiders[i]!), 2)),
   ].join('\n');
 }

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import type { Game, PowerId } from '@imp/rules';
-import { bot, first, previous, type Bot } from '../src/index.ts';
+import { bot, byCountry, first, previous, type Bot } from '../src/index.ts';
 import { DEALS, ROUND } from '../tournament/deal.ts';
 import { MAPS, MAP_NAMES, SIX, seated } from '../tournament/maps.ts';
 import { match, seats, type Match } from '../tournament/match.ts';
@@ -28,9 +28,9 @@ test('Ъ32: все 20 раздач три на три, каждая держав
   for (const power of SIX) for (const name of ['новый', 'прежний']) assert.equal(asked.filter(([n, p]) => n === name && p === power).length, 10);
 });
 
-test('Ъ33: партия у обеих сторон одна и та же: карта без форы, событий и характеров', () => {
+test('Ъ33: партия у обеих сторон одна и та же: карта без форы и событий, характеры «по стране»', () => {
   const games: Game[] = [];
-  const look: Bot = (game) => (games.push(game), []);
+  const look: Bot = (game, power, character) => (games.push(game), assert.deepEqual(character, byCountry(SIX)[power]), []);
   match('neighbours', 3, look, look, 1);
   const { settings } = MAPS.neighbours(3).state;
   assert.ok(games.every((g) => g.state.settings === games[0]!.state.settings || JSON.stringify(g.state.settings) === JSON.stringify(settings)));
@@ -85,7 +85,7 @@ test('Ъ38: previous и first лежат в пакете и живут сами:
     for (const file of readdirSync(dir)) {
       const specs = [...readFileSync(new URL(file, dir), 'utf8').matchAll(/from\s+'([^']+)'/g)].map(([, spec]) => spec!);
       // Своя папка, правила и общий тип; previous, пока она та же версия, берёт first целиком.
-      const own = folder === 'previous' ? /^(\.\/[a-z]+\.ts|\.\.\/(type|first\/index)\.ts|@imp\/rules.*)$/ : /^(\.\/[a-z]+\.ts|\.\.\/type\.ts|@imp\/rules.*)$/;
+      const own = folder === 'previous' ? /^(\.\/[a-z]+\.ts|\.\.\/(type|first\/index)\.ts|@imp\/rules.*)$/ : /^(\.\/[a-z]+\.ts|\.\.\/(type|character)\.ts|@imp\/rules.*)$/;
       assert.deepEqual(specs.filter((s) => !own.test(s)), [], `${folder}/${file}`);
     }
   }

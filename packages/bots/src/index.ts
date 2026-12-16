@@ -6,3 +6,5 @@ export { bot as first } from './first/index.ts';
 /** Боты Нового Света: колонизатор и воин с флотом. */
 export { colonist, warrior } from './overseas/index.ts';
 export type { Bot } from './type.ts';
+/** Характеры (Ъ19–Ъ21): таблица и раздача; бот берёт характер третьим доводом. */
+export { CHARACTERS, MOODS, PLAIN, byCountry, inMood, shuffled, type Character, type Mood } from './character.ts';
