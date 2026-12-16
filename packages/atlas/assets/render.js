@@ -192,6 +192,42 @@ function spriteAt(index,span){
 }
 
 let coastStart;
+// Isolated skerries use the same stone as their parent cliff. Reject
+// points in narrow channels and keep a gap of open water behind each rock.
+function drawSkerry(u,v,theta,len,depth){
+ const phase=Math.sin(u*13.73+v*7.91)*43758.5453
+ const t=phase-Math.floor(phase)
+ if(t<.855||depth<.12)return
+ const r=len*(.071+.081*Math.abs(Math.sin(phase)))
+ if(r*zoom<2)return
+ const distance=len*(.49+2.45*(t-.855))
+ const x=u-distance*Math.cos(theta),y=v-distance*Math.sin(theta)
+ if(world.coast(x/S,y/S)>-.35||world.coast((u+x)/(2*S),(v+y)/(2*S))>-.18)return
+ ctx.save()
+ ctx.translate(x,y*K)
+ ctx.scale(r,r*K)
+ ctx.drawImage(shadow,-1.2,-.88,3.2,2.6)
+ ctx.rotate(theta)
+ ctx.strokeStyle='#d6ffff'
+ for(let i=0;i<17;i++){
+  const a=1.08+i*.244+.11*Math.sin(phase+i)
+  const radius=1.03+.34*Math.cos(phase+7*i)
+  ctx.globalAlpha=.58+.34*Math.sin(i*4+phase)
+  ctx.lineWidth=.085+.095*Math.cos(i)**2
+  ctx.beginPath()
+  ctx.arc(0,0,radius,a,a+.12+.25*Math.sin(phase+i)**2)
+  ctx.stroke()
+ }
+ ctx.rotate(-theta)
+ const img=spriteAt((t>.93?10:64)+4,r*zoom*dpr*3)
+ ctx.globalAlpha=1
+ ctx.beginPath()
+ ctx.ellipse(0,-.53,1.02,1.12,0,0,Math.PI*2)
+ ctx.clip()
+ ctx.drawImage(img,t>.93?-1.42:-1.94,t>.93?-1.57:-2.02,2.84,t>.93?2.35:3.28)
+ ctx.restore()
+}
+
 function terrain(){
  const {verts:base,ids}=active.mesh,verts=K===1?base:base.slice();
  if(K!==1)for(let i=0;i<verts.length;i+=10){verts[i+1]*=K;verts[i+2]*=K}
@@ -349,6 +385,7 @@ function draw(){
  const visible=(u,v)=>Math.abs(u-cx)<w/2/zoom+160&&Math.abs(v-cy)<h/2/zoom+160;
 
  for(const [u,v,theta,id,len,rock,depth] of rocks)if(visible(u,v*K)){
+  drawSkerry(u,v,theta,len,depth)
   ctx.save();ctx.translate(u,v*K);ctx.scale(1,K);ctx.rotate(theta);
   const width=len*((id<4?.61:.39)+.07*rock+.044*depth);
   const image=spriteAt(coastStart+id,width*zoom*dpr)
