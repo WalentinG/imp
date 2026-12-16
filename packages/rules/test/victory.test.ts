@@ -13,9 +13,9 @@ const given = (game: Game, owners: Record<number, string>): Game => patch(game, 
 const won = (events: readonly { type: string; data?: unknown }[]): Won[] => events.filter((e) => e.type === 'politics/won').map((e) => e.data as Won);
 
 test('Я1: для победы нужна половина всех областей с округлением вниз плюс одна; ничьи тоже в счёт', () => {
-  assert.equal(provincesToWin(start().board), 3); // 5 областей
+  assert.equal(provincesToWin(start().board, start().state.settings), 3); // 5 областей
   const even = createGame({ ...PORTUGAL, provinces: PORTUGAL.provinces!.map((row) => row.replaceAll('5', '4')) }, { powers: ['portugal'] }, 1);
-  assert.equal(provincesToWin(even.board), 3); // 4 области: ровно половины мало
+  assert.equal(provincesToWin(even.board, even.state.settings), 3); // 4 области: ровно половины мало
   // Занято четыре области из пяти, у Португалии две — больше всех, но не половина карты.
   assert.deepEqual(won(resolveTurn(given(start(), { 4: 'portugal' }), []).events), []);
   assert.deepEqual(won(resolveTurn(given(start(), { 4: 'portugal', 5: 'portugal' }), []).events), [{ power: 'portugal', provinces: 3, needed: 3 }]);

@@ -1,7 +1,7 @@
-// politics: державы и малые страны (З1), их области и столицы. Берутся из настроек партии.
+// politics: державы, малые страны (З1) и племена (Й1), их области и столицы. Берутся из настроек партии.
 // В фазе victory — передача областей присоединённых стран и держав (А13, Ы32), потом победа по областям (Я1–Я4); в фазе land — захваты (Э1) и падения стран (Э4, Э5).
 //
-// Настройки: modules.politics = { powers: { portugal: { provinces: [1, 2], capital?: [x, y] } }, minors: { alba: { provinces: [3] } } }.
+// Настройки: modules.politics = { powers: { portugal: { provinces: [1, 2], capital?: [x, y] } }, minors: { alba: { provinces: [3] } }, tribes: { aztec: { provinces: [4] } } }.
 // Если держава одна и настроек нет, ей принадлежат все области карты.
 
 import type { DeepReadonly, GameEvent } from '../../core/index.ts';
@@ -9,7 +9,7 @@ import type { Board } from '../../board/index.ts';
 import { defineModule, type Settings } from '../../engine/index.ts';
 import type { Captured } from '../army/api.ts';
 import type { Joined } from '../diplomacy/api.ts';
-import { POLITICS, capitalOf, minorsLeft, playing, provincesToWin, startingPolitics, type Annexed, type Fallen, type PoliticsState, type Won } from './api.ts';
+import { POLITICS, capitalOf, minorsLeft, playing, provincesHeld, provincesToWin, startingPolitics, type Annexed, type Fallen, type PoliticsState, type Won } from './api.ts';
 
 export type { PoliticsSettings } from './api.ts';
 
@@ -48,8 +48,8 @@ export const politics = defineModule<PoliticsState>({
       let state = self as PoliticsState;
       for (const event of events) if (event.type === 'diplomacy/joined') state = annex(state, event.data as Joined, settings.powers, out);
       if (state.winner || settings.powers.length === 1) return { state, events: out }; // Я3, Я4
-      const needed = provincesToWin(board);
-      const held = (power: string): number => Object.values(state.owners).filter((owner) => owner === power).length;
+      const needed = provincesToWin(board, settings); // Й2
+      const held = (power: string): number => provincesHeld(settings, state, power);
       const winner = settings.powers.find((p) => held(p) >= needed);
       if (winner) {
         out.push({ type: 'politics/won', data: { power: winner, provinces: held(winner), needed } satisfies Won });

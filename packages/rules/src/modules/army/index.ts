@@ -7,12 +7,12 @@
 
 import type { GameEvent } from '../../core/index.ts';
 import type { ProvinceId } from '../../board/index.ts';
-import { GARRISON, REGIMENTS } from '../../content/index.ts';
+import { GARRISON, REGIMENTS, TRIBE_GARRISON } from '../../content/index.ts';
 import { defineModule } from '../../engine/index.ts';
 import type { Joined } from '../diplomacy/api.ts';
 import { draft } from '../industry/api.ts';
 import { eatenBy } from '../navy/api.ts';
-import { POLITICS, UNITED, capitalOf, fallenIn, goneWhy, ifPlaying, minorsOnMap, startingPolitics, unitedIn, type PoliticsState } from '../politics/api.ts';
+import { POLITICS, UNITED, capitalOf, fallenIn, goneWhy, ifPlaying, minorsOnMap, startingPolitics, tribesOnMap, unitedIn, type PoliticsState } from '../politics/api.ts';
 import { STOCK, claim, granted, type StockState } from '../stock/api.ts';
 import { ARMY, type ArmyState, type Battle, type Died, type Enlisted, type Fed, type GarrisonJoined, type Marched, type Regiment } from './api.ts';
 import { campaign } from './campaign.ts';
@@ -30,7 +30,14 @@ export const army = defineModule<ArmyState>({
     const state: ArmyState = { regiments: [] };
     for (const minor of minorsOnMap(settings)) {
       const { province } = board.cells[capitalOf(politics, minor)]!;
-      for (const kind of GARRISON) state.regiments.push(newRegiment(state.regiments, minor, kind, province));
+      const settle = (kinds: typeof GARRISON, where: ProvinceId): void => kinds.forEach((kind) => state.regiments.push(newRegiment(state.regiments, minor, kind, where)));
+      if (!tribesOnMap(settings).includes(minor)) {
+        settle(GARRISON, province);
+        continue;
+      }
+      // Й15: у племени полки в каждой области.
+      settle(TRIBE_GARRISON.capital, province);
+      for (const id of board.provinces.keys()) if (id !== province && politics.owners[id] === minor) settle(TRIBE_GARRISON.province, id);
     }
     return state;
   },

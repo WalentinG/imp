@@ -12,7 +12,7 @@ import { LANDS, twelve } from './twelve.ts';
 test('карта 6а: 24 области, у страны три с тремя городами; за ход она даёт 2 шерсти, 2 древесины и руду у городов', () => {
   const game = twelve();
   assert.equal(game.board.provinces.size, 24);
-  assert.equal(provincesToWin(game.board), 13);
+  assert.equal(provincesToWin(game.board, game.state.settings), 13);
   const { owners } = viewFor(game, 'england');
   for (const land of LANDS) {
     const own = Object.keys(owners).filter((p) => owners[p] === land).map(Number);

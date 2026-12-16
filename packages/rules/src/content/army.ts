@@ -60,6 +60,11 @@ export const isRegiment = (name: unknown): name is RegimentKind => typeof name =
 
 /** Ш2: полки в столице малой страны в начале партии [Н]. */
 export const GARRISON: readonly RegimentKind[] = ['pikemen', 'pikemen', 'arquebusiers', 'arquebusiers'];
+/** Й15: полки племени в столице и в каждой другой его области: состав [М], число [Н]. */
+export const TRIBE_GARRISON: { readonly capital: readonly RegimentKind[]; readonly province: readonly RegimentKind[] } = Object.freeze({
+  capital: ['pikemen', 'pikemen', 'bowmen', 'bowmen'],
+  province: ['pikemen', 'bowmen'],
+});
 
 /** Ш8: потери полка за ход без еды; на 100 полк погибает [Н]. */
 export const HUNGER_LOSS = 25;

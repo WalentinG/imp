@@ -84,8 +84,17 @@ export interface Annexed {
   readonly union?: true;
 }
 
-/** Я1: сколько областей нужно для победы: больше половины всех, ничьи тоже в счёт. */
-export const provincesToWin = (board: Board): number => Math.floor(board.provinces.size / 2) + 1;
+/** Я1, Й2: сколько областей нужно для победы: больше половины всех областей Старого Света, ничьи тоже в счёт. */
+export function provincesToWin(board: Board, settings: Settings): number {
+  const overseas = newWorld(settings);
+  return Math.floor([...board.provinces.keys()].filter((p) => !overseas.has(p)).length / 2) + 1;
+}
+
+/** Й2: сколько областей владельца идёт в счёт победы: только Старый Свет. */
+export function provincesHeld(settings: Settings, state: State, owner: string): number {
+  const overseas = newWorld(settings);
+  return Object.entries(state.owners).filter(([p, o]) => o === owner && !overseas.has(Number(p))).length;
+}
 
 /** Области и столица на старте; без `capital` столица — город-столица в этих областях. */
 interface Realm {
@@ -103,8 +112,11 @@ export interface PoliticsSettings {
 
 const given = (settings: Settings): PoliticsSettings => (settings.modules[POLITICS] as PoliticsSettings | undefined) ?? {};
 
-/** З1: имена малых стран, которые стоят на карте, в порядке настройки. */
-export const minorsOnMap = (settings: Settings): readonly string[] => Object.keys(given(settings).minors ?? {});
+/** Й12: имена племён в порядке настройки. */
+export const tribesOnMap = (settings: Settings): readonly string[] => Object.keys(given(settings).tribes ?? {});
+
+/** З1, Й12: имена малых стран, которые стоят на карте, в порядке настройки; племена — тоже малые страны, они последние. */
+export const minorsOnMap = (settings: Settings): readonly string[] => [...Object.keys(given(settings).minors ?? {}), ...tribesOnMap(settings)];
 
 /** Малые страны, которые ещё независимы: у присоединённой (А13) и у павшей (Э8) столицы нет. */
 export const minorsLeft = (settings: Settings, state: State): string[] => minorsOnMap(settings).filter((m) => m in state.capitals);

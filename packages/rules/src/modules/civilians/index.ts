@@ -35,10 +35,11 @@ export const civilians = defineModule<CiviliansState>({
 
   init: ({ board, settings, rng }) => {
     const state: CiviliansState = { units: [], works: [], levels: {}, roads: [], rails: [], ports: [], towns: [], forts: {}, deposits: {}, surveys: {} };
-    for (const { cell } of board.towns) state.forts[cell] = START_FORT;
+    // Г25, Й12: у городов Нового Света фортов нет.
+    const overseas = newWorld(settings);
+    for (const { cell, province } of board.towns) if (!overseas.has(province)) state.forts[cell] = START_FORT;
 
     // К6, Й4: месторождения по всей карте, от номера партии.
-    const overseas = newWorld(settings);
     for (const cell of board.cells) {
       const table = (overseas.has(cell.province) ? NEW_WORLD_DEPOSITS : DEPOSITS)[cell.code];
       if (!table) continue;
