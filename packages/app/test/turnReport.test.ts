@@ -1,0 +1,143 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { GameEvent, Order } from '@imp/rules';
+import { capitalOf, provincesToWin, type PoliticsState } from '@imp/rules/modules/politics';
+import { civilians } from '../src/cellInfo.ts';
+import { check, seenOf } from '../src/draft.ts';
+import { endingOf } from '../src/ending.ts';
+import { begin, endTurn, findWorld, loadParty, politics, saveParty, type Party } from '../src/party.ts';
+import { report } from '../src/turnReport.ts';
+import { aimed } from '../src/unitOrders.ts';
+
+const start = (): Party => {
+  const found = findWorld(1);
+  return begin(found, found.made.options.powers[0]!);
+};
+const texts = (party: Party): string[] => report(party).lines.map((line) => line.text);
+const withEvents = (party: Party, ...events: GameEvent[]): Party => ({ ...party, events });
+/** Партия, где область за областью отдана державе: так тест доводит её до победы или падения. */
+const owned = (party: Party, owners: PoliticsState['owners']): Party => {
+  const { game } = party;
+  const state = { ...politics(game), owners: { ...politics(game).owners, ...owners } };
+  return { ...party, game: { ...game, state: { ...game.state, modules: { ...game.state.modules, politics: state } } } };
+};
+/** Столько областей, сколько нужно для победы, — у державы `power`. */
+const nearWin = (party: Party, power: string): Party => {
+  const mine = party.game.board.cells[capitalOf(politics(party.game), party.me)]!.province;
+  const all = Object.keys(politics(party.game).owners).map(Number).filter((p) => power === party.me || p !== mine);
+  return owned(party, Object.fromEntries(all.slice(0, provincesToWin(party.game.board, party.game.state.settings)).map((p) => [p, power])));
+};
+
+test('Часть 10: приказ, отклонённый проверкой, виден в итоге с причиной', () => {
+  const party = start();
+  const order: Order = { power: party.me, order: 'war', to: party.me };
+  const verdict = check(seenOf(party), order);
+  assert.ok(!verdict.ok);
+  const [line] = report(endTurn(party, [order])).lines;
+  assert.equal(line!.rank, 0);
+  assert.ok(line!.bad);
+  assert.match(line!.text, /^Отказ: объявить войну: Англия — /);
+  assert.ok(line!.text.endsWith(verdict.reason.replace(party.me, 'Англия')), line!.text);
+});
+
+test('Часть 10: второй свой отряд, посланный в ту же клетку, виден в итоге с причиной', () => {
+  const party = start();
+  const seen = seenOf(party);
+  const [a, b] = civilians(seen).units.filter((u) => u.power === party.me);
+  const cell = seen.board.cells.find((c) => [a!, b!].every((u) => u.cell !== c.id && check(seen, aimed(u, 'move', c.x, c.y)).ok))!;
+  const orders = [a!, b!].map((u) => aimed(u, 'move', cell.x, cell.y));
+  const after = endTurn(party, orders);
+  const refused = texts(after).filter((text) => text.startsWith('Отказ'));
+  assert.equal(refused.length, 1);
+  assert.ok(refused[0]!.endsWith(`, идти в (${cell.x}, ${cell.y}) — клетка занята`), refused[0]);
+  assert.equal(civilians(seenOf(after)).units.filter((u) => u.cell === cell.id).length, 1);
+});
+
+test('Часть 10: отказ склада виден, если о нём не скажет orderDropped; чужие отказы не видны', () => {
+  const party = start();
+  const { me } = party;
+  const cost = { lumber: 2 };
+  const seen = texts(withEvents(party,
+    { type: 'stock/refused', data: { id: `industry:produce:${me}:paper`, power: me, cost, reason: 'не хватило материалов' } },
+    { type: 'stock/refused', data: { id: `technology:${me}:bayonet`, power: me, cost: { money: 40 }, reason: 'не хватило материалов' } },
+    { type: 'stock/refused', data: { id: `civilians:${me}-engineer-1`, power: me, cost, reason: 'не хватило материалов' } },
+    { type: 'civilians/orderDropped', data: { order: { power: me, order: 'port', unit: `${me}-engineer-1` }, reason: 'не хватило материалов' } },
+    { type: 'stock/refused', data: { id: 'industry:produce:france:paper', power: 'france', cost, reason: 'не хватило материалов' } },
+    { type: 'army/orderDropped', data: { order: { power: 'france', order: 'attack', to: 3 }, reason: 'полку уже отдан приказ' } },
+    { type: 'diplomacy/orderDropped', data: { order: { power: me, order: 'peace', to: 'spain' }, reason: 'войны с spain нет' } },
+  ));
+  assert.deepEqual(seen, [
+    'Склад отказал: производство — бумага — не хватило материалов (нужно: доски 2)',
+    'Склад отказал: наука — Штык — не хватило материалов (нужно: деньги 40)',
+    'Отказ: инженер, порт — не хватило материалов',
+    'Отказ: мир: Испания — войны с Испания нет',
+  ]);
+});
+
+test('Часть 10: сперва важное, потом построенное, открытое, привезённое, проданное; чужое тайное не показано', () => {
+  const party = start();
+  const { me } = party;
+  const lines = report(withEvents(party,
+    { type: 'trade/deal', data: { seller: me, buyer: 'spain', good: 'cloth', count: 2, price: 250 } },
+    { type: 'trade/deal', data: { seller: 'france', buyer: 'spain', good: 'cloth', count: 2, price: 250 } },
+    { type: 'transport/shipped', data: { power: me, byLand: { grain: 2 }, byWater: { grain: 1, fish: 1 }, lost: { timber: 1 }, holdsUsed: 1 } },
+    { type: 'technology/learned', data: { power: me, tech: 'bayonet' } },
+    { type: 'technology/learned', data: { power: 'france', tech: 'bayonet' } },
+    { type: 'civilians/improved', data: { power: me, cell: 0, level: 1 } },
+    { type: 'army/captured', data: { power: 'france', from: 'spain', province: 7 } },
+    { type: 'politics/captured', data: { power: 'france', from: 'spain', province: 7 } },
+    { type: 'diplomacy/war', data: { power: 'france', to: me, reason: 'own' } },
+    { type: 'diplomacy/peaceOffered', data: { power: 'france', to: me } },
+  )).lines;
+  assert.deepEqual(lines.map((l) => [l.rank, l.text]), [
+    [0, 'Область 7 взята: Франция; прежний владелец — Испания'],
+    [0, 'Война: Франция объявляет войну, противник — Англия'],
+    [0, 'Франция предлагает мир. Согласие — ваш приказ «мир» на экране «Страны»'],
+    [1, 'Клетка улучшена до уровня 1'],
+    [2, 'Открыта наука: Штык'],
+    [3, 'Привезено: зерно 3, рыба 1; не вывезено: древесина 1'],
+    [4, 'Продано: ткань × 2 по 250 — покупатель Испания'],
+  ]);
+  assert.deepEqual(lines[3]!.cell, { x: party.game.board.cells[0]!.x, y: party.game.board.cells[0]!.y });
+  assert.equal(lines[4]!.tab, 'Наука');
+});
+
+test('Часть 10: победа показана', () => {
+  const party = endTurn(nearWin(start(), start().me));
+  assert.equal(politics(party.game).winner, party.me);
+  assert.equal(endingOf(party)!.kind, 'won');
+  assert.match(report(party).ending!.text, /^Победа! У вас областей \d+ из \d+ нужных\.$/);
+  assert.ok(texts(party).some((text) => text.startsWith('Победа: Англия')));
+});
+
+test('Часть 10: чужая победа показана', () => {
+  const party = endTurn(nearWin(start(), 'france'));
+  assert.equal(politics(party.game).winner, 'france');
+  assert.deepEqual(report(party).ending!.kind, 'lost');
+  assert.match(report(party).ending!.text, /^Победила Франция: областей \d+ из \d+ нужных\. Партия окончена\.$/);
+  assert.ok(texts(party).some((text) => text.startsWith('Победа: Франция')));
+});
+
+test('Часть 10: падение показано — с тем, кто взял столицу, и без событий, после загрузки', () => {
+  const first = start();
+  const capital = first.game.board.cells[capitalOf(politics(first.game), first.me)]!.province;
+  const fallen = owned(first, { [capital]: 'france' });
+  const party = withEvents(fallen, { type: 'politics/fallen', data: { country: first.me, power: 'france', provinces: [] } });
+  assert.deepEqual(report(party).ending, { kind: 'fallen', text: 'Ваша держава пала: столицу взяла Франция. Партия окончена.' });
+  assert.deepEqual(texts(party), ['Пала страна: Англия; столицу взяла Франция']);
+  assert.deepEqual(endingOf(loadParty(saveParty(fallen))), { kind: 'fallen', text: 'Ваша держава пала. Партия окончена.' });
+  const united = withEvents(fallen, { type: 'politics/annexed', data: { power: 'france', minor: first.me, provinces: [capital], union: true } });
+  assert.equal(endingOf(united)!.kind, 'united');
+});
+
+test('Часть 10: партия идёт — конца нет; за 30 ходов каждый свой отказ в итоге, строки без кодов', () => {
+  let party = start();
+  assert.equal(endingOf(party), null);
+  for (let turn = 0; turn < 30; turn++) {
+    party = endTurn(party);
+    const lines = texts(party);
+    const mine = party.events.filter((e) => /\/order(Rejected|Dropped)$/.test(e.type) && (e.data as { order: Order }).order.power === party.me);
+    assert.equal(lines.filter((text) => text.startsWith('Отказ')).length, mine.length);
+    for (const text of lines) assert.doesNotMatch(text, /undefined|NaN|\[object/);
+  }
+});

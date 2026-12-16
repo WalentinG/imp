@@ -1,0 +1,129 @@
+// Итог хода: события, которые игрок вправе видеть, строками по-русски; сперва важное. DOM нет.
+import type { GameEvent, Order } from '@imp/rules';
+import { seenOf } from './draft.ts';
+import { endingOf, type Ending } from './ending.ts';
+import { visibleEvents } from './events.ts';
+import { bundleText, orderText, plain } from './orderWords.ts';
+import type { Party } from './party.ts';
+import { claimText, REPEATED } from './refusals.ts';
+import { powerName, word } from './words.ts';
+
+/** Порядок в итоге: важное, построенное, открытое, привезённое, проданное. */
+export const RANKS = ['Важное', 'Построено', 'Открыто', 'Привезено', 'Рынок'] as const;
+
+export interface Line {
+  /** Номер раздела в `RANKS`. */
+  readonly rank: number;
+  readonly text: string;
+  /** Отказ или потеря: строка выделяется. */
+  readonly bad?: true;
+  /** Куда ведёт строка: на клетку или на вкладку. */
+  readonly cell?: { readonly x: number; readonly y: number };
+  readonly tab?: string;
+}
+
+export interface Report {
+  readonly ending: Ending | null;
+  readonly lines: readonly Line[];
+}
+
+type Data = Record<string, any>; // данные события описаны в api модуля-источника; здесь читаются только названные поля
+type Writer = (d: Data, at: (cell: unknown) => Line['cell']) => Omit<Line, 'rank'> | null;
+
+const name = (id: unknown): string => (id ? powerName(String(id)) : 'никто');
+/** Вид полка или корабля из его имени: `england-arquebusiers-1`. Погибшего в состоянии уже нет. */
+const kindOf = (id: unknown): string => String(id).split('-').at(-2) ?? String(id);
+const CUT: Readonly<Record<string, string>> = { stock: 'нет товара на складе', holds: 'не хватило трюмов', money: 'не хватило денег', market: 'не нашлось встречной заявки' };
+
+const captured: Writer = (d) => ({ text: `Область ${d.province} взята: ${name(d.power)}${d.from ? `; прежний владелец — ${name(d.from)}` : ''}` });
+
+/** События, которые видят все. */
+const PUBLIC: Readonly<Record<string, Writer>> = {
+  'diplomacy/war': (d) => ({ text: `Война: ${name(d.power)} объявляет войну, противник — ${name(d.to)}`, tab: 'Страны' }),
+  'diplomacy/peace': (d) => ({ text: `Мир: ${name(d.power)} — ${name(d.to)}`, tab: 'Страны' }),
+  'army/battle': (d) => ({ text: `Бой за область ${d.province}: нападает ${name(d.attacker)}, защищается ${name(d.defender)} — ${d.won ? 'нападение удалось' : 'нападение отбито'}` }),
+  'navy/battle': (d) => ({ text: `Морской бой: ${name(d.seeker)} — ${name(d.found)}, победитель — ${name(d.winner)}` }),
+  'army/captured': captured,
+  'politics/captured': captured,
+  'politics/fallen': (d) => ({ text: `Пала страна: ${name(d.country)}; столицу взяла ${name(d.power)}`, tab: 'Страны' }),
+  'politics/won': (d) => ({ text: `Победа: ${name(d.power)}, областей ${d.provinces} из ${d.needed} нужных` }),
+};
+
+/** Свои события: писатель зовётся, только если `power` события — игрок (у сделки — продавец или покупатель). */
+const OWN: Readonly<Record<string, readonly [rank: number, write: Writer]>> = {
+  'diplomacy/peaceOffered': [0, (d) => ({ text: `Мир предложен: ${name(d.to)}`, tab: 'Страны' })],
+  'politics/annexed': [0, (d) => ({ text: `Присоединена страна: ${name(d.minor)}`, tab: 'Страны' })],
+  'army/died': [0, (d) => ({ text: `Полк погиб: ${word('regiment', kindOf(d.regiment))} — ${d.reason}`, bad: true })],
+  'navy/lost': [0, (d) => ({ text: `Корабль потерян: ${word('ship', kindOf(d.ship))} — ${d.reason}`, bad: true })],
+  'civilians/died': [0, (d, at) => ({ text: 'Отряд погиб', bad: true, cell: at(d.cell) })],
+  'credit/warning': [0, (d) => ({ text: `Долг ${d.debt} больше предела ${d.limit}`, bad: true, tab: 'Хозяйство' })],
+  'credit/bankrupt': [0, (d) => ({ text: `Банкротство: долг ${d.debt}`, bad: true, tab: 'Хозяйство' })],
+  'industry/cut': [0, (d) => ({ text: `Производство урезано: ${word('recipe', d.recipe)} — ${d.count} из ${d.planned}`, bad: true, tab: 'Хозяйство' })],
+  'trade/cut': [0, (d) => ({ text: `${d.side === 'bid' ? 'Покупка' : 'Продажа'} урезана: ${word('good', d.good)} — ${d.count} из ${d.planned}, ${CUT[d.reason] ?? d.reason}`, bad: true, tab: 'Рынок' })],
+  'industry/fed': [0, (d) => (d.died ? { text: `Рабочие умерли от голода: ${d.died}`, bad: true, tab: 'Хозяйство' } : null)],
+  'army/fed': [0, (d) => (d.hungry ? { text: `Полки голодают: ${d.hungry}`, bad: true, tab: 'Хозяйство' } : null)],
+  'navy/fed': [0, (d) => (d.hungry ? { text: `Корабли без еды: ${d.hungry}`, bad: true, tab: 'Хозяйство' } : null)],
+  'civilians/improved': [1, (d, at) => ({ text: `Клетка улучшена до уровня ${d.level}`, cell: at(d.cell) })],
+  'civilians/roadBuilt': [1, (d, at) => ({ text: 'Дорога построена', cell: at(d.from) })],
+  'civilians/portBuilt': [1, (d, at) => ({ text: 'Порт построен', cell: at(d.cell) })],
+  'civilians/fortBuilt': [1, (d, at) => ({ text: `Форт построен, уровень ${d.level}`, cell: at(d.cell) })],
+  'civilians/surveyed': [1, (d, at) => ({ text: `Разведка: ${d.found ? `найдено месторождение — ${word('good', d.found)}` : 'месторождения нет'}`, cell: at(d.cell) })],
+  'civilians/hired': [1, (d, at) => ({ text: `Нанят отряд: ${word('unit', d.kind)}`, cell: at(d.cell) })],
+  'army/enlisted': [1, (d) => ({ text: `Нанят полк: ${word('regiment', d.kind)}` })],
+  'navy/built': [1, (d) => ({ text: `Построен корабль: ${word('ship', d.kind)}` })],
+  'industry/recruited': [1, (d) => ({ text: `Принято рабочих: ${d.count}`, tab: 'Хозяйство' })],
+  'industry/trained': [1, (d) => ({ text: `Обучено: ${word('worker', d.level)} × ${d.count}`, tab: 'Хозяйство' })],
+  'industry/produced': [1, (d) => ({ text: `Произведено: ${bundleText(d.goods)}`, tab: 'Хозяйство' })],
+  'technology/learned': [2, (d) => ({ text: `Открыта наука: ${word('tech', d.tech)}`, tab: 'Наука' })],
+  'diplomacy/opened': [2, (d) => ({ text: `Открыто ${word('mission', d.mission)}: ${name(d.minor)}`, tab: 'Страны' })],
+  'transport/shipped': [3, (d) => {
+    const [came, lost] = [bundleText({ ...d.byLand, ...sum(d.byLand, d.byWater) }), bundleText(d.lost)];
+    return came || lost ? { text: [came && `Привезено: ${came}`, lost && `не вывезено: ${lost}`].filter(Boolean).join('; '), tab: 'Хозяйство' } : null;
+  }],
+};
+
+const sum = (a: Record<string, number> = {}, b: Record<string, number> = {}): Record<string, number> =>
+  Object.fromEntries(Object.entries(b).map(([good, n]) => [good, n + (a[good] ?? 0)]));
+
+/** Итог последнего хода партии для игрока. */
+export function report(party: Party): Report {
+  const { me, game } = party;
+  const seen = seenOf(party);
+  const at = (cell: unknown): Line['cell'] => {
+    const found = game.board.cells[Number(cell)];
+    return found && { x: found.x, y: found.y };
+  };
+  const events = visibleEvents(party.events, me);
+  const retaken = new Set(events.filter((e) => e.type === 'politics/captured').map((e) => (e.data as Data).province));
+  const lines: Line[] = [];
+
+  for (const event of events) {
+    const d = (event.data ?? {}) as Data;
+    const refused = refusal(event, d);
+    if (refused) {
+      if (refused.order.power === me) lines.push({ rank: 0, bad: true, text: `Отказ: ${orderText(seen, refused.order)} — ${plain(refused.reason)}` });
+    } else if (event.type === 'stock/refused') {
+      if (d.power === me && !REPEATED.test(d.id)) lines.push({ rank: 0, bad: true, tab: 'Хозяйство', text: `Склад отказал: ${claimText(d.id)} — ${d.reason}${bundleText(d.cost) ? ` (нужно: ${bundleText(d.cost)})` : ''}` });
+    } else if (event.type === 'diplomacy/peaceOffered' && d.to === me) {
+      lines.push({ rank: 0, tab: 'Страны', text: `${name(d.power)} предлагает мир. Согласие — ваш приказ «мир» на экране «Страны»` });
+    } else if (event.type === 'trade/deal') {
+      const sold = d.seller === me;
+      lines.push({ rank: 4, tab: 'Рынок', text: `${sold ? 'Продано' : 'Куплено'}: ${word('good', d.good)} × ${d.count} по ${d.price} — ${sold ? 'покупатель' : 'продавец'} ${name(sold ? d.buyer : d.seller)}` });
+    } else if (event.type === 'stock/plundered') {
+      lines.push({ rank: 0, ...(d.from === me ? { bad: true as const } : {}), text: `Казна разграблена: ${name(d.from)} теряет ${d.money}, получает ${name(d.power)}` });
+    } else if (PUBLIC[event.type]) {
+      if (event.type === 'army/captured' && retaken.has(d.province)) continue; // то же самое скажет politics/captured
+      lines.push({ rank: 0, ...PUBLIC[event.type]!(d, at)! });
+    } else if (OWN[event.type] && d.power === me) {
+      const [rank, write] = OWN[event.type]!;
+      const line = write(d, at);
+      if (line) lines.push({ rank, ...line });
+    }
+  }
+  return { ending: endingOf(party), lines: lines.map((line, i) => [line, i] as const).sort(([a, i], [b, j]) => a.rank - b.rank || i - j).map(([line]) => line) };
+}
+
+/** Отказ в приказе: `engine/orderRejected` и `<модуль>/orderDropped` несут приказ и причину. */
+function refusal(event: GameEvent, d: Data): { order: Order; reason: string } | null {
+  return /\/order(Rejected|Dropped)$/.test(event.type) && d.order ? { order: d.order as Order, reason: String(d.reason ?? 'причина не названа') } : null;
+}
