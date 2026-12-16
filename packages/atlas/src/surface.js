@@ -22,10 +22,21 @@ function terrainSampler(data){
  return {height:(x,y)=>data.mesh?projectedHeight(data.mesh,x,y):Math.max(0,sample(data.height,x,y,-.12))*21,field:(x,y,k)=>sample(layers[k],x,y),
  coast:(x,y)=>sample(data.coastDist,x,y,-.5)*3.5};
 }
-function surfaceMesh(data){
- const W=data.grid.w,H=data.grid.h,K=1,S=64,rocks=[];
+function surfaceMesh(data,riverDistance=()=>.8){
+ const W=data.grid.w,H=data.grid.h,K=1,S=64,rocks=[],strand=[];
  const world=terrainSampler(data)
  const {noise:coastNoise,rand:joint}=randomField(data.grid.seed)
+ // Shared coastal profile. Sample the hinterland even when the contour
+ // falls outside its cell. Broad noise keeps adjacent beaches connected.
+ function hardness(x,y){
+  const f=world.coast
+  const bend=clamp((4*f(x,y)-f(x-.61,y)-f(x+.61,y)-f(x,y-.61)-f(x,y+.61))*.31,-1,1)
+  const dx=f(x+.23,y)-f(x-.23,y),dy=f(x,y+.23)-f(x,y-.23)
+  const t=.32/Math.max(.01,Math.hypot(dx,dy)),u=x+t*dx,v=y+t*dy
+  const stone=world.field(u,v,'scree'),wet=world.field(u,v,'marsh')
+  const geology=.47+.33*bend+.51*stone+.39*coastNoise(x,y,1.36,681)+.21*coastNoise(x,y,.65,689)
+  return clamp(geology-.45*wet)*smooth(clamp((riverDistance(x,y)-.17)/.38))
+ }
  // Piecewise planar rock joints. Rotated triangles give the shore straight
  // runs and abrupt changes of direction without following grid rows.
  function fracture(u,v){
@@ -36,7 +47,7 @@ function surfaceMesh(data){
  }
 // Zero crossings of the terrain mesh, in cell coordinates.
 function shoreline(nx,ny,steps){
- const stride=nx+1,N=stride*(ny+1),values=new Float32Array(N),distance=new Float32Array(N).fill(1),occupied=new Set();
+ const stride=nx+1,N=stride*(ny+1),hardnessMap=new Uint8Array(N),values=new Float32Array(N),distance=new Float32Array(N).fill(1),occupied=new Set();
  // Oblique fracture lines interrupt the smooth cell envelope. The rock
  // anchors and the water shader must see the same displaced contour.
  function contour(x,y){
@@ -51,7 +62,7 @@ function shoreline(nx,ny,steps){
   // Preserve narrow capes and cut deeper notches on long straight runs.
   const block=fracture(v/.89,(u-.24*v)/.75)
   const erosion=.15*ledge+.12*cut+.082*tooth+.16+.53*headland+.53*fault+.49*block+.31*Math.max(0,block)
-  return base+erosion*(1-smooth(clamp((Math.abs(base)-.18)/.77)))
+  return base+mix(.12*ledge+.052*cut,erosion,smooth(clamp(hardness(x,y)*1.6)))*(1-smooth(clamp((Math.abs(base)-.18)/.77)))
  }
  for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++)values[j*stride+i]=contour(i/steps-2,j/steps-2);
  function crossing(i,j,d,e,t){
@@ -60,7 +71,7 @@ function shoreline(nx,ny,steps){
    const pos=l*stride+k;
    distance[pos]=Math.min(distance[pos],((a-k)**2+(b-l)**2)/64)
   }
-  const key=Math.floor(a/1.5)+','+Math.floor(b/1.5);
+  const key=Math.floor(a/.95)+','+Math.floor(b/.95);
   if(occupied.has(key))return;
   occupied.add(key);
   const dx=contour(x+.125,y)-contour(x-.125,y),dy=contour(x,y+.125)-contour(x,y-.125);
@@ -70,18 +81,28 @@ function shoreline(nx,ny,steps){
 
   const depth=Math.max(0,-world.coast(x-.24*Math.cos(theta),y-.24*Math.sin(theta)));
   // Adjacent cuts share geology, and distant edits never renumber the coast.
-  const exposure=coastNoise(x,y,1.14,681)+rock*.62+depth*.16
-  const family=exposure>-.22||depth>1.03?0:4
+  const hard=hardness(x,y)
+  if(hard<.48){
+   if(riverDistance(x,y)<.14||joint(i,j,710)>.58)return
+   const wet=world.field(x+.24*Math.cos(theta),y+.24*Math.sin(theta),'marsh')
+   const kind=wet>.22||riverDistance(x,y)<.35?2:hard>.36||joint(i,j,711)<.24?3:joint(i,j,712)<.53?0:1
+   const inset=kind===2?.052:kind===3?.038:.13+.12*joint(i,j,713)
+   const u=x+inset*Math.cos(theta),v=y+inset*Math.sin(theta)
+   if(contour(u,v)>.035&&riverDistance(u,v)>.11)
+    strand.push([u,v,kind,(kind===3?.09:.16)*(.65+joint(i,j,714))])
+   return
+  }
+  const family=hard>.64?0:4
   const id=family+Math.min(3,Math.floor(2+2*coastNoise(x,y,.29,682)))
-  const len=S*(.57+.112*hash+.10*rock+.045*depth+.114*coastNoise(x,y,.42,947));
+  const len=S*(family===4?.73:.94)*(.57+.112*hash+.10*rock+.045*depth+.114*coastNoise(x,y,.42,947));
   // Keep the finer shoreline samples for the water even where a single
   // large face spans several crossings. Preserve corners with opposed normals.
   for(let n=rocks.length-1;n>=0;n--){
    const [u,v,angle,other]=rocks[n]
    if(y*S-v>S*.6)break
-   if(Math.cos(angle-theta)>.56&&Math.hypot(x*S-u,y*S-v)<S*(id<4&&other<4?.365:.27))return
+   if(Math.cos(angle-theta)>.56&&Math.hypot(x*S-u,y*S-v)<S*(id<4&&other<4?.125:.11))return
   }
-  rocks.push([x*S,y*S,theta,id,len,rock,depth])
+  rocks.push([x*S,y*S,theta,id,len,rock,depth,joint(i,j,741)])
  }
  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
   const k=j*stride+i,v=values[k];
@@ -92,23 +113,30 @@ function shoreline(nx,ny,steps){
  // each point to distinguish enclosed shallows from exposed rock faces.
  for(let k=0;k<N;k++){
   const d=Math.sqrt(distance[k])*3.5
-  if(values[k]>0||d>=3.5){distance[k]=values[k]>0?d:-d;continue}
+  if(d>=3.5){distance[k]=values[k]>0?d:-d;continue}
   const i=k%stride,j=Math.floor(k/stride)
   const x=i/steps-2,y=j/steps-2
+  const hard=hardness(x,y)
+  hardnessMap[k]=Math.round(255*hard)
+  // Compress positive distances to widen dry sand on sheltered strands.
+  if(values[k]>0){
+   distance[k]=d*mix(.56,1.34,smooth(clamp((hard-.09)/.46)))*(1+.29*coastNoise(x,y,.52,958))
+   continue
+  }
   let land=0
   for(const [a,b] of bearings){
    const u=i+a,v=j+b
    if(u>=0&&u<=nx&&v>=0&&v<=ny)land+=smooth(clamp(.5+values[v*stride+u]*.85))
   }
   const bank=coastNoise(x,y,1.23,948)+.52*coastNoise(x,y,.43,949)
-  const slope=clamp(1.39-.119*land+.64*bank,.56,2.26)
+  const slope=clamp(1.02-.116*land+1.06*hard+.49*bank,.56,2.26)
   distance[k]=-d*mix(slope,1,smooth(clamp((d-2.25)/1.25)))
  }
- return distance
+ return {coastSamples:distance,hardnessMap}
 }
  const steps=8,nx=(W+5)*steps,ny=(H+4)*steps;
  const bearings=[[6,0],[-6,0],[0,6],[0,-6],[4,4],[4,-4],[-4,4],[-4,-4]]
- const coastSamples=shoreline(nx,ny,steps);
+ const {coastSamples,hardnessMap}=shoreline(nx,ny,steps);
  const verts=new Float32Array((nx+1)*(ny+1)*10),ids=new Uint32Array(nx*ny*6);
  // Sample the shared mesh once, including a one-vertex skirt for centered differences.
  const stride=nx+3;
@@ -144,5 +172,5 @@ function shoreline(nx,ny,steps){
   }
  }
 
- return {verts,ids,rocks,cols:nx+1,...lighting}
+ return {verts,ids,rocks,strand,hardnessMap,cols:nx+1,...lighting}
 }
