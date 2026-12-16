@@ -27,7 +27,7 @@ import { stock } from './modules/stock/index.ts';
 import { technology } from './modules/technology/index.ts';
 import { trade } from './modules/trade/index.ts';
 import { transport } from './modules/transport/index.ts';
-import { viewFor as view, type BoardView } from './view/index.ts';
+import { seenBy as seen, viewFor as view, type BoardView } from './view/index.ts';
 
 /**
  * Модули партии в порядке работы внутри фазы. Порядок важен там, где в одной фазе
@@ -97,6 +97,11 @@ export function answer(game: Game, answers: readonly Answer[]): TurnResult {
 /** `board` контракта с миром: что держава видит на карте после последнего посчитанного хода. */
 export function viewFor(game: Game, power: PowerId): BoardView {
   return view(game.board, game.state, power);
+}
+
+/** Партия глазами державы: карта и всё открытое как есть, чужое скрытое пусто (свод «Соперники», Ъ4–Ъ6). Для ботов и подсказок, не для расчёта хода. */
+export function seenBy(game: Game, power: PowerId): Game {
+  return { ...game, state: deepFreeze(seen(game.state, power)) };
 }
 
 /** Растёт, когда меняется состояние модулей; сохранение другой версии отклоняется. */
