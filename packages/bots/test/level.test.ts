@@ -51,7 +51,7 @@ test('Ъ27: уровень задан до партии: приказа о нё�
   const game = on('easy');
   for (const order of ['level', 'difficulty', 'extra']) assert.equal(validate(game, { power: US, order, level: 'hard' }).ok, false);
   assert.deepEqual(resolveTurn(game, []).game.state.settings, game.state.settings);
-  // Вторая фора поверх первой — ошибка, а не тихая замена.
+  // Вторая фора поверх первой — ошибка, а не тихая замена: складывается только склад.
   assert.throws(() => leveled(game, US, 'hard'), /уже задана/);
 });
 
@@ -64,6 +64,38 @@ test('Ъ28: у каждой статьи может быть свой урове
   });
   const both = on('hard', { money: 'easy', techs: 'normal' });
   assert.deepEqual([start(both, US), start(both, FOE)], [[SMALL[0], ...NONE.slice(1)], [NONE[0], SMALL[1], SMALL[2], [], SMALL[4]]]);
+});
+
+// Прибавка к складу, как у Ь26: у Франции +50% ко всему, у Португалии +5%, до зерна, бумаги и ткани она при округлении не дошла.
+const PAID = { france: { lumber: 5, castIron: 5, grain: 4, paper: 3, cloth: 2, money: 1250 }, portugal: { lumber: 1, castIron: 1, money: 125 } };
+const paid = (level: Level, human: string): Game => {
+  const { powers, startYear, modules } = plain.state.settings;
+  return createGame(plain.grid, atLevel({ powers, startYear, modules: { ...modules, stock: { ...(modules.stock as object), extra: PAID } } }, [human], level), plain.state.seed);
+};
+
+test('Ъ27, Ь26: фора уровня складывается с прибавкой к складу, товар к товару, на всех пяти уровнях', () => {
+  const before = JSON.stringify(PAID);
+  const goods = ['lumber', 'castIron', 'grain', 'paper', 'cloth', 'money'] as const;
+  const stockOf = (game: Game, power: string): number[] => goods.map((good) => (game.state.modules as unknown as { stock: StockState }).stock[power]![good] ?? 0);
+  for (const level of LEVEL_NAMES) {
+    const [bare, game] = [leveled(plain, FOE, level), paid(level, FOE)];
+    for (const p of SIX) {
+      const more: Readonly<Record<string, number>> = (PAID as Readonly<Record<string, Readonly<Record<string, number>>>>)[p] ?? {};
+      assert.deepEqual(stockOf(game, p), stockOf(bare, p).map((n, i) => n + (more[goods[i]!] ?? 0)), `${level}, ${p}`);
+      // Остальные статьи форы прибавка к складу не задевает.
+      assert.deepEqual(start(game, p).slice(2), start(bare, p).slice(2), `${level}, ${p}`);
+    }
+  }
+  assert.deepEqual((paid('introductory', FOE).state.settings.modules.stock as { extra: unknown }).extra, {
+    france: { lumber: 19, castIron: 19, grain: 15, paper: 11, cloth: 8, money: 4750 },
+    portugal: PAID.portugal,
+  });
+  assert.equal(JSON.stringify(PAID), before, 'заданные настройки не тронуты');
+});
+
+test('Ъ26, Ь26: обычный уровень заданную прибавку не меняет', () => {
+  const options = { powers: SIX, modules: { stock: { extra: PAID } } };
+  assert.equal(JSON.stringify(atLevel(options, [US], 'normal')), JSON.stringify(options));
 });
 
 test('приёмка 10г: на обычном уровне состояние на старте прежнее побайтно', () => {
