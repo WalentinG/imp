@@ -1,0 +1,29 @@
+// Вход страницы: какой экран показан и когда партия записывается.
+import { gameScreen } from './gameScreen.ts';
+import { begin, endTurn, type Party } from './party.ts';
+import { startScreen } from './startScreen.ts';
+import { keep, recall } from './storage.ts';
+
+const app = document.querySelector<HTMLElement>('#app')!;
+const shelf = localStorage;
+
+function toStart(): void {
+  app.replaceChildren(startScreen({ saved: recall(shelf), resume: play, start: (found, me) => play(begin(found, me), true) }));
+}
+
+function play(party: Party, fresh = false): void {
+  if (fresh) keep(shelf, party);
+  let now = party;
+  app.replaceChildren(
+    gameScreen(party, {
+      endTurn() {
+        now = endTurn(now);
+        keep(shelf, now);
+        return now;
+      },
+      toStart,
+    }),
+  );
+}
+
+toStart();

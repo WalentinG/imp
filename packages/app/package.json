@@ -1,0 +1,23 @@
+{
+  "name": "@imp/app",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Экран игры: партия человека против ботов в браузере",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p . --incremental --tsBuildInfoFile node_modules/.cache/tsc.tsbuildinfo",
+    "test": "tsc -p . --incremental --tsBuildInfoFile node_modules/.cache/tsc.tsbuildinfo && node --disable-warning=ExperimentalWarning --test test/*.test.ts",
+    "build": "esbuild src/main.ts --bundle --format=esm --target=es2022 --minify --outfile=dist/app.js && cp index.html dist/"
+  },
+  "dependencies": {
+    "@imp/bots": "*",
+    "@imp/rules": "*",
+    "@imp/sketch": "*",
+    "@imp/worlds": "*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.9.0"
+  }
+}

@@ -1,0 +1,67 @@
+// Партия без экрана: начало, ход с ботами, запись и чтение сохранения. DOM здесь нет.
+import { bot, byCountry } from '@imp/bots';
+import { createGame, loadGame, resolveTurn, saveGame, seenBy, type Game, type GameEvent, type Order, type PowerId } from '@imp/rules';
+import { POLITICS, playing, type PoliticsState } from '@imp/rules/modules/politics';
+import { Refusal, makeWorld, type World } from '@imp/worlds';
+
+export interface Party {
+  readonly game: Game;
+  /** Держава игрока. */
+  readonly me: PowerId;
+  /** Номер мира `@imp/worlds`. */
+  readonly world: number;
+  /** События последнего хода. */
+  readonly events: readonly GameEvent[];
+}
+
+export interface Found {
+  /** Номер, на котором мир получился: не меньше запрошенного. */
+  readonly number: number;
+  readonly made: World;
+}
+
+/** Мир по номеру; на `Refusal` берётся следующий номер. */
+export function findWorld(number: number, tries = 50): Found {
+  for (let n = number; ; n++) {
+    try {
+      return { number: n, made: makeWorld(n) };
+    } catch (error) {
+      if (!(error instanceof Refusal) || n - number >= tries) throw error;
+    }
+  }
+}
+
+export function begin({ number, made }: Found, me: PowerId): Party {
+  if (!made.options.powers.includes(me)) throw new Error(`В мире ${number} нет державы ${me}`);
+  return { game: createGame(made.grid, made.options, made.seed), me, world: number, events: [] };
+}
+
+export const politics = (game: Game): PoliticsState => game.state.modules[POLITICS] as PoliticsState;
+
+/** Ход: приказы игрока и приказы ботов остальных держав считаются разом. Характеры — «по стране». */
+export function endTurn(party: Party, orders: readonly Order[] = []): Party {
+  const { game, me } = party;
+  const cast = byCountry(game.state.settings.powers);
+  const others = playing(game.board, game.state.settings, politics(game)).filter((p) => p !== me);
+  const all = [...orders, ...others.flatMap((p) => bot(seenBy(game, p), p, cast[p]))];
+  const result = resolveTurn(game, all);
+  if (result.status !== 'done') throw new Error(`Ход ${game.state.turn} ждёт ответов, а экрана для вопросов ещё нет`);
+  return { ...party, game: result.game, events: result.events };
+}
+
+interface SaveRecord {
+  readonly game: string;
+  readonly me: PowerId;
+  readonly world: number;
+  readonly events: readonly GameEvent[];
+}
+
+/** Одна запись: сохранение движка, страна игрока, номер мира, события последнего хода. */
+export const saveParty = (party: Party): string =>
+  JSON.stringify({ game: saveGame(party.game), me: party.me, world: party.world, events: party.events } satisfies SaveRecord);
+
+/** Бросает ошибку с причиной, если запись не читается или у движка другая версия сохранения. */
+export function loadParty(text: string): Party {
+  const record = JSON.parse(text) as SaveRecord;
+  return { game: loadGame(record.game), me: record.me, world: record.world, events: record.events };
+}
