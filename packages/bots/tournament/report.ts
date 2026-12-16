@@ -7,8 +7,8 @@ import { PATHS, type Cast, type Casts } from './cast.ts';
 import type { Match, Seats } from './match.ts';
 import { beats, percent, row, shareIn, shareOf, type Share } from './score.ts';
 
-const table = (head: readonly string[], rows: readonly string[]): string => [`| ${head.join(' | ')} |`, `|${' --- |'.repeat(head.length)}`, ...rows].join('\n');
-const range = ({ share, low, high }: Share): string => (Number.isNaN(share) ? '—' : `${percent(share)} (${percent(low)}–${percent(high)})`);
+export const table = (head: readonly string[], rows: readonly string[]): string => [`| ${head.join(' | ')} |`, `|${' --- |'.repeat(head.length)}`, ...rows].join('\n');
+export const range = ({ share, low, high }: Share): string => (Number.isNaN(share) ? '—' : `${percent(share)} (${percent(low)}–${percent(high)})`);
 const total = (list: readonly number[]): number => list.reduce((sum, n) => sum + n, 0);
 
 export function matchReport(rival: string, matches: readonly Match[], maps: readonly MapName[]): string {

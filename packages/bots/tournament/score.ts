@@ -15,16 +15,24 @@ const quantile = (freedom: number): number => {
   return z + (z ** 3 + z) / (4 * freedom) + (5 * z ** 5 + 16 * z ** 3 + 3 * z) / (96 * freedom ** 2) + (3 * z ** 7 + 19 * z ** 5 + 17 * z ** 3 - 15 * z) / (384 * freedom ** 3);
 };
 
-/** Ъ35: доля `hits` среди `of`; разброс — между номерами партий, а не между партиями: раздачи одного номера похожи. */
-export function shareOf(numbers: readonly { readonly hits: number; readonly of: number }[]): Share {
-  const sum = (f: (n: (typeof numbers)[number]) => number): number => numbers.reduce((total, n) => total + f(n), 0);
+type Numbers = readonly { readonly hits: number; readonly of: number }[];
+
+/** Ъ35: отношение `hits` к `of`; разброс — между номерами партий, а не между партиями: раздачи одного номера похожи. `hits` бывает и разностью, меньше нуля. */
+export function ratioOf(numbers: Numbers): Share {
+  const sum = (f: (n: Numbers[number]) => number): number => numbers.reduce((total, n) => total + f(n), 0);
   const all = sum((n) => n.of);
   const k = numbers.length;
   if (!all) return { share: NaN, low: NaN, high: NaN };
   const share = sum((n) => n.hits) / all;
-  if (k < 2) return { share, low: 0, high: 1 };
+  if (k < 2) return { share, low: -Infinity, high: Infinity };
   const spread = quantile(k - 1) * (Math.sqrt((k / (k - 1)) * sum((n) => (n.hits - share * n.of) ** 2)) / all);
-  return { share, low: Math.max(0, share - spread), high: Math.min(1, share + spread) };
+  return { share, low: share - spread, high: share + spread };
+}
+
+/** Доля `hits` среди `of` — то же в границах от 0 до 1. */
+export function shareOf(numbers: Numbers): Share {
+  const { share, low, high } = ratioOf(numbers);
+  return { share, low: Math.max(0, low), high: Math.min(1, high) };
 }
 
 /** Ъ34: доля побед нового среди партий, где победа была. */

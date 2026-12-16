@@ -9,6 +9,7 @@
     "build": "npm run build -w @imp/atlas",
     "test": "npm test -w @imp/rules && npm test -w @imp/bots && npm test -w @imp/worlds && npm test -w @imp/sketch && npm test -w @imp/app && npm test -w @imp/atlas && npm test -w @imp/gridtools",
     "tournament": "npm run tournament -w @imp/bots --",
+    "tournament:fair": "npm run tournament:fair -w @imp/bots --",
     "balance:newworld": "npm run balance:newworld -w @imp/bots --",
     "journal:newworld": "npm run journal:newworld -w @imp/bots"
   }

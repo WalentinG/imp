@@ -9,6 +9,7 @@
     "typecheck": "tsc -p . --incremental --tsBuildInfoFile node_modules/.cache/tsc.tsbuildinfo",
     "test": "tsc -p . --incremental --tsBuildInfoFile node_modules/.cache/tsc.tsbuildinfo && node --disable-warning=ExperimentalWarning --test test/*.test.ts",
     "tournament": "node --disable-warning=ExperimentalWarning tournament/run.ts",
+    "tournament:fair": "node --disable-warning=ExperimentalWarning tournament/fair/run.ts",
     "balance:newworld": "node --disable-warning=ExperimentalWarning tournament/balance.ts",
     "journal:newworld": "node --disable-warning=ExperimentalWarning tournament/journalNewWorld.ts"
   },
@@ -16,6 +17,7 @@
     "@imp/rules": "*"
   },
   "devDependencies": {
+    "@imp/worlds": "*",
     "@types/node": "^22.20.8",
     "typescript": "^5.9.0"
   }
