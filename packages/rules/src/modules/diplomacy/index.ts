@@ -104,6 +104,7 @@ export const diplomacy = defineModule<DiplomacyState>({
       for (const { order, power, minor, mission, claim } of openings(orders)) {
         if (!events.some((e) => e.type === 'stock/claim' && (e.data as Claim).id === claim)) continue; // отпало ещё в фазе 0
         if ([power, minor].some((country) => fallen.includes(country))) out.push(dropped(order, 'страна пала в этот ход'));
+        else if (!(minor in (state.relations[power] ?? {}))) out.push(dropped(order, GONE)); // страну в этот же ход взял заступник
         else if (granted(events, claim)) {
           state.missions[power]![minor] = mission;
           out.push({ type: 'diplomacy/opened', data: { power, minor, mission } satisfies Opened });

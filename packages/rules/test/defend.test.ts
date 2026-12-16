@@ -59,6 +59,9 @@ test('Ы25: страна сразу присоединяется к заступ
   assert.equal(said(events, 'army/joined')[0]!.regiments.length, 4);
   assert.deepEqual(arm(game).filter((r) => r.owner === 'france').length, 4);
   assert.deepEqual([dip(game).relations.france, dip(game).missions.holland], [{}, {}]);
+  // Консульство в стране, которую в этот же ход взял заступник, не открывается: деньги ушли, как у павшей страны.
+  const late = step(ties(both, { missions: { holland: {} } }), [defend('france'), to('alba', 'consulate', 'holland')]);
+  assert.deepEqual([said(late.events, 'diplomacy/orderDropped').map((d) => d.reason), dip(late.game).missions.holland, said(late.events, 'diplomacy/opened')], [['страна присоединилась в этот ход'], {}, []]);
 });
 
 test('Ы26: страна выбирает того, с кем отношения лучше; при равных — по очереди Б3; остальные в войну не вступают', () => {
