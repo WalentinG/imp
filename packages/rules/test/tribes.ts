@@ -1,6 +1,9 @@
 // Карта с Новым Светом («Свод правил — новый свет», раздел 11): внизу Португалия, Испания и малая страна Альба,
 // через три ряда моря — ацтеки (области 6 и 7, в них все шесть новых клеток) и тупи (область 8). Север ацтеков с берега не виден, у города области 7 нет порта.
 import { createGame, type Game, type Grid } from '../src/index.ts';
+import { newWorldCells } from '../src/modules/civilians/hidden.ts';
+import { at, civ, patch } from './helpers.ts';
+import { dip, ties } from './lands.ts';
 
 export const tribesGrid: Grid = {
   version: 1,
@@ -56,3 +59,21 @@ export const TRIBES = {
 
 export const tribes = (modules: Record<string, unknown> = {}, seed = 1): Game =>
   createGame(tribesGrid, { powers: ['portugal', 'spain'], modules: { politics: TRIBES, ...modules } }, seed);
+
+/** Португалия и Испания видят весь Новый Свет. */
+export function charted(game = tribes()): Game {
+  const all = newWorldCells(game.board, game.state.settings);
+  return patch(game, 'civilians', { ...civ(game), seen: { portugal: [...all], spain: [...all] } });
+}
+/** Отряды стоят на клетках: stand(game, { [EXPLORER]: [4, 4] }). Нет такого — появляется, вид и держава берутся из имени. */
+export function stand(game: Game, where: Record<string, [number, number]>): Game {
+  const units = civ(game).units.filter((u) => !(u.id in where));
+  const put = Object.entries(where).map(([id, xy]) => {
+    const [power, kind] = id.split('-') as [string, (typeof units)[number]['kind']];
+    return { id, power, kind, cell: at(game, ...xy), asleep: false };
+  });
+  return patch(game, 'civilians', { ...civ(game), units: [...units, ...put] });
+}
+/** У держав посольства в странах с самого начала: embassies(game, 'portugal', 'aztec', 'alba'). */
+export const embassies = (game: Game, power: string, ...minors: string[]): Game =>
+  ties(game, { missions: { [power]: { ...dip(game).missions[power], ...Object.fromEntries(minors.map((m) => [m, 'embassy' as const])) } } });

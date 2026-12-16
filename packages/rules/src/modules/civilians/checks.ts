@@ -1,27 +1,29 @@
-// Проверка приказов отрядам: каждый отдельно и все приказы хода вместе (раздел 6 свода «Земля и перевозки», раздел 4 свода «Железные дороги и города», раздел 8 свода «Армия и бой»).
-// Покупка отрядов — в hire.ts.
+// Проверка приказа отряду (раздел 6 свода «Земля и перевозки», раздел 4 свода «Железные дороги и города», раздел 8 свода «Армия и бой»).
+// Приказы хода вместе — в plan.ts, покупка отрядов — в hire.ts.
 
 import { no, OK, type DeepReadonly, type Order, type Verdict } from '../../core/index.ts';
 import { cellAt, type Board, type Cell, type CellId } from '../../board/index.ts';
 import { FORT_WORK, LEVEL_WORK, NO_PORT_TERRAIN, PORT_WORK, RAIL_WORK, TOWN_WORK, roadWork, type Bundle, type Good, type UnitKind } from '../../content/index.ts';
 import type { ReadCtx } from '../../engine/index.ts';
+import { DIPLOMACY, type DiplomacyState } from '../diplomacy/api.ts';
 import { POLITICS, capitalCells, ownerOf, type PoliticsState } from '../politics/api.ts';
 import { STOCK, has, type StockState } from '../stock/api.ts';
 import { TECHNOLOGY, fortCap, levelCap, railTerrain, townsOpen, type TechnologyState } from '../technology/api.ts';
 import { links } from '../transport/api.ts';
-import { offLimits, type Land } from './access.ts';
+import { barred, offLimits, type Land } from './access.ts';
 import { CIVILIANS, fortOf, hasRail, hasRoad, levelOf, unitAt, type CiviliansState, type Unit, type WorkKind } from './api.ts';
 
 type State = DeepReadonly<CiviliansState>;
 
-interface Env extends Land {
+export interface Env extends Land {
   readonly science: DeepReadonly<TechnologyState>;
+  readonly turn: number;
   /** null — материалы не проверять (их уже списал или не списал склад). */
   readonly stock: DeepReadonly<StockState> | null;
 }
 
 /** Разобранный приказ: кто, куда, сколько стоит и какую работу начинает. */
-interface Task {
+export interface Task {
   readonly order: Order;
   readonly unit: DeepReadonly<Unit>;
   readonly target: CellId | null;
@@ -45,14 +47,19 @@ const TITLE: Readonly<Record<UnitKind, string>> = { builder: 'строитель
 
 const nearWater = (board: Board, cell: Cell): boolean => cell.river || cell.neighbors.some((n) => board.cells[n]!.terrain?.water);
 
+/** Й27: идёт ли на клетке или на участке от неё до `target` чья-то стройка; разведка не мешает. */
+const underWay = (state: State, cell: CellId, target: CellId | null): boolean =>
+  state.works.some((w) => w.kind !== 'survey' && (w.cell === cell || (w.to === cell && w.cell === target)));
+
 /** Проверка одного приказа по правилам свода (раздел 6). Строка — причина отказа. */
-function inspect(order: Order, env: Env): Task | string {
+export function inspect(order: Order, env: Env): Task | string {
   const { board, politics, state } = env;
   const unit = state.units.find((u) => u.id === order.unit);
   if (!unit || unit.power !== order.power) return 'нет такого отряда';
   const need = WHO[order.order];
   if (need && unit.kind !== need) return `это делает ${TITLE[need]}`;
   const task = (target: CellId | null = null, kind: WorkKind | null = null, spec: { cost: Bundle; turns: number } | null = null): Task | string => {
+    if (kind && kind !== 'survey' && underWay(state, unit.cell, target)) return 'здесь уже строят';
     if (spec && env.stock && !has(env.stock, unit.power, spec.cost)) return 'не хватает материалов';
     return { order, unit, target, cost: spec?.cost ?? null, work: kind ? { kind, turns: spec?.turns ?? 1 } : null };
   };
@@ -62,6 +69,10 @@ function inspect(order: Order, env: Env): Task | string {
 
   const here = board.cells[unit.cell]!;
   const mine = (cell: Cell): boolean => ownerOf(board, politics, cell.id) === unit.power;
+  /** Й26: дороги, рельсы, порты и форты строят и там, куда отряд пускает посольство. */
+  const shut = barred(env, unit.power, unit.kind, here.id);
+  /** Г23, Й29: участок не выходит за границу страны. */
+  const abroad = (to: Cell): boolean => ownerOf(board, politics, to.id) !== ownerOf(board, politics, here.id);
   const there = (): Cell | string => {
     const cell = typeof order.x === 'number' && typeof order.y === 'number' ? cellAt(board, order.x, order.y) : undefined;
     if (!cell?.terrain) return 'нет такой клетки';
@@ -77,7 +88,8 @@ function inspect(order: Order, env: Env): Task | string {
     }
     case 'improve': {
       const terrain = here.terrain!;
-      if (!mine(here)) return 'чужая клетка';
+      if (shut) return shut;
+      if (!mine(here)) return 'земля не куплена'; // Й26
       if (!terrain.resource) return 'клетка без ресурса';
       let good = terrain.resource as Good;
       if (terrain.needsSurvey) {
@@ -95,14 +107,16 @@ function inspect(order: Order, env: Env): Task | string {
       const to = there();
       if (typeof to === 'string') return to;
       if (!here.neighbors.includes(to.id)) return 'не соседняя клетка';
-      if (!mine(here)) return 'чужая клетка';
+      if (shut) return shut;
+      if (abroad(to)) return 'чужая клетка';
       return hasRoad(state, here.id, to.id) ? 'дорога уже есть' : task(to.id, 'road', roadWork(here.code, to.code));
     }
     case 'rail': {
       const to = there();
       if (typeof to === 'string') return to;
       if (!here.neighbors.includes(to.id)) return 'не соседняя клетка';
-      if (!mine(here)) return 'чужая клетка';
+      if (shut) return shut;
+      if (abroad(to)) return 'чужая клетка';
       if (!hasRoad(state, here.id, to.id)) return 'нет дороги';
       if (hasRail(state, here.id, to.id)) return 'рельсы уже есть';
       const codes = [here.code, to.code];
@@ -110,7 +124,7 @@ function inspect(order: Order, env: Env): Task | string {
       return codes.every((code) => open.includes(code)) ? task(to.id, 'rail', RAIL_WORK) : 'нужна наука';
     }
     case 'port': {
-      if (!mine(here)) return 'чужая клетка';
+      if (shut) return shut;
       if (state.ports.includes(here.id) || capitalCells(board, politics).includes(here.id)) return 'порт уже есть';
       if (NO_PORT_TERRAIN.includes(here.code)) return 'холмы или горы';
       return nearWater(board, here) ? task(here.id, 'port', PORT_WORK) : 'нет воды рядом';
@@ -125,7 +139,7 @@ function inspect(order: Order, env: Env): Task | string {
       return link.land || link.water ? task(here.id, 'town', TOWN_WORK) : 'город не связан со столицей';
     }
     case 'fort': {
-      if (!mine(here)) return 'чужая клетка';
+      if (shut) return shut;
       if (!board.towns.some((t) => t.cell === here.id)) return 'не город';
       const level = fortOf(state, here.id);
       if (!FORT_WORK[level + 1]) return 'предел уровня';
@@ -140,41 +154,12 @@ function inspect(order: Order, env: Env): Task | string {
   }
 }
 
-/**
- * Приказы хода вместе: каждый проверен сам, но два могут мешать друг другу.
- * Первый по порядку остаётся, второй отпадает: один приказ на отряд (Г22),
- * на клетке один отряд от державы (Г2, Й27), один участок дороги или рельсов — одна стройка.
- */
-export function plan(orders: readonly Order[], env: Env): { tasks: Task[]; dropped: { order: Order; reason: string }[] } {
-  const tasks: Task[] = [];
-  const dropped: { order: Order; reason: string }[] = [];
-  const busy = new Set<string>();
-  const taken = new Set<string>();
-  const edges = new Set<string>();
-  for (const order of orders) {
-    const task = inspect(order, env);
-    let reason: string | null = typeof task === 'string' ? task : null;
-    if (typeof task !== 'string') {
-      const edge = task.work?.kind === 'road' || task.work?.kind === 'rail' ? [task.unit.cell, task.target].sort().join('-') : null;
-      if (busy.has(task.unit.id)) reason = 'отряду уже отдан приказ';
-      else if (order.order === 'move' && taken.has(`${order.power}:${task.target}`)) reason = 'клетка занята';
-      else if (edge && edges.has(edge)) reason = 'этот участок уже строят';
-      else {
-        busy.add(task.unit.id);
-        if (order.order === 'move') taken.add(`${order.power}:${task.target}`);
-        if (edge) edges.add(edge);
-        tasks.push(task);
-      }
-    }
-    if (reason) dropped.push({ order, reason });
-  }
-  return { tasks, dropped };
-}
-
 export const envOf = (ctx: ReadCtx, state: State, withStock: boolean): Env => ({
   board: ctx.board,
   settings: ctx.settings,
   politics: ctx.read<PoliticsState>(POLITICS),
+  diplomacy: ctx.read<DiplomacyState>(DIPLOMACY),
+  turn: ctx.turn,
   state,
   science: ctx.read<TechnologyState>(TECHNOLOGY),
   stock: withStock ? ctx.read<StockState>(STOCK) : null,
@@ -184,5 +169,3 @@ export const check = (order: Order, ctx: ReadCtx): Verdict => {
   const result = inspect(order, envOf(ctx, ctx.read<CiviliansState>(CIVILIANS), true));
   return typeof result === 'string' ? no(result) : OK;
 };
-
-export const forUnits = (orders: readonly Order[]): Order[] => orders.filter((o) => o.order !== 'hire');

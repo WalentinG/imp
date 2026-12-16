@@ -13,9 +13,10 @@ import { POLITICS, capitalOf, cellsOf, fallenIn, ifPlaying, minorsOnMap, newWorl
 import { claim, granted } from '../stock/api.ts';
 import { CIVILIANS, unitAt, type CiviliansState } from './api.ts';
 import { evict } from './access.ts';
-import { check, envOf, forUnits, plan } from './checks.ts';
+import { check, envOf } from './checks.ts';
 import { explore } from './explore.ts';
 import { checkHire, freePlaces, hires, newUnit } from './hire.ts';
+import { forUnits, plan } from './plan.ts';
 import { raise, settleMinor } from './start.ts';
 import { advance } from './works.ts';
 
@@ -106,9 +107,10 @@ export const civilians = defineModule<CiviliansState>({
         state.works = state.works.filter((w) => w.unit !== unit);
       };
 
-      events.push(...evict({ board: ctx.board, settings: ctx.settings, politics, state }, ctx.events));
+      const env = { ...envOf(ctx, state, false), state };
+      events.push(...evict(env, ctx.events));
 
-      const { tasks, dropped } = plan(forUnits(ctx.orders), envOf(ctx, state, false));
+      const { tasks, dropped } = plan(forUnits(ctx.orders), env);
       for (const task of tasks) {
         const unit = state.units.find((u) => u.id === task.unit.id)!;
         if (task.cost && !granted(ctx.events, claimId(unit.id))) {

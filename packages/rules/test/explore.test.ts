@@ -7,7 +7,7 @@ import { hiddenFrom } from '../src/modules/civilians/api.ts';
 import { BUILDER, ENGINEER, EXPLORER, at, civ, cmd, patch, pol, turn, unit } from './helpers.ts';
 import { afloat, sail } from './fleets.ts';
 import { said } from './lands.ts';
-import { tribes } from './tribes.ts';
+import { charted, stand, tribes } from './tribes.ts';
 
 const P1 = 'portugal-carrack-1';
 const SCOUT = 'spain-explorer-1';
@@ -18,11 +18,6 @@ const reason = (game: Game, order: Order): string | null => {
   const verdict = validate(game, order);
   return verdict.ok ? null : verdict.reason;
 };
-/** Корабли уже стоят в зонах, отряды — на клетках; открытое — как после хода. */
-const stand = (game: Game, where: Record<string, [number, number]>): Game =>
-  patch(game, 'civilians', { ...civ(game), units: civ(game).units.map((u) => (where[u.id] ? { ...u, cell: at(game, ...where[u.id]!) } : u)) });
-/** Португалия и Испания видят весь Новый Свет. */
-const charted = (game = tribes()): Game => patch(game, 'civilians', { ...civ(game), seen: { portugal: [...hidden(game)], spain: [...hidden(game)] } });
 
 test('Й5: в начале скрыты вся суша Нового Света и море у его берегов', () => {
   const game = tribes();
@@ -83,14 +78,14 @@ test('Й9: в Новом Свете старатель в тот же ход р�
   assert.deepEqual(said(resolveTurn(game, [cmd('move', EXPLORER, 2, 10)]).events, 'civilians/surveyed'), []);
 });
 
-test('Й10: старатель ходит по малым странам, племенам и ничьим областям без посольства; в державу нельзя, другим отрядам — никуда', () => {
+test('Й10: старатель ходит по малым странам, племенам и ничьим областям без посольства; в державу нельзя, другим отрядам нужно посольство (Й25)', () => {
   const game = charted();
   const go = (id: string, x: number, y: number, g = game) => reason(g, cmd('move', id, x, y));
   assert.deepEqual([go(EXPLORER, 13, 9), go(EXPLORER, 4, 4), go(EXPLORER, 12, 3)], [null, null, null]);
   assert.equal(go(EXPLORER, 7, 8), 'чужая клетка'); // Испания
   const { 4: _, ...owners } = pol(game).owners;
   assert.equal(go(EXPLORER, 7, 11, patch(game, 'politics', { ...pol(game), owners })), null);
-  for (const id of [BUILDER, ENGINEER]) assert.deepEqual([go(id, 13, 9), go(id, 4, 4)], ['чужая клетка', 'чужая клетка']);
+  for (const id of [BUILDER, ENGINEER]) assert.deepEqual([go(id, 13, 9), go(id, 4, 4)], ['нет посольства', 'нет посольства']);
   // На чужой земле он остаётся, и руду Альбы разведывает приказом.
   const there = turn(turn(game, [cmd('move', EXPLORER, 14, 10)]));
   assert.equal(unit(there, EXPLORER)!.cell, at(game, 14, 10));

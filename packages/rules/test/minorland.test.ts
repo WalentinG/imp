@@ -47,7 +47,7 @@ test('З4: страна ничего не строит, и чужой отряд
   const field = at(game, 4, 1); // пшеница у Порту
   const order = { ...cmd('improve', builder), power: 'spain' };
   const there = patch(game, 'civilians', { ...civ(game), units: civ(game).units.map((u) => (u.id === builder ? { ...u, cell: field } : u)) });
-  assert.deepEqual(validate(there, order), { ok: false, reason: 'чужая клетка' });
+  assert.deepEqual(validate(there, order), { ok: false, reason: 'нет посольства' });
 });
 
 /** Альба на карте; на торгах — страны из списка. */

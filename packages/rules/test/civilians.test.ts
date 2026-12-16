@@ -197,7 +197,7 @@ test('Г13: срок работы — 1, 2, 3 и 4 хода для уровне�
 test('Г14: нельзя улучшать чужую клетку, клетку на пределе, неразведанную руду, клетку без ресурса и без материалов', () => {
   let game = turn(solo(), [cmd('move', BUILDER, 5, 3)]);
   const lost = patch(game, 'politics', { ...pol(game), owners: { ...pol(game).owners, 3: 'spain' } });
-  assert.equal(reason(lost, cmd('improve', BUILDER)), 'чужая клетка');
+  assert.equal(reason(lost, cmd('improve', BUILDER)), 'нет посольства');
   const full = solo(RICH);
   assert.equal(reason(patch(full, 'civilians', { ...civ(full), levels: { [at(full, 3, 4)]: 4 } }), cmd('improve', BUILDER)), 'предел уровня');
   assert.equal(reason(turn(solo(), [cmd('move', BUILDER, 3, 3)]), cmd('improve', BUILDER)), 'руда не разведана');

@@ -1,9 +1,10 @@
-// Кому куда можно: переходы по чужой земле и что с отрядом, когда стоять там больше нельзя (Г4, Г5, Й10, Й11, Й28).
+// Кому куда можно: переходы по чужой земле и что с отрядом, когда стоять там больше нельзя (Г4, Г5, Й10, Й11, Й25, Й28).
 
 import type { DeepReadonly, GameEvent, PowerId } from '../../core/index.ts';
 import type { Board, CellId } from '../../board/index.ts';
 import type { UnitKind } from '../../content/index.ts';
 import type { Settings } from '../../engine/index.ts';
+import { missionOf, type DiplomacyState } from '../diplomacy/api.ts';
 import { ownerOf, playing, type Annexed, type PoliticsState } from '../politics/api.ts';
 import type { CiviliansState, Returned } from './api.ts';
 import { hiddenFrom } from './hidden.ts';
@@ -14,15 +15,18 @@ export interface Land {
   readonly board: Board;
   readonly settings: Settings;
   readonly politics: DeepReadonly<PoliticsState>;
+  readonly diplomacy: DeepReadonly<DiplomacyState>;
   readonly state: DeepReadonly<CiviliansState>;
 }
 
-/** Почему отряду этого вида нельзя на клетку суши; null — можно. Й10: старатель ходит ещё по малым странам, племенам и ничьим областям. */
-function barred({ board, settings, politics }: Land, power: PowerId, kind: UnitKind, cell: CellId): string | null {
+/** Почему отряду этого вида нельзя на клетку суши; null — можно. Й10: старатель ходит ещё по малым странам, племенам и ничьим областям. Й25: остальным в малую страну и племя нужно посольство. */
+export function barred({ board, settings, politics, diplomacy }: Land, power: PowerId, kind: UnitKind, cell: CellId): string | null {
   const owner = ownerOf(board, politics, cell);
   if (owner === power) return null;
-  const open = kind === 'explorer' && board.cells[cell]!.province !== 0 && (owner === null || !settings.powers.includes(owner));
-  return open ? null : 'чужая клетка';
+  if (board.cells[cell]!.province === 0 || (owner !== null && settings.powers.includes(owner))) return 'чужая клетка';
+  if (kind === 'explorer') return null;
+  if (owner === null) return 'чужая клетка';
+  return missionOf(diplomacy, power, owner) === 'embassy' ? null : 'нет посольства';
 }
 
 /** Почему отряд не послать на клетку карты; null — можно. Й11: о закрытой клетке не сказано даже, море ли там. */
