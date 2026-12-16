@@ -22,14 +22,47 @@ export const NEIGHBORS: readonly (readonly CellId[])[] = ALL.map((id) =>
 /** Мир с таким номером построить нельзя; текст говорит почему. */
 export class Refusal extends Error {}
 
+// Общие для всех обходов: порядок обхода и шаги до клетки (−1 — не дошли). После обхода `steps` снова вся из −1.
+const order = new Int32Array(ALL.length);
+const steps = new Int16Array(ALL.length).fill(-1);
+
+/** Обход в ширину от `from` по клеткам `cells`; `visit` получает клетку и шаги до неё в порядке обхода. */
+function sweep(cells: Cells, from: CellId, visit: (id: CellId, far: number) => void): void {
+  let size = 1;
+  order[0] = from;
+  steps[from] = 0;
+  for (let i = 0; i < size; i++) {
+    const a = order[i]!;
+    const next = steps[a]! + 1;
+    for (const b of NEIGHBORS[a]!)
+      if (steps[b] === -1 && cells.has(b)) {
+        steps[b] = next;
+        order[size++] = b;
+      }
+  }
+  for (let i = 0; i < size; i++) {
+    const id = order[i]!;
+    visit(id, steps[id]!);
+    steps[id] = -1;
+  }
+}
+
+/** Сумма шагов от `from` до всех клеток `cells`, куда есть путь. */
+export function stepsSum(cells: Cells, from: CellId): number {
+  let sum = 0;
+  sweep(cells, from, (_, far) => (sum += far));
+  return sum;
+}
+
 /** Длина кратчайшего пути от `from` до каждой клетки `cells`, не выходя из них; `cost` — цена входа в клетку. */
 export function distances(cells: Cells, from: CellId, cost?: (id: CellId) => number): Map<CellId, number> {
-  const far = new Map([[from, 0]]);
-  // Все шаги равны: первый найденный путь и есть кратчайший. Новые клетки Map обходит сама.
+  // Все шаги равны: первый найденный путь и есть кратчайший.
   if (!cost) {
-    for (const [a, steps] of far) for (const b of NEIGHBORS[a]!) if (cells.has(b) && !far.has(b)) far.set(b, steps + 1);
+    const far = new Map<CellId, number>();
+    sweep(cells, from, (id, way) => far.set(id, way));
     return far;
   }
+  const far = new Map([[from, 0]]);
   let wave = new Set([from]);
   while (wave.size) {
     const next = new Set<CellId>();

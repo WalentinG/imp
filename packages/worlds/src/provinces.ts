@@ -1,6 +1,6 @@
 // Ь4, Ь10, Ь12: страна делится на равные области, в каждой один город.
 import { spread } from './centers.ts';
-import { NEIGHBORS, Refusal, distances, type CellId, type Cells } from './field.ts';
+import { NEIGHBORS, Refusal, stepsSum, type CellId, type Cells } from './field.ts';
 import type { Country } from './countries.ts';
 import type { Random } from './random.ts';
 import { split } from './split.ts';
@@ -18,8 +18,7 @@ export interface Province {
 
 /** Середина области: клетка, от которой до остальных в сумме ближе всего. */
 function middle(cells: Cells, allowed: readonly CellId[]): CellId | undefined {
-  const sum = (id: CellId): number => [...distances(cells, id).values()].reduce((a, b) => a + b, 0);
-  return allowed.map((id) => ({ id, sum: sum(id) })).sort((a, b) => a.sum - b.sum || a.id - b.id)[0]?.id;
+  return allowed.map((id) => ({ id, sum: stepsSum(cells, id) })).sort((a, b) => a.sum - b.sum || a.id - b.id)[0]?.id;
 }
 
 /** Области страны; первая — со столицей. */

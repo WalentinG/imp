@@ -68,7 +68,12 @@ export function gridOf({ world, nations, rivers, codes, west }: Draft): Grid {
   };
 }
 
-export const boardOf = (draft: Draft): Board => buildBoard(gridOf(draft));
+const boards = new WeakMap<Draft, Board>();
+/** Поле черновика; строится один раз на черновик. */
+export function boardOf(draft: Draft): Board {
+  if (!boards.has(draft)) boards.set(draft, buildBoard(gridOf(draft)));
+  return boards.get(draft)!;
+}
 export const realmsOf = ({ nations }: Draft): Realm[] => nations.map(({ name, power, numbers, capital }) => ({ name, power, provinces: numbers, capital }));
 export const priceOf = (draft: Draft, ore?: Ore): Report => priceStart(boardOf(draft), realmsOf(draft), ore, draft.voyages);
 

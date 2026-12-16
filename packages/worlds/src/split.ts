@@ -11,19 +11,27 @@ export function split(land: Cells, centers: readonly CellId[], areas: readonly n
   const cells = [...land];
   const ways = centers.map((c) => {
     const far = distances(land, c, cost);
-    return cells.map((id) => far.get(id)!);
+    return Float64Array.from(cells, (id) => far.get(id) ?? NaN);
   });
   const weights = centers.map(() => 0);
-  let best: number[] = [];
+  let best = new Uint8Array(0);
   let bestMiss = Infinity;
   for (let round = 0; round < ROUNDS && bestMiss >= 1; round++) {
-    const owner = cells.map((_, i) => {
-      let min = 0;
-      for (let c = 1; c < centers.length; c++) if (ways[c]![i]! - weights[c]! < ways[min]![i]! - weights[min]!) min = c;
-      return min;
-    });
+    const owner = new Uint8Array(cells.length);
     const have = centers.map(() => 0);
-    for (const c of owner) have[c]!++;
+    for (let i = 0; i < cells.length; i++) {
+      let min = 0;
+      let least = ways[0]![i]! - weights[0]!;
+      for (let c = 1; c < centers.length; c++) {
+        const way = ways[c]![i]! - weights[c]!;
+        if (way < least) {
+          min = c;
+          least = way;
+        }
+      }
+      owner[i] = min;
+      have[min]!++;
+    }
     const miss = Math.max(...have.map((n, c) => Math.abs(n - areas[c]!)));
     if (miss < bestMiss) [best, bestMiss] = [owner, miss];
     const step = 4 / (1 + round / 20);
