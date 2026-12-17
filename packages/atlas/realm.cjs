@@ -1,11 +1,13 @@
 // Часть map.cjs: своя страна, имена стран, купленная земля и рельсы — по кадрам окна телефона.
 const assert=require('node:assert/strict'),{placeNames}=require('./dist/world')
 const width=390,height=844
+// Имена как в игре: русские длиннее.
+const russian={england:'Англия',france:'Франция',holland:'Голландия',portugal:'Португалия',spain:'Испания',sweden:'Швеция',alba:'Шотландия',bern:'Берн',corsica:'Корсика',denmark:'Дания',flanders:'Фландрия',genoa:'Генуя'}
 module.exports=async(view,map,{me,all},camera)=>{
  // Пауза после кадра: без неё холсты кадров не освобождаются и память кончается.
  const shot=async(board,x,y,zoom)=>{map.show(board);map.look(x,y,zoom);const frame=view.paint();await new Promise(setImmediate);return frame}
  const points=(a,b)=>{const list=[];for(let i=0;i<a.length;i+=4)if(a[i]!==b[i]||a[i+1]!==b[i+1]||a[i+2]!==b[i+2])list.push([i/4%width,Math.floor(i/4/width)]);return list}
- const owners=[...new Set(Object.values(all.owners))],names=Object.fromEntries(owners.map(id=>[id,[id]]))
+ const owners=[...new Set(Object.values(all.owners))],names=Object.fromEntries(owners.map(id=>[id,[russian[id]]]))
  const at=(x,y)=>{const {left,top,cell}=camera();return [left+(x+(y&1)/2+.5)*cell,top+(y+.5)*cell,cell]}
 
  // Граница своей страны видна вблизи и издали, чужая рядом с ней намного тоньше.
@@ -22,7 +24,7 @@ module.exports=async(view,map,{me,all},camera)=>{
   for(const [px,py] of marked)for(const [cx,cy,cell] of spots)assert(Math.abs(px-cx)>cell*.3||Math.abs(py-cy)>cell*.3,'имя закрыло клетку при '+[zoom,px,py,cx,cy,cell])
  }
  const far=[23,16,.13],bare=await shot(all,...far) // вся карта в окне
- for(const id of owners)assert(points(await shot({...all,names:{[id]:[id]}},...far),bare).length>20,'нет имени: '+id)
+ for(const id of owners)assert(points(await shot({...all,names:{[id]:names[id]}},...far),bare).length>20,'нет имени: '+id)
 
  // Купленная клетка и рельсы.
  const lot={x:38,y:17,owner:'france'},road=all.roads[0]

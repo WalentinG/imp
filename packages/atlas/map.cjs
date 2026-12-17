@@ -2,6 +2,9 @@
 const fs=require('fs'),assert=require('node:assert/strict'),{createCanvas,GlobalFonts,Image,Path2D}=require('@napi-rs/canvas')
 // Буквы не зависят от машины: на сервере GitHub шрифтов с буквами нет, и имена рисовались пустыми.
 assert(GlobalFonts.registerFromPath(require('path').join(__dirname,'fonts/LiberationSerif-Bold.ttf'),'Georgia'),'не загружен шрифт для проверки')
+// Жирная Georgia на iPhone шире этого шрифта на 20%: место под имена считается по её ширине.
+const pen=Object.getPrototypeOf(createCanvas(1,1).getContext('2d')),measure=pen.measureText
+pen.measureText=function(text){const size=measure.call(this,text);return this.font.includes('Georgia')?{width:size.width*1.2}:size}
 const party=new Function(fs.readFileSync('dist/party.js','utf8')+';return party')()
 const width=390,height=844
 // Страница с телефонным окном. У карты на ней только две канвы: за любым другим элементом она обращаться не должна.

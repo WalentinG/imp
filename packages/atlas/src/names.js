@@ -1,5 +1,5 @@
 // Где написать имя страны: на её земле, мимо городов и отрядов. Чистый расчёт, рисует assets/names.js.
-// land — владельцы четвертей клеток по рядам; unit — [ширина, высота] четверти; names — [{owner,sizes:[[w,h],…]}], размеры от крупного.
+// land — владельцы четвертей клеток по рядам; unit — [ширина, высота] четверти; names — [{owner,sizes:[[w,h],…]}], размеры от крупного, последний — крайний случай.
 // taken — занятые прямоугольники [x0,y0,x1,y1]; gap — [по ширине, по высоте]: ближе этого имя не повторяется.
 // Ответ: [{owner,size,x,y}], size — номер размера, x и y — середина. Нет свободного места — имени нет.
 function placeNames(land,unit,names,taken,gap){
@@ -26,7 +26,8 @@ function placeNames(land,unit,names,taken,gap){
   return {owner,sizes,places,n}
  }).filter(p=>p.n).sort((a,b)=>a.n-b.n) // тесным странам выбирать первыми
  const put=(plan,size,x,y)=>{const [w,h]=plan.sizes[size];busy.push([x-w/2,y-h/2,x+w/2,y+h/2]);result.push({owner:plan.owner,size,x,y})}
- for(const plan of plans)search:for(const share of [1,.8,.5,.3])for(let size=0;size<plan.sizes.length;size++){
+ for(const plan of plans)search:for(const share of [1,.8,.5,.3,.2])for(let size=0;size<plan.sizes.length;size++){
+  if(size&&size===plan.sizes.length-1&&share>.2)continue // самый мелкий — когда иначе имени нет
   const [w,h]=plan.sizes[size],list=plan.places(plan.sizes[size],share),spot=list.find(([,x,y])=>free(x,y,w,h))
   if(spot){put(plan,size,spot[1],spot[2]);if(share===1)plan.more=list;break search}
  }

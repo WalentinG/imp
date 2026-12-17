@@ -1,7 +1,7 @@
 'use strict';
 // Имена стран поверх карты. Размер держится на экране, место ищет placeNames и меняет только с масштабом или снимком.
 function createNames({ctx,S,shift,live,placeNames,provinceNumber}){
-const SIZES=[19,16,13,11,9],STEP=1.25; // пикселей экрана; ступень масштаба — как у кнопок «+» и «−»
+const SIZES=[19,16,13,11,9,8],STEP=1.25; // пикселей экрана; ступень масштаба — как у кнопок «+» и «−»
 let board,step,marks,placed=[];
 const font=px=>'bold '+px+'px Georgia,serif';
 // Прямоугольники, которые имя не закрывает: города с подписями, фигуры, знаки и закрытое.
