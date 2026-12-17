@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          fetch-depth: 3
+          fetch-depth: 4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -35,6 +35,19 @@ jobs:
           node road-proof.cjs all
           cp world-roads*.png "$RUNNER_TEMP/frames/after/"
           for f in world-roads*before.png; do cmp "$f" "$RUNNER_TEMP/frames/before/$f"; done
+      - name: Compare identical viewports
+        run: |
+          cd "$RUNNER_TEMP/frames"
+          python - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+          for path in Path('before').glob('*-after.png'):
+              a,b=Image.open(path),Image.open(Path('after')/path.name)
+              assert a.size==b.size
+              out=Image.new('RGB',(2*a.width,a.height))
+              out.paste(a);out.paste(b,(a.width,0))
+              out.save('compare-'+path.name)
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: atlas-road-comparison
