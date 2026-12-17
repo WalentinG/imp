@@ -1,12 +1,11 @@
 // Расход хозяйства на ход: `check` смотрит каждый приказ отдельно, а склад один на всех.
-// Здесь сумма по таблицам `content` рядом со складом — чтобы нехватка была видна до конца хода. DOM нет.
+// Здесь сумма по таблицам `content`; сколько после неё остаётся — в `economyLimits.ts`. DOM нет.
 import type { Game, PowerId } from '@imp/rules';
 import { RECIPES, REGIMENTS, SHIPS, UNIT_COST, WORKERS, WORKER_LEVELS, type Bundle, type Good, type RecipeId, type RegimentKind, type ShipKind, type WorkerLevel } from '@imp/rules/content';
 import { laborOf } from '@imp/rules/modules/industry';
-import { STOCK, available, type Shelf, type StockState } from '@imp/rules/modules/stock';
+import { STOCK, type Shelf, type StockState } from '@imp/rules/modules/stock';
 import type { Draft } from './draft.ts';
 import { industry, lessonsOf, planOf } from './economyOrders.ts';
-import { word } from './words.ts';
 
 export const shelfOf = (seen: Game, me: PowerId): Shelf => (seen.state.modules[STOCK] as StockState)[me]!;
 
@@ -43,20 +42,4 @@ export function labor(seen: Game, draft: Draft, me: PowerId): { have: number; as
   away.peasant = Math.min(workers.peasant.total, (away.peasant ?? 0) + peasantsAsked(draft, me));
   const asked = (Object.entries(planOf(seen, draft, me)) as [RecipeId, number][]).reduce((sum, [id, n]) => sum + RECIPES[id].labor * n, 0);
   return { have: laborOf(workers, away), asked };
-}
-
-export interface Shortage {
-  /** Чего не хватает, по-русски. */
-  readonly what: string;
-  readonly need: number;
-  readonly have: number;
-}
-
-/** Чего не хватит, если отдать весь черновик хозяйства разом: товары и деньги, крестьяне, труд. */
-export function shortages(seen: Game, draft: Draft, me: PowerId): Shortage[] {
-  const shelf = shelfOf(seen, me);
-  const goods = (Object.entries(spending(seen, draft, me)) as [Good, number][]).map(([good, need]) => ({ what: word('good', good), need, have: available(shelf, good) }));
-  const work = labor(seen, draft, me);
-  const peasants = { what: 'крестьяне', need: peasantsAsked(draft, me), have: industry(seen).workers[me]!.peasant.total };
-  return [...goods, peasants, { what: 'труд', need: work.asked, have: work.have }].filter(({ need, have }) => need > have);
 }

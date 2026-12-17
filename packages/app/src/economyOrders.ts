@@ -1,9 +1,9 @@
 // Приказы хозяйства в черновике: `produce`, `recruit`, `train`, `hire`, `enlist`, `build`. DOM здесь нет.
 // Правило замены: план, приём и обучение — по одному приказу на державу (движок берёт первый);
 // полк и корабль — один приказ на вид; отряд — столько приказов `hire`, сколько отрядов.
-import type { Game, Order, PowerId, Verdict } from '@imp/rules';
+import type { Game, Order, PowerId } from '@imp/rules';
 import { INDUSTRY, type IndustryState, type Plan } from '@imp/rules/modules/industry';
-import { check, type Draft } from './draft.ts';
+import type { Draft } from './draft.ts';
 
 export type EconomyOrder = 'produce' | 'recruit' | 'train' | 'hire' | 'enlist' | 'build';
 /** Строка экрана: приказ и то, чего он касается — рецепт, уровень рабочего или вид; у `recruit` пусто. */
@@ -53,6 +53,3 @@ export function withCount(seen: Game, draft: Draft, me: PowerId, line: Line, n: 
   if (order === 'train') return Object.keys(table(next)).length ? [...rest, next] : rest;
   return [...rest, ...Array.from({ length: order === 'hire' ? n : Math.min(n, 1) }, () => next)];
 }
-
-/** Можно ли прибавить к строке ещё одного и почему нет: ответ `check` на приказ с числом на один больше. */
-export const more = (seen: Game, draft: Draft, me: PowerId, line: Line): Verdict => check(seen, orderWith(seen, draft, me, line, countOf(seen, draft, me, line) + 1));

@@ -1,8 +1,7 @@
 // Картинки «Хозяйства»: `art/economy/<раздел>/<имя вида в content>.webp`. DOM здесь нет.
-// Новая картинка — файл в папке и его имя здесь; пока имени нет, карточка показывает иконку из `icons.webp`.
+// Новая картинка — файл в папке и его имя здесь; пока имени нет, на его месте иконка из `icons.webp`.
 export const ART = {
-  workshops: ['lumber', 'paper', 'castIron', 'clothWool', 'bronze', 'clothCotton', 'steel', 'sugar', 'cigars', 'hats', 'plot', 'warehouse'],
-  workers: ['peasant', 'apprentice', 'journeyman', 'master', 'sick', 'labor', 'recruit', 'train'],
+  workers: ['peasant', 'apprentice', 'journeyman', 'master', 'sick'],
   units: ['builder', 'engineer', 'explorer', 'railBuilder', 'merchant'],
   regiments: [],
   ships: ['carrack', 'fluyte', 'trader', 'indiaman', 'clipper', 'steamship', 'sloop', 'frigate', 'raider', 'galleon', 'shipOfTheLine', 'ironclad'],

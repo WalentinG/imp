@@ -6,11 +6,10 @@ const [HOLD, SLOW, FAST] = [400, 100, 40];
 
 /**
  * `can(n)` — можно ли поставить такое число; `set(n)` записывает его.
+ * `name` — что меняют, для подсказки и чтения с экрана; `shown` — свой узел числа.
  * Пока кнопку держат, меняется только число на экране: `set` зовётся один раз, когда отпустили, — он перерисует вкладку.
  */
-export function stepper(start: number, can: (n: number) => boolean, set: (n: number) => void): HTMLElement {
-  const shown = el('b', { textContent: String(start) });
-
+export function stepper(start: number, can: (n: number) => boolean, set: (n: number) => void, { name = '', shown = el('b', { textContent: String(start) }) }: { name?: string; shown?: HTMLElement } = {}): HTMLElement {
   function step(by: 1 | -1): HTMLButtonElement {
     const fits = (n: number): boolean => n >= 0 && (by < 0 || can(n));
     let n = start;
@@ -20,6 +19,7 @@ export function stepper(start: number, can: (n: number) => boolean, set: (n: num
       if (n === start) set(start + by);
     });
     b.className = 'step';
+    if (name) b.title = b.ariaLabel = `${by > 0 ? 'Больше' : 'Меньше'}: ${name}`;
     b.disabled = !fits(start + by);
 
     const tick = (): void => {

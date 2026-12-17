@@ -1,15 +1,12 @@
-// Вкладка «Хозяйство»: полоса склада, пять разделов и карточки открытого. Что в разделе — в его файле `economy*.ts`.
-import { NAVY, holdsOf, type NavyState } from '@imp/rules/modules/navy';
+// Вкладка «Хозяйство»: склад и разделы. На телефоне разделов пять, от 1000 точек — два: «Производство» и «Найм».
 import { button, el, fill } from './dom.ts';
 import { seenOf, type Draft } from './draft.ts';
-import { army } from './economyArmy.ts';
-import { stockBar } from './economyBar.ts';
-import type { Scene } from './economyCards.ts';
-import { fleet } from './economyFleet.ts';
-import { lastTurn } from './economyLast.ts';
-import { units } from './economyUnits.ts';
+import { laborBar, showStock } from './economyBar.ts';
+import { chosen, detail, figures } from './economyHire.ts';
+import { GROUPS, type GroupName } from './economyKinds.ts';
+import type { Scene } from './economyParts.ts';
 import { workers } from './economyWorkers.ts';
-import { workshops } from './economyWorkshops.ts';
+import { closedRecipes, workshops, type Opened } from './economyWorkshops.ts';
 import type { Party } from './party.ts';
 
 export interface EconomyScreen {
@@ -17,70 +14,86 @@ export interface EconomyScreen {
   show(party: Party): void;
 }
 
-interface Section {
-  readonly name: string;
-  readonly cards: (scene: Scene) => HTMLElement[];
-  /** Короткая подсказка рядом с разделами. */
-  readonly note?: (scene: Scene) => string;
-}
-const SECTIONS: readonly Section[] = [
-  { name: 'Мастерские', cards: workshops, note: () => 'План держится, пока его не сменить.' },
-  { name: 'Рабочие', cards: workers, note: () => 'Новые рабочие встанут к делу со следующего хода.' },
-  { name: 'Отряды', cards: units, note: () => 'Новый отряд выйдет рядом со столицей.' },
-  { name: 'Армия', cards: army },
-  { name: 'Флот', cards: fleet, note: ({ seen, me }) => `Сейчас трюмов ${holdsOf(seen.state.modules[NAVY] as NavyState, me)}` },
-];
+const HIRE = Object.keys(GROUPS) as GroupName[];
+type Section = 'Мастерские' | 'Рабочие' | GroupName;
+const SECTIONS: readonly Section[] = ['Мастерские', 'Рабочие', ...HIRE];
+const isHire = (section: Section): section is GroupName => section in GROUPS;
 
-/** Открытый раздел этой партии лежит в браузере: он переживает и «☰», и перезагрузку. Хранилище закрыто — помнит только экран. */
-const KEY = 'imp-economy';
-const prefix = ({ world, me }: Party): string => `${world}:${me}:`;
-function recallSection(party: Party): number {
-  try {
-    const kept = localStorage.getItem(KEY) ?? '';
-    return Math.max(0, SECTIONS.findIndex(({ name }) => kept === prefix(party) + name));
-  } catch {
-    return 0;
-  }
+/** Открытый раздел и выбранные фигуры этой партии лежат в браузере: они переживают и «Начало», и перезагрузку. Хранилище закрыто — помнит только экран. */
+interface Memory {
+  section: Section;
+  picked: Partial<Record<GroupName, string>>;
 }
-function keepSection(party: Party, name: string): void {
+const KEY = 'imp-economy';
+function recallMemory({ world, me }: Party): Memory {
   try {
-    localStorage.setItem(KEY, prefix(party) + name);
-  } catch { /* не записалось — раздел всё равно открыт */ }
+    const kept = JSON.parse(localStorage.getItem(KEY) ?? '{}');
+    if (kept.party === `${world}:${me}` && SECTIONS.includes(kept.section)) return { section: kept.section, picked: kept.picked ?? {} };
+  } catch { /* нет записи или она старая — всё с начала */ }
+  return { section: 'Мастерские', picked: {} };
+}
+function keepMemory({ world, me }: Party, memory: Memory): void {
+  try {
+    localStorage.setItem(KEY, JSON.stringify({ party: `${world}:${me}`, ...memory }));
+  } catch { /* не записалось — на экране всё равно открыто */ }
 }
 
 export function economyScreen(first: Party, actions: { draft(next: Draft): void }): EconomyScreen {
   let party = first;
-  let open = recallSection(first);
-  const bar = el('div', { className: 'ebar' });
-  const note = el('p', { className: 'enote' });
-  const last = lastTurn();
-  const cards = el('div');
-  const body = el('div', { className: 'ebody' }, cards);
-  const tabs = el('div', { className: 'etabs' }, ...SECTIONS.map(({ name }, i) => button(name, () => {
-    open = i;
-    keepSection(party, name);
+  const memory = recallMemory(first);
+  const opened: Opened = { row: null };
+  const mac = matchMedia('(min-width:1000px)');
+  const stock = el('div', { className: 'stock' });
+  const work = laborBar();
+  const tabs = el('div', { className: 'etabs' });
+  const body = el('div');
+  const root = el('section', { className: 'eco' }, stock, tabs, body);
+
+  function go(section: Section, of?: string): void {
+    memory.section = section;
+    if (of && isHire(section)) memory.picked[section] = of;
+    opened.row = null;
+    keepMemory(party, memory);
     show(party);
-    body.scrollTop = 0;
-  })));
-  const root = el('section', { className: 'pane eco' }, bar, el('div', { className: 'ehead' }, tabs, note, last.root), body);
+  }
+
+  function tab(name: string, on: boolean, to: Section): HTMLElement {
+    const b = button(name, () => go(to), on ? 'on' : '');
+    b.ariaPressed = String(on);
+    return b;
+  }
 
   function show(now: Party): void {
     party = now;
-    const scene: Scene = { seen: seenOf(now), me: now.me, draft: now.draft, set: actions.draft };
-    const section = SECTIONS[open]!;
-    const shown = section.cards(scene);
-    fill(bar, ...stockBar(scene));
-    [...tabs.children].forEach((tab, i) => {
-      tab.classList.toggle('on', i === open);
-      tab.ariaPressed = String(i === open);
-    });
-    note.textContent = section.note?.(scene) ?? '';
-    last.show(now);
-    // Люди в рост — картинка выше. Карточек больше двух рядов по пять — ряд становится из шести.
-    cards.className = `ecards${section.cards === workers ? ' tall four' : section.cards === units ? ' tall' : shown.length > 10 ? ' six' : ''}`;
-    fill(cards, ...shown);
-  }
+    const { section } = memory;
+    const scene: Scene = {
+      seen: seenOf(now), me: now.me, draft: now.draft, set: actions.draft,
+      preview: (next) => (showStock(stock, scene, next), work.show(scene, next)),
+    };
+    scene.preview(now.draft);
+    const line = (group: GroupName): HTMLElement => figures(scene, group, group === section ? one!.of : null, (of) => go(group, of));
+    const one = isHire(section) ? chosen(scene, section, memory.picked[section]) : null;
+    const making = (): HTMLElement[] => [el('div', { className: 'list' }, ...workshops(scene, opened, () => show(party)))];
 
-  show(first);
+    // Перерисовка не должна уводить клавиатуру с кнопки или ползунка.
+    const focus = body.contains(document.activeElement) ? keyOf(document.activeElement!) : null;
+    if (mac.matches) {
+      fill(tabs, tab('Производство', !one, 'Мастерские'), tab('Найм', !!one, one ? section : 'Отряды'));
+      fill(body, ...(one && isHire(section)
+        ? [detail(scene, section, one), el('div', { className: 'ranks' }, ...HIRE.map(line))]
+        : [el('div', { className: 'making' }, ...making(), closedRecipes(scene)), el('div', { className: 'crew' }, work.root, ...workers(scene))]));
+      body.className = one ? 'ebody hire' : 'ebody make';
+    } else {
+      fill(tabs, ...SECTIONS.map((name) => tab(name, name === section, name)));
+      fill(body, ...(one && isHire(section) ? [detail(scene, section, one), line(section)] : section === 'Рабочие' ? workers(scene) : [...making(), work.root, closedRecipes(scene)]));
+      body.className = 'ebody';
+    }
+    if (focus) [...body.querySelectorAll<HTMLElement>('button,input')].find((node) => keyOf(node) === focus)?.focus();
+  }
+  mac.addEventListener('change', () => root.isConnected && !root.hidden && show(party));
+
   return { root, show };
 }
+
+/** Узнать тот же элемент после перерисовки: имя без числа. */
+const keyOf = (node: Element): string => `${node.tagName} ${(node.ariaLabel ?? node.textContent ?? '').replace(/\d+/g, '')}`;

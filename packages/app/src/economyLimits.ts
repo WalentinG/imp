@@ -1,0 +1,71 @@
+// Сколько ещё можно: остаток склада, труда и рабочих после всех приказов черновика. `check` смотрит приказ отдельно, а склад один на всех. DOM нет.
+import type { Game, PowerId } from '@imp/rules';
+import { GOODS, RECIPES, REGIMENTS, SHIPS, UNIT_COST, WORKERS, WORKER_LEVELS, type Bundle, type Good, type RecipeId, type RegimentKind, type ShipKind, type WorkerLevel } from '@imp/rules/content';
+import { available } from '@imp/rules/modules/stock';
+import { check, type Draft } from './draft.ts';
+import { labor, peasantsAsked, shelfOf, spending } from './economyNeeds.ts';
+import { countOf, industry, lessonsOf, orderWith, withCount, type Line } from './economyOrders.ts';
+
+/** Что тратят на «Хозяйстве»: сырьё и товары рецептов, цены найма. Еде и богатствам на его складе не место. */
+const USED: ReadonlySet<string> = new Set(
+  [...Object.values(RECIPES).flatMap(({ input, output }) => [...Object.keys(input), output]), ...[...Object.values(REGIMENTS), ...Object.values(SHIPS)].flatMap(({ cost }) => Object.keys(cost))]);
+
+/** Склад после приказов: что есть или просят; меньше нуля — не хватает. Деньги показывает верх экрана. */
+export function stockLeft(seen: Game, draft: Draft, me: PowerId): [Good, number][] {
+  const [shelf, asked] = [shelfOf(seen, me), spending(seen, draft, me)];
+  return GOODS.filter((good) => USED.has(good) && (shelf[good] > 0 || asked[good])).map((good) => [good, shelf[good] - (asked[good] ?? 0)]);
+}
+
+/** Цена одного: товары, у полка и корабля ещё крестьянин. */
+export function priceOf({ order, of }: Line): Readonly<Record<string, number>> {
+  if (order === 'produce') return RECIPES[of as RecipeId].input;
+  if (order === 'recruit') return WORKERS.peasant.cost;
+  if (order === 'train') return WORKERS[of as WorkerLevel].cost;
+  if (order === 'hire') return UNIT_COST;
+  return { peasant: 1, ...(order === 'enlist' ? REGIMENTS[of as RegimentKind] : SHIPS[of as ShipKind]).cost };
+}
+
+/** Сколько товара или рабочих уровня осталось свободными; деньги — вместе с кредитом. */
+export function leftOf(seen: Game, draft: Draft, me: PowerId, code: string): number {
+  const level = WORKER_LEVELS.indexOf(code as WorkerLevel);
+  if (level < 0) return available(shelfOf(seen, me), code as Good) - (spending(seen, draft, me)[code as Good] ?? 0);
+  const learning = lessonsOf(draft, me)[WORKER_LEVELS[level + 1] ?? ''] ?? 0;
+  return industry(seen).workers[me]![code as WorkerLevel].total - learning - (level ? 0 : peasantsAsked(draft, me));
+}
+
+/** Из кого учат на этот уровень. */
+export const pupilOf = (of: string): WorkerLevel => WORKER_LEVELS[WORKER_LEVELS.indexOf(of as WorkerLevel) - 1]!;
+
+/** Можно ли поставить в строку найма или обучения число `n`: согласен `check`, и хватает на все приказы вместе. */
+export function fits(seen: Game, draft: Draft, me: PowerId, line: Line, n: number): boolean {
+  const next = withCount(seen, draft, me, line, n);
+  const codes = [...Object.keys(priceOf(line)), ...(line.order === 'train' ? [pupilOf(line.of)] : [])];
+  return check(seen, orderWith(seen, draft, me, line, n)).ok && codes.every((code) => leftOf(seen, next, me, code) >= 0);
+}
+
+/** Ползунок рецепта: `top` — сколько вышло бы из всего сырья, `can` — сколько можно поставить сейчас, при остальном плане. */
+export function reach(seen: Game, draft: Draft, me: PowerId, id: RecipeId): { top: number; can: number } {
+  const n = countOf(seen, draft, me, { order: 'produce', of: id });
+  const work = labor(seen, draft, me);
+  const least = (left: (good: Good) => number, hands: number): number =>
+    Math.min(Math.floor(hands / RECIPES[id].labor), ...(Object.entries(RECIPES[id].input as Bundle) as [Good, number][]).map(([good, need]) => Math.floor(left(good) / need)));
+  const top = least((good) => shelfOf(seen, me)[good], Infinity);
+  const room = least((good) => leftOf(seen, draft, me, good), work.have - work.asked);
+  // План прошлого хода бывает больше склада: тогда можно только убавлять, а лишнее у соседей снимет `withMade`.
+  return { top, can: room < 0 ? Math.min(n, top, Math.floor(work.have / RECIPES[id].labor)) : n + room };
+}
+
+/** Черновик, где рецепту поставлено `n`. Движок отклоняет план целиком, поэтому лишнее у остальных рецептов снимается, с последнего. */
+export function withMade(seen: Game, draft: Draft, me: PowerId, id: RecipeId, n: number): Draft {
+  let next = withCount(seen, draft, me, { order: 'produce', of: id }, n);
+  const others = (Object.keys(RECIPES) as RecipeId[]).filter((other) => other !== id).reverse();
+  const plan = (): boolean => check(seen, orderWith(seen, next, me, { order: 'produce', of: id }, n)).ok;
+  while (!plan()) {
+    const work = labor(seen, next, me);
+    const extra = others.find((other) => countOf(seen, next, me, { order: 'produce', of: other }) > 0 && (work.asked > work.have || Object.keys(RECIPES[other].input).some((good) => leftOf(seen, next, me, good) < 0)));
+    if (!extra) break;
+    const line: Line = { order: 'produce', of: extra };
+    next = withCount(seen, next, me, line, countOf(seen, next, me, line) - 1);
+  }
+  return next;
+}

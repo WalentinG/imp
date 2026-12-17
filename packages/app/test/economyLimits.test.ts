@@ -1,0 +1,66 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { REGIMENTS, SHIP_KINDS, TECHS } from '@imp/rules/content';
+import type { Shelf } from '@imp/rules/modules/stock';
+import { check, seenOf } from '../src/draft.ts';
+import { FLEET, GROUPS } from '../src/economyKinds.ts';
+import { fits, leftOf, reach, stockLeft, withMade } from '../src/economyLimits.ts';
+import { planOf, withCount, type Line } from '../src/economyOrders.ts';
+import { begin, findWorld, type Party } from '../src/party.ts';
+
+/** Партия с заданным складом, науками и планом прошлого хода. */
+function party(goods: Partial<Shelf>, { known = [], plan = {} }: { known?: readonly string[]; plan?: Record<string, number> } = {}): Party {
+  const found = findWorld(1);
+  const start = begin(found, found.made.options.powers[0]!);
+  const state = structuredClone(start.game.state) as any;
+  Object.assign(state.modules.stock[start.me], goods);
+  state.modules.technology[start.me].known.push(...known);
+  state.modules.industry.plans[start.me] = plan;
+  return { ...start, game: { ...start.game, state } };
+}
+
+test('Хозяйство: ползунок — предел по сырью, а дальше остатка сырья и труда не идёт', () => {
+  const { draft, me, ...rest } = party({ timber: 12, iron: 2 }); // труда 4
+  const seen = seenOf({ me, ...rest });
+  assert.deepEqual(reach(seen, draft, me, 'lumber'), { top: 6, can: 2 });
+  const made = withMade(seen, draft, me, 'lumber', 1);
+  assert.deepEqual(reach(seen, made, me, 'paper'), { top: 6, can: 1 });
+  assert.deepEqual(reach(seen, made, me, 'castIron'), { top: 1, can: 1 });
+  assert.equal(leftOf(seen, made, me, 'timber'), 10);
+});
+
+test('Хозяйство: план прошлого хода больше склада — правка одной строки снимает лишнее у других, и приказ проходит', () => {
+  const p = party({ timber: 2, iron: 0 }, { plan: { lumber: 1, paper: 1, castIron: 1 } });
+  const seen = seenOf(p);
+  assert.equal(stockLeft(seen, p.draft, p.me).find(([good]) => good === 'iron')?.[1], -2);
+  assert.equal(reach(seen, p.draft, p.me, 'lumber').can, 1);
+  const next = withMade(seen, p.draft, p.me, 'lumber', 1);
+  assert.deepEqual(planOf(seen, next, p.me), { lumber: 1 });
+  assert.ok(next.every((order) => check(seen, order).ok));
+});
+
+test('Хозяйство: «+» считает все приказы вместе — ткань и крестьяне на всех одни', () => {
+  const p = party({ cloth: 3 });
+  const seen = seenOf(p);
+  const levies: Line = { order: 'enlist', of: 'levies' };
+  const recruit: Line = { order: 'recruit', of: '' };
+  const draft = withCount(seen, p.draft, p.me, recruit, 1);
+  assert.equal(fits(seen, draft, p.me, levies, 1), true);
+  assert.equal(fits(seen, draft, p.me, levies, 2), false);
+  assert.equal(fits(seen, withCount(seen, draft, p.me, levies, 1), p.me, recruit, 2), false);
+  const many = party({ cloth: 30, paper: 30 }, { known: ['apprenticeWorkers'] });
+  const taught = withCount(seenOf(many), many.draft, many.me, { order: 'train', of: 'apprentice' }, 3);
+  assert.equal(fits(seenOf(many), taught, many.me, levies, 1), true);
+  assert.equal(fits(seenOf(many), taught, many.me, levies, 2), false);
+});
+
+test('Хозяйство: в армии — новейший открытый полк рода и один следующий; известны все науки — закрытых нет', () => {
+  const p = party({});
+  const kinds = GROUPS.Армия.kinds(seenOf(p), p.me);
+  const arms = (shut: boolean): string[] => kinds.filter(({ tech }) => !!tech === shut).map(({ of }) => REGIMENTS[of as keyof typeof REGIMENTS].arm);
+  for (const shut of [true, false]) assert.equal(new Set(arms(shut)).size, arms(shut).length);
+  assert.ok(kinds.some(({ of, tech }) => of === 'levies' && !tech) && kinds.some(({ of, tech }) => of === 'calivermen' && tech));
+  const wise = party({}, { known: Object.keys(TECHS) });
+  for (const group of Object.values(GROUPS)) assert.ok(group.kinds(seenOf(wise), wise.me).every(({ tech }) => !tech));
+  assert.deepEqual([...FLEET].sort(), [...SHIP_KINDS].sort());
+});

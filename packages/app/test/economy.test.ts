@@ -6,8 +6,9 @@ import { NAVY, type NavyState } from '@imp/rules/modules/navy';
 import type { Shelf } from '@imp/rules/modules/stock';
 import { civilians } from '../src/cellInfo.ts';
 import { check, seenOf } from '../src/draft.ts';
-import { labor, shelfOf, shortages, spending } from '../src/economyNeeds.ts';
-import { countOf, industry, more, planOf, withCount, type Line } from '../src/economyOrders.ts';
+import { labor, shelfOf, spending } from '../src/economyNeeds.ts';
+import { leftOf } from '../src/economyLimits.ts';
+import { countOf, industry, orderWith, planOf, withCount, type Line } from '../src/economyOrders.ts';
 import { begin, endTurn, findWorld, loadParty, saveParty, type Party } from '../src/party.ts';
 
 const start = (): Party => {
@@ -83,10 +84,10 @@ test('Часть 6: наняты отряд, полк и корабль', () => 
 test('Часть 6: доступность и причина — из check; закрытое наукой обучение названо', () => {
   const party = start();
   const seen = seenOf(party);
-  assert.deepEqual(more(seen, party.draft, party.me, APPRENTICE), check(seen, { power: party.me, order: 'train', plan: { apprentice: 1 } }));
-  assert.equal(more(seen, party.draft, party.me, APPRENTICE).ok, false);
-  assert.deepEqual(more(seen, party.draft, party.me, LUMBER), { ok: false, reason: 'не хватает сырья' });
-  assert.equal(more(seen, party.draft, party.me, RECRUIT).ok, true);
+  const one = (line: Line) => check(seen, orderWith(seen, party.draft, party.me, line, 1));
+  assert.equal(one(APPRENTICE).ok, false);
+  assert.deepEqual(one(LUMBER), { ok: false, reason: 'не хватает сырья' });
+  assert.equal(one(RECRUIT).ok, true);
 });
 
 test('Часть 6: нехватка видна до конца хода — каждый приказ проходит check, а вместе на ткань не хватает', () => {
@@ -96,14 +97,14 @@ test('Часть 6: нехватка видна до конца хода — к�
   const seen = seenOf(party);
   assert.equal(party.draft.every((order) => check(seen, order).ok), true);
   assert.equal(spending(seen, party.draft, party.me).cloth, 5);
-  assert.deepEqual(shortages(seen, party.draft, party.me), [{ what: 'ткань', need: 5, have: 4 }]);
-  assert.deepEqual(shortages(seen, [], party.me), []);
+  assert.equal(leftOf(seen, party.draft, party.me, 'cloth'), -1);
+  assert.equal(leftOf(seen, [], party.me, 'cloth'), 4);
 });
 
 test('Часть 6: нехватка труда и крестьян — ушедшие в полки не работают', () => {
   const party = give(rich({ timber: 8, cloth: 20 }), [LUMBER, 2], [LEVIES, 3]);
   const seen = seenOf(party);
   assert.deepEqual(labor(seen, party.draft, party.me), { have: 1, asked: 4 });
-  assert.deepEqual(shortages(seen, party.draft, party.me), [{ what: 'труд', need: 4, have: 1 }]);
-  assert.deepEqual(shortages(seen, give(party, [CARRACK, 2]).draft, party.me).map((s) => s.what), ['крестьяне', 'труд']);
+  assert.equal(leftOf(seen, party.draft, party.me, 'peasant'), 1);
+  assert.equal(leftOf(seen, give(party, [CARRACK, 2]).draft, party.me, 'peasant'), -1);
 });
