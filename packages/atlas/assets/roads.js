@@ -3,6 +3,28 @@ let tracks=[],accessTracks=[],roadBridges=[],pavement={roads:[],fans:[],wear:[]}
 const ROAD_WIDTH=6.2,CLEAR_WIDTH=8.8
 // Crossings are intersections of the actual drawn road and river, not cell centres.
 let indexedChannels=null,channelCorridor=null
+// Use both banks, not the direction of one short sample at the crossing.
+// Reject a chord that leaves the track or makes the crossing more oblique.
+function bridgeDeck(path,i,u,v,rx,ry,width){
+ const pts=path.points,p=pts[i-1],q=pts[i]
+ const angle=Math.atan2(q[1]-p[1],q[0]-p[0])
+ const sine=a=>Math.abs(Math.cos(a)*ry-Math.sin(a)*rx)/(Math.hypot(rx,ry)||1)
+ const length=clamp(width/Math.max(.35,sine(angle))+8,15,32)
+ function bank(k,step){
+  let left=length/2,x=u,y=v
+  for(;k>=0&&k<pts.length;k+=step){
+   const [a,b]=pts[k],d=Math.hypot(a-x,b-y)
+   if(d>=left)return [x+(a-x)*left/d,y+(b-y)*left/d]
+   left-=d;x=a;y=b
+  }
+  return [x,y]
+ }
+ const [x,y]=bank(i-1,-1),[a,b]=bank(i,1)
+ const bearing=Math.atan2(b-y,a-x)
+ const fits=Math.hypot(a-x,b-y)>.85*length&&sine(bearing)+.015>=sine(angle)&&
+  [-.5,-.25,.25,.5].every(t=>roadDistance([path],u+t*length*Math.cos(bearing),v+t*length*Math.sin(bearing))<1.35)
+ return {u,v,a:fits?bearing:angle,length,half:path.width/2+.48}
+}
 function planRoadBridges(paths){
  if(!paths.length)return []
  if(indexedChannels!==channels){
@@ -26,7 +48,7 @@ function planRoadBridges(paths){
    if(t<0||t>1||r<0||r>1)continue
    const u=a[0]+dx*t,v=a[1]+dy*t
    if(result.some(o=>Math.hypot(o.u-u,o.v-v)<Math.max(13,o.length*.7)))continue
-   result.push({u,v,a:Math.atan2(dy,dx),length:clamp(c.width/Math.max(.35,Math.abs(den)/Math.hypot(dx,dy)/Math.hypot(rx,ry))+8,15,32)})
+   result.push(bridgeDeck(p,i,u,v,rx,ry,c.width))
   }
  }
  return result
@@ -144,6 +166,12 @@ function drawDirt(path){
      ctx.lineTo(u+.64*size,v-.54*size);ctx.fill()
     }
    }
+   if(!path.apron&&cut<.12&&n>.32&&i%2===0){
+    const edge=(j?1:-1)*scale*(3.65+.42*q)
+    const u=x-dy/d*edge,v=y+dx/d*edge
+    ctx.fillStyle=q>0?'#89833c89':'#5b612b75'
+    ctx.beginPath();ctx.ellipse(u,v,.56+.42*n,.28,Math.atan2(dy,dx),0,Math.PI*2);ctx.fill()
+   }
    if(i%2===0){
     const edge=(j?1:-1)*scale*(3.1+.64*q)
     ctx.fillStyle=n>0?'#c99b7080':'#70432c88'
@@ -174,6 +202,19 @@ function drawInfrastructure(){
  const {roads,fans}=pavement
  drawRoadBeds([...roads,...fans])
  for(const path of roads)drawDirt(path)
+ // Short courses of worn threshold stones fade into the clay apron.
+ for(const path of accessTracks)if(path.apron){
+  const [x,y]=path.points[0],[u,v]=path.points.at(-1)
+  ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(v-y,u-x))
+  for(let row=0;row<3;row++){
+   ctx.globalAlpha=.84-row*.21
+   for(let j=0;j<4;j++){
+    ctx.fillStyle=(row+j)%2?'#ad9776':'#89765b'
+    ctx.fillRect(row*1.34,j*1.4-2.8,1.21,1.27)
+   }
+  }
+  ctx.restore()
+ }
  // Faint turning tracks in the inside wedges of a fork.
  ctx.strokeStyle='#78472b55';ctx.lineWidth=.8
  for(const path of fans)ctx.stroke(path)
@@ -196,18 +237,29 @@ function drawInfrastructure(){
 }
 
 function drawCrossings(visible){
- for(const {u,v,a,length} of roadBridges){
+ for(const {u,v,a,length,half} of roadBridges){
   if(!visible(u,v))continue
   ctx.save();ctx.translate(u,v);ctx.rotate(a)
-  ctx.fillStyle='#302719a0';ctx.fillRect(-length/2,-3,length,8.5)
-  ctx.fillStyle='#665340';ctx.fillRect(-length/2-1,-4,length+2,8)
-  for(let x=-length/2;x<length/2;x+=1.45){
-   ctx.fillStyle=Math.sin(x*39)>.1?'#b08a59':'#98754b';ctx.fillRect(x,-3.3,1.3,6.6)
+  const end=length/2,planks=Math.ceil(length/1.5),pitch=length/planks
+  ctx.fillStyle='#30271998';ctx.fillRect(-end,1-half,length,half*2+.8)
+  for(const x of [-end,end]){
+   ctx.fillStyle='#625744';ctx.fillRect(x-1.3,-half-.5,2.6,2*half+1)
+   ctx.fillStyle='#b19976';ctx.fillRect(x-1.2,-half-.45,2.4,.9)
   }
-  for(const y of [-3.6,3.6]){
-   ctx.strokeStyle=y<0?'#e8c48c':'#6a4b30';ctx.lineWidth=.9
-   ctx.beginPath();ctx.moveTo(-length/2,y);ctx.lineTo(length/2,y);ctx.stroke()
-   for(let x=-length/2;x<=length/2;x+=5){ctx.fillStyle='#65472d';ctx.fillRect(x-.5,y-1,1,2)}
+  ctx.fillStyle='#5f4a34';ctx.fillRect(-end,-half,length,half*2)
+  for(let i=0;i<planks;i++){
+   ctx.fillStyle=Math.sin(i*39+u)>.1?'#b08a59':'#98754b'
+   ctx.fillRect(-end+i*pitch,-half,pitch-.13,half*2)
+  }
+  const spans=Math.ceil(length/5)
+  for(const y of [-half,half]){
+   ctx.strokeStyle=y<0?'#e8c48c':'#6a4b30';ctx.lineWidth=.8
+   ctx.beginPath();ctx.moveTo(-end,y);ctx.lineTo(end,y);ctx.stroke()
+   for(let i=0;i<=spans;i++){
+    const x=-end+length*i/spans
+    ctx.fillStyle='#65472d';ctx.fillRect(x-.5,y-1,1,2)
+    ctx.fillStyle='#d2ae7c';ctx.fillRect(x-.5,y-1,1,.5)
+   }
   }
   ctx.restore()
  }
