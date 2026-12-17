@@ -23,8 +23,13 @@ const line = (text: string, className = ''): HTMLElement => el('p', { textConten
 
 export function countriesScreen(first: Party, actions: { draft(next: Draft): void }): CountriesScreen {
   const root = el('section', { className: 'pane' });
+  /** Кому игрок собрался объявить войну: кнопка ждёт ответа «Точно?». С новым ходом вопрос снимается. */
+  let asking: string | null = null;
+  let turn: Game | null = null;
 
   function show(party: Party): void {
+    if (party.game !== turn) asking = null;
+    turn = party.game;
     const { me, draft } = party;
     const seen: Game = seenOf(party);
     const state = diplomacy(seen);
@@ -39,9 +44,18 @@ export function countriesScreen(first: Party, actions: { draft(next: Draft): voi
       b.disabled = !on && !verdict.ok;
       return b;
     }
+    const ask = (country: string | null): void => ((asking = country), show(party));
+    /** Война — с вопросом; отменить уже стоящий приказ можно сразу. */
+    function war(country: string): HTMLElement {
+      const b = act('war', country, 'Объявить войну');
+      if (b.disabled || ordered(draft, me, 'war', country)) return b;
+      if (asking !== country) return button('Объявить войну', () => ask(country));
+      const declare = (): void => ((asking = null), actions.draft(toggled(draft, me, 'war', country)));
+      return el('span', { className: 'acts' }, button('Точно?', declare, 'danger'), button('Отмена', () => ask(null)));
+    }
     /** Война и мир: что из двух предложить, решает то, идёт ли война. */
-    const warOrPeace = (country: string, offered: boolean): HTMLButtonElement =>
-      atWar(state, me, country) ? act('peace', country, offered ? 'Принять мир' : 'Предложить мир') : act('war', country, 'Объявить войну');
+    const warOrPeace = (country: string, offered: boolean): HTMLElement =>
+      atWar(state, me, country) ? act('peace', country, offered ? 'Принять мир' : 'Предложить мир') : war(country);
     const block = (head: string | HTMLElement, notes: readonly (string | false)[], ...buttons: (HTMLElement | false)[]): HTMLElement =>
       el('div', { className: 'country' }, el('p', {}, head instanceof HTMLElement ? head : el('b', { textContent: head })), ...notes.filter((n): n is string => !!n).map((n) => line(n)), el('div', { className: 'acts' }, ...buttons));
 
