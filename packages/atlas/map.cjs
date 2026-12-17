@@ -171,6 +171,7 @@ async function main(){
   const {left,top,cell}=camera,px=left+(middle[0]+(middle[1]&1)*.5+.5)*cell,py=top+(middle[1]+.5)*cell
   assert.deepEqual(cellUnder(px,96+py),middle)
   assert.equal(map.color('france'),'#2a52be');assert.equal(map.color('никто'),null)
+  map.show({...party.boards[0],colors:{bern:'#888888'}});assert.equal(map.color('bern'),'#888888')
   view.place({top:0,height});assert.equal(map.buildCount(),builds)
  }
 

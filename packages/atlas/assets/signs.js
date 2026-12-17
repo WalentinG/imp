@@ -115,11 +115,13 @@ function current(){
  if(active.board!==board)refresh(active);
  return !!board
 }
+// Серая краска кладётся плотнее: иначе сквозь неё видна трава и страна кажется зелёной.
+const isGrey=color=>{const c=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16));return Math.max(...c)-Math.min(...c)<16}
 function drawBands(){
  if(!current())return;
  const far=Math.min(1,Math.max(0,(.85-live.zoom)/.4));
  ctx.save();
- if(far){ctx.globalAlpha=.42*far;for(const [color,path] of tints){ctx.fillStyle=color;ctx.fill(path)}}
+ if(far)for(const [color,path] of tints){ctx.globalAlpha=(isGrey(color)?.6:.42)*far;ctx.fillStyle=color;ctx.fill(path)}
  ctx.globalAlpha=.8;ctx.lineWidth=4.2;
  for(const [color,path] of bands){ctx.strokeStyle=color;ctx.stroke(path)}
  ctx.restore()

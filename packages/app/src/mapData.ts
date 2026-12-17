@@ -5,6 +5,7 @@ import { REGIMENTS, REGIMENT_KINDS, SHIP_KINDS, type RegimentKind, type ShipKind
 import { ARMY, medalsOf, strengthOf, type ArmyState, type Regiment } from '@imp/rules/modules/army';
 import { NAVY, might, seaCell, type NavyState, type Ship } from '@imp/rules/modules/navy';
 import { POLITICS, type PoliticsState } from '@imp/rules/modules/politics';
+import { minorGreys } from './countryColors.ts';
 import { seenOf } from './draft.ts';
 import { maskGrid } from './landMask.ts';
 import { WORDS, powerName } from './words.ts';
@@ -27,6 +28,8 @@ export interface MapBoard extends Omit<Snapshot, 'fleets' | 'armies'> {
   armies: MapArmy[];
   readonly me: PowerId;
   readonly names: Readonly<Record<string, readonly string[]>>;
+  /** Краски, которые карта берёт вместо своих: серые малых стран. */
+  readonly colors: Readonly<Record<string, string>>;
 }
 
 /** Имена только тех, чья земля есть в снимке: незнакомого племени в нём нет. У колонии второй строкой — хозяин. */
@@ -81,7 +84,7 @@ export function mapData(game: Game, me: PowerId, hidden?: readonly string[]): Ma
   const land = { version, layout, w, h, seed, cells, provinces, rivers, provinceSquares, riverSquares, cellSize, edgeY };
   return {
     grid: Object.fromEntries(Object.entries(land).filter(([, v]) => v !== undefined)) as unknown as Grid,
-    board: { ...board, me, names: landNames(board), armies: armiesOf(game, me, board.armies), fleets: fleetsOf(game, me, board.fleets), towns: board.towns.map((t) => ({ ...t, name: townName(t.name) })) },
+    board: { ...board, me, names: landNames(board), colors: Object.fromEntries(minorGreys(game.state.settings)), armies: armiesOf(game, me, board.armies), fleets: fleetsOf(game, me, board.fleets), towns: board.towns.map((t) => ({ ...t, name: townName(t.name) })) },
   };
 }
 

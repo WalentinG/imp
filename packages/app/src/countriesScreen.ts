@@ -1,9 +1,9 @@
 // Вкладка «Страны»: карта Старого или Нового Света, под ней или рядом — выбранная страна; на Маке ещё и список стран.
 import type { Game } from '@imp/rules';
-import { POLITICS, minorsOnMap, playing, tribesOnMap, type PoliticsState } from '@imp/rules/modules/politics';
+import { POLITICS, playing, type PoliticsState } from '@imp/rules/modules/politics';
 import { mapColor } from './atlas.ts';
 import { countriesMap } from './countriesMap.ts';
-import { countryColors, greys } from './countryColors.ts';
+import { countryColors, minorGreys } from './countryColors.ts';
 import { diplomacy } from './countryOrders.ts';
 import { countryPanel } from './countryPanel.ts';
 import { flag, sign, type Scene } from './countryParts.ts';
@@ -40,8 +40,7 @@ export function countriesScreen(first: Party, actions: { draft(next: Draft): voi
     const state = diplomacy(seen);
     const realms = realmsOf(seen);
     const colors = countryColors(Object.values(politics.owners));
-    const far = tribesOnMap(seen.state.settings);
-    const grey = greys(minorsOnMap(seen.state.settings).filter((m) => !far.includes(m)));
+    const grey = minorGreys(seen.state.settings);
     const why = el('p', { className: 'why', ariaLive: 'polite' });
     const again = (): void => show(party);
 

@@ -71,7 +71,7 @@ npm run build -w @imp/app   # dist/index.html, economy.css, countries.css, book.
 | `src/countriesScreen.ts` | вкладка «Страны»: какой Свет и какая страна открыты, «Точно?» перед войной, список стран (от 1000 точек) |
 | `src/countriesMap.ts`, `realmShapes.ts` | карта стран: контуры по владельцам без закрытых клеток, линии войн и союзов, война черновика — пунктиром; `realmShapes` без DOM, тест `realmShapes.test.ts` |
 | `src/countryPanel.ts`, `countryAid.ts`, `countryParts.ts` | выбранная страна: отношения, действия картинками, помощь ползунком, с кем воюет и дружит; бледная кнопка на касание говорит причину |
-| `src/countryTies.ts`, `countryColors.ts` | кто с кем воюет и в союзе, значок страны; краски: малые страны серые (`greys`), остальные — с карты (`mapColor` из `atlas.ts`), а до её открытия свои; DOM нет |
+| `src/countryTies.ts`, `countryColors.ts` | кто с кем воюет и в союзе, значок страны; краски: малые страны серые на карте и здесь (`minorGreys`), остальные — с карты (`mapColor` из `atlas.ts`), а до её открытия свои; DOM нет |
 | `src/allianceReport.ts` | строки итога о своих союзах, вызовах и пактах; DOM нет, тест `countries.test.ts` |
 | `countries.css`, `art/countries/`, `art/flags/` | вид «Стран», девять картинок действий и флаги двенадцати стран, нарисованы для игры; имена — в `SIGNS` и `FLAGS` (`countryParts.ts`); у племён вместо флага вымпел |
 | `src/main.ts` | какой экран показан, когда пишется запись |

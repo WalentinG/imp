@@ -1,11 +1,12 @@
 // Знаки партии: что и в какой клетке показать. Чистые данные из world.board, рисует assets/signs.js.
-// Своя краска у шести держав, остальным — по порядку появления; раз выданная не меняется до конца партии.
-const POWER_COLORS={england:'#c8102e',france:'#2a52be',holland:'#f28c28',portugal:'#1e8f4e',spain:'#d4a800',sweden:'#36a3d9'}
+// Краски из снимка (board.colors) главнее; без них своя у шести держав, остальным — по порядку появления, и до конца партии она не меняется.
+const POWER_COLORS={england:'#c8102e',france:'#2a52be',holland:'#f28c28',portugal:'#1e8f4e',spain:'#e6bf00',sweden:'#2f95ec'}
 const OTHER_COLORS=['#8e44ad','#7f5539','#d6589f','#4a7c59','#5c6bc0','#a1887f','#00897b','#9aa32b','#6d4c41','#ef6c00','#546e7a','#ad1457']
 function ownerColors(w){
  const b=w.board,known=w.colors??=new Map(Object.entries(POWER_COLORS))
  const names=[...Object.values(b.owners||{}),...['units','armies','fleets'].flatMap(k=>(b[k]||[]).map(o=>o.owner))]
  for(const name of [...new Set(names)].sort())if(!known.has(name))known.set(name,OTHER_COLORS[(known.size-6)%OTHER_COLORS.length])
+ for(const [name,color] of Object.entries(b.colors||{}))known.set(name,color)
  return known
 }
 // Клетка знака области: её город, без города — первая клетка по ряду.
