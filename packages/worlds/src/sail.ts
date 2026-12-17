@@ -1,9 +1,13 @@
 // Ь21л: сколько морских зон от порта столицы до племён.
-import { coastTouches, portZone, seaZones, zoneSteps, type Board, type ProvinceId, type ZoneId } from '@imp/rules/board';
+import { passable, portZone, seaZones, zoneSteps, type Board, type ProvinceId, type ZoneId } from '@imp/rules/board';
 import type { Realm } from './price.ts';
 
-/** Зоны, из которых на область можно высадиться. */
-export const shoresOf = (board: Board, province: ProvinceId): ZoneId[] => seaZones(board).cells.map((_, i) => i + 1).filter((zone) => coastTouches(board, province, zone));
+/** Зоны, из которых на область можно высадиться, по возрастанию номера; то же, что coastTouches по каждой зоне, но за один обход. */
+export function shoresOf(board: Board, province: ProvinceId): ZoneId[] {
+  const { zoneOf } = seaZones(board);
+  const open = (board.provinces.get(province)?.cells ?? []).filter((id) => passable(board.cells[id]!));
+  return [...new Set(open.flatMap((id) => board.cells[id]!.neighbors.flatMap((n) => zoneOf.get(n) ?? [])))].sort((a, b) => a - b);
+}
 
 /** Шаги флота от порта столицы до берега; выйти из порта — тоже шаг (Щ18). */
 export const stepsTo = (board: Board, realm: Realm, shores: readonly ZoneId[]): number => {

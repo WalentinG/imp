@@ -5,6 +5,7 @@ export {
   cellKey,
   distance,
   neighborCoords,
+  passable,
   type Board,
   type Cell,
   type CellId,

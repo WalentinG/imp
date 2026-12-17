@@ -41,7 +41,7 @@ export function capitalOf(state: State, owner: string): CellId {
 
 /** Клетки державы или малой страны по возрастанию номера. */
 export function cellsOf(board: Board, state: State, owner: string): CellId[] {
-  return board.cells.filter((c) => state.owners[c.province] === owner).map((c) => c.id);
+  return [...board.provinces.values()].filter(({ id }) => state.owners[id] === owner).flatMap(({ cells }) => cells).sort((a, b) => a - b);
 }
 
 /** Э4: стоит ли столица державы или малой страны на её земле; у павшей — нет. */

@@ -154,7 +154,7 @@ async function main(){
 
  // Канва меньше окна и не в его углу: касание даёт ту же клетку; сжатие снизу карту не сдвигает; скрытая канва камеру не сбивает.
  {
-  const cellUnder=(px,py)=>{view.paint();seen.length=0;touch(view.canvas,px,py);return seen[0]&&[seen[0].x,seen[0].y]}
+  const touched=(px,py)=>{seen.length=0;touch(view.canvas,px,py);return seen[0]&&[seen[0].x,seen[0].y]},cellUnder=(px,py)=>{view.paint();return touched(px,py)}
   map.look(23,16,.7)
   const corner=cellUnder(20,30),low=cellUnder(200,700)
   view.place({top:96,height:600})
@@ -162,8 +162,8 @@ async function main(){
   view.place({width:0,height:0});view.place({width,height:600})
   assert.deepEqual(cellUnder(20,126),corner)
   // Клетка ушла под карточку — reveal возвращает её в кадр, а видимую не двигает.
-  view.place({height:400});map.reveal(...low)
-  const y=Array.from({length:400},(_,n)=>n).filter(n=>String(cellUnder(200,96+n))===String(low))
+  view.place({height:400});map.reveal(...low);view.paint()
+  const y=Array.from({length:400},(_,n)=>n).filter(n=>String(touched(200,96+n))===String(low))
   assert(y.length>25,'клетка не в кадре')
   const kept=cellUnder(20,126);map.reveal(...low);assert.deepEqual(cellUnder(20,126),kept)
   // Кнопки масштаба держат середину.
