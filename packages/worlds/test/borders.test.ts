@@ -18,11 +18,11 @@ function ashore(world: Made, from: CellId): Set<CellId> {
 }
 const isleOf = (world: Made): Set<CellId> => ashore(world, world.countries.find((c) => c.name === 'england')!.capital);
 
-test('Ь7: Старый Свет на поле 46 × 33 в сетке 116 × 33, суши около 720 клеток — материк и остров через пролив, у края море, озёр нет', () => {
+test('Ь7: Старый Свет на поле 46 × 33 в сетке 140 × 33, замкнутой по кругу, суши около 720 клеток — материк и остров через пролив, у края море, озёр нет', () => {
   for (const world of worlds) {
     const { board, land } = world;
-    assert.deepEqual([board.w, board.h], [116, 33]);
-    assert.ok(land.every((id) => board.cells[id]!.x >= 70));
+    assert.deepEqual([board.w, board.h, board.wrap], [140, 33, true]);
+    assert.ok(land.every((id) => board.cells[id]!.x >= 70 && board.cells[id]!.x < 116));
     assert.ok(land.length >= 680 && land.length <= 740, `суши ${land.length}`);
     const isle = isleOf(world);
     const rest = land.filter((id) => !isle.has(id));

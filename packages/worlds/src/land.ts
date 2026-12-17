@@ -1,12 +1,12 @@
 // Ь7: суша — остров Англии и материк. Каждый растёт из своей середины: берётся самая высокая клетка у берега, поэтому он цельный.
-import { ALL, H, NEIGHBORS, OLD, Refusal, W, distances, field, xy, type CellId, type Cells } from './field.ts';
+import { ALL, EAST, H, NEIGHBORS, OLD, Refusal, W, distances, field, xy, type CellId, type Cells } from './field.ts';
 import type { Random } from './random.ts';
 
 export const LAND = 720;
-/** Сколько рядов у края карты всегда море. */
+/** Сколько рядов и столбцов у края поля каждого Света всегда море. */
 export const MARGIN = 2;
 /** Ширина поля Старого Света. */
-const WIDE = W - OLD;
+const WIDE = EAST - OLD;
 /** Пролив между островом и материком не уже стольких клеток. */
 export const STRAIT = 2;
 
@@ -27,7 +27,7 @@ function noise(random: Random, step: number): (x: number, y: number) => number {
 
 export type Point = readonly [number, number];
 
-const OPEN = field(OLD + MARGIN, W - MARGIN).filter((id) => xy(id)[1] >= MARGIN && xy(id)[1] < H - MARGIN);
+const OPEN = field(OLD + MARGIN, EAST - MARGIN).filter((id) => xy(id)[1] >= MARGIN && xy(id)[1] < H - MARGIN);
 
 /** Озёр нет: вода, до которой не дойти от угла карты, — тоже суша. */
 function filled(land: Cells): Cells {

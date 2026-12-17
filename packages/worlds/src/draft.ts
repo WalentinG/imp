@@ -55,6 +55,7 @@ export function gridOf({ world, nations, rivers, codes, west }: Draft): Grid {
     layout: 'staggered',
     w: W,
     h: H,
+    edgeX: 'wrap',
     seed: world,
     cells: rows((id) => codes.get(id) ?? west.codes.get(id) ?? '~'),
     provinces: rows((id) => provinceSign(numberOf.get(id) ?? 0)),

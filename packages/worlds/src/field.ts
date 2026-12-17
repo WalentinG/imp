@@ -1,12 +1,13 @@
 // Поле мира: размер, соседство и расстояния. Клетка — её номер y * W + x, как в board правил.
 import { neighborCoords } from '@imp/rules/board';
 
-/** Ь7: вся сетка. С запада на восток: Новый Свет, океан, Старый Свет. */
-export const W = 116;
+/** Ь7: вся сетка. С запада на восток: Новый Свет, океан, Старый Свет, второй океан; за ним по кругу снова Новый Свет. */
+export const W = 140;
 export const H = 33;
-/** Столбцы Нового Света — до этого, столбцы Старого — с `OLD`; между ними океан. */
+/** Столбцы Нового Света — до `NEW`, Старого — с `OLD` и до `EAST`; остальное — океаны, оба одной ширины. */
 export const NEW = 46;
 export const OLD = 70;
+export const EAST = 116;
 
 export type CellId = number;
 export type Cells = ReadonlySet<CellId>;
@@ -17,7 +18,7 @@ export const field = (from: number, to: number): CellId[] => ALL.filter((id) => 
 export const xy = (id: CellId): [number, number] => [id % W, Math.floor(id / W)];
 
 export const NEIGHBORS: readonly (readonly CellId[])[] = ALL.map((id) =>
-  neighborCoords(...xy(id)).filter(([x, y]) => x >= 0 && x < W && y >= 0 && y < H).map(([x, y]) => y * W + x));
+  neighborCoords(...xy(id)).filter(([, y]) => y >= 0 && y < H).map(([x, y]) => y * W + ((x + W) % W)));
 
 /** Мир с таким номером построить нельзя; текст говорит почему. */
 export class Refusal extends Error {}

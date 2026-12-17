@@ -30,7 +30,7 @@ test('Ь2: если суше не хватило места, это отказ �
 });
 
 test('Ь3: в сетке только земля, игровых слоёв нет', () => {
-  for (const { grid } of worlds) assert.deepEqual(Object.keys(grid).sort(), ['cells', 'h', 'layout', 'provinces', 'rivers', 'seed', 'towns', 'version', 'w']);
+  for (const { grid } of worlds) assert.deepEqual(Object.keys(grid).sort(), ['cells', 'edgeX', 'h', 'layout', 'provinces', 'rivers', 'seed', 'towns', 'version', 'w']);
 });
 
 test('Ь4: областей 51 в Старом Свете, номера 1–51, и пятьдесят в Новом, 52–101; в каждой ровно один город', () => {

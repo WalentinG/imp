@@ -79,10 +79,27 @@ test('Ь52: от порта державы до ближнего племени 
       assert.ok(Math.max(...ways) >= round, `мир ${world.report.world}, ${power.name}: ${Math.max(...ways)} против ${round}`);
       further.push(Math.max(...ways) - round);
     }
-    // Океан чистый: вся суша западнее Старого Света — острова племён.
-    assert.ok(board.cells.every((c) => c.terrain!.water || c.x < 46 || c.x >= 70));
+    // Оба океана чистые, по 24 столбца: суша — только острова племён и Старый Свет.
+    assert.ok(board.cells.every((c) => c.terrain!.water || c.x < 46 || (c.x >= 70 && c.x < 116)));
   }
   assert.ok(mean(further) >= 3, `в среднем дальше на ${mean(further)}`);
+});
+
+test('Ь52: в Новый Свет плывут и на запад, и на восток: ни одной державе путь по кругу не длиннее, одним ближе запад, другим — восток', () => {
+  let [west, east] = [0, 0];
+  for (const { grid, board, countries, tribes } of worlds) {
+    const powers = countries.filter((c) => c.power);
+    const { edgeX: _edge, ...flat } = grid;
+    const [round, only] = [board, buildBoard(flat)].map((b) => voyagesOf(b, powers, tribes.map((t) => t.provinces))) as [Map<string, number>, Map<string, number>];
+    for (const { name } of powers) {
+      assert.ok(round.get(name)! <= only.get(name)!, name);
+      round.get(name)! < only.get(name)! ? east++ : west++;
+    }
+    // Далёких от племён держав больше нет: в среднем по племенам разница — не больше двух ходов каракки.
+    const ways = [...round.values()];
+    assert.ok(Math.max(...ways) - Math.min(...ways) <= 2 * SHIPS.carrack.speed, `${Math.max(...ways) - Math.min(...ways)}`);
+  }
+  assert.ok(east > 0);
 });
 
 test('Ь53: на старте держава не видит ни суши племён, ни моря у неё', () => {
