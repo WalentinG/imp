@@ -324,6 +324,7 @@ function planAccess(paths,sites){
     }
     if(!blocked&&![gate,[mix(gate[0],landing[0],.5),mix(gate[1],landing[1],.5)]].some(p=>paths.near(...p).some(s=>s.o!==o&&obstacleDistance(s,...p)<4.9))){
      best=score;chosen=roadPath([...controls,gate],3.7);chosen.site=o;chosen.shared=!!main.site
+     chosen.join={main,i}
     }
    }
   }

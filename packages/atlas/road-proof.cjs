@@ -5,6 +5,24 @@ require('./harness.cjs')(`
 initialize().then(()=>{
  const assert=require('node:assert/strict')
  const mode=${JSON.stringify(mode)}
+ // Both turn directions, T, Y and four arms, including bridge exclusion.
+ const fork=(angles,bridges=[])=>{
+  const roads=angles.map(a=>roadPath(Array.from({length:41},(_,i)=>[i*Math.cos(a),i*Math.sin(a)])))
+  roads.near=()=>[]
+  const points=structuredClone(roads.map(p=>p.points))
+  const junction=roadJunctions(roads,[],bridges)
+  assert.deepEqual(roads.map(p=>p.points),points)
+  for(const arc of [...junction.curves,...junction.fans])for(const q of arc.points)
+   assert(roadDistance(roads,...q)<=2.55,'excessive corner offset')
+  return junction
+ }
+ const half=Math.PI/2
+ for(let i=0;i<4;i++)assert.equal(fork([i*half,(i+1)*half]).curves.length,1)
+ assert.equal(fork([0,Math.PI]).curves.length,0)
+ assert.equal(fork([0,half],[{u:0,v:0,length:14}]).curves.length,0)
+ assert.equal(fork([0,half,Math.PI]).fans.length,2)
+ assert.equal(fork([0,2*Math.PI/3,4*Math.PI/3]).fans.length,3)
+ assert.equal(fork([0,half,Math.PI,-half]).fans.length,4)
  const snap=name=>{
   draw();fs.writeFileSync('overlay.png',canvas.toBuffer('image/png'))
   require('child_process').execFileSync('python',['gles.py',name])
@@ -67,17 +85,21 @@ initialize().then(()=>{
    mask.width=g.w*S;mask.height=g.h*S
    const pen=mask.getContext('2d')
    pen.fillRect(0,0,mask.width,mask.height)
-   cutRoadPasses(pen,tracks)
+   cutRoadPasses(pen,pavement.roads)
    for(const [x,y] of route.filter(([x,y])=>g.cells[y][x]==='M')){
     const [u,v]=project(x+shift(y)+.5,y+.5)
     assert(roadDistance(tracks,u,v)<S*.4,'road left mountain cell')
     assert.equal(pen.getImageData(Math.round(u),Math.round(v),1,1).data[3],0,'uncut mountain')
    }
   }
+  for(const arc of pavement.curves)for(const q of arc.points)
+   assert(roadDistance(tracks,...q)<=2.55,'turn left original corridor')
   const lanes=accessTracks.filter(p=>!p.apron)
   const uncut=tracks.filter(p=>!p.banks||!p.banks.some(([a,b])=>a||b))
+  const rounded=[...pavement.curves,...pavement.fans]
   const fixed=objects.filter(o=>o.sprite&&o.layer<5)
   for(const o of fixed){
+   if(!o.anchor)assert(!overlapsRoad(rounded,o),'junction hits '+o.sprite.name)
    const solid=o.anchor?uncut:tracks
    assert(!overlapsRoad(solid,o),'main road under '+o.sprite.name)
    for(const lane of accessTracks)if(o!==lane.site)assert(!overlapsRoad([lane],o),'access under '+o.sprite.name)
@@ -89,6 +111,7 @@ initialize().then(()=>{
   for(const edge of active.grid.roads.slice())setRoad(active,...edge,false)
   refreshGame()
   assert.equal(tracks.length,0)
+  assert.equal(pavement.roads.length+pavement.fans.length,0)
   assert(naturalSprites.filter(o=>o.anchor).every(o=>objects.includes(o)),'mountain not restored')
 
  }

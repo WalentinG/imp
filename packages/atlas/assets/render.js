@@ -49,7 +49,7 @@ function draw(){
  ctx.lineCap=ctx.lineJoin='round';
 
  ranges.drawRanges(objects,visible)
- if(tracks.length)cutRoadPasses(ctx,tracks)
+ if(tracks.length)cutRoadPasses(ctx,pavement.roads)
  for(const o of objects)if(o.id===-2&&visible(o.u,o.v))drawWheat(ctx,o)
  drawNewLand(ctx,visible);
  for(const {tile,x,y} of waterTiles.values())if(visible(x+128,y+128))ctx.drawImage(tile,x,y,256,256)

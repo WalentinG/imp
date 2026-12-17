@@ -94,3 +94,84 @@ function roadPath(points,width=ROAD_WIDTH){
  p.bounds=[Math.min(...points.map(p=>p[0])),Math.min(...points.map(p=>p[1])),Math.max(...points.map(p=>p[0])),Math.max(...points.map(p=>p[1]))]
  return p
 }
+
+// Pavement only. Keep the original edges for routing, bridges, rails and saves.
+function roadJunctions(paths,lanes,bridges){
+ const nodes=new Map(),trim=new Map(),curves=[],fans=[],wear=[]
+ function arm(path,center,start,direction,radius){
+  const p=path.points
+  let i=start
+  while(i+direction>=0&&i+direction<p.length){
+   const q=p[i+direction]
+   if(Math.hypot(q[0]-center[0],q[1]-center[1])>radius)break
+   i+=direction
+  }
+  const dx=p[i][0]-center[0],dy=p[i][1]-center[1]
+  return {path,i,end:start,point:p[i],angle:Math.atan2(dy,dx),reach:Math.hypot(dx,dy)}
+ }
+ for(const path of paths){
+  const p=path.points
+  let length=0
+  for(let i=1;i<p.length;i++)length+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1])
+  for(const direction of [1,-1]){
+   const end=direction===1?0:p.length-1,center=p[end],key=center.join(',')
+   if(!nodes.has(key))nodes.set(key,{center,arms:[]})
+   nodes.get(key).arms.push(arm(path,center,end,direction,Math.min(10,length*.32)))
+  }
+ }
+ // A drive may meet the middle of a segment. It can widen that junction,
+ // but never trim the road it joins.
+ for(const lane of lanes)if(lane.join){
+  const {main,i}=lane.join,center=lane.points[0],key=center.join(',')
+  if(!nodes.has(key))nodes.set(key,{center,arms:[
+   arm(main,center,i-1,-1,9),arm(main,center,i,1,9)
+  ]})
+  const node=nodes.get(key)
+  node.drive=true
+  node.arms.push(arm(lane,center,0,1,8))
+ }
+ const nearby=corridor(bridges.map(b=>({bounds:[b.u,b.v,b.u,b.v],b})))
+ const nearBridge=c=>nearby(...c).some(({b})=>Math.hypot(b.u-c[0],b.v-c[1])<b.length*.5+9)
+ for(const {center,arms,drive} of nodes.values()){
+  if(arms.length<2||nearBridge(center))continue
+  arms.sort((a,b)=>a.angle-b.angle)
+  const turn=arms.length===2
+  if(!turn)wear.push([center,drive?4.4:6.5])
+  for(let j=0;j<(turn?1:arms.length);j++){
+   const a=arms[j],b=arms[(j+1)%arms.length]
+   const gap=(b.angle-a.angle+2*Math.PI)%(2*Math.PI)
+   const angle=turn?Math.min(gap,2*Math.PI-gap):gap
+   if(a.reach<4||b.reach<4||angle<.72||angle>2.94)continue
+   if(drive&&a.path===b.path)continue
+   const points=[]
+   for(let n=0;n<=12;n++){
+    const t=n/12
+    points.push(center.map((v,k)=>v+(a.point[k]-v)*(1-t)**2+(b.point[k]-v)*t*t))
+   }
+   points[0]=a.point;points[12]=b.point
+   // Never pull the bend outside the old road surface or into a building.
+   const pair=[a.path,b.path]
+   if(points.some(q=>roadDistance(pair,...q)>2.55||
+    paths.near(...q).some(s=>!(s.o.anchor&&(a.path.banks||b.path.banks))&&obstacleDistance(s,...q)<6.3)))continue
+   const curve=roadPath(points,Math.min(a.path.width,b.path.width))
+   if(!turn){fans.push(curve);continue}
+   for(const arm of pair){
+    if(!trim.has(arm))trim.set(arm,[0,arm.points.length-1])
+   }
+   for(const arm of [a,b])trim.get(arm.path)[arm.end?1:0]=arm.i
+   if(a.path.banks||b.path.banks){
+    const left=a.path.banks?.[a.i]||[0,0],right=b.path.banks?.[b.i]||[0,0]
+    curve.banks=points.map((_,n)=>[0,1].map(k=>mix(left[a.end?k:1-k],right[b.end?1-k:k],n/12)))
+   }
+   curves.push(curve)
+  }
+ }
+ const roads=paths.map(path=>{
+  if(!trim.has(path))return path
+  const [a,b]=trim.get(path),part=roadPath(path.points.slice(a,b+1))
+  if(path.banks)part.banks=path.banks.slice(a,b+1)
+  return part
+ })
+ const surface=[...roads,...curves,...lanes]
+ return {roads:surface,fans,wear,curves,fields:corridor([...surface,...fans])}
+}

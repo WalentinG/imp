@@ -141,6 +141,8 @@ function refreshGame(){
  accessTracks=planAccess(tracks,sites)
  const all=[...tracks,...accessTracks]
  roadBridges=planRoadBridges(all)
+ pavement=roadJunctions(tracks,accessTracks,roadBridges)
+ for(const path of pavement.roads)if(path.banks)path.wall=roadWall(path)
  const near=corridor(all)
  objects=[]
  for(const o of naturalSprites){
@@ -148,7 +150,8 @@ function refreshGame(){
   if(!roads.length){objects.push(o);continue}
   if(o.id===-2){
    const r=Math.hypot(o.A,o.B)+Math.hypot(o.D,o.E)
-   objects.push(roadDistance(roads,o.u,o.v)<r/2+8?{...o,roads}:o)
+   const edges=pavement.fields(o.u,o.v)
+   objects.push(roadDistance(edges,o.u,o.v)<r/2+8?{...o,roads:edges}:o)
   }else if(o.anchor)objects.push(roadSlope(o,roads))
   else if(o.pasture)objects.push(o)
   else{

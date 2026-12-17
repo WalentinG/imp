@@ -1,5 +1,5 @@
 // Геометрия коридора общая для колеи, полей, растительности, скота и мостов.
-let tracks=[],accessTracks=[],roadBridges=[]
+let tracks=[],accessTracks=[],roadBridges=[],pavement={roads:[],fans:[],wear:[]}
 const ROAD_WIDTH=6.2,CLEAR_WIDTH=8.8
 // Crossings are intersections of the actual drawn road and river, not cell centres.
 let indexedChannels=null,channelCorridor=null
@@ -57,21 +57,64 @@ function cutRoadPasses(pen,paths){
  }
  pen.restore()
 }
-function drawRoadBed(path){
- const scale=path.width/ROAD_WIDTH
+function drawRoadBeds(roads){
  // Soft grass fringe, compacted earth, darker grass between the tracks.
  for(const [color,width] of [['#49311e50',8.7],['#7050369a',7.3],['#92613e',5.9],['#ac7951',4.6]]){
-  ctx.strokeStyle=color;ctx.lineWidth=width*scale;ctx.stroke(path)
+  ctx.strokeStyle=color
+  for(const path of roads){ctx.lineWidth=width*path.width/ROAD_WIDTH;ctx.stroke(path)}
+ }
+}
+// Grade the retaining lip once per refresh. A drop toward the viewer
+// exposes masonry; level stretches and the uphill side keep natural rock.
+function roadWall(path){
+ const p=path.points
+ const drop=p.map(([u,v],i)=>{
+  if(!path.banks[i]?.some(Boolean))return 0
+  const x=u/S,y0=v/(S*K)
+  let y=y0
+  for(let j=0;j<3;j++)y=y0+world.height(x,y)/S
+  return world.height(x,y)-world.height(x,y+.26)
+ })
+ return drop.map((z,i)=>clamp(((drop[i-1]??z)+2*z+(drop[i+1]??z)-8)/10))
+}
+function drawWall(samples,depths){
+ for(let i=1;i<samples.length;i++){
+  const [x,y]=samples[i-1],[u,v]=samples[i],dx=u-x,dy=v-y,d=Math.hypot(dx,dy)
+  if(d<.01)continue
+  const slope=clamp((Math.abs(dx)/d-.48)*2.5)
+  const a=depths[i-1]*slope,b=depths[i]*slope
+  if(Math.max(a,b)<.08)continue
+  const side=Math.sign(dx),ox=-dy/d*side*3.78,oy=Math.abs(dx)/d*3.78
+  const overlap=side*.22
+  const h=3.7*a,k=3.7*b
+  function face(lo,hi,color){
+   ctx.fillStyle=color;ctx.beginPath()
+   ctx.moveTo(x+ox-overlap,y+oy+h*lo);ctx.lineTo(u+ox+overlap,v+oy+k*lo)
+   ctx.lineTo(u+ox+overlap,v+oy+k*hi);ctx.lineTo(x+ox-overlap,y+oy+h*hi);ctx.fill()
+  }
+  face(-.12,1.32,'#2e211ab8')
+  for(let j=0;j<2;j++){
+   const block=Math.floor((x+j*1.7)/3.5)
+   face(j*.5,j*.5+.44,Math.sin(block*27+j)>0?'#947b5b':'#6c5b48')
+   if(block!==Math.floor((u+j*1.7)/3.5)){
+    ctx.strokeStyle='#322719ac';ctx.lineWidth=.27
+    ctx.beginPath();ctx.moveTo(u+ox,v+oy+k*j*.5);ctx.lineTo(u+ox,v+oy+k*(j*.5+.44));ctx.stroke()
+   }
+  }
+  face(-.16,.04,'#c9b189')
  }
 }
 function drawDirt(path){
  const scale=path.width/ROAD_WIDTH
- const sides=[[],[]],samples=[],banks=[]
+ const sides=[[],[]],samples=[],banks=[],depths=[]
  for(let i=1;i<path.points.length;i++){
   const a=path.points[i-1],b=path.points[i],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/1.1))
   for(let j=0;j<n;j++){
    samples.push([mix(a[0],b[0],j/n),mix(a[1],b[1],j/n)])
-   if(path.banks)banks.push(path.banks[i-1]||path.banks[i])
+   if(path.banks){
+    banks.push(path.banks[i-1]||path.banks[i])
+    depths.push(mix(path.wall[i-1],path.wall[i],j/n))
+   }
   }
  }
  samples.push(path.points.at(-1))
@@ -112,6 +155,10 @@ function drawDirt(path){
    ctx.fillRect(x+n*scale*1.3,y+q*.8,.4+.55*Math.abs(n),.42)
   }
  })
+ if(path.wall){
+  depths.push(path.wall.at(-1))
+  drawWall(samples,depths)
+ }
  for(const side of sides){
   const rut=roadPath(side)
   ctx.strokeStyle='#dfab7875';ctx.lineWidth=1.48*scale;ctx.stroke(rut)
@@ -124,23 +171,18 @@ function drawInfrastructure(){
  for(const path of [...tracks,...accessTracks])if(path.apron){
   ctx.strokeStyle='#9c895b75';ctx.lineWidth=9;ctx.stroke(path)
  }
- const roads=[...tracks,...accessTracks]
- // Lay all verges first so no end cap cuts across another lane.
- for(const path of roads)drawRoadBed(path)
+ const {roads,fans}=pavement
+ drawRoadBeds([...roads,...fans])
  for(const path of roads)drawDirt(path)
- const joins=new Map()
- for(const p of tracks)for(const point of [p.points[0],p.points.at(-1)]){
-  const key=point.join(',')
-  if(!joins.has(key))joins.set(key,{point,count:0})
-  joins.get(key).count++
- }
+ // Faint turning tracks in the inside wedges of a fork.
+ ctx.strokeStyle='#78472b55';ctx.lineWidth=.8
+ for(const path of fans)ctx.stroke(path)
  function wear([x,y],r){
   const wash=ctx.createRadialGradient(x,y,0,x,y,r)
   wash.addColorStop(0,'#ab7751fa');wash.addColorStop(1,'#a36b4800')
   ctx.fillStyle=wash;ctx.fillRect(x-r,y-r,2*r,2*r)
  }
- for(const {point,count} of joins.values())if(count>2)wear(point,5)
- for(const p of accessTracks)if(!p.apron)wear(p.points[0],3)
+ for(const [point,r] of pavement.wear)wear(point,r)
  drawRails(ctx,tracks,g,active.board?.rails)
  for(const {x,y} of g.forts||[]){
   const [u,v]=pt(x,y);ctx.fillStyle='#635345';ctx.fillRect(u-10,v-9,20,13)
