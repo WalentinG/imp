@@ -1,5 +1,7 @@
 // Карта без редактора на настоящей партии (dist/party.js): снимки viewFor, касания, счёт земли.
-const fs=require('fs'),assert=require('node:assert/strict'),{createCanvas,Image,Path2D}=require('@napi-rs/canvas')
+const fs=require('fs'),assert=require('node:assert/strict'),{createCanvas,GlobalFonts,Image,Path2D}=require('@napi-rs/canvas')
+// Буквы не зависят от машины: на сервере GitHub шрифтов с буквами нет, и имена рисовались пустыми.
+assert(GlobalFonts.registerFromPath(require('path').join(__dirname,'fonts/LiberationSerif-Bold.ttf'),'Georgia'),'не загружен шрифт для проверки')
 const party=new Function(fs.readFileSync('dist/party.js','utf8')+';return party')()
 const width=390,height=844
 // Страница с телефонным окном. У карты на ней только две канвы: за любым другим элементом она обращаться не должна.
