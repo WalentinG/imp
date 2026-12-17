@@ -19,6 +19,8 @@ export interface Camera {
 /** Клетка, которой коснулись или над которой курсор; `ship` — флот, чей корабль нарисован здесь на воде. */
 export interface Spot extends Cell {
   readonly ship?: Chosen | null;
+  /** Отряд или полк (`army`), в чью фигуру попали: она бывает нарисована и над соседней клеткой. */
+  readonly who?: Chosen | null;
 }
 
 /** Кого выбрали: вид отряда, `army` — полки, `fleet` — флот. */

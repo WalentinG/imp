@@ -1,6 +1,7 @@
 'use strict';
 // Касания, колесо и перетаскивание. Одни и те же у редактора и у карты без него, поэтому касание даёт одну клетку.
-const CLICK_SLOP=6; // пикселей экрана
+// Насколько может съехать нажатие, точек экрана: палец дрожит сильнее мыши.
+const clickSlop=e=>e.pointerType==='touch'?12:6;
 // Точка окна → точка канвы.
 function onCanvas(x,y){
  const box=frameBox.getBoundingClientRect?.();
@@ -48,7 +49,7 @@ function bindPointer({tap,hover=()=>{},start=()=>{},end=()=>{},brush,touchpad=fa
   if(!gesture)hover(e); // при перетаскивании клетка едет вместе с курсором
   const prev=pointers.get(e.pointerId);if(!prev)return;
   pointers.set(e.pointerId,e);
-  if(press&&Math.hypot(e.x-press.x,e.y-press.y)>CLICK_SLOP)press=null;
+  if(press&&Math.hypot(e.x-press.x,e.y-press.y)>clickSlop(e))press=null;
   if(!gesture){brush.stroke(e);return}
   const other=[...pointers.values()].find(p=>p!==e);
   cx-=(e.x-prev.x)/zoom/pointers.size;cy-=(e.y-prev.y)/zoom/pointers.size;
@@ -61,7 +62,7 @@ function bindPointer({tap,hover=()=>{},start=()=>{},end=()=>{},brush,touchpad=fa
  canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
   if(!pointers.has(e.pointerId))return;
   if(!gesture&&e.type==='pointerup')brush.drop(e);
-  if(press&&e.type==='pointerup'&&Math.hypot(e.x-press.x,e.y-press.y)<=CLICK_SLOP)tap(e);
+  if(press&&e.type==='pointerup'&&Math.hypot(e.x-press.x,e.y-press.y)<=clickSlop(e))tap(e);
   press=null;
   pointers.delete(e.pointerId);
   if(!pointers.size){gesture=false;end()}

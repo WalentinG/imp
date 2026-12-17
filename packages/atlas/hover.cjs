@@ -17,6 +17,11 @@ module.exports=async function hover(page,{grid,all}){
  canvas.onpointerleave();assert.equal(seen.at(-1),null)
  const town=all.towns[0];assert(map.townGlow(town.x,town.y));assert.equal(map.townGlow(0,0),null)
  view.paint();assert.equal(map.paintCount(),frames)
+ // Полк стоит левее города, над соседней клеткой: касание фигуры называет его, а касание рядом — нет.
+ const army=all.armies.find(a=>grid.cells[a.y][a.x-1]!=='~');map.look(army.x,army.y,1);view.paint()
+ const foot=map.foot({...army,kind:'army'}),touch=(u,v)=>{const x=195+(u-army.x-(army.y&1)/2-.5)*64,y=422+(v-army.y-.5)*64,e=type=>({type,x,y,pointerType:'touch',button:0,pointerId:2});canvas.onpointerdown(e('pointerdown'));canvas.onpointerup(e('pointerup'));return taps.at(-1)}
+ const hit=touch(foot.x-.15,foot.y-.4);assert.equal(hit.x,army.x-1);assert.deepEqual({...hit.who},{x:army.x,y:army.y,owner:army.owner,kind:'army'})
+ assert.notEqual(touch(foot.x-.8,foot.y-.4).who?.kind,'army')
  // Контур: одна петля у соседних клеток, две у разрозненных, дырка — ещё одна; линия держится своей клетки.
  const loops=cells=>map.outline(cells).split('M').length-1
  assert.equal(loops([{x:5,y:5}]),1);assert.equal(loops([{x:5,y:5},{x:6,y:5},{x:5,y:6}]),1);assert.equal(loops([{x:5,y:5},{x:9,y:5}]),2)

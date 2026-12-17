@@ -2,6 +2,7 @@
 // Карта без редактора: вход для экрана игры. Собирается в dist/map.js, на странице нужны канвы #land и #map.
 // openMap({onCell}) один раз готовит картинки и касания; дальше open — мир партии, show — снимок viewFor, look — камера на клетку.
 // onHover — клетка под курсором мыши или null; ship в ней и в onCell — флот, чей корабль нарисован здесь на воде.
+// who там же — отряд или полк ('army'), в чью фигуру попали: она выходит за свою клетку, а полк стоит левее города.
 // spare — запас картинки за краями окна, точек: с ним карта едет готовой картинкой; окно карты тогда — родитель канв, лишнее он обрезает.
 async function openMap({onCell=()=>{},onHover,onView,spare=0,frame=true,validateRoad=()=>false,onRoadOrder=()=>{}}={}){
  let engineer=null,pending=null
@@ -13,15 +14,16 @@ async function openMap({onCell=()=>{},onHover,onView,spare=0,frame=true,validate
  }
  // Корабль стоит рядом со своей клеткой, поэтому его ищем по картинке; над сушей главнее клетка.
  function shipUnder(e,[x,y]){
-  if(!'~?'.includes(active.grid.cells[y][x]))return null;
-  const [px,py]=onCanvas(e.x,e.y);
-  return signs.shipAt(cx+(px-viewW/2)/zoom,cy+(py-viewH/2)/zoom)
+  return '~?'.includes(active.grid.cells[y][x])?signs.shipAt(...onMap(e)):null
  }
+ const onMap=e=>{const [px,py]=onCanvas(e.x,e.y);return [cx+(px-viewW/2)/zoom,cy+(py-viewH/2)/zoom]};
+ // Пальцу — запас вокруг фигуры.
+ const whoUnder=e=>signs.figureAt(...onMap(e),e.pointerType==='mouse'?0:6/zoom);
  let over='';
  function hovered(e){
-  const cell=active&&e&&cellAt(e),ship=cell&&shipUnder(e,cell),now=cell?cell+'/'+(ship?ship.x+','+ship.y:''):'';
+  const cell=active&&e&&cellAt(e),ship=cell&&shipUnder(e,cell),who=cell&&!ship?whoUnder(e):null,now=cell?[cell,ship?.x,ship?.y,who?.x,who?.y,who?.kind].join('/'):'';
   if(now===over)return;
-  over=now;onHover(cell?{x:cell[0],y:cell[1],ship}:null)
+  over=now;onHover(cell?{x:cell[0],y:cell[1],ship,who}:null)
  }
  await initialize();
  const outline=createOutline({live,randomField});
@@ -40,8 +42,8 @@ async function openMap({onCell=()=>{},onHover,onView,spare=0,frame=true,validate
    if(pending?.x===x&&pending?.y===y){cancel();onRoadOrder(next);return}
    pending=next;previewRoad(engineer,x,y);invalidate();return
   }
-  const ship=shipUnder(e,cell)
-  onCell({x,y,...areaOf(active,x,y),...(ship&&{ship})})
+  const ship=shipUnder(e,cell),who=ship?null:whoUnder(e)
+  onCell({x,y,...areaOf(active,x,y),...(ship&&{ship}),...(who&&{who})})
  },...(onHover?{hover:e=>{if(e.pointerType==='mouse')hovered(e)}}:{})});
  if(onHover)canvas.onpointerleave=()=>hovered(null);
  // Размер канвы на странице поменялся: левый верхний угол карты остаётся на месте, кадр рисуется сразу — без мигания.

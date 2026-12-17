@@ -37,8 +37,8 @@ export interface CardActions {
 
 export interface CellCard {
   readonly root: HTMLElement;
-  /** `ship` — коснулись своего корабля: он нарисован рядом со своей клеткой. Касание клетки на карте: приказ выбранному отряду, выбор отряда или сведения о клетке. */
-  pick(x: number, y: number, ship?: Point): void;
+  /** `ship` — коснулись своего корабля: он нарисован рядом со своей клеткой; `who` — фигуры отряда или полка, она заходит на соседние. Касание клетки на карте: приказ выбранному отряду, выбор отряда или сведения о клетке. */
+  pick(x: number, y: number, ship?: Point, who?: Chosen): void;
   /** Только показать клетку: выбор отряда снимается, приказа не будет. */
   look(x: number, y: number): void;
   show(party: Party): void;
@@ -229,8 +229,8 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     const shut = button('✕', close, 'x');
     shut.title = shut.ariaLabel = 'Закрыть';
     const [title, ...about] = short(info.lines[0]!).split(' · ');
-    const head = el('div', {}, el('h3', { textContent: titled(title!) }), about.length > 0 && line(about.join(' · ')), ...info.lines.slice(1).map((text) => line(short(text))), call);
-    return [el('div', { className: 'place' }, head, shut), faces.length ? el('div', { className: 'tiles' }, ...faces) : null, ...troopRows(picked)];
+    const head = el('div', { className: 'about' }, el('h3', { textContent: titled(title!) }), about.length > 0 && line(about.join(' · ')), ...info.lines.slice(1).map((text) => line(short(text))));
+    return [el('div', { className: 'place' }, head, call, shut), faces.length ? el('div', { className: 'tiles' }, ...faces) : null, ...troopRows(picked)];
   }
 
   function render(): void {
@@ -254,6 +254,8 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     const queued: Chosen[] = [...queue().map((u) => ({ ...cellOf(u), owner: party.me, kind: u.kind })), ...stops.filter(waits).map((s) => ({ ...s.at, owner: party.me, kind: s.key === 'ships' ? 'fleet' : 'army' }))];
     const idleNow = queued.filter((w) => !(chosenNow && w.x === chosenNow.x && w.y === chosenNow.y && w.kind === chosenNow.kind));
     actions.mark({ past, waiting: idleNow, chosen: chosenNow, picked: picked && `${picked.x},${picked.y}`, hints, orders, barren: unit ? barrenFor(seen, unit).map(({ x, y }) => ({ x, y })) : [], zones, sent });
+    // Говорить не о чем: на телефоне «Следующий» висит на карте, а не занимает под ней полосу.
+    root.classList.toggle('lone', !picked && !chosen && !aim);
     fill(root, ...body());
     actions.waiting(ready().length);
   }
@@ -295,15 +297,26 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
 
   return {
     root,
-    pick(x, y, ship) {
+    pick(x, y, ship, who) {
+      const unit = unitOf(chosen);
+      // Клетка, где ждут приказа, важнее фигуры над ней. Полк закрывает лишь край соседней, поэтому уступает только цели похода.
+      const work = aim?.hints ?? (who?.kind !== 'army' && unit && idle(unit) ? targets(seen, unit) : []);
+      const body = work.some((h) => Number(h.x) === x && Number(h.y) === y) ? undefined : who;
+      if (body) ({ x, y } = body);
       if (aim) return pickForAim(aim, x, y);
       if (ship) {
         [troops, picked] = ['ships', { x: ship.x, y: ship.y }];
         return choose(undefined);
       }
+      // Полк или чужой отряд: речь о нём, а не о работе выбранного на его клетке.
+      if (body && (body.kind === 'army' || body.owner !== party.me)) {
+        [troops, picked] = ['regiments', { x, y }];
+        return choose(undefined);
+      }
       const cell = cellAt(seen.board, x, y);
       const here = own().filter((u) => cellOf(u).x === x && cellOf(u).y === y);
-      const unit = unitOf(chosen);
+      const touched = body && here.find((u) => u.kind === body.kind);
+      if (touched && unit?.kind !== touched.kind) return choose(touched, null);
       if (here.length) return choose(here[(here.findIndex((u) => u.id === chosen) + 1) % here.length], null);
       // Закрытая клетка не отвечает ни приказом, ни причиной: суша там или море — тайна.
       const closed = !!cell && hiddenCells(seen, party.me).has(cell.id);

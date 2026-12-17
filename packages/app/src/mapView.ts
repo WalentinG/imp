@@ -31,7 +31,7 @@ export interface MapView {
 }
 
 /** `covers` — что лежит поверх карты: под ним клетку не видно. */
-export function mapView(onCell: (x: number, y: number, ship?: Chosen) => void, covers: () => readonly HTMLElement[]): MapView {
+export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chosen) => void, covers: () => readonly HTMLElement[]): MapView {
   let map: AtlasMap | null = null;
   let last: { game: Game; me: PowerId } | null = null;
   /** Приказы, которые видно на карте, и снимок без них. */
@@ -127,7 +127,7 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen) => void, c
     const [w, h, over] = [canvases.clientWidth, canvases.clientHeight, covered()];
     if (onlyHidden && inside) {
       // Под карточкой или рамкой — сдвиг ровно из-под неё; у самого края окна — ровно в окно.
-      const { x: dx, y: dy } = clearOf({ x: cx, y: cy }, at.cell, over);
+      const { x: dx, y: dy } = clearOf({ x: cx, y: cy }, at.cell, h, over);
       if (dx || dy) shift(dx, dy);
       else map?.reveal(x, y);
       return;
@@ -145,15 +145,18 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen) => void, c
     hover(over);
   };
   /** Свой отряд или флот под курсором, кроме уже выбранного. */
-  const figureAt = ({ x, y, ship }: Spot): Chosen | null => {
+  const figureAt = ({ x, y, ship, who }: Spot): Chosen | null => {
     const me = last?.me;
     if (!shown || !me) return null;
     const taken = (c: Chosen): boolean => marks.chosen?.x === c.x && marks.chosen.y === c.y && marks.chosen.kind === c.kind;
+    if (who) return who.owner === me && !taken(who) ? who : null;
     const here = ship?.owner === me ? [{ ...ship, kind: 'fleet' }] : [...shown.units, ...shown.armies.map((a) => ({ ...a, kind: 'army' }))].filter((u) => u.owner === me && u.x === x && u.y === y);
     return here.find((c) => !taken(c)) ?? null;
   };
-  const hover = (spot: Spot | null): void => {
-    over = spot;
+  const hover = (under: Spot | null): void => {
+    over = under;
+    // Над фигурой светится её клетка; пока выбирают место приказа — клетка под курсором.
+    const spot = under?.who && !marks.hints.length ? { ...under, x: under.who.x, y: under.who.y } : under;
     const figure = spot && figureAt(spot);
     const same = spot && marks.picked === `${spot.x},${spot.y}`;
     glass.innerHTML = !map || !spot || (same && !figure) ? '' : drawHover({ cell: { x: spot.x, y: spot.y }, figure }, marks.hints, CELL, map);
@@ -207,11 +210,11 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen) => void, c
 
   function load(): void {
     say('Загружаю карту: 11 МБ, один раз…');
-    const tap = ({ x, y, ship }: Spot): void => {
+    const tap = ({ x, y, ship, who }: Spot): void => {
       const before = calls;
-      onCell(x, y, ship && ship.owner === last?.me ? ship : undefined);
+      onCell(x, y, ship && ship.owner === last?.me ? ship : undefined, who ?? undefined);
       // Карточка могла вырасти и закрыть клетку. Очередь уже увела карту к следующему — не возвращать.
-      if (calls === before) focus(x, y, true);
+      if (calls === before) focus(who?.x ?? x, who?.y ?? y, true);
     };
     atlasMap(tap, hover, follow).then((ready) => {
       // Пока карта грузилась, экран могли сменить: канвы уже у другого.

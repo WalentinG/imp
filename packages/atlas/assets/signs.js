@@ -181,5 +181,15 @@ function shipAt(u,v){
  const s=signs.findLast(s=>s.kind==='fleet'&&figures.shown(s,live.zoom)&&figures.hit(s,u,v));
  return s?{x:s.x,y:s.y,owner:s.owner}:null
 }
-return {drawBands,drawSigns,spots,portrait,foot,ghost,shipAt,townGlow:figures.townGlow};
+// Отряд или полк, чья фигура под точкой (запас pad, в точках рисунка); из нескольких — чья середина ближе. Издали фигур нет.
+function figureAt(u,v,pad=0){
+ if(!current())return null;
+ let best=null,near=1;
+ for(const s of signs)if((s.kind==='army'||s.kind==='unit')&&figures.shown(s,live.zoom)){
+  const d=figures.reach(s,u,v,pad);
+  if(d<near){near=d;best=s}
+ }
+ return best?{x:best.x,y:best.y,owner:best.owner,kind:best.kind==='army'?'army':best.unit}:null
+}
+return {drawBands,drawSigns,spots,portrait,foot,ghost,shipAt,figureAt,townGlow:figures.townGlow};
 }

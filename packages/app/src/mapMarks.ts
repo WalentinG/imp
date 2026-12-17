@@ -39,7 +39,7 @@ const signAt = (sign: string, x: number, y: number, size = 1): string =>
 export interface Marks {
   /** Клетка в рамке. */
   readonly picked: string | null;
-  /** Выбранный отряд или флот: вместо рамки — крупная фигура с сиянием. */
+  /** Выбранный отряд или флот: вместо рамки — его фигура с сиянием, размер прежний. */
   readonly chosen: Chosen | null;
   /** Клетки, куда можно нажать; `sign` — что там произойдёт, `dark` — неоткрытое, под тенью его красят ярче. */
   readonly hints: readonly { readonly x: number; readonly y: number; readonly sign?: string; readonly dark?: boolean }[];
@@ -138,7 +138,7 @@ export function drawMarks({ picked, chosen, hints, orders, barren = [], sent = [
   const ghosts = sent.map((at) => art.portrait(at, { glow: false })).map((p) => (p ? picture(p, 'app-sent', s) : '')).join('');
   const signs = hints.map(({ x, y, sign }) => (sign ? signAt(sign, left(x, y) + s - 11 * k, (y + 1) * s - 11 * k, 0.72 * k) : ''));
   const empty = barren.map(({ x, y }) => `<g class="app-barren" transform="translate(${left(x, y) + s - 11 * k} ${(y + 1) * s - 11 * k}) scale(${0.56 * k})">${BARREN}</g>`);
-  const figure = chosen && art.portrait(chosen);
+  const figure = chosen && art.portrait(chosen, { grow: 1 });
   const [x, y] = (picked ?? '').split(',').map(Number);
   // Выбранный светится сам; у клетки города светится город, у остальных — контур.
   const own = figure && picked === `${chosen!.x},${chosen!.y}`;

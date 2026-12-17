@@ -102,11 +102,13 @@ function townGlow(o,town){
 }
 // Корабль под точкой карты (в точках рисунка): середина картинки, без пустых углов.
 const hit=(s,u,v)=>{const [x,y,w,h]=box(s);return Math.hypot((u-x-w/2)/(w*.42),(v-y-h*.52)/(h*.46))<1};
+// Далеко ли точка от середины фигуры отряда или полка: меньше 1 — попали; pad — запас вокруг.
+const reach=(s,u,v,pad=0)=>{const [x,y,w,h]=box(s);return Math.hypot((u-x-w/2)/(Math.max(w*.42,.2*S)+pad),(v-y-h/2)/(h*.5+pad))};
 // Где стоит: подставка или ватерлиния корабля. Клетки.
 function foot(s){
  const [x,y,w,h]=box(s),{K}=live,k=h/(.98*S);
  const [v,rx,ry]=s.kind==='fleet'?[y+h*.84,w*.42,h*.1]:[y+h-.04*S,.25*S*Math.max(.8,k),.1*S*Math.max(.8,k)];
  return {x:(x+w/2)/S,y:v/(S*K),rx:rx/S,ry:ry/(S*K),flat:true}
 }
-return {shown,box,draw,portrait,townGlow,hit,foot};
+return {shown,box,draw,portrait,townGlow,hit,reach,foot};
 }
