@@ -3,7 +3,7 @@ import type { PowerId } from '@imp/rules';
 import { button, el, fill } from './dom.ts';
 import { endingOf } from './ending.ts';
 import { powerName } from './names.ts';
-import { findWorld, type Found, type Party } from './party.ts';
+import { findWorld, knownWorld, type Found, type Party } from './party.ts';
 
 export interface StartActions {
   /** Сохранённая партия или причина, по которой она не открылась. */
@@ -21,14 +21,14 @@ export function startScreen(actions: StartActions, number = 1): HTMLElement {
     saved && 'error' in saved && el('p', { className: 'warn', textContent: `Сохранённая партия не открывается: ${saved.error}. Начните новую.` }),
     el('h2', { textContent: 'Новая партия' }),
   ];
-  // Мир считается долго (на телефоне — секунды): сперва показать, что идёт работа, потом считать.
+  // Мир считается долго (на телефоне — секунды): сперва показать, что идёт работа, потом считать. Посчитанный — сразу.
   const show = (asked: number): void => {
+    const found = knownWorld(asked);
+    if (found) return choose(asked, found);
     fill(root, ...head(), el('p', { className: 'note', textContent: `Готовлю мир ${asked}…` }));
-    setTimeout(() => ready(asked), 50);
+    setTimeout(() => root.isConnected && choose(asked, findWorld(asked)), 50);
   };
-  const ready = (asked: number): void => {
-    if (!root.isConnected) return;
-    const found = findWorld(asked);
+  const choose = (asked: number, found: Found): void => {
     const pick = (me: PowerId): void => {
       if (saved && 'party' in saved && !endingOf(saved.party) && !confirm('Новая партия заменит сохранённую. Начать?')) return;
       actions.start(found, me);
@@ -36,7 +36,7 @@ export function startScreen(actions: StartActions, number = 1): HTMLElement {
     fill(
       root,
       ...head(),
-      el('div', { className: 'row' }, button('−', () => show(Math.max(1, found.number - 1))), el('b', { textContent: `Мир ${found.number}` }), button('+', () => show(found.number + 1))),
+      el('div', { className: 'row' }, button('−', () => show(Math.max(1, asked - 1))), el('b', { textContent: `Мир ${found.number}` }), button('+', () => show(found.number + 1))),
       found.number !== asked && el('p', { className: 'note', textContent: `Мир ${asked} не получился, взят следующий.` }),
       el('p', { className: 'note', textContent: 'Выберите страну:' }),
       ...found.made.options.powers.map((p) => button(powerName(p), () => pick(p), 'wide')),

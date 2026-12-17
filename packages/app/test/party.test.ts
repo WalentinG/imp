@@ -4,7 +4,7 @@ import { bot, byCountry } from '@imp/bots';
 import { saveGame, viewFor } from '@imp/rules';
 import { check, seenOf } from '../src/draft.ts';
 import { mapData } from '../src/mapData.ts';
-import { begin, endTurn, findWorld, loadParty, saveParty, type Party } from '../src/party.ts';
+import { begin, endTurn, findWorld, knownWorld, loadParty, saveParty, type Party } from '../src/party.ts';
 import { forget, keep, recall, type Shelf } from '../src/storage.ts';
 
 const start = (): Party => {
@@ -22,6 +22,21 @@ const shelf = (): Shelf => {
 test('Часть 4: начата партия и сделано 10 пустых ходов', () => {
   const party = turns(start(), 10);
   assert.equal(party.game.state.turn, 11);
+});
+
+test('Раздел 7: один мир считается один раз, и партия его не портит', () => {
+  const found = findWorld(1);
+  const before = structuredClone(found.made);
+  turns(begin(found, found.made.options.powers[0]!), 3);
+  assert.equal(findWorld(1), found);
+  assert.equal(knownWorld(1), found);
+  assert.deepEqual(found.made, before);
+});
+
+test('Раздел 7: мир не вышел — номер настоящий, и взятый вместо него второй раз не считается', () => {
+  const found = findWorld(24);
+  assert.equal(found.number, found.made.report.world);
+  assert.equal(findWorld(found.number), found);
 });
 
 test('Часть 4: закрыл и открыл — партия та же, и дальше идёт так же', () => {

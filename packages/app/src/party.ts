@@ -2,7 +2,7 @@
 import { bot, byCountry } from '@imp/bots';
 import { createGame, loadGame, resolveTurn, saveGame, seenBy, type Game, type GameEvent, type Order, type PowerId } from '@imp/rules';
 import { POLITICS, playing, type PoliticsState } from '@imp/rules/modules/politics';
-import { Refusal, makeWorld, type World } from '@imp/worlds';
+import { makeWorld, type World } from '@imp/worlds';
 
 export interface Party {
   readonly game: Game;
@@ -24,15 +24,19 @@ export interface Found {
   readonly made: World;
 }
 
-/** Мир по номеру; на `Refusal` берётся следующий номер. */
-export function findWorld(number: number, tries = 50): Found {
-  for (let n = number; ; n++) {
-    try {
-      return { number: n, made: makeWorld(n) };
-    } catch (error) {
-      if (!(error instanceof Refusal) || n - number >= tries) throw error;
-    }
-  }
+const known = new Map<number, Found>();
+
+/** Уже посчитанный мир; `undefined` — его ещё не считали. */
+export const knownWorld = (number: number): Found | undefined => known.get(number);
+
+/** Мир по номеру; не вышел — `makeWorld` берёт следующий. Один мир считается один раз, пока открыта страница. */
+export function findWorld(number: number): Found {
+  const ready = known.get(number);
+  if (ready) return ready;
+  const made = makeWorld(number);
+  const found = known.get(made.report.world) ?? { number: made.report.world, made };
+  known.set(number, found).set(found.number, found);
+  return found;
 }
 
 export function begin({ number, made }: Found, me: PowerId): Party {
