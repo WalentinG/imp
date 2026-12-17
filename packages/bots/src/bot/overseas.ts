@@ -2,11 +2,13 @@
 import type { Game, Order, PowerId } from '@imp/rules';
 import { seaZones, type CellId, type ProvinceId, type ZoneId } from '@imp/rules/board';
 import { hiddenFrom, lotOf } from '@imp/rules/modules/civilians';
+import { atWar, missionOf } from '@imp/rules/modules/diplomacy';
 import { placeOf, stepsBetween, type NavyState, type Ship } from '@imp/rules/modules/navy';
 import { capitalOf, newWorld, tribesOnMap } from '@imp/rules/modules/politics';
+import { merchantsOpen } from '@imp/rules/modules/technology';
 import type { Character } from '../character.ts';
 import { friendsOf } from './embassy.ts';
-import { civ, isMerchant, minorsOf, nav, pol, shipsOf } from './parts.ts';
+import { civ, dip, isMerchant, minorsOf, nav, pol, powersOf, shipsOf, tec } from './parts.ts';
 import { dispatch } from './voyage.ts';
 
 /** Что держава ещё не открыла; одно на состояние и державу. */
@@ -50,7 +52,7 @@ export const scoutFor = (game: Game, power: PowerId, character: Character): Ship
 export const withoutShip = (game: Game, ship: Ship): Game =>
   ({ ...game, state: { ...game.state, modules: { ...game.state.modules, navy: { ...nav(game), ships: nav(game).ships.filter((s) => s.id !== ship.id) } satisfies NavyState } } });
 
-/** Кого бить без войны и куда нельзя: `tribes` — открытые независимые племена, с которыми бот не дружит; `shut` — область закрыта или в ней чужая купленная земля (Й16, Й17). */
+/** Кого бить без войны и куда нельзя: `tribes` — открытые независимые племена, с которыми бот не дружит; `shut` — область закрыта, или в ней есть чужая купленная земля, или она может быть на клетке, которой держава не видит (Й16, Й17). */
 export interface Prey {
   readonly tribes: readonly string[];
   readonly shut: (to: ProvinceId) => boolean;
@@ -60,10 +62,18 @@ export function preyOf(game: Game, power: PowerId, character: Character): Prey {
   const overseas = newWorld(game.state.settings);
   if (!overseas.size) return { tribes: [], shut: () => false };
   const unseen = hidden(game, power);
+  // Покупки на закрытых клетках `seenBy` не показывает, но кто мог купить, видно: у него посольство у племени и наука купца. Война с ним нападать разрешает.
+  const buyers = new Map<string, boolean>();
+  const bought = (tribe: string): boolean => {
+    if (!buyers.has(tribe)) buyers.set(tribe, powersOf(game).some((p) => p !== power && merchantsOpen(tec(game), p) && missionOf(dip(game), p, tribe) === 'embassy' && !atWar(dip(game), power, p)));
+    return buyers.get(tribe)!;
+  };
+  const tribal = tribesOnMap(game.state.settings);
   const shut = (to: ProvinceId): boolean => {
     if (!overseas.has(to)) return false;
     const { cells } = game.board.provinces.get(to)!;
-    return cells.every((c) => unseen.has(c)) || cells.some((c) => ![null, power].includes(lotOf(civ(game), c)));
+    const owner = pol(game).owners[to] ?? '';
+    return cells.every((c) => unseen.has(c)) || cells.some((c) => ![null, power].includes(lotOf(civ(game), c))) || (tribal.includes(owner) && cells.some((c) => unseen.has(c)) && bought(owner));
   };
   // Закрытая область на увиденном без хозяина, как ничья: `shut` нужен и тому, кто Новый Свет не ищет.
   if (!character.cortes) return { tribes: [], shut };
