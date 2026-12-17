@@ -6,12 +6,13 @@ import { NAVY, holdsOf, type NavyState } from '@imp/rules/modules/navy';
 import { available } from '@imp/rules/modules/stock';
 import { TECHNOLOGY, recipeOpen, regimentOpen, shipOpen, type TechnologyState } from '@imp/rules/modules/technology';
 import type { Shipment } from '@imp/rules/modules/transport';
-import { button, el, fill } from './dom.ts';
-import { seenOf, type Draft } from './draft.ts';
+import { el, fill } from './dom.ts';
+import { check, seenOf, type Draft } from './draft.ts';
 import { labor, peasantsAsked, shelfOf, shortages, spending } from './economyNeeds.ts';
-import { countOf, industry, more, planOf, withCount, type EconomyOrder, type Line } from './economyOrders.ts';
+import { countOf, industry, more, orderWith, planOf, withCount, type EconomyOrder, type Line } from './economyOrders.ts';
 import { icon } from './icons.ts';
 import type { Party } from './party.ts';
+import { stepper } from './stepper.ts';
 import { withTech, type TechRow } from './techText.ts';
 import { word, type WordGroup } from './words.ts';
 
@@ -47,13 +48,9 @@ export function economyScreen(first: Party, actions: { draft(next: Draft): void 
       const at: Line = { order, of };
       const n = countOf(seen, draft, me, at);
       const verdict = more(seen, draft, me, at);
-      const step = (by: number): HTMLButtonElement => button(by > 0 ? '+' : '−', () => actions.draft(withCount(seen, draft, me, at, n + by)));
-      const [less, add] = [step(-1), step(1)];
-      less.disabled = n === 0;
-      add.disabled = !verdict.ok;
       return el('div', { className: 'row' },
         el('span', {}, icon(pictureOf(order, of)), el('b', { textContent: name }), ` · ${note}`, !verdict.ok && el('small', { className: 'warn', textContent: ` — ${withTech(plain(verdict.reason), (t) => OPENS[order]?.(t, of) ?? false)}` })),
-        el('span', { className: 'acts' }, less, el('b', { textContent: String(n) }), add));
+        stepper(n, (to) => check(seen, orderWith(seen, draft, me, at, to)).ok, (to) => actions.draft(withCount(seen, draft, me, at, to))));
     }
     const rows = (order: EconomyOrder, group: WordGroup, kinds: readonly string[], note: (kind: string) => string): HTMLElement[] =>
       kinds.map((kind) => row(order, kind, word(group, kind), note(kind)));

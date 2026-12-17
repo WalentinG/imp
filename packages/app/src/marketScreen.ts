@@ -4,12 +4,13 @@ import { TRADE_GOODS, type TradeGood } from '@imp/rules/content';
 import { NAVY, holdsOf, type NavyState } from '@imp/rules/modules/navy';
 import { TECHNOLOGY, bidLimit, type TechnologyState } from '@imp/rules/modules/technology';
 import type { Cut, Deal } from '@imp/rules/modules/trade';
-import { button, el, fill } from './dom.ts';
-import { seenOf, type Draft } from './draft.ts';
+import { el, fill } from './dom.ts';
+import { check, seenOf, type Draft } from './draft.ts';
 import { shelfOf } from './economyNeeds.ts';
 import { icon } from './icons.ts';
 import type { Party } from './party.ts';
-import { moreLot, trade, tradePlanOf, withLot, type Side } from './tradeOrders.ts';
+import { stepper } from './stepper.ts';
+import { moreLot, trade, tradePlanOf, tradeWith, withLot, type Side } from './tradeOrders.ts';
 import { knowledge } from './unknown.ts';
 import { word } from './words.ts';
 
@@ -39,13 +40,9 @@ export function marketScreen(first: Party, actions: { draft(next: Draft): void }
     function row(side: Side, good: TradeGood): HTMLElement {
       const n = plan[side][good] ?? 0;
       const verdict = moreLot(seen, draft, me, side, good);
-      const step = (by: number): HTMLButtonElement => button(by > 0 ? '+' : '−', () => actions.draft(withLot(seen, draft, me, side, good, n + by)));
-      const [less, add] = [step(-1), step(1)];
-      less.disabled = n === 0;
-      add.disabled = !verdict.ok;
       return el('div', { className: 'row' },
         el('span', {}, icon(good), el('b', { textContent: word('good', good) }), ` · цена ${prices[good]} · на складе ${shelf[good]}`, !verdict.ok && el('small', { className: 'warn', textContent: ` — ${plain(verdict.reason)}` })),
-        el('span', { className: 'acts' }, less, el('b', { textContent: String(n) }), add));
+        stepper(n, (to) => check(seen, tradeWith(seen, draft, me, side, good, to)).ok, (to) => actions.draft(withLot(seen, draft, me, side, good, to))));
     }
 
     const deals = party.events.filter((e) => e.type === 'trade/deal').map((e) => e.data as Deal).filter((d) => d.buyer === me || d.seller === me);
