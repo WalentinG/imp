@@ -41,7 +41,7 @@ test('Й21: купец покупает клетку, на которой сто
   // Купленную клетку поднимает строитель державы (Й26).
   const spices = turn(office(8, 1), [cmd('buy', MERCHANT)]);
   const work = stand(spices, { [MERCHANT]: [4, 4], [BUILDER]: [8, 1] });
-  assert.equal(civ(turn(work, [cmd('improve', BUILDER)])).levels[at(game, 8, 1)], 1);
+  assert.equal(civ(turn(turn(work, [cmd('improve', BUILDER)]))).levels[at(game, 8, 1)], 1);
   // Отказы: другой отряд, нет посольства, нет денег.
   assert.equal(why(stand(game, { [BUILDER]: [1, 3] }), cmd('buy', BUILDER)), 'это делает купец');
   assert.equal(why(patch(game, 'diplomacy', { ...dip(game), missions: { portugal: {}, spain: {} } }), cmd('buy', MERCHANT)), 'нет посольства');

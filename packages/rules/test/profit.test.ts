@@ -1,4 +1,4 @@
-// Прибыль с купленной земли: правила Й31 и Й35 свода «Новый Свет», по одному тесту на правило.
+// Прибыль с купленной земли: правила Й31, Й35 и Й51 свода «Новый Свет», по одному тесту на правило.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { resolveTurn, type Game } from '../src/index.ts';
@@ -28,15 +28,22 @@ test('Й31: пример прибыли: выставлено 3, из них 2 �
   assert.deepEqual([profit(game, [deal('spain', { sugarCane: 1 })]), profit(game, [])], [[], []]);
   // Доля: от половины до всей выручки.
   assert.deepEqual([0, 1, 40, 100, 250].map((relation) => profitOf(1, 100, relation)), [50, 50, 70, 100, 100]);
-  // Отношения — на начало хода: война, объявленная в этот ход, долю не меняет. Клетка леса — у города Альбы.
-  const base = charted(tribes({ ...modules, trade: { minors: [{ id: 'alba' }] } }));
-  const wood = patch(base, 'civilians', { ...civ(base), lots: { [at(base, 14, 8)]: 'portugal' }, levels: { [at(base, 14, 8)]: 2 } });
-  const friendly = ties(wood, { relations: { portugal: { ...dip(base).relations.portugal, alba: 40 } } });
-  const { events } = resolveTurn(friendly, [foe('alba'), deal('spain', { timber: 2 })]);
-  const [sold2] = said(events, 'trade/deal');
-  assert.deepEqual([sold2.seller, said(events, 'trade/profit')], ['alba', [{ power: 'portugal', country: 'alba', money: profitOf(sold2.count, sold2.price, 40) }]]);
 });
 
+test('Й51: идёт война со страной, с хода объявления, — прибыли нет, покупка держится; после мира прибыль снова идёт', () => {
+  // Клетка леса — у города Альбы.
+  const base = charted(tribes({ ...modules, trade: { minors: [{ id: 'alba' }] } }));
+  const wood = at(base, 14, 8);
+  const game = patch(base, 'civilians', { ...civ(base), lots: { [wood]: 'portugal' }, levels: { [wood]: 2 } });
+  const buying = deal('spain', { timber: 2 });
+  assert.equal(profit(game, [buying]).length, 1);
+  const war = resolveTurn(game, [foe('alba'), buying]);
+  assert.equal(said(war.events, 'trade/deal')[0].seller, 'alba');
+  assert.deepEqual([said(war.events, 'trade/profit'), profit(war.game, [buying])], [[], []]);
+  assert.equal(civ(war.game).lots[wood], 'portugal');
+  const peace = resolveTurn(war.game, [foe('alba', 'peace')]).game;
+  assert.equal(profit(peace, [buying]).length, 1);
+});
 test('Й35: прибыль приходит в delivery и идёт в доход для предела долга', () => {
   const [with70, without] = [plantation(), patch(plantation(), 'civilians', { ...civ(plantation()), lots: {} })].map((g) => resolveTurn(g, [deal('spain', { sugarCane: 2 })]));
   assert.equal(shelf(with70!.game).money - shelf(without!.game).money, 70);

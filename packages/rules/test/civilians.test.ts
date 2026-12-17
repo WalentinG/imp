@@ -22,7 +22,7 @@ const seedWhere = (lies: boolean): number => {
 
 test('К1: вид клетки и её ресурс задаёт сетка, в игре они не меняются', () => {
   let game = turn(solo(), [cmd('move', BUILDER, 5, 3)]);
-  game = turn(game, [cmd('improve', BUILDER)]);
+  game = turn(turn(game, [cmd('improve', BUILDER)]));
   assert.deepEqual(game.board.cells.filter((c) => c.y === 3).map((c) => c.code).join(''), PORTUGAL.cells[3]);
   assert.equal(yieldOf(game.board, civ(game), at(game, 5, 3))!.good, 'grain');
   assert.equal(yieldOf(game.board, civ(game), at(game, 3, 4))!.good, 'meat');
@@ -41,7 +41,7 @@ test('К3: уровень 0 ничего не даёт; кустарник на�
   let game = solo();
   const scrub = at(game, 2, 4);
   assert.equal(yieldOf(game.board, civ(game), scrub), null);
-  game = turn(turn(game, [cmd('move', BUILDER, 2, 4)]), [cmd('improve', BUILDER)]);
+  game = turn(turn(turn(game, [cmd('move', BUILDER, 2, 4)]), [cmd('improve', BUILDER)]));
   assert.deepEqual(yieldOf(game.board, civ(game), scrub), { good: 'timber', amount: 1 });
   assert.equal(reason(game, cmd('improve', BUILDER)), 'предел уровня');
 });
@@ -63,7 +63,7 @@ test('К5: руда только там, где месторождение; до
 
   let rich = survey(solo({}, seedWhere(true)));
   assert.equal(reason(rich, cmd('improve', BUILDER)), null);
-  rich = turn(rich, [cmd('improve', BUILDER)]);
+  rich = turn(turn(rich, [cmd('improve', BUILDER)]));
   const ore = civ(rich).deposits[at(rich, 2, 5)];
   assert.deepEqual(yieldOf(rich.board, civ(rich), at(rich, 2, 5)), { good: ore, amount: 1 });
 
@@ -152,7 +152,7 @@ test('Г6: отряд можно распустить без возврата з
 
 test('Г10: строитель поднимает уровень клетки, на которой стоит, на 1', () => {
   let game = turn(solo(), [cmd('move', BUILDER, 5, 3)]);
-  game = turn(game, [cmd('improve', BUILDER)]);
+  game = turn(turn(game, [cmd('improve', BUILDER)]));
   assert.equal(levelOf(civ(game), at(game, 5, 3)), 1);
   assert.equal(reason(game, cmd('improve', ENGINEER)), 'это делает строитель');
 });
@@ -190,8 +190,8 @@ test('Г12: уровни 2–4 открывает наука, по каждом�
   assert.equal(knowing('cropRotation'), null);
 });
 
-test('Г13: срок работы — 1, 2, 3 и 4 хода для уровней 1–4', () => {
-  assert.deepEqual(climb().turns, [1, 2, 3, 4]);
+test('Г13: срок работы — 2, 2, 3 и 4 хода для уровней 1–4', () => {
+  assert.deepEqual(climb().turns, [2, 2, 3, 4]);
 });
 
 test('Г14: нельзя улучшать чужую клетку, клетку на пределе, неразведанную руду, клетку без ресурса и без материалов', () => {
@@ -216,7 +216,8 @@ test('Г15: улучшение и разведка на другой клетк�
   const game = solo();
   const [grain, hill] = [at(game, 5, 3), at(game, 2, 5)];
   const after = turn(game, [cmd('improve', BUILDER, 5, 3), cmd('prospect', EXPLORER, 2, 5)]);
-  assert.equal(levelOf(civ(after), grain), levelOf(civ(game), grain) + 1);
+  assert.equal(civ(after).works.find((w) => w.cell === grain)!.turnsLeft, 1);
+  assert.equal(levelOf(civ(turn(after)), grain), levelOf(civ(game), grain) + 1);
   assert.notEqual(civ(after).surveys.portugal![hill], undefined);
   assert.deepEqual([unit(after, BUILDER)!.cell, unit(after, EXPLORER)!.cell], [grain, hill]);
 

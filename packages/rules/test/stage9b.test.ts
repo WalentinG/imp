@@ -27,9 +27,10 @@ const SCRIPT: Readonly<Record<number, (game: Game) => Order[]>> = {
   6: () => [cmd('move', MERCHANT, 7, 4), cmd('move', ENGINEER, 5, 4)],
   7: () => [cmd('buy', MERCHANT), cmd('road', ENGINEER, 6, 4), cmd('move', BUILDER, 8, 4)],
   8: () => [cmd('improve', BUILDER), cmd('move', MERCHANT, 3, 4), cmd('move', ENGINEER, 6, 4)],
-  9: () => [cmd('road', ENGINEER, 7, 4), cmd('move', BUILDER, 7, 4)],
-  10: () => [cmd('improve', BUILDER), { power: P, order: 'holds', split: { spices: 1, fish: 2 } }],
-  11: () => [deal('spain', { cotton: 1 })],
+  9: () => [cmd('road', ENGINEER, 7, 4)],
+  10: () => [cmd('move', BUILDER, 7, 4), { power: P, order: 'holds', split: { spices: 1, fish: 2 } }],
+  11: () => [cmd('improve', BUILDER)],
+  13: () => [deal('spain', { cotton: 1 })],
 };
 const TURNS = 14;
 
@@ -51,9 +52,9 @@ test('приёмка 9б: куплена клетка племени, постр
   assert.deepEqual(turnsOf('transport/riches'), [10, 11, 12, 13, 14]);
   assert.ok(log.slice(10).every((events) => said(events, 'transport/riches')[0].money === RICHES.spices));
   // Хлопок берёт Испания; отношения португальцев с ацтеками нулевые — половина выручки.
-  const [sold] = said(log[11]!, 'trade/deal');
+  const [sold] = said(log[13]!, 'trade/deal');
   assert.deepEqual(sold, { seller: 'aztec', buyer: 'spain', good: 'cotton', count: 1, price: sold.price });
-  assert.deepEqual(said(log[11]!, 'trade/profit'), [{ power: P, country: 'aztec', money: Math.floor(sold.price / 2) }]);
+  assert.deepEqual(said(log[13]!, 'trade/profit'), [{ power: P, country: 'aztec', money: Math.floor(sold.price / 2) }]);
 });
 
 test('приёмка 9б: склад обеих держав сходится каждый ход, богатств на нём нет', () => {

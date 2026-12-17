@@ -66,7 +66,7 @@ test('Приказ виден сразу: дорога — все участки
 test('Приказ виден сразу: стройка на клетке — значок с видом и сроком', () => {
   const party = start();
   const work = targets(seenOf(party), unit(party, 'builder'))[0]!;
-  assert.deepEqual(shown(give(party, work)).plans.works, [{ x: work.x, y: work.y, kind: 'level', turns: 1 }]);
+  assert.deepEqual(shown(give(party, work)).plans.works, [{ x: work.x, y: work.y, kind: 'level', turns: 2 }]);
 });
 
 test('Приказ виден сразу: отмена возвращает отряд назад и убирает дорогу', () => {

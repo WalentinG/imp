@@ -14,6 +14,7 @@ import { SKY, sea } from './sea.ts';
 const SCRIPT: Order[][] = [
   [cmd('move', BUILDER, 5, 3), cmd('move', EXPLORER, 2, 5)],
   [cmd('improve', BUILDER), cmd('prospect', EXPLORER)],
+  [],
   [cmd('road', ENGINEER, 4, 3)],
   [cmd('move', ENGINEER, 1, 4), cmd('sleep', EXPLORER)],
   [cmd('port', ENGINEER), cmd('disband', EXPLORER)],
@@ -113,10 +114,10 @@ test('приёмка этапа 2: дорога к ферме даёт зерн�
     assert.deepEqual(applyChanges(null, changes), next, `ход ${game.state.turn - 1}`);
     board = next;
   }
-  // Ход 2: ферма (5,3) построена. Ход 3: она уже даёт зерно, но дороги нет — оно пропадает;
-  // в этот же ход инженер кладёт дорогу. Ход 4: зерно фермы на складе.
-  assert.deepEqual(grain, [1, 1, 1, 2, 2, 2, 2]);
-  assert.deepEqual(lost, [undefined, undefined, 1, undefined, undefined, undefined, undefined]);
+  // Ходы 2 и 3: ферма (5,3) строится. Ход 4: она уже даёт зерно, но дороги нет — оно пропадает;
+  // в этот же ход инженер кладёт дорогу. Ход 5: зерно фермы на складе.
+  assert.deepEqual(grain, [1, 1, 1, 1, 2, 2, 2, 2]);
+  assert.deepEqual(lost, [undefined, undefined, undefined, 1, undefined, undefined, undefined, undefined]);
   assert.deepEqual([shelf(game).lumber, shelf(game).castIron], [3, 3]);
 
   assert.equal(JSON.stringify(applyChanges(null, changes)), JSON.stringify(board));
@@ -138,7 +139,7 @@ test('партия с модулями правил повторяется то�
   assert.equal(saveGame(play(start, 0, 40)), saveGame(straight));
   assert.equal(saveGame(play(loadGame(saveGame(play(start, 0, 5))), 5, 40)), saveGame(straight));
   assert.deepEqual(viewFor(loadGame(saveGame(straight)), 'portugal'), viewFor(straight, 'portugal'));
-  assert.equal(shelf(straight).grain, shelf(solo()).grain + 2 * 3 + 3 * 37);
+  assert.equal(shelf(straight).grain, shelf(solo()).grain + 2 * 4 + 3 * 36);
 });
 
 test('Щ15: флоты в снимке — по державе и месту; операция fleet ведёт снимок и размер 0 убирает отряд', () => {

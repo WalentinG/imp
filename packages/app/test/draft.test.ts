@@ -152,7 +152,7 @@ test('Управление: цена и срок видны до приказа,
   const seen = seenOf(party);
   const builder = unit(party, 'builder');
   const [work] = targets(seen, builder);
-  assert.deepEqual(specOf(seen, work!), { cost: { lumber: 1, castIron: 1 }, turns: 1 });
+  assert.deepEqual(specOf(seen, work!), { cost: { lumber: 1, castIron: 1 }, turns: 2 });
   const from = seen.board.cells[builder.cell]!;
-  assert.deepEqual(draftMarks(seen, party.me, [work!]), [{ from: { x: from.x, y: from.y }, to: { x: work!.x, y: work!.y }, sign: 'improve', key: 'unit', names: [builder.id], work: { kind: 'level', turns: 1 } }]);
+  assert.deepEqual(draftMarks(seen, party.me, [work!]), [{ from: { x: from.x, y: from.y }, to: { x: work!.x, y: work!.y }, sign: 'improve', key: 'unit', names: [builder.id], work: { kind: 'level', turns: 2 } }]);
 });

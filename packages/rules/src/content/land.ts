@@ -22,9 +22,9 @@ export interface WorkSpec {
 
 const spec = (lumber: number, castIron: number, turns: number): WorkSpec => Object.freeze({ cost: Object.freeze({ lumber, castIron }), turns });
 
-/** Г11, Г13: подъём клетки НА этот уровень. Цена [М], срок [Н]. */
+/** Г11, Г13: подъём клетки НА этот уровень. Цена и срок первого уровня [М], остальные сроки [Н]. */
 export const LEVEL_WORK: Readonly<Record<number, WorkSpec>> = Object.freeze({
-  1: spec(1, 1, 1),
+  1: spec(1, 1, 2),
   2: spec(4, 4, 2),
   3: spec(8, 8, 3),
   4: spec(16, 16, 4),

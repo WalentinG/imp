@@ -72,7 +72,7 @@ test('Ъ6: скрыты чужие склад, долг, рабочие, пла�
   const allowed = /^(seed|rng\.\w+|(stock|credit)\.(?!england)\w+\..+|industry\.(workers|plans)\.(?!england).+|trade\.plans\.(?!england).+|transport\.(split|used)\.(?!england).+|diplomacy\.aid\.(?!england).+|technology\.(?!england)\w+\.(plan|saved)\..+|navy\.ships\.\d+\.mission\..+|civilians\.(deposits\..+|surveys\.(?!england).+|works\..+))$/;
   assert.deepEqual(paths.filter((p) => !allowed.test(p)), []);
   // И наоборот: всё это в партии было и стало пустым.
-  for (const [id, name] of [['stock', 'stock.france'], ['credit', 'credit.france'], ['workers', 'industry.workers.france'], ['plans', 'trade.plans.france'], ['aid', 'diplomacy.aid.spain'], ['split', 'transport.split.spain'], ['science', 'technology.france'], ['fleet', 'navy.ships'], ['ore', 'civilians.deposits'], ['surveys', 'civilians.surveys.spain'], ['seed', 'seed'], ['rng', 'rng']])
+  for (const [id, name] of [['stock', 'stock.france'], ['credit', 'credit.france'], ['workers', 'industry.workers.france'], ['plans', 'trade.plans.spain'], ['aid', 'diplomacy.aid.spain'], ['split', 'transport.split.spain'], ['science', 'technology.france'], ['fleet', 'navy.ships'], ['ore', 'civilians.deposits'], ['surveys', 'civilians.surveys.spain'], ['seed', 'seed'], ['rng', 'rng']])
     assert.ok(paths.some((p) => p.startsWith(name!)), id);
   assert.ok(Object.values(shelf(seen, 'france')).every((n) => n === 0));
   assert.deepEqual(civ(seen).deposits, civ(seen).surveys[ME]);

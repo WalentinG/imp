@@ -1,9 +1,9 @@
-// Прибыль с купленной земли: доля выручки чужой страны за сырьё с клеток державы (Й31, Й35).
+// Прибыль с купленной земли: доля выручки чужой страны за сырьё с клеток державы (Й31, Й35, Й51).
 
 import type { GameEvent } from '../../core/index.ts';
 import { COLONY_RELATION, PROFIT_SHARE, type TradeGood } from '../../content/index.ts';
 import type { PhaseCtx } from '../../engine/index.ts';
-import { DIPLOMACY, relationAtStart, type DiplomacyState } from '../diplomacy/api.ts';
+import { DIPLOMACY, atWar, relationOf, type DiplomacyState } from '../diplomacy/api.ts';
 import { POLITICS, hostOf, minorsLeft, playing, type PoliticsState } from '../politics/api.ts';
 import { deposit } from '../stock/api.ts';
 import { dealsIn, type Profit, type TradeState } from './api.ts';
@@ -17,6 +17,7 @@ export const profitOf = (units: number, price: number, relation: number): number
 export function profits(ctx: PhaseCtx<TradeState>): GameEvent[] {
   const { board, settings, events, read } = ctx;
   const politics = read<PoliticsState>(POLITICS);
+  const diplomacy = read<DiplomacyState>(DIPLOMACY);
   const deals = dealsIn(events);
   const out: GameEvent[] = [];
   for (const country of minorsLeft(settings, politics)) {
@@ -24,7 +25,8 @@ export function profits(ctx: PhaseCtx<TradeState>): GameEvent[] {
     if (!book.length) continue;
     const { sells, shares } = harvest(ctx, country);
     for (const power of playing(board, settings, politics)) {
-      const relation = hostOf(politics, country) === power ? COLONY_RELATION : relationAtStart(read<DiplomacyState>(DIPLOMACY), events, power, country);
+      if (atWar(diplomacy, power, country)) continue; // Й51
+      const relation = hostOf(politics, country) === power ? COLONY_RELATION : relationOf(diplomacy, power, country);
       let money = 0;
       for (const [good, mine] of Object.entries(shares[power] ?? {}) as [TradeGood, number][]) {
         const sold = book.filter((d) => d.good === good);
