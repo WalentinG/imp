@@ -1,6 +1,6 @@
 // Что бот читает в партии: части состояния модулей и простые вопросы к ним. Имён стран здесь и во всём боте нет (Ъ8).
 import type { Game, PowerId } from '@imp/rules';
-import { borders, type Board, type ProvinceId } from '@imp/rules/board';
+import { borders, type Board, type CellId, type ProvinceId } from '@imp/rules/board';
 import { SHIPS, type Bundle, type Good } from '@imp/rules/content';
 import type { ArmyState, Regiment } from '@imp/rules/modules/army';
 import type { CiviliansState } from '@imp/rules/modules/civilians';
@@ -11,6 +11,7 @@ import { capitalOf, minorsLeft, playing, type PoliticsState } from '@imp/rules/m
 import type { Shelf, StockState } from '@imp/rules/modules/stock';
 import type { TechnologyState } from '@imp/rules/modules/technology';
 import type { TradeState } from '@imp/rules/modules/trade';
+import { links, type Link } from '@imp/rules/modules/transport';
 
 export const arm = (game: Game): readonly Regiment[] => (game.state.modules.army as ArmyState).regiments;
 export const civ = (game: Game): CiviliansState => game.state.modules.civilians as CiviliansState;
@@ -58,10 +59,29 @@ export function overland(game: Game, power: PowerId): ReadonlySet<ProvinceId> {
   return reached;
 }
 
+/** Свои области за морем: взятые с кораблей. */
+export function outlands(game: Game, power: PowerId): ProvinceId[] {
+  const land = overland(game, power);
+  return provincesOf(game, power).filter((p) => !land.has(p));
+}
+
 /** Остров: ни до одной державы по суше не дойти, воевать с ними — только морем. */
 export function islander(game: Game, power: PowerId): boolean {
   const land = overland(game, power);
   return powersOf(game).every((p) => p === power || !land.has(homeOf(game, p)));
+}
+
+/** Связь своих клеток спрашивают за ход десятки раз, а земля, владельцы и науки при этом те же: один расчёт на державу. */
+const ties = new WeakMap<object, Map<PowerId, { politics: object; science: object; links: ReadonlyMap<CellId, Link> }>>();
+export function linksOf(game: Game, power: PowerId): ReadonlyMap<CellId, Link> {
+  const [land, politics, science] = [civ(game), pol(game), tec(game)];
+  const known = ties.get(land) ?? new Map();
+  ties.set(land, known);
+  const old = known.get(power);
+  if (old?.politics === politics && old.science === science) return old.links;
+  const fresh = links(game.board, politics, land, science, power);
+  known.set(power, { politics, science, links: fresh });
+  return fresh;
 }
 
 /** Хватает ли на складе на этот набор. */

@@ -1,23 +1,36 @@
 // Груз по воде: что земля без дороги к столице отдаёт своим портам, сколько из этого еды и чем занять трюмы.
 import type { Game, Order, PowerId } from '@imp/rules';
-import { FOODS, SHIPS, type Good } from '@imp/rules/content';
-import { yieldOf } from '@imp/rules/modules/civilians';
+import { FOODS, RICHES, SHIPS, isRich, type Good, type Rich } from '@imp/rules/content';
+import { lotOf, yieldOf } from '@imp/rules/modules/civilians';
 import { holdsOf } from '@imp/rules/modules/navy';
-import { links, type TransportState } from '@imp/rules/modules/transport';
-import { civ, isMerchant, nav, pol, shelf, shipsOf, tec } from './parts.ts';
+import { portsOf, waysIn, type TransportState } from '@imp/rules/modules/transport';
+import { civ, isMerchant, linksOf, minorsOf, nav, pol, shelf, shipsOf, tec } from './parts.ts';
 import { goodAt } from './prospect.ts';
 
 type Cargo = Partial<Record<Good, number>>;
 
-/** Что ждёт трюмов в своих портах за ход. */
+/** Что ждёт трюмов за ход: своё в своих портах и богатства с купленных клеток в чужих (Й32). */
 function waiting(game: Game, power: PowerId): Cargo {
   const sum: Cargo = {};
-  for (const [cell, { land, water }] of links(game.board, pol(game), civ(game), tec(game), power)) {
+  for (const [cell, { land, water }] of linksOf(game, power)) {
     const made = yieldOf(game.board, civ(game), cell);
     // О руде, которую не разведали, бот не знает (Ъ4).
     const n = made && goodAt(game, power, cell) === made.good ? Math.min(made.amount - land, water) : 0;
     if (n > 0) sum[made!.good] = (sum[made!.good] ?? 0) + n;
   }
+  // К7: рыба каждого порта, кроме столицы, тоже ждёт трюмов.
+  const { cells } = game.board;
+  for (const port of portsOf(game.board, pol(game), civ(game), power).slice(1)) {
+    const fish = [port, ...cells[port]!.neighbors].filter((n) => cells[n]!.terrain!.water || cells[n]!.river).length;
+    if (fish) sum.fish = (sum.fish ?? 0) + fish;
+  }
+  if (Object.values(civ(game).lots).includes(power))
+    for (const country of minorsOf(game))
+      for (const [cell, { water }] of waysIn(game.board, pol(game), civ(game), tec(game), country)) {
+        const made = lotOf(civ(game), cell) === power ? yieldOf(game.board, civ(game), cell) : null;
+        const n = made && isRich(made.good) ? Math.min(made.amount, water) : 0;
+        if (n > 0) sum[made!.good] = (sum[made!.good] ?? 0) + n;
+      }
   return sum;
 }
 const total = (cargo: Cargo, goods = Object.keys(cargo) as readonly Good[]): number => goods.reduce((sum, good) => sum + (cargo[good] ?? 0), 0);
@@ -34,19 +47,29 @@ export const freighters = (game: Game, power: PowerId): number => Math.min(FREIG
 
 /** Сверх еды — сырьё, которого на складе меньше этого; остальные трюмы торгуют. */
 const ENOUGH = 12;
-const NEXT: readonly Good[] = [...FOODS, 'iron', 'copper', 'tin', 'coal', 'wool', 'timber'];
+export const RAW: readonly Good[] = ['iron', 'copper', 'tin', 'coal', 'wool', 'timber'];
+const RICH = (Object.keys(RICHES) as Rich[]).sort((a, b) => RICHES[b] - RICHES[a]);
 
-/** П9: делит трюмы: сперва еда, потом сырьё. Кто возит богатства с купленной земли, оставляет деление движку: оно знает и о них. */
+/** П9: делит трюмы: сперва еда, но не больше половины — на столько рассчитывает `foodAfloat`, — потом богатства от дорогих к дешёвым, остальная еда и сырьё. */
 export function haul(game: Game, power: PowerId): Order[] {
   const cargo = waiting(game, power);
-  if (!total(cargo) || Object.values(civ(game).lots).includes(power)) return [];
+  if (!total(cargo)) return [];
   let free = holdsOf(nav(game), power);
   const split: Cargo = {};
-  for (const good of NEXT) {
-    const n = (FOODS as readonly Good[]).includes(good) || shelf(game, power)[good] < ENOUGH ? Math.min(free, cargo[good] ?? 0) : 0;
-    if (n > 0) split[good] = n;
-    free -= n;
-  }
+  const load = (goods: readonly Good[], most: number): void => {
+    let room = Math.min(free, most);
+    for (const good of goods) {
+      const n = Math.min(room, (cargo[good] ?? 0) - (split[good] ?? 0));
+      if (n <= 0) continue;
+      split[good] = (split[good] ?? 0) + n;
+      room -= n;
+      free -= n;
+    }
+  };
+  load(FOODS, Math.floor(free / 2));
+  load(RICH, free);
+  load(FOODS, free);
+  load(RAW.filter((good) => shelf(game, power)[good] < ENOUGH), free);
   const old = (game.state.modules.transport as TransportState).split[power];
   return JSON.stringify(old) === JSON.stringify(split) ? [] : [{ power, order: 'holds', split }];
 }

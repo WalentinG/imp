@@ -2,7 +2,7 @@
 import type { Game, Order, PowerId } from '@imp/rules';
 import { distance } from '@imp/rules/board';
 import type { Good } from '@imp/rules/content';
-import { knownDeposits, unitAt, type Unit } from '@imp/rules/modules/civilians';
+import { unitAt, type Unit } from '@imp/rules/modules/civilians';
 import { capitalOf, cellsOf } from '@imp/rules/modules/politics';
 import { civ, pol } from './parts.ts';
 
@@ -10,7 +10,7 @@ import { civ, pol } from './parts.ts';
 export function goodAt(game: Game, power: PowerId, cell: number): Good | null {
   const { resource, needsSurvey, water } = game.board.cells[cell]!.terrain!;
   if (water || !resource) return null;
-  return needsSurvey ? (knownDeposits(civ(game), power)[cell] ?? null) : (resource as Good);
+  return needsSurvey ? (civ(game).surveys[power]?.[cell] ?? null) : (resource as Good);
 }
 
 /** Старатель идёт к ближайшей к столице неразведанной клетке. */

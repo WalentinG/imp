@@ -4,14 +4,12 @@ import { FOODS, FORT_WORK, LEVEL_WORK, roadWork, type Bundle, type Good } from '
 import { fortOf, levelOf, unitAt, yieldOf, type Unit } from '@imp/rules/modules/civilians';
 import { capitalOf, cellsOf } from '@imp/rules/modules/politics';
 import { levelCap, recipeOpen } from '@imp/rules/modules/technology';
-import { links } from '@imp/rules/modules/transport';
 import { fortify } from './forts.ts';
-import { affords, civ, pol, shelf, tec } from './parts.ts';
+import { affords, civ, linksOf, pol, shelf, tec } from './parts.ts';
 import { foodAfloat } from './haul.ts';
 import { goodAt, prospect } from './prospect.ts';
 
 const isFood = (good: Good): boolean => (FOODS as readonly Good[]).includes(good);
-const linksOf = (game: Game, power: PowerId): ReturnType<typeof links> => links(game.board, pol(game), civ(game), tec(game), power);
 const idle = (game: Game, id: string): Unit | undefined => (civ(game).works.some((w) => w.unit === id) ? undefined : civ(game).units.find((u) => u.id === id));
 const spot = (game: Game, cell: number): { x: number; y: number } => ({ x: game.board.cells[cell]!.x, y: game.board.cells[cell]!.y });
 
@@ -78,13 +76,13 @@ const laid = (game: Game, a: number, b: number): boolean => {
   return built.get(roads)!.has(key(a, b));
 };
 
-/** Инженер сперва строит форты (Ъ14), потом ведёт дорогу к ближайшему по срокам месту, рядом с которым есть непривязанная клетка с самым нужным. */
+/** Первый инженер сперва строит форты (Ъ14) — заморские, только пока второго нет, — потом ведёт дорогу к ближайшему по срокам месту, рядом с которым есть непривязанная клетка с самым нужным. */
 function pave(game: Game, power: PowerId, rank: (good: Good) => number): Order[] {
   const { board } = game;
   const id = `${power}-engineer-1`;
   const here = idle(game, id);
   if (!here) return [];
-  const forts = fortify(game, power, here);
+  const forts = fortify(game, power, here, civ(game).units.some((u) => u.power === power && u.kind === 'engineer' && u.id !== id) ? 'home' : 'all');
   if (forts.length) return forts;
   const own = new Set(cellsOf(board, pol(game), power).filter((c) => !board.cells[c]!.terrain!.water));
   const link = linksOf(game, power);

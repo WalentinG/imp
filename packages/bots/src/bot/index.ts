@@ -7,7 +7,8 @@ import type { Bot } from '../type.ts';
 import { economy } from './economy.ts';
 import { defences, embassies, embassyCost } from './embassy.ts';
 import { unions } from './empire.ts';
-import { develop, explore, missing, purchase, settles } from './estates.ts';
+import { develop } from './crew.ts';
+import { explore, landed, missing, purchase, settles } from './estates.ts';
 import { fortGoal } from './forts.ts';
 import { atLeast, regiment, regimentGoal, ship } from './muster.ts';
 import { sails, scout, scoutFor, withoutShip } from './overseas.ts';
@@ -20,7 +21,7 @@ import { worksCost } from './works.ts';
 /** Своя война и ответ на вызов одному врагу в один ход — один приказ. */
 const unique = (orders: Order[]): Order[] => orders.filter((o, i) => o.order !== 'war' || orders.findIndex((x) => x.order === 'war' && x.to === o.to) === i);
 
-/** Двое за морем на одну клетку не идут: второй ждёт. */
+/** Двое на одну клетку не идут: второй ждёт. */
 const apart = (orders: Order[]): Order[] => orders.filter((o, i) => o.order !== 'move' || orders.findIndex((x) => x.order === 'move' && x.x === o.x && x.y === o.y) === i);
 
 export const bot: Bot = (given, power, character = PLAIN) => {
@@ -33,21 +34,22 @@ export const bot: Bot = (given, power, character = PLAIN) => {
   const { build, goal } = ship(armed, power, kind ? 1 : 0, character);
   const left = build ? spend(armed, power, SHIPS[build].cost, 1) : armed;
   // Ъ45: земля за морем — раньше подарков; цена клетки, к которой идёт купец, отложена: остальные решения её не видят.
-  const settler = settles(game, character);
+  const buyer = settles(game, character);
+  const settler = buyer || landed(game, power);
   const land = settler ? purchase(left, power) : { orders: [], cost: {} };
   const funded = settler ? spend(left, power, land.cost) : left;
   // Наука и представительства — из казны; на сырьё остаётся то, что после них: в долг бот не берёт (Ъ17).
   // Кто зовёт племена в колонии, платит за это раньше науки: иначе до денег на подарки дело доходит к концу партии.
-  const early = settler ? embassies(funded, power, character) : null;
-  const science = study(early ? spend(funded, power, { money: embassyCost(game, power, early) }) : game, power, character);
+  const early = buyer ? embassies(funded, power, character) : null;
+  const science = study(early ? spend(funded, power, { money: embassyCost(game, power, early) }) : settler ? funded : game, power, character);
   const taught = spend(funded, power, { money: science.cost });
   const abroad = early ?? embassies(taught, power, character);
   const goals = [goal, regimentGoal(left, power), fortGoal(left, power), settler && missing(game, power) ? { paper: UNIT_COST.paper! } : {}];
   const home = economy(spend(taught, power, { money: embassyCost(game, power, abroad) }), power, Number(!!kind) + Number(!!build), goals.reduce(atLeast));
-  // Ъ46, Ъ47: дела за морем — из того, что осталось после домашних; старатель, которому пора за море, дома не работает.
-  const seek = settler ? explore(game, power) : null;
-  const afar = settler ? apart([...(seek ?? []), ...land.orders, ...develop(spend(funded, power, worksCost(game, home)), power)]) : [];
-  const household = [...home.filter((o) => !seek || o.unit !== seek[0]!.unit), ...afar];
+  // Ъ46, Ъ47: дела за морем — из того, что осталось после домашних; кому нашлось дело за морем, дома не работает.
+  const seek = buyer || (settler && sails(game, character)) ? explore(game, power) : null;
+  const afar = settler ? [...(seek ?? []), ...land.orders, ...develop(spend(funded, power, worksCost(game, home)), power)] : [];
+  const household = apart([...home.filter((o) => !o.unit || !afar.some((a) => a.unit === o.unit)), ...afar]);
   // Чугуна на стройку и на улучшение полка сразу может не хватить: полк ждёт.
   const explorer = scoutFor(game, power, character);
   const building = household.some((o) => ['improve', 'road', 'fort'].includes(o.order));

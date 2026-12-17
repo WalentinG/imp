@@ -4,6 +4,7 @@ import { MAX_PAYMENT, REGIMENTS, REGIMENT_KINDS, TECHS, TECH_IDS, type TechId } 
 import { placesOf, regimentOpen, type ResearchPlan } from '@imp/rules/modules/technology';
 import type { Character } from '../character.ts';
 import { landed, settles } from './estates.ts';
+import { sails } from './overseas.ts';
 import { homeOf, minorsOf, neighboursOf, overland, pol, powersOf, provincesOf, shelf, tec } from './parts.ts';
 
 /** Казна, ниже которой бот не копит на корабль и пушку и не открывает представительств. */
@@ -44,8 +45,8 @@ const steel = (game: Game, power: PowerId): TechId[] =>
 /** Ъ19: любимые науки характера; корабельные — только кому плыть, посольства — только когда есть малые страны. */
 const favourites = (game: Game, power: PowerId, { techs }: Character): TechId[] => list(...techs.filter((id) => (seaward(game, power) || !path(id).some((t) => TECHS[t].ship)) && (id !== 'diplomaticExpertise' || minorsOf(game).length > 0)));
 
-/** Ъ48: кто покупает землю за морем, учит купца, а с первой клеткой — драгоценные металлы и камни. */
-const estates = (game: Game, power: PowerId, character: Character): TechId[] => (settles(game, character) ? list('merchantCompanies', ...(landed(game, power) ? (['preciousStones', 'preciousMetals'] as const) : [])) : []);
+/** Ъ48: кто покупает землю за морем, учит купца; у кого она там уже есть, купленная или захваченная, — драгоценные металлы и камни. */
+const estates = (game: Game, power: PowerId, character: Character): TechId[] => list(...(settles(game, character) ? (['merchantCompanies'] as const) : []), ...(landed(game, power) && sails(game, character) ? (['preciousStones', 'preciousMetals'] as const) : []));
 
 /** Вкладывает в проекты по очереди, сколько можно, пока в казне остаётся запас; остальные ждут без денег (Ъ17). Приказа нет, если план прежний. `cost` — сколько денег уйдёт. */
 export function study(game: Game, power: PowerId, character: Character): { orders: Order[]; cost: number } {
