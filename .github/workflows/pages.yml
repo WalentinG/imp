@@ -1,6 +1,7 @@
 name: Pages
 
-# Каждый пуш в main: тесты → сборка движка и страниц → публикация на GitHub Pages.
+# Каждый пуш в main: типы всех пакетов, тесты app, atlas и rules, сборка сайта — разом; всё прошло — публикация на GitHub Pages.
+# Остальные тесты — в tests.yml, публикация их не ждёт.
 on:
   push:
     branches: [main]
@@ -16,6 +17,31 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  types:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck --workspaces --if-present
+
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        package: [app, atlas, rules]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test -w @imp/${{ matrix.package }}
+
   build:
     runs-on: ubuntu-latest
     steps:
@@ -25,14 +51,13 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm test
       - run: bash scripts/build-site.sh
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
 
   deploy:
-    needs: build
+    needs: [types, test, build]
     runs-on: ubuntu-latest
     environment:
       name: github-pages
