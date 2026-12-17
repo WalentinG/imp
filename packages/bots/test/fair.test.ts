@@ -24,8 +24,11 @@ test('Ь27: две выборки — ровные миры до 10% и пере
   assert.ok(skewed.report.spread >= 0.2 && skewed.report.spread <= 0.4);
   // Доплата Ь26 в ровном мире есть, а в турнир не идёт.
   assert.ok(Object.keys((even.options.modules!.stock as { extra: object }).extra).length > 0);
+  // Наборы Ь38 тоже: они едут за именем, а турнир проверяет карту.
   for (const world of [even, skewed]) {
-    const { stock } = modules(seatedAt(world, SIX));
+    const game = seatedAt(world, SIX);
+    const { stock } = modules(game);
+    assert.deepEqual(Object.keys(game.state.settings.modules).sort(), ['politics', 'trade']);
     for (const power of SIX) assert.deepEqual(stock[power], stock.england);
     assert.equal((stock.england as { money: number }).money, START_STOCK.money);
   }

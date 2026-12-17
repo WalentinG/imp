@@ -12,6 +12,7 @@ import { makeCountries } from '../src/countries.ts';
 import { makeDraft, priceOf, type Draft, type Nation } from '../src/draft.ts';
 import { NEIGHBORS } from '../src/field.ts';
 import { Refusal, makeWorld } from '../src/index.ts';
+import { KITS } from '../src/kits.ts';
 import { priceStart } from '../src/price.ts';
 import { voyagesOf } from '../src/sail.ts';
 import { extraStock } from '../src/stock.ts';
@@ -128,13 +129,13 @@ test('Ь26: за каждый процент отставания — 5% ста�
   const extra = extraStock({ powers: { top: price(100), near: price(98), far: price(90), lost: price(50) }, spread: 0.5 });
   const half: Bundle = { lumber: 5, castIron: 5, grain: 4, paper: 3, cloth: 2, money: 1250 };
   assert.deepEqual(extra, { near: { lumber: 1, castIron: 1, grain: 1, paper: 1, money: 250 }, far: half, lost: half });
-  // Правила выдают прибавку сверх общего склада.
+  // Правила выдают прибавку сверх общего склада и набора страны (Ь38).
   for (const { grid, options, seed, report } of worlds) {
     const given = extraStock(report);
     const { state } = createGame(grid, options, seed);
     const dearest = Object.keys(report.powers).reduce((a, b) => (report.powers[b]!.total > report.powers[a]!.total ? b : a));
     assert.ok(!(dearest in given));
     for (const power of options.powers)
-      assert.equal((state.modules[STOCK] as StockState)[power]!.money, START_STOCK.money! + (given[power]?.money ?? 0));
+      assert.equal((state.modules[STOCK] as StockState)[power]!.money, START_STOCK.money! + (KITS[power]!.goods.money ?? 0) + (given[power]?.money ?? 0));
   }
 });

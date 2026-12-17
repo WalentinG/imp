@@ -6,6 +6,7 @@ import { evenCells } from './cells.ts';
 import { makeCountries } from './countries.ts';
 import { gridOf, makeDraft, type Draft } from './draft.ts';
 import { Refusal } from './field.ts';
+import { kitExtras } from './kits.ts';
 import { MINORS, POWERS } from './names.ts';
 import { FAIR, chooseSeed, type Range } from './ore.ts';
 import type { Price } from './price.ts';
@@ -24,7 +25,7 @@ export interface World {
 export interface WorldReport {
   /** Ь25: какой номер мира взят; он больше запрошенного, если тот не вышел. */
   readonly world: number;
-  /** Цена старта шести держав по настоящей руде; склад Ь26 в неё не входит. */
+  /** Цена старта шести держав по настоящей руде; склад Ь26 и набор Ь38 в неё не входят. */
   readonly powers: Readonly<Record<string, Price>>;
   readonly spread: number;
 }
@@ -38,7 +39,7 @@ const BUYS: Minor['buys'] = { cloth: 1, lumber: 1, paper: 1, bronze: 1, castIron
 /** Ь1, Ь25: мир по номеру, а если он не вышел — по следующему, который вышел. */
 export const makeWorld = (world: number): World => next(world, tryWorld);
 
-/** Ь27: нарочно перекошенный мир для турнира: разброс 20–40%, без Ь22, Ь23 и доплаты Ь26. Номер не вышел — следующий. */
+/** Ь27: нарочно перекошенный мир для турнира: разброс 20–40%, без Ь22, Ь23, доплаты Ь26 и наборов Ь38. Номер не вышел — следующий. */
 export const makeSkewed = (world: number): World => next(world, (n) => named(n, skewed));
 
 function next(world: number, make: (n: number) => World): World {
@@ -66,7 +67,7 @@ function build(world: number): World {
   const { land, plans, countries, divide } = makeCountries(world);
   const { draft } = evenCells(evenAreas(world, land, plans, countries, divide, makeNewWorld(world, land)));
   const made = finish(draft, [0, FAIR]);
-  return { ...made, options: optionsOf(draft, { stock: { extra: extraStock(made.report) } }) };
+  return { ...made, options: optionsOf(draft, kitExtras(extraStock(made.report))) };
 }
 
 /** Ь27: разброс перекошенного мира. */

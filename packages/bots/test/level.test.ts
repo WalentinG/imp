@@ -51,7 +51,7 @@ test('Ъ27: уровень задан до партии: приказа о нё�
   const game = on('easy');
   for (const order of ['level', 'difficulty', 'extra']) assert.equal(validate(game, { power: US, order, level: 'hard' }).ok, false);
   assert.deepEqual(resolveTurn(game, []).game.state.settings, game.state.settings);
-  // Вторая фора поверх первой — ошибка, а не тихая замена: складывается только склад.
+  // Вторая фора поверх первой — ошибка, а не тихая замена: отношения не складываются.
   assert.throws(() => leveled(game, US, 'hard'), /уже задана/);
 });
 
@@ -91,6 +91,15 @@ test('Ъ27, Ь26: фора уровня складывается с прибав
     portugal: PAID.portugal,
   });
   assert.equal(JSON.stringify(PAID), before, 'заданные настройки не тронуты');
+});
+
+test('Ъ27, Ь38: фора уровня складывается с набором страны — полки к полкам, науки к наукам; корабль набора остаётся', () => {
+  const { powers, startYear, modules } = plain.state.settings;
+  const kits = { army: { extra: { france: ['pikemen', 'pikemen'] } }, technology: { ...(modules.technology as object), extra: { france: ['landEnclosure', 'cropRotation'] } }, navy: { ...(modules.navy as object), extra: { france: ['carrack'] } } };
+  const game = createGame(plain.grid, atLevel({ powers, startYear, modules: { ...modules, ...kits } }, [FOE], 'introductory'), plain.state.seed);
+  assert.deepEqual(start(game, FOE), [LARGE[0], LARGE[1], Array<string>(5).fill('pikemen'), ['landEnclosure', 'cropRotation', 'sawMill', 'ironMining'], LARGE[4]]);
+  assert.deepEqual((game.state.settings.modules.navy as { extra: unknown }).extra, { france: ['carrack'] });
+  assert.deepEqual(start(game, US), NONE);
 });
 
 test('Ъ26, Ь26: обычный уровень заданную прибавку не меняет', () => {

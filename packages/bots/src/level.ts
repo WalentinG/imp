@@ -21,22 +21,26 @@ export const LEVEL_NAMES = Object.keys(LEVELS) as Level[];
 /** Ъ28: свой уровень отдельной статьи; остальные статьи — на общем. */
 export type LevelsByItem = Readonly<Partial<Record<HeadStartItem, Level>>>;
 
-type Stocks = Readonly<Record<PowerId, Bundle>>;
+/** Прибавки модуля, которые складываются: товары (склад) и списки (полки, науки). */
+type Extra = Readonly<Record<PowerId, Bundle | readonly string[]>>;
+const ADDED: readonly string[] = ['stock', 'army', 'technology'];
 
-/** Две прибавки к складу в одну: держава к державе, товар к товару. */
-function together(one: Stocks, two: Stocks): Stocks {
-  const sum: Record<PowerId, Record<string, number>> = {};
-  for (const stocks of [one, two]) {
-    for (const [power, bundle] of Object.entries(stocks)) {
-      const own = (sum[power] ??= {});
-      for (const [good, n] of Object.entries(bundle)) own[good] = (own[good] ?? 0) + n;
-    }
-  }
+const isList = (part: Bundle | readonly string[]): part is readonly string[] => Array.isArray(part);
+
+/** Две прибавки одной державы: список к списку, товар к товару. */
+function plus(one: Bundle | readonly string[], two: Bundle | readonly string[]): Bundle | readonly string[] {
+  if (isList(one) && isList(two)) return [...one, ...two];
+  const sum: Record<string, number> = {};
+  for (const bundle of [one, two]) for (const [good, n] of Object.entries(bundle as Bundle)) sum[good] = (sum[good] ?? 0) + n;
   return sum;
 }
 
+/** Две прибавки модуля в одну, держава к державе. */
+const together = (one: Extra, two: Extra): Extra =>
+  Object.fromEntries([...new Set([...Object.keys(one), ...Object.keys(two)])].map((p) => [p, one[p] && two[p] ? plus(one[p], two[p]) : (one[p] ?? two[p])!]));
+
 /** Ъ27: те же настройки партии с форой уровня; `humans` — за кого играют люди. Дальше с ними зовут `createGame`, и в партии уровень уже не сменить.
- *  Прибавка к складу, которая в настройках уже есть (Ь26), складывается с форой; занятая прибавка другого модуля — ошибка. */
+ *  Склад, полки и науки, которые в настройках уже есть (Ь26, Ь38), складываются с форой; занятые отношения — ошибка. */
 export function atLevel(options: GameOptions, humans: readonly PowerId[], level: Level, items: LevelsByItem = {}): GameOptions {
   const share = (side: Grade['to']): HeadStart =>
     Object.fromEntries(HEAD_START_ITEMS.flatMap((item) => {
@@ -47,8 +51,8 @@ export function atLevel(options: GameOptions, humans: readonly PowerId[], level:
   const modules: Record<string, unknown> = { ...options.modules };
   for (const [module, { extra }] of Object.entries(given)) {
     const old = modules[module] as { readonly extra?: unknown } | undefined;
-    if (old?.extra && module !== 'stock') throw new Error(`${module}: прибавка на старте уже задана`);
-    modules[module] = { ...old, extra: old?.extra ? together(old.extra as Stocks, extra as Stocks) : extra };
+    if (old?.extra && !ADDED.includes(module)) throw new Error(`${module}: прибавка на старте уже задана`);
+    modules[module] = { ...old, extra: old?.extra ? together(old.extra as Extra, extra as Extra) : extra };
   }
   return { ...options, modules };
 }
