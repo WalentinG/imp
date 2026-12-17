@@ -1,4 +1,4 @@
-// Карточка под картой: выбранный отряд и его работа касанием, очередь ждущих, полки и корабли клетки, сведения о клетке.
+// Карточка справа на карте, на телефоне под картой: выбранный отряд и его работа касанием, очередь ждущих, полки и корабли клетки, сведения о клетке.
 // Панель отряда — `unitPanel.ts`, строки о полках и кораблях — `forceCard.ts`.
 import type { Order } from '@imp/rules';
 import { cellAt } from '@imp/rules/board';
@@ -40,7 +40,7 @@ export interface CellCard {
 }
 
 export function cellCard(first: Party, actions: CardActions): CellCard {
-  const root = el('section', { className: 'card' });
+  const root = el('section', { className: 'card framed' });
   let party = first;
   let seen = seenOf(first);
   let picked: Point | null = null;
@@ -75,6 +75,8 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     render();
     if (unit && move) actions.focus(picked!.x, picked!.y, true);
   }
+  /** Закрыть карточку: ни отряда, ни клетки. */
+  const close = (): void => ((picked = null), choose(undefined));
   const waits = (stop: Stop): boolean => waitingAt(stop, party.draft, resting).length > 0;
   /** Остановка, чьи полки или корабли сейчас в карточке. */
   function stopHere(): Stop | undefined {
@@ -161,7 +163,7 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
         next,
         cancel: (u) => (actions.draft(drop(party.draft, u.id)), choose(u)),
         skip: () => (rest([unit.id]), others() ? next() : choose(undefined)),
-        close: () => choose(undefined),
+        close,
       });
       const away = picked && (picked.x !== cellOf(unit).x || picked.y !== cellOf(unit).y) ? picked : null;
       const go = away && idle(unit) ? aimed(unit, 'move', away.x, away.y) : null;
@@ -180,14 +182,17 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     const call = left || still.length ? el('div', { className: 'acts' },
       still.length > 0 && button(still.length > 1 ? 'Пусть стоят' : 'Пусть стоит', () => stay(stop!, still)),
       left > 0 && button(stop ? `Следующий › ${left}` : `Ждут приказа: ${left} ›`, next, 'main')) : null;
-    if (!picked) return [line(left ? 'Коснитесь клетки или отряда.' : 'Все отряды при деле. Коснитесь клетки.'), call];
+    // Выбирать нечего и никто не ждёт — карточки нет, карта вся видна.
+    if (!picked) return [call];
     const info = cellInfo(party.game, seen, party.me, picked.x, picked.y, party.draft);
     const faces = info.units.map((u) => {
       const b = button('', () => choose(u), 'chip');
       b.append(icon(u.kind) ?? '', unitName(u.kind));
       return b;
     });
-    return [...info.lines.map((text) => line(text)), faces.length ? el('div', { className: 'acts' }, ...faces) : null, call, ...troopRows(picked)];
+    const shut = button('✕', close, 'x');
+    shut.title = shut.ariaLabel = 'Закрыть';
+    return [el('div', { className: 'place' }, el('div', {}, ...info.lines.map((text) => line(text))), shut), faces.length ? el('div', { className: 'acts' }, ...faces) : null, call, ...troopRows(picked)];
   }
 
   function render(): void {

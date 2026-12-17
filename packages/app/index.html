@@ -25,30 +25,33 @@ button:disabled{opacity:.7;cursor:default}
 .row{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .note{color:#666;margin:8px 0}.warn{color:var(--bad)}
 .game{display:flex;flex-direction:column}
-/* Верх: страна с годом, области, казна. Низ: вкладки и «Ход». На Маке всё это одна полоса сверху. */
-header{display:flex;align-items:center;gap:16px;padding:14px 18px;background:var(--sea);color:#fff;font-size:20px;font-weight:700}
-header .who{margin:-9px auto -9px -8px;padding:9px 8px;border:0;background:none;color:inherit;font-weight:700;white-space:nowrap}
-header .who::after{content:"";display:inline-block;width:7px;height:7px;margin:0 2px 4px 9px;border:solid #9db4ba;border-width:0 2px 2px 0;transform:rotate(45deg)}
-header span{display:flex;align-items:center;gap:5px;white-space:nowrap}header .sums{gap:16px}header .owe{color:#f0b49a}
-footer{display:flex;align-items:center;justify-content:space-between;padding:8px 12px max(14px,env(safe-area-inset-bottom));border-top:1px solid var(--line)}
-nav{display:contents}
-nav button{display:grid;place-items:center;width:50px;height:50px;padding:0;border:0;border-radius:14px;background:none;font-weight:700}
-nav button.on{background:#e9e5d8}nav span{display:none}
-.turn{position:relative;height:50px;padding:0 16px;border:0;border-radius:25px;background:var(--gold);font-size:18px;font-weight:700;white-space:nowrap}.turn .long{display:none}
-.turn b{position:absolute;top:-6px;right:-4px;min-width:22px;box-sizing:border-box;padding:0 6px;border-radius:11px;background:var(--sea);color:#fff;font-size:15px;line-height:22px}
-@media (min-width:1000px){
-  .game{display:grid;grid-template:64px minmax(0,1fr) auto/auto 1fr auto auto}
-  .game::before{content:"";grid-area:1/1/2/-1;background:var(--sea)}
-  .game>*{grid-column:1/-1}header,footer{display:contents}
-  header>*,nav,.turn{grid-row:1;align-self:center}
-  header .who{grid-column:1;margin:0 0 0 20px;font-size:21px}header .sums{grid-column:3;gap:20px;margin-right:22px;font-size:21px}
-  nav{display:flex;grid-column:2;justify-content:center;gap:4px}
-  nav button{display:flex;align-items:center;gap:6px;width:auto;height:48px;padding:0 12px 0 6px;color:#fff}nav button.on{background:#23596a}nav span{display:inline}
-  .turn{grid-column:4;height:46px;margin-right:28px;padding:0 20px}.turn .long{display:inline}.turn .short{display:none}.turn b{border:2px solid var(--sea);background:#fff;color:var(--ink)}
-  .game>.card{max-height:40dvh}
+/* Рамка эпохи: золочёный багет с завитками по углам; `--rim` — его толщина. Под ней пергамент. */
+.framed{--rim:26px;box-sizing:border-box;border:var(--rim) solid transparent;border-image:url(art/frame/frame.svg) 56/calc(var(--rim)*2.15);background:var(--paper) padding-box;filter:drop-shadow(0 3px 8px #0007)}
+/* Вкладка, карточка, рамка со значками. На телефоне одно под другим, от 700 точек карточка и рамка лежат на карте. */
+.game{display:grid;grid-template:minmax(0,1fr) auto auto/minmax(0,1fr)}
+.game>*{grid-area:1/1;min-width:0;min-height:0}
+.game>.card{grid-area:2/1}.game>.dock{grid-area:3/1}
+.dock{--rim:13px;position:relative;z-index:3;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 4px;padding:3px 4px;margin-bottom:env(safe-area-inset-bottom)}
+header{display:flex;align-items:center;justify-content:center;gap:18px;flex:1 0 100%;font-size:20px;font-weight:700}
+header>*{display:flex;align-items:center;gap:6px;white-space:nowrap}header .owe{color:var(--bad)}
+header .who{min-height:40px;padding:0 6px;border:0;background:none;font-weight:700}
+header .flag{width:36px;height:24px;border-radius:2px;box-shadow:0 0 0 1px #2b1a0b}
+nav{display:flex;gap:4px}
+nav button{display:grid;place-items:center;width:50px;height:50px;padding:0;border:0;border-radius:50%;background:none}
+nav button:hover{background:#f1ecdd}nav button.on{background:#f0e3c0;box-shadow:inset 0 0 0 2px var(--gold)}
+.turn{position:relative;display:grid;place-items:center;flex:none;width:52px;height:52px;margin-left:8px;padding:0;border:2px solid #7d4f14;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f3d68a,var(--gold) 70%)}
+.turn img{width:36px;height:36px}.turn:hover{filter:brightness(1.08)}
+.turn b{position:absolute;top:-5px;right:-7px;min-width:22px;box-sizing:border-box;padding:0 6px;border-radius:11px;background:var(--bad);color:#fff;font-size:15px;line-height:22px}
+@media (min-width:700px){
+  .game>.mapwrap{grid-row:1/-1}
+  .game>.dock{--rim:20px;justify-self:center;margin:26px 0 calc(8px + env(safe-area-inset-bottom));flex-wrap:nowrap;gap:0;padding:0 8px}
+  .dock::before{content:"";position:absolute;left:50%;bottom:calc(100% - 8px);width:130px;height:39px;translate:-50%;background:url(art/frame/crest.svg) center/contain no-repeat;pointer-events:none}
+  header{flex:none;gap:16px}
+  nav,.turn{margin-left:14px}nav{position:relative;padding:0 14px}
+  nav::before,nav::after{content:"";position:absolute;top:8px;bottom:8px;width:1px;background:var(--gold)}nav::before{left:0}nav::after{right:0}
+  .game>.card{--rim:18px;grid-area:1/1;justify-self:end;align-self:start;z-index:2;width:330px;max-height:calc(100% - 20px);margin:12px 12px 0 0;padding:8px 10px 12px}
 }
-/* Между телефоном и широким окном подписи вкладок не влезают: остаются иконки. */
-@media (min-width:1000px) and (max-width:1199px){nav span{display:none}nav button{padding:0 7px}}
+@media (min-width:1000px){nav button{width:56px;height:56px}.turn{width:60px;height:60px}.turn img{width:42px;height:42px}header{font-size:21px}}
 .mapwrap{flex:1;min-height:0;position:relative}
 .mapwrap{overflow:hidden;background:#112c36}
 .map{position:absolute;inset:0}
@@ -56,16 +59,20 @@ nav button.on{background:#e9e5d8}nav span{display:none}
 .marks{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;pointer-events:none}
 .marks>g>path{fill:#0a1218;opacity:.6}
 .mapnote{z-index:1;position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:24px;text-align:center;background:#112c36;color:#fff8e7}
-.zoom{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
+.zoom{position:absolute;left:12px;top:12px;display:flex;gap:6px}
 .zoom button{width:44px;height:44px;padding:0;font-size:20px}
 .stub{flex:1;margin:0;padding:24px 16px;color:#666}
-.card{padding:8px 10px;background:var(--paper);border-top:1px solid var(--line);min-height:2.6em;max-height:40%;overflow:auto;font-size:15px}
+.card{--rim:11px;padding:6px 8px 8px;max-height:40dvh;overflow:auto;font-size:15px}.card:empty{display:none}.card:has(>.acts:only-child){width:auto!important}.card>.acts:first-child{margin:0}
+.place{display:flex;align-items:flex-start;gap:8px}.place>div{flex:1}.place p:first-child{font-size:17px;font-weight:700}.card .x{flex:none;width:40px;height:40px;padding:0}
 .card p{margin:0 0 4px}
 .card .main{background:var(--sea);border-color:var(--sea);color:#fff}.card .no{color:#777}.card .chip{display:inline-flex;align-items:center;gap:4px}.card .chip.on{border-color:var(--sea);box-shadow:inset 0 0 0 1px var(--sea)}
-.unit{display:flex;gap:10px;align-items:flex-start}.unit>div{flex:1;min-width:0}.unit b{font-size:15px}.unit .x{padding:4px 10px}
+.unit{display:flex;gap:10px;align-items:flex-start}.unit>div{flex:1;min-width:0}.unit b{font-size:15px}
 .face .ico{width:60px;height:60px;margin:0}.unit .goods{margin:2px 0}
+/* Справа на карте места по ширине мало: текст идёт под картинкой, а не рядом */
+@media (min-width:700px){.unit{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:center}.unit>div{display:contents}.unit>div>*{grid-column:1/-1}.unit>div>b{grid-area:1/2;font-size:20px}.unit .x{grid-area:1/3;align-self:start}.face{grid-area:1/1}.face .ico{width:84px;height:84px}}
 .mini{position:absolute;left:8px;bottom:8px;width:100px;border:2px solid #fff;border-radius:6px;overflow:hidden;box-shadow:0 1px 5px #0007;opacity:.93}.mini svg{display:block}.mini i{position:absolute;box-sizing:border-box;border:2px solid #111;outline:1px solid #fff;pointer-events:none}
 .app-picked{animation:blink 1s ease-in-out infinite;filter:drop-shadow(0 0 2px #000)}@keyframes blink{50%{opacity:.25}}
+@media (min-width:700px) and (max-width:999px){.mini{left:12px;top:64px;bottom:auto}}
 .pane{flex:1;min-height:0;overflow:auto;padding:8px max(10px,50% - 546px) 12px;font-size:15px}.pane h3{margin:12px 0 4px;font-size:17px}.pane p{margin:0 0 4px}.pane .row{padding:4px 0;border-top:1px solid #eee}.pane .acts{margin:0;flex-wrap:nowrap}.pane .country{padding:6px 0;border-top:1px solid #eee}.pane .country>.acts{flex-wrap:wrap;margin-top:4px}.pane .acts button{min-width:40px}
 .acts{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}
 .acts button{padding:8px 10px;min-height:40px}.acts .chip{padding:4px 8px;min-height:34px}
@@ -76,7 +83,7 @@ nav button.on{background:#e9e5d8}nav span{display:none}
 .ending{padding:12px;border-radius:8px;background:#fff;border:2px solid var(--bad);font-weight:600}.ending.won{border-color:#2a7a3a}
 /* Лист иконок 7 × 10: какую показать, говорит icons.ts. */
 .ico{display:inline-block;width:26px;height:26px;margin-right:6px;vertical-align:middle;flex:none;background:url(icons.webp) 0 0/700% 1000% no-repeat}
-nav .ico{width:34px;height:34px;margin:0}header .ico{width:26px;height:26px;margin:0}
+.dock .ico{margin:0}nav .ico{width:36px;height:36px}@media (min-width:1000px){nav .ico{width:42px;height:42px}header .ico{width:30px;height:30px}}
 .step{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.step+b{min-width:2ch;text-align:center}
 .goods{display:flex;flex-wrap:wrap;gap:4px 12px;margin:0 0 4px}.chip .ico{width:24px;height:24px;margin:0 2px 0 4px}.goods .ico{margin-right:3px}
 [hidden]{display:none!important}

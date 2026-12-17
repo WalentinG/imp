@@ -42,7 +42,7 @@ export function unitPanel(seen: Game, unit: Unit, draft: Draft, works: readonly 
   const title = el('b', { textContent: name[0]!.toUpperCase() + name.slice(1) });
   const text = (line: string, className = ''): HTMLElement => el('p', { textContent: line, className });
   const close = button('✕', actions.close, 'x');
-  close.title = 'Снять выбор';
+  close.title = close.ariaLabel = 'Снять выбор';
   const body: (HTMLElement | null)[] = [];
   const acts: HTMLElement[] = [];
 

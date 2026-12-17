@@ -6,11 +6,11 @@
 .fig{display:block;flex:none;width:auto}
 span.fig{display:grid;place-items:center}
 
-/* Склад: на телефоне продолжает тёмный верх, не больше двух строк */
-.stock{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:8px 6px;padding:0 18px 14px;background:var(--sea);color:#fff}
+/* Склад: на телефоне тёмная полоса сверху, не больше двух строк */
+.stock{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:8px 6px;padding:12px 18px;background:var(--sea);color:#fff}
 .amt{display:flex;align-items:center;gap:3px;white-space:nowrap}
 .stock .bad{color:#f0b49a}
-.stock.dense{gap:4px 0;padding:0 10px 10px}.stock.dense .amt{flex-direction:column;gap:0;font-size:16px;line-height:1}
+.stock.dense{gap:4px 0;padding:10px}.stock.dense .amt{flex-direction:column;gap:0;font-size:16px;line-height:1}
 
 /* Разделы */
 .etabs{display:flex;justify-content:space-between;padding:0 18px;border-bottom:1px solid var(--line)}
@@ -98,3 +98,5 @@ span.fig{display:grid;place-items:center}
   .figs.regiments{--in-row:9}.figs.regiments .ico{width:64px;height:64px}
   .figs.ships{--in-row:6;gap:4px 10px}.figs.ships .fig{height:80px}
 }
+/* Телефон боком: мастерские не сжимаются, а прокручиваются */
+@media (max-height:500px){.eco .list{flex:none}}

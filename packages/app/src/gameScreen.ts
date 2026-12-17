@@ -1,4 +1,4 @@
-// Экран партии: страна и казна сверху, вкладки и «Закончить ход» снизу (на Маке — в той же полосе сверху), между ними открытая вкладка.
+// Экран партии: открытая вкладка, а под ней рамка со значками — страна и казна, вкладки, конец хода. На широком экране рамка и карточка лежат поверх карты.
 import { provincesHeld, provincesToWin } from '@imp/rules/modules/politics';
 import { STOCK, type StockState } from '@imp/rules/modules/stock';
 import { cellCard } from './cellCard.ts';
@@ -32,7 +32,7 @@ export interface GameActions {
 
 export function gameScreen(party: Party, actions: GameActions): HTMLElement {
   const top = el('header');
-  const map = mapView((x, y) => card.pick(x, y));
+  const map = mapView((x, y) => card.pick(x, y), () => [card.root, dock]);
   const card = cellCard(party, { draft: (next) => show(actions.setDraft(next)), rest: (names) => show(actions.setResting(names)), mark: map.mark, focus: map.focus, waiting: (count) => ((idle = count), label()) });
   const economy = economyScreen(party, { draft: (next) => show(actions.setDraft(next)) });
   const market = marketScreen(party, { draft: (next) => show(actions.setDraft(next)) });
@@ -51,19 +51,15 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
   let last = party;
   let idle = 0;
   const badge = el('b');
-  const long = el('span', { className: 'long' });
-  const short = el('span', { className: 'short' });
   const end = button('', () => (show(actions.endTurn()), result.open(last)), 'turn');
-  end.append(long, short, badge);
+  end.append(el('img', { src: 'art/frame/turn.svg', alt: '' }), badge);
   /** Конец хода; кружок — сколько отрядов, полков и кораблей ждут приказа. */
   function label(): void {
     const over = endingOf(last) !== null;
     end.disabled = over;
-    long.textContent = over ? 'Партия окончена' : 'Закончить ход';
-    short.textContent = over ? 'Конец' : 'Ход ›';
     badge.hidden = over || !idle;
     badge.textContent = String(idle);
-    end.title = end.ariaLabel = badge.hidden ? long.textContent : `Закончить ход, ждут приказа: ${idle}`;
+    end.title = end.ariaLabel = over ? 'Партия окончена' : idle ? `Закончить ход, ждут приказа: ${idle}` : 'Закончить ход';
   }
 
   const tabs = el('nav');
@@ -86,7 +82,7 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
   TABS.forEach((name, i) => {
     const item = button('', () => open(i));
     item.title = item.ariaLabel = name;
-    item.append(icon(name)!, el('span', { textContent: name }));
+    item.append(icon(name)!);
     tabs.append(item);
   });
 
@@ -96,17 +92,19 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
     // Казна — за вычетом приказов хозяйства и дипломатии этого хода.
     const money = ((seen.state.modules[STOCK] as StockState)[me]?.money ?? 0) - (spending(seen, now.draft, me).money ?? 0) - countrySpending(seen, now.draft, me);
     const [held, goal] = [provincesHeld(game.state.settings, politics(game), me), provincesToWin(game.board, game.state.settings)];
-    const who = button(`${powerName(me)}, ${game.state.year}`, () => result.open(last), 'who');
-    who.title = 'Итог хода и выход к началу';
+    const who = button('', () => result.open(last), 'who');
+    who.append(el('img', { className: 'flag', src: `art/flags/${me}.svg`, alt: '' }), String(game.state.year));
+    who.title = who.ariaLabel = `${powerName(me)}, ${game.state.year}: итог хода и выход к началу`;
     const sum = (sign: string, text: string, name: string, className = ''): HTMLElement => el('span', { className, title: name, role: 'img', ariaLabel: name }, icon(sign), text);
-    top.replaceChildren(who, el('span', { className: 'sums' }, sum('capital', `${held}/${goal}`, `области: ${held}, для победы нужно ${goal}`), sum('money', String(money), `казна: ${money}`, money < 0 ? 'owe' : '')));
+    top.replaceChildren(who, sum('capital', `${held}/${goal}`, `области: ${held}, для победы нужно ${goal}`), sum('money', String(money), `казна: ${money}`, money < 0 ? 'owe' : ''));
     map.show(game, me, now.draft);
     card.show(now);
     for (const name of Object.keys(panes)) stale.add(name);
     refresh();
   }
 
-  const root = el('main', { className: 'game' }, top, map.root, ...Object.values(panes).map((pane) => pane.root), card.root, el('footer', {}, tabs, end), result.root);
+  const dock = el('footer', { className: 'dock framed' }, top, tabs, end);
+  const root = el('main', { className: 'game' }, map.root, ...Object.values(panes).map((pane) => pane.root), card.root, dock, result.root);
   open(0);
   show(party);
   if (endingOf(party)) result.open(party);

@@ -7,6 +7,7 @@ import { draftBoard, draftMarks, type Mark } from './draftMarks.ts';
 import { mapData, middleOf, type MapBoard } from './mapData.ts';
 import { drawMarks, veilPath, type Marks } from './mapMarks.ts';
 import { miniMap } from './miniMap.ts';
+import { clearOf, freeMiddle, type Box } from './mapRoom.ts';
 
 /** Клетка на первом показе — около 45 точек экрана: в неё попадает палец. */
 const ZOOM = 0.7;
@@ -24,7 +25,8 @@ export interface MapView {
   focus(x: number, y: number, onlyHidden?: boolean): void;
 }
 
-export function mapView(onCell: (x: number, y: number) => void): MapView {
+/** `covers` — что лежит поверх карты: под ним клетку не видно. */
+export function mapView(onCell: (x: number, y: number) => void, covers: () => readonly HTMLElement[]): MapView {
   let map: AtlasMap | null = null;
   let last: { game: Game; me: PowerId } | null = null;
   /** Приказы, которые видно на карте, и снимок без них. */
@@ -36,6 +38,8 @@ export function mapView(onCell: (x: number, y: number) => void): MapView {
   let first = true;
   /** Камера первого показа известна; до неё `focus` ждёт в `wanted`. */
   let placed = false;
+  /** Первый показ уже сдвинут на середину свободного места. */
+  let centred = false;
   let wanted: Parameters<MapView['focus']> | null = null;
 
   const layer = document.createElementNS(SVG, 'svg');
@@ -60,6 +64,19 @@ export function mapView(onCell: (x: number, y: number) => void): MapView {
     say(`Карту не показать: ${reason}. Партия сохранена.`, button('Повторить', load));
   };
 
+  /** Что закрывает карту, в точках канвы; чего на экране нет или что лежит рядом с картой, не в счёт. */
+  const covered = (): Box[] => {
+    const own = canvases.getBoundingClientRect();
+    return covers().map((node) => node.getBoundingClientRect())
+      .filter((b) => b.width > 0 && b.right > own.left && b.left < own.right && b.top < own.bottom - 1 && b.bottom > own.top + 1)
+      .map((b) => ({ left: b.left - own.left, top: b.top - own.top, right: b.right - own.left, bottom: b.bottom - own.top }));
+  };
+  /** Сдвинуть карту на столько точек экрана. */
+  const shift = (dx: number, dy: number): void => {
+    const y = (canvases.clientHeight / 2 - dy - at.top) / at.cell - 0.5;
+    map?.look((canvases.clientWidth / 2 - dx - at.left) / at.cell - 0.5 - (y & 1) / 2, y);
+  };
+
   /** Камера сдвинулась: отметки и рамка мини-карты едут за ней. */
   const follow = (camera: Camera): void => {
     at = camera;
@@ -67,6 +84,12 @@ export function mapView(onCell: (x: number, y: number) => void): MapView {
     mini.frame(at, canvases.clientWidth, canvases.clientHeight);
     // Кадр до первого показа (`first`) снят ещё не у столицы.
     if (first || placed) return;
+    if (!centred) {
+      centred = true;
+      const [w, h] = [canvases.clientWidth, canvases.clientHeight];
+      const { x, y } = freeMiddle(w, h, covered());
+      if (Math.hypot(x - w / 2, y - h / 2) > 1) return shift(x - w / 2, y - h / 2);
+    }
     placed = true;
     if (wanted) focus(...wanted);
   };
@@ -77,9 +100,16 @@ export function mapView(onCell: (x: number, y: number) => void): MapView {
     }
     const [cx, cy] = [at.left + (x + (y & 1) / 2 + 0.5) * at.cell, at.top + (y + 0.5) * at.cell];
     const inside = cx > 0 && cy > 0 && cx < canvases.clientWidth && cy < canvases.clientHeight + at.cell;
-    // Клетка у самого края или только что ушла под карточку — хватит малого сдвига.
-    if (onlyHidden && inside) map?.reveal(x, y);
-    else map?.look(x, y);
+    const [w, h, over] = [canvases.clientWidth, canvases.clientHeight, covered()];
+    if (onlyHidden && inside) {
+      // Под карточкой или рамкой — сдвиг ровно из-под неё; у самого края окна — ровно в окно.
+      const { x: dx, y: dy } = clearOf({ x: cx, y: cy }, at.cell, over);
+      if (dx || dy) shift(dx, dy);
+      else map?.reveal(x, y);
+      return;
+    }
+    const to = freeMiddle(w, h, over);
+    shift(to.x - cx, to.y - cy);
   };
 
   const pen = (): void => void (pens.innerHTML = drawMarks(marks, CELL, marks.chosen && map?.portrait(marks.chosen)));
