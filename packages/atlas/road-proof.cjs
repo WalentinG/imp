@@ -1,5 +1,5 @@
 // Real engine frames with invariant terrain and deterministic routes.
-// node road-proof.cjs [Portugal|1055|1056|ridge99|all]
+// node road-proof.cjs [Portugal|1055|1056|ridge99|pass|all]
 const mode=process.argv[2]||'Portugal'
 require('./harness.cjs')(`
 initialize().then(()=>{
@@ -37,12 +37,18 @@ initialize().then(()=>{
   draw();fs.writeFileSync('overlay.png',canvas.toBuffer('image/png'))
   require('child_process').execFileSync('python',['gles.py',name])
  }
- for(const scenario of mode==='all'?['Portugal','1055','1056','ridge99']:[mode]){
+ for(const scenario of mode==='all'?['Portugal','1055','1056','ridge99','pass']:[mode]){
   let g,route,branch
   if(scenario==='Portugal'){
    g=portugalGrid();g.levels['5,4']=3;g.levels['4,3']=2
    route=[[1,4],[2,4],[3,4],[4,4],[4,3],[4,2],[4,1],[5,1]]
    branch=[[4,3],[5,3],[5,4],[4,5],[4,6],[3,6],[3,5],[3,4]]
+  }else if(scenario==='pass'){
+   // A long diagonal climb and a fork inside a continuous ridge.
+   g=emptyGrid(10,8,731)
+   g.cells=['..........','...bMMMb..','..bMMMMb..','..MMMMMM..','..MMMMMM..','..bMMMMb..','...bMMMb..','..........']
+   route=[[1,5],[2,5],[3,5],[4,4],[4,3],[5,3],[6,3],[7,2],[8,2]]
+   branch=[[5,3],[6,4],[6,5],[7,6],[8,6]]
   }else{
    g=emptyGrid(10,8,scenario==='ridge99'?99:Number(scenario))
    g.cells=['..........','..FFF.....','..gFbbM...','..ggMMMb..','..ggbMMb..','..ppbhh...','..ppggg...','..........']
@@ -96,10 +102,31 @@ initialize().then(()=>{
    const pen=mask.getContext('2d')
    pen.fillRect(0,0,mask.width,mask.height)
    cutRoadPasses(pen,pavement.roads)
-   for(const [x,y] of route.filter(([x,y])=>g.cells[y][x]==='M')){
+   for(const [x,y] of [...route,...branch].filter(([x,y])=>g.cells[y][x]==='M')){
     const [u,v]=project(x+shift(y)+.5,y+.5)
     assert(roadDistance(tracks,u,v)<S*.4,'road left mountain cell')
     assert.equal(pen.getImageData(Math.round(u),Math.round(v),1,1).data[3],0,'uncut mountain')
+   }
+   if(scenario==='pass'){
+    const banks=pavement.roads.filter(p=>p.pass)
+    assert(banks.length>0,'no pass in the ridge')
+    // Compare against the ordinary constant-width corridor. A mountainside
+    // must open out beyond it locally, with untouched rock further away.
+    const pixels=()=>pen.getImageData(0,0,mask.width,mask.height).data
+    const carved=pixels()
+    pen.fillRect(0,0,mask.width,mask.height)
+    pen.save();pen.globalCompositeOperation='destination-out';pen.lineCap=pen.lineJoin='round'
+    for(const p of banks){pen.lineWidth=roadClearance(p);pen.stroke(p)}
+    pen.restore()
+    const plain=pixels()
+    let extra=0
+    for(let i=3;i<plain.length;i+=4)if(plain[i]===255&&carved[i]===0){
+     extra++
+     const pos=(i-3)/4
+     assert(roadDistance(banks,pos%mask.width,Math.floor(pos/mask.width))<12,'cut too wide')
+    }
+    assert(extra>0,'no local cutting')
+    assert.equal(carved[3],255,'off-road rock lost')
    }
   }
   for(const arc of pavement.curves)for(const q of arc.points)

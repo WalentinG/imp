@@ -123,7 +123,11 @@ function roadSlope(o,roads){
  let lower=0
  for(const path of cuts)for(const [x,y] of path.points){
   const weight=clamp(1-Math.abs(x-o.u)/(box.w*.38))
-  if(y<o.v-height*.34)lower=Math.max(lower,(y+9-box.y)*weight)
+  if(y<o.v-height*.34){
+   // Give a crest immediately below the road space for the outer wall.
+   const shelf=clamp(1-Math.abs(y-box.y)/(.42*height))
+   lower=Math.max(lower,(y+9+6*shelf-box.y)*weight)
+  }
  }
  if(lower<=0)return o
  const slope={...o,h:o.h*(1-Math.min(.38,lower/height))}
@@ -152,7 +156,7 @@ function layRoads(g){
  const all=[...tracks,...accessTracks]
  roadBridges=planRoadBridges(all)
  pavement=roadJunctions(tracks,accessTracks,roadBridges)
- for(const path of pavement.roads)if(path.banks)path.wall=roadWall(path)
+ prepareRoadPasses(pavement)
  const near=corridor(all)
  objects=[]
  for(const o of naturalSprites){
