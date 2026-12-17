@@ -23,6 +23,16 @@ initialize().then(()=>{
  assert.equal(fork([0,half,Math.PI]).fans.length,2)
  assert.equal(fork([0,2*Math.PI/3,4*Math.PI/3]).fans.length,3)
  assert.equal(fork([0,half,Math.PI,-half]).fans.length,4)
+ // Bridge geometry must leave the original route untouched.
+ const crossing=roadPath([[-18,0],[-1,0],[1,.4],[18,.4]])
+ const original=structuredClone(crossing.points)
+ const deck=bridgeDeck(crossing,2,0,.2,0,10,8)
+ assert(Math.abs(deck.a)<.06,'deck follows a single noisy sample')
+ assert.deepEqual(crossing.points,original)
+ const narrow=bridgeDeck(roadPath(crossing.points,3.7),2,0,.2,0,10,8)
+ assert(narrow.half<deck.half&&narrow.half>1.85,'farm bridge width')
+ const bend=roadPath([[-15,0],[0,0],[0,15]])
+ assert.equal(bridgeDeck(bend,1,0,0,0,10,8).a,0,'bridge cuts across bend')
  const snap=name=>{
   draw();fs.writeFileSync('overlay.png',canvas.toBuffer('image/png'))
   require('child_process').execFileSync('python',['gles.py',name])
