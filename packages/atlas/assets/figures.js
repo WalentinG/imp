@@ -48,30 +48,49 @@ function draw(s){
  const tile=edged(image,s.ordered?'grey':'plain'),gx=w*(tile.width/image.width-1)/2,gy=h*(tile.height/image.height-1)/2;
  ctx.drawImage(tile,x-gx,y-gy,w+2*gx,h+2*gy)
 }
-// Выбранный отряд или корабль для слоя страницы: крупнее, с золотой обводкой и сиянием. Размеры — в клетках, низ фигуры на прежнем месте.
-const GROW=1.4,HIGH=240,portraits=new Map();
-function portrait(s){
- if(!imageOf(s))return null;
- const ship=s.kind==='fleet',{image:full}=imageOf(s),[x,y,w,h]=box(s),key=[ship?s.ship:s.unit,s.ordered?'':s.color,!!s.ordered].join('/');
- const gap=HIGH*.14,wide=HIGH*full.width/full.height;
- if(!portraits.has(key)){
-  const layer=()=>{const tile=document.createElement('canvas');tile.width=Math.ceil(wide+2*gap);tile.height=Math.ceil(HIGH+2*gap);return [tile,tile.getContext('2d')]};
-  const figure=edged(full,ship?(s.ordered?'ship':'bare'):s.ordered?'grey':'plain'),ex=(figure.width/full.width-1)/2*wide,ey=(figure.height/full.height-1)/2*HIGH;
-  const [body,a]=layer();
-  if(!ship){ // подставка цвета державы, как на карте
-   a.beginPath();a.ellipse(gap+wide/2,gap+HIGH*.96,HIGH*.255,HIGH*.1,0,0,7);a.fillStyle=s.color;a.fill();a.lineWidth=HIGH*.02;a.strokeStyle='#fff8e4';a.stroke()
-  }
-  a.drawImage(figure,gap-ex,gap-ey,wide+2*ex,HIGH+2*ey);
-  const [gold,b]=layer();b.drawImage(body,0,0);b.globalCompositeOperation='source-in';b.fillStyle='#ffd23f';b.fillRect(0,0,gold.width,gold.height);
-  const [tile,c]=layer();
-  c.shadowColor='#ffe680';c.shadowBlur=gap*.75;
-  for(let n=0;n<3;n++)c.drawImage(gold,0,0);
-  c.shadowBlur=0;c.shadowColor='transparent';
-  for(let n=0;n<16;n++)c.drawImage(gold,HIGH*.022*Math.cos(n*Math.PI/8),HIGH*.022*Math.sin(n*Math.PI/8));
-  c.drawImage(body,0,0);portraits.set(key,tile.toDataURL())
- }
- const k=GROW*h/HIGH,W=(wide+2*gap)*k,H=(HIGH+2*gap)*k,{K}=live;
- return {image:portraits.get(key),x:(x+w/2-W/2)/S,y:(y+h+gap*k-H)/(S*K),width:W/S,height:H/(S*K)}
+// Картинки для слоя страницы. Размеры — в клетках.
+const HIGH=240,GAP=HIGH*.14,pictures=new Map();
+const layer=wide=>{const tile=document.createElement('canvas');tile.width=Math.ceil(wide+2*GAP);tile.height=Math.ceil(HIGH+2*GAP);return [tile,tile.getContext('2d')]};
+// Золотая кайма и сияние вокруг картинки; hollow — без самой картинки, чтобы не закрыть то, что нарисовано на ней.
+function glowing(body,wide,hollow){
+ const [gold,b]=layer(wide);b.drawImage(body,0,0);b.globalCompositeOperation='source-in';b.fillStyle='#ffd23f';b.fillRect(0,0,gold.width,gold.height);
+ const [tile,c]=layer(wide);
+ c.shadowColor='#ffe680';c.shadowBlur=GAP*.75;
+ for(let n=0;n<(hollow?2:3);n++)c.drawImage(gold,0,0);
+ c.shadowBlur=0;c.shadowColor='transparent';
+ for(let n=0;n<16;n++)c.drawImage(gold,HIGH*.022*Math.cos(n*Math.PI/8),HIGH*.022*Math.sin(n*Math.PI/8));
+ if(hollow)c.globalCompositeOperation='destination-out';
+ c.drawImage(body,0,0);return tile
 }
-return {shown,box,draw,portrait};
+// Отряд или корабль крупнее в grow раз, низ на прежнем месте; glow — выбранный, с сиянием.
+function portrait(s,{grow=1.4,glow=true}={}){
+ if(!imageOf(s))return null;
+ const ship=s.kind==='fleet',{image:full}=imageOf(s),[x,y,w,h]=box(s),wide=HIGH*full.width/full.height;
+ const key=[ship?s.ship:s.unit,s.ordered?'':s.color,!!s.ordered,glow].join('/');
+ if(!pictures.has(key)){
+  const figure=edged(full,ship?(s.ordered?'ship':'bare'):s.ordered?'grey':'plain'),ex=(figure.width/full.width-1)/2*wide,ey=(figure.height/full.height-1)/2*HIGH;
+  const [body,a]=layer(wide);
+  if(!ship){ // подставка цвета державы, как на карте
+   a.beginPath();a.ellipse(GAP+wide/2,GAP+HIGH*.96,HIGH*.255,HIGH*.1,0,0,7);a.fillStyle=s.color;a.fill();a.lineWidth=HIGH*.02;a.strokeStyle='#fff8e4';a.stroke()
+  }
+  a.drawImage(figure,GAP-ex,GAP-ey,wide+2*ex,HIGH+2*ey);
+  pictures.set(key,(glow?glowing(body,wide):body).toDataURL())
+ }
+ const k=grow*h/HIGH;
+ return placed(pictures.get(key),x+w/2,y+h,wide,k)
+}
+const placed=(image,middle,bottom,wide,k)=>{
+ const w=(wide+2*GAP)*k,h=(HIGH+2*GAP)*k,{K}=live;
+ return {image,x:(middle-w/2)/S,y:(bottom+GAP*k-h)/(S*K),width:w/S,height:h/(S*K)}
+};
+// Сияние вокруг города того же размера; сам город остаётся на карте.
+function townGlow(o,town){
+ const {image,anchor:[ax,ay],name}=o.sprite,wide=HIGH*image.width/image.height;
+ const w=o.w*town.widen,h=w*image.height/image.width*o.h*1.065;
+ if(!pictures.has(name)){const [body,a]=layer(wide);a.drawImage(image,GAP,GAP,wide,HIGH);pictures.set(name,glowing(body,wide,true).toDataURL())}
+ return placed(pictures.get(name),o.u+w*(.5-ax),o.v+town.drop*S+h*(1-ay),wide,h/HIGH)
+}
+// Корабль под точкой карты (в точках рисунка): середина картинки, без пустых углов.
+const hit=(s,u,v)=>{const [x,y,w,h]=box(s);return Math.hypot((u-x-w/2)/(w*.42),(v-y-h*.52)/(h*.46))<1};
+return {shown,box,draw,portrait,townGlow,hit};
 }

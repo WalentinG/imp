@@ -1,8 +1,9 @@
 'use strict';
 // Карта без редактора: вход для экрана игры. Собирается в dist/map.js, на странице нужны канвы #land и #map.
 // openMap({onCell}) один раз готовит картинки и касания; дальше open — мир партии, show — снимок viewFor, look — камера на клетку.
+// onHover — клетка под курсором мыши или null; ship в ней и в onCell — флот, чей корабль нарисован здесь на воде.
 // spare — запас картинки за краями окна, точек: с ним карта едет готовой картинкой; окно карты тогда — родитель канв, лишнее он обрезает.
-async function openMap({onCell=()=>{},onView,spare=0,frame=true,validateRoad=()=>false,onRoadOrder=()=>{}}={}){
+async function openMap({onCell=()=>{},onHover,onView,spare=0,frame=true,validateRoad=()=>false,onRoadOrder=()=>{}}={}){
  let engineer=null,pending=null
  function cancel(){engineer=pending=roadPreview=null;invalidate()}
  function order(x,y){
@@ -10,7 +11,20 @@ async function openMap({onCell=()=>{},onView,spare=0,frame=true,validateRoad=()=
   const next=roadOrder(unit,x,y,active.board||{})
   return next&&validateRoad(next)===true?next:null
  }
+ // Корабль стоит рядом со своей клеткой, поэтому его ищем по картинке; над сушей главнее клетка.
+ function shipUnder(e,[x,y]){
+  if(!'~?'.includes(active.grid.cells[y][x]))return null;
+  const [px,py]=onCanvas(e.x,e.y);
+  return signs.shipAt(cx+(px-viewW/2)/zoom,cy+(py-viewH/2)/zoom)
+ }
+ let over='';
+ function hovered(e){
+  const cell=active&&e&&cellAt(e),ship=cell&&shipUnder(e,cell),now=cell?cell+'/'+(ship?ship.x+','+ship.y:''):'';
+  if(now===over)return;
+  over=now;onHover(cell?{x:cell[0],y:cell[1],ship}:null)
+ }
  await initialize();
+ const outline=createOutline({live,randomField});
  if(spare){
   margin=spare;frameBox=canvas.parentElement;
   for(const c of [ground,canvas])Object.assign(c.style,{inset:'0 auto auto 0',transformOrigin:'0 0',willChange:'transform'})
@@ -26,8 +40,10 @@ async function openMap({onCell=()=>{},onView,spare=0,frame=true,validateRoad=()=
    if(pending?.x===x&&pending?.y===y){cancel();onRoadOrder(next);return}
    pending=next;previewRoad(engineer,x,y);invalidate();return
   }
-  onCell({x,y,...areaOf(active,x,y)})
- }});
+  const ship=shipUnder(e,cell)
+  onCell({x,y,...areaOf(active,x,y),...(ship&&{ship})})
+ },...(onHover?{hover:e=>{if(e.pointerType==='mouse')hovered(e)}}:{})});
+ if(onHover)canvas.onpointerleave=()=>hovered(null);
  // Размер канвы на странице поменялся: левый верхний угол карты остаётся на месте, кадр рисуется сразу — без мигания.
  // У скрытой канвы размера нет: карта ждёт показа и возвращается той же.
  // Где на канве угол клетки 0,0 и сколько точек в клетке.
@@ -71,7 +87,15 @@ async function openMap({onCell=()=>{},onView,spare=0,frame=true,validateRoad=()=
    if(cx!==x0||cy!==y0)moved() // клетка и так видна — кадр прежний
   },
   // Выбранный отряд ({x,y,owner,kind}) или флот (kind:'fleet') крупно и с сиянием — для слоя страницы; карта при этом не перерисовывается.
-  portrait:at=>active?.board?signs.portrait(at):null,
+  // look: {grow,glow} — во сколько раз крупнее и светится ли.
+  portrait:(at,look)=>active?.board?signs.portrait(at,look):null,
+  // Сияние вокруг города на клетке, того же размера; города нет — null.
+  townGlow(x,y){
+   const o=objects?.find(o=>o.layer===4&&o.cell?.[0]===x&&o.cell[1]===y&&towns.TOWN[o.sprite.name]);
+   return o?signs.townGlow(o,towns.TOWN[o.sprite.name]):null
+  },
+  // Контур клеток [{x,y}] линией границ: строка пути SVG в клетках.
+  outline:cells=>active?outline(cells):'',
   buildCount:()=>landBuilds,
   // Сколько полных кадров нарисовано: сдвиг карты и выбор отряда его почти не растят.
   paintCount:()=>paintCount

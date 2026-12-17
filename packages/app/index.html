@@ -56,7 +56,7 @@ nav button:hover{background:#f1ecdd}nav button.on{background:#f0e3c0;box-shadow:
 .mapwrap{overflow:hidden;background:#112c36}
 .map{position:absolute;inset:0}
 .map canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.marks{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;pointer-events:none}
+.marks{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;pointer-events:none;will-change:transform}
 .marks>g>path{fill:#0a1218;opacity:.6}
 .mapnote{z-index:1;position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:24px;text-align:center;background:#112c36;color:#fff8e7}
 .zoom{position:absolute;left:12px;top:12px;display:flex;gap:6px}
@@ -71,7 +71,6 @@ nav button:hover{background:#f1ecdd}nav button.on{background:#f0e3c0;box-shadow:
 /* Справа на карте места по ширине мало: текст идёт под картинкой, а не рядом */
 @media (min-width:700px){.unit{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:center}.unit>div{display:contents}.unit>div>*{grid-column:1/-1}.unit>div>b{grid-area:1/2;font-size:20px}.unit .x{grid-area:1/3;align-self:start}.face{grid-area:1/1}.face .ico{width:84px;height:84px}}
 .mini{position:absolute;left:8px;bottom:8px;width:100px;border:2px solid #fff;border-radius:6px;overflow:hidden;box-shadow:0 1px 5px #0007;opacity:.93}.mini svg{display:block}.mini i{position:absolute;box-sizing:border-box;border:2px solid #111;outline:1px solid #fff;pointer-events:none}
-.app-picked{animation:blink 1s ease-in-out infinite;filter:drop-shadow(0 0 2px #000)}@keyframes blink{50%{opacity:.25}}
 @media (min-width:700px) and (max-width:999px){.mini{left:12px;top:64px;bottom:auto}}
 .pane{flex:1;min-height:0;overflow:auto;padding:8px max(10px,50% - 546px) 12px;font-size:15px}.pane h3{margin:12px 0 4px;font-size:17px}.pane p{margin:0 0 4px}.pane .row{padding:4px 0;border-top:1px solid #eee}.pane .acts{margin:0;flex-wrap:nowrap}.pane .country{padding:6px 0;border-top:1px solid #eee}.pane .country>.acts{flex-wrap:wrap;margin-top:4px}.pane .acts button{min-width:40px}
 .acts{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}

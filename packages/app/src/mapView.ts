@@ -1,11 +1,11 @@
 // Вкладка «Карта»: загрузка и ошибки, снимок державы, отметки поверх, кнопки масштаба, мини-карта. Рисует `@imp/atlas` (`atlas.ts`).
 import type { Game, PowerId } from '@imp/rules';
-import { atlasMap, canvases, openLand, type AtlasMap, type Camera } from './atlas.ts';
+import { SPARE, atlasMap, canvases, openLand, type AtlasMap, type Camera, type Chosen, type Spot } from './atlas.ts';
 import { button, el, fill } from './dom.ts';
 import { seenOf, type Draft } from './draft.ts';
-import { draftBoard, draftMarks, type Mark } from './draftMarks.ts';
+import { draftBoard, draftMarks, type DraftBoard, type Mark } from './draftMarks.ts';
 import { mapData, middleOf, type MapBoard } from './mapData.ts';
-import { drawMarks, veilPath, type Marks } from './mapMarks.ts';
+import { drawHover, drawMarks, veilPath, type Marks } from './mapMarks.ts';
 import { miniMap } from './miniMap.ts';
 import { clearOf, freeMiddle, type Box } from './mapRoom.ts';
 
@@ -26,12 +26,15 @@ export interface MapView {
 }
 
 /** `covers` — что лежит поверх карты: под ним клетку не видно. */
-export function mapView(onCell: (x: number, y: number) => void, covers: () => readonly HTMLElement[]): MapView {
+export function mapView(onCell: (x: number, y: number, ship?: Chosen) => void, covers: () => readonly HTMLElement[]): MapView {
   let map: AtlasMap | null = null;
   let last: { game: Game; me: PowerId } | null = null;
   /** Приказы, которые видно на карте, и снимок без них. */
   let planned: readonly Mark[] = [];
   let bare: MapBoard | null = null;
+  /** Снимок с приказами: то, что сейчас на карте. */
+  let shown: (MapBoard & DraftBoard) | null = null;
+  let over: Spot | null = null;
   let marks: Marks = { picked: null, chosen: null, hints: [], orders: [] };
   let at: Camera = { left: 0, top: 0, cell: 1 };
   let home: { x: number; y: number } | null = null;
@@ -44,9 +47,11 @@ export function mapView(onCell: (x: number, y: number) => void, covers: () => re
 
   const layer = document.createElementNS(SVG, 'svg');
   layer.setAttribute('class', 'marks');
+  Object.assign(layer.style, { inset: `${-SPARE}px`, width: `calc(100% + ${2 * SPARE}px)`, height: `calc(100% + ${2 * SPARE}px)` });
   const moving = layer.appendChild(document.createElementNS(SVG, 'g'));
   const veil = moving.appendChild(document.createElementNS(SVG, 'path'));
   const pens = moving.appendChild(document.createElementNS(SVG, 'g'));
+  const glass = moving.appendChild(document.createElementNS(SVG, 'g'));
   const mini = miniMap((x, y) => map?.look(x, y));
   const status = el('div', { className: 'mapnote' });
   const toCapital = button('⌂', () => home && map?.look(home.x, home.y));
@@ -77,10 +82,18 @@ export function mapView(onCell: (x: number, y: number) => void, covers: () => re
     map?.look((canvases.clientWidth / 2 - dx - at.left) / at.cell - 0.5 - (y & 1) / 2, y);
   };
 
+  /** Камера, при которой нарисован слой отметок: он с тем же запасом, что и карта, и при сдвиге едет целиком. */
+  let drawn: Camera | null = null;
   /** Камера сдвинулась: отметки и рамка мини-карты едут за ней. */
   const follow = (camera: Camera): void => {
     at = camera;
-    moving.setAttribute('transform', `translate(${at.left} ${at.top}) scale(${at.cell / CELL})`);
+    const [dx, dy] = drawn ? [at.left - drawn.left, at.top - drawn.top] : [0, 0];
+    const far = !drawn || drawn.cell !== at.cell || Math.max(Math.abs(dx), Math.abs(dy)) > SPARE;
+    if (far) {
+      drawn = at;
+      moving.setAttribute('transform', `translate(${at.left + SPARE} ${at.top + SPARE}) scale(${at.cell / CELL})`);
+    }
+    layer.style.transform = far ? '' : `translate(${dx}px,${dy}px)`;
     mini.frame(at, canvases.clientWidth, canvases.clientHeight);
     // Кадр до первого показа (`first`) снят ещё не у столицы.
     if (first || placed) return;
@@ -112,15 +125,40 @@ export function mapView(onCell: (x: number, y: number) => void, covers: () => re
     shift(to.x - cx, to.y - cy);
   };
 
-  const pen = (): void => void (pens.innerHTML = drawMarks(marks, CELL, marks.chosen && map?.portrait(marks.chosen)));
+  const pen = (): void => {
+    if (!map || first) return;
+    pens.innerHTML = drawMarks(marks, CELL, map);
+    hover(over);
+  };
+  /** Свой отряд или флот под курсором, кроме уже выбранного. */
+  const figureAt = ({ x, y, ship }: Spot): Chosen | null => {
+    const me = last?.me;
+    if (!shown || !me) return null;
+    const taken = (c: Chosen): boolean => marks.chosen?.x === c.x && marks.chosen.y === c.y && marks.chosen.kind === c.kind;
+    const here = ship?.owner === me ? [{ ...ship, kind: 'fleet' }] : shown.units.filter((u) => u.owner === me && u.x === x && u.y === y);
+    return here.find((c) => !taken(c)) ?? null;
+  };
+  const hover = (spot: Spot | null): void => {
+    over = spot;
+    const figure = spot && figureAt(spot);
+    const same = spot && marks.picked === `${spot.x},${spot.y}`;
+    glass.innerHTML = !map || !spot || (same && !figure) ? '' : drawHover({ cell: { x: spot.x, y: spot.y }, figure }, CELL, map);
+    const town = spot && shown?.towns.some((t) => t.x === spot.x && t.y === spot.y);
+    const work = spot && marks.hints.some((h) => h.x === spot.x && h.y === spot.y);
+    canvases.style.cursor = figure || town || work ? 'pointer' : '';
+  };
+  const showBoard = (on: AtlasMap, board: MapBoard, of: { game: Game; me: PowerId }): void => {
+    bare = board;
+    shown = draftBoard(board, seenOf(of), of.me, planned);
+    on.show(shown);
+  };
   const draw = (): void => {
     if (!map || !last) return;
     const { game, me } = last;
     try {
       const { grid, board } = mapData(game, me);
       openLand(map, grid, !first);
-      bare = board;
-      map.show(draftBoard(board, seenOf(last), me, planned));
+      showBoard(map, board, last);
       veil.setAttribute('d', veilPath(board.hidden, CELL));
       mini.show(game, board, me, map.color);
       home = board.towns.find((t) => t.type === 'capital' && board.owners[t.province] === me) ?? home;
@@ -137,12 +175,12 @@ export function mapView(onCell: (x: number, y: number) => void, covers: () => re
 
   function load(): void {
     say('Загружаю карту: 11 МБ, один раз…');
-    const tap = ({ x, y }: { x: number; y: number }): void => {
-      onCell(x, y);
+    const tap = ({ x, y, ship }: Spot): void => {
+      onCell(x, y, ship && ship.owner === last?.me ? ship : undefined);
       // Карточка могла вырасти и закрыть клетку.
       focus(x, y, true);
     };
-    atlasMap(tap, follow).then((ready) => {
+    atlasMap(tap, hover, follow).then((ready) => {
       // Пока карта грузилась, экран могли сменить: канвы уже у другого.
       if (!root.contains(canvases)) return;
       map = ready;
@@ -166,7 +204,7 @@ export function mapView(onCell: (x: number, y: number) => void, covers: () => re
       const marks = draftMarks(seenOf(last), me, draft);
       if (same && JSON.stringify(marks) === JSON.stringify(planned)) return;
       planned = marks;
-      if (same && map && bare) map.show(draftBoard(bare, seenOf(last), me, marks));
+      if (same && map && bare) showBoard(map, bare, last);
       else draw();
     },
   };

@@ -16,6 +16,11 @@ export interface Camera {
   readonly cell: number;
 }
 
+/** Клетка, которой коснулись или над которой курсор; `ship` — флот, чей корабль нарисован здесь на воде. */
+export interface Spot extends Cell {
+  readonly ship?: Chosen | null;
+}
+
 /** Кого выбрали: вид отряда или флот. */
 export interface Chosen extends Cell {
   readonly owner: string;
@@ -36,25 +41,30 @@ export interface AtlasMap {
   look(x: number, y: number, zoom?: number): void;
   reveal(x: number, y: number): void;
   zoomBy(factor: number): void;
-  /** Выбранный отряд или флот крупно и с сиянием; нет на клетке — null. */
-  portrait(at: Chosen): Portrait | null;
+  /** Отряд или флот (`kind: 'fleet'`) в `grow` раз крупнее, с сиянием или без; нет на клетке — null. */
+  portrait(at: Chosen, look?: { grow?: number; glow?: boolean }): Portrait | null;
+  /** Сияние вокруг города на клетке; города нет — null. */
+  townGlow(x: number, y: number): Portrait | null;
+  /** Контур клеток той же линией, что у границ: путь SVG в клетках. */
+  outline(cells: readonly Cell[]): string;
   /** Краска владельца на карте. */
   color(owner: string): string | null;
 }
 
-declare const Atlas: { openMap(options: { onCell(cell: Cell): void; onView(at: Camera): void; frame: boolean; spare: number }): Promise<AtlasMap> };
+declare const Atlas: { openMap(options: { onCell(cell: Spot): void; onHover(cell: Spot | null): void; onView(at: Camera): void; frame: boolean; spare: number }): Promise<AtlasMap> };
 
 /** Канвы живут дольше экрана партии: новый экран забирает их себе. */
 export const canvases = el('div', { className: 'map' }, el('canvas', { id: 'land' }), el('canvas', { id: 'map' }));
 
 /** Запас карты за краями окна, точек: столько она едет готовой картинкой, без перерисовки. */
-const SPARE = 192;
+export const SPARE = 192;
 
 let script: Promise<void> | null = null;
 let map: Promise<AtlasMap> | null = null;
 let ready: AtlasMap | null = null;
 let opened = '';
-let onCell: (cell: Cell) => void = () => {};
+let onCell: (cell: Spot) => void = () => {};
+let onHover: (cell: Spot | null) => void = () => {};
 let onView: (at: Camera) => void = () => {};
 
 /** Начать загрузку заранее, пока игрок выбирает страну. Повторный вызов ничего не грузит. */
@@ -71,14 +81,14 @@ async function start(): Promise<AtlasMap> {
   // Atlas ищет канвы на странице; если экран партии уже закрыли, на время поиска они ложатся в конец страницы.
   const away = !canvases.isConnected;
   if (away) document.body.append(canvases);
-  const opening = Atlas.openMap({ onCell: (cell) => onCell(cell), onView: (at) => onView(at), frame: false, spare: SPARE });
+  const opening = Atlas.openMap({ onCell: (cell) => onCell(cell), onHover: (cell) => onHover(cell), onView: (at) => onView(at), frame: false, spare: SPARE });
   if (away) canvases.remove();
   return opening;
 }
 
 /** Готовая карта; касания с этой минуты получает `tap`, положение камеры — `view`. После ошибки можно позвать снова. */
-export function atlasMap(tap: (cell: Cell) => void, view: (at: Camera) => void): Promise<AtlasMap> {
-  [onCell, onView] = [tap, view];
+export function atlasMap(tap: (cell: Spot) => void, hover: (cell: Spot | null) => void, view: (at: Camera) => void): Promise<AtlasMap> {
+  [onCell, onHover, onView] = [tap, hover, view];
   map ??= start().then((opened) => (ready = opened)).catch((error: unknown) => {
     map = null;
     throw error;

@@ -32,8 +32,8 @@ export interface CardActions {
 
 export interface CellCard {
   readonly root: HTMLElement;
-  /** Касание клетки на карте: приказ выбранному отряду, выбор отряда или сведения о клетке. */
-  pick(x: number, y: number): void;
+  /** `ship` — коснулись своего корабля: он нарисован рядом со своей клеткой. Касание клетки на карте: приказ выбранному отряду, выбор отряда или сведения о клетке. */
+  pick(x: number, y: number, ship?: Point): void;
   /** Только показать клетку: выбор отряда снимается, приказа не будет. */
   look(x: number, y: number): void;
   show(party: Party): void;
@@ -241,8 +241,12 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
 
   return {
     root,
-    pick(x, y) {
+    pick(x, y, ship) {
       if (aim) return pickForAim(aim, x, y);
+      if (ship) {
+        [troops, picked] = ['ships', { x: ship.x, y: ship.y }];
+        return choose(undefined);
+      }
       const cell = cellAt(seen.board, x, y);
       const here = own().filter((u) => cellOf(u).x === x && cellOf(u).y === y);
       const unit = unitOf(chosen);

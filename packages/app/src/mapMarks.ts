@@ -1,6 +1,7 @@
 // Что рисуется поверх карты: выбранная клетка, где есть работа, значки приказов черновика. Самих отрядов с приказом двигает карта (`draftBoard`). Строки SVG в координатах клетки 40×40.
 import type { Chosen, Portrait } from './atlas.ts';
 import type { Mark } from './draftMarks.ts';
+import type { Point } from './forceOrders.ts';
 
 const stroke = (d: string, color: string, width: number): string => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
 const HAMMER = stroke('M-4 7L3 -2', '#6b4423', 2.4) + '<path d="M-2 -6l5 -3l6 6l-4 4z" fill="#59636e"/>';
@@ -46,12 +47,27 @@ export function veilPath(hidden: readonly string[], s: number): string {
     .join('');
 }
 
-/** `s` — сторона клетки на рисунке, `portrait` — картинка выбранного от карты. */
-export function drawMarks({ picked, chosen: who, hints, orders }: Marks, s: number, portrait: Portrait | null = null): string {
+/** Что для отметок рисует карта: картинки и контуры клеток. */
+export interface Art {
+  portrait(at: Chosen, look?: { grow?: number; glow?: boolean }): Portrait | null;
+  townGlow(x: number, y: number): Portrait | null;
+  outline(cells: readonly Point[]): string;
+}
+
+const picture = ({ image, x, y, width, height }: Portrait, name: string, s: number): string =>
+  `<image class="${name}" href="${image}" x="${x * s}" y="${y * s}" width="${width * s}" height="${height * s}"/>`;
+
+/** Мягкое свечение по линии границы: широкие бледные полосы и тонкая яркая; `power` — насколько заметно. */
+function glow(path: string, name: string, s: number, power: number, fill: number): string {
+  const line = (width: number, opacity: number): string => `<path d="${path}" fill="none" stroke="#ffdf6b" stroke-width="${width / 40}" stroke-opacity="${+(opacity * power).toFixed(3)}" stroke-linejoin="round"/>`;
+  return !path ? '' : `<g class="${name}" transform="scale(${s})"><path d="${path}" fill="#ffe27a" fill-opacity="${fill}"/>${line(7, 0.16)}${line(4.5, 0.22)}${line(2.6, 0.35)}${line(1.1, 0.95)}</g>`;
+}
+
+/** `s` — сторона клетки на рисунке. */
+export function drawMarks({ picked, chosen, hints, orders }: Marks, s: number, art: Art): string {
   const left = (x: number, y: number): number => (x + (y & 1) / 2) * s;
   const k = s / 40;
-  const square = (x: number, y: number, more: string): string => `<rect x="${left(x, y) + 1.5}" y="${y * s + 1.5}" width="${s - 3}" height="${s - 3}" rx="4" ${more}/>`;
-  const center = ({ x, y }: { x: number; y: number }): [number, number] => [left(x, y) + s / 2, (y + 0.5) * s];
+  const center = ({ x, y }: Point): [number, number] => [left(x, y) + s / 2, (y + 0.5) * s];
   const stacked = new Map<string, number>();
   const lines = orders.map(({ to, sign, goal }) => {
     const b = center(to);
@@ -62,11 +78,27 @@ export function drawMarks({ picked, chosen: who, hints, orders }: Marks, s: numb
     const path = !goal ? '' : `<path d="${d}" fill="none" stroke="#fff" stroke-width="${6 * k}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${sign === 'attack' ? '#b01818' : '#1e4d8f'}" stroke-width="${3 * k}" stroke-dasharray="${7 * k} ${5 * k}" stroke-linecap="round"/>`;
     return path + signAt(sign, b[0] + 9 * k, b[1] - (9 - 17 * above) * k, 0.8 * k);
   });
-  const spots = hints.map(({ x, y, sign }) => square(x, y, 'fill="#ffe14d" fill-opacity="0.32" stroke="#e0a800" stroke-width="2"') + (sign ? signAt(sign, left(x, y) + s - 11 * k, (y + 1) * s - 11 * k, 0.72 * k) : ''));
+  // Клетки рядом — одно пятно: что на каждой, говорит значок.
+  const area = hints.length ? glow(art.outline(hints), 'app-hints', s, 0.75, 0.2) : '';
+  const signs = hints.map(({ x, y, sign }) => (sign ? signAt(sign, left(x, y) + s - 11 * k, (y + 1) * s - 11 * k, 0.72 * k) : ''));
+  const figure = chosen && art.portrait(chosen);
   const [x, y] = (picked ?? '').split(',').map(Number);
-  // Картинка есть — рамка на клетке отряда лишняя; на другой клетке она нужна.
-  const framed = picked !== null && !(portrait && who && picked === `${who.x},${who.y}`);
-  const figure = portrait ? `<image class="app-chosen" href="${portrait.image}" x="${portrait.x * s}" y="${portrait.y * s}" width="${portrait.width * s}" height="${portrait.height * s}"/>` : '';
-  const chosen = !framed ? '' : square(x!, y!, `class="app-picked" fill="none" stroke="#fff" stroke-width="${4 * k}"`);
-  return spots.join('') + figure + lines.join('') + chosen;
+  // Выбранный светится сам; у клетки города светится город, у остальных — контур.
+  const own = figure && picked === `${chosen!.x},${chosen!.y}`;
+  const town = picked === null || own ? null : art.townGlow(x!, y!);
+  const cell = picked === null || own ? '' : town ? picture(town, 'app-picked', s) : glow(art.outline([{ x: x!, y: y! }]), 'app-picked', s, 1, 0.1);
+  return area + signs.join('') + cell + (figure ? picture(figure, 'app-chosen', s) : '') + lines.join('');
+}
+
+/** Под курсором: свой отряд или корабль крупнее, но без сияния; город светится; иначе — слабый контур клетки. */
+export interface Hover {
+  readonly cell: Point;
+  readonly figure: Chosen | null;
+}
+
+export function drawHover({ cell, figure }: Hover, s: number, art: Art): string {
+  const town = figure?.kind === 'fleet' ? null : art.townGlow(cell.x, cell.y);
+  const big = figure && art.portrait(figure, { grow: 1.25, glow: false });
+  if (!town && !big) return glow(art.outline([cell]), 'app-hover', s, 0.6, 0.06);
+  return (town ? picture(town, 'app-hover', s) : '') + (big ? picture(big, 'app-hover', s) : '');
 }

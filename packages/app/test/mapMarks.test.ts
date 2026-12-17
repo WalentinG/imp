@@ -1,23 +1,37 @@
 // Отметки поверх карты: что нарисовано, а чего нет. Строки SVG, без страницы.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { drawMarks, type Marks } from '../src/mapMarks.ts';
+import { drawHover, drawMarks, type Art, type Marks } from '../src/mapMarks.ts';
 
 const none: Marks = { picked: null, chosen: null, hints: [], orders: [] };
-const portrait = { image: 'data:,', x: 1, y: 1, width: 2, height: 2 };
+const picture = { x: 1, y: 1, width: 2, height: 2 };
+/** Карта, на которой город — в клетке 7,7; фигура помнит, светится ли она. */
+const art: Art = {
+  portrait: (_, look) => ({ ...picture, image: look?.glow === false ? 'plain' : 'glowing' }),
+  townGlow: (x, y) => (x === 7 && y === 7 ? { ...picture, image: 'town' } : null),
+  outline: (cells) => `M${cells.map(({ x, y }) => `${x} ${y}`).join('L')}`,
+};
 const chosen = { x: 2, y: 2, owner: 'england', kind: 'builder' };
 
-test('Отзыв автора: выбранный отряд — крупная фигура вместо рамки; другая клетка остаётся в рамке', () => {
-  const own = drawMarks({ ...none, picked: '2,2', chosen }, 40, portrait);
-  assert.ok(own.includes('app-chosen') && !own.includes('app-picked'));
-  const away = drawMarks({ ...none, picked: '5,5', chosen }, 40, portrait);
-  assert.ok(away.includes('app-chosen') && away.includes('app-picked'));
-  assert.ok(drawMarks({ ...none, picked: '2,2', chosen }, 40, null).includes('app-picked'));
+test('Отзыв автора: выбранный отряд светится вместо рамки; другая клетка обведена контуром, а не квадратом', () => {
+  const own = drawMarks({ ...none, picked: '2,2', chosen }, 40, art);
+  assert.ok(own.includes('glowing') && !own.includes('app-picked'));
+  const away = drawMarks({ ...none, picked: '5,5', chosen }, 40, art);
+  assert.ok(away.includes('glowing') && away.includes('M5 5') && !away.includes('<rect'));
+  assert.ok(drawMarks({ ...none, picked: '7,7' }, 40, art).includes('town'));
+});
+
+test('Отзыв автора: под курсором отряд крупнее без сияния, город светится, пустая клетка — контур', () => {
+  const cell = { x: 2, y: 2 };
+  assert.ok(drawHover({ cell, figure: chosen }, 40, art).includes('plain'));
+  assert.ok(!drawHover({ cell, figure: chosen }, 40, art).includes('M2 2'));
+  assert.ok(drawHover({ cell: { x: 7, y: 7 }, figure: null }, 40, art).includes('town'));
+  assert.ok(drawHover({ cell, figure: null }, 40, art).includes('M2 2'));
 });
 
 test('Отзыв автора: у перехода стрелки нет — ни на клетках выбора, ни после приказа', () => {
-  const hint = drawMarks({ ...none, hints: [{ x: 1, y: 1, sign: 'move' }] }, 40);
-  assert.ok(hint.includes('<rect') && !hint.includes('<circle') && !hint.includes('<path'));
-  for (const sign of ['move', 'march']) assert.equal(drawMarks({ ...none, orders: [{ from: { x: 1, y: 1 }, to: { x: 4, y: 1 }, sign, key: 'unit', names: ['a'] }] }, 40), '');
-  assert.ok(drawMarks({ ...none, hints: [{ x: 1, y: 1, sign: 'road' }] }, 40).includes('<circle'));
+  const hint = drawMarks({ ...none, hints: [{ x: 1, y: 1, sign: 'move' }] }, 40, art);
+  assert.ok(hint.includes('app-hints') && !hint.includes('<circle'));
+  for (const sign of ['move', 'march']) assert.equal(drawMarks({ ...none, orders: [{ from: { x: 1, y: 1 }, to: { x: 4, y: 1 }, sign, key: 'unit', names: ['a'] }] }, 40, art), '');
+  assert.ok(drawMarks({ ...none, hints: [{ x: 1, y: 1, sign: 'road' }] }, 40, art).includes('<circle'));
 });

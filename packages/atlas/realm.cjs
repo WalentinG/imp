@@ -3,18 +3,21 @@ const assert=require('node:assert/strict'),{placeNames}=require('./dist/world')
 const width=390,height=844
 // Имена как в игре: русские длиннее.
 const russian={england:'Англия',france:'Франция',holland:'Голландия',portugal:'Португалия',spain:'Испания',sweden:'Швеция',alba:'Шотландия',bern:'Берн',corsica:'Корсика',denmark:'Дания',flanders:'Фландрия',genoa:'Генуя'}
-module.exports=async(view,map,{me,all},camera)=>{
+module.exports=async(view,map,{all},camera)=>{
  // Пауза после кадра: без неё холсты кадров не освобождаются и память кончается.
  const shot=async(board,x,y,zoom)=>{map.show(board);map.look(x,y,zoom);const frame=view.paint();await new Promise(setImmediate);return frame}
  const points=(a,b)=>{const list=[];for(let i=0;i<a.length;i+=4)if(a[i]!==b[i]||a[i+1]!==b[i+1]||a[i+2]!==b[i+2])list.push([i/4%width,Math.floor(i/4/width)]);return list}
  const owners=[...new Set(Object.values(all.owners))],names=Object.fromEntries(owners.map(id=>[id,[russian[id]]]))
  const at=(x,y)=>{const {left,top,cell}=camera();return [left+(x+(y&1)/2+.5)*cell,top+(y+.5)*cell,cell]}
 
- // Граница своей страны видна вблизи и издали, чужая рядом с ней намного тоньше.
+ // Граница своей страны видна вблизи и издали, но только по суше: у державы на материке её много, на берегу ничего не меняется.
+ const own={me:'france',seat:all.towns.find(t=>t.type==='capital'&&all.owners[t.province]==='france')}
  for(const zoom of [.7,.36,.15]){
-  const own=points(await shot({...all,me},40,18,zoom),await shot(all,40,18,zoom)).length
-  assert(own>width*height*(zoom>.5?.03:.004),'своя граница не видна при '+zoom)
+  const found=points(await shot({...all,me:own.me},own.seat.x,own.seat.y,zoom),await shot(all,own.seat.x,own.seat.y,zoom)).length
+  assert(found>width*height*(zoom>.5?.01:.004),'своя граница не видна при '+zoom+': '+found)
  }
+ // Англия здесь одна на острове: по берегу линии нет, и кадр тот же.
+ assert.equal(points(await shot({...all,me:'england'},40,18,.36),await shot(all,40,18,.36)).length,0,'граница по берегу')
 
  // Ни одно имя не лежит на городе, отряде, полках и кораблях; издали названы все страны.
  const things=['towns','units','armies','fleets'].flatMap(k=>all[k])

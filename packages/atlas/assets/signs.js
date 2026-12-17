@@ -148,10 +148,16 @@ function drawSigns(visible){
  ctx.restore()
 }
 // Картинка выбранного: kind — вид отряда или 'fleet'. Нет такого на клетке — null.
-function portrait({x,y,owner,kind}){
+function portrait({x,y,owner,kind},look){
  if(!current())return null;
  const s=signs.find(s=>s.x===x&&s.y===y&&s.owner===owner&&(kind==='fleet'?s.kind==='fleet':s.kind==='unit'&&s.unit===kind));
- return s?figures.portrait(s):null
+ return s?figures.portrait(s,look):null
 }
-return {drawBands,drawSigns,spots,portrait};
+// Флот, чей корабль нарисован под точкой; издали корабля нет.
+function shipAt(u,v){
+ if(!current())return null;
+ const s=signs.findLast(s=>s.kind==='fleet'&&figures.shown(s,live.zoom)&&figures.hit(s,u,v));
+ return s?{x:s.x,y:s.y,owner:s.owner}:null
+}
+return {drawBands,drawSigns,spots,portrait,shipAt,townGlow:figures.townGlow};
 }
