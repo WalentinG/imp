@@ -54,7 +54,7 @@ export interface Marks {
   readonly past?: readonly Point[];
   /** Корабли, посланные в темноту: карта рисует их под тенью, поэтому их картинка ещё и поверх неё. */
   readonly sent?: readonly Chosen[];
-  /** Зоны моря: `goal` — сюда плывёт корабль, заливка и контур; прочие — куда можно доплыть, каждая своим контуром. */
+  /** Зоны моря и области: `goal` — сюда плывёт корабль, заливка и контур; прочие — куда можно приказать, область или зона, каждая своим контуром. */
   readonly zones?: readonly { readonly cells: readonly Point[]; readonly goal?: boolean }[];
 }
 
@@ -137,12 +137,15 @@ export function drawMarks({ picked, chosen, hints, orders, barren = [], sent = [
   });
   // Клетки рядом — одно пятно: что на каждой, говорит значок.
   const apart = zones.filter((z) => !z.goal);
-  const area = (apart.length ? apart.map(({ cells }) => cells) : [hints]).map((cells) => (cells.length ? glow(art.outline(cells), 'app-hints', s, 0.75, 0.2) : '')).join('');
+  const area = (apart.length ? apart.map(({ cells }) => cells) : [hints]).map((cells) => (cells.length ? glow(art.outline(cells), 'app-hints', s, 0.75, apart.length ? 0.07 : 0.2) : '')).join('');
   const dark = hints.filter((h) => h.dark);
   const edge = dark.length ? glow(art.outline(dark), 'app-dark', s, 0.5, 0.3) : '';
   const goals = zones.filter((z) => z.goal).map(({ cells }) => glow(art.outline(cells), 'app-goal', s, 1, 0.28, '#8fdcff')).join('');
   const ghosts = sent.map((at) => art.portrait(at, { glow: false })).map((p) => (p ? picture(p, 'app-sent', s) : '')).join('');
-  const signs = hints.map(({ x, y, sign }) => (sign ? signAt(sign, left(x, y) + s - 11 * k, (y + 1) * s - 11 * k, 0.72 * k) : ''));
+  // На клетке выбранного значок — поверх фигуры: коснуться можно и её.
+  const atChosen = (h: Point): boolean => !!chosen && h.x === chosen.x && h.y === chosen.y;
+  const badge = ({ x, y, sign }: Marks['hints'][number]): string => (sign ? signAt(sign, left(x, y) + s - 11 * k, (y + 1) * s - 11 * k, 0.72 * k) : '');
+  const signs = hints.filter((h) => !atChosen(h)).map(badge);
   const empty = barren.map(({ x, y }) => `<g class="app-barren" transform="translate(${left(x, y) + s - 11 * k} ${(y + 1) * s - 11 * k}) scale(${0.56 * k})">${BARREN}</g>`);
   const figure = chosen && art.portrait(chosen, { grow: 1 });
   const [x, y] = (picked ?? '').split(',').map(Number);
@@ -150,7 +153,7 @@ export function drawMarks({ picked, chosen, hints, orders, barren = [], sent = [
   const own = figure && picked === `${chosen!.x},${chosen!.y}`;
   const town = picked === null || own ? null : art.townGlow(x!, y!);
   const cell = picked === null || own ? '' : town ? picture(town, 'app-picked', s) : glow(art.outline([{ x: x!, y: y! }]), 'app-picked', s, 1, 0.1);
-  return area + edge + goals + empty.join('') + signs.join('') + ghosts + cell + (chosen ? past.map((from) => trail(chosen, from, s, art, round)).join('') : '') + (figure ? picture(figure, 'app-chosen', s) : '') + lines.join('');
+  return area + edge + goals + empty.join('') + signs.join('') + ghosts + cell + (chosen ? past.map((from) => trail(chosen, from, s, art, round)).join('') : '') + (figure ? picture(figure, 'app-chosen', s) : '') + hints.filter(atChosen).map(badge).join('') + lines.join('');
 }
 
 /** Под курсором: свой отряд или корабль крупнее, но без сияния; город светится; иначе — слабый контур клетки. */
@@ -159,9 +162,14 @@ export interface Hover {
   readonly figure: Chosen | null;
 }
 
-/** `hints` — клетки для приказа. Пока они есть, игрок выбирает место: обведена только подходящая клетка, остальное на курсор не отвечает. */
-export function drawHover({ cell, figure }: Hover, hints: Marks['hints'], s: number, art: Art): string {
-  if (hints.length) return hints.some((h) => h.x === cell.x && h.y === cell.y) ? glow(art.outline([cell]), 'app-hover', s, 0.9, 0.14) : '';
+/** `hints` — клетки для приказа. Пока они есть, игрок выбирает место: загорается только подходящая клетка или область, остальное на курсор не отвечает. */
+export function drawHover({ cell, figure }: Hover, { hints, zones = [] }: Pick<Marks, 'hints' | 'zones'>, s: number, art: Art): string {
+  const here = (p: Point): boolean => p.x === cell.x && p.y === cell.y;
+  if (hints.length) {
+    // Куда пойдёт приказ — синим, как и зона, куда корабль уже плывёт: область или зона целиком, у работы — клетка.
+    const area = zones.find((z) => !z.goal && z.cells.some(here))?.cells ?? (hints.some(here) ? [cell] : null);
+    return area ? glow(art.outline(area), 'app-hover', s, 1, 0.28, '#8fdcff') : '';
+  }
   const town = figure?.kind === 'fleet' ? null : art.townGlow(cell.x, cell.y);
   const big = figure && art.portrait(figure, { grow: 1.25, glow: false });
   if (!town && !big) return glow(art.outline([cell]), 'app-hover', s, 0.6, 0.06);

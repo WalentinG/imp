@@ -8,6 +8,7 @@ import { draftBoard, draftMarks, type DraftBoard, type Mark } from './draftMarks
 import { mapData, middleOf, type MapBoard } from './mapData.ts';
 import { drawHover, drawMarks, drawWaiting, veilPath, type Marks } from './mapMarks.ts';
 import { miniMap } from './miniMap.ts';
+import type { Menu } from './tapMenu.ts';
 import { clearOf, freeMiddle, type Box } from './mapRoom.ts';
 
 /** Клетка на первом показе — около 45 точек экрана: в неё попадает палец. */
@@ -29,6 +30,8 @@ export interface MapView {
   mark(next: Partial<Marks>): void;
   /** Подвинуть карту, чтобы клетка оказалась посередине; `onlyHidden` — только если её не видно. До первого показа запоминается последний вызов. */
   focus(x: number, y: number, onlyHidden?: boolean): void;
+  /** Выбор у клетки (`tapMenu.ts`): висит над ней и едет с картой; `null` — убрать. */
+  menu(next: Menu | null): void;
 }
 
 /** `covers` — что лежит поверх карты: под ним клетку не видно. */
@@ -105,11 +108,25 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
     map?.look((canvases.clientWidth / 2 - dx - at.left) / at.cell - 0.5 - (y & 1) / 2, y);
   };
 
+  let menu: Menu | null = null;
+  /** Меню — над клеткой, а у верхнего края под ней; за край окна не выходит. Клетка ушла из окна — меню не видно. */
+  const hang = (): void => {
+    if (!menu) return;
+    const { root: node, at: { x, y } } = menu;
+    const [w, h, wide, high] = [canvases.clientWidth, canvases.clientHeight, node.offsetWidth, node.offsetHeight];
+    const [cx, cy] = [at.left + around(x + (y & 1) / 2 + 0.5, (w / 2 - at.left) / at.cell, round) * at.cell, at.top + (y + 0.5) * at.cell];
+    const top = cy - at.cell * 0.75 - high;
+    const lid = Math.max(0, ...covered().filter((b) => b.bottom < h / 2).map((b) => b.bottom));
+    node.style.visibility = cx < 0 || cy < 0 || cx > w || cy > h ? 'hidden' : '';
+    node.style.left = `${Math.max(8, Math.min(w - wide - 8, cx - wide / 2))}px`;
+    node.style.top = `${top > lid + 6 ? top : cy + at.cell * 0.75}px`;
+  };
   /** Камера, при которой нарисован слой отметок: он с тем же запасом, что и карта, и при сдвиге едет целиком. */
   let drawn: Camera | null = null;
   /** Камера сдвинулась: отметки и рамка мини-карты едут за ней. */
   const follow = (camera: Camera): void => {
     at = camera;
+    hang();
     const [dx, dy] = drawn ? [at.left - drawn.left, at.top - drawn.top] : [0, 0];
     const far = !drawn || drawn.cell !== at.cell || Math.max(Math.abs(dx), Math.abs(dy)) > SPARE;
     if (far) {
@@ -175,7 +192,7 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
     const spot = under?.who && !marks.hints.length ? { ...under, x: under.who.x, y: under.who.y } : under;
     const figure = spot && figureAt(spot);
     const same = spot && marks.picked === `${spot.x},${spot.y}`;
-    glass.innerHTML = !map || !spot || (same && !figure) ? '' : drawHover({ cell: { x: spot.x, y: spot.y }, figure }, marks.hints, CELL, map);
+    glass.innerHTML = !map || !spot || (same && !figure) ? '' : drawHover({ cell: { x: spot.x, y: spot.y }, figure }, marks, CELL, map);
     const town = spot && shown?.towns.some((t) => t.x === spot.x && t.y === spot.y);
     const work = spot && marks.hints.some((h) => h.x === spot.x && h.y === spot.y);
     canvases.style.cursor = work || (!marks.hints.length && (figure || town)) ? 'pointer' : '';
@@ -254,6 +271,12 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
     zoom: (factor) => map?.zoomBy(factor),
     home: () => void (home && focus(home.x, home.y)),
     focus,
+    menu(next) {
+      menu?.root.remove();
+      menu = next;
+      if (menu) root.append(menu.root);
+      hang();
+    },
     mark(next) {
       marks = { ...marks, ...next };
       pen();

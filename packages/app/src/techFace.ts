@@ -3,7 +3,7 @@ import { RECIPES, REGIMENTS, SHIPS, TECHS, TECH_IDS, isNewWorldTech, type TechId
 import { el } from './dom.ts';
 import { figure } from './economyParts.ts';
 import { icon } from './icons.ts';
-import { picture } from './serviceList.ts';
+import { picture } from './tapMenu.ts';
 
 export const BRANCHES = ['Земля', 'Мастерские', 'Держава', 'Армия', 'Флот', 'Новый Свет'] as const;
 export type Branch = (typeof BRANCHES)[number];

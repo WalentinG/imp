@@ -1,29 +1,20 @@
-// Строки карточки клетки о своих полках и кораблях: кого послать, кнопки приказов, отмена. Правила — в `forceOrders.ts`.
-import type { Game, Order, Verdict } from '@imp/rules';
+// Строки карточки клетки о своих полках и кораблях: кого послать и отмена. Куда — касанием карты (`tapActions.ts`).
+import type { Game, Order } from '@imp/rules';
 import { cellAt } from '@imp/rules/board';
 import { SHIPS } from '@imp/rules/content';
 import { isBroken, type Regiment } from '@imp/rules/modules/army';
 import type { Ship } from '@imp/rules/modules/navy';
 import { brass, button, el } from './dom.ts';
-import { check, seenOf, type Draft } from './draft.ts';
-import { attack, attackReach, dropForce, forceOrderOf, forcesAt, landingReach, march, marchReach, mission, putForce, sail, sailReach, type Key, type Point, type Reach } from './forceOrders.ts';
+import { seenOf, type Draft } from './draft.ts';
+import { dropForce, forceOrderOf, forcesAt, type Key } from './forceOrders.ts';
 import { figure } from './economyParts.ts';
-import { orderText, plain } from './orderWords.ts';
+import { orderText } from './orderWords.ts';
 import type { Party } from './party.ts';
 import { provinceName } from './places.ts';
 import { word } from './words.ts';
 
-/** Приказ ждёт клетку на карте. */
-export interface Aim {
-  readonly ask: string;
-  readonly hints: readonly Point[];
-  make(x: number, y: number): Order;
-  put(draft: Draft, order: Order): Draft;
-}
-
 export interface ForceActions {
   draft(next: Draft): void;
-  aim(aim: Aim): void;
   /** Вернуть стоящего в очередь. */
   wake(name: string): void;
   redraw(): void;
@@ -61,16 +52,8 @@ export function forceCard(actions: ForceActions): ForceCard {
     const cell = cellAt(seen.board, x, y);
     if (!cell) return [];
     const here = forcesAt(seen, me, cell, draft);
-    /** Кнопка приказа; чего сейчас нельзя — мелкой строкой с причиной, а не серой кнопкой. */
-    const act = (label: string, verdict: Verdict, go: () => void): HTMLElement =>
-      verdict.ok ? button(label, go) : el('small', { className: 'no', textContent: `${label.replace('…', '')}: ${plain(verdict.reason)}` });
-    const now = (order: Order): HTMLElement => act(labelOf(order), check(seen, order), () => actions.draft(putForce(draft, order)));
-    const far = (label: string, ask: string, { open, verdict }: Reach, make: Aim['make']): HTMLElement =>
-      act(`${label}…`, verdict, () => actions.aim({ ask: `${ask}.`, hints: open, make, put: putForce }));
-    const province = (px: number, py: number): number => cellAt(seen.board, px, py)?.province ?? 0;
-
-    /** Строки одного рода войск: приказы из черновика с отменой, потом свободные и их кнопки. */
-    function group<T extends { id: string }>(key: Key, all: readonly T[], picture: (item: T) => Node, label: (item: T) => string, buttons: (free: readonly T[]) => HTMLElement[]): HTMLElement[] {
+    /** Строки одного рода войск: приказы из черновика с отменой, потом свободные. Куда им — решает касание карты (`tapActions.ts`). */
+    function group<T extends { id: string }>(key: Key, all: readonly T[], picture: (item: T) => Node, label: (item: T) => string): HTMLElement[] {
       if (!all.length) return [];
       const given = [...new Set(all.map((item) => forceOrderOf(draft, key, item.id)).filter((o): o is Order => !!o))];
       const ordered = given.map((order) => {
@@ -96,30 +79,13 @@ export function forceCard(actions: ForceActions): ForceCard {
         chip.append(picture(item));
         return chip;
       });
-      const orders = going.length ? buttons(free.filter(({ id }) => going.includes(id))) : [];
-      const can = orders.filter((node) => node instanceof HTMLButtonElement);
-      // Чего нельзя, не показываем; нельзя ничего — первая причина.
-      return [...ordered, el('div', { className: 'tiles' }, ...chips), el('div', { className: 'acts' }, ...(can.length ? can : orders.slice(0, 1)))];
+      return [...ordered, el('div', { className: 'tiles' }, ...chips)];
     }
 
-    const regiments = group('regiments', only === 'ships' ? [] : here.regiments, (r) => figure('regiments', r.kind), regimentLabel, (going) => {
-      const ids = going.map((r) => r.id);
-      return [
-        far('Поход', 'Полки: в какую свою область идти — коснитесь её клетки', marchReach(seen, me, going), (px, py) => march(me, ids, province(px, py))),
-        far('Атаковать', 'Полки: какую область атаковать — коснитесь её клетки', attackReach(seen, me, going), (px, py) => attack(me, ids, province(px, py))),
-      ];
-    });
-    const ships = group('ships', only === 'regiments' ? [] : here.ships, (s) => figure('ships', s.kind, `ship:${SHIPS[s.kind].class}`), (s) => `${shipLabel(s)} (${duty(seen, s)})`, (going) => {
-      const ids = going.map((s) => s.id);
-      return [
-        far('Плыть', 'Корабли: куда плыть — коснитесь клетки моря; корабль откроет тёмные воды и берега по соседству', sailReach(seen, me, going), (px, py) => sail(me, ids, { x: px, y: py })),
-        ...(going[0]!.at === undefined ? [] : [now(sail(me, ids, 'home'))]),
-        now(mission(me, ids, 'anchor')),
-        now(mission(me, ids, 'patrol')),
-        far('Высадка', 'Корабли: у какой области держать высадку — коснитесь её клетки', landingReach(seen, me, going), (px, py) => mission(me, ids, 'landing', province(px, py))),
-      ];
-    });
-    return [...regiments, ...ships, ...(here.ships.some((s) => s.at !== undefined) && only !== 'regiments' ? [el('p', { className: 'note', textContent: LANDING_NOTE })] : [])];
+    const regiments = group('regiments', only === 'ships' ? [] : here.regiments, (r) => figure('regiments', r.kind), regimentLabel);
+    const ships = group('ships', only === 'regiments' ? [] : here.ships, (s) => figure('ships', s.kind, `ship:${SHIPS[s.kind].class}`), (s) => `${shipLabel(s)} (${duty(seen, s)})`);
+    const landing = here.ships.some((s) => s.mission?.kind === 'landing' || forceOrderOf(draft, 'ships', s.id)?.kind === 'landing');
+    return [...regiments, ...ships, ...(landing ? [el('p', { className: 'note', textContent: LANDING_NOTE })] : [])];
   }
 
   const mark = (names: readonly string[]): void => names.forEach((name) => off.delete(name));
@@ -132,5 +98,3 @@ function tally(labels: readonly string[]): string {
   for (const label of labels) count.set(label, (count.get(label) ?? 0) + 1);
   return [...count].map(([label, n]) => (n > 1 ? `${label} × ${n}` : label)).join(', ');
 }
-
-const labelOf = (order: Order): string => (order.order === 'sail' ? 'Домой' : order.kind === 'anchor' ? 'Стоянка' : 'Дозор');

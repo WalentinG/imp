@@ -26,10 +26,10 @@ test('Отзыв автора: выбранный отряд светится в
 
 test('Отзыв автора: под курсором отряд крупнее без сияния, город светится, пустая клетка — контур', () => {
   const cell = { x: 2, y: 2 };
-  assert.ok(drawHover({ cell, figure: chosen }, [], 40, art).includes('plain'));
-  assert.ok(!drawHover({ cell, figure: chosen }, [], 40, art).includes('M2 2'));
-  assert.ok(drawHover({ cell: { x: 7, y: 7 }, figure: null }, [], 40, art).includes('town'));
-  assert.ok(drawHover({ cell, figure: null }, [], 40, art).includes('M2 2'));
+  assert.ok(drawHover({ cell, figure: chosen }, { hints: [] }, 40, art).includes('plain'));
+  assert.ok(!drawHover({ cell, figure: chosen }, { hints: [] }, 40, art).includes('M2 2'));
+  assert.ok(drawHover({ cell: { x: 7, y: 7 }, figure: null }, { hints: [] }, 40, art).includes('town'));
+  assert.ok(drawHover({ cell, figure: null }, { hints: [] }, 40, art).includes('M2 2'));
 });
 
 test('Отзыв автора: у перехода стрелки нет — ни на клетках выбора, ни после приказа', () => {
@@ -41,11 +41,17 @@ test('Отзыв автора: у перехода стрелки нет — н�
 
 test('Отзыв автора: пока выбирают место для работы, под курсором обведена только подходящая клетка', () => {
   const hints = [{ x: 3, y: 3, sign: 'improve' }, { x: 7, y: 7, sign: 'town' }];
-  assert.equal(drawHover({ cell: { x: 2, y: 2 }, figure: chosen }, hints, 40, art), '');
-  assert.equal(drawHover({ cell: { x: 7, y: 8 }, figure: null }, hints, 40, art), '');
-  assert.ok(drawHover({ cell: { x: 3, y: 3 }, figure: chosen }, hints, 40, art).includes('M3 3'));
-  const town = drawHover({ cell: { x: 7, y: 7 }, figure: null }, hints, 40, art);
+  assert.equal(drawHover({ cell: { x: 2, y: 2 }, figure: chosen }, { hints }, 40, art), '');
+  assert.equal(drawHover({ cell: { x: 7, y: 8 }, figure: null }, { hints }, 40, art), '');
+  assert.ok(drawHover({ cell: { x: 3, y: 3 }, figure: chosen }, { hints }, 40, art).includes('M3 3'));
+  const town = drawHover({ cell: { x: 7, y: 7 }, figure: null }, { hints }, 40, art);
   assert.ok(town.includes('M7 7') && !town.includes('<image'));
+});
+
+test('Отзыв автора: пока выбирают, куда послать, под курсором синим горит вся область или зона', () => {
+  const cells = [{ x: 3, y: 3 }, { x: 4, y: 3 }];
+  const lit = drawHover({ cell: { x: 4, y: 3 }, figure: null }, { hints: cells, zones: [{ cells }] }, 40, art);
+  assert.ok(lit.includes('#8fdcff') && lit.includes('M3 3'));
 });
 
 test('Отзыв автора: у исследователя перечёркнуто то, где уже искали и пусто', () => {
