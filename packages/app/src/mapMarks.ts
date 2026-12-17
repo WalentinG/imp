@@ -96,7 +96,9 @@ export interface Hover {
   readonly figure: Chosen | null;
 }
 
-export function drawHover({ cell, figure }: Hover, s: number, art: Art): string {
+/** `hints` — клетки для приказа. Пока они есть, игрок выбирает место: обведена только подходящая клетка, остальное на курсор не отвечает. */
+export function drawHover({ cell, figure }: Hover, hints: Marks['hints'], s: number, art: Art): string {
+  if (hints.length) return hints.some((h) => h.x === cell.x && h.y === cell.y) ? glow(art.outline([cell]), 'app-hover', s, 0.9, 0.14) : '';
   const town = figure?.kind === 'fleet' ? null : art.townGlow(cell.x, cell.y);
   const big = figure && art.portrait(figure, { grow: 1.25, glow: false });
   if (!town && !big) return glow(art.outline([cell]), 'app-hover', s, 0.6, 0.06);

@@ -142,10 +142,10 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen) => void, c
     over = spot;
     const figure = spot && figureAt(spot);
     const same = spot && marks.picked === `${spot.x},${spot.y}`;
-    glass.innerHTML = !map || !spot || (same && !figure) ? '' : drawHover({ cell: { x: spot.x, y: spot.y }, figure }, CELL, map);
+    glass.innerHTML = !map || !spot || (same && !figure) ? '' : drawHover({ cell: { x: spot.x, y: spot.y }, figure }, marks.hints, CELL, map);
     const town = spot && shown?.towns.some((t) => t.x === spot.x && t.y === spot.y);
     const work = spot && marks.hints.some((h) => h.x === spot.x && h.y === spot.y);
-    canvases.style.cursor = figure || town || work ? 'pointer' : '';
+    canvases.style.cursor = work || (!marks.hints.length && (figure || town)) ? 'pointer' : '';
   };
   const showBoard = (on: AtlasMap, board: MapBoard, of: { game: Game; me: PowerId }): void => {
     bare = board;
