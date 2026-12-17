@@ -29,7 +29,7 @@ const areasOf = (draft: Draft): Map<string, number> => new Map(powersOf(draft).m
 /** Те же шаги, что у мира, но порознь: до отбраковки, после Ь22 с Ь48, после Ь23. */
 const steps = worlds.slice(0, 20).map(({ report: { world } }) => {
   const { land, plans, countries, divide } = makeCountries(world);
-  const west = makeNewWorld(world, land);
+  const west = makeNewWorld(world);
   const raw = makeDraft(world, land, countries, west, 0);
   const areas = evenAreas(world, land, plans, countries, divide, west);
   return { raw, areas, cells: evenCells(areas) };
@@ -97,7 +97,7 @@ test('Ь23: клетка меняется только на «много» ил�
 });
 
 test('Ь24: разброс по настоящей руде не больше 10%, и отчёт считан по ней; номер партии — первый подходящий', () => {
-  const voyagesIn = (board: Made['board'], countries: Made['countries'], tribes: Made['tribes']) => voyagesOf(board, countries, tribes.flatMap((t) => t.provinces));
+  const voyagesIn = (board: Made['board'], countries: Made['countries'], tribes: Made['tribes']) => voyagesOf(board, countries, tribes.map((t) => t.provinces));
   for (const { board, countries, tribes, report, ...world } of worlds) {
     const voyages = voyagesIn(board, countries, tribes);
     assert.ok(report.spread <= 0.1, `мир ${report.world}: ${report.spread}`);

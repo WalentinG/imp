@@ -22,7 +22,7 @@ function middle(cells: Cells, allowed: readonly CellId[]): CellId | undefined {
 }
 
 /** Области страны; первая — со столицей. */
-export function makeProvinces(random: Random, { name, capital, cells, provinces }: Country): Province[] {
+export function makeProvinces(random: Random, { name, capital, cells, provinces }: Pick<Country, 'name' | 'capital' | 'cells' | 'provinces'>): Province[] {
   const areas = Array.from({ length: provinces }, () => cells.size / provinces);
   // Ь10: рядом со столицей городов нет.
   const free = [...cells].filter((id) => id !== capital && !NEIGHBORS[capital]!.includes(id));

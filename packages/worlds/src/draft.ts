@@ -1,6 +1,6 @@
 // Черновик мира: карта, на которой отбраковка (Ь22–Ь24, Ь48) ещё двигает границы и местность.
 import type { Grid } from '@imp/rules';
-import { buildBoard, type Board } from '@imp/rules/board';
+import { buildBoard, provinceSign, type Board } from '@imp/rules/board';
 import type { Country } from './countries.ts';
 import { ALL, H, NEIGHBORS, W, xy, type CellId, type Cells } from './field.ts';
 import { MINORS, POWERS, TRIBES } from './names.ts';
@@ -10,7 +10,7 @@ import { randomOf } from './random.ts';
 import { makeRivers } from './rivers.ts';
 import { voyagesOf } from './sail.ts';
 import { layTerrain, type Terrain } from './terrain.ts';
-import type { NewWorld } from './tribes.ts';
+import type { NewWorld, TribeName } from './tribes.ts';
 
 export interface Nation extends Country {
   /** Номера областей по порядку; первая — со столицей. */
@@ -39,18 +39,16 @@ export function makeDraft(world: number, land: Cells, countries: readonly Countr
   const rivers = makeRivers(randomOf(world, 'rivers'), land, towns, new Set(nations.flatMap(({ capital }) => NEIGHBORS[capital]!)));
   const terrain = layTerrain(randomOf(world, `terrain ${round}`), countries, towns, new Set(rivers.map(([source]) => source!)));
   const draft = { world, nations, rivers, west, ...terrain, voyages: new Map<string, number>() };
-  return { ...draft, voyages: voyagesOf(boardOf(draft), realmsOf(draft), west.tribes.map(({ number }) => number)) };
+  return { ...draft, voyages: voyagesOf(boardOf(draft), realmsOf(draft), west.tribes.map(({ numbers }) => numbers)) };
 }
 
-/** Ь36: знак номера области. */
-const SIGNS = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const townsOf = (name: string): readonly string[] => (POWERS[name] ?? MINORS[name] ?? TRIBES[name as TribeName].towns);
 const rows = (sign: (id: CellId) => string): string[] => Array.from({ length: H }, (_, y) => ALL.slice(y * W, (y + 1) * W).map(sign).join(''));
 
 /** Ь3, Ь4, Ь50: сетка для правил. */
 export function gridOf({ world, nations, rivers, codes, west }: Draft): Grid {
   const numberOf = new Map([
-    ...nations.flatMap(({ parts, numbers }) => parts.flatMap(({ cells }, i) => [...cells].map((id) => [id, numbers[i]!] as const))),
-    ...west.tribes.flatMap(({ cells, rocks, number }) => [...cells, ...rocks].map((id) => [id, number] as const)),
+    ...[...nations, ...west.tribes].flatMap(({ parts, numbers }) => parts.flatMap(({ cells }, i) => [...cells].map((id) => [id, numbers[i]!] as const))),
   ]);
   return {
     version: 1,
@@ -59,11 +57,9 @@ export function gridOf({ world, nations, rivers, codes, west }: Draft): Grid {
     h: H,
     seed: world,
     cells: rows((id) => codes.get(id) ?? west.codes.get(id) ?? '~'),
-    provinces: rows((id) => SIGNS[numberOf.get(id) ?? 0]!),
-    towns: [...nations.flatMap(({ name, parts, numbers }) =>
-      parts.map(({ town }, i) => ({ x: xy(town)[0], y: xy(town)[1], type: i ? 'town' as const : 'capital' as const, name: (POWERS[name] ?? MINORS[name])![i]!, province: numbers[i]! }))),
-      ...west.tribes.map(({ name, capital, number }) => ({ x: xy(capital)[0], y: xy(capital)[1], type: 'capital' as const, name: TRIBES[name].town, province: number })),
-    ],
+    provinces: rows((id) => provinceSign(numberOf.get(id) ?? 0)),
+    towns: [...nations, ...west.tribes].flatMap(({ name, parts, numbers }) =>
+      parts.map(({ town }, i) => ({ x: xy(town)[0], y: xy(town)[1], type: i ? 'town' as const : 'capital' as const, name: townsOf(name)[i]!, province: numbers[i]! }))),
     rivers: rivers.map((river) => river.map(xy)),
   };
 }

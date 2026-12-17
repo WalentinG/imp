@@ -1,29 +1,29 @@
-// Ь50: материк Нового Света, поделённый на десять племён, у каждого одна область и столица у моря.
+// Ь50: острова Нового Света, поделённые на десять племён; у каждого пять областей и столица у моря.
 import { coastOf, spread } from './centers.ts';
-import { H, NEIGHBORS, NEW, Refusal, field, xy, type CellId, type Cells } from './field.ts';
-import { MARGIN, grow } from './land.ts';
+import { NEIGHBORS, NEW, Refusal, field, type CellId, type Cells } from './field.ts';
+import { AREA, makeIslands, type Island } from './islands.ts';
 import { TRIBES } from './names.ts';
-import { makeRocks } from './ocean.ts';
 import { PROVINCES } from './plan.ts';
+import { makeProvinces, type Province } from './provinces.ts';
 import { randomOf, type Random } from './random.ts';
 import { split } from './split.ts';
 import { layWild, type Wild } from './wild.ts';
 
-/** Клеток в области племени, в среднем. */
-const SIZE = 12;
-/** На столько клеток область отходит от среднего. */
-const MISS = 3;
+/** Областей у племени. */
+export const PARTS = 5;
+/** На столько клеток земля племени отходит от среднего. */
+const MISS = 4;
 const TRIES = 24;
 
 export type TribeName = keyof typeof TRIBES;
 
 export interface Tribe {
   readonly name: TribeName;
-  readonly number: number;
+  /** Номера областей по порядку; первая — со столицей. */
+  readonly numbers: readonly number[];
+  readonly parts: readonly Province[];
   readonly capital: CellId;
   readonly cells: Cells;
-  /** Скалы посреди океана (Ь52): та же область, но не материк. */
-  readonly rocks: readonly CellId[];
 }
 
 export interface NewWorld {
@@ -31,34 +31,34 @@ export interface NewWorld {
   readonly codes: ReadonlyMap<CellId, Wild>;
 }
 
-const OPEN = field(MARGIN, NEW).filter((id) => xy(id)[1] >= MARGIN && xy(id)[1] < H - MARGIN);
 const NAMES = Object.keys(TRIBES) as TribeName[];
 
-/** Новый Свет мира; `east` — суша Старого Света: океан меряется до неё. */
-export function makeNewWorld(world: number, east: Cells): NewWorld {
+export function makeNewWorld(world: number): NewWorld {
   for (let attempt = 1; ; attempt++)
     try {
-      const lands = settle(randomOf(world, `tribes ${attempt}`));
-      const rocks = makeRocks(randomOf(world, `rocks ${attempt}`), NAMES.length, new Set(lands.flatMap(({ cells }) => [...cells])), east);
-      const tribes = lands.map((land, i): Tribe => ({ ...land, name: NAMES[i]!, number: PROVINCES + 1 + i, rocks: rocks[i]! }));
+      const random = randomOf(world, `tribes ${attempt}`);
+      // Имена — с севера на юг: северным достаётся тундра.
+      const lands = makeIslands(random).flatMap((island) => settle(random, island)).sort((a, b) => a.capital - b.capital);
+      const tribes = lands.map((land, i): Tribe => {
+        const name = NAMES[i]!;
+        const parts = makeProvinces(random, { ...land, name, provinces: PARTS });
+        return { ...land, name, parts, numbers: parts.map((_, j) => PROVINCES + 1 + i * PARTS + j) };
+      });
       return { tribes, codes: layWild(randomOf(world, 'wild'), tribes) };
     } catch (error) {
       if (!(error instanceof Refusal) || attempt === TRIES) throw error;
     }
 }
 
-/** Земли племён с севера на юг. */
-function settle(random: Random): Pick<Tribe, 'capital' | 'cells'>[] {
-  const center = [(MARGIN + NEW) / 2, H / 2] as const;
-  // Материк вытянут вдоль края карты.
-  const land = grow(random, new Set(OPEN), SIZE * NAMES.length, 0, center, (dx, dy) => (dx * dx) / 40 + (dy * dy) / 250);
+/** Земли племён одного острова. */
+function settle(random: Random, { cells: land, tribes }: Island): Pick<Tribe, 'capital' | 'cells'>[] {
   const coast = coastOf(land);
-  const capitals = spread(random, new Set(field(0, NEW)), NAMES.map(() => coast)).sort((a, b) => a - b);
+  const capitals = spread(random, new Set(field(0, NEW)), Array.from({ length: tribes }, () => coast));
   const bumps = new Map([...land].map((id) => [id, 0.6 + 0.8 * random()]));
-  return split(land, capitals, NAMES.map(() => SIZE), (id) => bumps.get(id)!).map((cells, i) => {
+  return split(land, capitals, capitals.map(() => AREA), (id) => bumps.get(id)!).map((cells, i) => {
     const capital = capitals[i]!;
-    if (Math.abs(cells.size - SIZE) > MISS) throw new Refusal(`${NAMES[i]}: ${cells.size} клеток, а нужно ${SIZE}`);
-    if (!NEIGHBORS[capital]!.some((id) => cells.has(id) && coast.includes(id))) throw new Refusal(`${NAMES[i]}: рядом со столицей нет своего берега`);
+    if (Math.abs(cells.size - AREA) > MISS) throw new Refusal(`племя: ${cells.size} клеток, а нужно ${AREA}`);
+    if (!NEIGHBORS[capital]!.some((id) => cells.has(id) && coast.includes(id))) throw new Refusal('племя: рядом со столицей нет своего берега');
     return { capital, cells };
   });
 }

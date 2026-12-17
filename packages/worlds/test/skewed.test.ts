@@ -16,7 +16,7 @@ test('Ь27: перекошенный мир — разброс 20–40% по н�
   for (const { board, countries, tribes, grid, options, seed, report } of skewed) {
     assert.ok(report.spread >= 0.2 && report.spread <= 0.4, `мир ${report.world}: ${report.spread}`);
     const { deposits } = createGame(grid, options, seed).state.modules[CIVILIANS] as CiviliansState;
-    assert.equal(priceStart(board, countries, (id) => id in deposits, voyagesOf(board, countries, tribes.flatMap((t) => t.provinces))).spread, report.spread);
+    assert.equal(priceStart(board, countries, (id) => id in deposits, voyagesOf(board, countries, tribes.map((t) => t.provinces))).spread, report.spread);
     assert.equal('stock' in options.modules!, false);
   }
   const { grid, options, seed, report } = skewed[0]!;

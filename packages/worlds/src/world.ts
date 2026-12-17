@@ -65,7 +65,7 @@ function named(world: number, make: (n: number) => World): World {
 
 function build(world: number): World {
   const { land, plans, countries, divide } = makeCountries(world);
-  const { draft } = evenCells(evenAreas(world, land, plans, countries, divide, makeNewWorld(world, land)));
+  const { draft } = evenCells(evenAreas(world, land, plans, countries, divide, makeNewWorld(world)));
   const made = finish(draft, [0, FAIR]);
   return { ...made, options: optionsOf(draft, kitExtras(extraStock(made.report))) };
 }
@@ -75,7 +75,7 @@ const SKEWED: Range = [0.2, 0.4];
 
 function skewed(world: number): World {
   const { land, countries } = makeCountries(world);
-  return finish(raiseWalls(makeDraft(world, land, countries, makeNewWorld(world, land), 0)).draft, SKEWED);
+  return finish(raiseWalls(makeDraft(world, land, countries, makeNewWorld(world), 0)).draft, SKEWED);
 }
 
 /** Из готовой карты — мир с номером партии, при котором разброс лежит в границах. */
@@ -90,7 +90,7 @@ function finish(draft: Draft, range: Range): World {
 function optionsOf({ nations, west }: Draft, more: GameOptions['modules'] = {}): GameOptions {
   const owned = (power: boolean): Record<string, { provinces: readonly number[] }> =>
     Object.fromEntries(nations.filter((n) => n.power === power).map(({ name, numbers }) => [name, { provinces: numbers }]));
-  const tribes = Object.fromEntries(west.tribes.map(({ name, number }) => [name, { provinces: [number] }]));
+  const tribes = Object.fromEntries(west.tribes.map(({ name, numbers }) => [name, { provinces: numbers }]));
   const minors: Minor[] = [...Object.keys(MINORS), ...Object.keys(tribes)].map((id) => ({ id, buys: BUYS }));
   return { powers: Object.keys(POWERS), modules: { politics: { powers: owned(true), minors: owned(false), tribes }, trade: { minors }, ...more } };
 }

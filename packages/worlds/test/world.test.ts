@@ -33,14 +33,14 @@ test('Ь3: в сетке только земля, игровых слоёв не
   for (const { grid } of worlds) assert.deepEqual(Object.keys(grid).sort(), ['cells', 'h', 'layout', 'provinces', 'rivers', 'seed', 'towns', 'version', 'w']);
 });
 
-test('Ь4: областей 51 в Старом Свете, номера 1–51, и десять в Новом; в каждой ровно один город', () => {
-  const numbers = Array.from({ length: 61 }, (_, i) => i + 1);
+test('Ь4: областей 51 в Старом Свете, номера 1–51, и пятьдесят в Новом, 52–101; в каждой ровно один город', () => {
+  const numbers = Array.from({ length: 101 }, (_, i) => i + 1);
   for (const { board, countries } of worlds) {
     assert.deepEqual(countries.flatMap((c) => c.provinces), numbers.slice(0, 51));
     assert.deepEqual([...board.provinces.keys()].sort((a, b) => a - b), numbers);
     assert.deepEqual(board.towns.map((t) => t.province).sort((a, b) => a - b), numbers);
     for (const town of board.towns) assert.equal(board.cells[town.cell]!.province, town.province);
-    assert.equal(new Set(board.towns.map((t) => t.name)).size, 61);
+    assert.equal(new Set(board.towns.map((t) => t.name)).size, 101);
     // Вся суша поделена, в море областей нет.
     assert.deepEqual(board.cells.filter((c) => c.province).map((c) => c.id), board.cells.filter((c) => !c.terrain!.water).map((c) => c.id));
   }

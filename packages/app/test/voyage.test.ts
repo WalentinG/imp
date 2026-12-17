@@ -38,7 +38,7 @@ test('Новый Свет: плывя по подсвеченной темнот
       let turns = 0;
       const tribes = newWorld(party.game.state.settings);
       const hidden = () => hiddenCells(seenOf(party), me);
-      const seesLand = (): boolean => party.game.board.cells.some((c) => c.x < 16 && tribes.has(c.province) && !hidden().has(c.id));
+      const seesLand = (): boolean => party.game.board.cells.some((c) => c.x < 46 && tribes.has(c.province) && !hidden().has(c.id));
       while (!seesLand()) {
         assert.ok(turns++ < 12, `мир ${world}, ${me}: ход ${turns}`);
         const { board } = party.game;

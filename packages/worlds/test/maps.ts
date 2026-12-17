@@ -16,7 +16,7 @@ export interface Made extends World {
   readonly board: Board;
   /** Державы и малые страны. */
   readonly countries: readonly Country[];
-  /** Племена: `cells` — вся область вместе со скалами. */
+  /** Племена. */
   readonly tribes: readonly Country[];
   /** Суша Старого Света. */
   readonly land: readonly CellId[];

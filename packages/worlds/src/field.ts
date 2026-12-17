@@ -2,11 +2,11 @@
 import { neighborCoords } from '@imp/rules/board';
 
 /** Ь7: вся сетка. С запада на восток: Новый Свет, океан, Старый Свет. */
-export const W = 86;
+export const W = 116;
 export const H = 33;
 /** Столбцы Нового Света — до этого, столбцы Старого — с `OLD`; между ними океан. */
-export const NEW = 16;
-export const OLD = 40;
+export const NEW = 46;
+export const OLD = 70;
 
 export type CellId = number;
 export type Cells = ReadonlySet<CellId>;
