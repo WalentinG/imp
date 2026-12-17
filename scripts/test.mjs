@@ -16,8 +16,9 @@ function withDependents(start) {
 }
 
 function changed() {
-  const git = (command) => execSync(`git ${command}`, { encoding: 'utf8' }).split('\n').filter(Boolean);
-  const files = [...git('diff --name-only origin/main...HEAD'), ...git('status --porcelain').map((line) => line.slice(3).split(' -> ').pop())];
+  // -z: пути как есть — иначе русские имена и имена с пробелами git берёт в кавычки.
+  const git = (command) => execSync(`git ${command}`, { encoding: 'utf8' }).split('\0').filter(Boolean);
+  const files = [...git('diff -z --name-only origin/main...HEAD'), ...git('status -z --no-renames --porcelain').map((line) => line.slice(3))];
   const outside = files.filter((file) => !file.startsWith('packages/') && !file.startsWith('docs/') && !file.endsWith('.md'));
   if (outside.length) return new Set(dirs); // корень, scripts, .github: проверяем всё
   return withDependents(dirs.filter((dir) => files.some((file) => file.startsWith(`packages/${dir}/`) && !file.endsWith('.md'))));
