@@ -41,7 +41,7 @@ test('Новый Свет: берег открыт кораблём, внутр�
   const edge = hints.find((at) => cell(party, at).neighbors.includes(cell(party, inland).id))!;
   party = scouted(party, edge);
   assert.equal(isHidden(party, cell(party, inland)), false);
-  assert.ok(told(party, /^Открыты новые земли: клеток суши \d+$/));
+  assert.ok(told(party, /^Открыты новые земли: клеток суши \d+/));
 });
 
 test('Новый Свет: купец покупает клетку с карточки, дружба делает племя колонией; отказы называют причину', () => {

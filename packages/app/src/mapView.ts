@@ -43,6 +43,8 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen) => void, c
   let placed = false;
   /** Первый показ уже сдвинут на середину свободного места. */
   let centred = false;
+  /** Сколько раз карту звали показать клетку. */
+  let calls = 0;
   let wanted: Parameters<MapView['focus']> | null = null;
 
   const layer = document.createElementNS(SVG, 'svg');
@@ -107,6 +109,7 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen) => void, c
     if (wanted) focus(...wanted);
   };
   const focus = (x: number, y: number, onlyHidden = false): void => {
+    calls++;
     if (!placed) {
       wanted = [x, y, onlyHidden];
       return;
@@ -176,9 +179,10 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen) => void, c
   function load(): void {
     say('Загружаю карту: 11 МБ, один раз…');
     const tap = ({ x, y, ship }: Spot): void => {
+      const before = calls;
       onCell(x, y, ship && ship.owner === last?.me ? ship : undefined);
-      // Карточка могла вырасти и закрыть клетку.
-      focus(x, y, true);
+      // Карточка могла вырасти и закрыть клетку. Очередь уже увела карту к следующему — не возвращать.
+      if (calls === before) focus(x, y, true);
     };
     atlasMap(tap, hover, follow).then((ready) => {
       // Пока карта грузилась, экран могли сменить: канвы уже у другого.

@@ -2,9 +2,9 @@
 // Правило замены: у полка и у корабля один приказ за ход (движок берёт первый, а приказ с занятым именем отбрасывает целиком),
 // поэтому новый приказ забирает свои полки или корабли из прежних; приказ, оставшийся без имён, уходит.
 import type { Game, Order, PowerId, Verdict } from '@imp/rules';
-import { borders, cellAt, coastTouches, seaZones, zoneCell, type Cell } from '@imp/rules/board';
+import { borders, cellAt, coastTouches, seaZones, type Cell } from '@imp/rules/board';
 import { ARMY, type ArmyState, type Regiment } from '@imp/rules/modules/army';
-import { NAVY, type NavyState, type Ship } from '@imp/rules/modules/navy';
+import { NAVY, seaCell, type NavyState, type Ship } from '@imp/rules/modules/navy';
 import { POLITICS, capitalOf, rulerOf, type PoliticsState } from '@imp/rules/modules/politics';
 import { check, type Draft } from './draft.ts';
 import { draftMarks } from './draftMarks.ts';
@@ -112,21 +112,45 @@ export const attackReach = (seen: Game, me: PowerId, regiments: readonly Regimen
 export const landingReach = (seen: Game, me: PowerId, ships: readonly Ship[]): Reach =>
   provinces(seen, me, (to) => mission(me, ships.map((s) => s.id), 'landing', to), (p) => ships.some((s) => s.at !== undefined && coastTouches(seen.board, p, s.at)));
 
-/** В какие зоны моря корабли доплывут за ход: по первой клетке зоны. Закрытую зону (Й7) показывает её клетка у открытого моря; зона, закрытая и вокруг, не названа. */
+/** Закрытая клетка у открытой: край темноты. */
+const atEdge = ({ cells }: Game['board'], hidden: ReadonlySet<number>, id: number): boolean => cells[id]!.neighbors.some((n) => !hidden.has(n));
+
+/** В какие зоны моря корабли доплывут за ход: по клетке зоны, ближней к кораблям. Закрытую зону (Й7) показывает её клетка у открытого моря; зона, закрытая и вокруг, не названа. */
 export function sailReach(seen: Game, me: PowerId, ships: readonly Ship[]): Reach {
   const { board } = seen;
   const hidden = hiddenCells(seen, me);
-  const edge = (id: number): boolean => board.cells[id]!.neighbors.some((n) => !hidden.has(n));
-  const zones = seaZones(board).cells.map((cells, i) => (hidden.has(zoneCell(board, i + 1)) ? cells.find(edge) : zoneCell(board, i + 1))).flatMap((id) => (id === undefined ? [] : [board.cells[id]!])).filter((cell) => seaZones(board).zoneOf.get(cell.id) !== ships[0]?.at);
+  const { cells, zoneOf } = seaZones(board);
+  const zones = cells
+    .flatMap((all) => nearest(seen, me, ships[0], all.filter((id) => !hidden.has(id) || atEdge(board, hidden, id))) ?? [])
+    .filter((cell) => zoneOf.get(cell.id) !== ships[0]?.at);
   return reach(seen, zones.map((cell) => [sail(me, ships.map((s) => s.id), cell), cell] as const));
 }
 
-/** Подсветка цели целиком: вся область или вся зона моря, а не одна клетка. Закрытые клетки — только те, что названы сами. */
+/** Клетка из списка, ближняя к кораблю на карте; список пуст — null. */
+export function nearest({ board, state }: Game, me: PowerId, ship: Ship | undefined, ids: readonly number[]): Cell | null {
+  const from = board.cells[ship?.at === undefined ? capitalOf(state.modules[POLITICS] as PoliticsState, me)! : seaCell(board, { at: ship.at, spot: ship.spot })]!;
+  return ids.map((id) => board.cells[id]!).reduce<Cell | null>((best, cell) => (best && apart(best, from) <= apart(cell, from) ? best : cell), null);
+}
+
+/** Расстояние на карте: нечётные ряды сдвинуты на полклетки. */
+export const apart = (a: Point, b: Point): number => Math.hypot(a.x + (a.y & 1) / 2 - b.x - (b.y & 1) / 2, a.y - b.y);
+
+/** Подсветка цели целиком: вся область или вся зона моря, а не одна клетка. У закрытой зоны — только её край: он и так виден. */
 export function whole(seen: Game, me: PowerId, points: readonly Point[]): Point[] {
   const { board } = seen;
   const hidden = hiddenCells(seen, me);
   const { zoneOf } = seaZones(board);
   const cells = points.map(({ x, y }) => cellAt(board, x, y)!);
   const [zones, provinces] = [new Set(cells.map((c) => zoneOf.get(c.id)).filter((z) => z !== undefined)), new Set(cells.filter((c) => !zoneOf.has(c.id)).map((c) => c.province))];
-  return board.cells.filter((c) => cells.includes(c) || (!hidden.has(c.id) && (zoneOf.has(c.id) ? zones.has(zoneOf.get(c.id)!) : !!c.terrain && !c.terrain.water && provinces.has(c.province))));
+  return board.cells.filter((c) => cells.includes(c) || ((!hidden.has(c.id) || (zoneOf.has(c.id) && atEdge(board, hidden, c.id))) && (zoneOf.has(c.id) ? zones.has(zoneOf.get(c.id)!) : !!c.terrain && !c.terrain.water && provinces.has(c.province))));
+}
+
+/** Клетки по зонам моря, для контура каждой; суша не в счёт. */
+export function byZone({ board }: Game, points: readonly Point[]): Point[][] {
+  const zones = new Map<number, Point[]>();
+  for (const point of points) {
+    const zone = seaZones(board).zoneOf.get(cellAt(board, point.x, point.y)!.id);
+    if (zone !== undefined) zones.set(zone, [...(zones.get(zone) ?? []), point]);
+  }
+  return [...zones.values()];
 }

@@ -27,9 +27,9 @@ export function explore(state: CiviliansState, { board, settings, read }: PhaseC
   };
 
   for (const power of settings.powers) {
-    // Й7: корабль — свою зону и сушу рядом с ней; клетки соседних зон не открывает.
-    const zones = new Set(ships.flatMap((s) => (s.owner === power && s.at !== undefined && shores.has(s.at) ? [s.at] : [])));
-    const { cells, zoneOf } = seaZones(board);
+    // Й7: корабль — свою зону, соседние с ней и сушу рядом с ними; дальше соседних не видит.
+    const { cells, zoneOf, near } = seaZones(board);
+    const zones = new Set(ships.flatMap((s) => (s.owner === power && s.at !== undefined ? [s.at, ...near[s.at - 1]!] : [])).filter((zone) => shores.has(zone)));
     const sighted = [...zones].flatMap((zone) => around(cells[zone - 1]!).filter((id) => zoneOf.get(id) === zone || !board.cells[id]!.terrain!.water));
     const scouts = state.units.filter((u) => u.power === power && u.kind === 'explorer' && lands.has(board.cells[u.cell]!.province)).map((u) => u.cell);
     const own = [...lands].filter((p) => rulerOf(politics, p) === power).flatMap((p) => board.provinces.get(p)!.cells); // Й50

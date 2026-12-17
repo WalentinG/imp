@@ -1,9 +1,9 @@
 // Приказы черновика на карте: кто где встанет, что начнёт строить, каким значком. Партию они не меняют. DOM здесь нет.
 import type { Game, Order, PowerId } from '@imp/rules';
-import { cellAt, zoneCell } from '@imp/rules/board';
+import { cellAt } from '@imp/rules/board';
 import { ARMY, type ArmyState } from '@imp/rules/modules/army';
 import { CIVILIANS, type CiviliansState, type Unit } from '@imp/rules/modules/civilians';
-import { NAVY, type NavyState } from '@imp/rules/modules/navy';
+import { NAVY, seaCell, type NavyState, type Ship } from '@imp/rules/modules/navy';
 import { POLITICS, capitalOf, type PoliticsState } from '@imp/rules/modules/politics';
 import type { Draft } from './draft.ts';
 import type { Key, Point } from './forceOrders.ts';
@@ -69,7 +69,7 @@ export function draftMarks(seen: Game, me: PowerId, draft: Draft): Mark[] {
     }
     if (Array.isArray(order.regiments)) return ofForces(order, 'regiments', (state.modules[ARMY] as ArmyState).regiments, (r) => town(r.province), () => town(Number(order.to)));
     if (Array.isArray(order.ships)) {
-      const at = ({ at: zone }: { at?: number }): Point | null => (zone === undefined ? home() : point(zoneCell(board, zone)));
+      const at = ({ at: zone, spot }: Ship): Point | null => (zone === undefined ? home() : point(seaCell(board, { at: zone, spot })));
       const { to } = order;
       const sea = Array.isArray(to) ? { x: Number(to[0]), y: Number(to[1]) } : null;
       return ofForces(order, 'ships', (state.modules[NAVY] as NavyState).ships, at, (s) => sea ?? (to === 'home' ? home() : at(s)), typeof to === 'number' ? town(to) : null);

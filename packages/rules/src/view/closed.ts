@@ -1,10 +1,10 @@
 // Закрытая земля Нового Света (Й5, Й6): что из стоящего на карте держава не видит. Одно на `viewFor` и `seenBy`.
 
 import type { DeepReadonly, PowerId } from '../core/index.ts';
-import { zoneCell, type Board, type CellId, type ProvinceId } from '../board/index.ts';
+import type { Board, CellId, ProvinceId } from '../board/index.ts';
 import type { GameState } from '../engine/index.ts';
 import { CIVILIANS, hiddenFrom, type CiviliansState } from '../modules/civilians/api.ts';
-import type { Ship } from '../modules/navy/api.ts';
+import { seaCell, type Ship } from '../modules/navy/api.ts';
 import type { PoliticsState } from '../modules/politics/api.ts';
 
 export interface Sight {
@@ -15,7 +15,7 @@ export interface Sight {
   readonly province: (id: ProvinceId) => boolean;
   /** Полки области видно, если открыта клетка, на которой их показывают. */
   readonly regiments: (id: ProvinceId) => boolean;
-  /** Корабль в море показывают на первой клетке зоны; свой видно всегда. */
+  /** Корабль в море показывают на `seaCell`; свой видно всегда. */
   readonly ship: (ship: DeepReadonly<Ship>) => boolean;
 }
 
@@ -33,7 +33,7 @@ export function sightOf(board: Board, state: GameState, power: PowerId): Sight {
     cell,
     province: (id) => board.provinces.get(id)!.cells.some(cell),
     regiments: (id) => cell(armyCell(board, id)),
-    ship: ({ owner, at }) => owner === power || at === undefined || cell(zoneCell(board, at)),
+    ship: ({ owner, at, spot }) => owner === power || at === undefined || cell(seaCell(board, { at, spot })),
   };
 }
 

@@ -3,6 +3,7 @@ import { bot, byCountry } from '@imp/bots';
 import { createGame, loadGame, resolveTurn, saveGame, seenBy, type Game, type GameEvent, type Order, type PowerId } from '@imp/rules';
 import { POLITICS, playing, type PoliticsState } from '@imp/rules/modules/politics';
 import { makeWorld, type World } from '@imp/worlds';
+import { nextRhythm } from './rhythm.ts';
 
 export interface Party {
   readonly game: Game;
@@ -16,6 +17,8 @@ export interface Party {
   readonly draft: readonly Order[];
   /** «Пусть стоит»: отряды, полки и корабли, которых в этот ход очередь не предлагает. */
   readonly resting: readonly string[];
+  /** В каком порядке игрок ходил: имена отрядов, полков и кораблей, см. `rhythm.ts`. */
+  readonly rhythm: readonly string[];
 }
 
 export interface Found {
@@ -41,7 +44,7 @@ export function findWorld(number: number): Found {
 
 export function begin({ number, made }: Found, me: PowerId): Party {
   if (!made.options.powers.includes(me)) throw new Error(`В мире ${number} нет державы ${me}`);
-  return { game: createGame(made.grid, made.options, made.seed), me, world: number, events: [], draft: [], resting: [] };
+  return { game: createGame(made.grid, made.options, made.seed), me, world: number, events: [], draft: [], resting: [], rhythm: [] };
 }
 
 export const politics = (game: Game): PoliticsState => game.state.modules[POLITICS] as PoliticsState;
@@ -54,7 +57,7 @@ export function endTurn(party: Party, orders: readonly Order[] = party.draft): P
   const all = [...orders, ...others.flatMap((p) => bot(seenBy(game, p), p, cast[p]))];
   const result = resolveTurn(game, all);
   if (result.status !== 'done') throw new Error(`Ход ${game.state.turn} ждёт ответов, а экрана для вопросов ещё нет`);
-  return { ...party, game: result.game, events: result.events, draft: [], resting: [] };
+  return { ...party, game: result.game, events: result.events, draft: [], resting: [], rhythm: nextRhythm(party, orders) };
 }
 
 interface SaveRecord {
@@ -66,14 +69,15 @@ interface SaveRecord {
   readonly draft?: readonly Order[];
   /** В записях до 17.12.2026 его нет. */
   readonly resting?: readonly string[];
+  readonly rhythm?: readonly string[];
 }
 
-/** Одна запись: сохранение движка, страна игрока, номер мира, события последнего хода, черновик, «Пусть стоит». */
+/** Одна запись: сохранение движка, страна игрока, номер мира, события последнего хода, черновик, «Пусть стоит», порядок ходов. */
 export const saveParty = (party: Party): string =>
-  JSON.stringify({ game: saveGame(party.game), me: party.me, world: party.world, events: party.events, draft: party.draft, resting: party.resting } satisfies SaveRecord);
+  JSON.stringify({ game: saveGame(party.game), me: party.me, world: party.world, events: party.events, draft: party.draft, resting: party.resting, rhythm: party.rhythm } satisfies SaveRecord);
 
 /** Бросает ошибку с причиной, если запись не читается или у движка другая версия сохранения. */
 export function loadParty(text: string): Party {
   const record = JSON.parse(text) as SaveRecord;
-  return { game: loadGame(record.game), me: record.me, world: record.world, events: record.events, draft: record.draft ?? [], resting: record.resting ?? [] };
+  return { game: loadGame(record.game), me: record.me, world: record.world, events: record.events, draft: record.draft ?? [], resting: record.resting ?? [], rhythm: record.rhythm ?? [] };
 }

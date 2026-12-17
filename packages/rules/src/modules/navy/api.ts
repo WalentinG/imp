@@ -1,7 +1,7 @@
 // Что другие модули видят у navy: корабли державы и сколько у неё трюмов.
 
 import type { DeepReadonly, GameEvent, PowerId } from '../../core/index.ts';
-import type { CellId, ProvinceId, ZoneId } from '../../board/index.ts';
+import { zoneCell, type Board, type CellId, type ProvinceId, type ZoneId } from '../../board/index.ts';
 import { SHIPS, type Bundle, type Courage, type Good, type MissionKind, type ShipKind } from '../../content/index.ts';
 
 /** Мощь флота (Щ24), его ход и число шагов между местами (Щ18): для тех, кто решает, куда плыть. */
@@ -36,12 +36,17 @@ export interface Ship {
   readonly points: number;
   /** Зона моря; у корабля дома поля нет. */
   readonly at?: ZoneId;
+  /** Щ51: клетка зоны, куда флот послали; нет поля — первая клетка зоны. На правила не влияет. */
+  readonly spot?: CellId;
   /** Задание; есть у каждого корабля в море (после перехода — стоянка), у корабля дома нет. */
   readonly mission?: Mission;
 }
 
 /** Где корабль. */
 export const placeOf = (ship: DeepReadonly<Ship>): Place => ship.at ?? 'home';
+
+/** Щ51: на какой клетке зоны показывают корабль в море. */
+export const seaCell = (board: Board, { at, spot }: { readonly at: ZoneId; readonly spot?: CellId }): CellId => spot ?? zoneCell(board, at);
 
 /** Корабли держав в порядке постройки. */
 export interface NavyState {

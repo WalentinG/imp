@@ -89,7 +89,7 @@ test('Й5, Ъ6: seenBy убирает закрытую землю со всем,
   const spain = seenBy(last, 'spain');
   assert.deepEqual([arm(spain).some((r) => r.owner === 'aztec'), nav(spain).ships.some((s) => s.owner === P && s.at === 2), pol(spain).owners[6], pol(spain).capitals.aztec], [false, false, undefined, undefined]);
   assert.deepEqual(minorsLeft(spain.state.settings, pol(spain)), ['alba']);
-  assert.deepEqual(minorsLeft(last.state.settings, pol(seenBy(last, P))), ['alba', 'aztec']); // берег тупи ещё закрыт
+  assert.deepEqual(minorsLeft(last.state.settings, pol(seenBy(last, P))), ['alba', 'aztec', 'tupi']); // берег тупи виден из соседней зоны (Й7)
 });
 
 test('9а: партия через сохранение совпадает точь-в-точь', () => {

@@ -28,9 +28,13 @@ export interface Marks {
   readonly picked: string | null;
   /** Выбранный отряд или флот: вместо рамки — крупная фигура с сиянием. */
   readonly chosen: Chosen | null;
-  /** Клетки, куда можно нажать; `sign` — что там произойдёт. */
-  readonly hints: readonly { readonly x: number; readonly y: number; readonly sign?: string }[];
+  /** Клетки, куда можно нажать; `sign` — что там произойдёт, `dark` — неоткрытое, под тенью его красят ярче. */
+  readonly hints: readonly { readonly x: number; readonly y: number; readonly sign?: string; readonly dark?: boolean }[];
   readonly orders: readonly Mark[];
+  /** Корабли, посланные в темноту: карта рисует их под тенью, поэтому их картинка ещё и поверх неё. */
+  readonly sent?: readonly Chosen[];
+  /** Зоны моря: `goal` — сюда плывёт корабль, заливка и контур; прочие — куда можно доплыть, каждая своим контуром. */
+  readonly zones?: readonly { readonly cells: readonly Point[]; readonly goal?: boolean }[];
 }
 
 /** Тень на закрытых клетках: контур по рядам, `s` — сторона клетки. */
@@ -58,13 +62,13 @@ const picture = ({ image, x, y, width, height }: Portrait, name: string, s: numb
   `<image class="${name}" href="${image}" x="${x * s}" y="${y * s}" width="${width * s}" height="${height * s}"/>`;
 
 /** Мягкое свечение по линии границы: широкие бледные полосы и тонкая яркая; `power` — насколько заметно. */
-function glow(path: string, name: string, s: number, power: number, fill: number): string {
-  const line = (width: number, opacity: number): string => `<path d="${path}" fill="none" stroke="#ffdf6b" stroke-width="${width / 40}" stroke-opacity="${+(opacity * power).toFixed(3)}" stroke-linejoin="round"/>`;
-  return !path ? '' : `<g class="${name}" transform="scale(${s})"><path d="${path}" fill="#ffe27a" fill-opacity="${fill}"/>${line(7, 0.16)}${line(4.5, 0.22)}${line(2.6, 0.35)}${line(1.1, 0.95)}</g>`;
+function glow(path: string, name: string, s: number, power: number, fill: number, color = '#ffdf6b'): string {
+  const line = (width: number, opacity: number): string => `<path d="${path}" fill="none" stroke="${color}" stroke-width="${width / 40}" stroke-opacity="${+(opacity * power).toFixed(3)}" stroke-linejoin="round"/>`;
+  return !path ? '' : `<g class="${name}" transform="scale(${s})"><path d="${path}" fill="${color}" fill-opacity="${fill}"/>${line(7, 0.16)}${line(4.5, 0.22)}${line(2.6, 0.35)}${line(1.1, 0.95)}</g>`;
 }
 
 /** `s` — сторона клетки на рисунке. */
-export function drawMarks({ picked, chosen, hints, orders }: Marks, s: number, art: Art): string {
+export function drawMarks({ picked, chosen, hints, orders, sent = [], zones = [] }: Marks, s: number, art: Art): string {
   const left = (x: number, y: number): number => (x + (y & 1) / 2) * s;
   const k = s / 40;
   const center = ({ x, y }: Point): [number, number] => [left(x, y) + s / 2, (y + 0.5) * s];
@@ -79,7 +83,12 @@ export function drawMarks({ picked, chosen, hints, orders }: Marks, s: number, a
     return path + signAt(sign, b[0] + 9 * k, b[1] - (9 - 17 * above) * k, 0.8 * k);
   });
   // Клетки рядом — одно пятно: что на каждой, говорит значок.
-  const area = hints.length ? glow(art.outline(hints), 'app-hints', s, 0.75, 0.2) : '';
+  const apart = zones.filter((z) => !z.goal);
+  const area = (apart.length ? apart.map(({ cells }) => cells) : [hints]).map((cells) => (cells.length ? glow(art.outline(cells), 'app-hints', s, 0.75, 0.2) : '')).join('');
+  const dark = hints.filter((h) => h.dark);
+  const edge = dark.length ? glow(art.outline(dark), 'app-dark', s, 0.5, 0.3) : '';
+  const goals = zones.filter((z) => z.goal).map(({ cells }) => glow(art.outline(cells), 'app-goal', s, 1, 0.28, '#8fdcff')).join('');
+  const ghosts = sent.map((at) => art.portrait(at, { glow: false })).map((p) => (p ? picture(p, 'app-sent', s) : '')).join('');
   const signs = hints.map(({ x, y, sign }) => (sign ? signAt(sign, left(x, y) + s - 11 * k, (y + 1) * s - 11 * k, 0.72 * k) : ''));
   const figure = chosen && art.portrait(chosen);
   const [x, y] = (picked ?? '').split(',').map(Number);
@@ -87,7 +96,7 @@ export function drawMarks({ picked, chosen, hints, orders }: Marks, s: number, a
   const own = figure && picked === `${chosen!.x},${chosen!.y}`;
   const town = picked === null || own ? null : art.townGlow(x!, y!);
   const cell = picked === null || own ? '' : town ? picture(town, 'app-picked', s) : glow(art.outline([{ x: x!, y: y! }]), 'app-picked', s, 1, 0.1);
-  return area + signs.join('') + cell + (figure ? picture(figure, 'app-chosen', s) : '') + lines.join('');
+  return area + edge + goals + signs.join('') + ghosts + cell + (figure ? picture(figure, 'app-chosen', s) : '') + lines.join('');
 }
 
 /** Под курсором: свой отряд или корабль крупнее, но без сияния; город светится; иначе — слабый контур клетки. */

@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { holdsOf, type Sailed } from '../src/modules/navy/api.ts';
 import { capitalOf } from '../src/modules/politics/api.ts';
-import { E, E1, E2, F, afloat, holds, mission, port, sail, ships, why } from './fleets.ts';
+import { E, E1, E2, F, afloat, holds, mission, port, sail, shipOf, ships, why } from './fleets.ts';
 import { nav, patch, pol, shelf, stocked, turn } from './helpers.ts';
 import { said, step, warring } from './lands.ts';
 import { sea } from './sea.ts';
-import { validate, type Game, type Order } from '../src/index.ts';
+import { seaZones } from '../src/board/index.ts';
+import { validate, viewFor, type Game, type Order } from '../src/index.ts';
 
 test('Щ13: кому велено выйти в море, тот в этот ход уже не возит; вернувшийся возит со следующего хода', () => {
   const game = sea();
@@ -143,4 +144,15 @@ test('Щ21, Щ22: приказ `mission` — отказы по кораблям;
   const two = afloat(sea(), { [E1]: 2, [E2]: 3 });
   assert.equal(why(two, mission([E1, E2], 'patrol')), 'корабли не в одном месте');
   assert.equal(why(afloat(sea(), { [E1]: 2, [E2]: 2 }), mission([E1, E2], 'patrol')), 'принят');
+});
+
+test('Щ51: корабль помнит клетку зоны, куда послан; флот зоны собирается на последней; дома клетки нет', () => {
+  const first = step(sea(), [sail(sea(), [E1], 2)]).game;
+  assert.equal(shipOf(first, E1)!.spot, undefined, 'первая клетка зоны не записывается');
+  const last = first.board.cells[seaZones(first.board).cells[1]!.at(-1)!]!;
+  const second = step(first, [{ power: E, order: 'sail', ships: [E2], to: [last.x, last.y] }]).game;
+  assert.deepEqual([shipOf(second, E1)!.spot, shipOf(second, E2)!.spot], [last.id, last.id]);
+  assert.deepEqual(viewFor(second, E).fleets.filter((f) => f.owner === E), [{ x: last.x, y: last.y, owner: E, size: 2 }]);
+  const home = step(second, [sail(second, [E1, E2], 'home')]).game;
+  assert.deepEqual([shipOf(home, E1)!.spot, shipOf(home, E1)!.at], [undefined, undefined]);
 });

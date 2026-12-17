@@ -107,7 +107,7 @@ export function forceCard(actions: ForceActions): ForceCard {
     const ships = group('Корабли', 'ships', only === 'regiments' ? [] : here.ships, (s) => icon(`ship:${SHIPS[s.kind].class}`), (s) => `${shipLabel(s)} (${duty(seen, s)})`, (going) => {
       const ids = going.map((s) => s.id);
       return [
-        far('Плыть', 'Корабли: куда плыть — коснитесь клетки моря; тёмная подсвеченная — неоткрытые воды', sailReach(seen, me, going), (px, py) => sail(me, ids, { x: px, y: py })),
+        far('Плыть', 'Корабли: куда плыть — коснитесь клетки моря; корабль откроет тёмные воды и берега по соседству', sailReach(seen, me, going), (px, py) => sail(me, ids, { x: px, y: py })),
         ...(going[0]!.at === undefined ? [] : [now(sail(me, ids, 'home'))]),
         now(mission(me, ids, 'anchor')),
         now(mission(me, ids, 'patrol')),

@@ -72,7 +72,7 @@ const country: Names = {
 };
 
 /** Племена Нового Света: пока только с карты `packages/rules/test/newWorld.ts`, мануал имён не называет. */
-const tribe: Names = { aztec: 'Ацтеки', inca: 'Инки', maya: 'Майя', sioux: 'Сиу', tupi: 'Тупи' };
+const tribe: Names = { aztec: 'Ацтеки', inca: 'Инки', maya: 'Майя', sioux: 'Сиу', tupi: 'Тупи', huron: 'Гуроны', iroquois: 'Ирокезы', cherokee: 'Чероки', pueblo: 'Пуэбло', chibcha: 'Чибча' };
 
 /** Города `@imp/worlds`: ключ — имя города на карте. */
 const town: Names = {

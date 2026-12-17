@@ -66,8 +66,11 @@ test('Новый Свет: подсветка целых областей и з�
   const party = start();
   const seen = seenOf(party);
   const { open } = sailReach(seen, ME, ships(party));
-  const named = new Set(open.map(({ x, y }) => `${x},${y}`));
-  for (const at of whole(seen, ME, open)) assert.ok(!isHidden(party, cell(party, at)) || named.has(`${at.x},${at.y}`));
+  const lit = whole(seen, ME, open);
+  const dark = lit.filter((at) => isHidden(party, cell(party, at)));
+  // Край темноты подсвечен целиком, а не одной клеткой; дальше края — ничего.
+  assert.ok(dark.length > open.filter((at) => isHidden(party, cell(party, at))).length);
+  for (const at of dark) assert.ok(cell(party, at).neighbors.some((id) => !isHidden(party, party.game.board.cells[id]!)));
   const coast = landingReach(seenOf(found), ME, ships(found)).open;
   for (const at of whole(seenOf(found), ME, coast)) assert.equal(isHidden(found, cell(found, at)), false);
   const edge = cell(found, CAPITAL).province + 1;

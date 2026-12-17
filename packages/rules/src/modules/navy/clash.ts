@@ -37,7 +37,7 @@ export function clash(all: readonly Ship[], zone: ZoneId, seekers: readonly Ship
     }
     const points = s.points + (bloody ? (won.has(s.id) ? MEDALS.won : MEDALS.lost) : 0);
     if (medalsOf(points) > medalsOf(s.points)) events.push({ type: 'navy/medal', data: { power: s.owner, ship: s.id, medals: medalsOf(points) } satisfies Medal });
-    const { at: _at, mission: _mission, ...home } = s;
+    const { at: _at, mission: _mission, spot: _spot, ...home } = s;
     return [retreat.has(s.id) ? { ...home, damage, points } : { ...s, damage, points }];
   });
   return { ships, events };

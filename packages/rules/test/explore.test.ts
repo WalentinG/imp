@@ -37,18 +37,20 @@ test('Й6: держава открывает для себя, и открыто�
   assert.equal(hidden(game).size, seen);
 });
 
-test('Й7: корабль, закончивший ход в зоне у Нового Света, открывает её и сушу рядом; задание неважно', () => {
+test('Й7: корабль, закончивший ход в зоне у Нового Света, открывает её, соседние зоны и сушу рядом с ними; задание неважно', () => {
   const start = tribes();
   assert.equal(reason(start, sail(start, [P1], SHORE, 'portugal')), null); // плыть в скрытую зону можно
   const { game, events } = resolveTurn(start, [sail(start, [P1], SHORE, 'portugal')]);
-  const { cells, zoneOf } = seaZones(start.board);
-  const zone = cells[SHORE - 1]!;
+  const { cells, zoneOf, near } = seaZones(start.board);
+  const dark = hiddenFrom(start.board, start.state.settings, civ(start), 'portugal');
+  const zone = [SHORE, ...near[SHORE - 1]!].flatMap((z) => cells[z - 1]!).filter((id) => dark.has(id));
   const coast = zone.flatMap((id) => start.board.cells[id]!.neighbors).filter((id) => !zoneOf.has(id) && [6, 7, 8].includes(start.board.cells[id]!.province));
   const want = [...new Set([...zone, ...coast])].sort((a, b) => a - b);
   assert.deepEqual(said(events, 'civilians/discovered'), [{ power: 'portugal', cells: want }]);
   assert.deepEqual(civ(game).seen, { portugal: want, spain: [] });
-  // У своего берега открывать нечего; с другим заданием — то же, что на стоянке.
-  assert.deepEqual(civ(turn(afloat(start, { [P1]: HOME }))).seen.portugal, []);
+  // Подошёл к тёмной зоне — она открыта, входить не нужно; с другим заданием — то же, что на стоянке.
+  assert.equal(near[HOME - 1]!.includes(SHORE), true);
+  assert.ok(cells[SHORE - 1]!.every((id) => civ(turn(afloat(start, { [P1]: HOME }))).seen.portugal!.includes(id)));
   const patrol = afloat(start, { [P1]: { at: SHORE, mission: { kind: 'patrol', courage: 'normal' } } });
   assert.deepEqual(civ(turn(patrol)).seen.portugal, want);
 });

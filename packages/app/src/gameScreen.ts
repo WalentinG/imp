@@ -51,7 +51,7 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
   let last = party;
   let idle = 0;
   const badge = el('b');
-  const end = button('', () => (show(actions.endTurn()), result.open(last)), 'turn');
+  const end = button('', () => (open(0), show(actions.endTurn()), result.open(last)), 'turn');
   end.append(el('img', { src: 'art/frame/turn.svg', alt: '' }), badge);
   /** Конец хода; кружок — сколько отрядов, полков и кораблей ждут приказа. */
   function label(): void {

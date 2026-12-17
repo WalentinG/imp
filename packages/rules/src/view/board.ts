@@ -2,12 +2,12 @@
 // Собирается из частей состояния модулей только через их api.ts.
 
 import type { PowerId } from '../core/index.ts';
-import { zoneCell, type Board, type Cell } from '../board/index.ts';
+import type { Board, Cell } from '../board/index.ts';
 import type { Ore, UnitKind } from '../content/index.ts';
 import type { GameState } from '../engine/index.ts';
 import { ARMY, type ArmyState } from '../modules/army/api.ts';
 import { CIVILIANS, knownDeposits, type CiviliansState } from '../modules/civilians/api.ts';
-import { NAVY, type NavyState } from '../modules/navy/api.ts';
+import { NAVY, seaCell, type NavyState } from '../modules/navy/api.ts';
 import { POLITICS, capitalCells, capitalOf, type PoliticsState } from '../modules/politics/api.ts';
 import { armyCell, realms, sightOf } from './closed.ts';
 
@@ -149,7 +149,7 @@ export function viewFor(board: Board, state: GameState, power: PowerId): BoardVi
   const ships = (state.modules[NAVY] as NavyState).ships.filter(sight.ship);
   const spot = (s: (typeof ships)[number]): string => `${s.owner}|${s.at ?? 0}`;
   const fleets = [...new Map(ships.map((s) => [spot(s), s])).values()].map((first): FleetView => {
-    const id = first.at === undefined ? capitalOf(politics, first.owner) : zoneCell(board, first.at);
+    const id = first.at === undefined ? capitalOf(politics, first.owner) : seaCell(board, { at: first.at, spot: first.spot });
     return { ...xy(id), owner: first.owner, size: ships.filter((s) => spot(s) === spot(first)).length };
   });
 

@@ -1,9 +1,9 @@
 // Что карта получает из партии: земля без закрытых клеток и снимок державы с русскими именами городов. DOM здесь нет.
 import { viewFor, type Game, type Grid, type PowerId } from '@imp/rules';
-import { cellAt, zoneCell } from '@imp/rules/board';
+import { cellAt } from '@imp/rules/board';
 import { REGIMENTS, REGIMENT_KINDS, SHIP_KINDS, type RegimentKind, type ShipKind } from '@imp/rules/content';
 import { ARMY, medalsOf, strengthOf, type ArmyState, type Regiment } from '@imp/rules/modules/army';
-import { NAVY, might, type NavyState, type Ship } from '@imp/rules/modules/navy';
+import { NAVY, might, seaCell, type NavyState, type Ship } from '@imp/rules/modules/navy';
 import { POLITICS, type PoliticsState } from '@imp/rules/modules/politics';
 import { seenOf } from './draft.ts';
 import { maskGrid } from './landMask.ts';
@@ -61,7 +61,7 @@ function fleetsOf(game: Game, me: PowerId, fleets: Snapshot['fleets']): MapFleet
   const { board, state } = seenOf({ game, me });
   const { ships } = state.modules[NAVY] as NavyState;
   const { capitals } = state.modules[POLITICS] as PoliticsState;
-  const place = ({ owner, at }: Ship) => board.cells[at === undefined ? capitals[owner] ?? -1 : zoneCell(board, at)];
+  const place = ({ owner, at, spot }: Ship) => board.cells[at === undefined ? capitals[owner] ?? -1 : seaCell(board, { at, spot })];
   return fleets.map((fleet) => {
     const kind = strongest(ships.filter((s) => s.owner === fleet.owner && place(s)?.x === fleet.x && place(s)?.y === fleet.y));
     return kind ? { ...fleet, kind } : fleet;

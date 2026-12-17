@@ -1,6 +1,7 @@
 // Переходы и задания хода (Щ18–Щ22): фаза `naval`, часть до встреч.
 
 import type { DeepReadonly, GameEvent, Order } from '../../core/index.ts';
+import { cellAt, zoneCell } from '../../board/index.ts';
 import type { PhaseCtx } from '../../engine/index.ts';
 import { DIPLOMACY, atWar, noWarWith, type DiplomacyState } from '../diplomacy/api.ts';
 import { POLITICS, ownerOf, type PoliticsState } from '../politics/api.ts';
@@ -57,7 +58,14 @@ export function voyage(ctx: PhaseCtx<NavyState>): Voyage {
       const from = placeOf(ships.find((s) => s.id === ids[0])!);
       const to = order.to === 'home' ? 'home' : zoneAt(ctx.board, order.to)!;
       const gate = homeZone(ctx.board, politics, power)!;
-      change(ids, (s) => ({ ...s, at: to === 'home' ? gate : to, mission: anchor() }));
+      change(ids, ({ spot: _spot, ...s }) => ({ ...s, at: to === 'home' ? gate : to, mission: anchor() }));
+      // Щ51: флот зоны собирается на клетке последнего приказа.
+      if (to !== 'home') {
+        const [x, y] = order.to as [number, number];
+        const cell = cellAt(ctx.board, x, y)!.id;
+        const berth = cell === zoneCell(ctx.board, to) ? {} : { spot: cell };
+        change(ships.filter((s) => s.owner === power && s.at === to && !entering.has(s.id)).map((s) => s.id), ({ spot: _spot, ...s }) => ({ ...s, ...berth }));
+      }
       for (const id of ids) (to === 'home' ? entering : from === 'home' ? left : new Set()).add(id);
       events.push({ type: 'navy/sailed', data: { power, ships: ids, from, to } satisfies Sailed });
     } else {
@@ -73,6 +81,6 @@ export function voyage(ctx: PhaseCtx<NavyState>): Voyage {
 export const arrive = (ships: readonly Ship[], entering: ReadonlySet<string>): Ship[] =>
   ships.map((s) => {
     if (!entering.has(s.id)) return s;
-    const { at: _at, mission: _mission, ...home } = s;
+    const { at: _at, mission: _mission, spot: _spot, ...home } = s;
     return home;
   });
