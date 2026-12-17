@@ -4,17 +4,18 @@ import type { ProvinceId } from '@imp/rules/board';
 import type { Regiment } from '@imp/rules/modules/army';
 import { knownDeposits } from '@imp/rules/modules/civilians';
 import { wins } from './force.ts';
-import { civ, homeOf, provincesOf } from './parts.ts';
+import { civ, homeOf, overland, provincesOf } from './parts.ts';
 import { reach } from './threat.ts';
 
 export type Posts = ReadonlyMap<ProvinceId, readonly Regiment[]>;
 
-/** Ъ13: столица, потом области по числу городов и клеток с рудой. */
+/** Ъ13: столица, потом области по числу городов и клеток с рудой. Те, откуда до столицы идут по суше, — раньше заморских: взяв такую, враг бьёт по столице. */
 export function byWorth(game: Game, power: PowerId): ProvinceId[] {
   const home = homeOf(game, power);
   const ore = Object.keys(knownDeposits(civ(game), power)).map((cell) => game.board.cells[Number(cell)]!.province);
   const worth = (p: ProvinceId): number => (p === home ? Infinity : Number(game.board.provinces.get(p)!.town !== null) + ore.filter((o) => o === p).length);
-  return provincesOf(game, power).sort((a, b) => (worth(b) > worth(a) ? 1 : worth(b) < worth(a) ? -1 : a - b));
+  const near = overland(game, power);
+  return provincesOf(game, power).sort((a, b) => Number(near.has(b)) - Number(near.has(a)) || (worth(b) > worth(a) ? 1 : worth(b) < worth(a) ? -1 : a - b));
 }
 
 /** Кому из `army` стоять в гарнизонах областей `only`, по очереди, чтобы ни один из `foes` их не взял; область, которую не удержать и всеми, кроме столицы, не держат. */

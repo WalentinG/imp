@@ -4,6 +4,7 @@ import type { Good, TradeGood } from '@imp/rules/content';
 import { holdsOf } from '@imp/rules/modules/navy';
 import { bidLimit } from '@imp/rules/modules/technology';
 import type { Lots } from '@imp/rules/modules/trade';
+import { haul } from './haul.ts';
 import { deals } from './market.ts';
 import { atLeast } from './muster.ts';
 import { eatersOf, nav, shelf, tec, trd } from './parts.ts';
@@ -51,6 +52,7 @@ export function economy(game: Game, power: PowerId, recruits: number, goal: Lots
   return [
     { power, order: 'produce', plan },
     { power, order: 'trade', bids, offers: Object.fromEntries(offers) },
+    ...haul(game, power),
     ...works(game, power, spare <= 2),
     ...(spare > 0 && own.cloth >= 2 ? [{ power, order: 'recruit', count: Math.min(spare, Math.floor(own.cloth / 2)) }] : []),
   ];

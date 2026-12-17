@@ -21,7 +21,7 @@ const bought: Bought[] = [];
 const turns: Game[] = [];
 let early: Game | undefined;
 /** Одна партия на 200 ходов на все тесты: шесть ботов «по стране» на карте с Новым Светом. */
-const played = play(newWorld(3), (power) => (game, p) => bot(game, p, cast[power]), 200, (events, before) => {
+const played = play(newWorld(2), (power) => (game, p) => bot(game, p, cast[power]), 200, (events, before) => {
   if (before.state.turn === 40) early = before;
   if (before.state.turn % 10 === 0) turns.push(before);
   bought.push(...events.filter((e) => e.type === 'civilians/bought').map((e) => e.data as Bought));

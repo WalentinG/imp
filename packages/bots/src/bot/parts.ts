@@ -58,6 +58,12 @@ export function overland(game: Game, power: PowerId): ReadonlySet<ProvinceId> {
   return reached;
 }
 
+/** Остров: ни до одной державы по суше не дойти, воевать с ними — только морем. */
+export function islander(game: Game, power: PowerId): boolean {
+  const land = overland(game, power);
+  return powersOf(game).every((p) => p === power || !land.has(homeOf(game, p)));
+}
+
 /** Хватает ли на складе на этот набор. */
 export const affords = (game: Game, power: PowerId, cost: Bundle): boolean => Object.entries(cost).every(([good, n]) => shelf(game, power)[good as Good] >= n!);
 

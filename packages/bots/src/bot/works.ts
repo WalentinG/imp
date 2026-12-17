@@ -7,6 +7,7 @@ import { levelCap, recipeOpen } from '@imp/rules/modules/technology';
 import { links } from '@imp/rules/modules/transport';
 import { fortify } from './forts.ts';
 import { affords, civ, pol, shelf, tec } from './parts.ts';
+import { foodAfloat } from './haul.ts';
 import { goodAt, prospect } from './prospect.ts';
 
 const isFood = (good: Good): boolean => (FOODS as readonly Good[]).includes(good);
@@ -14,12 +15,12 @@ const linksOf = (game: Game, power: PowerId): ReturnType<typeof links> => links(
 const idle = (game: Game, id: string): Unit | undefined => (civ(game).works.some((w) => w.unit === id) ? undefined : civ(game).units.find((u) => u.id === id));
 const spot = (game: Game, cell: number): { x: number; y: number } => ({ x: game.board.cells[cell]!.x, y: game.board.cells[cell]!.y });
 
-/** Приход еды за ход по суше: поля с учётом перевозки и рыба у столицы (К7). */
+/** Приход еды за ход: поля с учётом перевозки, рыба у столицы (К7) и то, что привезут трюмы. */
 export function foodIncome(game: Game, power: PowerId): number {
   const { board } = game;
   const capital = board.cells[capitalOf(pol(game), power)]!;
   const fish = [capital.id, ...capital.neighbors].filter((id) => board.cells[id]!.river || board.cells[id]!.terrain?.water).length;
-  return [...linksOf(game, power)].reduce((sum, [cell, { land }]) => {
+  return foodAfloat(game, power) + [...linksOf(game, power)].reduce((sum, [cell, { land }]) => {
     const made = yieldOf(board, civ(game), cell);
     return made && isFood(made.good) ? sum + Math.min(made.amount, land) : sum;
   }, fish);

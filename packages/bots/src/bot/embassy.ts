@@ -1,5 +1,5 @@
 // Малые страны: представительства, помощь, пакты, приглашения в империю и заступничество.
-// Дружит бот с теми, до кого не достаёт по суше; с соседями — нет, их он берёт войной.
+// Дружит бот с теми, до кого не достаёт по суше; с соседями — нет, их он берёт войной. У острова соседи — все, к чьему берегу можно пристать; племён это не касается.
 import type { Game, Order, PowerId } from '@imp/rules';
 import { DEFEND_RELATION, GIFTS, JOIN_RELATION, MISSION_COST, type Mission } from '@imp/rules/content';
 import { alliedWith, atWar, hasPact, missionOf, relationOf, type AidPlan } from '@imp/rules/modules/diplomacy';
@@ -8,8 +8,9 @@ import { capitalOf, tribesOnMap } from '@imp/rules/modules/politics';
 import { embassiesOpen } from '@imp/rules/modules/technology';
 import type { Character } from '../character.ts';
 import { knownTribes } from './overseas.ts';
-import { dip, minorsOf, neighboursOf, pol, shelf, tec } from './parts.ts';
+import { dip, islander, minorsOf, neighboursOf, pol, shelf, tec } from './parts.ts';
 import { RESERVE } from './science.ts';
+import { shoreOf } from './threat.ts';
 
 /** Из денег сверх запаса бот дарит за ход эту долю. */
 const SHARE = 1 / 4;
@@ -36,7 +37,8 @@ export const friendsOf = (game: Game, power: PowerId): string[] => minorsOf(game
 
 const touches = (game: Game, power: PowerId, minor: string): boolean => {
   const { owners } = pol(game);
-  return Object.keys(owners).some((p) => owners[Number(p)] === minor && neighboursOf(game.board, Number(p)).some((n) => owners[n] === power));
+  const afloat = islander(game, power) && !tribesOnMap(game.state.settings).includes(minor);
+  return Object.keys(owners).map(Number).some((p) => owners[p] === minor && ((afloat && shoreOf(game, p) !== null) || neighboursOf(game.board, p).some((n) => owners[n] === power)));
 };
 
 /** На столько соперник впереди в отношениях — и племя уже его. */

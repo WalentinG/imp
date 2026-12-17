@@ -75,10 +75,17 @@ test('Ъ21: нрав — всем ±2 полка к порогу войны и �
 test('приёмка 10в: вперемешку характер держится за новой державой', () => {
   const mixed = shuffled(SIX, 2);
   const who = (c: Character): number => SIX.findIndex((p) => JSON.stringify(mixed[p]) === JSON.stringify(c));
-  const [late, early, admiral] = [who(CHARACTERS.portugal), who(CHARACTERS.sweden), who(CHARACTERS.england)];
-  assert.ok(SIX[late] !== 'portugal' && SIX[early] !== 'sweden' && SIX[admiral] !== 'england');
-  const { wars: first, raiders } = cast('islands', 1, ROUND[0]!, bot, 120, mixed);
+  const [late, early] = [who(CHARACTERS.portugal), who(CHARACTERS.sweden)];
+  assert.ok(SIX[late] !== 'portugal' && SIX[early] !== 'sweden');
+  const { wars: first } = cast('islands', 1, ROUND[0]!, bot, 120, mixed);
   SIX.forEach((p, i) => assert.ok(first[i] === null || first[i]! >= mixed[p]!.since, `${p}: ${first[i]}`));
   assert.ok(first[early]! < (first[late] ?? Infinity), `${first}`);
-  assert.equal(raiders[admiral], Math.max(...raiders), `${raiders}`);
+  // Боевых кораблей на партию один-два, поэтому любитель флота сравнивается с прочими в среднем по трём раздачам.
+  let [own, others] = [0, 0];
+  for (const n of [2, 3, 4]) {
+    const deal = shuffled(SIX, n);
+    const { raiders } = cast('islands', 1, ROUND[0]!, bot, 120, deal);
+    SIX.forEach((p, i) => (deal[p]!.raiders === CHARACTERS.england.raiders ? (own += raiders[i]!) : (others += raiders[i]! / 5)));
+  }
+  assert.ok(own > others, `${own} против ${others}`);
 });

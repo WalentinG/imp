@@ -6,16 +6,17 @@ import { unitAt, type Unit } from '@imp/rules/modules/civilians';
 import { fortCap } from '@imp/rules/modules/technology';
 import { fortIn } from './force.ts';
 import { byWorth } from './garrison.ts';
-import { affords, civ, neighboursOf, pol, tec } from './parts.ts';
+import { affords, civ, neighboursOf, overland, pol, tec } from './parts.ts';
 import { shoreOf } from './threat.ts';
 
 /** На границе с чужими или у моря. */
 const exposed = (game: Game, power: PowerId, p: ProvinceId): boolean => shoreOf(game, p) !== null || neighboursOf(game.board, p).some((n) => (pol(game).owners[n] ?? power) !== power);
 
-/** Области, где форт ниже нужного, от первых к последним: сперва везде первый уровень, потом второй. */
+/** Области, где форт ниже нужного, от первых к последним: сперва везде первый уровень, потом второй; заморские — после всех своих. */
 function weak(game: Game, power: PowerId): ProvinceId[] {
   const wants = (p: ProvinceId): number => (game.board.provinces.get(p)!.town === null ? 0 : Math.min(exposed(game, power, p) ? 2 : 1, fortCap(tec(game), power)));
-  return byWorth(game, power).filter((p) => fortIn(game, p) < wants(p)).sort((a, b) => fortIn(game, a) - fortIn(game, b));
+  const near = overland(game, power);
+  return byWorth(game, power).filter((p) => fortIn(game, p) < wants(p)).sort((a, b) => Number(near.has(b)) - Number(near.has(a)) || fortIn(game, a) - fortIn(game, b));
 }
 const costOf = (game: Game, p: ProvinceId): Bundle => FORT_WORK[fortIn(game, p) + 1]!.cost;
 

@@ -4,6 +4,7 @@ import { FOODS, LINE, REGIMENTS, REGIMENT_KINDS, SHIPS, type Arm, type Bundle, t
 import type { Lots } from '@imp/rules/modules/trade';
 import { regimentOpen, shipOpen } from '@imp/rules/modules/technology';
 import type { Character } from '../character.ts';
+import { freighters } from './haul.ts';
 import { affords, eatersOf, ind, isMerchant, regimentsOf, shelf, shipsOf, tec, workersOf } from './parts.ts';
 import { sails } from './overseas.ts';
 import { RESERVE, seaward } from './science.ts';
@@ -61,7 +62,7 @@ function wantedShip(game: Game, power: PowerId, character: Character): ShipKind 
   if (!seaward(game, power) && !sails(game, character)) return null;
   const own = shipsOf(game, power);
   const merchants = own.filter(isMerchant).length;
-  if (merchants < most) return 'carrack';
+  if (merchants < most + freighters(game, power)) return 'carrack';
   const armed = own.length - merchants;
   const best = (['frigate', 'galleon', 'sloop'] as const).filter((kind) => shipOpen(tec(game), power, kind));
   return armed < raiders ? (best.at(armed < raiders - BEST_SHIPS ? -1 : 0) ?? null) : null;

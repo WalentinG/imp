@@ -14,20 +14,21 @@ interface Step {
   readonly events: readonly GameEvent[];
 }
 
-/** Вся партия карты до последнего хода, даже после победы; считается один раз на версию. */
-const runs = new Map<Bot, Map<MapName, Step[]>>([[bot, new Map()], [first, new Map()]]);
-function run(map: MapName, who = bot): Step[] {
+/** Вся партия карты до последнего хода, даже после победы; считается один раз на версию и номер. */
+const runs = new Map<Bot, Map<string, Step[]>>([[bot, new Map()], [first, new Map()]]);
+function run(map: MapName, who = bot, seed = 1): Step[] {
   const done = runs.get(who)!;
-  if (done.has(map)) return done.get(map)!;
+  const key = `${map} ${seed}`;
+  if (done.has(key)) return done.get(key)!;
   const steps: Step[] = [];
-  let game = MAPS[map](1);
+  let game = MAPS[map](seed);
   for (let i = 0; i < TURNS; i++) {
     const orders = Object.fromEntries(SIX.map((p) => [p, who(seenBy(game, p), p)]));
     const result = resolveTurn(game, Object.values(orders).flat());
     steps.push({ game, orders, events: result.events });
     game = result.game;
   }
-  done.set(map, steps);
+  done.set(key, steps);
   return steps;
 }
 const said = (steps: readonly Step[], type: string): any[] => steps.flatMap((s) => s.events.filter((e) => e.type === type).map((e) => e.data));
@@ -114,7 +115,8 @@ test('приёмка 10б: есть полки эпохи 3, галеон или
   let [modern, battles, empty] = [0, 0, 0];
   for (const map of MAP_NAMES) {
     modern += [...said(run(map), 'army/enlisted'), ...said(run(map), 'army/upgraded')].filter((d) => era3.includes(d.kind)).length;
-    for (const { game, events } of run(map)) {
+    // Боёв в одной партии мало, доля скачет: по три партии на карту.
+    for (const { game, events } of [1, 2, 3].flatMap((seed) => run(map, bot, seed))) {
       const owner = new Map((game.state.modules.army as { regiments: { id: string; owner: string }[] }).regiments.map((r) => [r.id, r.owner]));
       for (const { data } of events.filter((e) => e.type === 'army/battle') as { data: any }[]) {
         if (!(SIX as readonly string[]).includes(data.defender)) continue;
