@@ -16,6 +16,19 @@ export interface Camera {
   readonly cell: number;
 }
 
+/** Кого выбрали: вид отряда или флот. */
+export interface Chosen extends Cell {
+  readonly owner: string;
+  readonly kind: string;
+}
+
+/** Картинка и её место в клетках. */
+export interface Portrait extends Cell {
+  readonly image: string;
+  readonly width: number;
+  readonly height: number;
+}
+
 /** То, чем пользуется экран; полный список — `packages/atlas/README.md`. */
 export interface AtlasMap {
   open(grid: Grid, options?: { keepView?: boolean }): void;
@@ -23,6 +36,8 @@ export interface AtlasMap {
   look(x: number, y: number, zoom?: number): void;
   reveal(x: number, y: number): void;
   zoomBy(factor: number): void;
+  /** Выбранный отряд или флот крупно и с сиянием; нет на клетке — null. */
+  portrait(at: Chosen): Portrait | null;
   /** Краска владельца на карте. */
   color(owner: string): string | null;
 }

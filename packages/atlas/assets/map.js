@@ -70,6 +70,8 @@ async function openMap({onCell=()=>{},onView,spare=0,frame=true,validateRoad=()=
    cx=into(left-gap,left+S+gap,cx,viewW/2/zoom);cy=into(top-gap,top+S*K+gap,cy,viewH/2/zoom);
    if(cx!==x0||cy!==y0)moved() // клетка и так видна — кадр прежний
   },
+  // Выбранный отряд ({x,y,owner,kind}) или флот (kind:'fleet') крупно и с сиянием — для слоя страницы; карта при этом не перерисовывается.
+  portrait:at=>active?.board?signs.portrait(at):null,
   buildCount:()=>landBuilds,
   // Сколько полных кадров нарисовано: сдвиг карты и выбор отряда его почти не растят.
   paintCount:()=>paintCount

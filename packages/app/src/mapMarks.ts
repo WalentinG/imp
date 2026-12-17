@@ -1,4 +1,5 @@
 // Что рисуется поверх карты: выбранная клетка, где есть работа, значки приказов черновика. Самих отрядов с приказом двигает карта (`draftBoard`). Строки SVG в координатах клетки 40×40.
+import type { Chosen, Portrait } from './atlas.ts';
 import type { Mark } from './draftMarks.ts';
 
 const stroke = (d: string, color: string, width: number): string => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -12,18 +13,20 @@ const SIGNS: Readonly<Record<string, string>> = {
   port: stroke('M0 -5V7M-6 2q0 5 6 5t6 -5M-3 -2h6', '#123a63', 2.2) + '<circle cx="0" cy="-7" r="2" fill="#123a63"/>',
   fort: '<path d="M-7 7V-6h3v3h2v-3h4v3h2v-3h3V7z" fill="#59636e"/>',
   buy: '<circle r="7" fill="#e0b12f" stroke="#7a5a00" stroke-width="1.500"/>' + stroke('M0 -4v8M-2.500 -2h4M-2 2h4', '#7a5a00', 1.4),
-  move: stroke('M-6 0H6M1 -5L6 0L1 5', '#1e7a34', 2.8),
-  march: stroke('M-6 0H6M1 -5L6 0L1 5', '#1e7a34', 2.8),
   attack: stroke('M-6 6L6 -6M-6 -6L6 6', '#b01818', 2.8),
   sail: stroke('M0 4V-8', '#6b4423', 1.6) + '<path d="M1 -8q7 5 0 11z" fill="#fff" stroke="#123a63"/><path d="M-8 4h16l-3 4h-10z" fill="#123a63"/>',
   mission: stroke('M0 -5V7M-6 2q0 5 6 5t6 -5M-3 -2h6', '#123a63', 2.2),
 };
 
+/** Переход значка не имеет: отряд и так виден на новом месте. */
 const signAt = (sign: string, x: number, y: number, size = 1): string =>
-  `<g transform="translate(${x} ${y}) scale(${size})"><circle r="11.500" fill="#fff" stroke="#2a2118" stroke-width="1.200"/>${SIGNS[sign] ?? SIGNS.move!}</g>`;
+  !SIGNS[sign] ? '' : `<g transform="translate(${x} ${y}) scale(${size})"><circle r="11.500" fill="#fff" stroke="#2a2118" stroke-width="1.200"/>${SIGNS[sign]}</g>`;
 
 export interface Marks {
+  /** Клетка в рамке. */
   readonly picked: string | null;
+  /** Выбранный отряд или флот: вместо рамки — крупная фигура с сиянием. */
+  readonly chosen: Chosen | null;
   /** Клетки, куда можно нажать; `sign` — что там произойдёт. */
   readonly hints: readonly { readonly x: number; readonly y: number; readonly sign?: string }[];
   readonly orders: readonly Mark[];
@@ -43,8 +46,8 @@ export function veilPath(hidden: readonly string[], s: number): string {
     .join('');
 }
 
-/** `s` — сторона клетки на рисунке. */
-export function drawMarks({ picked, hints, orders }: Marks, s: number): string {
+/** `s` — сторона клетки на рисунке, `portrait` — картинка выбранного от карты. */
+export function drawMarks({ picked, chosen: who, hints, orders }: Marks, s: number, portrait: Portrait | null = null): string {
   const left = (x: number, y: number): number => (x + (y & 1) / 2) * s;
   const k = s / 40;
   const square = (x: number, y: number, more: string): string => `<rect x="${left(x, y) + 1.5}" y="${y * s + 1.5}" width="${s - 3}" height="${s - 3}" rx="4" ${more}/>`;
@@ -55,12 +58,15 @@ export function drawMarks({ picked, hints, orders }: Marks, s: number): string {
     const d = goal ? `M${b.join(' ')}L${center(goal).join(' ')}` : '';
     // Значки одной клетки — столбиком, иначе виден только последний.
     const above = stacked.get(`${b}`) ?? 0;
-    stacked.set(`${b}`, above + 1);
+    if (SIGNS[sign]) stacked.set(`${b}`, above + 1);
     const path = !goal ? '' : `<path d="${d}" fill="none" stroke="#fff" stroke-width="${6 * k}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${sign === 'attack' ? '#b01818' : '#1e4d8f'}" stroke-width="${3 * k}" stroke-dasharray="${7 * k} ${5 * k}" stroke-linecap="round"/>`;
     return path + signAt(sign, b[0] + 9 * k, b[1] - (9 - 17 * above) * k, 0.8 * k);
   });
   const spots = hints.map(({ x, y, sign }) => square(x, y, 'fill="#ffe14d" fill-opacity="0.32" stroke="#e0a800" stroke-width="2"') + (sign ? signAt(sign, left(x, y) + s - 11 * k, (y + 1) * s - 11 * k, 0.72 * k) : ''));
   const [x, y] = (picked ?? '').split(',').map(Number);
-  const chosen = picked === null ? '' : square(x!, y!, `class="app-picked" fill="none" stroke="#fff" stroke-width="${4 * k}"`);
-  return spots.join('') + lines.join('') + chosen;
+  // Картинка есть — рамка на клетке отряда лишняя; на другой клетке она нужна.
+  const framed = picked !== null && !(portrait && who && picked === `${who.x},${who.y}`);
+  const figure = portrait ? `<image class="app-chosen" href="${portrait.image}" x="${portrait.x * s}" y="${portrait.y * s}" width="${portrait.width * s}" height="${portrait.height * s}"/>` : '';
+  const chosen = !framed ? '' : square(x!, y!, `class="app-picked" fill="none" stroke="#fff" stroke-width="${4 * k}"`);
+  return spots.join('') + figure + lines.join('') + chosen;
 }

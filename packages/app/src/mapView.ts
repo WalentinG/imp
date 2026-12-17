@@ -30,7 +30,7 @@ export function mapView(onCell: (x: number, y: number) => void): MapView {
   /** Приказы, которые видно на карте, и снимок без них. */
   let planned: readonly Mark[] = [];
   let bare: MapBoard | null = null;
-  let marks: Marks = { picked: null, hints: [], orders: [] };
+  let marks: Marks = { picked: null, chosen: null, hints: [], orders: [] };
   let at: Camera = { left: 0, top: 0, cell: 1 };
   let home: { x: number; y: number } | null = null;
   let first = true;
@@ -82,6 +82,7 @@ export function mapView(onCell: (x: number, y: number) => void): MapView {
     else map?.look(x, y);
   };
 
+  const pen = (): void => void (pens.innerHTML = drawMarks(marks, CELL, marks.chosen && map?.portrait(marks.chosen)));
   const draw = (): void => {
     if (!map || !last) return;
     const { game, me } = last;
@@ -97,6 +98,7 @@ export function mapView(onCell: (x: number, y: number) => void): MapView {
       const middle = middleOf(game, board, me);
       if (first && home && middle) map.look(Math.round((home.x + middle.x) / 2), Math.round((home.y + middle.y) / 2), ZOOM);
       first = false;
+      pen();
       status.hidden = true;
     } catch (error) {
       failed(error);
@@ -126,7 +128,7 @@ export function mapView(onCell: (x: number, y: number) => void): MapView {
     focus,
     mark(next) {
       marks = { ...marks, ...next };
-      pens.innerHTML = drawMarks(marks, CELL);
+      pen();
     },
     show(game, me, draft) {
       const same = last?.game === game && last.me === me;

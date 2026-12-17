@@ -147,5 +147,11 @@ function drawSigns(visible){
  }
  ctx.restore()
 }
-return {drawBands,drawSigns,spots};
+// Картинка выбранного: kind — вид отряда или 'fleet'. Нет такого на клетке — null.
+function portrait({x,y,owner,kind}){
+ if(!current())return null;
+ const s=signs.find(s=>s.x===x&&s.y===y&&s.owner===owner&&(kind==='fleet'?s.kind==='fleet':s.kind==='unit'&&s.unit===kind));
+ return s?figures.portrait(s):null
+}
+return {drawBands,drawSigns,spots,portrait};
 }

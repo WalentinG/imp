@@ -24,6 +24,16 @@ module.exports=async(view,map,{grid,all})=>{
  const [a,b]=[as('carrack'),as('shipOfTheLine')]
  assert(!(await shot(a,43,20,near)).equals(await shot(b,43,20,near)),'картинка корабля не сменилась')
  assert((await shot(a,43,20,far)).equals(await shot(b,43,20,far)),'издали должен быть простой знак')
+ // Выбранный — отдельной картинкой для слоя страницы: крупнее клетки, кадр карты тот же; чужого и пустого места нет.
+ {
+  map.show(all);map.look(39,20,near);view.paint()
+  const unit=all.units.find(u=>u.x===39&&u.y===20),frames=map.paintCount(),big=map.portrait(unit)
+  assert(big.image.startsWith('data:image/png')&&big.height>1.3)
+  assert(big.x<39&&big.x+big.width>40,'картинка не на своей клетке')
+  assert(map.portrait({...all.fleets[0],kind:'fleet'}))
+  assert.equal(map.portrait({...unit,owner:'nobody'}),null)
+  view.paint();assert.equal(map.paintCount(),frames)
+ }
  // Отряд с приказом серый и вблизи, и издали.
  const waiting=all.units.findIndex(u=>u.x===39&&u.y===20),busy={...all,units:all.units.map((u,n)=>n===waiting?{...u,ordered:true}:u)}
  for(const zoom of [near,far])assert(!(await shot(all,39,20,zoom)).equals(await shot(busy,39,20,zoom)),'отряд с приказом не посерел при '+zoom)
