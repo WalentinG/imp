@@ -1,11 +1,12 @@
-// Флоты на карте: картинка сильнейшего корабля, силу считает движок (Щ24), скрытое не выдаётся.
+// Флоты и полки на карте: картинка сильнейшего, силу корабля считает движок (Щ24), скрытое не выдаётся.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { viewFor } from '@imp/rules';
 import { seaZones, zoneCell } from '@imp/rules/board';
 import { SHIP_KINDS, type ShipKind } from '@imp/rules/content';
 import { NAVY, might, type Ship } from '@imp/rules/modules/navy';
-import { mapData, strongest } from '../src/mapData.ts';
+import { ARMY, type ArmyState, type Regiment } from '@imp/rules/modules/army';
+import { mapData, strongest, strongestRegiment } from '../src/mapData.ts';
 import type { Party } from '../src/party.ts';
 import { CAPITAL, ME, cell, isHidden, landfall, start } from './newWorld.ts';
 
@@ -53,4 +54,18 @@ test('флот на карте: чужой флот в закрытых вода
   const open = withShips(landfall(party), ...foreign);
   assert.deepEqual(mapData(open.game, ME).board.fleets.map((f) => [f.owner, f.kind]).sort(), [[ME, 'carrack'], ['spain', 'ironclad']]);
   assert.deepEqual(mapData(open.game, ME).board.fleets.map(({ kind: _, ...fleet }) => fleet), viewFor(open.game, ME).fleets);
+});
+
+test('полки на карте: рисуется сильнейший; при потерях уступает целому, при равенстве — поздний вид', () => {
+  const regiment = (kind: Regiment['kind'], losses = 0): Pick<Regiment, 'kind' | 'losses' | 'points'> => ({ kind, losses, points: 0 });
+  assert.equal(strongestRegiment([regiment('levies'), regiment('guards'), regiment('pikemen')]), 'guards');
+  assert.equal(strongestRegiment([regiment('guards', 45), regiment('knights')]), 'knights');
+  assert.deepEqual([strongestRegiment([regiment('halberdiers'), regiment('horseArtillery')]), strongestRegiment([regiment('horseArtillery'), regiment('halberdiers')])], ['horseArtillery', 'horseArtillery']);
+  assert.equal(strongestRegiment([]), undefined);
+  const party = start();
+  const { board } = mapData(party.game, ME);
+  const { regiments } = party.game.state.modules[ARMY] as ArmyState;
+  assert.ok(board.armies.length > 0);
+  for (const { owner, kind } of board.armies) assert.ok(regiments.some((r) => r.owner === owner && r.kind === kind), owner);
+  assert.deepEqual(board.armies.map(({ kind: _, ...army }) => army), viewFor(party.game, ME).armies);
 });

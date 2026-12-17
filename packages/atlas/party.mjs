@@ -3,7 +3,7 @@
 // Только здесь atlas заглядывает в соседние пакеты; в саму карту приходят одни данные.
 import fs from 'node:fs'
 import {createGame,resolveTurn,seenBy,viewFor} from '../rules/src/index.ts'
-import {SHIP_KINDS} from '../rules/src/content/index.ts'
+import {REGIMENT_KINDS,SHIP_KINDS} from '../rules/src/content/index.ts'
 import {bot,byCountry} from '../bots/src/index.ts'
 
 const {grid,options,seed}=JSON.parse(fs.readFileSync(new URL('party-world.json',import.meta.url),'utf8')),powers=options.powers,me=powers[0],cast=byCountry(powers)
@@ -22,7 +22,8 @@ all.works.push({x:40,y:18,kind:'road',turnsLeft:2},{x:41,y:19,kind:'level',turns
 Object.assign(all.deposits,{'38,14':'silver','36,15':'gold','36,19':'gems','36,20':'diamonds'})
 for(const [x,y,level] of [[39,16,2],[36,17,3],[38,21,4]])all.forts.find(f=>f.x===x&&f.y===y).level=level
 all.fleets.push({x:43,y:21,owner:me,size:2},{x:43,y:21,owner:other,size:12})
-// Вид сильнейшего корабля в снимок кладёт хозяин карты (packages/app, mapData.ts); здесь — все виды по очереди.
+// Вид сильнейшего корабля и полка в снимок кладёт хозяин карты (packages/app, mapData.ts); здесь — все виды по очереди.
 all.fleets.forEach((f,n)=>{f.kind=SHIP_KINDS[n%SHIP_KINDS.length]})
+all.armies.forEach((a,n)=>{a.kind=REGIMENT_KINDS[n%REGIMENT_KINDS.length]})
 fs.mkdirSync(new URL('dist/',import.meta.url),{recursive:true})
 fs.writeFileSync(new URL('dist/party.js',import.meta.url),'const party='+JSON.stringify({me,grid,boards,all})+'\n')

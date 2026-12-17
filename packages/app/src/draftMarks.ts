@@ -7,7 +7,7 @@ import { NAVY, type NavyState } from '@imp/rules/modules/navy';
 import { POLITICS, capitalOf, type PoliticsState } from '@imp/rules/modules/politics';
 import type { Draft } from './draft.ts';
 import type { Key, Point } from './forceOrders.ts';
-import { strongest, type MapFleet, type Snapshot } from './mapData.ts';
+import { strongest, strongestRegiment, type MapArmy, type MapFleet, type Snapshot } from './mapData.ts';
 import { provinceCell } from './places.ts';
 import { hiddenCells } from './unknown.ts';
 import { specOf } from './unitOrders.ts';
@@ -90,9 +90,10 @@ export interface DraftBoard {
 export function draftBoard<T extends Snapshot>(board: T, seen: Game, me: PowerId, marks: readonly Mark[]): T & DraftBoard {
   const same = (a: Point, b: Point): boolean => a.x === b.x && a.y === b.y;
   const units = [...board.units];
-  const groups: Record<Key, MapFleet[]> = { regiments: [...board.armies], ships: [...board.fleets] };
+  const groups: { regiments: MapArmy[]; ships: MapFleet[] } = { regiments: [...board.armies], ships: [...board.fleets] };
   const { ships } = seen.state.modules[NAVY] as NavyState;
-  const ordered = new Set(marks.flatMap(({ key, names }) => (key === 'ships' ? names : [])));
+  const { regiments } = seen.state.modules[ARMY] as ArmyState;
+  const ordered = new Set(marks.flatMap(({ names }) => names));
   for (const { key, names, from, to } of marks) {
     const moved = { ...to, owner: me, ordered: true };
     if (key === 'unit') {
@@ -101,12 +102,19 @@ export function draftBoard<T extends Snapshot>(board: T, seen: Game, me: PowerId
       if (old >= 0) units.splice(old, 1, { ...moved, kind });
       continue;
     }
-    const list = groups[key];
+    const list: (MapArmy | MapFleet)[] = groups[key];
     const old = list.findIndex((g) => same(g, from) && g.owner === me && !('ordered' in g));
     if (old < 0) continue;
     const was = list[old]!;
     const left = was.size - names.length;
-    // Картинка флота — его сильнейший корабль: после раздела у каждой части свой.
+    // Картинка войска — его сильнейший: после раздела у каждой части свой.
+    if (key === 'regiments') {
+      const province = regiments.find(({ id }) => id === names[0])?.province;
+      const kind = (part: typeof regiments) => (was.kind ? { kind: strongestRegiment(part) } : {});
+      const stay = regiments.filter((r) => r.owner === me && r.province === province && !ordered.has(r.id));
+      list.splice(old, 1, ...(left > 0 ? [{ ...was, ...kind(stay), size: left } as MapArmy] : []), { ...moved, ...kind(regiments.filter(({ id }) => names.includes(id))), size: names.length } as MapArmy);
+      continue;
+    }
     const zone = ships.find(({ id }) => id === names[0])?.at;
     const ship = (part: readonly (typeof ships)[number][]) => (was.kind ? { kind: strongest(part) } : {});
     const stay = ships.filter((s) => s.owner === me && s.at === zone && !ordered.has(s.id));

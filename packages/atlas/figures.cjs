@@ -1,4 +1,4 @@
-// Часть map.cjs: корабли и отряды картинками — где стоят корабли и что меняет кадр.
+// Часть map.cjs: корабли, полки и отряды картинками — где стоят корабли и что меняет кадр.
 const assert=require('node:assert/strict'),{generateWorld,setBoard,placeSigns}=require('./dist/world')
 module.exports=async(view,map,{grid,all})=>{
  const shot=async(board,x,y,zoom)=>{map.show(board);map.look(x,y,zoom);const frame=view.paint();await new Promise(setImmediate);return frame}
@@ -24,6 +24,14 @@ module.exports=async(view,map,{grid,all})=>{
  const [a,b]=[as('carrack'),as('shipOfTheLine')]
  assert(!(await shot(a,43,20,near)).equals(await shot(b,43,20,near)),'картинка корабля не сменилась')
  assert((await shot(a,43,20,far)).equals(await shot(b,43,20,far)),'издали должен быть простой знак')
+ // Полки: фигура сильнейшего вблизи, издали щит; выбранные — крупной картинкой.
+ {
+  const n=all.armies.findIndex(a=>a.x===39&&a.y===16),army=all.armies[n<0?0:n],troop=kind=>({...all,armies:all.armies.map(a=>a===army?{...a,kind}:a)})
+  const [a,b]=[troop('levies'),troop('siegeArtillery')]
+  assert(!(await shot(a,army.x,army.y,near)).equals(await shot(b,army.x,army.y,near)),'картинка полка не сменилась')
+  assert((await shot(a,army.x,army.y,far)).equals(await shot(b,army.x,army.y,far)),'издали у полков должен быть щит')
+  assert(map.portrait({...army,kind:'army'}).image.startsWith('data:image/png'))
+ }
  // Выбранный — отдельной картинкой для слоя страницы: крупнее клетки, кадр карты тот же; чужого и пустого места нет.
  {
   map.show(all);map.look(39,20,near);view.paint()

@@ -4,7 +4,12 @@ export const ART = {
   goods: [],
   workers: ['peasant', 'apprentice', 'journeyman', 'master', 'sick'],
   units: ['builder', 'engineer', 'explorer', 'railBuilder', 'merchant'],
-  regiments: ['pikemen', 'arquebusiers', 'squires', 'culverin'],
+  regiments: [
+    'levies', 'pikemen', 'arquebusiers', 'bowmen', 'squires', 'knights', 'culverin',
+    'calivermen', 'halberdiers', 'musketeers', 'cossacks', 'lancers', 'harquebusiers', 'horseArtillery', 'royalArtillery',
+    'skirmishers', 'regulars', 'grenadiers', 'hussars', 'cuirassiers', 'lightArtillery', 'heavyArtillery',
+    'sharpshooters', 'rifleInfantry', 'guards', 'scouts', 'carbineers', 'fieldArtillery', 'siegeArtillery',
+  ],
   ships: ['carrack', 'fluyte', 'trader', 'indiaman', 'clipper', 'steamship', 'sloop', 'frigate', 'raider', 'galleon', 'shipOfTheLine', 'ironclad'],
 } as const satisfies Record<string, readonly string[]>;
 export type ArtGroup = keyof typeof ART;

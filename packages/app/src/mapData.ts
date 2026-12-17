@@ -1,7 +1,8 @@
 // Что карта получает из партии: земля без закрытых клеток и снимок державы с русскими именами городов. DOM здесь нет.
 import { viewFor, type Game, type Grid, type PowerId } from '@imp/rules';
-import { zoneCell } from '@imp/rules/board';
-import { SHIP_KINDS, type ShipKind } from '@imp/rules/content';
+import { cellAt, zoneCell } from '@imp/rules/board';
+import { REGIMENTS, REGIMENT_KINDS, SHIP_KINDS, type RegimentKind, type ShipKind } from '@imp/rules/content';
+import { ARMY, medalsOf, strengthOf, type ArmyState, type Regiment } from '@imp/rules/modules/army';
 import { NAVY, might, type NavyState, type Ship } from '@imp/rules/modules/navy';
 import { POLITICS, type PoliticsState } from '@imp/rules/modules/politics';
 import { seenOf } from './draft.ts';
@@ -17,10 +18,13 @@ export type Snapshot = ReturnType<typeof viewFor>;
 
 /** Флот снимка и вид его сильнейшего корабля: его картинку рисует карта. */
 export type MapFleet = Snapshot['fleets'][number] & { readonly kind?: ShipKind };
+/** Полки снимка и вид сильнейшего из них. */
+export type MapArmy = Snapshot['armies'][number] & { readonly kind?: RegimentKind };
 
-/** Снимок для карты: чья это страна, что написать на земле каждого владельца, по строкам, и какой корабль у флота. */
-export interface MapBoard extends Omit<Snapshot, 'fleets'> {
+/** Снимок для карты: чья это страна, что написать на земле каждого владельца, по строкам, какой корабль у флота и какой полк у войска. */
+export interface MapBoard extends Omit<Snapshot, 'fleets' | 'armies'> {
   fleets: MapFleet[];
+  armies: MapArmy[];
   readonly me: PowerId;
   readonly names: Readonly<Record<string, readonly string[]>>;
 }
@@ -33,6 +37,23 @@ const landNames = ({ owners, colonies }: Snapshot): MapBoard['names'] =>
 export function strongest(ships: readonly Pick<Ship, 'kind' | 'damage'>[]): ShipKind | undefined {
   const rank = (a: Pick<Ship, 'kind' | 'damage'>, b: Pick<Ship, 'kind' | 'damage'>): number => might([b]) - might([a]) || SHIP_KINDS.indexOf(b.kind) - SHIP_KINDS.indexOf(a.kind);
   return [...ships].sort(rank)[0]?.kind;
+}
+
+/** Вид сильнейшего полка: огонь и удар, умноженные на его силу (раздел 2 свода); при равенстве — тот, что позже в `REGIMENT_KINDS`. */
+export function strongestRegiment(regiments: readonly Pick<Regiment, 'kind' | 'losses' | 'points'>[]): RegimentKind | undefined {
+  const power = ({ kind, losses, points }: Pick<Regiment, 'kind' | 'losses' | 'points'>): number => (REGIMENTS[kind].fire + REGIMENTS[kind].melee) * strengthOf(losses, medalsOf(points));
+  return [...regiments].sort((a, b) => power(b) - power(a) || REGIMENT_KINDS.indexOf(b.kind) - REGIMENT_KINDS.indexOf(a.kind))[0]?.kind;
+}
+
+/** Как и у кораблей, виды — из партии глазами игрока. */
+function armiesOf(game: Game, me: PowerId, armies: Snapshot['armies']): MapArmy[] {
+  const { board, state } = seenOf({ game, me });
+  const { regiments } = state.modules[ARMY] as ArmyState;
+  return armies.map((army) => {
+    const province = cellAt(board, army.x, army.y)?.province;
+    const kind = strongestRegiment(regiments.filter((r) => r.owner === army.owner && r.province === province));
+    return kind ? { ...army, kind } : army;
+  });
 }
 
 /** Виды кораблей берутся из партии глазами игрока: чего он не видит, того здесь нет. */
@@ -60,7 +81,7 @@ export function mapData(game: Game, me: PowerId, hidden?: readonly string[]): Ma
   const land = { version, layout, w, h, seed, cells, provinces, rivers, provinceSquares, riverSquares, cellSize, edgeY };
   return {
     grid: Object.fromEntries(Object.entries(land).filter(([, v]) => v !== undefined)) as unknown as Grid,
-    board: { ...board, me, names: landNames(board), fleets: fleetsOf(game, me, board.fleets), towns: board.towns.map((t) => ({ ...t, name: townName(t.name) })) },
+    board: { ...board, me, names: landNames(board), armies: armiesOf(game, me, board.armies), fleets: fleetsOf(game, me, board.fleets), towns: board.towns.map((t) => ({ ...t, name: townName(t.name) })) },
   };
 }
 

@@ -198,14 +198,14 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
   function render(): void {
     const unit = unitOf(chosen);
     const hints = aim ? aim.hints : unit && idle(unit) ? targets(seen, unit).map((o) => ({ x: Number(o.x), y: Number(o.y), sign: o.order })) : [];
-    // Светится выбранный отряд, а без него — флот, о котором говорит карточка.
+    // Светится выбранный отряд, а без него — полки или флот, о которых говорит карточка.
     const { board } = seen;
     const cell = !unit && picked ? cellAt(board, picked.x, picked.y) : undefined;
-    const fleet = cell && forcesAt(seen, party.me, cell, party.draft);
-    const ships = !!fleet?.ships.length && (!fleet.regiments.length || troops === 'ships');
-    const stop = ships ? stopHere() : undefined;
-    const spot = stop?.key === 'ships' && draftMarks(seen, party.me, party.draft).every((m) => m.names.every((name) => !stop.names.includes(name))) ? stop.at : picked;
-    const chosenNow = unit ? { ...cellOf(unit), owner: party.me, kind: unit.kind } : ships ? { ...spot!, owner: party.me, kind: 'fleet' } : null;
+    const here = cell && forcesAt(seen, party.me, cell, party.draft);
+    const key: Key | null = !here ? null : here.ships.length && (!here.regiments.length || troops === 'ships') ? 'ships' : here.regiments.length ? 'regiments' : null;
+    const stop = key ? stopHere() : undefined;
+    const spot = stop && stop.key === key && draftMarks(seen, party.me, party.draft).every((m) => m.names.every((name) => !stop.names.includes(name))) ? stop.at : picked;
+    const chosenNow = unit ? { ...cellOf(unit), owner: party.me, kind: unit.kind } : key ? { ...spot!, owner: party.me, kind: key === 'ships' ? 'fleet' : 'army' } : null;
     actions.mark({ chosen: chosenNow, picked: picked && `${picked.x},${picked.y}`, hints, orders: draftMarks(seen, party.me, party.draft) });
     fill(root, ...body());
     actions.waiting(ready().length);

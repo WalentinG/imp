@@ -135,7 +135,7 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen) => void, c
     const me = last?.me;
     if (!shown || !me) return null;
     const taken = (c: Chosen): boolean => marks.chosen?.x === c.x && marks.chosen.y === c.y && marks.chosen.kind === c.kind;
-    const here = ship?.owner === me ? [{ ...ship, kind: 'fleet' }] : shown.units.filter((u) => u.owner === me && u.x === x && u.y === y);
+    const here = ship?.owner === me ? [{ ...ship, kind: 'fleet' }] : [...shown.units, ...shown.armies.map((a) => ({ ...a, kind: 'army' }))].filter((u) => u.owner === me && u.x === x && u.y === y);
     return here.find((c) => !taken(c)) ?? null;
   };
   const hover = (spot: Spot | null): void => {

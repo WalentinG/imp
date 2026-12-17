@@ -21,7 +21,7 @@ function provinceSeats(w){
 }
 // Знак: {kind,x,y,dx,dy,...}; dx, dy — смещение от центра клетки в долях её ширины.
 // Верх клетки: флаг области, находка, стройка, форт или купленная земля. Середина: отряды. Низ: полки слева, флоты справа.
-// У флота есть ещё место корабля berth (berths.js): вблизи рисуется картинка ship, а от знака остаётся кружок с числом.
+// У флота есть ещё место корабля berth (berths.js): вблизи рисуется картинка ship, а от знака остаётся кружок с числом. У полков troop — вид сильнейшего: вблизи его фигура и щит с числом.
 // Без полков и флотов отряды стоят внизу. Знаки одной клетки не накрывают друг друга.
 function placeSigns(w){
  const b=w.board,cells=new Map(),signs=[]
@@ -43,7 +43,7 @@ function placeSigns(w){
  for(const o of b.lots||[])put(o.x,o.y,'fort',{kind:'lot',owner:o.owner})
  for(const o of b.forts||[])put(o.x,o.y,'fort',{kind:'fort',count:o.level})
  for(const o of b.units||[])put(o.x,o.y,'units',{kind:'unit',unit:o.kind,owner:o.owner,ordered:o.ordered})
- for(const o of b.armies||[])put(o.x,o.y,'force',{kind:'army',owner:o.owner,count:o.size,ordered:o.ordered})
+ for(const o of b.armies||[])put(o.x,o.y,'force',{kind:'army',owner:o.owner,count:o.size,ordered:o.ordered,troop:o.kind})
  const berths=shipBerths(w)
  for(const [n,o] of (b.fleets||[]).entries()){
   const berth=berths[n],home=w.grid.cells[o.y]?.[o.x]!=='~'

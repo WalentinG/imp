@@ -1,6 +1,6 @@
 'use strict';
 // Знаки партии поверх карты: схематичные значки из placeSigns и полосы цвета по границе двух владельцев.
-// Корабли и отряды вблизи — картинками (figures.js). Издали значок растёт, но не выходит к соседям; флаг области растёт сильнее и лежит под остальными.
+// Корабли, полки и отряды вблизи — картинками (figures.js). Издали значок растёт, но не выходит к соседям; флаг области растёт сильнее и лежит под остальными.
 function createSigns({ctx,S,shift,live,placeSigns,provinceNumber,figures}){
 const INK='#1c1710',PAPER='#fff8e4';
 const ORES={iron:['#6b6b6b','Fe'],coal:['#222222','C'],copper:['#b8642a','Cu'],tin:['#7f96a2','Sn'],silver:['#9aa3a8','Ag'],gold:['#c99700','Au'],gems:['#1f9d63','Gm'],diamonds:['#2f9fd0','Dm']};
@@ -126,14 +126,18 @@ function drawBands(){
 function spots(zoom){
  if(!current())return [];
  const {K}=live,size=max=>Math.min(max,Math.max(.6,1/zoom)),small=size(1.25),large=size(2.2);
+ const pictured=new Set(signs.filter(s=>s.kind==='army'&&figures.shown(s,zoom)).map(s=>s.x+','+s.y)); // здесь полк фигурой
  return signs.flatMap(s=>{
   const sign={s,x:(s.x+shift(s.y)+.5+s.dx)*S,y:(s.y+.5)*S*K+s.dy*S,k:s.kind==='owner'?large:small};
+  const beside=pictured.has(s.x+','+s.y);
+  if(beside&&s.kind==='owner')sign.y-=.3*S; // флаг — над головой полка, а не на лице
   if(!figures.shown(s,zoom))return [sign];
   const [x,y,w,h]=figures.box(s),picture={s,picture:true,x:x+w/2,y:y+h/2,k:h/20};
   if(s.kind==='unit')return [picture];
+  if(s.kind==='army')return [picture,{...sign,x:x+w/2-.3*S,y:y+h-.06*S,k:small*.85}]; // щит с числом у ног
   // Число кораблей: дома — на клетке столицы, в море — у кормы.
   const badge={...sign,s:{...s,kind:'badge'}};
-  return [picture,s.home?badge:{...badge,x:x+.25*S,y:y+h-.11*S}]
+  return [picture,s.home?{...badge,x:beside?badge.x+(.33-s.dx)*S:badge.x}:{...badge,x:x+.25*S,y:y+h-.11*S}]
  })
 }
 function drawSigns(visible){
@@ -147,10 +151,10 @@ function drawSigns(visible){
  }
  ctx.restore()
 }
-// Картинка выбранного: kind — вид отряда или 'fleet'. Нет такого на клетке — null.
+// Картинка выбранного: kind — вид отряда, 'army' или 'fleet'. Нет такого на клетке — null.
 function portrait({x,y,owner,kind},look){
  if(!current())return null;
- const s=signs.find(s=>s.x===x&&s.y===y&&s.owner===owner&&(kind==='fleet'?s.kind==='fleet':s.kind==='unit'&&s.unit===kind));
+ const s=signs.find(s=>s.x===x&&s.y===y&&s.owner===owner&&(s.kind===kind||s.kind==='unit'&&s.unit===kind));
  return s?figures.portrait(s,look):null
 }
 // Флот, чей корабль нарисован под точкой; издали корабля нет.

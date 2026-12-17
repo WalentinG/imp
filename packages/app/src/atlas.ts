@@ -21,7 +21,7 @@ export interface Spot extends Cell {
   readonly ship?: Chosen | null;
 }
 
-/** Кого выбрали: вид отряда или флот. */
+/** Кого выбрали: вид отряда, `army` — полки, `fleet` — флот. */
 export interface Chosen extends Cell {
   readonly owner: string;
   readonly kind: string;
@@ -41,7 +41,7 @@ export interface AtlasMap {
   look(x: number, y: number, zoom?: number): void;
   reveal(x: number, y: number): void;
   zoomBy(factor: number): void;
-  /** Отряд или флот (`kind: 'fleet'`) в `grow` раз крупнее, с сиянием или без; нет на клетке — null. */
+  /** Отряд, полки (`kind: 'army'`) или флот (`'fleet'`) в `grow` раз крупнее, с сиянием или без; нет на клетке — null. */
   portrait(at: Chosen, look?: { grow?: number; glow?: boolean }): Portrait | null;
   /** Сияние вокруг города на клетке; города нет — null. */
   townGlow(x: number, y: number): Portrait | null;

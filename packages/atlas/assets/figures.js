@@ -1,10 +1,11 @@
 'use strict';
-// Корабли и отряды знаков картинками: корабль — сильнейший во флоте, отряд — на подставке цвета державы.
+// Корабли, полки и отряды знаков картинками: корабль и полк — сильнейший из своих, полк и отряд — на подставке цвета державы.
 // Издали картинку не прочесть: там signs.js рисует простой знак.
 function createFigures({ctx,S,sprite,spriteAt,live}){
 const NEAR=.375; // корабль от 36 точек экрана
-const imageOf=s=>sprite[s.kind==='fleet'?'ship-'+s.ship:s.kind==='unit'?'unit-'+s.unit:''];
+const nameOf=s=>({fleet:'ship-'+s.ship,army:'army-'+s.troop,unit:'unit-'+s.unit})[s.kind],imageOf=s=>sprite[nameOf(s)];
 const shown=(s,zoom)=>zoom>=NEAR&&!!imageOf(s);
+const ARMY_HIGH=.82,ARMY_LEFT=-.45,ARMY_FOOT=.4;
 // Отряд со светлой каймой, с приказом — серый. Копия одна на каждый размер картинки; поля шириной в EDGE высоты.
 const EDGE=.04,copies={plain:new WeakMap(),grey:new WeakMap(),ship:new WeakMap(),bare:new WeakMap()};
 function edged(source,look){
@@ -31,6 +32,10 @@ function box(s){
  if(s.kind==='fleet'){
   const w=SHIP_WIDTH*S,h=w*image.height/image.width;
   return [s.berth[0]*S-w/2,s.berth[1]*S*K-h*.87,w,h]
+ }
+ if(s.kind==='army'){ // слева от города, ногами у нижнего края клетки
+  const h=ARMY_HIGH*S,w=h*image.width/image.height;
+  return [(s.x+(s.y&1)/2+.5+ARMY_LEFT)*S-w/2,(s.y+.5)*S*K+ARMY_FOOT*S-h,w,h]
  }
  const h=s.small?.8*S:.98*S,w=h*image.width/image.height;
  return [(s.x+(s.y&1)/2+.5+s.dx)*S-w/2,(s.y+.5)*S*K+.27*S-h,w,h]
@@ -62,11 +67,11 @@ function glowing(body,wide,hollow){
  if(hollow)c.globalCompositeOperation='destination-out';
  c.drawImage(body,0,0);return tile
 }
-// Отряд или корабль крупнее в grow раз, низ на прежнем месте; glow — выбранный, с сиянием.
+// Отряд, полк или корабль крупнее в grow раз, низ на прежнем месте; glow — выбранный, с сиянием.
 function portrait(s,{grow=1.4,glow=true}={}){
  if(!imageOf(s))return null;
  const ship=s.kind==='fleet',{image:full}=imageOf(s),[x,y,w,h]=box(s),wide=HIGH*full.width/full.height;
- const key=[ship?s.ship:s.unit,s.ordered?'':s.color,!!s.ordered,glow].join('/');
+ const key=[nameOf(s),s.ordered?'':s.color,!!s.ordered,glow].join('/');
  if(!pictures.has(key)){
   const figure=edged(full,ship?(s.ordered?'ship':'bare'):s.ordered?'grey':'plain'),ex=(figure.width/full.width-1)/2*wide,ey=(figure.height/full.height-1)/2*HIGH;
   const [body,a]=layer(wide);
