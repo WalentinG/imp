@@ -93,7 +93,7 @@ const town: Names = {
 export const WORDS = {
   good, recipe, regiment, arm, ship, tech, country, tribe, town,
   shipClass: { merchant: 'торговый', fast: 'быстрый', battle: 'боевой' },
-  unit: { builder: 'строитель', engineer: 'инженер', explorer: 'старатель', railBuilder: 'путеец', merchant: 'купец' },
+  unit: { builder: 'строитель', engineer: 'инженер', explorer: 'исследователь', railBuilder: 'путеец', merchant: 'купец' },
   worker: { peasant: 'крестьянин', apprentice: 'ученик', journeyman: 'подмастерье', master: 'мастер' },
   mission: { consulate: 'консульство', embassy: 'посольство' },
   task: { anchor: 'стоянка', patrol: 'дозор', blockade: 'блокада', landing: 'высадка' },

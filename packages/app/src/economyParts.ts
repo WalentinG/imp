@@ -28,7 +28,7 @@ export const titled = (text: string): string => text.charAt(0).toUpperCase() + t
 
 /** Иконка с числом; имя — в подсказке и для чтения с экрана. */
 export const amount = (code: string, n: number, bad = false): HTMLElement =>
-  el('span', { className: bad ? 'amt bad' : 'amt', title: `${nameOf(code)}: ${n}`, role: 'img', ariaLabel: `${nameOf(code)}: ${n}${bad ? ', не хватает' : ''}` }, icon(code), el('b', { textContent: String(n) }));
+  el('span', { className: bad ? 'amt bad' : 'amt', title: `${nameOf(code)}: ${n}`, role: 'img', ariaLabel: `${nameOf(code)}: ${n}${bad ? ', не хватает' : ''}` }, artUrl('workers', code) ? figure('workers', code) : figure('goods', code), el('b', { textContent: String(n) }));
 
 /** Цена одного; чего не хватает на ещё один, то красное. У закрытого наукой дело не в товаре. */
 export const price = ({ seen, me, draft }: Scene, cost: Readonly<Record<string, number>>, open = true): HTMLElement =>

@@ -1,7 +1,7 @@
-// Иконки: один лист `icons.webp`, 7 × 10 клеток по 64 точки; порядок имён — как на листе.
+// Иконки: один лист `icons.webp`, 7 × 9 клеток по 128 точки; порядок имён — как на листе.
 import { el } from './dom.ts';
 
-const [COLS, ROWS] = [7, 10];
+const [COLS, ROWS] = [7, 9];
 
 /** Товары — их имена в `content`; отряды и классы кораблей — тоже; вкладки — их русские названия; `terrain:` — знак клетки, `arm:` — род войск. */
 export const ICONS = [
@@ -12,8 +12,7 @@ export const ICONS = [
   'money', 'builder', 'engineer', 'explorer', 'railBuilder', 'merchant', 'ship:merchant',
   'ship:fast', 'ship:battle', 'Карта', 'Хозяйство', 'Рынок', 'Наука', 'Страны',
   'terrain:M', 'terrain:b', 'terrain:w', 'terrain:d', 'capital', 'town', 'port',
-  'fort', 'work', 'consulate', 'embassy', 'peasant', 'apprentice', 'journeyman',
-  'master', 'arm:lightInfantry', 'arm:lineInfantry', 'arm:heavyInfantry', 'arm:archers', 'arm:heavyCavalry', 'arm:lanceCavalry',
+  'fort', 'work', 'consulate', 'embassy', 'arm:lightInfantry', 'arm:lineInfantry', 'arm:heavyInfantry', 'arm:archers', 'arm:heavyCavalry', 'arm:lanceCavalry',
   'arm:lightCavalry', 'arm:lightArtillery', 'arm:heavyArtillery',
 ] as const;
 

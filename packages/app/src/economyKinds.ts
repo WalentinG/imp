@@ -26,7 +26,7 @@ const science = (seen: Game): TechnologyState => seen.state.modules[TECHNOLOGY] 
 /** Имя науки, если закрыто; без имени — «наука». */
 const shut = (open: boolean, opens: Parameters<typeof techThat>[0]): string | null => (open ? null : (techThat(opens) ?? 'наука'));
 
-const USE = { builder: 'улучшает клетки', engineer: 'дороги, порты, форты', explorer: 'ищет руду', railBuilder: 'рельсы', merchant: 'покупает землю' };
+const USE = { builder: 'улучшает клетки', engineer: 'дороги, порты, форты', explorer: 'новые земли, руда', railBuilder: 'рельсы', merchant: 'покупает землю' };
 
 const units: Group = {
   order: 'hire', art: 'units', words: 'unit',
