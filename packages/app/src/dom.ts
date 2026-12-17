@@ -16,3 +16,8 @@ export function fill<T extends Element>(node: T, ...children: Child[]): T {
 }
 
 export const button = (text: string, onclick: () => void, className = ''): HTMLButtonElement => el('button', { type: 'button', textContent: text, onclick, className });
+
+/** Латунная кнопка с рисунком `art/frame/<имя>.svg`; слово — в подсказке. */
+export function brass(name: string, label: string, onclick: () => void, count = 0): HTMLButtonElement {
+  return el('button', { type: 'button', className: `tool ${name}`, title: label, ariaLabel: label, onclick }, el('img', { src: `art/frame/${name}.svg`, alt: '' }), count > 0 && el('b', { textContent: String(count) }));
+}

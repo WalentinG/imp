@@ -4,11 +4,10 @@ import { cellAt } from '@imp/rules/board';
 import { SHIPS } from '@imp/rules/content';
 import { isBroken, type Regiment } from '@imp/rules/modules/army';
 import type { Ship } from '@imp/rules/modules/navy';
-import { button, el } from './dom.ts';
+import { brass, button, el } from './dom.ts';
 import { check, seenOf, type Draft } from './draft.ts';
 import { attack, attackReach, dropForce, forceOrderOf, forcesAt, landingReach, march, marchReach, mission, putForce, sail, sailReach, type Key, type Point, type Reach } from './forceOrders.ts';
 import { figure } from './economyParts.ts';
-import { icon } from './icons.ts';
 import { orderText, plain } from './orderWords.ts';
 import type { Party } from './party.ts';
 import { provinceName } from './places.ts';
@@ -67,16 +66,16 @@ export function forceCard(actions: ForceActions): ForceCard {
       verdict.ok ? button(label, go) : el('small', { className: 'no', textContent: `${label.replace('…', '')}: ${plain(verdict.reason)}` });
     const now = (order: Order): HTMLElement => act(labelOf(order), check(seen, order), () => actions.draft(putForce(draft, order)));
     const far = (label: string, ask: string, { open, verdict }: Reach, make: Aim['make']): HTMLElement =>
-      act(`${label}…`, verdict, () => actions.aim({ ask: `${ask}. Подсвечено жёлтым: ${open.length}.`, hints: open, make, put: putForce }));
+      act(`${label}…`, verdict, () => actions.aim({ ask: `${ask}.`, hints: open, make, put: putForce }));
     const province = (px: number, py: number): number => cellAt(seen.board, px, py)?.province ?? 0;
 
     /** Строки одного рода войск: приказы из черновика с отменой, потом свободные и их кнопки. */
-    function group<T extends { id: string }>(title: string, key: Key, all: readonly T[], picture: (item: T) => Node | null, label: (item: T) => string, buttons: (free: readonly T[]) => HTMLElement[]): HTMLElement[] {
+    function group<T extends { id: string }>(key: Key, all: readonly T[], picture: (item: T) => Node, label: (item: T) => string, buttons: (free: readonly T[]) => HTMLElement[]): HTMLElement[] {
       if (!all.length) return [];
       const given = [...new Set(all.map((item) => forceOrderOf(draft, key, item.id)).filter((o): o is Order => !!o))];
       const ordered = given.map((order) => {
         const who = tally(all.filter((item) => (order[key] as string[]).includes(item.id)).map(label));
-        return el('div', { className: 'acts' }, el('b', { textContent: `${who}: ${orderText(seen, order)}` }), button('Отменить приказ', () => actions.draft(dropForce(draft, order))));
+        return el('div', { className: 'acts' }, el('b', { textContent: `${who}: ${orderText(seen, order)}` }), brass('undo', 'Отменить приказ', () => actions.draft(dropForce(draft, order))));
       });
       const free = all.filter((item) => !forceOrderOf(draft, key, item.id));
       if (!free.length) return ordered;
@@ -90,21 +89,27 @@ export function forceCard(actions: ForceActions): ForceCard {
           if (stands) actions.wake(item.id);
           else actions.redraw();
         };
-        const chip = button('', toggle, 'chip');
-        chip.append(on ? '☑' : '☐', picture(item) ?? '', ` ${label(item)}${stands ? ', стоит' : ''}`);
+        // Золотой ободок — кому пойдёт приказ; имя и состояние — в подсказке.
+        const chip = button('', toggle, on ? 'tile on' : 'tile off');
+        chip.title = chip.ariaLabel = `${label(item)}${stands ? ', стоит' : ''}`;
+        chip.ariaPressed = String(on);
+        chip.append(picture(item));
         return chip;
       });
-      return [...ordered, el('div', { className: 'acts' }, el('b', { textContent: `${title}:` }), ...chips), el('div', { className: 'acts' }, ...(going.length ? buttons(free.filter(({ id }) => going.includes(id))) : [el('span', { textContent: 'Отметьте, кому приказ.' })]))];
+      const orders = going.length ? buttons(free.filter(({ id }) => going.includes(id))) : [];
+      const can = orders.filter((node) => node instanceof HTMLButtonElement);
+      // Чего нельзя, не показываем; нельзя ничего — первая причина.
+      return [...ordered, el('div', { className: 'tiles' }, ...chips), el('div', { className: 'acts' }, ...(can.length ? can : orders.slice(0, 1)))];
     }
 
-    const regiments = group('Полки', 'regiments', only === 'ships' ? [] : here.regiments, (r) => figure('regiments', r.kind), regimentLabel, (going) => {
+    const regiments = group('regiments', only === 'ships' ? [] : here.regiments, (r) => figure('regiments', r.kind), regimentLabel, (going) => {
       const ids = going.map((r) => r.id);
       return [
         far('Поход', 'Полки: в какую свою область идти — коснитесь её клетки', marchReach(seen, me, going), (px, py) => march(me, ids, province(px, py))),
         far('Атаковать', 'Полки: какую область атаковать — коснитесь её клетки', attackReach(seen, me, going), (px, py) => attack(me, ids, province(px, py))),
       ];
     });
-    const ships = group('Корабли', 'ships', only === 'regiments' ? [] : here.ships, (s) => icon(`ship:${SHIPS[s.kind].class}`), (s) => `${shipLabel(s)} (${duty(seen, s)})`, (going) => {
+    const ships = group('ships', only === 'regiments' ? [] : here.ships, (s) => figure('ships', s.kind, `ship:${SHIPS[s.kind].class}`), (s) => `${shipLabel(s)} (${duty(seen, s)})`, (going) => {
       const ids = going.map((s) => s.id);
       return [
         far('Плыть', 'Корабли: куда плыть — коснитесь клетки моря; корабль откроет тёмные воды и берега по соседству', sailReach(seen, me, going), (px, py) => sail(me, ids, { x: px, y: py })),

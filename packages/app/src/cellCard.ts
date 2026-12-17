@@ -2,17 +2,19 @@
 // Панель отряда — `unitPanel.ts`, строки о полках и кораблях — `forceCard.ts`.
 import type { Order } from '@imp/rules';
 import { cellAt } from '@imp/rules/board';
+import { REGIMENTS, SHIPS } from '@imp/rules/content';
 import type { Unit } from '@imp/rules/modules/civilians';
 import { cellInfo, civilians, placeOf } from './cellInfo.ts';
-import { button, el, fill } from './dom.ts';
+import { brass, button, el, fill } from './dom.ts';
 import { check, drop, orderOf, put, seenOf, type Draft } from './draft.ts';
 import { draftMarks } from './draftMarks.ts';
 import { forceCard, type Aim } from './forceCard.ts';
 import { forceStops, waitingAt, type Stop } from './forceQueue.ts';
 import { apart, byZone, forcesAt, whole, type Key, type Point } from './forceOrders.ts';
+import { figure, titled } from './economyParts.ts';
 import { icon } from './icons.ts';
 import type { Marks } from './mapMarks.ts';
-import { unitName } from './names.ts';
+import { powerName, unitName } from './names.ts';
 import { plain } from './orderWords.ts';
 import type { Party } from './party.ts';
 import { inRhythm } from './rhythm.ts';
@@ -66,6 +68,12 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
   let started = false;
 
   const line = (text: string, className = ''): HTMLElement => el('p', { textContent: text, className });
+  /** Без координат и без своих на клетке: это видно на карте и плитками ниже. */
+  function short(text: string): string {
+    const [head, stand] = text.replace(/ · \(\d+, \d+\)$/, '').split(' · стоит: ');
+    const strangers = [...(stand ?? '').matchAll(/\(([^,)]+)/g)].some(([, who]) => who !== powerName(party.me));
+    return strangers ? `${head} · ${stand}` : head!;
+  }
   const own = (): Unit[] => civilians(seen).units.filter((u) => u.power === party.me);
   const unitOf = (id: string | null): Unit | undefined => own().find((u) => u.id === id);
   const queue = (): Unit[] => waiting(seen, party.draft, party.me).filter((u) => !resting.has(u.id));
@@ -168,10 +176,11 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
   function spot(service: Service): void {
     const far = ({ x, y }: Point): number => (picked ? Math.hypot(x - picked.x, y - picked.y) : 0);
     const cells = service.works.map((o) => ({ x: Number(o.x), y: Number(o.y) })).sort((a, b) => far(a) - far(b));
-    goal = only?.key === service.key ? (goal + 1) % cells.length : 0;
+    goal = only?.key === service.key && cells.length ? (goal + 1) % cells.length : 0;
     only = service;
+    note = '';
     render();
-    actions.focus(cells[goal]!.x, cells[goal]!.y, true);
+    if (cells.length) actions.focus(cells[goal]!.x, cells[goal]!.y, true);
   }
 
   function body(): (HTMLElement | null)[] {
@@ -182,6 +191,9 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     const unit = unitOf(chosen);
     if (unit) {
       const works = idle(unit) ? targets(seen, unit) : [];
+      const away = picked && (picked.x !== cellOf(unit).x || picked.y !== cellOf(unit).y) ? picked : null;
+      const go = away && idle(unit) ? aimed(unit, 'move', away.x, away.y) : null;
+      const here = picked && !away ? forcesAt(seen, party.me, cellAt(seen.board, picked.x, picked.y)!, party.draft) : null;
       const panel = unitPanel(seen, unit, party.draft, services(seen, unit, works), only?.key ?? null, others(), note, {
         give,
         spot: (service) => spot(service),
@@ -189,35 +201,35 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
         cancel: (u) => (actions.draft(drop(party.draft, u.id)), choose(u)),
         skip: () => (rest([unit.id]), others() ? next() : choose(undefined)),
         close,
+        troops: here && (here.regiments.length || here.ships.length) ? { sign: icon(here.ships.length ? `ship:${SHIPS[here.ships[0]!.kind].class}` : `arm:${REGIMENTS[here.regiments[0]!.kind].arm}`), go: () => ((chosen = null), render()) } : null,
       });
-      const away = picked && (picked.x !== cellOf(unit).x || picked.y !== cellOf(unit).y) ? picked : null;
-      const go = away && idle(unit) ? aimed(unit, 'move', away.x, away.y) : null;
-      const here = picked && !away ? forcesAt(seen, party.me, cellAt(seen.board, picked.x, picked.y)!, party.draft) : null;
       return [
         panel,
         offer && el('div', { className: 'acts' }, button('Купить', () => give(offer!), 'main'), button('Нет', () => choose(unit))),
-        away && line(cellInfo(party.game, seen, party.me, away.x, away.y).lines[0]!, 'note'),
+        away && line(cellInfo(party.game, seen, party.me, away.x, away.y).lines[0]!.replace(/ · \(.*/, ''), 'note'),
         go && check(seen, go).ok ? el('div', { className: 'acts' }, button('Просто перейти сюда', () => give(go))) : null,
-        here && (here.regiments.length || here.ships.length) ? el('div', { className: 'acts' }, button('Войска здесь ›', () => ((chosen = null), render()), 'chip')) : null,
       ];
     }
     const [left, stop] = [others(), stopHere()];
     const still = stop ? force.marked(party, waitingAt(stop, party.draft, resting)) : [];
     // Над списком войск: у большого флота он длиннее карточки.
-    const call = left || still.length ? el('div', { className: 'acts' },
-      still.length > 0 && button(still.length > 1 ? 'Пусть стоят' : 'Пусть стоит', () => stay(stop!, still)),
-      left > 0 && button(stop ? `Следующий › ${left}` : `Ждут приказа: ${left} ›`, next, 'main')) : null;
+    const call = left || still.length ? el('div', { className: 'does' },
+      still.length > 0 && brass('stay', 'Отмеченные пусть стоят до конца хода', () => stay(stop!, still)),
+      left > 0 && brass('next', `Следующий, ждут приказа: ${left}`, next, left)) : null;
     // Выбирать нечего и никто не ждёт — карточки нет, карта вся видна.
     if (!picked) return [call];
     const info = cellInfo(party.game, seen, party.me, picked.x, picked.y, party.draft);
     const faces = info.units.map((u) => {
-      const b = button('', () => choose(u), 'chip');
-      b.append(icon(u.kind) ?? '', unitName(u.kind));
+      const b = button('', () => choose(u), 'tile');
+      b.title = b.ariaLabel = unitName(u.kind);
+      b.append(figure('units', u.kind));
       return b;
     });
     const shut = button('✕', close, 'x');
     shut.title = shut.ariaLabel = 'Закрыть';
-    return [el('div', { className: 'place' }, el('div', {}, ...info.lines.map((text) => line(text))), shut), faces.length ? el('div', { className: 'acts' }, ...faces) : null, call, ...troopRows(picked)];
+    const [title, ...about] = short(info.lines[0]!).split(' · ');
+    const head = el('div', {}, el('h3', { textContent: titled(title!) }), about.length > 0 && line(about.join(' · ')), ...info.lines.slice(1).map((text) => line(short(text))), call);
+    return [el('div', { className: 'place' }, head, shut), faces.length ? el('div', { className: 'tiles' }, ...faces) : null, ...troopRows(picked)];
   }
 
   function render(): void {

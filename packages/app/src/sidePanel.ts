@@ -1,5 +1,5 @@
 // Правая панель карты: кнопки, мини-карта, страна с ходом и карточка под ними. На узком телефоне панели нет: её части расходятся по экрану (`index.html`).
-import { button, el, fill } from './dom.ts';
+import { brass, button, el, fill } from './dom.ts';
 
 export interface SideParts {
   readonly mini: HTMLElement;
@@ -17,13 +17,7 @@ export interface SidePanel {
 }
 
 export function sidePanel({ mini, card, zoom, home, report, exit }: SideParts): SidePanel {
-  const tool = (name: string, label: string, go: () => void): HTMLElement => {
-    const node = button('', go, `tool ${name}`);
-    node.title = node.ariaLabel = label;
-    node.append(el('img', { src: `art/frame/${name}.svg`, alt: '' }));
-    return node;
-  };
-  const tools = el('div', { className: 'tools' }, tool('exit', 'Выйти к началу, партия сохранена', exit), tool('zoom-in', 'Ближе', () => zoom(1.25)), tool('zoom-out', 'Дальше', () => zoom(0.8)), tool('home', 'К столице', home), tool('log', 'Итог хода', report));
+  const tools = el('div', { className: 'tools' }, brass('exit', 'Выйти к началу, партия сохранена', exit), brass('zoom-in', 'Ближе', () => zoom(1.25)), brass('zoom-out', 'Дальше', () => zoom(0.8)), brass('home', 'К столице', home), brass('log', 'Итог хода', report));
   const place = el('div', { className: 'land-of' });
   const pull = button('', () => {
     const shut = root.classList.toggle('shut');
