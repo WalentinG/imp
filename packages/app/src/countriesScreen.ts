@@ -1,12 +1,12 @@
 // Вкладка «Страны»: карта Старого или Нового Света, под ней или рядом — выбранная страна; на Маке ещё и список стран.
 import type { Game } from '@imp/rules';
-import { POLITICS, playing, type PoliticsState } from '@imp/rules/modules/politics';
+import { POLITICS, minorsOnMap, playing, tribesOnMap, type PoliticsState } from '@imp/rules/modules/politics';
 import { mapColor } from './atlas.ts';
 import { countriesMap } from './countriesMap.ts';
-import { countryColors } from './countryColors.ts';
+import { countryColors, greys } from './countryColors.ts';
 import { diplomacy } from './countryOrders.ts';
 import { countryPanel } from './countryPanel.ts';
-import { dot, sign, type Scene } from './countryParts.ts';
+import { flag, sign, type Scene } from './countryParts.ts';
 import { badgeOf, tiesOf } from './countryTies.ts';
 import { button, el, fill } from './dom.ts';
 import { seenOf, type Draft } from './draft.ts';
@@ -40,6 +40,8 @@ export function countriesScreen(first: Party, actions: { draft(next: Draft): voi
     const state = diplomacy(seen);
     const realms = realmsOf(seen);
     const colors = countryColors(Object.values(politics.owners));
+    const far = tribesOnMap(seen.state.settings);
+    const grey = greys(minorsOnMap(seen.state.settings).filter((m) => !far.includes(m)));
     const why = el('p', { className: 'why', ariaLive: 'polite' });
     const again = (): void => show(party);
 
@@ -52,7 +54,7 @@ export function countriesScreen(first: Party, actions: { draft(next: Draft): voi
 
     const scene: Scene = {
       seen, me, draft, state, politics, ties: tiesOf(state, draft, me),
-      color: (who) => mapColor(who) ?? colors.get(who) ?? '#8a8f88',
+      color: (who) => grey.get(who) ?? mapColor(who) ?? colors.get(who) ?? '#8a8f88',
       go(who) {
         overseas = tribes.includes(who);
         picked[overseas ? 'new' : 'old'] = who;
@@ -63,9 +65,9 @@ export function countriesScreen(first: Party, actions: { draft(next: Draft): voi
       say: (text) => void (why.textContent = text),
     };
 
-    const world = (name: string, far: boolean): HTMLButtonElement => {
-      const b = button(name, () => ((overseas = far), (asking = null), again()), overseas === far ? 'on' : '');
-      if (overseas === far) b.ariaCurrent = 'true';
+    const world = (name: string, beyond: boolean): HTMLButtonElement => {
+      const b = button(name, () => ((overseas = beyond), (asking = null), again()), overseas === beyond ? 'on' : '');
+      if (overseas === beyond) b.ariaCurrent = 'true';
       return b;
     };
     const step = (by: 1 | -1): HTMLButtonElement => {
@@ -75,7 +77,7 @@ export function countriesScreen(first: Party, actions: { draft(next: Draft): voi
     };
     const item = (who: string): HTMLButtonElement => {
       const badge = badgeOf(state, me, who);
-      const b = el('button', { type: 'button', className: who === id ? 'on' : '', onclick: () => scene.go(who) }, dot(scene, who), powerName(who), badge && sign(badge));
+      const b = el('button', { type: 'button', className: who === id ? 'on' : '', onclick: () => scene.go(who) }, el('span', {}, flag(scene, who), badge && sign(badge)), powerName(who));
       if (who === id) b.ariaCurrent = 'true';
       return b;
     };
@@ -85,7 +87,7 @@ export function countriesScreen(first: Party, actions: { draft(next: Draft): voi
     fill(root,
       realms.overseas && el('div', { className: 'worlds' }, world('Старый Свет', false), world('Новый Свет', true)),
       map ? countriesMap(scene, map, id) : el('div', { className: 'sea' }, el('p', { className: 'soft', textContent: 'Земли открывает корабль у берега' })),
-      el('div', { className: 'names' }, ...(overseas ? [list(tribes)] : [list(powers), list(realms.minors)])),
+      el('div', { className: 'names' }, ...(overseas ? [list(tribes)] : [list([me, ...powers]), list(realms.minors)])),
       el('article', {}, ...(id ? [...countryPanel(scene, id, realms, { who: asking, ask: (who) => ((asking = who), again()) }), why] : []), id !== '' && all.length > 1 && step(-1), id !== '' && all.length > 1 && step(1)),
     );
   }

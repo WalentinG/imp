@@ -5,12 +5,14 @@ import type { GameEvent } from '@imp/rules';
 import { atWar, missionOf } from '@imp/rules/modules/diplomacy';
 import { POLITICS, minorsLeft, type PoliticsState } from '@imp/rules/modules/politics';
 import { aidPlanOf, checkAid, countryOrder, countrySpending, diplomacy, joinGaps, ordered, toggled, withAid } from '../src/countryOrders.ts';
-import { SIGNS } from '../src/countryParts.ts';
+import { greys } from '../src/countryColors.ts';
+import { FLAGS, SIGNS } from '../src/countryParts.ts';
 import { badgeOf, tiedWith, tiesOf } from '../src/countryTies.ts';
 import { check, seenOf } from '../src/draft.ts';
 import { orderText } from '../src/orderWords.ts';
 import { begin, endTurn, findWorld, type Party } from '../src/party.ts';
 import { report } from '../src/turnReport.ts';
+import { WORDS } from '../src/words.ts';
 
 const start = (): Party => {
   const found = findWorld(1);
@@ -120,6 +122,19 @@ test('Страны: линии — войны и союзы по одному р
 test('Страны: в папке лежат ровно те картинки, что названы в коде', () => {
   const files = readdirSync(new URL('../art/countries/', import.meta.url)).map((file) => file.replace('.webp', ''));
   assert.deepEqual(files.sort(), [...SIGNS].sort());
+});
+
+test('Страны: у каждой страны мира свой флаг, у малых — разные серые краски', () => {
+  const files = readdirSync(new URL('../art/flags/', import.meta.url)).map((file) => file.replace('.svg', ''));
+  assert.deepEqual(files.sort(), [...FLAGS].sort());
+  assert.deepEqual(Object.keys(WORDS.country).sort(), [...FLAGS].sort());
+  const six = minors(start()).filter((id) => id in WORDS.country);
+  const colors = [...greys(six).values()];
+  assert.equal(new Set(colors).size, six.length);
+  for (const color of colors) {
+    const parts = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
+    assert.ok(Math.max(...parts) - Math.min(...parts) < 20, color);
+  }
 });
 
 test('Страны: итог говорит о своих союзах, вызовах и пактах, о чужих молчит', () => {

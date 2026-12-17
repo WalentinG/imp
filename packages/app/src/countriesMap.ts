@@ -20,6 +20,7 @@ function arc(a: Shape, b: Shape, kind: Tie['kind']): { path: string; x: number; 
 
 export function countriesMap(scene: Scene, { box, shapes, borders }: RealmMap, picked: string): HTMLElement {
   const { me, ties } = scene;
+  const { powers } = scene.seen.state.settings;
   const [left, top, width, height] = box;
   const at = new Map(shapes.map((s) => [s.id, s]));
   const place = (node: HTMLElement, x: number, y: number): HTMLElement => Object.assign(node, { style: `left:${((x - left) / width) * 100}%;top:${((y - top) / height) * 100}%` });
@@ -36,7 +37,7 @@ export function countriesMap(scene: Scene, { box, shapes, borders }: RealmMap, p
   const view = el('div', { className: 'world' });
   view.style.setProperty('--r', String(width / height));
   view.innerHTML = `<svg viewBox="${box.join(' ')}" aria-hidden="true"><defs><pattern id="foe" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3.5" height="9" fill="#8f1d12"/></pattern></defs>`
-    + shapes.map((s, i) => `<path class="realm" data-i="${i}" d="${s.path}" fill="${scene.color(s.id)}"${s.id === picked || s.id === me ? '' : ' opacity=".72"'}/>`).join('')
+    + shapes.map((s, i) => `<path class="realm" data-i="${i}" d="${s.path}" fill="${scene.color(s.id)}"${s.id === picked || s.id === me ? '' : powers.includes(s.id) ? ' opacity=".85"' : ' opacity=".72"'}/>`).join('')
     + foes.map((s) => `<path d="${s.path}" fill="url(#foe)" opacity=".6"/>`).join('')
     + `<path class="inner" d="${borders}"/>`
     + shapes.map((s) => `<path class="edge" d="${s.path}"/>`).join('')

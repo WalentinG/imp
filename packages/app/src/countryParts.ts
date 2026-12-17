@@ -1,11 +1,10 @@
-// «Страны»: мелкие части — картинка действия, точка краски, страна со счётом областей, кнопка действия.
+// «Страны»: мелкие части — картинка действия, флаг, число областей в башне, кнопка действия.
 import type { Game, PowerId } from '@imp/rules';
 import { provincesHeld, type PoliticsState } from '@imp/rules/modules/politics';
 import type { DiplomacyState } from '@imp/rules/modules/diplomacy';
 import { el } from './dom.ts';
 import type { Draft } from './draft.ts';
 import type { Tie } from './countryTies.ts';
-import { icon } from './icons.ts';
 import { powerName } from './words.ts';
 
 /** Картинки `art/countries/<имя>.webp`; имена — имена приказов. */
@@ -30,22 +29,26 @@ export interface Scene {
 
 export const sign = (name: Sign): HTMLElement => el('img', { className: 'sign', src: `art/countries/${name}.webp`, alt: '' });
 
-export function dot(scene: Scene, id: string): HTMLElement {
-  const node = el('i', { className: 'dot', ariaHidden: 'true' });
+/** Флаги `art/flags/<страна>.svg`. У племён флагов не было: у них вымпел краской с карты. */
+export const FLAGS = ['alba', 'bern', 'corsica', 'denmark', 'england', 'flanders', 'france', 'genoa', 'holland', 'portugal', 'spain', 'sweden'] as const;
+
+export function flag(scene: Scene, id: string): HTMLElement {
+  if ((FLAGS as readonly string[]).includes(id)) return el('img', { className: 'flag', src: `art/flags/${id}.svg`, alt: '' });
+  const node = el('i', { className: 'flag pennant', ariaHidden: 'true' });
   node.style.background = scene.color(id);
   return node;
 }
 
 export const lands = ({ seen, politics }: Scene, id: string): HTMLElement => {
   const n = provincesHeld(seen.state.settings, politics, id);
-  return el('span', { className: 'lands', role: 'img', title: `области: ${n}`, ariaLabel: `области: ${n}` }, icon('capital'), String(n));
+  return el('span', { className: 'lands', role: 'img', title: `области: ${n}`, ariaLabel: `области: ${n}` }, el('b', { textContent: String(n) }));
 };
 
 /** Строка «знак — страны»: с кем воюет, с кем в союзе. Касание страны открывает её. */
 export function row(scene: Scene, name: Sign, label: string, ids: readonly string[]): HTMLElement | null {
   if (!ids.length) return null;
   const head = el('span', { role: 'img', title: label, ariaLabel: label }, sign(name));
-  return el('div', { className: 'tied' }, head, el('div', {}, ...ids.map((id) => el('button', { type: 'button', onclick: () => scene.go(id) }, dot(scene, id), el('b', { textContent: powerName(id) }), lands(scene, id)))));
+  return el('div', { className: 'tied' }, head, el('div', {}, ...ids.map((id) => el('button', { type: 'button', onclick: () => scene.go(id) }, flag(scene, id), el('b', { textContent: powerName(id) }), lands(scene, id)))));
 }
 
 export interface Deed {

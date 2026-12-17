@@ -3,7 +3,7 @@ import { JOIN_RELATION, MISSION_COST } from '@imp/rules/content';
 import { alliedWith, atWar, hasPact, missionOf, relationOf, standingOf } from '@imp/rules/modules/diplomacy';
 import { aidRow } from './countryAid.ts';
 import { countryOrder, joinGaps, ordered, toggled, type CountryOrder } from './countryOrders.ts';
-import { deed, dot, lands, row, type Deed, type Scene } from './countryParts.ts';
+import { deed, flag, lands, row, type Deed, type Scene } from './countryParts.ts';
 import { tiedWith } from './countryTies.ts';
 import { el } from './dom.ts';
 import { check } from './draft.ts';
@@ -97,7 +97,7 @@ export function countryPanel(scene: Scene, id: string, realms: Realms, asking: A
     return powers.includes(id) ? withPower() : withMinor(realms.tribes.includes(id));
   };
   return [
-    el('h2', {}, dot(scene, id), powerName(id)),
+    el('h2', {}, flag(scene, id), powerName(id)),
     // Области Нового Света в счёт победы не идут.
     ...(overseas ? [] : [lands(scene, id)]),
     ...about(),
