@@ -1,11 +1,11 @@
 // Приёмка частей 3 и 6: боты доигрывают партию на мире генератора и находят Новый Свет.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { bot, byCountry } from '@imp/bots';
 import { createGame, resolveTurn, seenBy, type GameEvent } from '@imp/rules';
 import { CIVILIANS, hiddenFrom, type CiviliansState } from '@imp/rules/modules/civilians';
-import { POLITICS, playing, type PoliticsState } from '@imp/rules/modules/politics';
-import { worlds } from './maps.ts';
+import { POLITICS, playing, tribesOnMap, type PoliticsState } from '@imp/rules/modules/politics';
+import { makeWorld } from '@imp/worlds';
+import { bot, byCountry } from '../src/index.ts';
 
 /** Партия идёт до победы или столько ходов, как в турнире ботов. */
 const TURNS = 150;
@@ -18,9 +18,11 @@ interface Party {
   readonly found: Readonly<Record<string, number>>;
 }
 
-const parties = worlds.slice(0, 2).map(({ grid, options, seed, report, tribes }): Party => {
+const parties = [1, 2].map((n): Party => {
+  const { grid, options, seed, report } = makeWorld(n);
   let game = createGame(grid, options, seed);
   const politics = (): PoliticsState => game.state.modules[POLITICS] as PoliticsState;
+  const tribes = tribesOnMap(game.state.settings).map((tribe) => politics().capitals[tribe]!);
   const cast = byCountry(options.powers);
   const refused: GameEvent[] = [];
   let turns = 0;
@@ -34,7 +36,7 @@ const parties = worlds.slice(0, 2).map(({ grid, options, seed, report, tribes })
   const land = game.state.modules[CIVILIANS] as CiviliansState;
   const found = Object.fromEntries(options.powers.map((power) => {
     const hidden = hiddenFrom(game.board, game.state.settings, land, power);
-    return [power, tribes.filter(({ capital }) => !hidden.has(capital)).length];
+    return [power, tribes.filter((capital) => !hidden.has(capital)).length];
   }));
   return { world: report.world, found, ended: turns === TURNS || politics().winner !== null, refused };
 });

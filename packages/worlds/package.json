@@ -13,7 +13,6 @@
     "@imp/rules": "*"
   },
   "devDependencies": {
-    "@imp/bots": "*",
     "@types/node": "^22.20.8",
     "typescript": "^5.9.0"
   }
