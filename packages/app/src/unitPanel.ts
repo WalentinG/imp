@@ -35,7 +35,7 @@ function left(seen: Game, me: string, draft: Draft): string {
   return ['lumber', 'castIron'].map((good) => `${word('good', good)} ${(stock[good] ?? 0) - spent(good)}`).join(' · ');
 }
 
-export function unitPanel(seen: Game, unit: Unit, draft: Draft, works: readonly Order[], queue: number, note: string, actions: UnitActions): HTMLElement {
+export function unitPanel(seen: Game, unit: Unit, draft: Draft, works: readonly Order[], others: number, note: string, actions: UnitActions): HTMLElement {
   const given = orderOf(draft, unit.id);
   const busy = (seen.state.modules[CIVILIANS] as CiviliansState).works.find((w) => w.unit === unit.id);
   const name = unitName(unit.kind);
@@ -63,7 +63,6 @@ export function unitPanel(seen: Game, unit: Unit, draft: Draft, works: readonly 
     }
     acts.push(button('Пусть стоит', actions.skip));
   }
-  const others = given || busy ? queue : queue - 1;
   if (others > 0) acts.push(button(`Следующий › ${others}`, actions.next, 'main'));
   return el('div', { className: 'unit' }, el('span', { className: 'face' }, icon(unit.kind)), el('div', {}, title, ...body, acts.length ? el('div', { className: 'acts' }, ...acts) : null), close);
 }

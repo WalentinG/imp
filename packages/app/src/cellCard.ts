@@ -8,6 +8,7 @@ import { button, el, fill } from './dom.ts';
 import { check, drop, orderOf, put, seenOf, type Draft } from './draft.ts';
 import { draftMarks } from './draftMarks.ts';
 import { forceCard, type Aim } from './forceCard.ts';
+import { forceStops, waitingAt, type Stop } from './forceQueue.ts';
 import { forcesAt, whole, type Key, type Point } from './forceOrders.ts';
 import { icon } from './icons.ts';
 import type { Marks } from './mapMarks.ts';
@@ -23,6 +24,8 @@ export interface CardActions {
   draft(next: Draft): void;
   mark(next: Partial<Marks>): void;
   focus(x: number, y: number, onlyHidden?: boolean): void;
+  /** Сколько отрядов и остановок с полками и кораблями ещё ждут. */
+  waiting(count: number): void;
 }
 
 export interface CellCard {
@@ -45,6 +48,8 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
   let troops: Key = 'regiments';
   /** Кого игрок оставил стоять в этот ход. */
   let resting = new Set<string>();
+  /** Где в этот ход стоят свои полки и корабли. */
+  let stops: readonly Stop[] = [];
   let aim: Aim | null = null;
   /** Покупка земли ждёт согласия с ценой. */
   let offer: Order | null = null;
@@ -67,17 +72,38 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     render();
     if (unit && move) actions.focus(picked!.x, picked!.y, true);
   }
-  /** Следующий ждущий после выбранного, по кругу. */
+  const waits = (stop: Stop): boolean => waitingAt(stop, party.draft, resting).length > 0;
+  /** Остановка, чьи полки или корабли сейчас в карточке. */
+  function stopHere(): Stop | undefined {
+    const cell = !chosen && picked ? cellAt(seen.board, picked.x, picked.y) : undefined;
+    if (!cell) return undefined;
+    const here = forcesAt(seen, party.me, cell);
+    const key = here.regiments.length && here.ships.length ? troops : here.ships.length ? 'ships' : 'regiments';
+    return stops.find((s) => s.key === key && here[key].some(({ id }) => s.names.includes(id)));
+  }
+  /** Карточка — на полках или кораблях остановки. */
+  function visit({ key, at }: Stop): void {
+    troops = key;
+    picked = at;
+    choose(undefined);
+    actions.focus(at.x, at.y, true);
+  }
+  const current = (): string | undefined => chosen ?? stopHere()?.id;
+  /** Кто ждёт приказа: отряды, потом остановки полков и кораблей. */
+  const ready = (): string[] => [...queue(), ...stops.filter(waits)].map(({ id }) => id);
+  /** Сколько ждут, кроме того, кто в карточке. */
+  const others = (): number => ready().filter((id) => id !== current()).length;
+  /** Следующий ждущий после того, кто в карточке, по кругу. */
   function next(): void {
-    const all = own();
-    const from = all.findIndex((u) => u.id === chosen);
-    const ready = new Set(queue().map((u) => u.id));
-    choose([...all.slice(from + 1), ...all.slice(0, from + 1)].find((u) => ready.has(u.id) && u.id !== chosen) ?? unitOf(chosen));
+    const all = [...own().map((u) => ({ id: u.id, go: () => choose(u) })), ...stops.map((s) => ({ id: s.id, go: () => visit(s) }))];
+    const [now, list] = [current(), ready()];
+    const from = all.findIndex(({ id }) => id === now);
+    [...all.slice(from + 1), ...all.slice(0, from + 1)].find(({ id }) => id !== now && list.includes(id))?.go();
   }
   /** Приказ отдан — очередь идёт к следующему; никого не осталось — выбор снимается. */
   function give(order: Order): void {
     actions.draft(put(party.draft, order));
-    if (queue().length) return next();
+    if (others()) return next();
     picked = null;
     choose(undefined);
   }
@@ -90,6 +116,12 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     render();
   };
   const force = forceCard({ draft: (to) => actions.draft(to), aim: takeAim, redraw: () => render() });
+  /** Полки или корабли стоят до конца хода, очередь идёт дальше. */
+  function stay(names: readonly string[]): void {
+    for (const name of names) resting.add(name);
+    if (others()) next();
+    else render();
+  }
 
   /** Войска клетки: если там и полки, и корабли — сперва выбор, о ком речь. */
   function troopRows({ x, y }: Point): HTMLElement[] {
@@ -109,11 +141,11 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     const unit = unitOf(chosen);
     if (unit) {
       const works = idle(unit) ? targets(seen, unit) : [];
-      const panel = unitPanel(seen, unit, party.draft, works, queue().length, note, {
+      const panel = unitPanel(seen, unit, party.draft, works, others(), note, {
         give,
         next,
         cancel: (u) => (actions.draft(drop(party.draft, u.id)), choose(u)),
-        skip: () => (resting.add(unit.id), queue().length ? next() : choose(undefined)),
+        skip: () => (resting.add(unit.id), others() ? next() : choose(undefined)),
         close: () => choose(undefined),
       });
       const away = picked && (picked.x !== cellOf(unit).x || picked.y !== cellOf(unit).y) ? picked : null;
@@ -127,16 +159,20 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
         here && (here.regiments.length || here.ships.length) ? el('div', { className: 'acts' }, button('Войска здесь ›', () => ((chosen = null), render()), 'chip')) : null,
       ];
     }
-    const ready = queue();
-    const call = ready.length ? el('div', { className: 'acts' }, button(`Ждут приказа: ${ready.length} ›`, next, 'main')) : null;
-    if (!picked) return [line(ready.length ? 'Коснитесь клетки или отряда.' : 'Все отряды при деле. Коснитесь клетки.'), call];
+    const [left, stop] = [others(), stopHere()];
+    const still = stop ? waitingAt(stop, party.draft, resting) : [];
+    // Над списком войск: у большого флота он длиннее карточки.
+    const call = left || still.length ? el('div', { className: 'acts' },
+      still.length > 0 && button(still.length > 1 ? 'Пусть стоят' : 'Пусть стоит', () => stay(still)),
+      left > 0 && button(stop ? `Следующий › ${left}` : `Ждут приказа: ${left} ›`, next, 'main')) : null;
+    if (!picked) return [line(left ? 'Коснитесь клетки или отряда.' : 'Все отряды при деле. Коснитесь клетки.'), call];
     const info = cellInfo(party.game, seen, party.me, picked.x, picked.y);
     const faces = info.units.map((u) => {
       const b = button('', () => choose(u), 'chip');
       b.append(icon(u.kind) ?? '', unitName(u.kind));
       return b;
     });
-    return [...info.lines.map((text) => line(text)), faces.length ? el('div', { className: 'acts' }, ...faces) : null, ...troopRows(picked), call];
+    return [...info.lines.map((text) => line(text)), faces.length ? el('div', { className: 'acts' }, ...faces) : null, call, ...troopRows(picked)];
   }
 
   function render(): void {
@@ -144,6 +180,7 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     const hints = aim ? aim.hints : unit && idle(unit) ? targets(seen, unit).map((o) => ({ x: Number(o.x), y: Number(o.y), sign: o.order })) : [];
     actions.mark({ picked: picked && `${picked.x},${picked.y}`, hints, orders: draftMarks(seen, party.me, party.draft) });
     fill(root, ...body());
+    actions.waiting(ready().length);
   }
 
   function pickForAim({ make, put: place, hints }: Aim, x: number, y: number): void {
@@ -202,8 +239,11 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
       if (!fresh) return render();
       // Новый ход: первый ждущий отряд уже выбран, как в оригинале.
       resting = new Set();
+      stops = forceStops(now.game, now.me);
       picked = null;
-      choose(queue()[0]);
+      const [unit, stop] = [queue()[0], stops.find(waits)];
+      if (!unit && stop) visit(stop);
+      else choose(unit);
     },
   };
 }

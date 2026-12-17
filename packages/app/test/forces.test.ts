@@ -8,6 +8,7 @@ import { capitalOf, rulerOf } from '@imp/rules/modules/politics';
 import type { Shelf } from '@imp/rules/modules/stock';
 import { check, seenOf } from '../src/draft.ts';
 import { attack, attackReach, dropForce, forceOrderOf, forcesAt, landingReach, march, marchReach, mission, putForce, sail, sailReach } from '../src/forceOrders.ts';
+import { forceStops, waitingAt } from '../src/forceQueue.ts';
 import { orderText } from '../src/orderWords.ts';
 import { begin, endTurn, findWorld, loadParty, politics, saveParty, type Party } from '../src/party.ts';
 
@@ -117,4 +118,25 @@ test('Часть 9: область взята по суше и через мор
   party = endTurn(give(party, attack(ME, ids(aboard), OVERSEA)));
   assert.equal(owns(party, OVERSEA), true, 'область взята через море');
   assert.ok(regiments(party).some((r) => r.province === OVERSEA));
+});
+
+test('Часть 11: «Следующий ›» видит полки и корабли без приказа, но не дозор, высадку и разбитых', () => {
+  const party = start();
+  const { x, y } = capital(party);
+  const names = ids(regiments(party));
+  const none = new Set<string>();
+  const stops = forceStops(party.game, ME);
+  assert.deepEqual(stops.map((s) => [s.key, s.at]), [['regiments', { x, y }], ['ships', { x, y }]]);
+  assert.deepEqual(waitingAt(stops[0]!, [], none), names);
+  assert.deepEqual(waitingAt(stops[0]!, putForce([], attack(ME, names.slice(1), LAND)), none), names.slice(0, 1));
+  assert.deepEqual(waitingAt(stops[0]!, [], new Set(names)), []);
+
+  const { modules } = party.game.state;
+  const { ships: fleet } = modules[NAVY] as NavyState;
+  const change = (patch: Record<string, unknown>): Party['game'] => ({ ...party.game, state: { ...party.game.state, modules: { ...modules, ...patch } } });
+  const zone = seaZones(party.game.board).zoneOf.values().next().value!;
+  const keysWith = (kind: string): string[] => forceStops(change({ [NAVY]: { ...(modules[NAVY] as NavyState), ships: fleet.map((s) => (s.owner === ME ? { ...s, at: zone, mission: { kind, courage: 'bold' } } : s)) } }), ME).map((s) => s.key);
+  assert.deepEqual([keysWith('anchor'), keysWith('patrol'), keysWith('landing')], [['regiments', 'ships'], ['regiments'], ['regiments']]);
+  const broken = change({ [ARMY]: { regiments: regiments(party).map((r) => ({ ...r, losses: 99 })) } });
+  assert.deepEqual(forceStops(broken, ME).map((s) => s.key), ['ships']);
 });

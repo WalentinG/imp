@@ -5,7 +5,7 @@ import type { Party } from './party.ts';
 export type Draft = readonly Order[];
 
 /** Партия глазами игрока: её читают экраны и по ней проверяются приказы. */
-export const seenOf = ({ game, me }: Party): Game => seenBy(game, me);
+export const seenOf = ({ game, me }: Pick<Party, 'game' | 'me'>): Game => seenBy(game, me);
 
 /** Можно ли отдать приказ и почему нет; `seen` — из `seenOf`. */
 export const check = (seen: Game, order: Order): Verdict => validate(seen, order);

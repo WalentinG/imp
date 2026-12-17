@@ -15,7 +15,6 @@ import { powerName } from './names.ts';
 import { politics, type Party } from './party.ts';
 import { reportScreen } from './reportScreen.ts';
 import { scienceScreen } from './scienceScreen.ts';
-import { waiting } from './unitOrders.ts';
 
 /** Вкладки первой версии; первая — карта с карточкой клетки, у остальных своя панель в `panes`. */
 const TABS: readonly string[] = ['Карта', 'Хозяйство', 'Рынок', 'Наука', 'Страны'];
@@ -31,7 +30,7 @@ export interface GameActions {
 export function gameScreen(party: Party, actions: GameActions): HTMLElement {
   const top = el('header');
   const map = mapView((x, y) => card.pick(x, y));
-  const card = cellCard(party, { draft: (next) => show(actions.setDraft(next)), mark: map.mark, focus: map.focus });
+  const card = cellCard(party, { draft: (next) => show(actions.setDraft(next)), mark: map.mark, focus: map.focus, waiting: (count) => ((idle = count), label()) });
   const economy = economyScreen(party, { draft: (next) => show(actions.setDraft(next)) });
   const market = marketScreen(party, { draft: (next) => show(actions.setDraft(next)) });
   const science = scienceScreen(party, { draft: (next) => show(actions.setDraft(next)) });
@@ -47,7 +46,13 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
     toStart: actions.toStart,
   });
   let last = party;
+  let idle = 0;
   const end = button('Закончить ход', () => (show(actions.endTurn()), result.open(last)), 'wide main');
+  function label(): void {
+    const over = endingOf(last) !== null;
+    end.disabled = over;
+    end.textContent = over ? 'Партия окончена' : ['Закончить ход', last.draft.length && `приказов: ${last.draft.length}`, idle && `ждут: ${idle}`].filter(Boolean).join(' · ');
+  }
 
   const tabs = el('nav');
   const open = (index: number): void => {
@@ -65,16 +70,12 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
   function show(now: Party): void {
     const { game, me } = (last = now);
     const money = (seenBy(game, me).state.modules[STOCK] as StockState)[me]?.money ?? 0;
-    const over = endingOf(now)?.text ?? null;
     top.replaceChildren(
       button('☰', actions.toStart),
       ...(now.events.length ? [button('Итог', () => result.open(last))] : []),
       el('span', { textContent: `${powerName(me)} · ${game.state.year} · ход ${game.state.turn}` }),
       el('span', {}, icon('money'), `казна ${money} · области ${provincesHeld(game.state.settings, politics(game), me)} / ${provincesToWin(game.board, game.state.settings)}`),
     );
-    const idle = waiting(seenBy(game, me), now.draft, me).length;
-    end.disabled = over !== null;
-    end.textContent = over ? 'Партия окончена' : ['Закончить ход', now.draft.length && `приказов: ${now.draft.length}`, idle && `ждут: ${idle}`].filter(Boolean).join(' · ');
     // Черновик карту не меняет: она перерисовывается только с новым ходом.
     if (game !== shown) map.show((shown = game), me);
     card.show(now);
