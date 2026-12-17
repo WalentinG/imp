@@ -37,11 +37,12 @@ export function reportScreen(actions: ReportActions): ReportScreen {
       });
       fill(
         root,
-        el('h2', { textContent: ending ? 'Конец партии' : `Итог хода ${party.game.state.turn - 1}` }),
+        el('h2', { textContent: ending ? 'Конец партии' : party.game.state.turn > 1 ? `Итог хода ${party.game.state.turn - 1}` : 'Первый ход' }),
         ending && el('p', { textContent: ending.text, className: `ending ${ending.kind}` }),
-        ...(parts.length ? parts : [el('p', { textContent: 'За ход ничего заметного не случилось.', className: 'note' })]),
+        ...(parts.length ? parts : [el('p', { textContent: 'Ничего заметного не случилось.', className: 'note' })]),
         ending && button('Новая партия', actions.toStart, 'wide main'),
         button(ending ? 'Посмотреть карту' : 'Дальше', close, ending ? 'wide' : 'wide main'),
+        !ending && button('К началу', actions.toStart, 'wide'),
       );
       root.hidden = false;
       root.scrollTop = 0;
