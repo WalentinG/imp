@@ -2,7 +2,9 @@
 import type { Game, PowerId } from '@imp/rules';
 import { atlasMap, canvases, openLand, type AtlasMap, type Camera } from './atlas.ts';
 import { button, el, fill } from './dom.ts';
-import { mapData, middleOf } from './mapData.ts';
+import { seenOf, type Draft } from './draft.ts';
+import { draftBoard, draftMarks, type Mark } from './draftMarks.ts';
+import { mapData, middleOf, type MapBoard } from './mapData.ts';
 import { drawMarks, veilPath, type Marks } from './mapMarks.ts';
 import { miniMap } from './miniMap.ts';
 
@@ -14,8 +16,8 @@ const SVG = 'http://www.w3.org/2000/svg';
 
 export interface MapView {
   readonly root: HTMLElement;
-  /** Показать снимок державы; место на карте и отметки остаются. */
-  show(game: Game, me: PowerId): void;
+  /** Показать снимок державы и приказы черновика на нём; место на карте и отметки остаются. Другой черновик землю не пересчитывает. */
+  show(game: Game, me: PowerId, draft: Draft): void;
   /** Отметки поверх карты: выбранная клетка, куда нажать, приказы. Меняются только названные. */
   mark(next: Partial<Marks>): void;
   /** Подвинуть карту, чтобы клетка оказалась посередине; `onlyHidden` — только если её не видно. До первого показа запоминается последний вызов. */
@@ -25,6 +27,9 @@ export interface MapView {
 export function mapView(onCell: (x: number, y: number) => void): MapView {
   let map: AtlasMap | null = null;
   let last: { game: Game; me: PowerId } | null = null;
+  /** Приказы, которые видно на карте, и снимок без них. */
+  let planned: readonly Mark[] = [];
+  let bare: MapBoard | null = null;
   let marks: Marks = { picked: null, hints: [], orders: [] };
   let at: Camera = { left: 0, top: 0, cell: 1 };
   let home: { x: number; y: number } | null = null;
@@ -83,7 +88,8 @@ export function mapView(onCell: (x: number, y: number) => void): MapView {
     try {
       const { grid, board } = mapData(game, me);
       openLand(map, grid, !first);
-      map.show(board);
+      bare = board;
+      map.show(draftBoard(board, seenOf(last), me, planned));
       veil.setAttribute('d', veilPath(board.hidden, CELL));
       mini.show(game, board, me, map.color);
       home = board.towns.find((t) => t.type === 'capital' && board.owners[t.province] === me) ?? home;
@@ -122,9 +128,14 @@ export function mapView(onCell: (x: number, y: number) => void): MapView {
       marks = { ...marks, ...next };
       pens.innerHTML = drawMarks(marks, CELL);
     },
-    show(game, me) {
+    show(game, me, draft) {
+      const same = last?.game === game && last.me === me;
       last = { game, me };
-      draw();
+      const marks = draftMarks(seenOf(last), me, draft);
+      if (same && JSON.stringify(marks) === JSON.stringify(planned)) return;
+      planned = marks;
+      if (same && map && bare) map.show(draftBoard(bare, seenOf(last), me, marks));
+      else draw();
     },
   };
 }

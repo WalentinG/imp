@@ -60,7 +60,7 @@ export function forceCard(actions: ForceActions): ForceCard {
     const { me, draft } = party;
     const cell = cellAt(seen.board, x, y);
     if (!cell) return [];
-    const here = forcesAt(seen, me, cell);
+    const here = forcesAt(seen, me, cell, draft);
     /** Кнопка приказа; чего сейчас нельзя — мелкой строкой с причиной, а не серой кнопкой. */
     const act = (label: string, verdict: Verdict, go: () => void): HTMLElement =>
       verdict.ok ? button(label, go) : el('small', { className: 'no', textContent: `${label.replace('…', '')}: ${plain(verdict.reason)}` });

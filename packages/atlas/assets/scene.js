@@ -129,8 +129,18 @@ function roadSlope(o,roads){
  const slope={...o,h:o.h*(1-Math.min(.38,lower/height))}
  return overlapsRoad(roads.filter(p=>!p.banks),slope)?o:slope
 }
+// Дороги и постройки те же — заново встают только фигуры: приказ в черновике дорог не пересчитывает.
+let laid=null,laidObjects=[]
 function refreshGame(){
- const g=active.grid,L=g.cellSize??128;
+ const g=active.grid,key=JSON.stringify([g.cells,g.towns,g.levels,g.roads,g.forts])
+ if(laid?.key!==key||laid.nature!==naturalSprites){layRoads(g);laid={key,nature:naturalSprites};laidObjects=objects}
+ planRoads()
+ objects=laidObjects.slice()
+ addFigures(g)
+ sceneRevision=active.revision
+}
+function layRoads(g){
+ const L=g.cellSize??128;
  world.cities=(g.towns||[]).map(t=>({city:t.name,x:t.x+shift(t.y)+.5+(t.dx||0),y:t.y+.5+(t.dy||0)}))
  const sites=[]
  for(const o of siteSprites(g,L,(type,level)=>buildingSprite[type+level]?.name)){
@@ -162,10 +172,11 @@ function refreshGame(){
  clearPastures(g)
  objects.push(...sites)
  objects.sort((a,b)=>a.layer-b.layer||a.v-b.v)
+}
+function addFigures(g){
  for(const t of g.units||[]){ // фигуры редактора; отряды партии рисует figures.js
   const s=sprite[{wood:'unit-builder',farm:'unit-engineer',scout:'unit-explorer'}[t.kind]],w=.98*S*s.image.width/s.image.height
   const u=(t.x+shift(t.y)+.5)*S,v=(t.y+.5)*S*K
   objects.push({light:lightAt(active.mesh,u/S,v/(S*K)),id:s.id,sprite:s,u,v:v+.27*S,w,h:1,layer:5})
  }
- sceneRevision=active.revision
 }

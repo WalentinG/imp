@@ -52,10 +52,16 @@ const PAINT={
  army(s){plate(SHAPES.shield,s.color);text(s.count,0,3)},
  fleet(s){plate(SHAPES.sail,'#f4ecd8');plate(SHAPES.hull,s.color);text(s.count,0,7.5,9)},
  badge(s){plate(SHAPES.disc,s.color);text(s.count,0,3.6)},
- unit(s){plate(SHAPES.disc,s.ordered?'#8a8a86':s.color);glyph(s.unit)},
+ unit(s){plate(SHAPES.disc,s.color);glyph(s.unit)},
  lot(s){plate(SHAPES.disc,s.color);glyph('lot')},
  fort(s){plate(SHAPES.tower,'#75695d');text(s.count,0,5.5)},
  deposit(s){const [color,sign]=ORES[s.ore]||['#666','?'];plate(SHAPES.ore,color);text(sign,0,3,8)},
+ // Стройка из черновика: та же доска, но пустая внутри и пунктиром.
+ plan(s){
+  ctx.save();ctx.fillStyle='#fff8e4b0';ctx.fill(SHAPES.board);ctx.setLineDash([3,2]);ctx.lineWidth=1.6;ctx.strokeStyle='#8a4a00';ctx.stroke(SHAPES.board);ctx.restore();
+  ctx.save();ctx.translate(-5.5,0);glyph(s.work);ctx.restore();
+  text(s.count,6,3.6)
+ },
  work(s){
   plate(SHAPES.board,'#d96f00');
   ctx.save();ctx.translate(-5.5,0);glyph(s.work);ctx.restore();

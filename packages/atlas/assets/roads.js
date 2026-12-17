@@ -265,6 +265,21 @@ function roadOrder(unit,x,y,board){
  if(!unit||unit.kind!=='engineer'||!canDrawRoad(unit.x,unit.y,x,y,{...active.grid,roads:board.roads}))return null
  return {power:unit.owner,unit:unit.id,order:'road',x,y}
 }
+// Дороги черновика: те же пути, что построятся; участок зависит только от своих концов и земли.
+let roadPlans=[]
+function planRoads(){
+ const roads=active.board?.plans?.roads
+ roadPlans=roads?.length?planTracks({...active.grid,roads},objects.filter(o=>o.layer===3||o.layer===4)):[]
+}
+function drawRoadPlans(){
+ if(!roadPlans.length)return
+ ctx.save();ctx.lineCap='butt'
+ for(const [color,width,dash] of [['#2b1c0ce0',ROAD_WIDTH+2.4,[]],['#fff1a5',ROAD_WIDTH-1,[5,4]]]){
+  ctx.strokeStyle=color;ctx.lineWidth=width;ctx.setLineDash(dash)
+  for(const path of roadPlans)ctx.stroke(path)
+ }
+ ctx.restore()
+}
 let roadPreview=null,roadStart=null
 function previewRoad(unit,x,y){
  roadPreview=null

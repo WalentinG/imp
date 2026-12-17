@@ -1,4 +1,4 @@
-// Что рисуется поверх карты: выбранная клетка, где есть работа, приказы черновика. Строки SVG в координатах клетки 40×40.
+// Что рисуется поверх карты: выбранная клетка, где есть работа, значки приказов черновика. Самих отрядов с приказом двигает карта (`draftBoard`). Строки SVG в координатах клетки 40×40.
 import type { Mark } from './draftMarks.ts';
 
 const stroke = (d: string, color: string, width: number): string => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -49,11 +49,15 @@ export function drawMarks({ picked, hints, orders }: Marks, s: number): string {
   const k = s / 40;
   const square = (x: number, y: number, more: string): string => `<rect x="${left(x, y) + 1.5}" y="${y * s + 1.5}" width="${s - 3}" height="${s - 3}" rx="4" ${more}/>`;
   const center = ({ x, y }: { x: number; y: number }): [number, number] => [left(x, y) + s / 2, (y + 0.5) * s];
-  const lines = orders.map(({ from, to, sign }) => {
-    const [a, b] = [center(from), center(to)];
-    const d = `M${a.join(' ')}L${b.join(' ')}`;
-    const path = a[0] === b[0] && a[1] === b[1] ? '' : `<path d="${d}" fill="none" stroke="#fff" stroke-width="${6 * k}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${sign === 'attack' ? '#b01818' : '#1e4d8f'}" stroke-width="${3 * k}" stroke-dasharray="${7 * k} ${5 * k}" stroke-linecap="round"/>`;
-    return path + signAt(sign, b[0] + 9 * k, b[1] - 9 * k, k);
+  const stacked = new Map<string, number>();
+  const lines = orders.map(({ to, sign, goal }) => {
+    const b = center(to);
+    const d = goal ? `M${b.join(' ')}L${center(goal).join(' ')}` : '';
+    // Значки одной клетки — столбиком, иначе виден только последний.
+    const above = stacked.get(`${b}`) ?? 0;
+    stacked.set(`${b}`, above + 1);
+    const path = !goal ? '' : `<path d="${d}" fill="none" stroke="#fff" stroke-width="${6 * k}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${sign === 'attack' ? '#b01818' : '#1e4d8f'}" stroke-width="${3 * k}" stroke-dasharray="${7 * k} ${5 * k}" stroke-linecap="round"/>`;
+    return path + signAt(sign, b[0] + 9 * k, b[1] - (9 - 17 * above) * k, 0.8 * k);
   });
   const spots = hints.map(({ x, y, sign }) => square(x, y, 'fill="#ffe14d" fill-opacity="0.32" stroke="#e0a800" stroke-width="2"') + (sign ? signAt(sign, left(x, y) + s - 11 * k, (y + 1) * s - 11 * k, 0.72 * k) : ''));
   const [x, y] = (picked ?? '').split(',').map(Number);

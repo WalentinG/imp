@@ -147,12 +147,12 @@ test('Управление: ждут приказа трое; отданный �
   assert.deepEqual(waiting(busy, [], party.me), []);
 });
 
-test('Управление: цена и срок видны до приказа, приказ виден на карте стрелкой от отряда к клетке', () => {
+test('Управление: цена и срок видны до приказа, приказ ставит отряд на новую клетку со значком стройки', () => {
   const party = start();
   const seen = seenOf(party);
   const builder = unit(party, 'builder');
   const [work] = targets(seen, builder);
   assert.deepEqual(specOf(seen, work!), { cost: { lumber: 1, castIron: 1 }, turns: 1 });
   const from = seen.board.cells[builder.cell]!;
-  assert.deepEqual(draftMarks(seen, party.me, [work!]), [{ from: { x: from.x, y: from.y }, to: { x: work!.x, y: work!.y }, sign: 'improve' }]);
+  assert.deepEqual(draftMarks(seen, party.me, [work!]), [{ from: { x: from.x, y: from.y }, to: { x: work!.x, y: work!.y }, sign: 'improve', key: 'unit', names: [builder.id], work: { kind: 'level', turns: 1 } }]);
 });

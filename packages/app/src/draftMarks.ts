@@ -1,49 +1,125 @@
-// Приказы черновика на карте: откуда, куда и каким значком. DOM здесь нет.
+// Приказы черновика на карте: кто где встанет, что начнёт строить, каким значком. Партию они не меняют. DOM здесь нет.
 import type { Game, Order, PowerId } from '@imp/rules';
-import { zoneCell } from '@imp/rules/board';
+import { cellAt, zoneCell } from '@imp/rules/board';
 import { ARMY, type ArmyState } from '@imp/rules/modules/army';
-import { CIVILIANS, type CiviliansState } from '@imp/rules/modules/civilians';
+import { CIVILIANS, type CiviliansState, type Unit } from '@imp/rules/modules/civilians';
 import { NAVY, type NavyState } from '@imp/rules/modules/navy';
 import { POLITICS, capitalOf, type PoliticsState } from '@imp/rules/modules/politics';
 import type { Draft } from './draft.ts';
-import type { Point } from './forceOrders.ts';
+import type { Key, Point } from './forceOrders.ts';
+import { strongest, type MapFleet, type Snapshot } from './mapData.ts';
 import { provinceCell } from './places.ts';
 import { hiddenCells } from './unknown.ts';
+import { specOf } from './unitOrders.ts';
 
 export interface Mark {
+  /** Где отряд, полки или корабли стоят сейчас. */
   readonly from: Point;
+  /** Где встанут по приказу: там их и рисует карта. */
   readonly to: Point;
   /** Имя приказа: по нему карта берёт значок. */
   readonly sign: string;
+  readonly key: 'unit' | Key;
+  readonly names: readonly string[];
+  /** Куда нацелен приказ, если отряд туда не идёт: берег высадки. */
+  readonly goal?: Point;
+  /** Дальний конец участка дороги: сам инженер остаётся на месте. */
+  readonly road?: Point;
+  /** Стройка на клетке `to`: вид, как в снимке движка, и срок. */
+  readonly work?: { readonly kind: string; readonly turns: number };
 }
+
+/** Стройки на клетке: приказ → вид стройки в снимке. */
+const WORKS: Readonly<Record<string, string>> = { improve: 'level', town: 'town', port: 'port', fort: 'fort', rail: 'rail' };
 
 export function draftMarks(seen: Game, me: PowerId, draft: Draft): Mark[] {
   const { board, state } = seen;
-  const point = (id: number | null | undefined): Point | null => (id == null ? null : board.cells[id] ?? null);
+  const { units } = state.modules[CIVILIANS] as CiviliansState;
+  const hidden = hiddenCells(seen, me);
+  const point = (id: number | null | undefined): Point | null => (id == null ? null : { x: board.cells[id]!.x, y: board.cells[id]!.y });
   const home = (): Point | null => point(capitalOf(state.modules[POLITICS] as PoliticsState, me));
-  const town = (province: unknown): Point | null => {
-    const hidden = hiddenCells(seen, me);
-    return provinceCell(seen, me, Number(province)) ?? point(board.provinces.get(Number(province))?.cells.find((id) => !hidden.has(id)));
+  const town = (province: number): Point | null => provinceCell(seen, me, province) ?? point(board.provinces.get(province)?.cells.find((id) => !hidden.has(id)));
+
+  const ofUnit = (order: Order, unit: Unit): Mark => {
+    const from = point(unit.cell)!;
+    const aim = typeof order.x === 'number' && typeof order.y === 'number' ? { x: order.x, y: order.y } : from;
+    const mark = { from, to: aim, sign: order.order, key: 'unit' as const, names: [unit.id] };
+    if (order.order === 'road') return { ...mark, to: from, road: aim };
+    const kind = WORKS[order.order];
+    const work = kind && { kind, turns: specOf(seen, order)?.turns ?? 1 };
+    // Ж5: путеец встаёт на дальний конец участка, если там нет своего отряда.
+    const taken = order.order === 'rail' && units.some((u) => u.power === me && u.cell === cellAt(board, aim.x, aim.y)?.id);
+    return { ...mark, ...(taken && { to: from }), ...(work && { work }) };
   };
-  const ends = (order: Order): [Point | null | undefined, Point | null | undefined] => {
+  /** Один приказ полкам или кораблям из разных мест — отметка на каждое место. */
+  const ofForces = <T extends { id: string }>(order: Order, key: Key, all: readonly T[], from: (item: T) => Point | null, to: (item: T) => Point | null, goal?: Point | null): Mark[] => {
+    const places = new Map<string, Mark>();
+    for (const item of all.filter(({ id }) => (order[key] as string[]).includes(id))) {
+      const [a, b] = [from(item), to(item)];
+      if (!a || !b) continue;
+      const names = places.get(`${a.x},${a.y}`)?.names ?? [];
+      places.set(`${a.x},${a.y}`, { from: a, to: b, sign: order.order, key, names: [...names, item.id], ...(goal && { goal }) });
+    }
+    return [...places.values()];
+  };
+  return draft.flatMap((order): Mark[] => {
     if (order.unit) {
-      const from = point((state.modules[CIVILIANS] as CiviliansState).units.find((u) => u.id === order.unit)?.cell);
-      return [from, typeof order.x === 'number' && typeof order.y === 'number' ? { x: order.x, y: order.y } : from];
+      const unit = units.find((u) => u.id === order.unit);
+      return unit ? [ofUnit(order, unit)] : [];
     }
-    if (Array.isArray(order.regiments)) {
-      const first = (state.modules[ARMY] as ArmyState).regiments.find((r) => r.id === (order.regiments as string[])[0]);
-      return [town(first?.province), town(order.to)];
-    }
+    if (Array.isArray(order.regiments)) return ofForces(order, 'regiments', (state.modules[ARMY] as ArmyState).regiments, (r) => town(r.province), () => town(Number(order.to)));
     if (Array.isArray(order.ships)) {
-      const first = (state.modules[NAVY] as NavyState).ships.find((s) => s.id === (order.ships as string[])[0]);
-      const from = first?.at === undefined ? home() : point(zoneCell(board, first.at));
-      if (Array.isArray(order.to)) return [from, { x: Number(order.to[0]), y: Number(order.to[1]) }];
-      return [from, order.to === 'home' ? home() : typeof order.to === 'number' ? town(order.to) : from];
+      const at = ({ at: zone }: { at?: number }): Point | null => (zone === undefined ? home() : point(zoneCell(board, zone)));
+      const { to } = order;
+      const sea = Array.isArray(to) ? { x: Number(to[0]), y: Number(to[1]) } : null;
+      return ofForces(order, 'ships', (state.modules[NAVY] as NavyState).ships, at, (s) => sea ?? (to === 'home' ? home() : at(s)), typeof to === 'number' ? town(to) : null);
     }
-    return [null, null];
-  };
-  return draft.flatMap((order) => {
-    const [from, to] = ends(order);
-    return from && to ? [{ from: { x: from.x, y: from.y }, to: { x: to.x, y: to.y }, sign: order.order }] : [];
+    return [];
   });
+}
+
+/** Снимок державы с отметкой, кому приказ уже отдан, и стройками черновика. */
+export interface DraftBoard {
+  readonly plans: {
+    readonly roads: readonly (readonly [number, number, number, number])[];
+    readonly works: readonly { readonly x: number; readonly y: number; readonly kind: string; readonly turns: number }[];
+  };
+}
+
+/** Снимок, каким его показывает карта: отряды с приказом — серые и на новом месте, остальное прежнее. */
+export function draftBoard<T extends Snapshot>(board: T, seen: Game, me: PowerId, marks: readonly Mark[]): T & DraftBoard {
+  const same = (a: Point, b: Point): boolean => a.x === b.x && a.y === b.y;
+  const units = [...board.units];
+  const groups: Record<Key, MapFleet[]> = { regiments: [...board.armies], ships: [...board.fleets] };
+  const { ships } = seen.state.modules[NAVY] as NavyState;
+  const ordered = new Set(marks.flatMap(({ key, names }) => (key === 'ships' ? names : [])));
+  for (const { key, names, from, to } of marks) {
+    const moved = { ...to, owner: me, ordered: true };
+    if (key === 'unit') {
+      const { kind } = (seen.state.modules[CIVILIANS] as CiviliansState).units.find((u) => u.id === names[0])!;
+      const old = units.findIndex((u) => same(u, from) && u.owner === me && u.kind === kind && !('ordered' in u));
+      if (old >= 0) units.splice(old, 1, { ...moved, kind });
+      continue;
+    }
+    const list = groups[key];
+    const old = list.findIndex((g) => same(g, from) && g.owner === me && !('ordered' in g));
+    if (old < 0) continue;
+    const was = list[old]!;
+    const left = was.size - names.length;
+    // Картинка флота — его сильнейший корабль: после раздела у каждой части свой.
+    const zone = ships.find(({ id }) => id === names[0])?.at;
+    const ship = (part: readonly (typeof ships)[number][]) => (was.kind ? { kind: strongest(part) } : {});
+    const stay = ships.filter((s) => s.owner === me && s.at === zone && !ordered.has(s.id));
+    list.splice(old, 1, ...(left > 0 ? [{ ...was, ...ship(stay), size: left }] : []), { ...moved, ...ship(ships.filter(({ id }) => names.includes(id))), size: names.length });
+  }
+  return {
+    ...board,
+    units,
+    armies: groups.regiments,
+    fleets: groups.ships,
+    plans: {
+      roads: marks.flatMap(({ from, road }) => (road ? [[from.x, from.y, road.x, road.y] as const] : [])),
+      works: marks.flatMap(({ to, work }) => (work ? [{ ...to, ...work }] : [])),
+    },
+  };
 }

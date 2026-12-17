@@ -89,7 +89,6 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
     tabs.append(item);
   });
 
-  let shown: Party['game'] | null = null;
   function show(now: Party): void {
     const { game, me } = (last = now);
     const seen = seenOf(now);
@@ -100,8 +99,7 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
     who.title = 'Итог хода и выход к началу';
     const sum = (sign: string, text: string, name: string, className = ''): HTMLElement => el('span', { className, title: name, role: 'img', ariaLabel: name }, icon(sign), text);
     top.replaceChildren(who, el('span', { className: 'sums' }, sum('capital', `${held}/${goal}`, `области: ${held}, для победы нужно ${goal}`), sum('money', String(money), `казна: ${money}`, money < 0 ? 'owe' : '')));
-    // Черновик карту не меняет: она перерисовывается только с новым ходом.
-    if (game !== shown) map.show((shown = game), me);
+    map.show(game, me, now.draft);
     card.show(now);
     for (const name of Object.keys(panes)) stale.add(name);
     refresh();

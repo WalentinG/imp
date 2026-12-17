@@ -7,6 +7,7 @@ import { ARMY, type ArmyState, type Regiment } from '@imp/rules/modules/army';
 import { NAVY, type NavyState, type Ship } from '@imp/rules/modules/navy';
 import { POLITICS, capitalOf, rulerOf, type PoliticsState } from '@imp/rules/modules/politics';
 import { check, type Draft } from './draft.ts';
+import { draftMarks } from './draftMarks.ts';
 import { hiddenCells } from './unknown.ts';
 
 /** Поле приказа с именами: полки или корабли. */
@@ -54,14 +55,23 @@ export interface Forces {
   readonly ships: readonly Ship[];
 }
 
-export function forcesAt(seen: Game, me: PowerId, cell: Cell): Forces {
+/** С черновиком — как на карте: полки и корабли с приказом стоят уже на новом месте. */
+export function forcesAt(seen: Game, me: PowerId, cell: Cell, draft: Draft = []): Forces {
   const { regiments } = seen.state.modules[ARMY] as ArmyState;
   const { ships } = seen.state.modules[NAVY] as NavyState;
   const zone = seaZones(seen.board).zoneOf.get(cell.id);
   const home = !zone && capitalOf(seen.state.modules[POLITICS] as PoliticsState, me) === cell.id;
+  const land = !!cell.province && !cell.terrain?.water;
+  /** По приказу: имя → стоит ли оно здесь. */
+  const moved = new Map<string, boolean>();
+  for (const { key, names: all, to } of draftMarks(seen, me, draft)) {
+    const there = cellAt(seen.board, to.x, to.y)!;
+    const here = key === 'ships' ? (zone ? seaZones(seen.board).zoneOf.get(there.id) === zone : there.id === cell.id) : land && there.province === cell.province;
+    if (key !== 'unit') for (const name of all) moved.set(name, here);
+  }
   return {
-    regiments: cell.province && !cell.terrain?.water ? regiments.filter((r) => r.owner === me && r.province === cell.province) : [],
-    ships: ships.filter((s) => s.owner === me && (zone ? s.at === zone : home && s.at === undefined)),
+    regiments: regiments.filter((r) => r.owner === me && (moved.get(r.id) ?? (land && r.province === cell.province))),
+    ships: ships.filter((s) => s.owner === me && (moved.get(s.id) ?? (zone ? s.at === zone : home && s.at === undefined))),
   };
 }
 

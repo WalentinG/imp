@@ -62,7 +62,7 @@ test('Новый Свет: цели приказов — только откры
   assert.equal(canAim(seenOf(party), ME, [], 0, 9), true, 'открытое море');
 });
 
-test('Новый Свет: подсветка целых областей и зон моря и стрелки приказов не заходят на закрытое', () => {
+test('Новый Свет: подсветка целых областей и зон моря и отметки приказов не заходят на закрытое', () => {
   const party = start();
   const seen = seenOf(party);
   const { open } = sailReach(seen, ME, ships(party));
@@ -75,6 +75,7 @@ test('Новый Свет: подсветка целых областей и з�
   const marks = draftMarks(seenOf(found), ME, [order]);
   assert.equal(marks.length, 1);
   assert.equal(isHidden(found, cell(found, marks[0]!.to)), false);
+  assert.equal(isHidden(found, cell(found, marks[0]!.goal!)), false);
 });
 
 test('Новый Свет: итог хода молчит о незнакомых землях и племенах', () => {

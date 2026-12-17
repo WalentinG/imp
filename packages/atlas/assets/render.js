@@ -73,9 +73,10 @@ function fullFrame(){
  // A provincial boundary passes underneath the bridge deck.
  drawCrossings(visible)
  }
- let boundaries=false
+ let boundaries=false,plans=false
  for(const o of objects){
   if(!boundaries&&o.layer>=3){boundaryLayer();boundaries=true}
+  if(!plans&&o.layer>=5){drawRoadPlans();plans=true} // поверх леса и городов, под знаками и отрядами
   if(o.id===-2||o.anchor)continue
   const {u,h:ratio,sprite:s}=o;
   const town=towns.TOWN[s.name]
@@ -103,6 +104,7 @@ function fullFrame(){
   if(town)drawRoadGates(o)
  }
  if(!boundaries)boundaryLayer()
+ if(!plans)drawRoadPlans()
  if(provinceView)overlay.drawProvinces(visible);
  overlay.drawCityLabels();
  signs.drawSigns(visible);
