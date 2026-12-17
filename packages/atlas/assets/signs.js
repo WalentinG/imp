@@ -1,7 +1,7 @@
 'use strict';
 // Знаки партии поверх карты: схематичные значки из placeSigns и полосы цвета по границе двух владельцев.
-// Издали значок растёт, но не выходит к соседям; флаг области растёт сильнее и лежит под остальными.
-function createSigns({ctx,S,shift,live,placeSigns,provinceNumber}){
+// Корабли и отряды вблизи — картинками (figures.js). Издали значок растёт, но не выходит к соседям; флаг области растёт сильнее и лежит под остальными.
+function createSigns({ctx,S,shift,live,placeSigns,provinceNumber,figures}){
 const INK='#1c1710',PAPER='#fff8e4';
 const ORES={iron:['#6b6b6b','Fe'],coal:['#222222','C'],copper:['#b8642a','Cu'],tin:['#7f96a2','Sn'],silver:['#9aa3a8','Ag'],gold:['#c99700','Au'],gems:['#1f9d63','Gm'],diamonds:['#2f9fd0','Dm']};
 // Рисунки внутри значка, поле от −4 до 4.
@@ -51,7 +51,8 @@ const PAINT={
  },
  army(s){plate(SHAPES.shield,s.color);text(s.count,0,3)},
  fleet(s){plate(SHAPES.sail,'#f4ecd8');plate(SHAPES.hull,s.color);text(s.count,0,7.5,9)},
- unit(s){plate(SHAPES.disc,s.color);glyph(s.unit)},
+ badge(s){plate(SHAPES.disc,s.color);text(s.count,0,3.6)},
+ unit(s){plate(SHAPES.disc,s.ordered?'#8a8a86':s.color);glyph(s.unit)},
  lot(s){plate(SHAPES.disc,s.color);glyph('lot')},
  fort(s){plate(SHAPES.tower,'#75695d');text(s.count,0,5.5)},
  deposit(s){const [color,sign]=ORES[s.ore]||['#666','?'];plate(SHAPES.ore,color);text(sign,0,3,8)},
@@ -119,13 +120,23 @@ function drawBands(){
 function spots(zoom){
  if(!current())return [];
  const {K}=live,size=max=>Math.min(max,Math.max(.6,1/zoom)),small=size(1.25),large=size(2.2);
- return signs.map(s=>({s,x:(s.x+shift(s.y)+.5+s.dx)*S,y:(s.y+.5)*S*K+s.dy*S,k:s.kind==='owner'?large:small}))
+ return signs.flatMap(s=>{
+  const sign={s,x:(s.x+shift(s.y)+.5+s.dx)*S,y:(s.y+.5)*S*K+s.dy*S,k:s.kind==='owner'?large:small};
+  if(!figures.shown(s,zoom))return [sign];
+  const [x,y,w,h]=figures.box(s),picture={s,picture:true,x:x+w/2,y:y+h/2,k:h/20};
+  if(s.kind==='unit')return [picture];
+  // Число кораблей: дома — на клетке столицы, в море — у кормы.
+  const badge={...sign,s:{...s,kind:'badge'}};
+  return [picture,s.home?badge:{...badge,x:x+.25*S,y:y+h-.11*S}]
+ })
 }
 function drawSigns(visible){
  if(!current())return;
  ctx.save();ctx.lineCap=ctx.lineJoin='round';ctx.textAlign='center';
- for(const {s,x,y,k} of spots(live.zoom)){
-  if(!visible(x,y))continue;
+ const list=spots(live.zoom).filter(({x,y})=>visible(x,y));
+ for(const p of list)if(p.picture)figures.draw(p.s);
+ for(const {s,x,y,k,picture} of list){
+  if(picture)continue;
   ctx.save();ctx.translate(x,y);ctx.scale(k,k);PAINT[s.kind](s);ctx.restore()
  }
  ctx.restore()

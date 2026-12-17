@@ -6,7 +6,7 @@ let board,step,marks,placed=[];
 const font=px=>'bold '+px+'px Georgia,serif';
 // Прямоугольники, которые имя не закрывает: города с подписями, фигуры, знаки и закрытое.
 function taken(signs){
- const {active,objects,world}=live,list=signs.map(({x,y,k})=>[x-13*k,y-10*k,x+13*k,y+10*k]);
+ const {active,objects,world}=live,list=signs.map(({s,x,y,k,picture})=>s.kind==='unit'&&!picture?[x-.4*S,y-.55*S,x+.4*S,y+.35*S]:[x-13*k,y-10*k,x+13*k,y+10*k]); // отряд издали бережёт место фигуры
  for(const o of objects)if(o.layer>=4){
   const h=o.w*o.sprite.image.height/o.sprite.image.width*1.07,[ax,ay]=o.sprite.anchor;
   list.push([o.u-o.w*ax,o.v-h*ay,o.u+o.w*(1-ax),o.v+h*(1-ay)+4])

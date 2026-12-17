@@ -6,14 +6,14 @@ const fail=text=>{console.error('build: '+text);process.exit(1)}
 
 // Нулевой байт в первой строке: grep и rg считают собранный файл двоичным и не печатают его строки.
 const BUILT='//\0 собрано build.cjs, не править и не читать\n'
-const modules=['math','grid','scenarios','water','regions','mountains','relief','lighting','surface','placement','game','signs','names','world']
+const modules=['math','grid','scenarios','water','regions','mountains','relief','lighting','surface','placement','game','berths','signs','names','world']
 fs.mkdirSync('dist',{recursive:true})
 fs.writeFileSync('dist/world.js',BUILT+"'use strict';\n"+modules.map(m=>read('src/'+m+'.js')).join('\n'))
 
 // Таблица спрайтов: одна запись — одна строка файла, поэтому ошибка называет строку.
 const TABLE='assets/sprites.json',MAGIC={png:'89504e47',webp:'52494646'}
 const KEYS=['name','file','sheet','cell','cut','use','cols','fade','dim','id','anchor','type','level','cast','reach','ground','ridge','shade','lit','treeline','foot','edge','canopy']
-const ENUM={use:['texture','sheet','coast'],cast:['tree','herd','unit','field','town','building'],ground:['wide'],lit:['flat'],foot:['forest','low','summit','plain'],canopy:['leaf','scrub']}
+const ENUM={use:['texture','sheet','coast','ship'],cast:['tree','herd','unit','field','town','building'],ground:['wide'],lit:['flat'],foot:['forest','low','summit','plain'],canopy:['leaf','scrub']}
 const CELLS='.gphrsFbMw' // типы клеток grid v1, на которых бывают постройки
 let rows
 try{rows=JSON.parse(read(TABLE))}catch(e){fail(TABLE+': '+e.message)}
@@ -22,7 +22,7 @@ const table=rows.map((row,n)=>{
  const bad=text=>fail(TABLE+', строка '+(n+2)+' ('+(row.name||'без имени')+'): '+text)
  const unknown=Object.keys(row).find(key=>!KEYS.includes(key))
  if(unknown)bad('неизвестное поле '+unknown)
- if(!/^[a-z0-9-]+$/.test(row.name||''))bad('имя — строчные латинские буквы, цифры и дефис')
+ if(!/^[a-z0-9-]+$/i.test(row.name||''))bad('имя — латинские буквы, цифры и дефис')
  if(names.has(row.name))bad('имя уже занято')
  names.add(row.name)
  for(const key in ENUM)if(key in row&&!ENUM[key].includes(row[key]))bad(key+': '+ENUM[key].join(', '))

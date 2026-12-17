@@ -20,6 +20,7 @@ function provinceSeats(w){
 }
 // Знак: {kind,x,y,dx,dy,...}; dx, dy — смещение от центра клетки в долях её ширины.
 // Верх клетки: флаг области, находка, стройка, форт или купленная земля. Середина: отряды. Низ: полки слева, флоты справа.
+// У флота есть ещё место корабля berth (berths.js): вблизи рисуется картинка ship, а от знака остаётся кружок с числом.
 // Без полков и флотов отряды стоят внизу. Знаки одной клетки не накрывают друг друга.
 function placeSigns(w){
  const b=w.board,cells=new Map(),signs=[]
@@ -39,18 +40,25 @@ function placeSigns(w){
  for(const o of b.works||[])put(o.x,o.y,'middle',{kind:'work',work:o.kind,count:o.turnsLeft})
  for(const o of b.lots||[])put(o.x,o.y,'fort',{kind:'lot',owner:o.owner})
  for(const o of b.forts||[])put(o.x,o.y,'fort',{kind:'fort',count:o.level})
- for(const o of b.units||[])put(o.x,o.y,'units',{kind:'unit',unit:o.kind,owner:o.owner})
+ for(const o of b.units||[])put(o.x,o.y,'units',{kind:'unit',unit:o.kind,owner:o.owner,...(o.ordered?{ordered:true}:{})})
  for(const o of b.armies||[])put(o.x,o.y,'force',{kind:'army',owner:o.owner,count:o.size})
- for(const o of b.fleets||[])put(o.x,o.y,'force',{kind:'fleet',owner:o.owner,count:o.size})
+ const berths=shipBerths(w)
+ for(const [n,o] of (b.fleets||[]).entries()){
+  const berth=berths[n],home=w.grid.cells[o.y]?.[o.x]!=='~'
+  put(o.x,o.y,'force',{kind:'fleet',owner:o.owner,count:o.size,ship:o.kind,berth,home,left:home&&berth[0]<o.x+shift(o.y)+.5})
+ }
  for(const c of cells.values()){
   const place=(list,from,step,dy)=>list.forEach((s,i)=>signs.push({...s,color:colors.get(s.owner),x:c.x,y:c.y,dx:from+i*step,dy}))
   const row=(list,step,dy)=>{step=Math.min(step,.8/Math.max(1,list.length-1));place(list,-step*(list.length-1)/2,step,dy)}
   place(c.flag,-.37,0,-.23)
-  row(c.middle,.41,-.23)
+  if(c.units.length&&!c.fort.length)place(c.middle,.4-.41*(c.middle.length-1),.41,-.23) // справа от фигуры, а не поверх неё
+  else row(c.middle,.41,-.23)
   place(c.fort,.37,0,-.23)
+  if(c.units.length>1)for(const u of c.units)u.small=true
   row(c.units,.26,c.force.length?0:.21)
   const low=c.units.length>1?.23:.12 // выше, пока есть место: ниже стоит имя города
-  if(c.force.length===1)place(c.force,c.force[0].kind==='army'?-.33:.33,0,low)
+  if(c.force[1]?.left)c.force.reverse() // число флота — на той стороне города, где корабль
+  if(c.force.length===1)place(c.force,c.force[0].kind==='army'||c.force[0].left?-.33:.33,0,low)
   else row(c.force,.66,low)
  }
  return signs.sort((a,b)=>(b.kind==='owner')-(a.kind==='owner')||a.y-b.y)

@@ -162,16 +162,10 @@ function refreshGame(){
  clearPastures(g)
  objects.push(...sites)
  objects.sort((a,b)=>a.layer-b.layer||a.v-b.v)
- for(const t of g.units||[]){
-  const s=sprite[{wood:'unit-woodcutter',farm:'farmer',scout:'unit-scout'}[t.kind]],farm=s.name==='farmer',img=s.image;
-  const w=Math.min(.96,.98*img.width/img.height)*S*(farm?.74:1);
-  const u=(t.x+shift(t.y)+.5)*S,v=(t.y+(farm?.46:.5))*S*K;
-  const height=w*img.height/img.width;
-  const [ax,ay]=s.anchor;
-  objects.push({light:lightAt(active.mesh,u/S,v/(S*K)),id:s.id,sprite:s,u:u+(ax-.5)*w,v:v+(ay-.5)*height,w,h:1,layer:5})
-  
-  
+ for(const t of g.units||[]){ // фигуры редактора; отряды партии рисует figures.js
+  const s=sprite[{wood:'unit-builder',farm:'unit-engineer',scout:'unit-explorer'}[t.kind]],w=.98*S*s.image.width/s.image.height
+  const u=(t.x+shift(t.y)+.5)*S,v=(t.y+.5)*S*K
+  objects.push({light:lightAt(active.mesh,u/S,v/(S*K)),id:s.id,sprite:s,u,v:v+.27*S,w,h:1,layer:5})
  }
-
  sceneRevision=active.revision
 }

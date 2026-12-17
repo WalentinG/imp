@@ -37,18 +37,14 @@ function setRoad(w,x,y,u,v,on=true){
  w.revision++
  return w
 }
-// Виды отрядов движка → фигуры мира. Остальным видам фигуры пока нет, они не рисуются.
-const FIGURES={builder:'wood',engineer:'farm',explorer:'scout'}
 // Снимок движка (viewFor) заменяет игровые слои целиком, землю не трогает.
-// На клетку одна фигура; всех, кто на ней стоит, и остальные слои показывают знаки (signs.js) по world.board.
+// Отряды, корабли и остальное на клетках показывают знаки (signs.js) по world.board; g.units — фигуры редактора.
 function setBoard(w,board){
  const g=w.grid
  w.board=structuredClone(board)
  g.levels={...w.board.levels}
  for(const layer of ['towns','roads','ports'])g[layer]=(w.board[layer]||[]).slice()
- const first=(u,i,all)=>all.findIndex(v=>v.x===u.x&&v.y===u.y)===i
- g.units=(w.board.units||[]).filter(u=>FIGURES[u.kind]).filter(first).map(u=>({...u,kind:FIGURES[u.kind]}))
- g.forts=[]
+ g.units=[];g.forts=[]
  w.crossings=capitalCrossings(w,g.cellSize??128)
  w.revision++
  return w
