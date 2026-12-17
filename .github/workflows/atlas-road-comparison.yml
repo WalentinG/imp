@@ -1,0 +1,43 @@
+name: Atlas road comparison
+on:
+  push:
+    branches: [atlas-check-ae9d063a]
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 3
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libegl1 libgles2 libgl1-mesa-dri
+          python -m pip install Pillow
+      - run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/frames"/{before,after}
+          git checkout --detach 5db92b40d3e8f7e8274bf153c705ca0f77662489
+          npm ci
+          cd packages/atlas
+          node road-proof.cjs all
+          cp world-roads*.png "$RUNNER_TEMP/frames/before/"
+      - run: |
+          set -eu
+          git checkout --detach ae9d063a4bc5dd0f2173ebf7e33a58d15d94c1d1
+          cd packages/atlas
+          node road-proof.cjs all
+          cp world-roads*.png "$RUNNER_TEMP/frames/after/"
+          for f in world-roads*before.png; do cmp "$f" "$RUNNER_TEMP/frames/before/$f"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: atlas-road-comparison
+          path: ${{ runner.temp }}/frames
+          retention-days: 5
+      - run: npm test
