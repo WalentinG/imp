@@ -2,6 +2,7 @@
 import type { GameEvent, Order } from '@imp/rules';
 import type { Discovered } from '@imp/rules/modules/civilians';
 import type { Colonized } from '@imp/rules/modules/politics';
+import { allianceLine } from './allianceReport.ts';
 import { seenOf } from './draft.ts';
 import { endingOf, type Ending } from './ending.ts';
 import { visibleEvents } from './events.ts';
@@ -115,12 +116,15 @@ export function report(party: Party): Report {
   for (const event of events) {
     const d = (event.data ?? {}) as Data;
     const refused = refusal(event, d);
+    const alliance = allianceLine(event, me, events);
     if (refused) {
       if (refused.order.power === me) lines.push({ rank: 0, bad: true, text: `Отказ: ${orderText(seen, refused.order)} — ${plain(refused.reason)}` });
     } else if (event.type === 'stock/refused') {
       if (d.power === me && !REPEATED.test(d.id)) lines.push({ rank: 0, bad: true, tab: 'Хозяйство', text: `Склад отказал: ${claimText(d.id)} — ${d.reason}${bundleText(d.cost) ? ` (нужно: ${bundleText(d.cost)})` : ''}` });
     } else if (event.type === 'diplomacy/peaceOffered' && d.to === me) {
       if (!settled.has(d.power)) lines.push({ rank: 0, tab: 'Страны', text: `${name(d.power)} предлагает мир. Согласие — ваш приказ «мир» на экране «Страны»` });
+    } else if (alliance) {
+      lines.push({ rank: 0, tab: 'Страны', ...alliance });
     } else if (event.type === 'trade/deal') {
       const sold = d.seller === me;
       const key = `${sold ? 'Продано' : 'Куплено'}: ${word('good', d.good)}`;

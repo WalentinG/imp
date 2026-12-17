@@ -52,6 +52,7 @@ const SPARE = 192;
 
 let script: Promise<void> | null = null;
 let map: Promise<AtlasMap> | null = null;
+let ready: AtlasMap | null = null;
 let opened = '';
 let onCell: (cell: Cell) => void = () => {};
 let onView: (at: Camera) => void = () => {};
@@ -78,12 +79,15 @@ async function start(): Promise<AtlasMap> {
 /** Готовая карта; касания с этой минуты получает `tap`, положение камеры — `view`. После ошибки можно позвать снова. */
 export function atlasMap(tap: (cell: Cell) => void, view: (at: Camera) => void): Promise<AtlasMap> {
   [onCell, onView] = [tap, view];
-  map ??= start().catch((error: unknown) => {
+  map ??= start().then((opened) => (ready = opened)).catch((error: unknown) => {
     map = null;
     throw error;
   });
   return map;
 }
+
+/** Краска страны на карте; карта ещё не открыта или страны не знает — `null`. */
+export const mapColor = (owner: string): string | null => ready?.color(owner) ?? null;
 
 /** Земля считается, только если она другая: новая партия в другом мире или открылись клетки Нового Света. */
 export function openLand(on: AtlasMap, grid: Grid, keepView: boolean): void {

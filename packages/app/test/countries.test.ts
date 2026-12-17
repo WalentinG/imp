@@ -1,11 +1,16 @@
 import assert from 'node:assert/strict';
+import { readdirSync } from 'node:fs';
 import { test } from 'node:test';
+import type { GameEvent } from '@imp/rules';
 import { atWar, missionOf } from '@imp/rules/modules/diplomacy';
 import { POLITICS, minorsLeft, type PoliticsState } from '@imp/rules/modules/politics';
-import { aidPlanOf, checkAid, countryOrder, diplomacy, joinGaps, ordered, toggled, withAid } from '../src/countryOrders.ts';
+import { aidPlanOf, checkAid, countryOrder, countrySpending, diplomacy, joinGaps, ordered, toggled, withAid } from '../src/countryOrders.ts';
+import { SIGNS } from '../src/countryParts.ts';
+import { badgeOf, tiedWith, tiesOf } from '../src/countryTies.ts';
 import { check, seenOf } from '../src/draft.ts';
 import { orderText } from '../src/orderWords.ts';
 import { begin, endTurn, findWorld, type Party } from '../src/party.ts';
+import { report } from '../src/turnReport.ts';
 
 const start = (): Party => {
   const found = findWorld(1);
@@ -75,4 +80,57 @@ test('Часть 8: приказы стран названы по-русски �
   assert.equal(orderText(seen, countryOrder(party.me, 'war', 'france')), 'объявить войну: Франция');
   assert.equal(orderText(seen, countryOrder(party.me, 'peace', 'france')), 'мир: Франция');
   assert.equal(orderText(seen, countryOrder(party.me, 'join', 'alba')), 'присоединить: Шотландия');
+});
+
+test('Страны: союз, выход и пакт — приказы черновика; движок их принимает или называет причину', () => {
+  const party = start();
+  const { me } = party;
+  const [minor] = minors(party);
+  assert.deepEqual(countryOrder(me, 'ally', 'france'), { power: me, order: 'ally', to: 'france' });
+  assert.deepEqual(countryOrder(me, 'pact', minor!), { power: me, order: 'pact', minor });
+  assert.equal(reason(party, me, 'ally', 'france'), '');
+  assert.equal(reason(party, me, 'leave', 'france'), 'союза нет');
+  assert.equal(reason(party, me, 'pact', minor!), 'нет посольства');
+  const seen = seenOf(party);
+  assert.deepEqual((['ally', 'leave'] as const).map((order) => orderText(seen, countryOrder(me, order, 'france'))), ['союз: Франция', 'выйти из союза: Франция']);
+  assert.equal(orderText(seen, countryOrder(me, 'pact', 'alba')), 'пакт: Шотландия');
+});
+
+test('Страны: казна убывает на представительства черновика и план помощи', () => {
+  const party = start();
+  const { me } = party;
+  const [a, b] = minors(party) as [string, string];
+  const seen = seenOf(party);
+  assert.equal(countrySpending(seen, [], me), 0);
+  assert.equal(countrySpending(seen, withAid(seen, [countryOrder(me, 'consulate', a), countryOrder(me, 'war', 'france')], me, b, 300), me), 800);
+});
+
+test('Страны: линии — войны и союзы по одному разу, война черновика отдельно; значок — что с игроком', () => {
+  const party = start();
+  const { me } = party;
+  const [minor] = minors(party);
+  const state = { ...diplomacy(seenOf(party)), wars: [['spain', 'france'], ['france', 'spain'], ['france', me]] as [string, string][], alliances: ['holland|' + me].map((key) => key.split('|').sort().join('|')), missions: { [me]: { [minor!]: 'embassy' as const } } };
+  const ties = tiesOf(state, [countryOrder(me, 'war', 'sweden')], me);
+  assert.deepEqual(ties.map((t) => t.kind), ['ally', 'war', 'war', 'plan']);
+  assert.deepEqual(tiedWith(ties, 'france', 'war'), ['spain', me]);
+  assert.deepEqual(['france', 'spain', 'holland', minor!, 'sweden'].map((id) => badgeOf(state, me, id)), ['war', null, 'ally', 'embassy', null]);
+  assert.equal(badgeOf({ ...state, offers: [['france', me]] }, me, 'france'), 'peace');
+});
+
+test('Страны: в папке лежат ровно те картинки, что названы в коде', () => {
+  const files = readdirSync(new URL('../art/countries/', import.meta.url)).map((file) => file.replace('.webp', ''));
+  assert.deepEqual(files.sort(), [...SIGNS].sort());
+});
+
+test('Страны: итог говорит о своих союзах, вызовах и пактах, о чужих молчит', () => {
+  const party = start();
+  const { me } = party;
+  const said = (...events: GameEvent[]): string[] => report({ ...party, events }).lines.map((line) => line.text);
+  const offer = { type: 'diplomacy/allianceOffered', data: { power: 'france', to: me } };
+  assert.match(said(offer)[0]!, /^Франция предлагает союз/);
+  assert.deepEqual(said(offer, { type: 'diplomacy/allied', data: { a: me, b: 'france' } }), ['Союз заключён: Франция']);
+  assert.match(said({ type: 'diplomacy/called', data: { ally: me, victim: 'france', attacker: 'spain' } })[0]!, /^Франция зовёт на войну, напавший — Испания/);
+  assert.deepEqual(said({ type: 'diplomacy/allianceEnded', data: { power: 'france', with: me, reason: 'leave' } }), ['Союз кончился: Франция — вышла другая сторона']);
+  assert.deepEqual(said({ type: 'diplomacy/pact', data: { power: me, minor: 'alba' } }), ['Пакт заключён: Шотландия']);
+  assert.deepEqual(said({ type: 'diplomacy/allied', data: { a: 'holland', b: 'spain' } }, { type: 'diplomacy/called', data: { ally: 'spain', victim: me, attacker: 'france' } }), []);
 });

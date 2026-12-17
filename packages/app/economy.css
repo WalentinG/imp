@@ -25,12 +25,12 @@ span.fig{display:grid;place-items:center}
 .arrow{position:relative;flex:none;width:16px;height:2px;border-radius:1px;background:#8a8f88}
 .arrow::after{content:"";position:absolute;right:1px;top:-3px;width:6px;height:6px;border:solid #8a8f88;border-width:2px 2px 0 0;transform:rotate(45deg)}
 .made .out{flex:none;margin:0 14px 0 8px}.made .out .ico{display:block;width:40px;height:40px}
-.made input{-webkit-appearance:none;appearance:none;flex:1;min-width:0;height:44px;margin:0;background:none;cursor:pointer;touch-action:pan-y}
-.made input:disabled{cursor:default;opacity:.45}
-.made input::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--gold) var(--f),var(--line) var(--f))}
-.made input::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-9px;border:3px solid var(--gold);border-radius:50%;background:#fff;box-sizing:border-box}
-.made input::-moz-range-track{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--gold) var(--f),var(--line) var(--f))}
-.made input::-moz-range-thumb{width:26px;height:26px;border:3px solid var(--gold);border-radius:50%;background:#fff;box-sizing:border-box}
+.slide{-webkit-appearance:none;appearance:none;flex:1;min-width:0;height:44px;margin:0;background:none;cursor:pointer;touch-action:pan-y}
+.slide:disabled{cursor:default;opacity:.45}
+.slide::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--gold) var(--f),var(--line) var(--f))}
+.slide::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-9px;border:3px solid var(--gold);border-radius:50%;background:#fff;box-sizing:border-box}
+.slide::-moz-range-track{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--gold) var(--f),var(--line) var(--f))}
+.slide::-moz-range-thumb{width:26px;height:26px;border:3px solid var(--gold);border-radius:50%;background:#fff;box-sizing:border-box}
 .eco .num{flex:none;min-width:44px;height:44px;padding:0;border:0;background:none;font-size:24px;font-weight:700;text-align:right}
 .made .acts{flex:1}.made .acts .num{text-align:center}
 

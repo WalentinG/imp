@@ -1,18 +1,20 @@
-// Приказы дипломатии в черновике: `consulate`, `embassy`, `join`, `war`, `peace`, `aid`. DOM здесь нет.
-// Правило замены: первые пять — по одному приказу на страну, кнопка ставит и снимает; `aid` — план целиком,
+// Приказы дипломатии в черновике: `consulate`, `embassy`, `join`, `pact`, `war`, `peace`, `ally`, `leave`, `aid`. DOM здесь нет.
+// Правило замены: все, кроме последнего, — по одному приказу на страну, кнопка ставит и снимает; `aid` — план целиком,
 // один на державу. План помощи, равный плану движка (А9), приказа не требует.
 import type { Game, Order, PowerId, Verdict } from '@imp/rules';
-import { GIFTS, JOIN_RELATION } from '@imp/rules/content';
+import { GIFTS, JOIN_RELATION, MISSIONS, MISSION_COST, type Mission } from '@imp/rules/content';
 import { DIPLOMACY, missionOf, relationOf, type AidPlan, type DiplomacyState } from '@imp/rules/modules/diplomacy';
 import { check, type Draft } from './draft.ts';
 
-export type CountryOrder = 'consulate' | 'embassy' | 'join' | 'war' | 'peace';
+export type CountryOrder = 'consulate' | 'embassy' | 'join' | 'pact' | 'war' | 'peace' | 'ally' | 'leave';
+
+/** Приказы, где страна стоит в поле `to`; у остальных она в `minor`. */
+const ADDRESSED: readonly CountryOrder[] = ['war', 'peace', 'ally', 'leave'];
 
 export const diplomacy = (seen: Game): DiplomacyState => seen.state.modules[DIPLOMACY] as DiplomacyState;
 
-/** У войны и мира страна стоит в поле `to`, у остальных — в `minor`. */
 export const countryOrder = (me: PowerId, order: CountryOrder, country: string): Order =>
-  order === 'war' || order === 'peace' ? { power: me, order, to: country } : { power: me, order, minor: country };
+  ADDRESSED.includes(order) ? { power: me, order, to: country } : { power: me, order, minor: country };
 
 const about = (o: Order, me: PowerId, order: string, country: string): boolean => o.power === me && o.order === order && (o.to ?? o.minor) === country;
 
@@ -56,3 +58,8 @@ export function joinGaps(seen: Game, me: PowerId, minor: string): string[] {
     rivals.length ? `отношения не хуже у: ${rivals.join(', ')}` : '',
   ].filter(Boolean);
 }
+
+/** Сколько денег уйдёт на представительства черновика и на помощь: её план платится каждый ход. */
+export const countrySpending = (seen: Game, draft: Draft, me: PowerId): number =>
+  draft.filter((o) => o.power === me && (MISSIONS as readonly string[]).includes(o.order)).reduce((sum, o) => sum + (MISSION_COST[o.order as Mission].money ?? 0), 0) +
+  Object.values(aidPlanOf(seen, draft, me)).reduce((sum, n) => sum + n, 0);

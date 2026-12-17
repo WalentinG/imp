@@ -1,0 +1,68 @@
+/* Вкладка «Страны». Краски — в index.html; ползунок помощи — `.slide` из economy.css. */
+.countries{flex:1;min-height:0;overflow:auto;line-height:1.2;--map:min(262px,36dvh)}
+.countries p,.countries h2{margin:0}
+.countries button{border:0;border-radius:0;background:none}
+.sign{display:block;flex:none;width:34px;height:34px;object-fit:contain}
+.dot{flex:none;width:14px;height:14px;border-radius:50%}
+.soft{color:var(--soft)}
+.lands{display:flex;align-items:center;gap:3px}.lands .ico{width:22px;height:22px;margin:0}
+
+.worlds{display:flex;gap:22px;padding:0 18px}
+.countries .worlds button{min-height:44px;padding:10px 0 8px;border-bottom:3px solid transparent;color:var(--soft);font-weight:700}
+.countries .worlds button.on{border-color:var(--gold);color:var(--ink)}
+
+/* Карта: ширина по её пропорции, чтобы знаки стояли ровно на линиях */
+.sea{display:grid;place-items:center;min-height:var(--map);background:#dfe9e8}
+.world{position:relative;width:min(100%,var(--map)*var(--r));aspect-ratio:var(--r)}
+.world svg{display:block;width:100%;height:100%}
+.world path{pointer-events:none}
+.world .realm{pointer-events:auto;cursor:pointer}
+.inner,.edge,.tie path{fill:none;stroke-linejoin:round;stroke-linecap:round}
+.inner{stroke:var(--paper);stroke-width:.8;opacity:.75}
+.edge{stroke:var(--paper);stroke-width:2.4}.edge.foe{stroke:var(--bad);stroke-width:2.6}.edge.picked{stroke:var(--ink);stroke-width:3.4}
+.tie path{stroke:var(--bad);stroke-width:2.5}.tie.hot path{stroke-width:4}
+.tie.ally path{stroke:#1f6b5c;stroke-dasharray:2 6}.tie.plan path{stroke-dasharray:8 7}
+.tie path.under,.tie.ally path.under,.tie.plan path.under{stroke:var(--paper);stroke-width:7;stroke-dasharray:none;opacity:.7}
+.dim{opacity:.45}
+.mark{position:absolute;display:grid;place-items:center;width:26px;height:26px;margin:-15px 0 0 -15px;border:2px solid var(--bad);border-radius:50%;background:var(--paper);pointer-events:none}
+.mark.ally{border-color:#1f6b5c}.mark.plan{border-style:dashed}.mark .sign{width:20px;height:20px}
+.label,.names{display:none}
+
+/* Выбранная страна */
+.countries article{position:relative;display:flex;flex-direction:column;gap:12px;padding:16px 18px 12px}
+.countries h2{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 34px;font-size:30px;line-height:1}.countries h2 .dot{width:18px;height:18px}
+article>.lands{justify-content:center;font-size:20px;font-weight:700}article>.lands .ico{width:32px;height:32px}
+.countries .turn-to{position:absolute;top:9px;right:6px;width:44px;height:44px;padding:0}.countries .turn-to.back{right:auto;left:6px}
+.turn-to::after{content:"";position:absolute;top:15px;left:13px;width:12px;height:12px;border:solid var(--ink);border-width:3px 3px 0 0;transform:rotate(45deg)}.turn-to.back::after{left:18px;transform:rotate(-135deg)}
+.ties{display:flex;align-items:center;gap:14px}.ties>b{min-width:48px;font-size:28px;line-height:1;text-align:right}.ties.bad>b{color:var(--bad)}
+.ties>span{position:relative;flex:1;height:10px;border-radius:5px;background:var(--line)}
+.ties i{position:absolute;top:0;height:10px;border-radius:5px;background:var(--gold)}.ties.bad i{background:var(--bad)}
+.ties .zero{left:50%;top:-5px;width:2px;height:20px;margin-left:-1px;border-radius:0;background:var(--ink)}
+.ties .rival{top:-5px;width:14px;height:14px;margin-left:-10px;border:3px solid var(--paper);border-radius:50%}
+
+.deeds{display:flex;gap:8px}
+.countries .deed{position:relative;flex:1;min-width:0;display:grid;justify-items:center;align-content:start;gap:4px;padding:8px 2px;border-radius:16px}
+.deed .sign{width:68px;height:68px}.deed small{color:var(--soft);font-size:16px;min-height:20px}
+.deed.shut .sign{opacity:.3}.deed[aria-disabled]{cursor:default}.deed.ask{color:var(--bad)}
+.countries .deed.on{background:#f1dfb6}.deed.on::after{content:"✓";position:absolute;top:6px;right:12px;color:#7a5206;font-size:20px;font-weight:700}
+.path{gap:16px}.path .deed+.deed::before{content:"";position:absolute;left:-16px;top:42px;width:16px;height:2px;background:#c9c4b4}
+.deeds.small{justify-content:flex-end}
+.countries .small .deed{flex:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 8px}.small .deed .sign{width:32px;height:32px}.countries .small .deed.on{padding-right:32px}
+.aid{display:flex;align-items:center;gap:12px;font-size:20px}.aid .sign{width:44px;height:44px}.aid b{min-width:44px;text-align:right}.aid .gain{min-width:26px;color:#7a5206;font-size:18px}
+.tied{display:flex;gap:16px}.tied>span{margin-top:5px}.tied>div{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:0 16px}
+.countries .tied button{display:flex;align-items:center;gap:6px;min-height:44px;padding:0}.tied b{font-size:18px}
+.why{position:sticky;bottom:0;padding:8px 0;background:var(--paper);color:var(--bad);text-align:center}.why:empty{margin-top:-12px;padding:0}
+
+@media (min-width:1000px){
+  .countries{--map:min(470px,100dvh - 310px);display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:auto auto auto 1fr;gap:12px 52px;width:100%;max-width:1180px;box-sizing:border-box;margin:0 auto;padding:10px 24px 24px}
+  .worlds{padding:0}.countries .worlds button{font-size:20px}.sea,.worlds,.names{grid-column:1}
+  .sea{border-radius:18px;padding:6px 0}
+  .mark{width:30px;height:30px;margin:-17px 0 0 -17px}.mark .sign{width:24px;height:24px}
+  .label{display:block;position:absolute;translate:-50% -50%;color:#fff;font-size:17px;white-space:nowrap;pointer-events:none;-webkit-text-stroke:4px #1d2b30cc;paint-order:stroke fill}
+  .names{display:block}.names>div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 16px}.names>div+div{border-top:1px solid var(--line)}
+  .countries .names button{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 2px;border-bottom:3px solid transparent;white-space:nowrap}.countries .names button.on{border-color:var(--gold);font-weight:700}
+  .names .dot{width:12px;height:12px}.names .sign{width:24px;height:24px}
+  .countries article{grid-area:1/2/-1/3;gap:22px;padding:66px 0 0}
+  .countries h2{justify-content:flex-start;margin:0;font-size:38px}.countries h2 .dot{width:22px;height:22px}article>.lands{justify-content:flex-start}
+  .countries .turn-to{display:none}.deed .sign{width:92px;height:92px}.path .deed+.deed::before{top:54px}.tied b{font-size:20px}.why{text-align:left}
+}

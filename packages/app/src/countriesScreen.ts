@@ -1,117 +1,92 @@
-// Вкладка «Страны»: державы — области, война или мир, отношения; малые страны — отношения, представительство, помощь, чего не хватает для присоединения.
+// Вкладка «Страны»: карта Старого или Нового Света, под ней или рядом — выбранная страна; на Маке ещё и список стран.
 import type { Game } from '@imp/rules';
-import { MISSION_COST } from '@imp/rules/content';
-import { alliedWith, atWar, missionOf, relationOf, standingOf } from '@imp/rules/modules/diplomacy';
-import { playing, provincesHeld, type PoliticsState, POLITICS } from '@imp/rules/modules/politics';
+import { POLITICS, playing, type PoliticsState } from '@imp/rules/modules/politics';
+import { mapColor } from './atlas.ts';
+import { countriesMap } from './countriesMap.ts';
+import { countryColors } from './countryColors.ts';
+import { diplomacy } from './countryOrders.ts';
+import { countryPanel } from './countryPanel.ts';
+import { dot, sign, type Scene } from './countryParts.ts';
+import { badgeOf, tiesOf } from './countryTies.ts';
 import { button, el, fill } from './dom.ts';
-import { check, seenOf, type Draft } from './draft.ts';
-import { GIFT_STEPS, aidPlanOf, checkAid, countryOrder, diplomacy, joinGaps, ordered, toggled, withAid, type CountryOrder } from './countryOrders.ts';
-import { icon } from './icons.ts';
-import { plain } from './orderWords.ts';
+import { seenOf, type Draft } from './draft.ts';
 import type { Party } from './party.ts';
-import { withTech } from './techText.ts';
+import { realmMap, type RealmMap } from './realmShapes.ts';
 import { realmsOf } from './tribes.ts';
-import { powerName, word } from './words.ts';
+import { powerName } from './words.ts';
 
 export interface CountriesScreen {
   readonly root: HTMLElement;
   show(party: Party): void;
 }
 
-const title = (text: string): HTMLElement => el('h3', { textContent: text });
-const line = (text: string, className = ''): HTMLElement => el('p', { textContent: text, className });
-
 export function countriesScreen(first: Party, actions: { draft(next: Draft): void }): CountriesScreen {
-  const root = el('section', { className: 'pane' });
-  /** Кому игрок собрался объявить войну: кнопка ждёт ответа «Точно?». С новым ходом вопрос снимается. */
+  const root = el('section', { className: 'countries' });
+  let overseas = false;
+  /** Кто открыт в каждом Свете. */
+  const picked = { old: first.me, new: '' };
+  /** Кому игрок собрался объявить войну: кнопка ждёт ответа «Точно?». */
   let asking: string | null = null;
   let turn: Game | null = null;
+  /** Контуры на этот ход: черновик их не меняет. */
+  let maps: { old?: RealmMap | null; new?: RealmMap | null } = {};
 
   function show(party: Party): void {
-    if (party.game !== turn) asking = null;
+    if (party.game !== turn) [asking, maps] = [null, {}];
     turn = party.game;
     const { me, draft } = party;
-    const seen: Game = seenOf(party);
-    const state = diplomacy(seen);
+    const seen = seenOf(party);
     const politics = seen.state.modules[POLITICS] as PoliticsState;
-    const { settings } = seen.state;
+    const state = diplomacy(seen);
+    const realms = realmsOf(seen);
+    const colors = countryColors(Object.values(politics.owners));
+    const why = el('p', { className: 'why', ariaLive: 'polite' });
+    const again = (): void => show(party);
 
-    /** Кнопка ставит приказ и снимает его; у недоступной — причина из `check`. */
-    function act(order: CountryOrder, country: string, label: string): HTMLButtonElement {
-      const on = ordered(draft, me, order, country);
-      const verdict = check(seen, countryOrder(me, order, country));
-      const b = button(on ? `✓ ${label} — отменить` : verdict.ok ? label : `${label} — ${withTech(plain(verdict.reason), (t) => !!t.embassies)}`, () => actions.draft(toggled(draft, me, order, country)));
-      b.disabled = !on && !verdict.ok;
+    const powers = playing(seen.board, seen.state.settings, politics).filter((p) => p !== me);
+    const tribes = [...realms.tribes, ...realms.distant, ...realms.colonies.map((c) => c.tribe)];
+    const side = overseas ? 'new' : 'old';
+    const all = overseas ? tribes : [me, ...powers, ...realms.minors];
+    // Открытая страна могла пасть или войти в империю.
+    const id = (picked[side] = all.includes(picked[side]) ? picked[side] : (all[0] ?? ''));
+
+    const scene: Scene = {
+      seen, me, draft, state, politics, ties: tiesOf(state, draft, me),
+      color: (who) => mapColor(who) ?? colors.get(who) ?? '#8a8f88',
+      go(who) {
+        overseas = tribes.includes(who);
+        picked[overseas ? 'new' : 'old'] = who;
+        asking = null;
+        again();
+      },
+      set: (next) => ((asking = null), actions.draft(next)),
+      say: (text) => void (why.textContent = text),
+    };
+
+    const world = (name: string, far: boolean): HTMLButtonElement => {
+      const b = button(name, () => ((overseas = far), (asking = null), again()), overseas === far ? 'on' : '');
+      if (overseas === far) b.ariaCurrent = 'true';
       return b;
-    }
-    const ask = (country: string | null): void => ((asking = country), show(party));
-    /** Война — с вопросом; отменить уже стоящий приказ можно сразу. */
-    function war(country: string): HTMLElement {
-      const b = act('war', country, 'Объявить войну');
-      if (b.disabled || ordered(draft, me, 'war', country)) return b;
-      if (asking !== country) return button('Объявить войну', () => ask(country));
-      const declare = (): void => ((asking = null), actions.draft(toggled(draft, me, 'war', country)));
-      return el('span', { className: 'acts' }, button('Точно?', declare, 'danger'), button('Отмена', () => ask(null)));
-    }
-    /** Война и мир: что из двух предложить, решает то, идёт ли война. */
-    const warOrPeace = (country: string, offered: boolean): HTMLElement =>
-      atWar(state, me, country) ? act('peace', country, offered ? 'Принять мир' : 'Предложить мир') : war(country);
-    const block = (head: string | HTMLElement, notes: readonly (string | false)[], ...buttons: (HTMLElement | false)[]): HTMLElement =>
-      el('div', { className: 'country' }, el('p', {}, head instanceof HTMLElement ? head : el('b', { textContent: head })), ...notes.filter((n): n is string => !!n).map((n) => line(n)), el('div', { className: 'acts' }, ...buttons));
+    };
+    const step = (by: 1 | -1): HTMLButtonElement => {
+      const b = button('', () => scene.go(all[(all.indexOf(id) + by + all.length) % all.length]!), by < 0 ? 'turn-to back' : 'turn-to');
+      b.title = b.ariaLabel = by < 0 ? 'Предыдущая страна' : 'Следующая страна';
+      return b;
+    };
+    const item = (who: string): HTMLButtonElement => {
+      const badge = badgeOf(state, me, who);
+      const b = el('button', { type: 'button', className: who === id ? 'on' : '', onclick: () => scene.go(who) }, dot(scene, who), powerName(who), badge && sign(badge));
+      if (who === id) b.ariaCurrent = 'true';
+      return b;
+    };
+    const list = (ids: readonly string[]): HTMLElement | false => ids.length > 0 && el('div', {}, ...ids.map(item));
 
-    function power(other: string): HTMLElement {
-      const offered = state.offers.some(([from, to]) => from === other && to === me);
-      return block(powerName(other), [
-        `областей ${provincesHeld(settings, politics, other)} · ${atWar(state, me, other) ? 'война' : 'мир'}${alliedWith(state, me, other) ? ' · союз' : ''} · отношения ${standingOf(state, me, other)}`,
-        offered && 'Предлагает мир: согласие — свой приказ «мир».',
-      ], warOrPeace(other, offered));
-    }
-
-    /** Малая страна или независимое племя: племени войны не объявляют (Й16), и становится оно колонией (Й37). */
-    function minor(country: string, tribe = false): HTMLElement {
-      const mission = missionOf(state, me, country);
-      const gaps = joinGaps(seen, me, country).map(plain);
-      const sum = aidPlanOf(seen, draft, me)[country] ?? 0;
-      const at = GIFT_STEPS.indexOf(sum);
-      const gift = (by: number): HTMLButtonElement => {
-        const next = GIFT_STEPS[at + by];
-        const verdict = next === undefined ? null : checkAid(seen, draft, me, country, next);
-        const b = button(by > 0 ? (verdict && !verdict.ok ? `+ — ${plain(verdict.reason)}` : '+') : '−', () => next !== undefined && actions.draft(withAid(seen, draft, me, country, next)));
-        b.disabled = !verdict?.ok;
-        return b;
-      };
-      return block(el('span', {}, mission && icon(mission), el('b', { textContent: powerName(country) })), [
-        `отношения ${relationOf(state, me, country)} · ${mission ? word('mission', mission) : 'представительства нет'}${atWar(state, me, country) ? ' · война' : ''}`,
-        gaps.length ? `${tribe ? 'Чтобы стало колонией, не хватает' : 'Для присоединения не хватает'}: ${gaps.join('; ')}.` : tribe ? 'Можно сделать колонией.' : 'Можно присоединить.',
-        tribe && 'Нападают без объявления войны: по карте, с кораблей — через высадку.',
-      ],
-        !mission && act('consulate', country, `Консульство за ${MISSION_COST.consulate.money}`),
-        mission === 'consulate' && act('embassy', country, `Посольство за ${MISSION_COST.embassy.money}`),
-        mission === 'embassy' && el('span', { className: 'acts' }, 'помощь за ход:', gift(-1), el('b', { textContent: String(sum) }), gift(1)),
-        mission === 'embassy' && act('join', country, tribe ? 'Сделать колонией' : 'Присоединить'),
-        !tribe && warOrPeace(country, false));
-    }
-
-    const colony = ({ tribe, host }: { tribe: string; host: string }): HTMLElement =>
-      block(powerName(tribe), host === me
-        ? ['Ваша колония. Сырьё предлагает сначала вам, прибыль с купленной там земли — вся ваша; вашим отрядам посольство не нужно.']
-        : [`Колония, хозяин — ${powerName(host)}. Дел с ней нет; напасть можно, только воюя с хозяином.`]);
-
-    const others = playing(seen.board, settings, politics).filter((p) => p !== me);
-    const { minors, tribes, distant, colonies, overseas } = realmsOf(seen);
+    const map = (maps[side] ??= realmMap(seen, me, overseas));
     fill(root,
-      line('Приказы уйдут в конце хода; до тех пор любой можно отменить той же кнопкой.', 'note'),
-      title('Державы'),
-      ...others.map(power),
-      title('Малые страны'),
-      ...minors.map((id) => minor(id)),
-      minors.length === 0 && line('Независимых малых стран не осталось.', 'note'),
-      overseas && title('Племена Нового Света'),
-      ...tribes.map((id) => minor(id, true)),
-      ...distant.map((id) => block(powerName(id), ['Столица не открыта: дел с племенем пока нет.'])),
-      overseas && tribes.length + distant.length === 0 && line('Независимых племён вы не знаете. Земли открывает корабль у берега и старатель на суше.', 'note'),
-      colonies.length > 0 && title('Колонии'),
-      ...colonies.map(colony),
+      realms.overseas && el('div', { className: 'worlds' }, world('Старый Свет', false), world('Новый Свет', true)),
+      map ? countriesMap(scene, map, id) : el('div', { className: 'sea' }, el('p', { className: 'soft', textContent: 'Земли открывает корабль у берега' })),
+      el('div', { className: 'names' }, ...(overseas ? [list(tribes)] : [list(powers), list(realms.minors)])),
+      el('article', {}, ...(id ? [...countryPanel(scene, id, realms, { who: asking, ask: (who) => ((asking = who), again()) }), why] : []), id !== '' && all.length > 1 && step(-1), id !== '' && all.length > 1 && step(1)),
     );
   }
 

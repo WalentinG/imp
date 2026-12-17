@@ -29,7 +29,7 @@ export function workshops(scene: Scene, opened: Opened, again: () => void): HTML
     exact.title = exact.ariaLabel = `${name}: ${n}, поставить точно`;
 
     function slider(): HTMLElement {
-      const bar = el('input', { type: 'range', min: '0', max: String(max), value: String(n), title: name, ariaLabel: name, disabled: !max });
+      const bar = el('input', { className: 'slide', type: 'range', min: '0', max: String(max), value: String(n), title: name, ariaLabel: name, disabled: !max });
       const fillTo = (to: number): void => bar.style.setProperty('--f', `${max ? (to * 100) / max : 0}%`);
       fillTo(n);
       bar.oninput = () => {

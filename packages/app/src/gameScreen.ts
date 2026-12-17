@@ -3,6 +3,7 @@ import { provincesHeld, provincesToWin } from '@imp/rules/modules/politics';
 import { STOCK, type StockState } from '@imp/rules/modules/stock';
 import { cellCard } from './cellCard.ts';
 import { countriesScreen } from './countriesScreen.ts';
+import { countrySpending } from './countryOrders.ts';
 import { button, el } from './dom.ts';
 import { seenOf, type Draft } from './draft.ts';
 import { spending } from './economyNeeds.ts';
@@ -92,8 +93,8 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
   function show(now: Party): void {
     const { game, me } = (last = now);
     const seen = seenOf(now);
-    // Казна — за вычетом приказов хозяйства этого хода.
-    const money = ((seen.state.modules[STOCK] as StockState)[me]?.money ?? 0) - (spending(seen, now.draft, me).money ?? 0);
+    // Казна — за вычетом приказов хозяйства и дипломатии этого хода.
+    const money = ((seen.state.modules[STOCK] as StockState)[me]?.money ?? 0) - (spending(seen, now.draft, me).money ?? 0) - countrySpending(seen, now.draft, me);
     const [held, goal] = [provincesHeld(game.state.settings, politics(game), me), provincesToWin(game.board, game.state.settings)];
     const who = button(`${powerName(me)}, ${game.state.year}`, () => result.open(last), 'who');
     who.title = 'Итог хода и выход к началу';
