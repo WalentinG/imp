@@ -31,23 +31,42 @@ function stroke(paths,color,width){
  ctx.strokeStyle=color;ctx.lineWidth=width;
  for(const path of paths)if(!path.center||Math.abs(path.center[0]-cx)<viewW/zoom/2+margin/zoom+90&&Math.abs(path.center[1]-cy)<viewH/zoom/2+margin/zoom+90)ctx.stroke(path);
 }
+// Карта по кругу (edgeX сетки): ширина круга в точках рисунка; у плоской карты — 0.
+const turn=()=>active.grid.edgeX==='wrap'?W*S:0;
+// Из всех копий точки u по кругу — ближайшая к v.
+const nearTurn=(u,v)=>turn()?u+Math.round((v-u)/turn())*turn():u;
+// По кругу весь мир виден не больше одного раза: мельче этого масштаба нет.
+const least=()=>turn()?viewW/turn():0;
+// Сдвиги копий карты, которые видны в окне шириной w: у плоской карты она одна.
+function copies(w){
+ const wide=turn();if(!wide)return [0];
+ const half=w/2/zoom+3*S,first=Math.floor((cx-half)/wide),last=Math.floor((cx+half)/wide);
+ return Array.from({length:last-first+1},(_,n)=>(first+n)*wide)
+}
 function draw(){
  scheduled=false;
- zoom=clamp(zoom,.04,8);
- cx=clamp(cx,0,(W+.5)*S);
+ const wide=turn();
+ zoom=clamp(zoom,Math.max(.04,least()),8);
+ cx=wide?cx-Math.floor(cx/wide)*wide:clamp(cx,0,(W+.5)*S);
  cy=clamp(cy,0,H*S*K);
  if(dirty||sceneRevision!==active.revision||!glide())fullFrame();
  onFrame?.();
 }
 function fullFrame(){
-
  if(sceneRevision!==active.revision)refreshGame();
  const w=viewW+2*margin,h=viewH+2*margin;
  if(margin)size(w,h);
  painted(w,h);
- terrainLayer.draw(cx,cy,zoom,w,h,diagnostic);
- ctx.resetTransform();ctx.lineCap=ctx.lineJoin='round';ctx.lineWidth=1;ctx.clearRect(0,0,canvas.width,canvas.height);
- if(diagnostic)return;
+ ctx.resetTransform();ctx.clearRect(0,0,canvas.width,canvas.height);
+ // Каждая копия — та же карта, а камера отодвинута на круг.
+ const home=cx,shifts=copies(w);
+ shifts.forEach((by,n)=>{cx=home-by;terrainLayer.draw(cx,cy,zoom,w,h,diagnostic,n>0)});
+ if(!diagnostic)for(const by of shifts){cx=home-by;layers(w,h)}
+ cx=home
+}
+// Всё поверх земли: одна копия карты.
+function layers(w,h){
+ ctx.resetTransform();ctx.lineCap=ctx.lineJoin='round';ctx.lineWidth=1;
  ctx.scale(dpr,dpr);ctx.translate(w/2,h/2);ctx.scale(zoom,zoom);ctx.translate(-cx,-cy);
  const visible=(u,v)=>Math.abs(u-cx)<w/2/zoom+160&&Math.abs(v-cy)<h/2/zoom+160;
 
@@ -148,7 +167,7 @@ function size(w,h){
 }
 function scaleAt(x,y,f){
  const old=zoom;
- zoom=clamp(old*f,.1,8);
+ zoom=clamp(old*f,Math.max(.1,least()),8);
  cx+=(x-viewW/2)*(1/old-1/zoom);cy+=(y-viewH/2)*(1/old-1/zoom);moved();
 }
 // Порядок важен: вырезки берут исходную картинку до её обработки.

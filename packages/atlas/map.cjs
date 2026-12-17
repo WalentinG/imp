@@ -149,6 +149,7 @@ async function main(){
  await require('./figures.cjs')(view,map,party)
  await require('./plans.cjs')(page,party)
  await require('./hover.cjs')(page,party)
+ await require('./round.cjs')(page,party)
  await require('./realm.cjs')(view,map,party,()=>camera);assert.equal(map.buildCount(),builds)
 
  // Канва меньше окна и не в его углу: касание даёт ту же клетку; сжатие снизу карту не сдвигает; скрытая канва камеру не сбивает.

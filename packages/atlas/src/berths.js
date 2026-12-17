@@ -16,10 +16,10 @@ function shoreBoxes(b){
 }
 // Флоты по очереди: каждый занимает самое дешёвое место рядом со своей клеткой. Ответ — точки в порядке board.fleets.
 function shipBerths(w){
- const {cells,w:W,h:H}=w.grid,b=w.board,hidden=new Set(b.hidden),shore=shoreBoxes(b),ships=[]
+ const {cells,w:W,h:H,edgeX}=w.grid,b=w.board,hidden=new Set(b.hidden),shore=shoreBoxes(b),ships=[]
  const cellOf=(x,y)=>{const j=Math.floor(y);return [Math.floor(x-shift(j)),j]}
  function ground(x,y){
-  const [i,j]=cellOf(x,y)
+  const [col,j]=cellOf(x,y),i=edgeX==='wrap'?(col+W)%W:col
   if(i<0||j<0||i>=W||j>=H)return .7
   return cells[j][i]!=='~'?1.2:hidden.has(i+','+j)?.1:0
  }

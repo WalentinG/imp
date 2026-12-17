@@ -19,6 +19,7 @@ function lay(x,y,k){
 // Подвинуть готовую картинку под камеру; false — она окно уже не закрывает или слишком растянута.
 function glide(){
  if(!margin||!picture||picture.dpr!==dpr)return false;
+ picture.cx=nearTurn(picture.cx,cx); // камера прошла круг — картинка та же
  const k=zoom/picture.zoom,{w,h}=picture;
  if(k<.75||k>1.5)return false;
  let x=viewW/2-(cx-picture.cx)*zoom-w/2*k,y=viewH/2-(cy-picture.cy)*zoom-h/2*k;

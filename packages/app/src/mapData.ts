@@ -80,8 +80,8 @@ export interface MapData {
 /** `hidden` — закрытые клетки; обычно те, что в снимке. */
 export function mapData(game: Game, me: PowerId, hidden?: readonly string[]): MapData {
   const board = viewFor(game, me);
-  const { version, layout, w, h, seed, cells, provinces, rivers, provinceSquares, riverSquares, cellSize, edgeY } = maskGrid(game.grid, hidden ?? board.hidden) as Grid & Record<string, unknown>;
-  const land = { version, layout, w, h, seed, cells, provinces, rivers, provinceSquares, riverSquares, cellSize, edgeY };
+  const { version, layout, w, h, seed, cells, provinces, rivers, provinceSquares, riverSquares, cellSize, edgeX, edgeY } = maskGrid(game.grid, hidden ?? board.hidden) as Grid & Record<string, unknown>;
+  const land = { version, layout, w, h, seed, cells, provinces, rivers, provinceSquares, riverSquares, cellSize, edgeX, edgeY };
   return {
     grid: Object.fromEntries(Object.entries(land).filter(([, v]) => v !== undefined)) as unknown as Grid,
     board: { ...board, me, names: landNames(board), colors: Object.fromEntries(minorGreys(game.state.settings)), armies: armiesOf(game, me, board.armies), fleets: fleetsOf(game, me, board.fleets), towns: board.towns.map((t) => ({ ...t, name: townName(t.name) })) },

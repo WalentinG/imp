@@ -14,11 +14,16 @@ async function openMap({onCell=()=>{},onHover,onView,spare=0,frame=true,validate
  }
  // Корабль стоит рядом со своей клеткой, поэтому его ищем по картинке; над сушей главнее клетка.
  function shipUnder(e,[x,y]){
-  return '~?'.includes(active.grid.cells[y][x])?signs.shipAt(...onMap(e)):null
+  return '~?'.includes(active.grid.cells[y][x])?onTurns(e,(u,v)=>signs.shipAt(u,v)):null
  }
  const onMap=e=>{const [px,py]=onCanvas(e.x,e.y);return [cx+(px-viewW/2)/zoom,cy+(py-viewH/2)/zoom]};
+ // По кругу точка окна бывает за краем карты: фигуру ищем и на круг левее, и на круг правее.
+ function onTurns(e,find){
+  const [u,v]=onMap(e),wide=turn();
+  return find(u,v)||wide&&(find(u-wide,v)||find(u+wide,v))||null
+ }
  // Пальцу — запас вокруг фигуры.
- const whoUnder=e=>signs.figureAt(...onMap(e),e.pointerType==='mouse'?0:6/zoom);
+ const whoUnder=e=>onTurns(e,(u,v)=>signs.figureAt(u,v,e.pointerType==='mouse'?0:6/zoom));
  let over='';
  function hovered(e){
   const cell=active&&e&&cellAt(e),ship=cell&&shipUnder(e,cell),who=cell&&!ship?whoUnder(e):null,now=cell?[cell,ship?.x,ship?.y,who?.x,who?.y,who?.kind].join('/'):'';
@@ -83,7 +88,7 @@ async function openMap({onCell=()=>{},onHover,onView,spare=0,frame=true,validate
   reveal(x,y){
    fit();
    const into=(from,to,c,half)=>to-c>half?to-half:from-c<-half?from+half:c;
-   const left=(x+shift(y))*S,top=y*S*K,gap=4/zoom;
+   const left=nearTurn((x+shift(y)+.5)*S,cx)-S/2,top=y*S*K,gap=4/zoom;
    const [x0,y0]=[cx,cy];
    cx=into(left-gap,left+S+gap,cx,viewW/2/zoom);cy=into(top-gap,top+S*K+gap,cy,viewH/2/zoom);
    if(cx!==x0||cy!==y0)moved() // клетка и так видна — кадр прежний

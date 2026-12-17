@@ -3,6 +3,7 @@ import type { Game, PowerId } from '@imp/rules';
 import { SPARE, atlasMap, canvases, openLand, type AtlasMap, type Camera, type Chosen, type Spot } from './atlas.ts';
 import { button, el, fill } from './dom.ts';
 import { seenOf, type Draft } from './draft.ts';
+import { around } from './forceOrders.ts';
 import { draftBoard, draftMarks, type DraftBoard, type Mark } from './draftMarks.ts';
 import { mapData, middleOf, type MapBoard } from './mapData.ts';
 import { drawHover, drawMarks, drawWaiting, veilPath, type Marks } from './mapMarks.ts';
@@ -57,12 +58,26 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
   Object.assign(layer.style, { inset: `${-SPARE}px`, width: `calc(100% + ${2 * SPARE}px)`, height: `calc(100% + ${2 * SPARE}px)` });
   const moving = layer.appendChild(document.createElementNS(SVG, 'g'));
   const veil = moving.appendChild(document.createElementNS(SVG, 'path'));
-  const pens = moving.appendChild(document.createElementNS(SVG, 'g'));
-  const glass = moving.appendChild(document.createElementNS(SVG, 'g'));
+  const marked = moving.appendChild(document.createElementNS(SVG, 'g'));
+  const pens = marked.appendChild(document.createElementNS(SVG, 'g'));
+  const glass = marked.appendChild(document.createElementNS(SVG, 'g'));
   // Подставки ждущих — отдельный слой под отметками: он мигает целиком, и остальное из-за него не рисуется заново.
   const pulse = layer.cloneNode(false) as SVGSVGElement;
   pulse.classList.add('pulse');
   const beat = pulse.appendChild(document.createElementNS(SVG, 'g'));
+  const beats = beat.appendChild(document.createElementNS(SVG, 'g'));
+  /** На карте по кругу отметки повторены слева и справа: у шва видно обе стороны. */
+  const repeat = (of: SVGGElement, id: string): SVGUseElement[] => {
+    of.id = id;
+    return [0, 1].map(() => {
+      const copy = of.parentNode!.appendChild(document.createElementNS(SVG, 'use'));
+      copy.setAttribute('href', `#${id}`);
+      return copy;
+    });
+  };
+  const echoes = [repeat(marked, 'marked'), repeat(beats, 'beats')];
+  /** Ширина карты по кругу, в клетках; 0 — плоская. */
+  let round = 0;
   const mini = miniMap((x, y) => map?.look(x, y));
   const status = el('div', { className: 'mapnote' });
   const root = el('div', { className: 'mapwrap' }, canvases, pulse, layer, status);
@@ -122,7 +137,8 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
       wanted = [x, y, onlyHidden];
       return;
     }
-    const [cx, cy] = [at.left + (x + (y & 1) / 2 + 0.5) * at.cell, at.top + (y + 0.5) * at.cell];
+    const middle = (canvases.clientWidth / 2 - at.left) / at.cell;
+    const [cx, cy] = [at.left + around(x + (y & 1) / 2 + 0.5, middle, round) * at.cell, at.top + (y + 0.5) * at.cell];
     const inside = cx > 0 && cy > 0 && cx < canvases.clientWidth && cy < canvases.clientHeight + at.cell;
     const [w, h, over] = [canvases.clientWidth, canvases.clientHeight, covered()];
     if (onlyHidden && inside) {
@@ -137,11 +153,11 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
   };
 
   /** Размер знаков издали зависит от масштаба, поэтому подставки пересчитываются и с ним. */
-  const rings = (): void => void (beat.innerHTML = map && !first ? drawWaiting(marks.waiting ?? [], CELL, map) : '');
+  const rings = (): void => void (beats.innerHTML = map && !first ? drawWaiting(marks.waiting ?? [], CELL, map) : '');
   const pen = (): void => {
     if (!map || first) return;
     rings();
-    pens.innerHTML = drawMarks(marks, CELL, map);
+    pens.innerHTML = drawMarks({ ...marks, round }, CELL, map);
     hover(over);
   };
   /** Свой отряд или флот под курсором, кроме уже выбранного. */
@@ -181,7 +197,7 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
       const at = kind && { ...to, owner: last!.me, kind };
       const [start, end] = at ? [on.ghost(at, from, { grow: 1, glow: false }), on.foot(at)] : [null, null];
       if (!start || !end) continue;
-      const image = moving.appendChild(document.createElementNS(SVG, 'image'));
+      const image = marked.appendChild(document.createElementNS(SVG, 'image'));
       for (const [name, value] of Object.entries({ href: start.image, x: start.x * CELL, y: start.y * CELL, width: start.width * CELL, height: start.height * CELL })) image.setAttribute(name, String(value));
       const path = `translate(${(end.x - start.foot.x) * CELL}px, ${(end.y - start.foot.y) * CELL}px)`;
       image.animate([{ transform: 'none', opacity: 1 }, { transform: path, opacity: 1, offset: 0.75 }, { transform: path, opacity: 0 }], { duration: 420, easing: 'ease-in-out' }).onfinish = () => image.remove();
@@ -194,7 +210,12 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
       const { grid, board } = mapData(game, me);
       openLand(map, grid, !first);
       showBoard(map, board, last);
-      veil.setAttribute('d', veilPath(board.hidden, CELL));
+      round = game.board.wrap ? game.board.w : 0;
+      for (const copies of echoes) copies.forEach((copy, i) => {
+        copy.style.display = round ? '' : 'none';
+        copy.setAttribute('x', String((i ? round : -round) * CELL));
+      });
+      veil.setAttribute('d', veilPath(board.hidden, CELL, round));
       mini.show(game, board, me, map.color);
       home = board.towns.find((t) => t.type === 'capital' && board.owners[t.province] === me) ?? home;
       // Первый показ — между столицей и серединой страны: столица у берега не оставляет пол-экрана моря.

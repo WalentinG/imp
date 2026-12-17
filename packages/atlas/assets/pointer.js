@@ -7,11 +7,12 @@ function onCanvas(x,y){
  const box=frameBox.getBoundingClientRect?.();
  return box?[x-box.left,y-box.top]:[x,y]
 }
-// Клетка под точкой экрана или null за краем карты.
+// Клетка под точкой экрана или null за краем карты; у карты по кругу края слева и справа нет.
 function cellAt(p){
  const [px,py]=onCanvas(p.x,p.y);
  const y=Math.floor((cy+(py-viewH/2)/zoom)/(S*K));
- const x=Math.floor((cx+(px-viewW/2)/zoom)/S-shift(y));
+ let x=Math.floor((cx+(px-viewW/2)/zoom)/S-shift(y));
+ if(turn())x-=Math.floor(x/W)*W;
  return x<0||y<0||x>=W||y>=H?null:[x,y]
 }
 // tap(e) — касание без сдвига; hover(e) — указатель без перетаскивания.

@@ -50,6 +50,7 @@ in vec2 uv;
 in vec2 relief;
 in vec3 normal;
 uniform int diagnostic;
+uniform float seam; // 1 — копия карты справа от шва: её левый край проступает поверх прежней
 in vec3 current;
 in float bedrock;
 in vec3 cover;
@@ -60,6 +61,7 @@ float foldAt(vec2 p){
  return texture(hill,p*vec2(.13,.37),1.45).g;
 }
 void main(){
+ float shown=mix(1.,smoothstep(-2.,1.,uv.x),seam);
  vec2 drift=texture(hill,uv/9.).rg-.35;
  vec3 grass=texture(meadow,uv/6.+drift*.085,.75).rgb;
  vec3 rough=texture(hill,uv/4.+drift*.053).rgb;
@@ -212,18 +214,19 @@ void main(){
  if(diagnostic!=0){
   vec3 clay=vec3(.62,.55,.43)*normal.z;
   vec3 illumination=vec3(.54*normal.z);
-  color=vec4(mix(vec3(.06,.16,.21),diagnostic==1?clay:illumination,smoothstep(-.03,.03,relief.y)),1.);
+  color=vec4(mix(vec3(.06,.16,.21),diagnostic==1?clay:illumination,smoothstep(-.03,.03,relief.y)),shown);
   return;
  }
  vec3 rgb=mix(ocean,soil,smoothstep(-.035,.02,shore));
- color=vec4(clamp((rgb-.32)*1.045+.32+vec3(.009,.002,-.003),0.,1.),1.);
+ color=vec4(clamp((rgb-.32)*1.045+.32+vec3(.009,.002,-.003),0.,1.),shown);
 }`);
 gl.linkProgram(program);
 if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
 gl.useProgram(program);
 let count;
 const debugUniform=gl.getUniformLocation(program,'diagnostic')
-const view=gl.getUniformLocation(program,'view');
+const view=gl.getUniformLocation(program,'view'),seamUniform=gl.getUniformLocation(program,'seam');
+gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
 const buffer=gl.createBuffer(),indices=gl.createBuffer(),coastBuffer=gl.createBuffer();
 function upload(mesh,K){
  const {verts:base,ids}=mesh,verts=K===1?base:base.slice();
@@ -242,8 +245,10 @@ function upload(mesh,K){
  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,ids,gl.STATIC_DRAW);
  count=ids.length;
 }
-function draw(cx,cy,zoom,w,h,diagnostic){
- gl.clearColor(.025,.14,.21,1);gl.clear(gl.COLOR_BUFFER_BIT);
+// over — ещё одна копия карты по кругу, правее уже нарисованной.
+function draw(cx,cy,zoom,w,h,diagnostic,over=false){
+ if(!over){gl.clearColor(.025,.14,.21,1);gl.clear(gl.COLOR_BUFFER_BIT)}
+ gl[over?'enable':'disable'](gl.BLEND);gl.uniform1f(seamUniform,over?1:0);
  gl.uniform1i(debugUniform,diagnostic);
  gl.uniform4f(view,cx,cy,zoom*2/w,-zoom*2/h);
  gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_INT,0);

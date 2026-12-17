@@ -25,6 +25,8 @@ function checkGrid(g){
  const rows=a=>Array.isArray(a)&&a.length===h&&a.every(s=>typeof s==='string'&&s.length===w);
  const inside=(x,y)=>Number.isInteger(x)&&Number.isInteger(y)&&x>=0&&x<w&&y>=0&&y<h;
  ok(g.version===1&&layout==='staggered'&&[w,h].every(n=>Number.isInteger(n)&&n>0)&&Number.isFinite(seed)&&Number.isFinite(g.cellSize??128)&&(g.cellSize??128)>0,'формат');
+ // Через край карты по кругу земля не строится: там всегда море, оно и сходится.
+ if(g.edgeX!==undefined)ok(g.edgeX==='wrap'&&w>=3&&cells.every(s=>s[0]==='~'&&s[w-1]==='~'),'edgeX: "wrap", в крайних столбцах только море');
  ok(rows(cells)&&cells.every(s=>/^[~.gphrsFbMwutcnid?]+$/.test(s)),'код или размер строки');
  ok(provinces===undefined||rows(provinces),'провинции');
  const taken=new Set();for(const u of g.units||[]){const key=u.x+","+u.y;ok(inside(u.x,u.y)&&["wood","farm","scout"].includes(u.kind)&&!taken.has(key),"отряд");taken.add(key)}

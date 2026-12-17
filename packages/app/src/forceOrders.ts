@@ -129,11 +129,17 @@ export function sailReach(seen: Game, me: PowerId, ships: readonly Ship[]): Reac
 /** Клетка из списка, ближняя к кораблю на карте; список пуст — null. */
 export function nearest({ board, state }: Game, me: PowerId, ship: Ship | undefined, ids: readonly number[]): Cell | null {
   const from = board.cells[ship?.at === undefined ? capitalOf(state.modules[POLITICS] as PoliticsState, me)! : seaCell(board, { at: ship.at, spot: ship.spot })]!;
-  return ids.map((id) => board.cells[id]!).reduce<Cell | null>((best, cell) => (best && apart(best, from) <= apart(cell, from) ? best : cell), null);
+  return ids.map((id) => board.cells[id]!).reduce<Cell | null>((best, cell) => (best && apart(board, best, from) <= apart(board, cell, from) ? best : cell), null);
 }
 
-/** Расстояние на карте: нечётные ряды сдвинуты на полклетки. */
-export const apart = (a: Point, b: Point): number => Math.hypot(a.x + (a.y & 1) / 2 - b.x - (b.y & 1) / 2, a.y - b.y);
+/** Карта по кругу шириной `round` клеток (0 — плоская): из копий столбца `x` — ближайшая к `to`. */
+export const around = (x: number, to: number, round: number): number => (round ? x + Math.round((to - x) / round) * round : x);
+
+/** Расстояние на карте: нечётные ряды сдвинуты на полклетки, по кругу — короткой стороной. */
+export function apart({ w, wrap }: Pick<Game['board'], 'w' | 'wrap'>, a: Point, b: Point): number {
+  const [from, to] = [a, b].map(({ x, y }) => x + (y & 1) / 2) as [number, number];
+  return Math.hypot(around(from, to, wrap ? w : 0) - to, a.y - b.y);
+}
 
 /** Подсветка цели целиком: вся область или вся зона моря, а не одна клетка. У закрытой зоны — только её край: он и так виден. */
 export function whole(seen: Game, me: PowerId, points: readonly Point[]): Point[] {

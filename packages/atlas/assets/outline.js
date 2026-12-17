@@ -1,5 +1,5 @@
 'use strict';
-// Контур клеток для слоя страницы: неровная линия, как у границ областей, углы скруглены. Клетки рядом — одно пятно.
+// Контур клеток для слоя страницы (пятно через шов карты по кругу не рвётся: его левая часть уходит за правый край): неровная линия, как у границ областей, углы скруглены. Клетки рядом — одно пятно.
 function createOutline({live,randomField}){
 const STEPS=10;
 let seed,noise,edges,known;
@@ -25,8 +25,11 @@ function rounded(loop){
 return function outline(cells){
  const {active}=live;
  if(active.grid.seed!==seed||!edges){seed=active.grid.seed;noise=randomField(seed??1).noise;edges=new Map();known=new Map()}
- const name=cells.map(({x,y})=>x+','+y).join(' ');
+ const {w,edgeX}=active.grid,round=edgeX==='wrap'?w:0;
+ const name=round+':'+cells.map(({x,y})=>x+','+y).join(' ');
  if(known.has(name))return known.get(name);
+ const at=x=>cells.some(c=>c.x===x);
+ if(round&&at(0)&&at(w-1))cells=cells.map(c=>c.x<w/2?{...c,x:c.x+w}:c);
  const inside=new Set(cells.map(({x,y})=>x+','+y)),next=new Map();
  // Обход по часовой стрелке в половинах клетки: у стороны сверху и снизу по две половины, соседи там разные.
  const put=(from,to,points)=>{const key=String(from);if(!next.has(key))next.set(key,[]);next.get(key).push({to:String(to),points})};

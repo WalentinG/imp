@@ -70,6 +70,7 @@
 - Приёмка части 2 «Честной карты» — `packages/worlds/test/{terrain,price}.test.ts`: минимум у столицы, доли местности на 100 мирах, цена старта маленькой карты сходится со счётом руками.
 - Приёмка части 1 «Честной карты» — `packages/worlds/test/{borders,world,package}.test.ts`: 100 номеров подряд дают карту или понятный отказ, один номер дважды — одно и то же.
 
+- Карта по кругу — `packages/rules/test/{core,seazones}.test.ts`, `packages/worlds/test/newWorld.test.ts` (Ь52), `packages/atlas/round.cjs`, `packages/app/test/mapMarks.test.ts`; в браузере Швеция видит берег племён на 4-м ходу и на западе, и на востоке.
 - Приёмка бота на острове — `packages/bots/test/island.test.ts`; замер на 144 партиях: земля Англии 4,2% побед против 0% у прежнего бота, полного прогона не было.
 - Приёмка 10д п.1 — `packages/bots/test/colonies.test.ts`; замер — `node tournament/colonies.ts` из `packages/bots`: за 12 партий по 200 ходов 13 колоний у Португалии и Голландии, 26 областей племён у Испании, отклонённых проверкой приказов нет; за 150 ходов колоний 2.
 - Приёмка части 10г — `test/extra.test.ts` и `packages/bots/test/level.test.ts`; замер — `npm run tournament -- --rival levels`: бот на месте человека берёт 53,8, 26,1, 16,7, 12,9 и 4,9% побед от вводного до последнего уровня; трудный от обычного отличается едва, по добавочным 912 партиям.

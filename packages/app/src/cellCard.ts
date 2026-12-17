@@ -266,7 +266,7 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     // Касание темноты — к ближней её клетке, куда можно войти.
     if (dark({ x, y })) {
       const to = { x, y };
-      ({ x, y } = hints.filter(dark).sort((a, b) => apart(a, to) - apart(b, to))[0] ?? to);
+      ({ x, y } = hints.filter(dark).sort((a, b) => apart(seen.board, a, to) - apart(seen.board, b, to))[0] ?? to);
     }
     if (!canAim(seen, party.me, hints, x, y)) {
       note = 'Нельзя: место не открыто.';

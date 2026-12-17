@@ -1,7 +1,8 @@
 // Отметки поверх карты: что нарисовано, а чего нет. Строки SVG, без страницы.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { drawHover, drawMarks, drawWaiting, type Art, type Marks } from '../src/mapMarks.ts';
+import { apart } from '../src/forceOrders.ts';
+import { drawHover, drawMarks, drawWaiting, veilPath, type Art, type Marks } from '../src/mapMarks.ts';
 
 const none: Marks = { picked: null, chosen: null, hints: [], orders: [] };
 const picture = { x: 1, y: 1, width: 2, height: 2 };
@@ -66,4 +67,17 @@ test('Приказ отдан: галочка у каждого; силуэт и
 test('Кто ждёт приказа, тот отмечен: подставка на каждого, чужих и отсутствующих нет', () => {
   assert.equal(drawWaiting([chosen, { ...chosen, x: 4 }], 40, art).match(/stroke-opacity="1"/g)?.length, 2);
   assert.equal(drawWaiting([chosen], 40, { ...art, foot: () => null }), '');
+});
+
+test('Карта по кругу: расстояние, тень и пунктир проходят через край короткой стороной; плоская — как раньше', () => {
+  const [a, b] = [{ x: 1, y: 2 }, { x: 138, y: 2 }];
+  assert.equal(apart({ w: 140, wrap: true }, a, b), 3);
+  assert.equal(apart({ w: 140, wrap: false }, a, b), 137);
+  // Тень у обоих краёв ряда — одной полосой через шов.
+  assert.equal(veilPath(['0,0', '9,0'], 1), 'M0 0h1v1h-1zM9 0h1v1h-1z');
+  assert.ok(veilPath(['0,0', '9,0'], 1, 10).includes('M9 0h2v1h-2z'));
+  // Корабль ушёл с 138-го столбца на 1-й: силуэт — сразу за краем, а не через всю карту.
+  const sent = { ...none, picked: '1,2', chosen: { ...a, owner: 'england', kind: 'fleet' }, past: [b] };
+  assert.ok(drawMarks({ ...sent, round: 140 }, 40, art).includes(`x="${(1 - 140) * 40}"`));
+  assert.ok(!drawMarks(sent, 40, art).includes(`x="${(1 - 140) * 40}"`));
 });
