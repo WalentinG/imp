@@ -23,6 +23,7 @@ Grid v1 → traceWater → mountainPlan → buildRelief → surfaceMesh → plac
 - `setPort(world,x,y,on)`, `setFort(world,x,y,on)` — схематичные знаки.
 - `setBoard(world,снимок)` — заменяет все игровые слои снимком движка `viewFor`. Отряды builder, engineer, explorer рисуются фигурами wood, farm, scout, по одной на клетку.
 - `placeSigns(world)` — знаки последнего снимка: `{kind,x,y,dx,dy,…}`. Владельцы областей, полки, флоты, пять видов отрядов, стройки, месторождения, форты с уровнем; рисует их assets/signs.js. Без снимка знаков нет. Краски держав те же, что у `@imp/sketch`; малым странам — по порядку появления и до конца партии.
+- `placeNames(...)` — где написать имена стран: на своей земле, мимо городов, отрядов, знаков и закрытых клеток; рисует assets/names.js.
 - `areaOf(world,x,y)` → `{province,owner}`: номер области по сетке, владелец из снимка.
 
 Коды Нового Света `u t c n i d` строятся как знакомая земля (`landLook` в src/grid.js), вид им даёт код в assets/new-land.js.
@@ -36,7 +37,7 @@ Grid v1 → traceWater → mountainPlan → buildRelief → surfaceMesh → plac
 ```js
 const map=await Atlas.openMap({onCell:({x,y,province,owner})=>{}}) // один раз; без WebGL 2 — ошибка
 map.open(grid)      // мир партии: земля считается здесь и только здесь; {keepView:true} — камера остаётся
-map.show(board)     // снимок viewFor целиком
+map.show(board)     // снимок viewFor целиком; можно добавить me — чья граница толстая, и names — {владелец:[имя, вторая строка]}
 map.look(x,y,zoom)  // камера на клетку; zoom можно не давать
 map.zoomBy(k)       // масштаб вокруг середины: кнопки «+» и «−»
 map.reveal(x,y)     // подвинуть ровно настолько, чтобы клетка была в кадре целиком

@@ -11,6 +11,7 @@ const GLYPHS=Object.fromEntries(Object.entries({
  explorer:'M1.8 -1A2.7 2.7 0 1 1 -3.6 -1A2.7 2.7 0 1 1 1.8 -1M1 1L3.8 3.8', // лупа
  railBuilder:'M-2 -4V4M2 -4V4M-3.8 -2.4H3.8M-3.8 0H3.8M-3.8 2.4H3.8', // рельсы
  merchant:'M-1.6 -4H1.6L.8 -2C4.8 .4 4 4 0 4S-4.8 .4 -.8 -2Z', // мешок
+ lot:'M0 -4V4M-2.6 -1.8H2.2M-2.2 1.8H2.6', // монета
  level:'M0 4V-3.6M-3.2 -.6L0 -3.8L3.2 -.6', // стрелка вверх
  road:'M-1.4 -4L-3.6 4M1.4 -4L3.6 4M0 -3V-1.4M0 .4V2.6', // дорога
  rail:'M-2 -4V4M2 -4V4M-3.8 -2.4H3.8M-3.8 0H3.8M-3.8 2.4H3.8',
@@ -51,6 +52,7 @@ const PAINT={
  army(s){plate(SHAPES.shield,s.color);text(s.count,0,3)},
  fleet(s){plate(SHAPES.sail,'#f4ecd8');plate(SHAPES.hull,s.color);text(s.count,0,7.5,9)},
  unit(s){plate(SHAPES.disc,s.color);glyph(s.unit)},
+ lot(s){plate(SHAPES.disc,s.color);glyph('lot')},
  fort(s){plate(SHAPES.tower,'#75695d');text(s.count,0,5.5)},
  deposit(s){const [color,sign]=ORES[s.ore]||['#666','?'];plate(SHAPES.ore,color);text(sign,0,3,8)},
  work(s){
@@ -113,16 +115,20 @@ function drawBands(){
  for(const [color,path] of bands){ctx.strokeStyle=color;ctx.stroke(path)}
  ctx.restore()
 }
+// Середина и размер каждого знака при масштабе zoom: по ним рисуются знаки и обходят их имена стран.
+function spots(zoom){
+ if(!current())return [];
+ const {K}=live,size=max=>Math.min(max,Math.max(.6,1/zoom)),small=size(1.25),large=size(2.2);
+ return signs.map(s=>({s,x:(s.x+shift(s.y)+.5+s.dx)*S,y:(s.y+.5)*S*K+s.dy*S,k:s.kind==='owner'?large:small}))
+}
 function drawSigns(visible){
  if(!current())return;
- const {zoom,K}=live,size=max=>Math.min(max,Math.max(.6,1/zoom)),small=size(1.25),large=size(2.2);
  ctx.save();ctx.lineCap=ctx.lineJoin='round';ctx.textAlign='center';
- for(const s of signs){
-  const x=(s.x+shift(s.y)+.5+s.dx)*S,y=(s.y+.5)*S*K+s.dy*S,k=s.kind==='owner'?large:small;
+ for(const {s,x,y,k} of spots(live.zoom)){
   if(!visible(x,y))continue;
   ctx.save();ctx.translate(x,y);ctx.scale(k,k);PAINT[s.kind](s);ctx.restore()
  }
  ctx.restore()
 }
-return {drawBands,drawSigns};
+return {drawBands,drawSigns,spots};
 }

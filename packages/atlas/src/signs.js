@@ -19,7 +19,7 @@ function provinceSeats(w){
  return seats
 }
 // Знак: {kind,x,y,dx,dy,...}; dx, dy — смещение от центра клетки в долях её ширины.
-// Верх клетки: флаг области, находка, стройка, форт. Середина: отряды. Низ: полки слева, флоты справа.
+// Верх клетки: флаг области, находка, стройка, форт или купленная земля. Середина: отряды. Низ: полки слева, флоты справа.
 // Без полков и флотов отряды стоят внизу. Знаки одной клетки не накрывают друг друга.
 function placeSigns(w){
  const b=w.board,cells=new Map(),signs=[]
@@ -37,6 +37,7 @@ function placeSigns(w){
  }
  for(const [key,ore] of Object.entries(b.deposits||{}))put(...key.split(',').map(Number),'middle',{kind:'deposit',ore})
  for(const o of b.works||[])put(o.x,o.y,'middle',{kind:'work',work:o.kind,count:o.turnsLeft})
+ for(const o of b.lots||[])put(o.x,o.y,'fort',{kind:'lot',owner:o.owner})
  for(const o of b.forts||[])put(o.x,o.y,'fort',{kind:'fort',count:o.level})
  for(const o of b.units||[])put(o.x,o.y,'units',{kind:'unit',unit:o.kind,owner:o.owner})
  for(const o of b.armies||[])put(o.x,o.y,'force',{kind:'army',owner:o.owner,count:o.size})

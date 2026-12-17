@@ -6,7 +6,7 @@ const fail=text=>{console.error('build: '+text);process.exit(1)}
 
 // Нулевой байт в первой строке: grep и rg считают собранный файл двоичным и не печатают его строки.
 const BUILT='//\0 собрано build.cjs, не править и не читать\n'
-const modules=['math','grid','scenarios','water','regions','mountains','relief','lighting','surface','placement','game','signs','world']
+const modules=['math','grid','scenarios','water','regions','mountains','relief','lighting','surface','placement','game','signs','names','world']
 fs.mkdirSync('dist',{recursive:true})
 fs.writeFileSync('dist/world.js',BUILT+"'use strict';\n"+modules.map(m=>read('src/'+m+'.js')).join('\n'))
 

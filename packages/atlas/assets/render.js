@@ -10,7 +10,7 @@ let viewW=innerWidth,viewH=innerHeight; // размер канвы на стра
 if(gl===null)throw Error('Для карты нужен WebGL 2')
 let diagnostic=0;
 // Меняющиеся значения модули читают отсюда в момент рисования.
-const live={get zoom(){return zoom},get dpr(){return dpr},get K(){return K},get W(){return W},get H(){return H},get world(){return world},get active(){return active}};
+const live={get zoom(){return zoom},get dpr(){return dpr},get K(){return K},get W(){return W},get H(){return H},get world(){return world},get active(){return active},get objects(){return objects}};
 const terrainLayer=createGround({gl,SUN});
 const {spriteAt,illuminate,castShadow,shadow}=createSpritePainter({ctx,clamp,SUN,live});
 const cutSheet=createSheetCutter({sprite,clamp});
@@ -21,6 +21,8 @@ const towns=createTowns({sprite,clamp,smooth});
 const drawMarshes=createMarshPainter({ctx,S,live});
 const overlay=createOverlay({ctx,S,shift,project,codes,provinceNumber,live});
 const signs=createSigns({ctx,S,shift,live,placeSigns,provinceNumber});
+const realm=createRealm({ctx,S,shift,live,provinceNumber});
+const names=createNames({ctx,S,shift,live,placeNames,provinceNumber});
 const drawNewLand=createNewLand({S,shift,live});
 let drawWheat;
 function terrain(){terrainLayer.upload(active.mesh,K)}
@@ -55,6 +57,7 @@ function draw(){
 
  function boundaryLayer(){
  signs.drawBands()
+ realm.draw()
  if(showBorders){
   stroke(borders,'#251b1099',1.29);
   stroke(borders,'#fffce7ec',.68)
@@ -94,6 +97,7 @@ function draw(){
  if(provinceView)overlay.drawProvinces(visible);
  overlay.drawCityLabels();
  signs.drawSigns(visible);
+ names.draw(visible,signs.spots);
  if(roadPreview){
   ctx.save();ctx.strokeStyle='#fff1a5';ctx.lineWidth=ROAD_WIDTH;ctx.globalAlpha=.72
   ctx.setLineDash([5,3]);ctx.stroke(roadPreview);ctx.restore()

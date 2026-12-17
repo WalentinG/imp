@@ -2,7 +2,7 @@
 // Скрипт весит 11 МБ, поэтому он отдельным файлом `map.js`, а не внутри `app.js`.
 import type { Grid } from '@imp/rules';
 import { el } from './dom.ts';
-import type { Snapshot } from './mapData.ts';
+import type { MapBoard } from './mapData.ts';
 
 interface Cell {
   readonly x: number;
@@ -19,7 +19,7 @@ export interface Camera {
 /** То, чем пользуется экран; полный список — `packages/atlas/README.md`. */
 export interface AtlasMap {
   open(grid: Grid, options?: { keepView?: boolean }): void;
-  show(board: Snapshot): void;
+  show(board: MapBoard): void;
   look(x: number, y: number, zoom?: number): void;
   reveal(x: number, y: number): void;
   zoomBy(factor: number): void;

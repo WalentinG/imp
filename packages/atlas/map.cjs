@@ -139,6 +139,7 @@ async function main(){
   assert(changed(.4)>.4);assert(changed(1)<.15)
  }
  signsVisible(view,map,party);assert.equal(map.buildCount(),builds)
+ await require('./realm.cjs')(view,map,party,()=>camera);assert.equal(map.buildCount(),builds)
 
  // Канва меньше окна и не в его углу: касание даёт ту же клетку; сжатие снизу карту не сдвигает; скрытая канва камеру не сбивает.
  {

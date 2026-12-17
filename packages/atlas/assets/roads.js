@@ -74,6 +74,7 @@ function drawInfrastructure(){
   ctx.strokeStyle='#9c895b75';ctx.lineWidth=9;ctx.stroke(path)
  }
  for(const path of [...tracks,...accessTracks])drawDirt(path)
+ drawRails(ctx,tracks,g,active.board?.rails)
  for(const {x,y} of g.forts||[]){
   const [u,v]=pt(x,y);ctx.fillStyle='#635345';ctx.fillRect(u-10,v-9,20,13)
   for(const i of [-10,5]){ctx.fillStyle='#c8ae87';ctx.fillRect(u+i,v-13,6,16)}

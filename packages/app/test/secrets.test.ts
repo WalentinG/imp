@@ -138,3 +138,14 @@ test('Новый Свет: за тридцать ходов ботов ни од
     assert.doesNotMatch(text, /Ацтеки|Инки|Майя|Сиу|Тупи|aztec|inca|maya|sioux|tupi/, `ход ${n + 1}`);
   }
 });
+
+test('Новый Свет: имена стран на карте — только знакомые, у колонии назван хозяин', () => {
+  const names = (party: Party): Readonly<Record<string, readonly string[]>> => mapData(party.game, ME).board.names;
+  assert.equal('inca' in names(start()), false);
+  assert.doesNotMatch(JSON.stringify(names(start())), /Инки|Ацтеки|Майя|Сиу|Тупи/);
+  assert.deepEqual([names(found).inca, names(found).aztec], [['Инки'], undefined]);
+  const { game } = found;
+  const politics = { ...(game.state.modules.politics as object), colonies: { inca: 'spain', aztec: 'france' } };
+  const colony = { ...found, game: { ...game, state: { ...game.state, modules: { ...game.state.modules, politics } } } };
+  assert.deepEqual([names(colony).inca, names(colony).aztec], [['Инки', 'колония: Испания'], undefined]);
+});
