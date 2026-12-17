@@ -47,8 +47,8 @@
 
 .six .ecard{--pic:clamp(64px,32vh - 188px,110px);padding:8px 4px}.six .flow{gap:2px 5px}.six .flow .ico{width:22px;height:22px}
 
-/* Рабочие: фигура, сколько их и что с ними сделать */
-.four .ecard>.epic{--pic:clamp(120px,46vh - 220px,210px)}
+/* Люди — в рост; у рабочих ещё сколько их и что с ними сделать */
+.tall .ecard>.epic{--pic:clamp(120px,46vh - 220px,210px)}
 .crew{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 14px;color:var(--soft);font-size:13px}.crew b{color:var(--ink)}.crew .total{font-size:26px;line-height:1.1}
 .crew .none{opacity:.55}.crew .amt.bad b{color:var(--bad)}
 .job{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;flex:1;margin-top:4px;padding-top:8px;border-top:1px solid var(--line)}
@@ -58,7 +58,7 @@
   .ecards{grid-template-columns:repeat(5,1fr)}.ecards.four{grid-template-columns:repeat(4,1fr)}.ecards.six{grid-template-columns:repeat(6,1fr)}
 }
 @media (max-width:700px){
-  .eco{--pic:112px;gap:6px;padding-top:6px}.six .ecard{--pic:112px;padding:8px}.four .ecard>.epic{--pic:150px}
+  .eco{--pic:112px;gap:6px;padding-top:6px}.six .ecard{--pic:112px;padding:8px}.tall .ecard>.epic{--pic:150px}
   .ebar{flex-wrap:nowrap;margin:0 -10px;padding:0 10px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}.ebar::-webkit-scrollbar{display:none}.ebar>*{flex:none}
   .ehead{flex-wrap:wrap;justify-content:space-between;gap:2px 10px}
   .etabs{width:100%;box-sizing:border-box}.eco .etabs button{flex:1 1 auto;padding:0 4px;font-size:14px}

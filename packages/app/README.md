@@ -53,7 +53,7 @@ npm run build -w @imp/app   # dist/index.html, economy.css, app.js, icons.webp, 
 | `src/economyBar.ts`, `economyLast.ts` | полоса склада, нехватка стоит первой; прошлый ход строкой с подробностями по нажатию |
 | `src/economyCards.ts` | из чего собраны карточки: картинка, иконка с числом, «−» число «+» и чего не хватает на ещё один |
 | `economy.css` | вид «Хозяйства»; остальные стили — в `index.html` |
-| `src/economyArt.ts`, `art/economy/` | картинки: `workshops`, `workers`, потом `units`, `regiments`, `ships`. Имя файла — имя вида в `content`; новую положить в папку и дописать имя в `ART`, до того на её месте иконка. Ставятся фоном: браузер грузит их, только когда вкладка открыта. Тест `economyArt.test.ts` |
+| `src/economyArt.ts`, `art/economy/` | картинки: `workshops`, `workers`, `units`, `ships`, потом `regiments`. Имя файла — имя вида в `content`; новую положить в папку и дописать имя в `ART`, до того на её месте иконка. Ставятся фоном: браузер грузит их, только когда вкладка открыта. Тест `economyArt.test.ts` |
 | `src/stepper.ts` | «−», число и «+» «Хозяйства» и «Рынка»: касание — один, удержание — быстро; в черновик число идёт, когда отпустили |
 | `src/tradeOrders.ts`, `researchOrders.ts`, `techText.ts` | планы торговли и науки в черновике, польза науки словами; DOM нет, тест `market.test.ts` |
 | `src/marketScreen.ts` | вкладка «Рынок»: цены, склад, «продать» и «купить до», сделки и урезанное прошлого хода |

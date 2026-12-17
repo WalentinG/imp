@@ -3,9 +3,9 @@
 export const ART = {
   workshops: ['lumber', 'paper', 'castIron', 'clothWool', 'bronze', 'clothCotton', 'steel', 'sugar', 'cigars', 'hats', 'plot', 'warehouse'],
   workers: ['peasant', 'apprentice', 'journeyman', 'master', 'sick', 'labor', 'recruit', 'train'],
-  units: [],
+  units: ['builder', 'engineer', 'explorer', 'railBuilder', 'merchant'],
   regiments: [],
-  ships: [],
+  ships: ['carrack', 'fluyte', 'trader', 'indiaman', 'clipper', 'steamship', 'sloop', 'frigate', 'raider', 'galleon', 'shipOfTheLine', 'ironclad'],
 } as const satisfies Record<string, readonly string[]>;
 export type ArtGroup = keyof typeof ART;
 

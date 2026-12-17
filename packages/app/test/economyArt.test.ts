@@ -10,23 +10,24 @@ import { begin, findWorld } from '../src/party.ts';
 
 const root = new URL('../', import.meta.url);
 
-test('Хозяйство: у каждого рецепта и уровня рабочих есть картинка', () => {
+test('Хозяйство: у каждого рецепта, уровня рабочих, отряда и корабля есть картинка', () => {
   const has = (group: ArtGroup, names: readonly string[]): void => names.forEach((name) => {
     const url = artUrl(group, name);
     assert.ok(url && existsSync(new URL(url, root)), `${group}/${name}`);
   });
   has('workshops', [...RECIPE_IDS, 'plot', 'warehouse']);
   has('workers', [...WORKER_LEVELS, 'sick', 'labor', 'recruit', 'train']);
+  has('units', UNIT_KINDS);
+  has('ships', SHIP_KINDS);
 });
 
-test('Хозяйство: список картинок совпадает с папкой, а имена отрядов, полков и кораблей — с content', () => {
+test('Хозяйство: список картинок совпадает с папкой, а имена полков — с content', () => {
   for (const group of Object.keys(ART) as ArtGroup[]) {
     const folder = new URL(`art/economy/${group}/`, root);
     const files = existsSync(folder) ? readdirSync(folder).map((file) => file.replace('.webp', '')) : [];
     assert.deepEqual(files.sort(), [...ART[group]].sort(), group);
   }
-  const kinds: [ArtGroup, readonly string[]][] = [['units', UNIT_KINDS], ['regiments', REGIMENT_KINDS], ['ships', SHIP_KINDS]];
-  for (const [group, names] of kinds) for (const name of ART[group]) assert.ok(names.includes(name), `${group}/${name}`);
+  for (const name of ART.regiments) assert.ok((REGIMENT_KINDS as readonly string[]).includes(name), name);
 });
 
 test('Хозяйство: нехватка названа кодом товара, труда и крестьян — по нему ставится иконка', () => {

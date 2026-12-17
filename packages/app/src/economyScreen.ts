@@ -76,8 +76,8 @@ export function economyScreen(first: Party, actions: { draft(next: Draft): void 
     });
     note.textContent = section.note?.(scene) ?? '';
     last.show(now);
-    // Карточек больше двух рядов по пять — ряд становится из шести.
-    cards.className = `ecards${section.cards === workers ? ' four' : shown.length > 10 ? ' six' : ''}`;
+    // Люди в рост — картинка выше. Карточек больше двух рядов по пять — ряд становится из шести.
+    cards.className = `ecards${section.cards === workers ? ' tall four' : section.cards === units ? ' tall' : shown.length > 10 ? ' six' : ''}`;
     fill(cards, ...shown);
   }
 
