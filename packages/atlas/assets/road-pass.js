@@ -4,11 +4,19 @@ function cutRoadPasses(pen,paths){
  pen.save()
  pen.globalCompositeOperation='destination-out'
  pen.lineCap=pen.lineJoin='round'
- pen.strokeStyle='#000'
+ pen.strokeStyle=pen.fillStyle='#000'
+ pen.globalAlpha=1
  for(const path of paths)if(path.banks&&path.banks.some(([a,b])=>a||b)){
   pen.lineWidth=roadClearance(path)
   pen.stroke(path)
-  if(path.pass)pen.fill(path.pass.excavation)
+  if(path.pass){
+   pen.fill(path.pass.excavation)
+   for(const [shape,alpha] of path.pass.slopes){
+    pen.globalAlpha=alpha
+    pen.fill(shape)
+   }
+   pen.globalAlpha=1
+  }
  }
  pen.restore()
 }
@@ -26,6 +34,8 @@ function roadPass(path,joins){
  if(!path.banks.some(([a,b])=>a||b))return null
  const points=path.points,sections=[],layers=new Map()
  const excavation=new Path2D(),shade=new Path2D()
+ const outcrops=[]
+ const slopes=[.46,.25,.12].map(alpha=>[new Path2D(),alpha])
  function polygon(shape,...vertices){
   shape.moveTo(...vertices[0])
   for(let i=1;i<vertices.length;i++)shape.lineTo(...vertices[i])
@@ -55,13 +65,39 @@ function roadPass(path,joins){
    const noise=.7*Math.sin(u*.47+v*.23)+.5*Math.sin(v*1.13-u*.38)+.3*Math.cos(u*25+v*53)
    const rock=.72+.18*Math.sin(u*.17+v*.36)+.1*noise
    const offset=(lateral,down=0)=>[u+nx*lateral,v+ny*lateral*K+down]
-   return {cut:cut*rock,fill,noise,nx,ny,offset}
+   // A saddle opens on both sides even where the terrain falls away.
+   // Keep the floor continuous through junctions, taper only the walls.
+   const buried=path.banks[i][k]*path.banks[i][1-k]
+   const depth=clamp(.66*buried+.34*cut+.12*coverage)
+   const spur=Math.sin(u*.095-v*.071+side*2)
+   const floor=3.6+depth*(5.2+1.6*spur+noise*.65)
+   const rim=t=>offset(floor+t*depth*(10+4*spur+noise*2))
+   return {cut:cut*rock,fill,noise,nx,ny,offset,depth,rim,room,spur}
   }))
  }
  for(let i=1;i<sections.length;i++)for(let side=0;side<2;side++){
   const a=sections[i-1][side],b=sections[i][side]
   const light=a.nx*.8+a.ny*.6
   const cut=(a.cut+b.cut)/2,fill=(a.fill+b.fill)/2
+  if(a.depth||b.depth){
+   polygon(excavation,a.offset(0),b.offset(0),b.rim(0),a.rim(0))
+   // Overlapping translucent strips retain progressively more original
+   // crag texture towards the rim. Start inside the floor to hide seams.
+   slopes.forEach(([shape],j)=>{
+    const t=(j+1)/slopes.length
+    polygon(shape,a.offset(3),b.offset(3),b.rim(t),a.rim(t))
+   })
+   const toe=p=>p.offset(3.4)
+   face('#30271d75',toe(a),toe(b),b.rim(0),a.rim(0))
+   face('#241e1975',a.rim(0),b.rim(0),b.rim(.38),a.rim(.38))
+   // Break the rim with small outcrops from the same terrain atlas.
+   // Keep their inner edge clear of the tread and of junction landings.
+   if(a.depth>.35&&a.room>.8&&a.noise>-.18){
+    const [x,y]=a.rim(.48)
+    const w=(10+4*a.spur+3*a.noise)*a.depth
+    outcrops.push({x,y,w,rock:a.noise>.9?sprite.rock:sprite.spur})
+   }
+  }
   if(Math.max(cut,fill)<.06)continue
   if(cut>=fill){
    // Irregular benches, dark at the toe, broken sunlit lips at the crest.
@@ -99,10 +135,14 @@ function roadPass(path,joins){
    face('#c4ad84',lip(a,-.12),lip(b,-.12),lip(b,.08),lip(a,.08))
   }
  }
- return {layers,excavation,shade}
+ return {layers,excavation,slopes,outcrops,shade}
 }
 function drawPassBanks(roads){
  for(const p of roads)if(p.pass)for(const [color,faces] of p.pass.layers){
   ctx.fillStyle=color;ctx.fill(faces)
+ }
+ for(const p of roads)if(p.pass)for(const {x,y,w,rock} of p.pass.outcrops){
+  const img=spriteAt(rock,w*zoom*dpr)
+  ctx.drawImage(img,x-w*.5,y-w*.4,w,w*.8)
  }
 }

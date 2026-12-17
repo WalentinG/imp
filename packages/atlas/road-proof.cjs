@@ -126,6 +126,18 @@ initialize().then(()=>{
      assert(roadDistance(banks,pos%mask.width,Math.floor(pos/mask.width))<12,'cut too wide')
     }
     assert(extra>0,'no local cutting')
+    // A deep pass clears both shoulders at the same station. Measure
+    // across the local tangent away from the ordinary road footprint.
+    assert(banks.some(p=>p.points.some(([x,y],i,points)=>{
+     if(!i||i===points.length-1||!p.banks[i].every(v=>v>.8))return false
+     const [u,v]=points[i-1],[a,b]=points[i+1],len=Math.hypot(a-u,b-v)
+     if(!len)return false
+     return [-6,6].every(r=>{
+      const col=Math.floor(x-r*(b-v)/len),row=Math.floor(y+r*(a-u)/len)
+      const j=(row*mask.width+col)*4+3
+      return plain[j]===255&&carved[j]===0
+     })
+    })),'ridge still covers one shoulder')
     assert.equal(carved[3],255,'off-road rock lost')
    }
   }
