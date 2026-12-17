@@ -15,17 +15,36 @@ export function newShores(board: Board, settings: Settings): Set<ZoneId> {
   return shores;
 }
 
+/** Карта и настройки за партию не меняются, поэтому клетки Нового Света считаются на них один раз. */
+const lands = new WeakMap<Board, WeakMap<Settings, readonly CellId[]>>();
+
 /** Й5: клетки Нового Света по возрастанию номера: суша племён и морские зоны у неё. */
-export function newWorldCells(board: Board, settings: Settings): CellId[] {
-  const lands = newWorld(settings);
-  if (!lands.size) return [];
-  const { cells } = seaZones(board);
-  return [...[...lands].flatMap((p) => board.provinces.get(p)!.cells), ...[...newShores(board, settings)].flatMap((zone) => cells[zone - 1]!)].sort((a, b) => a - b);
+export function newWorldCells(board: Board, settings: Settings): readonly CellId[] {
+  let known = lands.get(board);
+  if (!known) lands.set(board, (known = new WeakMap()));
+  let cells = known.get(settings);
+  if (!cells) known.set(settings, (cells = findCells(board, settings)));
+  return cells;
 }
 
+function findCells(board: Board, settings: Settings): readonly CellId[] {
+  const tribes = newWorld(settings);
+  if (!tribes.size) return [];
+  const { cells } = seaZones(board);
+  return [...[...tribes].flatMap((p) => board.provinces.get(p)!.cells), ...[...newShores(board, settings)].flatMap((zone) => cells[zone - 1]!)].sort((a, b) => a - b);
+}
+
+/** Закрытое по списку открытых клеток: `explore` не дописывает список, а заменяет его новым. */
+const closed = new WeakMap<readonly CellId[], { readonly all: readonly CellId[]; readonly hidden: ReadonlySet<CellId> }>();
+
 /** Й6: что держава ещё не открыла. */
-export function hiddenFrom(board: Board, settings: Settings, state: DeepReadonly<CiviliansState>, power: PowerId): Set<CellId> {
-  const hidden = new Set(newWorldCells(board, settings));
-  for (const cell of state.seen[power] ?? []) hidden.delete(cell);
+export function hiddenFrom(board: Board, settings: Settings, state: DeepReadonly<CiviliansState>, power: PowerId): ReadonlySet<CellId> {
+  const all = newWorldCells(board, settings);
+  const seen = state.seen[power] ?? [];
+  const known = closed.get(seen);
+  if (known?.all === all) return known.hidden;
+  const hidden = new Set(all);
+  for (const cell of seen) hidden.delete(cell);
+  closed.set(seen, { all, hidden });
   return hidden;
 }

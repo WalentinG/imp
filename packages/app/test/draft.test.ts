@@ -30,6 +30,15 @@ const reason = (party: Party, order: Order): string => {
   return verdict.ok ? '' : verdict.reason;
 };
 
+test('Помехи приёмки: черновик не пересчитывает партию глазами игрока, новый ход — пересчитывает', () => {
+  const party = start();
+  const seen = seenOf(party);
+  const builder = unit(party, 'builder');
+  assert.equal(seenOf(give(party, aimed(builder, 'move', 1, 1))), seen);
+  assert.notEqual(seenOf(endTurn(party)), seen);
+  assert.notEqual(seenOf({ game: party.game, me: 'france' }), seen);
+});
+
 test('Часть 5: у отряда один приказ, новый заменяет прежний, отмена убирает', () => {
   const party = start();
   const builder = unit(party, 'builder');

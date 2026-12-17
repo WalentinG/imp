@@ -13,7 +13,7 @@ const P = 'portugal';
 const start = (): Game => tribes({ stock: { start: { grain: 300 } } });
 const P1 = 'portugal-carrack-1';
 const key = (game: Game, id: number): string => `${game.board.cells[id]!.x},${game.board.cells[id]!.y}`;
-const hidden = (game: Game, power = P): Set<number> => hiddenFrom(game.board, game.state.settings, civ(game), power);
+const hidden = (game: Game, power = P): ReadonlySet<number> => hiddenFrom(game.board, game.state.settings, civ(game), power);
 
 /** Куда каракка плывёт по ходам: южный берег ацтеков, западный, снова южный и восточный. */
 const ROUTE = [4, 1, 4, 2];

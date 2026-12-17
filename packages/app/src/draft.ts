@@ -1,11 +1,19 @@
 // Черновик приказов игрока на ход: у отряда один приказ (Г22), новый заменяет прежний. DOM здесь нет.
-import { seenBy, validate, type Game, type Order, type Verdict } from '@imp/rules';
+import { seenBy, validate, type Game, type Order, type PowerId, type Verdict } from '@imp/rules';
 import type { Party } from './party.ts';
 
 export type Draft = readonly Order[];
 
-/** Партия глазами игрока: её читают экраны и по ней проверяются приказы. */
-export const seenOf = ({ game, me }: Pick<Party, 'game' | 'me'>): Game => seenBy(game, me);
+const views = new WeakMap<Game, Map<PowerId, Game>>();
+
+/** Партия глазами игрока: её читают экраны и по ней проверяются приказы. Черновик её не меняет, поэтому на ход она считается один раз. */
+export function seenOf({ game, me }: Pick<Party, 'game' | 'me'>): Game {
+  let known = views.get(game);
+  if (!known) views.set(game, (known = new Map()));
+  let seen = known.get(me);
+  if (!seen) known.set(me, (seen = seenBy(game, me)));
+  return seen;
+}
 
 /** Можно ли отдать приказ и почему нет; `seen` — из `seenOf`. */
 export const check = (seen: Game, order: Order): Verdict => validate(seen, order);

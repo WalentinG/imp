@@ -1,11 +1,10 @@
 // Экран партии: строка сверху, вкладки, карта, карточка клетки, «Закончить ход».
-import { seenBy } from '@imp/rules';
 import { provincesHeld, provincesToWin } from '@imp/rules/modules/politics';
 import { STOCK, type StockState } from '@imp/rules/modules/stock';
 import { cellCard } from './cellCard.ts';
 import { countriesScreen } from './countriesScreen.ts';
 import { button, el } from './dom.ts';
-import type { Draft } from './draft.ts';
+import { seenOf, type Draft } from './draft.ts';
 import { economyScreen } from './economyScreen.ts';
 import { endingOf } from './ending.ts';
 import { icon } from './icons.ts';
@@ -57,21 +56,29 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
   }
 
   const tabs = el('nav');
+  /** Вкладки, отставшие от партии: скрытая считается, только когда её открывают. */
+  const stale = new Set<string>();
+  let tab = '';
+  const refresh = (): void => {
+    if (stale.delete(tab)) panes[tab]?.show(last);
+  };
   const open = (index: number): void => {
-    [...tabs.children].forEach((tab, i) => tab.classList.toggle('on', i === index));
+    tab = TABS[index]!;
+    [...tabs.children].forEach((item, i) => item.classList.toggle('on', i === index));
     map.root.hidden = card.root.hidden = index !== 0;
-    for (const [name, pane] of Object.entries(panes)) pane.root.hidden = name !== TABS[index];
+    for (const [name, pane] of Object.entries(panes)) pane.root.hidden = name !== tab;
+    refresh();
   };
   TABS.forEach((name, i) => {
-    const tab = button(name, () => open(i));
-    tab.prepend(icon(name) ?? '');
-    tabs.append(tab);
+    const item = button(name, () => open(i));
+    item.prepend(icon(name) ?? '');
+    tabs.append(item);
   });
 
   let shown: Party['game'] | null = null;
   function show(now: Party): void {
     const { game, me } = (last = now);
-    const money = (seenBy(game, me).state.modules[STOCK] as StockState)[me]?.money ?? 0;
+    const money = (seenOf(now).state.modules[STOCK] as StockState)[me]?.money ?? 0;
     top.replaceChildren(
       button('☰', actions.toStart),
       ...(now.events.length ? [button('Итог', () => result.open(last))] : []),
@@ -81,7 +88,8 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
     // Черновик карту не меняет: она перерисовывается только с новым ходом.
     if (game !== shown) map.show((shown = game), me);
     card.show(now);
-    for (const pane of Object.values(panes)) pane.show(now);
+    for (const name of Object.keys(panes)) stale.add(name);
+    refresh();
   }
 
   const root = el('main', { className: 'game' }, top, tabs, map.root, ...Object.values(panes).map((pane) => pane.root), card.root, end, result.root);

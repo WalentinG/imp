@@ -13,7 +13,7 @@ const P1 = 'portugal-carrack-1';
 const SCOUT = 'spain-explorer-1';
 /** Зоны карты: 4 — южный берег ацтеков, 2 — море между племенами, 7 — дома. */
 const [BETWEEN, SHORE, HOME] = [2, 4, 7];
-const hidden = (game: Game, power = 'portugal'): Set<number> => hiddenFrom(game.board, game.state.settings, civ(game), power);
+const hidden = (game: Game, power = 'portugal'): ReadonlySet<number> => hiddenFrom(game.board, game.state.settings, civ(game), power);
 const reason = (game: Game, order: Order): string | null => {
   const verdict = validate(game, order);
   return verdict.ok ? null : verdict.reason;

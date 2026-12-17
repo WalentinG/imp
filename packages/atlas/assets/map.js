@@ -61,8 +61,9 @@ async function openMap({onCell=()=>{},onView,frame=true,validateRoad=()=>false,o
    fit();
    const into=(from,to,c,half)=>to-c>half?to-half:from-c<-half?from+half:c;
    const left=(x+shift(y))*S,top=y*S*K,gap=4/zoom;
+   const [x0,y0]=[cx,cy];
    cx=into(left-gap,left+S+gap,cx,viewW/2/zoom);cy=into(top-gap,top+S*K+gap,cy,viewH/2/zoom);
-   invalidate()
+   if(cx!==x0||cy!==y0)invalidate() // клетка и так видна — кадр прежний
   },
   buildCount:()=>landBuilds
  }
