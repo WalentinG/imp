@@ -67,6 +67,10 @@ export function targets(seen: Game, unit: Unit): Order[] {
   return near.filter((c) => c.terrain && !c.terrain.water).map(({ x, y }) => workAt(seen, unit, x, y)).filter((c) => c.verdict.ok).map((c) => c.order);
 }
 
+/** Где исследователь своей державы уже искал и ничего не нашёл. Руда, если нашлась, и так видна на карте. */
+export const barrenFor = (seen: Game, unit: Unit): Cell[] =>
+  unit.kind !== 'explorer' ? [] : Object.entries(landOf(seen).surveys[unit.power] ?? {}).filter(([, ore]) => ore === null).map(([id]) => seen.board.cells[Number(id)]!);
+
 /** Что отряд может построить на своей клетке. */
 export function choices(seen: Game, unit: Unit): Choice[] {
   const cell = seen.board.cells[unit.cell]!;

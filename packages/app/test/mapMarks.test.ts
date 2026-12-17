@@ -44,3 +44,9 @@ test('Отзыв автора: пока выбирают место для ра�
   const town = drawHover({ cell: { x: 7, y: 7 }, figure: null }, hints, 40, art);
   assert.ok(town.includes('M7 7') && !town.includes('<image'));
 });
+
+test('Отзыв автора: у исследователя перечёркнуто то, где уже искали и пусто', () => {
+  const marks = drawMarks({ ...none, hints: [{ x: 1, y: 1, sign: 'prospect' }], barren: [{ x: 3, y: 3 }, { x: 4, y: 3 }] }, 40, art);
+  assert.equal(marks.split('app-barren').length - 1, 2);
+  assert.ok(!drawMarks(none, 40, art).includes('app-barren'));
+});

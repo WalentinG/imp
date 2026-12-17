@@ -19,7 +19,7 @@ import { plain } from './orderWords.ts';
 import type { Party } from './party.ts';
 import { inRhythm } from './rhythm.ts';
 import { canAim, hiddenCells } from './unknown.ts';
-import { aimed, specOf, targets, waiting, workAt } from './unitOrders.ts';
+import { aimed, barrenFor, specOf, targets, waiting, workAt } from './unitOrders.ts';
 import { unitPanel } from './unitPanel.ts';
 import { services, signOf, type Service } from './unitServices.ts';
 
@@ -248,7 +248,7 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     // Куда плывут корабли — вся зона; пока выбирают — граница каждой зоны, до которой доплыть.
     const zones = [...byZone(seen, aim?.hints ?? []).map((cells) => ({ cells })), ...orders.filter((o) => o.sign === 'sail').flatMap((o) => byZone(seen, whole(seen, party.me, [o.to]))).map((cells) => ({ cells, goal: true }))];
     const sent = orders.filter((o) => o.key === 'ships' && hidden.has(cellAt(board, o.to.x, o.to.y)!.id)).map((o) => ({ ...o.to, owner: party.me, kind: 'fleet' }));
-    actions.mark({ chosen: chosenNow, picked: picked && `${picked.x},${picked.y}`, hints, orders, zones, sent });
+    actions.mark({ chosen: chosenNow, picked: picked && `${picked.x},${picked.y}`, hints, orders, barren: unit ? barrenFor(seen, unit).map(({ x, y }) => ({ x, y })) : [], zones, sent });
     fill(root, ...body());
     actions.waiting(ready().length);
   }

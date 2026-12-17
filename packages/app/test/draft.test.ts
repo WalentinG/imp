@@ -8,7 +8,7 @@ import { cellInfo, civilians } from '../src/cellInfo.ts';
 import { check, drop, orderOf, put, seenOf } from '../src/draft.ts';
 import { begin, endTurn, findWorld, loadParty, politics, saveParty, type Party } from '../src/party.ts';
 import { draftMarks } from '../src/draftMarks.ts';
-import { aimed, choices, describe, specOf, targets, waiting, workAt } from '../src/unitOrders.ts';
+import { aimed, barrenFor, choices, describe, specOf, targets, waiting, workAt } from '../src/unitOrders.ts';
 
 const start = (): Party => {
   const found = findWorld(1);
@@ -155,4 +155,16 @@ test('Управление: цена и срок видны до приказа,
   assert.deepEqual(specOf(seen, work!), { cost: { lumber: 1, castIron: 1 }, turns: 2 });
   const from = seen.board.cells[builder.cell]!;
   assert.deepEqual(draftMarks(seen, party.me, [work!]), [{ from: { x: from.x, y: from.y }, to: { x: work!.x, y: work!.y }, sign: 'improve', key: 'unit', names: [builder.id], work: { kind: 'level', turns: 2 } }]);
+});
+
+test('Отзыв автора: крестик — только у исследователя и только там, где искали и пусто', () => {
+  const party = start();
+  const [explorer, builder] = [unit(party, 'explorer'), unit(party, 'builder')];
+  const [empty, ore] = targets(seenOf(party), explorer).map((o) => cellAt(party.game.board, Number(o.x), Number(o.y))!);
+  const seen = structuredClone(seenOf(party).state);
+  (seen.modules[CIVILIANS] as { surveys: Record<string, Record<number, string | null>> }).surveys[party.me] = { [empty!.id]: null, [ore!.id]: 'iron' };
+  const after = { ...seenOf(party), state: seen } as Game;
+  assert.deepEqual(barrenFor(seenOf(party), explorer), []);
+  assert.deepEqual(barrenFor(after, explorer).map((c) => c.id), [empty!.id]);
+  assert.deepEqual(barrenFor(after, builder), []);
 });

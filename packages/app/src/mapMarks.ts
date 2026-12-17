@@ -19,6 +19,8 @@ const SIGNS: Readonly<Record<string, string>> = {
   sail: stroke('M0 4V-8', '#6b4423', 1.6) + '<path d="M1 -8q7 5 0 11z" fill="#fff" stroke="#123a63"/><path d="M-8 4h16l-3 4h-10z" fill="#123a63"/>',
   mission: stroke('M0 -5V7M-6 2q0 5 6 5t6 -5M-3 -2h6', '#123a63', 2.2),
 };
+/** Искали и не нашли: мельче и бледнее значка работы, чтобы не спорить с ним. */
+const BARREN = `<g opacity=".8"><circle r="11.500" fill="#d8cfbb" stroke="#4d4437" stroke-width="1.500"/>${stroke('M-4.500 -4.500L4.500 4.500M4.500 -4.500L-4.500 4.500', '#5f5344', 3)}</g>`;
 
 /** Значок карты отдельной картинкой — для списка работ в карточке. */
 export const signIcon = (sign: string): string => `<svg viewBox="-12 -12 24 24">${SIGNS[sign] ?? ''}</svg>`;
@@ -38,6 +40,8 @@ export interface Marks {
   /** Клетки, куда можно нажать; `sign` — что там произойдёт, `dark` — неоткрытое, под тенью его красят ярче. */
   readonly hints: readonly { readonly x: number; readonly y: number; readonly sign?: string; readonly dark?: boolean }[];
   readonly orders: readonly Mark[];
+  /** Где исследователь уже искал и ничего нет; найденную руду карта показывает сама. */
+  readonly barren?: readonly Point[];
   /** Корабли, посланные в темноту: карта рисует их под тенью, поэтому их картинка ещё и поверх неё. */
   readonly sent?: readonly Chosen[];
   /** Зоны моря: `goal` — сюда плывёт корабль, заливка и контур; прочие — куда можно доплыть, каждая своим контуром. */
@@ -75,7 +79,7 @@ function glow(path: string, name: string, s: number, power: number, fill: number
 }
 
 /** `s` — сторона клетки на рисунке. */
-export function drawMarks({ picked, chosen, hints, orders, sent = [], zones = [] }: Marks, s: number, art: Art): string {
+export function drawMarks({ picked, chosen, hints, orders, barren = [], sent = [], zones = [] }: Marks, s: number, art: Art): string {
   const left = (x: number, y: number): number => (x + (y & 1) / 2) * s;
   const k = s / 40;
   const center = ({ x, y }: Point): [number, number] => [left(x, y) + s / 2, (y + 0.5) * s];
@@ -97,13 +101,14 @@ export function drawMarks({ picked, chosen, hints, orders, sent = [], zones = []
   const goals = zones.filter((z) => z.goal).map(({ cells }) => glow(art.outline(cells), 'app-goal', s, 1, 0.28, '#8fdcff')).join('');
   const ghosts = sent.map((at) => art.portrait(at, { glow: false })).map((p) => (p ? picture(p, 'app-sent', s) : '')).join('');
   const signs = hints.map(({ x, y, sign }) => (sign ? signAt(sign, left(x, y) + s - 11 * k, (y + 1) * s - 11 * k, 0.72 * k) : ''));
+  const empty = barren.map(({ x, y }) => `<g class="app-barren" transform="translate(${left(x, y) + s - 11 * k} ${(y + 1) * s - 11 * k}) scale(${0.56 * k})">${BARREN}</g>`);
   const figure = chosen && art.portrait(chosen);
   const [x, y] = (picked ?? '').split(',').map(Number);
   // Выбранный светится сам; у клетки города светится город, у остальных — контур.
   const own = figure && picked === `${chosen!.x},${chosen!.y}`;
   const town = picked === null || own ? null : art.townGlow(x!, y!);
   const cell = picked === null || own ? '' : town ? picture(town, 'app-picked', s) : glow(art.outline([{ x: x!, y: y! }]), 'app-picked', s, 1, 0.1);
-  return area + edge + goals + signs.join('') + ghosts + cell + (figure ? picture(figure, 'app-chosen', s) : '') + lines.join('');
+  return area + edge + goals + empty.join('') + signs.join('') + ghosts + cell + (figure ? picture(figure, 'app-chosen', s) : '') + lines.join('');
 }
 
 /** Под курсором: свой отряд или корабль крупнее, но без сияния; город светится; иначе — слабый контур клетки. */
