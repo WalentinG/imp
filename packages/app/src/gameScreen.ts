@@ -24,13 +24,15 @@ export interface GameActions {
   endTurn(): Party;
   /** Записывает черновик приказов и возвращает партию с ним. */
   setDraft(draft: Draft): Party;
+  /** Записывает, кто в этот ход стоит без приказа, и возвращает партию с ними. */
+  setResting(names: readonly string[]): Party;
   toStart(): void;
 }
 
 export function gameScreen(party: Party, actions: GameActions): HTMLElement {
   const top = el('header');
   const map = mapView((x, y) => card.pick(x, y));
-  const card = cellCard(party, { draft: (next) => show(actions.setDraft(next)), mark: map.mark, focus: map.focus, waiting: (count) => ((idle = count), label()) });
+  const card = cellCard(party, { draft: (next) => show(actions.setDraft(next)), rest: (names) => show(actions.setResting(names)), mark: map.mark, focus: map.focus, waiting: (count) => ((idle = count), label()) });
   const economy = economyScreen(party, { draft: (next) => show(actions.setDraft(next)) });
   const market = marketScreen(party, { draft: (next) => show(actions.setDraft(next)) });
   const science = scienceScreen(party, { draft: (next) => show(actions.setDraft(next)) });

@@ -22,6 +22,8 @@ import { unitPanel } from './unitPanel.ts';
 export interface CardActions {
   /** Записать новый черновик; экран в ответ зовёт `show`. */
   draft(next: Draft): void;
+  /** Записать, кто в этот ход стоит без приказа; экран в ответ зовёт `show`. */
+  rest(names: readonly string[]): void;
   mark(next: Partial<Marks>): void;
   focus(x: number, y: number, onlyHidden?: boolean): void;
   /** Сколько отрядов и остановок с полками и кораблями ещё ждут. */
@@ -46,8 +48,8 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
   let chosen: string | null = null;
   /** Что показывать о войсках клетки, если там и полки, и корабли. */
   let troops: Key = 'regiments';
-  /** Кого игрок оставил стоять в этот ход. */
-  let resting = new Set<string>();
+  /** Кого игрок оставил стоять в этот ход: `party.resting`. */
+  let resting: ReadonlySet<string> = new Set(first.resting);
   /** Где в этот ход стоят свои полки и корабли. */
   let stops: readonly Stop[] = [];
   let aim: Aim | null = null;
@@ -115,12 +117,13 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     aim = { ...to, hints: whole(seen, party.me, to.hints) };
     render();
   };
-  const force = forceCard({ draft: (to) => actions.draft(to), aim: takeAim, redraw: () => render() });
-  /** Полки или корабли стоят до конца хода, очередь идёт дальше. */
-  function stay(names: readonly string[]): void {
-    for (const name of names) resting.add(name);
-    if (others()) next();
-    else render();
+  const force = forceCard({ draft: (to) => actions.draft(to), aim: takeAim, wake: (name) => actions.rest(party.resting.filter((id) => id !== name)), redraw: () => render() });
+  const rest = (names: readonly string[]): void => actions.rest([...party.resting, ...names]);
+  /** Отмеченные стоят до конца хода. Кто ещё ждёт на этой остановке, отмечен заново; никого — очередь идёт дальше. */
+  function stay(stop: Stop, names: readonly string[]): void {
+    force.mark(stop.names);
+    rest(names);
+    if (!waits(stop) && others()) next();
   }
 
   /** Войска клетки: если там и полки, и корабли — сперва выбор, о ком речь. */
@@ -145,7 +148,7 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
         give,
         next,
         cancel: (u) => (actions.draft(drop(party.draft, u.id)), choose(u)),
-        skip: () => (resting.add(unit.id), others() ? next() : choose(undefined)),
+        skip: () => (rest([unit.id]), others() ? next() : choose(undefined)),
         close: () => choose(undefined),
       });
       const away = picked && (picked.x !== cellOf(unit).x || picked.y !== cellOf(unit).y) ? picked : null;
@@ -160,10 +163,10 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
       ];
     }
     const [left, stop] = [others(), stopHere()];
-    const still = stop ? waitingAt(stop, party.draft, resting) : [];
+    const still = stop ? force.marked(party, waitingAt(stop, party.draft, resting)) : [];
     // Над списком войск: у большого флота он длиннее карточки.
     const call = left || still.length ? el('div', { className: 'acts' },
-      still.length > 0 && button(still.length > 1 ? 'Пусть стоят' : 'Пусть стоит', () => stay(still)),
+      still.length > 0 && button(still.length > 1 ? 'Пусть стоят' : 'Пусть стоит', () => stay(stop!, still)),
       left > 0 && button(stop ? `Следующий › ${left}` : `Ждут приказа: ${left} ›`, next, 'main')) : null;
     if (!picked) return [line(left ? 'Коснитесь клетки или отряда.' : 'Все отряды при деле. Коснитесь клетки.'), call];
     const info = cellInfo(party.game, seen, party.me, picked.x, picked.y);
@@ -236,9 +239,9 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
       started = true;
       party = now;
       seen = seenOf(now);
+      resting = new Set(now.resting);
       if (!fresh) return render();
       // Новый ход: первый ждущий отряд уже выбран, как в оригинале.
-      resting = new Set();
       stops = forceStops(now.game, now.me);
       picked = null;
       const [unit, stop] = [queue()[0], stops.find(waits)];

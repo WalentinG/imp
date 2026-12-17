@@ -18,7 +18,7 @@ export interface MapView {
   show(game: Game, me: PowerId): void;
   /** Отметки поверх карты: выбранная клетка, куда нажать, приказы. Меняются только названные. */
   mark(next: Partial<Marks>): void;
-  /** Подвинуть карту, чтобы клетка оказалась посередине; `onlyHidden` — только если её не видно. */
+  /** Подвинуть карту, чтобы клетка оказалась посередине; `onlyHidden` — только если её не видно. До первого показа запоминается последний вызов. */
   focus(x: number, y: number, onlyHidden?: boolean): void;
 }
 
@@ -29,6 +29,9 @@ export function mapView(onCell: (x: number, y: number) => void): MapView {
   let at: Camera = { left: 0, top: 0, cell: 1 };
   let home: { x: number; y: number } | null = null;
   let first = true;
+  /** Камера первого показа известна; до неё `focus` ждёт в `wanted`. */
+  let placed = false;
+  let wanted: Parameters<MapView['focus']> | null = null;
 
   const layer = document.createElementNS(SVG, 'svg');
   layer.setAttribute('class', 'marks');
@@ -57,8 +60,16 @@ export function mapView(onCell: (x: number, y: number) => void): MapView {
     at = camera;
     moving.setAttribute('transform', `translate(${at.left} ${at.top}) scale(${at.cell / CELL})`);
     mini.frame(at, canvases.clientWidth, canvases.clientHeight);
+    // Кадр до первого показа (`first`) снят ещё не у столицы.
+    if (first || placed) return;
+    placed = true;
+    if (wanted) focus(...wanted);
   };
   const focus = (x: number, y: number, onlyHidden = false): void => {
+    if (!placed) {
+      wanted = [x, y, onlyHidden];
+      return;
+    }
     const [cx, cy] = [at.left + (x + (y & 1) / 2 + 0.5) * at.cell, at.top + (y + 0.5) * at.cell];
     const inside = cx > 0 && cy > 0 && cx < canvases.clientWidth && cy < canvases.clientHeight + at.cell;
     // Клетка у самого края или только что ушла под карточку — хватит малого сдвига.

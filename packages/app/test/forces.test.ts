@@ -140,3 +140,17 @@ test('Часть 11: «Следующий ›» видит полки и кор�
   const broken = change({ [ARMY]: { regiments: regiments(party).map((r) => ({ ...r, losses: 99 })) } });
   assert.deepEqual(forceStops(broken, ME).map((s) => s.key), ['ships']);
 });
+
+test('Часть 11: «Пусть стоит» лежит в записи, старая запись открывается без него, новый ход его снимает', () => {
+  const fresh = start();
+  const names = ids(regiments(fresh));
+  const party = { ...fresh, resting: names.slice(0, 2) };
+  const back = loadParty(saveParty(party));
+  assert.deepEqual(back.resting, names.slice(0, 2));
+  assert.deepEqual(waitingAt(forceStops(back.game, ME)[0]!, back.draft, new Set(back.resting)), names.slice(2), 'остальные ждут дальше');
+  assert.deepEqual(loadParty(JSON.stringify({ ...JSON.parse(saveParty(party)), resting: undefined })).resting, []);
+
+  const after = endTurn(back);
+  assert.deepEqual(after.resting, []);
+  assert.deepEqual(waitingAt(forceStops(after.game, ME)[0]!, after.draft, new Set(after.resting)), names);
+});

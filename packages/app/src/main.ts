@@ -27,6 +27,11 @@ function play(party: Party, fresh = false): void {
         keep(shelf, now);
         return now;
       },
+      setResting(resting) {
+        now = { ...now, resting };
+        keep(shelf, now);
+        return now;
+      },
       toStart,
     }),
   );

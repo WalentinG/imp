@@ -24,6 +24,8 @@ export interface Aim {
 export interface ForceActions {
   draft(next: Draft): void;
   aim(aim: Aim): void;
+  /** Вернуть стоящего в очередь. */
+  wake(name: string): void;
   redraw(): void;
 }
 
@@ -34,14 +36,26 @@ const regimentLabel = (r: Regiment): string => `${word('regiment', r.kind)}${isB
 const shipLabel = (s: Ship): string => `${word('ship', s.kind)}${s.damage ? `, урон ${s.damage}` : ''}`;
 const duty = (seen: Game, s: Ship): string => (s.mission ? `${word('task', s.mission.kind)}${s.mission.to ? ` у области ${provinceName(seen, s.owner, s.mission.to)}` : ''}` : 'в порту столицы');
 
-export function forceCard(actions: ForceActions): { rows(party: Party, x: number, y: number, only?: Key): HTMLElement[] } {
-  /** Кого игрок снял с приказа: по умолчанию идут все свободные. С новым ходом отметки сбрасываются. */
+export interface ForceCard {
+  rows(party: Party, x: number, y: number, only?: Key): HTMLElement[];
+  /** Кто из названных отмечен: им и приказ, и «Пусть стоят». */
+  marked(party: Party, names: readonly string[]): string[];
+  /** Отметить названных снова. */
+  mark(names: readonly string[]): void;
+}
+
+export function forceCard(actions: ForceActions): ForceCard {
+  /** С кого игрок снял отметку: по умолчанию отмечены все свободные, кроме оставленных стоять. С новым ходом отметки сбрасываются. */
   const off = new Set<string>();
   let turn: Party['game'] | null = null;
 
-  function rows(party: Party, x: number, y: number, only?: Key): HTMLElement[] {
+  function marked(party: Party, names: readonly string[]): string[] {
     if (party.game !== turn) off.clear();
     turn = party.game;
+    return names.filter((name) => !off.has(name) && !party.resting.includes(name));
+  }
+
+  function rows(party: Party, x: number, y: number, only?: Key): HTMLElement[] {
     const seen = seenOf(party);
     const { me, draft } = party;
     const cell = cellAt(seen.board, x, y);
@@ -65,14 +79,21 @@ export function forceCard(actions: ForceActions): { rows(party: Party, x: number
       });
       const free = all.filter((item) => !forceOrderOf(draft, key, item.id));
       if (!free.length) return ordered;
+      const going = marked(party, free.map(({ id }) => id));
       const chips = free.map((item) => {
-        const on = !off.has(item.id);
-        const chip = button('', () => ((on ? off.add(item.id) : off.delete(item.id)), actions.redraw()), 'chip');
-        chip.append(on ? '☑' : '☐', icon(picture(item)) ?? '', ` ${label(item)}`);
+        const on = going.includes(item.id);
+        const stands = party.resting.includes(item.id);
+        const toggle = (): void => {
+          if (on) off.add(item.id);
+          else off.delete(item.id);
+          if (stands) actions.wake(item.id);
+          else actions.redraw();
+        };
+        const chip = button('', toggle, 'chip');
+        chip.append(on ? '☑' : '☐', icon(picture(item)) ?? '', ` ${label(item)}${stands ? ', стоит' : ''}`);
         return chip;
       });
-      const going = free.filter((item) => !off.has(item.id));
-      return [...ordered, el('div', { className: 'acts' }, el('b', { textContent: `${title}:` }), ...chips), el('div', { className: 'acts' }, ...(going.length ? buttons(going) : [el('span', { textContent: 'Отметьте, кому приказ.' })]))];
+      return [...ordered, el('div', { className: 'acts' }, el('b', { textContent: `${title}:` }), ...chips), el('div', { className: 'acts' }, ...(going.length ? buttons(free.filter(({ id }) => going.includes(id))) : [el('span', { textContent: 'Отметьте, кому приказ.' })]))];
     }
 
     const regiments = group('Полки', 'regiments', only === 'ships' ? [] : here.regiments, (r) => `arm:${REGIMENTS[r.kind].arm}`, regimentLabel, (going) => {
@@ -95,7 +116,8 @@ export function forceCard(actions: ForceActions): { rows(party: Party, x: number
     return [...regiments, ...ships, ...(here.ships.some((s) => s.at !== undefined) && only !== 'regiments' ? [el('p', { className: 'note', textContent: LANDING_NOTE })] : [])];
   }
 
-  return { rows };
+  const mark = (names: readonly string[]): void => names.forEach((name) => off.delete(name));
+  return { rows, marked, mark };
 }
 
 /** «мушкетёры × 3, пикинёры». */
