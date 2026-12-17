@@ -4,6 +4,7 @@ import type { Order } from '@imp/rules';
 import { cellAt } from '@imp/rules/board';
 import { REGIMENTS, SHIPS } from '@imp/rules/content';
 import type { Unit } from '@imp/rules/modules/civilians';
+import type { Chosen } from './atlas.ts';
 import { cellInfo, civilians, placeOf } from './cellInfo.ts';
 import { brass, button, el, fill } from './dom.ts';
 import { check, drop, orderOf, put, seenOf, type Draft } from './draft.ts';
@@ -248,7 +249,11 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     // Куда плывут корабли — вся зона; пока выбирают — граница каждой зоны, до которой доплыть.
     const zones = [...byZone(seen, aim?.hints ?? []).map((cells) => ({ cells })), ...orders.filter((o) => o.sign === 'sail').flatMap((o) => byZone(seen, whole(seen, party.me, [o.to]))).map((cells) => ({ cells, goal: true }))];
     const sent = orders.filter((o) => o.key === 'ships' && hidden.has(cellAt(board, o.to.x, o.to.y)!.id)).map((o) => ({ ...o.to, owner: party.me, kind: 'fleet' }));
-    actions.mark({ chosen: chosenNow, picked: picked && `${picked.x},${picked.y}`, hints, orders, barren: unit ? barrenFor(seen, unit).map(({ x, y }) => ({ x, y })) : [], zones, sent });
+    // Выбран тот, кому приказ уже дан: показать, откуда он уходит.
+    const past = !chosenNow ? [] : orders.filter((o) => (unit ? o.names.includes(unit.id) : o.key === key && o.to.x === chosenNow.x && o.to.y === chosenNow.y) && (o.from.x !== o.to.x || o.from.y !== o.to.y)).map((o) => o.from);
+    const queued: Chosen[] = [...queue().map((u) => ({ ...cellOf(u), owner: party.me, kind: u.kind })), ...stops.filter(waits).map((s) => ({ ...s.at, owner: party.me, kind: s.key === 'ships' ? 'fleet' : 'army' }))];
+    const idleNow = queued.filter((w) => !(chosenNow && w.x === chosenNow.x && w.y === chosenNow.y && w.kind === chosenNow.kind));
+    actions.mark({ past, waiting: idleNow, chosen: chosenNow, picked: picked && `${picked.x},${picked.y}`, hints, orders, barren: unit ? barrenFor(seen, unit).map(({ x, y }) => ({ x, y })) : [], zones, sent });
     fill(root, ...body());
     actions.waiting(ready().length);
   }

@@ -1,7 +1,7 @@
 'use strict';
 // Знаки партии поверх карты: схематичные значки из placeSigns и полосы цвета по границе двух владельцев.
 // Корабли, полки и отряды вблизи — картинками (figures.js). Издали значок растёт, но не выходит к соседям; флаг области растёт сильнее и лежит под остальными.
-function createSigns({ctx,S,shift,live,placeSigns,provinceNumber,figures}){
+function createSigns({ctx,S,shift,live,placeSigns,provinceNumber,figures,shipBerths}){
 const INK='#1c1710',PAPER='#fff8e4';
 const ORES={iron:['#6b6b6b','Fe'],coal:['#222222','C'],copper:['#b8642a','Cu'],tin:['#7f96a2','Sn'],silver:['#9aa3a8','Ag'],gold:['#c99700','Au'],gems:['#1f9d63','Gm'],diamonds:['#2f9fd0','Dm']};
 // Рисунки внутри значка, поле от −4 до 4.
@@ -29,6 +29,7 @@ const SHAPES={
  disc:new Path2D('M8 0A8 8 0 1 1 -8 0A8 8 0 1 1 8 0Z'),
  board:new Path2D('M-12 -7H12V7H-12Z')
 };
+const SCAFFOLD=new Path2D('M-10 11V-15M0 11V-17M10 11V-15M-12.500 -10.500H12.500M-12.500 -2H12.500M-10 -2L0 -10.500M10 -2L0 -10.500M-10 7L0 -2L10 7');
 function plate(shape,color){
  ctx.lineWidth=3.4;ctx.strokeStyle=INK;ctx.stroke(shape);
  ctx.lineWidth=1.5;ctx.strokeStyle=PAPER;ctx.stroke(shape);
@@ -56,11 +57,12 @@ const PAINT={
  lot(s){plate(SHAPES.disc,s.color);glyph('lot')},
  fort(s){plate(SHAPES.tower,'#75695d');text(s.count,0,5.5)},
  deposit(s){const [color,sign]=ORES[s.ore]||['#666','?'];plate(SHAPES.ore,color);text(sign,0,3,8)},
- // Стройка из черновика: та же доска, но пустая внутри и пунктиром.
+ // Стройка из черновика: леса и доски за спиной отряда. Срок — в карточке.
  plan(s){
-  ctx.save();ctx.fillStyle='#fff8e4b0';ctx.fill(SHAPES.board);ctx.setLineDash([3,2]);ctx.lineWidth=1.6;ctx.strokeStyle='#8a4a00';ctx.stroke(SHAPES.board);ctx.restore();
-  ctx.save();ctx.translate(-5.5,0);glyph(s.work);ctx.restore();
-  text(s.count,6,3.6)
+  for(const [color,width] of [['#2b1a0c',3.6],['#b98246',2],['#e8bd7c',.7]]){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke(SCAFFOLD)}
+  for(const [x,y,w] of [[-13,11.5,15],[-11,9,13],[-12,6.5,11]]){
+   ctx.fillStyle='#2b1a0c';ctx.fillRect(x-.7,y-.7,w+1.4,3.4);ctx.fillStyle='#c8924f';ctx.fillRect(x,y,w,2);ctx.fillStyle='#ecc68a';ctx.fillRect(x,y,w,.6)
+  }
  },
  work(s){
   plate(SHAPES.board,'#d96f00');
@@ -128,7 +130,7 @@ function spots(zoom){
  const {K}=live,size=max=>Math.min(max,Math.max(.6,1/zoom)),small=size(1.25),large=size(2.2);
  const pictured=new Set(signs.filter(s=>s.kind==='army'&&figures.shown(s,zoom)).map(s=>s.x+','+s.y)); // здесь полк фигурой
  return signs.flatMap(s=>{
-  const sign={s,x:(s.x+shift(s.y)+.5+s.dx)*S,y:(s.y+.5)*S*K+s.dy*S,k:s.kind==='owner'?large:small};
+  const sign={s,x:(s.x+shift(s.y)+.5+s.dx)*S,y:(s.y+.5)*S*K+s.dy*S,k:(s.kind==='owner'?large:small)*(s.ordered?.8:s.kind==='plan'?1.25:1)};
   const beside=pictured.has(s.x+','+s.y);
   if(beside&&s.kind==='owner')sign.y-=.3*S; // флаг — над головой полка, а не на лице
   if(!figures.shown(s,zoom))return [sign];
@@ -144,18 +146,34 @@ function drawSigns(visible){
  if(!current())return;
  ctx.save();ctx.lineCap=ctx.lineJoin='round';ctx.textAlign='center';
  const list=spots(live.zoom).filter(({x,y})=>visible(x,y));
+ const sign=({s,x,y,k})=>{ctx.save();ctx.translate(x,y);ctx.scale(k,k);PAINT[s.kind](s);ctx.restore()};
+ for(const p of list)if(p.s.kind==='plan')sign(p);
  for(const p of list)if(p.picture)figures.draw(p.s);
- for(const {s,x,y,k,picture} of list){
-  if(picture)continue;
-  ctx.save();ctx.translate(x,y);ctx.scale(k,k);PAINT[s.kind](s);ctx.restore()
- }
+ for(const p of list)if(!p.picture&&p.s.kind!=='plan')sign(p);
  ctx.restore()
 }
 // Картинка выбранного: kind — вид отряда, 'army' или 'fleet'. Нет такого на клетке — null.
-function portrait({x,y,owner,kind},look){
- if(!current())return null;
- const s=signs.find(s=>s.x===x&&s.y===y&&s.owner===owner&&(s.kind===kind||s.kind==='unit'&&s.unit===kind));
+const signOf=({x,y,owner,kind})=>current()?signs.find(s=>s.x===x&&s.y===y&&s.owner===owner&&(s.kind===kind||s.kind==='unit'&&s.unit===kind)):null;
+function portrait(at,look){
+ const s=signOf(at);
  return s?figures.portrait(s,look):null
+}
+// Где стоит фигура: овал {x,y,rx,ry} в клетках; издали — круг простого знака.
+function foot(at){
+ const s=signOf(at),{K,zoom}=live;
+ if(!s)return null;
+ if(figures.shown(s,zoom))return figures.foot(s);
+ const {x,y,k}=spots(zoom).find(p=>p.s===s);
+ return {x:x/S,y:y/(S*K),rx:9.5*k/S,ry:9.5*k/(S*K),flat:false}
+}
+// Тот же отряд на клетке, откуда он уходит: серый силуэт и где он стоял.
+function ghost(at,from,look={grow:1,glow:false,grey:true}){
+ const s=signOf(at);
+ if(!s)return null;
+ const old={...s,x:from.x,y:from.y,dx:0,small:false,ordered:false};
+ if(s.kind==='fleet')[old.berth]=shipBerths({...live.active,board:{...board,fleets:[{...from,owner:s.owner}]}});
+ const picture=figures.portrait(old,look);
+ return picture&&{...picture,foot:figures.foot(old)}
 }
 // Флот, чей корабль нарисован под точкой; издали корабля нет.
 function shipAt(u,v){
@@ -163,5 +181,5 @@ function shipAt(u,v){
  const s=signs.findLast(s=>s.kind==='fleet'&&figures.shown(s,live.zoom)&&figures.hit(s,u,v));
  return s?{x:s.x,y:s.y,owner:s.owner}:null
 }
-return {drawBands,drawSigns,spots,portrait,shipAt,townGlow:figures.townGlow};
+return {drawBands,drawSigns,spots,portrait,foot,ghost,shipAt,townGlow:figures.townGlow};
 }

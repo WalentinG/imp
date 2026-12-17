@@ -1,7 +1,7 @@
 // Отметки поверх карты: что нарисовано, а чего нет. Строки SVG, без страницы.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { drawHover, drawMarks, type Art, type Marks } from '../src/mapMarks.ts';
+import { drawHover, drawMarks, drawWaiting, type Art, type Marks } from '../src/mapMarks.ts';
 
 const none: Marks = { picked: null, chosen: null, hints: [], orders: [] };
 const picture = { x: 1, y: 1, width: 2, height: 2 };
@@ -9,6 +9,8 @@ const picture = { x: 1, y: 1, width: 2, height: 2 };
 const art: Art = {
   portrait: (_, look) => ({ ...picture, image: look?.glow === false ? 'plain' : 'glowing' }),
   townGlow: (x, y) => (x === 7 && y === 7 ? { ...picture, image: 'town' } : null),
+  foot: ({ x, y }) => ({ x, y, rx: 0.3, ry: 0.1, flat: true }),
+  ghost: (_, from) => ({ ...picture, image: 'ghost', foot: { ...from, rx: 0.3, ry: 0.1, flat: true } }),
   outline: (cells) => `M${cells.map(({ x, y }) => `${x} ${y}`).join('L')}`,
 };
 const chosen = { x: 2, y: 2, owner: 'england', kind: 'builder' };
@@ -32,7 +34,7 @@ test('Отзыв автора: под курсором отряд крупнее
 test('Отзыв автора: у перехода стрелки нет — ни на клетках выбора, ни после приказа', () => {
   const hint = drawMarks({ ...none, hints: [{ x: 1, y: 1, sign: 'move' }] }, 40, art);
   assert.ok(hint.includes('app-hints') && !hint.includes('<circle'));
-  for (const sign of ['move', 'march']) assert.equal(drawMarks({ ...none, orders: [{ from: { x: 1, y: 1 }, to: { x: 4, y: 1 }, sign, key: 'unit', names: ['a'] }] }, 40, art), '');
+  for (const sign of ['move', 'march']) assert.equal(drawMarks({ ...none, orders: [{ from: { x: 1, y: 1 }, to: { x: 4, y: 1 }, sign, key: 'unit', names: ['a'] }] }, 40, art).match(/<circle/g)?.length, 1, 'только галочка');
   assert.ok(drawMarks({ ...none, hints: [{ x: 1, y: 1, sign: 'road' }] }, 40, art).includes('<circle'));
 });
 
@@ -49,4 +51,19 @@ test('Отзыв автора: у исследователя перечёркн�
   const marks = drawMarks({ ...none, hints: [{ x: 1, y: 1, sign: 'prospect' }], barren: [{ x: 3, y: 3 }, { x: 4, y: 3 }] }, 40, art);
   assert.equal(marks.split('app-barren').length - 1, 2);
   assert.ok(!drawMarks(none, 40, art).includes('app-barren'));
+});
+
+test('Приказ отдан: галочка у каждого; силуэт и пунктир — только у выбранного и только если он уходит', () => {
+  const order = { from: { x: 1, y: 1 }, to: { x: 2, y: 2 }, sign: 'improve', key: 'unit' as const, names: ['a'] };
+  const plain = drawMarks({ ...none, orders: [order, { ...order, to: { x: 9, y: 9 } }] }, 40, art);
+  assert.equal(plain.match(/app-done/g)?.length, 2);
+  assert.ok(!plain.includes('app-ghost') && !plain.includes('app-trail'));
+  const picked = drawMarks({ ...none, orders: [order], picked: '2,2', chosen, past: [order.from] }, 40, art);
+  assert.ok(picked.includes('app-ghost') && picked.includes('app-trail'));
+  assert.ok(!drawMarks({ ...none, orders: [order], picked: '2,2', chosen }, 40, art).includes('app-ghost'));
+});
+
+test('Кто ждёт приказа, тот отмечен: подставка на каждого, чужих и отсутствующих нет', () => {
+  assert.equal(drawWaiting([chosen, { ...chosen, x: 4 }], 40, art).match(/stroke-opacity="1"/g)?.length, 2);
+  assert.equal(drawWaiting([chosen], 40, { ...art, foot: () => null }), '');
 });

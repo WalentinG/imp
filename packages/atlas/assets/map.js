@@ -89,6 +89,10 @@ async function openMap({onCell=()=>{},onHover,onView,spare=0,frame=true,validate
   // Выбранный отряд ({x,y,owner,kind}) или флот (kind:'fleet') крупно и с сиянием — для слоя страницы; карта при этом не перерисовывается.
   // look: {grow,glow} — во сколько раз крупнее и светится ли.
   portrait:(at,look)=>active?.board?signs.portrait(at,look):null,
+  // Где стоит фигура: {x,y,rx,ry,flat} в клетках; издали — круг знака (flat:false).
+  foot:at=>active?.board?signs.foot(at):null,
+  // Тот же отряд на другой клетке, обычно там, откуда уходит: картинка и foot.
+  ghost:(at,from,look)=>active?.board?signs.ghost(at,from,look):null,
   // Сияние вокруг города на клетке, того же размера; города нет — null.
   townGlow(x,y){
    const o=objects?.find(o=>o.layer===4&&o.cell?.[0]===x&&o.cell[1]===y&&towns.TOWN[o.sprite.name]);

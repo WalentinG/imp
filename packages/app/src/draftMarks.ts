@@ -86,7 +86,7 @@ export interface DraftBoard {
   };
 }
 
-/** Снимок, каким его показывает карта: отряды с приказом — серые и на новом месте, остальное прежнее. */
+/** Снимок, каким его показывает карта: отряды с приказом — на новом месте и чуть меньше, остальное прежнее. */
 export function draftBoard<T extends Snapshot>(board: T, seen: Game, me: PowerId, marks: readonly Mark[]): T & DraftBoard {
   const same = (a: Point, b: Point): boolean => a.x === b.x && a.y === b.y;
   const units = [...board.units];

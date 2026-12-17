@@ -2,7 +2,6 @@
 // Своя краска у шести держав, остальным — по порядку появления; раз выданная не меняется до конца партии.
 const POWER_COLORS={england:'#c8102e',france:'#2a52be',holland:'#f28c28',portugal:'#1e8f4e',spain:'#d4a800',sweden:'#36a3d9'}
 const OTHER_COLORS=['#8e44ad','#7f5539','#d6589f','#4a7c59','#5c6bc0','#a1887f','#00897b','#9aa32b','#6d4c41','#ef6c00','#546e7a','#ad1457']
-const ORDERED='#85827b' // отряд с приказом в черновике
 function ownerColors(w){
  const b=w.board,known=w.colors??=new Map(Object.entries(POWER_COLORS))
  const names=[...Object.values(b.owners||{}),...['units','armies','fleets'].flatMap(k=>(b[k]||[]).map(o=>o.owner))]
@@ -50,12 +49,12 @@ function placeSigns(w){
   put(o.x,o.y,'force',{kind:'fleet',owner:o.owner,count:o.size,ordered:o.ordered,ship:o.kind,berth,home,left:home&&berth[0]<o.x+shift(o.y)+.5})
  }
  for(const c of cells.values()){
-  const place=(list,from,step,dy)=>list.forEach((s,i)=>signs.push({...s,color:s.ordered?ORDERED:colors.get(s.owner),x:c.x,y:c.y,dx:from+i*step,dy}))
+  const place=(list,from,step,dy)=>list.forEach((s,i)=>signs.push({...s,color:colors.get(s.owner),x:c.x,y:c.y,dx:from+i*step,dy}))
   const row=(list,step,dy)=>{step=Math.min(step,.8/Math.max(1,list.length-1));place(list,-step*(list.length-1)/2,step,dy)}
   place(c.flag,-.37,0,-.23)
   if(c.units.length&&!c.fort.length)place(c.middle,.4-.41*(c.middle.length-1),.41,-.23) // справа от фигуры, а не поверх неё
   else row(c.middle,.41,-.23)
-  place(c.plan,c.flag.length?0:-.22,0,-.23) // справа — значок приказа
+  place(c.plan,c.flag.length?0:-.24,0,-.27) // за отрядом; справа — значок приказа
   place(c.fort,.37,0,-.23)
   if(c.units.length>1)for(const u of c.units)u.small=true
   row(c.units,.26,c.force.length?0:.21)

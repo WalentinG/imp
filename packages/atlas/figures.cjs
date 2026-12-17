@@ -40,9 +40,10 @@ module.exports=async(view,map,{grid,all})=>{
   assert(big.x<39&&big.x+big.width>40,'картинка не на своей клетке')
   assert(map.portrait({...all.fleets[0],kind:'fleet'}))
   assert.equal(map.portrait({...unit,owner:'nobody'}),null)
+  const old=map.ghost(unit,{x:35,y:20}),foot=map.foot(unit);assert(Math.abs(old.foot.x-35.5)<.1&&Math.abs(foot.x-39.5)<.5&&foot.flat);assert.equal(map.foot({...unit,owner:'nobody'}),null)
   view.paint();assert.equal(map.paintCount(),frames)
  }
- // Отряд с приказом серый и вблизи, и издали.
+ // Отряд с приказом меньше и вблизи, и издали.
  const waiting=all.units.findIndex(u=>u.x===39&&u.y===20),busy={...all,units:all.units.map((u,n)=>n===waiting?{...u,ordered:true}:u)}
- for(const zoom of [near,far])assert(!(await shot(all,39,20,zoom)).equals(await shot(busy,39,20,zoom)),'отряд с приказом не посерел при '+zoom)
+ for(const zoom of [near,far])assert(!(await shot(all,39,20,zoom)).equals(await shot(busy,39,20,zoom)),'отряд с приказом не изменился при '+zoom)
 }

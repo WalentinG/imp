@@ -1,5 +1,5 @@
 // Что рисуется поверх карты: выбранная клетка, где есть работа, значки приказов черновика. Самих отрядов с приказом двигает карта (`draftBoard`). Строки SVG в координатах клетки 40×40.
-import type { Chosen, Portrait } from './atlas.ts';
+import type { Chosen, Foot, Portrait } from './atlas.ts';
 import type { Mark } from './draftMarks.ts';
 import type { Point } from './forceOrders.ts';
 import { iconSvg } from './icons.ts';
@@ -28,7 +28,11 @@ export const signIcon = (sign: string): string => `<svg viewBox="-12 -12 24 24">
 /** Что на значке: рисунок работы или иконка товара. */
 const inside = (sign: string): string => SIGNS[sign] ?? iconSvg(sign, 19) ?? '';
 
-/** Переход значка не имеет: отряд и так виден на новом месте. */
+/** Приказ принят: зелёная галочка. */
+const tick = (x: number, y: number, size: number): string =>
+  `<g class="app-done" transform="translate(${x} ${y}) scale(${size})"><circle r="6.500" fill="#2f8f46" stroke="#fff8e4" stroke-width="1.400"/>${stroke('M-2.800 .2L-.8 2.400L3 -2.200', '#fff', 1.8)}</g>`;
+
+/** У перехода своего значка нет: отряд и так виден на новом месте. */
 const signAt = (sign: string, x: number, y: number, size = 1): string =>
   !inside(sign) ? '' : `<g transform="translate(${x} ${y}) scale(${size})"><circle r="11.500" fill="#fff" stroke="#2a2118" stroke-width="1.200"/>${inside(sign)}</g>`;
 
@@ -42,6 +46,10 @@ export interface Marks {
   readonly orders: readonly Mark[];
   /** Где исследователь уже искал и ничего нет; найденную руду карта показывает сама. */
   readonly barren?: readonly Point[];
+  /** Кто ещё ждёт приказа: их подставки мягко пульсируют золотым. */
+  readonly waiting?: readonly Chosen[];
+  /** Откуда уходит выбранный, если приказ ему уже дан: там серый силуэт. */
+  readonly past?: readonly Point[];
   /** Корабли, посланные в темноту: карта рисует их под тенью, поэтому их картинка ещё и поверх неё. */
   readonly sent?: readonly Chosen[];
   /** Зоны моря: `goal` — сюда плывёт корабль, заливка и контур; прочие — куда можно доплыть, каждая своим контуром. */
@@ -66,6 +74,8 @@ export function veilPath(hidden: readonly string[], s: number): string {
 export interface Art {
   portrait(at: Chosen, look?: { grow?: number; glow?: boolean }): Portrait | null;
   townGlow(x: number, y: number): Portrait | null;
+  foot(at: Chosen): Foot | null;
+  ghost(at: Chosen, from: Point): (Portrait & { readonly foot: Foot }) | null;
   outline(cells: readonly Point[]): string;
 }
 
@@ -78,8 +88,33 @@ function glow(path: string, name: string, s: number, power: number, fill: number
   return !path ? '' : `<g class="${name}" transform="scale(${s})"><path d="${path}" fill="${color}" fill-opacity="${fill}"/>${line(7, 0.16)}${line(4.5, 0.22)}${line(2.6, 0.35)}${line(1.1, 0.95)}</g>`;
 }
 
+/** Силуэт на старом месте и тонкий пунктир от него к новому. */
+function trail(at: Chosen, from: Point, s: number, art: Art): string {
+  const [ghost, foot] = [art.ghost(at, from), art.foot(at)];
+  if (!ghost || !foot) return '';
+  const [ax, ay, bx, by] = [ghost.foot.x * s, ghost.foot.y * s, foot.x * s, foot.y * s];
+  const far = Math.hypot(bx - ax, by - ay) || 1;
+  const [ux, uy] = [(bx - ax) / far, (by - ay) / far];
+  // От края подставки до края подставки, с лёгким изгибом вверх.
+  const [p, q] = [ghost.foot.rx * s + 2, foot.rx * s + 3];
+  const d = far <= p + q ? '' : `M${ax + ux * p} ${ay + uy * p}Q${(ax + bx) / 2} ${(ay + by) / 2 - far * 0.12} ${bx - ux * q} ${by - uy * q}`;
+  const line = (color: string, width: number, opacity: number): string => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-opacity="${opacity}" stroke-linecap="round" stroke-dasharray="0.1 4.6"/>`;
+  return (d && `<g class="app-trail">${line('#1c1710', 2.8, 0.5)}${line('#f6efdc', 1.7, 0.95)}</g>`) + `<g opacity="0.72">${picture(ghost, 'app-ghost', s)}</g>`;
+}
+
+/** Подставки тех, кто ждёт приказа: свой слой, он пульсирует целиком. Вблизи — дуга перед ногами, издали — круг. */
+export function drawWaiting(waiting: readonly Chosen[], s: number, art: Art): string {
+  return waiting.map((at) => {
+    const foot = art.foot(at);
+    if (!foot) return '';
+    const [x, y, rx, ry] = [foot.x * s, foot.y * s, foot.rx * s * 1.16, foot.ry * s * 1.25];
+    const arc = foot.flat ? `M${x - rx} ${y - ry * 0.35}A${rx} ${ry} 0 1 0 ${x + rx} ${y - ry * 0.35}` : `M${x - rx} ${y}A${rx} ${ry} 0 1 0 ${x + rx} ${y}A${rx} ${ry} 0 1 0 ${x - rx} ${y}`;
+    return [[6, 0.22], [3.6, 0.4], [1.7, 1]].map(([width, opacity]) => `<path d="${arc}" fill="none" stroke="#ffd84a" stroke-width="${width}" stroke-opacity="${opacity}" stroke-linecap="round"/>`).join('');
+  }).join('');
+}
+
 /** `s` — сторона клетки на рисунке. */
-export function drawMarks({ picked, chosen, hints, orders, barren = [], sent = [], zones = [] }: Marks, s: number, art: Art): string {
+export function drawMarks({ picked, chosen, hints, orders, barren = [], sent = [], zones = [], past = [] }: Marks, s: number, art: Art): string {
   const left = (x: number, y: number): number => (x + (y & 1) / 2) * s;
   const k = s / 40;
   const center = ({ x, y }: Point): [number, number] => [left(x, y) + s / 2, (y + 0.5) * s];
@@ -89,9 +124,10 @@ export function drawMarks({ picked, chosen, hints, orders, barren = [], sent = [
     const d = goal ? `M${b.join(' ')}L${center(goal).join(' ')}` : '';
     // Значки одной клетки — столбиком, иначе виден только последний.
     const above = stacked.get(`${b}`) ?? 0;
-    if (SIGNS[sign]) stacked.set(`${b}`, above + 1);
+    stacked.set(`${b}`, above + 1);
     const path = !goal ? '' : `<path d="${d}" fill="none" stroke="#fff" stroke-width="${6 * k}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${sign === 'attack' ? '#b01818' : '#1e4d8f'}" stroke-width="${3 * k}" stroke-dasharray="${7 * k} ${5 * k}" stroke-linecap="round"/>`;
-    return path + signAt(sign, b[0] + 9 * k, b[1] - (9 - 17 * above) * k, 0.8 * k);
+    const [sx, sy] = [b[0] + 10 * k, b[1] - (10 - 17 * above) * k];
+    return path + (SIGNS[sign] ? signAt(sign, sx, sy, 0.72 * k) + tick(sx + 7 * k, sy + 6 * k, 0.66 * k) : tick(sx, sy, 0.9 * k));
   });
   // Клетки рядом — одно пятно: что на каждой, говорит значок.
   const apart = zones.filter((z) => !z.goal);
@@ -108,7 +144,7 @@ export function drawMarks({ picked, chosen, hints, orders, barren = [], sent = [
   const own = figure && picked === `${chosen!.x},${chosen!.y}`;
   const town = picked === null || own ? null : art.townGlow(x!, y!);
   const cell = picked === null || own ? '' : town ? picture(town, 'app-picked', s) : glow(art.outline([{ x: x!, y: y! }]), 'app-picked', s, 1, 0.1);
-  return area + edge + goals + empty.join('') + signs.join('') + ghosts + cell + (figure ? picture(figure, 'app-chosen', s) : '') + lines.join('');
+  return area + edge + goals + empty.join('') + signs.join('') + ghosts + cell + (chosen ? past.map((from) => trail(chosen, from, s, art)).join('') : '') + (figure ? picture(figure, 'app-chosen', s) : '') + lines.join('');
 }
 
 /** Под курсором: свой отряд или корабль крупнее, но без сияния; город светится; иначе — слабый контур клетки. */

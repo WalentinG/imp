@@ -62,7 +62,7 @@ test('Куда плывёт корабль: подсвечена его зона
   assert.equal(more.length, 0);
   assert.deepEqual(zone!.map(({ x, y }) => cellAt(seen.board, x, y)!.id), cells[zoneOf.get(cellAt(seen.board, to.x, to.y)!.id)! - 1]);
   // Цель — одним голубым пятном, зоны на выбор — каждая своим контуром.
-  const art: Art = { portrait: () => null, townGlow: () => null, outline: (list) => `M${list.length}` };
+  const art: Art = { portrait: () => null, foot: () => null, ghost: () => null, townGlow: () => null, outline: (list) => `M${list.length}` };
   const none = { picked: null, chosen: null, hints: [], orders: [] };
   assert.equal(drawMarks({ ...none, zones: [{ cells: zone!, goal: true }] }, 40, art).split('app-goal').length, 2);
   assert.equal(drawMarks({ ...none, hints: zone!, zones: [{ cells: zone! }, { cells: zone! }] }, 40, art).split('app-hints').length, 3);

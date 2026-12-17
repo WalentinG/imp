@@ -27,6 +27,13 @@ export interface Chosen extends Cell {
   readonly kind: string;
 }
 
+/** Подставка фигуры или ватерлиния корабля, в клетках; `flat: false` — издали, круг простого знака. */
+export interface Foot extends Cell {
+  readonly rx: number;
+  readonly ry: number;
+  readonly flat: boolean;
+}
+
 /** Картинка и её место в клетках. */
 export interface Portrait extends Cell {
   readonly image: string;
@@ -43,6 +50,10 @@ export interface AtlasMap {
   zoomBy(factor: number): void;
   /** Отряд, полки (`kind: 'army'`) или флот (`'fleet'`) в `grow` раз крупнее, с сиянием или без; нет на клетке — null. */
   portrait(at: Chosen, look?: { grow?: number; glow?: boolean }): Portrait | null;
+  /** Где стоит фигура; нет на клетке — null. */
+  foot(at: Chosen): Foot | null;
+  /** Тот же отряд на клетке, откуда он уходит: серый силуэт; `look` — другой вид. */
+  ghost(at: Chosen, from: Cell, look?: { grow?: number; glow?: boolean; grey?: boolean }): (Portrait & { readonly foot: Foot }) | null;
   /** Сияние вокруг города на клетке; города нет — null. */
   townGlow(x: number, y: number): Portrait | null;
   /** Контур клеток той же линией, что у границ: путь SVG в клетках. */

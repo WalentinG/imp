@@ -6,7 +6,7 @@ const NEAR=.375; // корабль от 36 точек экрана
 const nameOf=s=>({fleet:'ship-'+s.ship,army:'army-'+s.troop,unit:'unit-'+s.unit})[s.kind],imageOf=s=>sprite[nameOf(s)];
 const shown=(s,zoom)=>zoom>=NEAR&&!!imageOf(s);
 const ARMY_HIGH=.82,ARMY_LEFT=-.45,ARMY_FOOT=.4;
-// Отряд со светлой каймой, с приказом — серый. Копия одна на каждый размер картинки; поля шириной в EDGE высоты.
+// Отряд со светлой каймой; серый (grey, у корабля ship) — только силуэт там, откуда он ушёл. Копия одна на каждый размер картинки; поля шириной в EDGE высоты.
 const EDGE=.04,copies={plain:new WeakMap(),grey:new WeakMap(),ship:new WeakMap(),bare:new WeakMap()};
 function edged(source,look){
  const known=copies[look];
@@ -21,13 +21,18 @@ function edged(source,look){
   for(let j=0;j<rgba.length;j+=4)rgba[j]=rgba[j+1]=rgba[j+2]=75+.6*(.3*rgba[j]+.59*rgba[j+1]+.11*rgba[j+2]);
   b.putImageData(pixels,0,0)
  }
- if(look==='ship'||look==='bare'){known.set(source,figure);return figure} // корабль с приказом: серый, без каймы
+ if(look==='ship'||look==='bare'){known.set(source,figure);return figure} // корабль без каймы
  const [tile,c]=layer();
  for(let n=0;n<12;n++)c.drawImage(shape,r*Math.cos(n*Math.PI/6),r*Math.sin(n*Math.PI/6));
  c.drawImage(figure,0,0);known.set(source,tile);return tile
 }
-// Прямоугольник картинки: [левый край, верх, ширина, высота].
+// Прямоугольник картинки: [левый край, верх, ширина, высота]. Кому приказ отдан, тот чуть меньше: заметнее те, кто ждёт.
+const DONE=.86;
 function box(s){
+ const b=full(s);if(!s.ordered)return b;
+ const [x,y,w,h]=b;return [x+w*(1-DONE)/2,y+h*(1-DONE),w*DONE,h*DONE]
+}
+function full(s){
  const {image}=imageOf(s),{K}=live;
  if(s.kind==='fleet'){
   const w=SHIP_WIDTH*S,h=w*image.height/image.width;
@@ -40,17 +45,17 @@ function box(s){
  const h=s.small?.8*S:.98*S,w=h*image.width/image.height;
  return [(s.x+(s.y&1)/2+.5+s.dx)*S-w/2,(s.y+.5)*S*K+.27*S-h,w,h]
 }
-function base(x,y,color){ // подставка
- ctx.beginPath();ctx.ellipse(x,y,.25*S,.1*S,0,0,7);
+function base(x,y,color,k=1){ // подставка
+ ctx.beginPath();ctx.ellipse(x,y,.25*S*k,.1*S*k,0,0,7);
  ctx.lineWidth=4;ctx.strokeStyle='#1c1710';ctx.stroke();
  ctx.lineWidth=2;ctx.strokeStyle='#fff8e4';ctx.stroke();
  ctx.fillStyle=color;ctx.fill()
 }
 function draw(s){
  const [x,y,w,h]=box(s),{zoom,dpr}=live,image=spriteAt(imageOf(s),w*zoom*dpr);
- if(s.kind==='fleet'){ctx.drawImage(s.ordered?edged(image,'ship'):image,x,y,w,h);return}
- base(x+w/2,y+h-.04*S,s.color);
- const tile=edged(image,s.ordered?'grey':'plain'),gx=w*(tile.width/image.width-1)/2,gy=h*(tile.height/image.height-1)/2;
+ if(s.kind==='fleet'){ctx.drawImage(image,x,y,w,h);return}
+ base(x+w/2,y+h-.04*S,s.color,s.ordered?DONE:1);
+ const tile=edged(image,'plain'),gx=w*(tile.width/image.width-1)/2,gy=h*(tile.height/image.height-1)/2;
  ctx.drawImage(tile,x-gx,y-gy,w+2*gx,h+2*gy)
 }
 // Картинки для слоя страницы. Размеры — в клетках.
@@ -67,16 +72,16 @@ function glowing(body,wide,hollow){
  if(hollow)c.globalCompositeOperation='destination-out';
  c.drawImage(body,0,0);return tile
 }
-// Отряд, полк или корабль крупнее в grow раз, низ на прежнем месте; glow — выбранный, с сиянием.
-function portrait(s,{grow=1.4,glow=true}={}){
+// Отряд, полк или корабль крупнее в grow раз, низ на прежнем месте; glow — выбранный, с сиянием; grey — серый силуэт.
+function portrait(s,{grow=1.4,glow=true,grey=false}={}){
  if(!imageOf(s))return null;
  const ship=s.kind==='fleet',{image:full}=imageOf(s),[x,y,w,h]=box(s),wide=HIGH*full.width/full.height;
- const key=[nameOf(s),s.ordered?'':s.color,!!s.ordered,glow].join('/');
+ const key=[nameOf(s),grey?'':s.color,grey,glow].join('/');
  if(!pictures.has(key)){
-  const figure=edged(full,ship?(s.ordered?'ship':'bare'):s.ordered?'grey':'plain'),ex=(figure.width/full.width-1)/2*wide,ey=(figure.height/full.height-1)/2*HIGH;
+  const figure=edged(full,ship?(grey?'ship':'bare'):grey?'grey':'plain'),ex=(figure.width/full.width-1)/2*wide,ey=(figure.height/full.height-1)/2*HIGH;
   const [body,a]=layer(wide);
   if(!ship){ // подставка цвета державы, как на карте
-   a.beginPath();a.ellipse(GAP+wide/2,GAP+HIGH*.96,HIGH*.255,HIGH*.1,0,0,7);a.fillStyle=s.color;a.fill();a.lineWidth=HIGH*.02;a.strokeStyle='#fff8e4';a.stroke()
+   a.beginPath();a.ellipse(GAP+wide/2,GAP+HIGH*.96,HIGH*.255,HIGH*.1,0,0,7);a.fillStyle=grey?'#85827b':s.color;a.fill();a.lineWidth=HIGH*.02;a.strokeStyle='#fff8e4';a.stroke()
   }
   a.drawImage(figure,GAP-ex,GAP-ey,wide+2*ex,HIGH+2*ey);
   pictures.set(key,(glow?glowing(body,wide):body).toDataURL())
@@ -97,5 +102,11 @@ function townGlow(o,town){
 }
 // Корабль под точкой карты (в точках рисунка): середина картинки, без пустых углов.
 const hit=(s,u,v)=>{const [x,y,w,h]=box(s);return Math.hypot((u-x-w/2)/(w*.42),(v-y-h*.52)/(h*.46))<1};
-return {shown,box,draw,portrait,townGlow,hit};
+// Где стоит: подставка или ватерлиния корабля. Клетки.
+function foot(s){
+ const [x,y,w,h]=box(s),{K}=live,k=h/(.98*S);
+ const [v,rx,ry]=s.kind==='fleet'?[y+h*.84,w*.42,h*.1]:[y+h-.04*S,.25*S*Math.max(.8,k),.1*S*Math.max(.8,k)];
+ return {x:(x+w/2)/S,y:v/(S*K),rx:rx/S,ry:ry/(S*K),flat:true}
+}
+return {shown,box,draw,portrait,townGlow,hit,foot};
 }

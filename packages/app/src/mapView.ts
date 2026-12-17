@@ -5,7 +5,7 @@ import { button, el, fill } from './dom.ts';
 import { seenOf, type Draft } from './draft.ts';
 import { draftBoard, draftMarks, type DraftBoard, type Mark } from './draftMarks.ts';
 import { mapData, middleOf, type MapBoard } from './mapData.ts';
-import { drawHover, drawMarks, veilPath, type Marks } from './mapMarks.ts';
+import { drawHover, drawMarks, drawWaiting, veilPath, type Marks } from './mapMarks.ts';
 import { miniMap } from './miniMap.ts';
 import { clearOf, freeMiddle, type Box } from './mapRoom.ts';
 
@@ -59,9 +59,13 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen) => void, c
   const veil = moving.appendChild(document.createElementNS(SVG, 'path'));
   const pens = moving.appendChild(document.createElementNS(SVG, 'g'));
   const glass = moving.appendChild(document.createElementNS(SVG, 'g'));
+  // Подставки ждущих — отдельный слой под отметками: он мигает целиком, и остальное из-за него не рисуется заново.
+  const pulse = layer.cloneNode(false) as SVGSVGElement;
+  pulse.classList.add('pulse');
+  const beat = pulse.appendChild(document.createElementNS(SVG, 'g'));
   const mini = miniMap((x, y) => map?.look(x, y));
   const status = el('div', { className: 'mapnote' });
-  const root = el('div', { className: 'mapwrap' }, canvases, layer, status);
+  const root = el('div', { className: 'mapwrap' }, canvases, pulse, layer, status);
 
   const say = (text: string, ...more: HTMLElement[]): void => {
     fill(status, el('p', { textContent: text }), ...more);
@@ -95,9 +99,11 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen) => void, c
     const far = !drawn || drawn.cell !== at.cell || Math.max(Math.abs(dx), Math.abs(dy)) > SPARE;
     if (far) {
       drawn = at;
-      moving.setAttribute('transform', `translate(${at.left + SPARE} ${at.top + SPARE}) scale(${at.cell / CELL})`);
+      const size = beat.getAttribute('transform')?.split('scale')[1];
+      for (const g of [moving, beat]) g.setAttribute('transform', `translate(${at.left + SPARE} ${at.top + SPARE}) scale(${at.cell / CELL})`);
+      if (size !== beat.getAttribute('transform')!.split('scale')[1]) rings();
     }
-    layer.style.transform = far ? '' : `translate(${dx}px,${dy}px)`;
+    layer.style.transform = pulse.style.transform = far ? '' : `translate(${dx}px,${dy}px)`;
     mini.frame(at, canvases.clientWidth, canvases.clientHeight);
     // Кадр до первого показа (`first`) снят ещё не у столицы.
     if (first || placed) return;
@@ -130,8 +136,11 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen) => void, c
     shift(to.x - cx, to.y - cy);
   };
 
+  /** Размер знаков издали зависит от масштаба, поэтому подставки пересчитываются и с ним. */
+  const rings = (): void => void (beat.innerHTML = map && !first ? drawWaiting(marks.waiting ?? [], CELL, map) : '');
   const pen = (): void => {
     if (!map || first) return;
+    rings();
     pens.innerHTML = drawMarks(marks, CELL, map);
     hover(over);
   };
@@ -156,6 +165,24 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen) => void, c
     bare = board;
     shown = draftBoard(board, seenOf(of), of.me, planned);
     on.show(shown);
+  };
+  /** Приказ дан — отряд переезжает: его картинка скользит со старого места и гаснет на новом. */
+  const ride = (on: AtlasMap, before: readonly Mark[]): void => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const known = new Set(before.map((m) => `${m.names}:${m.to.x},${m.to.y}`));
+    for (const { from, to, key, names } of planned) {
+      if (known.has(`${names}:${to.x},${to.y}`) || (from.x === to.x && from.y === to.y)) continue;
+      // Корабль обходит сушу, а прямой путь шёл бы через неё: он просто встаёт на новое место.
+      if (key === 'ships') continue;
+      const kind = key === 'regiments' ? 'army' : shown!.units.find((u) => 'ordered' in u && u.x === to.x && u.y === to.y)?.kind;
+      const at = kind && { ...to, owner: last!.me, kind };
+      const [start, end] = at ? [on.ghost(at, from, { grow: 1, glow: false }), on.foot(at)] : [null, null];
+      if (!start || !end) continue;
+      const image = moving.appendChild(document.createElementNS(SVG, 'image'));
+      for (const [name, value] of Object.entries({ href: start.image, x: start.x * CELL, y: start.y * CELL, width: start.width * CELL, height: start.height * CELL })) image.setAttribute(name, String(value));
+      const path = `translate(${(end.x - start.foot.x) * CELL}px, ${(end.y - start.foot.y) * CELL}px)`;
+      image.animate([{ transform: 'none', opacity: 1 }, { transform: path, opacity: 1, offset: 0.75 }, { transform: path, opacity: 0 }], { duration: 420, easing: 'ease-in-out' }).onfinish = () => image.remove();
+    }
   };
   const draw = (): void => {
     if (!map || !last) return;
@@ -212,8 +239,12 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen) => void, c
       last = { game, me };
       const marks = draftMarks(seenOf(last), me, draft);
       if (same && JSON.stringify(marks) === JSON.stringify(planned)) return;
+      const before = planned;
       planned = marks;
-      if (same && map && bare) showBoard(map, bare, last);
+      if (same && map && bare) {
+        showBoard(map, bare, last);
+        ride(map, before);
+      }
       else draw();
     },
   };

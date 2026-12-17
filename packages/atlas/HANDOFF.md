@@ -20,7 +20,7 @@
 | лес, скот | assets/trees.js, livestock.js, src/placement.js | proof 1056 |
 | карта без редактора | assets/map.js, pointer.js, map.html; снимок — src/game.js | map.cjs |
 | движение карты, запас картинки | assets/glide.js, pointer.js; кэш пашен — wheat.js | map.cjs (glide.cjs) |
-| приказы черновика: серые отряды, пунктир, доски | assets/roads.js (planRoads), src/signs.js, scene.js | map.cjs (plans.cjs) |
+| приказы черновика: отряды поменьше, пунктир, леса, силуэт | assets/roads.js (planRoads), src/signs.js, scene.js | map.cjs (plans.cjs) |
 | выбор и курсор: сияние, контур клеток | assets/figures.js (portrait, townGlow), outline.js, pointer.js | map.cjs (figures.cjs, hover.cjs) |
 | знаки партии | src/signs.js, assets/signs.js; полный снимок — party.mjs, `all` | map.cjs, signs-proof |
 | корабли, полки и отряды картинками | src/berths.js, assets/figures.js; картинки ship-*, army-*, unit-* | map.cjs (figures.cjs) |
