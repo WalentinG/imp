@@ -19,6 +19,7 @@
 | города | assets/towns.js | proof Portugal |
 | лес, скот | assets/trees.js, livestock.js, src/placement.js | proof 1056 |
 | карта без редактора | assets/map.js, pointer.js, map.html; снимок — src/game.js | map.cjs |
+| движение карты, запас картинки | assets/glide.js, pointer.js; кэш пашен — wheat.js | map.cjs (glide.cjs) |
 | знаки партии | src/signs.js, assets/signs.js; полный снимок — party.mjs, `all` | map.cjs, signs-proof |
 | своя страна, имена, рельсы | assets/realm.js, src/names.js, assets/names.js, assets/rails.js | map.cjs (realm.cjs) |
 | Новый Свет | assets/new-land.js; вид земли — src/grid.js | test |

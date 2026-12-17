@@ -27,10 +27,13 @@ export interface AtlasMap {
   color(owner: string): string | null;
 }
 
-declare const Atlas: { openMap(options: { onCell(cell: Cell): void; onView(at: Camera): void; frame: boolean }): Promise<AtlasMap> };
+declare const Atlas: { openMap(options: { onCell(cell: Cell): void; onView(at: Camera): void; frame: boolean; spare: number }): Promise<AtlasMap> };
 
 /** Канвы живут дольше экрана партии: новый экран забирает их себе. */
 export const canvases = el('div', { className: 'map' }, el('canvas', { id: 'land' }), el('canvas', { id: 'map' }));
+
+/** Запас карты за краями окна, точек: столько она едет готовой картинкой, без перерисовки. */
+const SPARE = 192;
 
 let script: Promise<void> | null = null;
 let map: Promise<AtlasMap> | null = null;
@@ -52,7 +55,7 @@ async function start(): Promise<AtlasMap> {
   // Atlas ищет канвы на странице; если экран партии уже закрыли, на время поиска они ложатся в конец страницы.
   const away = !canvases.isConnected;
   if (away) document.body.append(canvases);
-  const opening = Atlas.openMap({ onCell: (cell) => onCell(cell), onView: (at) => onView(at), frame: false });
+  const opening = Atlas.openMap({ onCell: (cell) => onCell(cell), onView: (at) => onView(at), frame: false, spare: SPARE });
   if (away) canvases.remove();
   return opening;
 }

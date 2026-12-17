@@ -1,0 +1,46 @@
+// Карта с запасом: сдвиг едет готовой картинкой, слои не расходятся, прокрутка двигает, щипок масштабирует под курсором.
+const assert=require('node:assert/strict'),fs=require('fs')
+module.exports=async function glide(page,{grid,boards}){
+ const view=page(),{canvas}=view,box={left:0,top:0,width:390,height:600}
+ const timers=[],styles=[{},{}]
+ canvas.style=styles[0]
+ canvas.parentElement={getBoundingClientRect:()=>box,get clientWidth(){return box.width},get clientHeight(){return box.height}}
+ const gl=new Proxy({},{get:()=>()=>true}),seen=[];let camera
+ const land={getContext:()=>gl,style:styles[1]}
+ const map=await view.run(fs.readFileSync('dist/map.js','utf8')+';return Atlas',{setTimeout:fn=>timers.push(fn),clearTimeout:()=>{timers.length=0}},land)
+  .openMap({onCell:c=>seen.push(c),onView:at=>{camera=at},spare:192})
+ const rest=()=>{for(const fn of timers.splice(0))fn();view.paint()}
+ map.open(grid);map.show(boards.at(-1));map.look(23,16,1);view.paint()
+ assert.equal(canvas.width,390+384);assert.equal(canvas.height,600+384)
+ const together=()=>{
+  assert.equal(styles[0].transform,styles[1].transform)
+  const [x,y,k]=styles[0].transform.match(/-?[\d.]+/g).map(Number)
+  assert(x<=0&&y<=0&&x+canvas.width*k>=box.width&&y+canvas.height*k>=box.height,'картинка не закрывает окно')
+  return x
+ }
+ const wheel=(more)=>{canvas.onwheel({preventDefault(){},x:100,y:200,deltaX:0,deltaY:0,deltaMode:0,...more});view.paint()}
+ const frames=()=>map.paintCount()
+ // Два пальца: карта едет за ними, полного кадра нет.
+ let n=frames(),from={...camera},x=together()
+ wheel({deltaX:40,deltaY:10})
+ assert.deepEqual([camera.left-from.left,camera.top-from.top],[-40,-10]);assert.equal(together(),x-40);assert.equal(frames(),n)
+ rest();assert.equal(frames(),n,'малый сдвиг не перерисовывает карту и после остановки')
+ // Запас кончился — ровно один полный кадр; слой хозяина едет без скачка.
+ from={...camera};wheel({deltaX:180});assert.equal(frames(),n+1);assert.equal(camera.left-from.left,-180);together()
+ wheel({deltaX:150});rest();assert.equal(frames(),n+2,'встала у края запаса — запас восстановлен')
+ // Щипок: точка под курсором на месте.
+ from={...camera};wheel({ctrlKey:true,deltaY:-10})
+ assert(camera.cell>from.cell)
+ for(const [side,p] of [['left',100],['top',200]])assert(Math.abs((p-from[side])/from.cell-(p-camera[side])/camera.cell)<1e-6)
+ together();rest();assert.equal(styles[0].transform,'translate(-192px,-192px) scale(1)')
+ // Касание после сдвига — та клетка, что на экране.
+ wheel({deltaX:33,deltaY:21})
+ const at=type=>({type,x:120,y:300,pointerType:'touch',button:0,pointerId:1})
+ canvas.setPointerCapture=()=>{};canvas.onpointerdown(at('pointerdown'));canvas.onpointerup(at('pointerup'))
+ const row=Math.floor((300-camera.top)/camera.cell)
+ assert.deepEqual([seen[0].x,seen[0].y],[Math.floor((120-camera.left)/camera.cell-(row&1)/2),row])
+ // Карточка под картой выросла: окно ниже, картинка та же.
+ rest();n=frames();from={...camera};box.height=520;view.place({});view.paint()
+ assert.equal(frames(),n);assert(Math.abs(camera.top-from.top)<1e-6)
+ map.show(boards[0]);view.paint();assert.equal(frames(),n+1)
+}

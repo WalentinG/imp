@@ -15,15 +15,16 @@ function page(elements={}){
  canvas.getBoundingClientRect=()=>box
  Object.defineProperties(canvas,{clientWidth:{get:()=>box.width},clientHeight:{get:()=>box.height}})
  const gl=new Proxy({},{get:()=>()=>true}),frames=[]
+ let land={getContext:()=>gl}
  const env={Image,Path2D,innerWidth:width,innerHeight:height,devicePixelRatio:1,window:{},
   addEventListener(){},ResizeObserver:class{constructor(fn){watchers.push(fn)}observe(){}},matchMedia:()=>({matches:true}),requestAnimationFrame:fn=>frames.push(fn),
   document:{createElement:kind=>kind==='canvas'?createCanvas(96,96):elements.make(),querySelector(s){
    if(s==='#map')return canvas
-   if(s==='#land')return {getContext:()=>gl}
+   if(s==='#land')return land
    if(elements.find)return elements.find(s)
    throw Error('карта ищет на странице '+s)
   }}}
- return {canvas,place(next){Object.assign(box,next);for(const fn of watchers)fn()},run:(code,more={})=>new Function(...Object.keys(env),...Object.keys(more),code)(...Object.values(env),...Object.values(more)),
+ return {canvas,place(next){Object.assign(box,next);for(const fn of watchers)fn()},run:(code,more={},ground=land)=>(land=ground,new Function(...Object.keys(env),...Object.keys(more),code)(...Object.values(env),...Object.values(more))),
   paint(){for(const fn of frames.splice(0))fn();return Buffer.from(canvas.getContext('2d').getImageData(0,0,width,height).data)}}
 }
 const at=(x,y,type)=>({type,x,y,pointerType:type==='pointermove'?'mouse':'touch',button:0,pointerId:1})
@@ -144,6 +145,7 @@ async function main(){
   assert(changed(.4)>.4);assert(changed(1)<.15)
  }
  signsVisible(view,map,party);assert.equal(map.buildCount(),builds)
+ await require('./glide.cjs')(page,party)
  await require('./realm.cjs')(view,map,party,()=>camera);assert.equal(map.buildCount(),builds)
 
  // Канва меньше окна и не в его углу: касание даёт ту же клетку; сжатие снизу карту не сдвигает; скрытая канва камеру не сбивает.

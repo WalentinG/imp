@@ -3,7 +3,7 @@
 const CLICK_SLOP=6; // пикселей экрана
 // Точка окна → точка канвы.
 function onCanvas(x,y){
- const box=canvas.getBoundingClientRect?.();
+ const box=frameBox.getBoundingClientRect?.();
  return box?[x-box.left,y-box.top]:[x,y]
 }
 // Клетка под точкой экрана или null за краем карты.
@@ -15,10 +15,25 @@ function cellAt(p){
 }
 // tap(e) — касание без сдвига; hover(e) — указатель без перетаскивания.
 // brush — кисть редактора: active() — выбрана ли, stroke(e) — мазок, drop(e) — отпустили. start и end — первое нажатие и отпущен последний палец.
-function bindPointer({tap,hover=()=>{},start=()=>{},end=()=>{},brush}){
+// touchpad — прокрутка двигает карту, щипок и Ctrl/Cmd + колесо масштабируют; без него колесо масштабирует (редактор).
+function bindPointer({tap,hover=()=>{},start=()=>{},end=()=>{},brush,touchpad=false}){
  const pointers=new Map();
  let press=null,gesture=false;
- canvas.onwheel=e=>{e.preventDefault();scaleAt(...onCanvas(e.x,e.y),Math.exp(-e.deltaY*.0015))};
+ canvas.onwheel=e=>{
+  e.preventDefault();
+  const at=onCanvas(e.x,e.y);
+  if(!touchpad){scaleAt(...at,Math.exp(-e.deltaY*.0015));return}
+  // Щипок приходит колесом с ctrlKey и мелким шагом, щелчок мыши — крупным: крупный урезан.
+  if(e.ctrlKey||e.metaKey){scaleAt(...at,Math.exp(-clamp(e.deltaY,-25,25)*.01));return}
+  const step=[1,16,viewH][e.deltaMode]??1; // Firefox считает колесо мыши строками
+  cx+=e.deltaX*step/zoom;cy+=e.deltaY*step/zoom;moved()
+ };
+ // Safari на Маке отдаёт щипок своими событиями. На iPhone они идут вместе с касаниями — там масштаб уже посчитан ниже.
+ if(touchpad){
+  let pinch=1;
+  canvas.ongesturestart=e=>{e.preventDefault();pinch=e.scale};
+  canvas.ongesturechange=e=>{e.preventDefault();if(!pointers.size)scaleAt(...onCanvas(e.clientX,e.clientY),e.scale/pinch);pinch=e.scale}
+ }
  canvas.oncontextmenu=e=>e.preventDefault();
  canvas.onpointerdown=e=>{
   hover(e);
@@ -41,7 +56,7 @@ function bindPointer({tap,hover=()=>{},start=()=>{},end=()=>{},brush}){
    const dist=t=>Math.hypot(t.x-other.x,t.y-other.y);
    scaleAt(...onCanvas((e.x+other.x)/2,(e.y+other.y)/2),dist(e)/Math.max(1,dist(prev)));
   }
-  invalidate();
+  moved();
  };
  canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
   if(!pointers.has(e.pointerId))return;

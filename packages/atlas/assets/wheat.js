@@ -52,7 +52,8 @@ function drawWheat(ctx,o){
  const key=[variant,A,B,D,E].join('/');
  let tile=plotCache.get(key);
  if(tile){plotCache.delete(key);plotCache.set(key,tile)}else{
-  if(plotCache.size>=128)plotCache.delete(plotCache.keys().next().value);
+  // Меньше, чем пашен в кадре, — и каждый кадр рисует их все заново.
+  if(plotCache.size>=1024)plotCache.delete(plotCache.keys().next().value);
   tile=makeCanvas();tile.width=Math.ceil((w+10)*2.5);tile.height=Math.ceil((h+12)*2.5);
   const pen=tile.getContext('2d');pen.scale(2.5,2.5);pen.lineCap=pen.lineJoin='round';
   paintWheat(pen,{...o,u:w/2+5,v:h/2+6});

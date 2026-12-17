@@ -1,7 +1,8 @@
 'use strict';
 // Карта без редактора: вход для экрана игры. Собирается в dist/map.js, на странице нужны канвы #land и #map.
 // openMap({onCell}) один раз готовит картинки и касания; дальше open — мир партии, show — снимок viewFor, look — камера на клетку.
-async function openMap({onCell=()=>{},onView,frame=true,validateRoad=()=>false,onRoadOrder=()=>{}}={}){
+// spare — запас картинки за краями окна, точек: с ним карта едет готовой картинкой; окно карты тогда — родитель канв, лишнее он обрезает.
+async function openMap({onCell=()=>{},onView,spare=0,frame=true,validateRoad=()=>false,onRoadOrder=()=>{}}={}){
  let engineer=null,pending=null
  function cancel(){engineer=pending=roadPreview=null;invalidate()}
  function order(x,y){
@@ -10,7 +11,11 @@ async function openMap({onCell=()=>{},onView,frame=true,validateRoad=()=>false,o
   return next&&validateRoad(next)===true?next:null
  }
  await initialize();
- bindPointer({tap:e=>{
+ if(spare){
+  margin=spare;frameBox=canvas.parentElement;
+  for(const c of [ground,canvas])Object.assign(c.style,{inset:'0 auto auto 0',transformOrigin:'0 0',willChange:'transform'})
+ }
+ bindPointer({touchpad:true,tap:e=>{
   const cell=active&&cellAt(e);
   if(!cell)return;
   if(frame){hover=cell;invalidate()} // подсвечена последняя клетка, которой коснулись
@@ -26,15 +31,15 @@ async function openMap({onCell=()=>{},onView,frame=true,validateRoad=()=>false,o
  // Размер канвы на странице поменялся: левый верхний угол карты остаётся на месте, кадр рисуется сразу — без мигания.
  // У скрытой канвы размера нет: карта ждёт показа и возвращается той же.
  // Где на канве угол клетки 0,0 и сколько точек в клетке.
- if(onView)onFrame=()=>onView({left:viewW/2-cx*zoom,top:viewH/2-cy*zoom,cell:S*zoom});
+ if(onView)onFrame=()=>onView(corner());
  let sized=false;
  function fit(){
-  const w=canvas.clientWidth,h=canvas.clientHeight,ratio=Math.min(devicePixelRatio,2);
+  const w=frameBox.clientWidth,h=frameBox.clientHeight,ratio=Math.min(devicePixelRatio,2);
   if(!active||!w||!h||sized&&w===viewW&&h===viewH&&ratio===dpr)return;
   if(sized){cx+=(w-viewW)/2/zoom;cy+=(h-viewH)/2/zoom}
   sized=true;resize(w,h);draw()
  }
- new ResizeObserver(fit).observe(canvas);
+ new ResizeObserver(fit).observe(frameBox);
  addEventListener('resize',fit);
  return {
   open(grid,{keepView=false}={}){
@@ -53,8 +58,8 @@ async function openMap({onCell=()=>{},onView,frame=true,validateRoad=()=>false,o
    cancel();engineer={...u,id};return true
   },
   cancelRoad:cancel,
-  look(x,y,scale=zoom){cx=(x+shift(y)+.5)*S;cy=(y+.5)*S*K;zoom=scale;invalidate()},
-  zoomBy(k){scaleAt(viewW/2,viewH/2,k)},
+  look(x,y,scale=zoom){cx=(x+shift(y)+.5)*S;cy=(y+.5)*S*K;if(scale===zoom)moved();else{zoom=scale;invalidate()}},
+  zoomBy(k){scaleAt(viewW/2,viewH/2,k);invalidate()},
   color:owner=>active?.board&&ownerColors(active).get(owner)||null,
   // Клетка целиком в кадре: камера сдвигается ровно настолько, насколько та вышла за край.
   reveal(x,y){
@@ -63,8 +68,10 @@ async function openMap({onCell=()=>{},onView,frame=true,validateRoad=()=>false,o
    const left=(x+shift(y))*S,top=y*S*K,gap=4/zoom;
    const [x0,y0]=[cx,cy];
    cx=into(left-gap,left+S+gap,cx,viewW/2/zoom);cy=into(top-gap,top+S*K+gap,cy,viewH/2/zoom);
-   if(cx!==x0||cy!==y0)invalidate() // клетка и так видна — кадр прежний
+   if(cx!==x0||cy!==y0)moved() // клетка и так видна — кадр прежний
   },
-  buildCount:()=>landBuilds
+  buildCount:()=>landBuilds,
+  // Сколько полных кадров нарисовано: сдвиг карты и выбор отряда его почти не растят.
+  paintCount:()=>paintCount
  }
 }
