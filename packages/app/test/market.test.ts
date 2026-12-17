@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { TECH_IDS, isNewWorldTech } from '@imp/rules/content';
 import type { Deal } from '@imp/rules/modules/trade';
 import { seenOf } from '../src/draft.ts';
 import { begin, endTurn, findWorld, type Party } from '../src/party.ts';
 import { checkResearch, mostOf, openTechs, researchPlanOf, science, startOf, withResearch } from '../src/researchOrders.ts';
+import { BRANCHES, chainsOf } from '../src/techFace.ts';
 import { gives } from '../src/techText.ts';
-import { moreLot, trade, tradePlanOf, withLot } from '../src/tradeOrders.ts';
+import { checkDeal, dealOf, trade, tradePlanOf, withDeal, withLot } from '../src/tradeOrders.ts';
 
 const start = (): Party => {
   const found = findWorld(1);
@@ -25,14 +27,33 @@ test('Часть 7: план торговли — один приказ; пла�
 test('Часть 7: отказ рынка называет причину', () => {
   const party = start();
   const seen = seenOf(party);
-  const reason = (draft: Party['draft'], side: 'bids' | 'offers', good: string): string => {
-    const verdict = moreLot(seen, draft, party.me, side, good);
+  const reason = (draft: Party['draft'], good: string, n: number): string => {
+    const verdict = checkDeal(seen, draft, party.me, good, n);
     return verdict.ok ? '' : verdict.reason;
   };
-  assert.match(reason([], 'offers', 'coal'), /на складе нет столько coal/);
+  assert.match(reason([], 'coal', -1), /на складе нет столько coal/);
   const three = ['coal', 'iron', 'wool'].reduce((draft, good) => withLot(seen, draft, party.me, 'bids', good, 1), [] as Party['draft']);
-  assert.match(reason(three, 'bids', 'tin'), /заявок больше 3/);
-  assert.match(reason(withLot(seen, [], party.me, 'bids', 'paper', 1), 'offers', 'paper'), /нельзя и покупать, и продавать/);
+  assert.match(reason(three, 'tin', 1), /заявок больше 3/);
+});
+
+test('Часть 7: сделка — одно число: покупка и продажа товара друг друга заменяют, убавить можно всегда', () => {
+  const party = start();
+  const { me } = party;
+  const seen = seenOf(party);
+  const buy = withDeal(seen, [], me, 'paper', 2);
+  assert.equal(dealOf(seen, buy, me, 'paper'), 2);
+  const sell = withDeal(seen, buy, me, 'paper', -1);
+  assert.deepEqual(sell, [{ power: me, order: 'trade', bids: {}, offers: { paper: 1 } }]);
+  assert.deepEqual(withDeal(seen, sell, me, 'paper', 0), []);
+  const tooMuch = withDeal(seen, [], me, 'paper', -99);
+  assert.equal(checkDeal(seen, tooMuch, me, 'paper', -100).ok, false);
+  assert.equal(checkDeal(seen, tooMuch, me, 'paper', -98).ok, true);
+});
+
+test('Часть 7: каждая наука стоит в одной цепочке одного раздела; без Нового Света его наук нет', () => {
+  const all = (overseas: boolean): string[] => BRANCHES.flatMap((name) => chainsOf(name, overseas).flat());
+  assert.deepEqual(all(true).sort(), [...TECH_IDS].sort());
+  assert.deepEqual(all(false).sort(), TECH_IDS.filter((id) => !isNewWorldTech(id)).sort());
 });
 
 test('Часть 7: товар продан и куплен; план держится на следующий ход без новых касаний', () => {

@@ -7,11 +7,12 @@ const [HOLD, SLOW, FAST] = [400, 100, 40];
 /**
  * `can(n)` — можно ли поставить такое число; `set(n)` записывает его.
  * `name` — что меняют, для подсказки и чтения с экрана; `shown` — свой узел числа.
+ * `less(n)` — можно ли убавить до такого числа, без него — до нуля; `say(n)` — как число написать.
  * Пока кнопку держат, меняется только число на экране: `set` зовётся один раз, когда отпустили, — он перерисует вкладку.
  */
-export function stepper(start: number, can: (n: number) => boolean, set: (n: number) => void, { name = '', shown = el('b', { textContent: String(start) }) }: { name?: string; shown?: HTMLElement } = {}): HTMLElement {
+export function stepper(start: number, can: (n: number) => boolean, set: (n: number) => void, { name = '', say = String, shown = el('b', { textContent: say(start) }), less = (n) => n >= 0 }: { name?: string; say?: (n: number) => string; shown?: HTMLElement; less?: (n: number) => boolean } = {}): HTMLElement {
   function step(by: 1 | -1): HTMLButtonElement {
-    const fits = (n: number): boolean => n >= 0 && (by < 0 || can(n));
+    const fits = (n: number): boolean => (by < 0 ? less(n) : can(n));
     let n = start;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const b = button(by > 0 ? '+' : '−', () => {
@@ -26,7 +27,7 @@ export function stepper(start: number, can: (n: number) => boolean, set: (n: num
       // Вкладку перерисовали, пока держали: число устарело.
       if (!b.isConnected || !fits(n + by)) return;
       n += by;
-      shown.textContent = String(n);
+      shown.textContent = say(n);
       timer = setTimeout(tick, Math.abs(n - start) < 10 ? SLOW : FAST);
     };
     const release = (): void => {

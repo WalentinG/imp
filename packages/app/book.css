@@ -1,0 +1,87 @@
+/* «Рынок» и «Наука»: тот же лист, что у «Хозяйства»: слева картинки, справа выбранное. */
+.book{display:flex;flex-direction:column;overflow:hidden}
+.book>.left{flex:1;min-height:0;overflow:auto;padding:10px 12px}
+.book>.right{flex:none;box-sizing:border-box;min-height:222px;max-height:56%;overflow:auto;padding:12px 16px 10px;border-top:3px double #cdb98c}
+.book button{font-family:inherit}
+.book .soft{color:#6f624a}.book .gain{color:#1f6b4c}
+.topline{display:flex;align-items:center;gap:22px}
+.topline .amt{font-size:20px}.topline .ico{width:36px;height:36px}
+.market .topline{justify-content:center;margin-bottom:8px}
+
+/* Товары */
+.shelf{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.shelf+.shelf{margin-top:8px;padding-top:8px;border-top:1px solid var(--thin)}
+.ware{position:relative;display:flex;flex-direction:column;align-items:center;gap:0;min-width:0;padding:4px 0 5px;border:0;border-radius:12px;background:none}
+.ware .art .ico{width:52px;height:52px}.ware .art .fig{width:auto;height:auto}
+.ware:hover,.tech-tile:hover{background:#efe3c4}
+.ware.on,.tech-tile.on{background:#ecdcb4;box-shadow:inset 0 0 0 2px var(--gold)}
+.ware.shut .art,.tech-tile.shut .art,.need.shut .art,.pick.shut .art{filter:grayscale(1) sepia(.35) contrast(.9);opacity:.5;mix-blend-mode:multiply}
+.ware.shut .cost{opacity:.5}
+.cost{display:flex;align-items:center;gap:2px;font-size:16px;line-height:1}.cost .ico{width:18px;height:18px}
+.ware>b{position:absolute;top:2px;right:4px;min-width:26px;box-sizing:border-box;padding:0 6px;border-radius:12px;color:#fff;font-size:16px;line-height:24px;box-shadow:0 1px 2px #0005}
+b.buy{background:#1f6b4c}b.sell{background:#9a6410}
+
+/* Выбранное */
+.pick{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;align-items:center}
+.pick>:not(.face,.say){grid-column:1/-1}
+.pick .face{min-width:104px}.pick .face .fig,.pick .face .ico{width:104px;height:104px;max-width:none;object-fit:contain}
+.pick .say{gap:6px}
+.pricing,.have,.saved{display:flex;align-items:center;gap:8px;font-size:19px}.pricing .ico,.saved .ico{width:28px;height:28px}
+.have b{font-size:21px}
+.rail{position:relative;flex:1;height:8px;margin:0 8px;border-radius:4px;background:linear-gradient(90deg,#7fae93,#e4d9bf 50%,#c98a6a);box-shadow:inset 0 1px 2px #6b533066}
+.rail i{position:absolute;top:-4px;width:6px;height:16px;margin-left:-3px;border-radius:3px;background:#4a3413}
+.deal{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px;font:700 19px/1 var(--sc);color:#8a7c60}
+.deal>:first-child{text-align:right}.deal .on{color:var(--ink)}
+.deal .step+b{min-width:64px;font:700 30px/1 Alegreya,sans-serif;color:var(--ink)}
+.sum{display:flex;align-items:center;justify-content:center;gap:6px;min-height:30px;font-size:17px}.sum b{font-size:20px;margin-right:10px}
+
+/* Прошлый ход */
+.last{display:grid;gap:4px;margin-top:8px;padding-top:10px;border-top:1px solid var(--thin)}
+.lots{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px}
+.lot{display:flex;align-items:center;gap:2px;font-size:18px}.lot .ico{width:36px;height:36px}.lot.buy b{color:#1f6b4c}.lot.sell b{color:#9a6410}
+.cut{color:#6f624a}.cut .lot .fig{opacity:.5}
+
+/* Науки */
+.places{justify-content:center;gap:10px;padding:10px 12px;background:var(--sea)}
+.tech-tile{position:relative;display:grid;place-items:center;flex:none;width:64px;height:64px;padding:0;border:0;border-radius:12px;background:none}
+.art{position:relative;display:grid;place-items:center}.art .fig{width:54px;height:54px;object-fit:contain}.art .ico{width:50px;height:50px}
+.art>b{position:absolute;right:0;bottom:-2px;font:700 16px/1 var(--sc);-webkit-text-stroke:4px #f8f2e3;paint-order:stroke fill}
+.places .tech-tile{background:#f8f2e3}.places .tech-tile.on{background:#ecdcb4}
+.tech-tile.empty{background:#ffffff14;border:2px dashed #ffffff59;box-sizing:border-box}
+.tech-tile.open{background:#fffaf0;box-shadow:0 0 0 1px #d9c18b,0 2px 5px #6b53304d}
+.tech-tile.open.on{background:#ecdcb4;box-shadow:inset 0 0 0 2px var(--gold)}
+.tech-tile.known::after{content:"";position:absolute;right:5px;top:6px;width:16px;height:16px;border-radius:50%;background:#1f6b4c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8l3 3 5-6' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E")}
+.bar{display:block;height:7px;border-radius:4px;background:#e4d9bf;box-shadow:inset 0 1px 2px #6b533066;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(#4d93a2,#1f5a69)}
+.tech-tile.going .art{margin-top:-8px}.tech-tile .bar{position:absolute;left:8px;right:8px;bottom:2px;height:6px}
+.saved .bar{flex:1;height:12px;border-radius:7px}
+.branches{display:flex;justify-content:space-between;margin-bottom:10px;border-bottom:3px double var(--thin)}
+.branches button{position:relative;display:flex;align-items:center;gap:6px;padding:2px 2px 4px;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:#6f624a;font:700 19px/1 var(--sc)}
+.branches button.on{border-color:var(--gold);color:var(--ink)}.branches .ico{width:40px;height:40px}.branches span{display:none}
+.branches b{position:absolute;top:-2px;left:30px;min-width:18px;border-radius:9px;background:var(--gold);color:#fff;font:700 13px/18px Alegreya,sans-serif;text-align:center}
+.chains{display:flex;flex-wrap:wrap;gap:8px 22px}
+.chain{display:flex;flex-wrap:wrap;gap:4px}
+.pick .art>b{font-size:30px;right:4px}
+.pay{display:flex;align-items:center;gap:10px}.pay .ico{width:34px;height:34px}.pay>b{min-width:44px;font-size:26px;text-align:right}
+.go{display:flex;align-items:center;justify-content:center;gap:8px;font-size:20px}.book .go{background:var(--sea)}.go .ico{width:28px;height:28px}
+.done{color:#1f6b4c;font-weight:700}
+.needs{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.need{display:flex;align-items:center;gap:6px;padding:2px 10px 2px 2px;border:0;border-radius:12px;background:#6b53300f;text-align:left;line-height:1.05}.need .art .fig,.need .art .ico{width:44px;height:44px}
+
+/* Телефон: длинный «Прошлый ход» прокручивается сам и не закрывает товары */
+@media (max-width:999px){.market>.right{height:min(300px,46%)}}
+
+@media (min-width:1000px){
+  .book{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1.25fr) minmax(0,1fr);gap:0 56px;padding:18px max(40px,50% - 640px) 10px;background-image:linear-gradient(90deg,transparent calc(55.500% - 22px),#6b533018 calc(55.500% - 1px),#6b533038 55.500%,#6b533018 calc(55.500% + 1px),transparent calc(55.500% + 22px)),url(art/decor/paper.webp)!important;background-size:100% 100%,320px!important}
+  .book>.left{grid-area:1/1/3/2;padding:4px}.book>.right{grid-area:1/2/3/3;max-height:none;padding:4px 0;border:0}
+  .ware .art .ico{width:88px;height:88px}.cost{font-size:20px}.cost .ico{width:24px;height:24px}.shelf+.shelf{margin-top:14px;padding-top:14px}
+  .ware>b{top:4px;right:14px;font-size:20px;line-height:28px;border-radius:14px;min-width:34px}
+  .pick{gap:14px 24px}.pick .face .fig,.pick .face .ico{width:190px;height:190px}.pick h3{font-size:32px}
+  .pricing,.have,.saved{font-size:23px}.have b{font-size:26px}.pick .say{gap:12px}.say p{font-size:19px}
+  .sum,.cut,.book .soft{font-size:19px}
+  .last{margin-top:14px;padding-top:16px}
+  .science>.places{grid-area:1/2;background:none;padding:4px 0 14px;border-bottom:1px solid var(--thin)}.science>.right{grid-area:2/2}.science>.left{grid-area:1/1/3/2}
+  .places .tech-tile{background:none;width:92px;height:92px}.tech-tile.empty{border-color:#b9a67c;background:#6b53300a}
+  .branches button.on span{display:inline}
+  .tech-tile{width:94px;height:94px}.art .fig{width:80px;height:80px}.art .ico{width:76px;height:76px}.art>b{font-size:20px}
+  .chains{gap:10px 34px}.chain{gap:6px}
+}

@@ -35,6 +35,19 @@ export function withLot(seen: Game, draft: Draft, me: PowerId, side: Side, good:
   return same(next.bids as Table, old.bids as Table) && same(next.offers as Table, old.offers as Table) ? rest : [...rest, next];
 }
 
-/** Можно ли прибавить единицу товара и почему нет. */
-export const moreLot = (seen: Game, draft: Draft, me: PowerId, side: Side, good: string): Verdict =>
-  check(seen, tradeWith(seen, draft, me, side, good, ((tradePlanOf(seen, draft, me)[side] as Table)[good] ?? 0) + 1));
+/** Сделка с товаром одним числом: больше нуля — купить до стольких, меньше — продать столько. */
+export function dealOf(seen: Game, draft: Draft, me: PowerId, good: string): number {
+  const { bids, offers } = tradePlanOf(seen, draft, me);
+  return ((bids as Table)[good] ?? 0) - ((offers as Table)[good] ?? 0);
+}
+
+/** Черновик с новой сделкой: покупка и продажа одного товара друг друга заменяют. */
+export const withDeal = (seen: Game, draft: Draft, me: PowerId, good: string, n: number): Draft =>
+  withLot(seen, withLot(seen, draft, me, 'bids', good, Math.max(n, 0)), me, 'offers', good, Math.max(-n, 0));
+
+/** Можно ли поставить такую сделку и почему нет; убавить прежнюю можно всегда. */
+export function checkDeal(seen: Game, draft: Draft, me: PowerId, good: string, n: number): Verdict {
+  const now = dealOf(seen, draft, me, good);
+  const order = given(withDeal(seen, draft, me, good, n), me);
+  return !order || (n * now >= 0 && Math.abs(n) < Math.abs(now)) ? { ok: true } : check(seen, order);
+}
