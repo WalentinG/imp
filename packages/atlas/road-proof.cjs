@@ -38,6 +38,11 @@ initialize().then(()=>{
   active.grid.roads.forEach(([a,b,c,d],n)=>{
    if(b>d||b===d&&a>c){[a,b,c,d]=[c,d,a,b]}
    for(const [key,point] of [[a+','+b,tracks[n].points[0]],[c+','+d,tracks[n].points.at(-1)]]){
+    const gates=tracks.entrances.filter(e=>e.town.cell.join(',')===key)
+    if(gates.length){
+     assert(gates.some(e=>Math.hypot(...project(...e.node).map((v,i)=>v-point[i]))<1e-6),'detached gate '+key)
+     continue
+    }
     if(nodes.has(key))assert.deepEqual(point,nodes.get(key),'shared road node '+key)
     else nodes.set(key,point)
    }
@@ -46,6 +51,15 @@ initialize().then(()=>{
   const animalOverlaps=objects.filter(o=>o.pasture&&overlapsRoad([...tracks,...accessTracks],o)).length
   assert.equal(animalOverlaps,0,'livestock intersects road corridor')
   for(const path of tracks)for(let i=1;i<path.points.length;i++)assert(Math.hypot(path.points[i][0]-path.points[i-1][0],path.points[i][1]-path.points[i-1][1])<S*.4,'unexpected road chord')
+  const lanes=accessTracks.filter(p=>!p.apron)
+  const fixed=objects.filter(o=>o.sprite&&o.layer<5)
+  for(const o of fixed){
+   assert(!overlapsRoad(tracks,o),'main road under '+o.sprite.name)
+   for(const lane of accessTracks)if(o!==lane.site)assert(!overlapsRoad([lane],o),'access under '+o.sprite.name)
+  }
+  for(const o of fixed.filter(o=>o.layer===3))assert(lanes.some(p=>p.site===o),'unserved farm '+o.cell)
+  if(scenario==='Portugal')assert.equal(new Set(tracks.entrances.filter(e=>e.town.sprite.name==='capital').map(e=>e.side)).size,2)
+  console.log('gates',tracks.entrances.map(e=>e.side),'farms',lanes.map(p=>p.site.cell.join(',')))
   console.log('access:',accessTracks.length,'remaining animal overlaps:',animalOverlaps)
 
  }

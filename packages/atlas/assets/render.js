@@ -92,6 +92,7 @@ function draw(){
   else ctx.drawImage(shadow,u-width*.45,v-height*.34,width*1.22,height*.59);
   ctx.globalAlpha=1;
   ctx.drawImage(illuminate(spriteAt(s,width*zoom*dpr),o.light),u-width*ax,v-height*ay,width,height);
+  if(town)drawRoadGates(o)
  }
  if(!boundaries)boundaryLayer()
  if(provinceView)overlay.drawProvinces(visible);

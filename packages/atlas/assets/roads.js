@@ -31,16 +31,35 @@ function planRoadBridges(paths){
  }
  return result
 }
-function drawDirt(path){
+// A short stone arch follows the perspective of each front wall.
+function drawRoadGates(o){
+ for(const {town,gate,side} of tracks.entrances||[]){
+  if(town!==o||!side)continue
+  ctx.save();ctx.translate(...gate);ctx.transform(side,-.32,0,1,0,0)
+  ctx.beginPath();ctx.moveTo(-2.1,0);ctx.lineTo(-2.1,-3.4)
+  ctx.arc(0,-3.4,2.1,Math.PI,2*Math.PI);ctx.lineTo(2.1,0)
+  ctx.fillStyle='#211b15';ctx.fill()
+  ctx.lineWidth=1.15;ctx.strokeStyle=side>0?'#76604a':'#b79770';ctx.stroke()
+  ctx.fillStyle='#d0b58a';ctx.fillRect(-.55,-6.5,1.1,1.4)
+  ctx.restore()
+ }
+}
+function drawRoadBed(path){
  const scale=path.width/ROAD_WIDTH
  // Soft grass fringe, compacted earth, darker grass between the tracks.
  for(const [color,width] of [['#57472d36',9.2],['#76684a79',7.9],['#a18b60',6.0],['#948358',2.5]]){
   ctx.strokeStyle=color;ctx.lineWidth=width*scale;ctx.stroke(path)
  }
- const sides=[[],[]],samples=[]
+}
+function drawDirt(path){
+ const scale=path.width/ROAD_WIDTH
+ const sides=[[],[]],samples=[],banks=[]
  for(let i=1;i<path.points.length;i++){
   const a=path.points[i-1],b=path.points[i],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/1.1))
-  for(let j=0;j<n;j++)samples.push([mix(a[0],b[0],j/n),mix(a[1],b[1],j/n)])
+  for(let j=0;j<n;j++){
+   samples.push([mix(a[0],b[0],j/n),mix(a[1],b[1],j/n)])
+   if(path.banks)banks.push(path.banks[i-1]||path.banks[i])
+  }
  }
  samples.push(path.points.at(-1))
  samples.forEach(([x,y],i)=>{
@@ -50,6 +69,20 @@ function drawDirt(path){
   for(let j=0;j<2;j++){
    const offset=(j?1:-1)*scale*(1.35+.19*Math.sin(x*.29+y*.23))
    sides[j].push([x-dy/d*offset,y+dx/d*offset])
+   const cut=banks[i]?.[j]||0
+   if(cut>.12){
+    const side=j?1:-1,r=side*(3.4+cut*.9)
+    ctx.fillStyle='#47392960'
+    ctx.beginPath();ctx.ellipse(x-dy/d*r,y+dx/d*r,1.6,.42+cut,Math.atan2(dy,dx),0,Math.PI*2);ctx.fill()
+   }
+   if(cut>.15&&q*(j?1:-1)>.25){
+    // Irregular chips along the cut bank, with a pale upper facet.
+    const edge=(j?1:-1)*(4.1+.7*q),u=x-dy/d*edge,v=y+dx/d*edge
+    const size=.42+cut*1.17*Math.abs(n)
+    ctx.fillStyle='#44362380';ctx.fillRect(u,v,size*1.5,size*.85)
+    ctx.fillStyle=q>0?'#93836a':'#736750';ctx.fillRect(u,v-.35,size*1.3,size*.7)
+    ctx.fillStyle='#d2bb90b0';ctx.fillRect(u,v-.4,size,.29)
+   }
    if(i%2===0){
     const edge=(j?1:-1)*scale*(3.1+.64*q)
     ctx.fillStyle=n>0?'#b6ac7e70':'#655d3990'
@@ -73,7 +106,23 @@ function drawInfrastructure(){
  for(const path of [...tracks,...accessTracks])if(path.apron){
   ctx.strokeStyle='#9c895b75';ctx.lineWidth=9;ctx.stroke(path)
  }
- for(const path of [...tracks,...accessTracks])drawDirt(path)
+ const roads=[...tracks,...accessTracks]
+ // Lay all verges first so no end cap cuts across another lane.
+ for(const path of roads)drawRoadBed(path)
+ for(const path of roads)drawDirt(path)
+ const joins=new Map()
+ for(const p of tracks)for(const point of [p.points[0],p.points.at(-1)]){
+  const key=point.join(',')
+  if(!joins.has(key))joins.set(key,{point,count:0})
+  joins.get(key).count++
+ }
+ function wear([x,y],r){
+  const wash=ctx.createRadialGradient(x,y,0,x,y,r)
+  wash.addColorStop(0,'#ac956afa');wash.addColorStop(1,'#a38b6000')
+  ctx.fillStyle=wash;ctx.fillRect(x-r,y-r,2*r,2*r)
+ }
+ for(const {point,count} of joins.values())if(count>2)wear(point,5)
+ for(const p of accessTracks)if(!p.apron)wear(p.points[0],3)
  drawRails(ctx,tracks,g,active.board?.rails)
  for(const {x,y} of g.forts||[]){
   const [u,v]=pt(x,y);ctx.fillStyle='#635345';ctx.fillRect(u-10,v-9,20,13)
