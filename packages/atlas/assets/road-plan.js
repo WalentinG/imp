@@ -23,22 +23,17 @@ function roadGround(u,v,guess){
 }
 function planTracks(g,sites=[],nature=naturalSprites||[]){
  if(!g.roads?.length)return []
- const nodes=new Map(),links=new Map(),entrances=[]
- // Large rocks and mountain sprites are solid visible obstacles; ordinary
- // vegetation can be removed from the finished corridor instead.
- const relevant=new Set()
- for(const [a,b,c,d] of g.roads)for(const [x,y] of [[a,b],[c,d]])
-  for(let i=x-3;i<=x+3;i++)for(let j=y-3;j<=y+3;j++)relevant.add(i+','+j)
- const obstacles=[...sites,...nature.filter(o=>o.anchor||['peak','ridge','saddle'].includes(o.kind))].filter(o=>relevant.has(o.cell.join(',')))
+ const nodes=new Map(),entrances=[]
+ // Fixed buildings block every route. Rock faces can be cut locally.
+ const obstacles=[...sites,...nature.filter(o=>o.anchor)]
  for(const {x,y} of g.forts||[]){
   const [u,v]=project(x+shift(y)+.5,y+.5)
   obstacles.push({cell:[x,y],fort:[u-10,v-13,u+10,v+4]})
  }
  const solid=obstacles.map(o=>o.fort?{o,x:o.fort[0],y:o.fort[1],w:20,h:17,rows:[o.fort]}:roadObstacle(o))
  // Projected bins cover the entire search window, including long detours.
- const bins=new Map(),townsByCell=new Map(),occupied=new Set()
+ const bins=new Map(),townsByCell=new Map()
  for(const o of sites){
-  occupied.add(o.cell.join(','))
   if(o.layer===4)townsByCell.set(o.cell.join(','),o)
  }
  for(const box of solid){
@@ -51,28 +46,26 @@ function planTracks(g,sites=[],nature=naturalSprites||[]){
    }
  }
  const near=(u,v)=>bins.get(Math.floor(u/16)+65536*Math.floor(v/16))||[]
- for(const [i,j,k,l] of g.roads||[])for(const [a,b,c,d] of [[i,j,k,l],[k,l,i,j]]){
-  const key=a+','+b
-  if(!links.has(key))links.set(key,[])
-  links.get(key).push([c,d])
- }
- function pointCost(x,y){
+ function pointCost(x,y,cut){
   const [u,v]=project(x,y),z=world.height(x,y)
   const coast=world.coast(x,y)
   let cost=coast<.09?65+Math.max(0,-coast)*60:0
-  const slope=Math.hypot(world.height(x+.07,y)-world.height(x-.07,y),world.height(x,y+.07)-world.height(x,y-.07))/(.14*S)
-  cost+=Math.max(0,slope-.14)*16+Math.max(0,z-8)*.24+world.field(x,y,'scree')*2
+  if(!cut){
+   const slope=Math.hypot(world.height(x+.07,y)-world.height(x-.07,y),world.height(x,y+.07)-world.height(x,y-.07))/(.14*S)
+   cost+=Math.max(0,slope-.14)*16+Math.max(0,z-8)*.24+world.field(x,y,'scree')*2
+  }
   for(const o of near(u,v)){
+   if(cut&&o.o.anchor)continue
    const d=obstacleDistance(o,u,v)
    cost+=Math.max(0,6.5-d)*20+Math.max(0,5.8-d)*180
   }
   return cost
  }
- function routeCost(){
+ function routeCost(cut){
   const cached=new Map()
   return (a,b)=>{
    const key=Math.round(a*200)+','+Math.round(b*200)
-   if(!cached.has(key))cached.set(key,pointCost(a,b))
+   if(!cached.has(key))cached.set(key,pointCost(a,b,cut))
    return cached.get(key)
   }
  }
@@ -94,91 +87,29 @@ function planTracks(g,sites=[],nature=naturalSprites||[]){
    }
    entrances.push({town,gate,side,node:p})
   }else{
-   const span=g.cells[j]?.[i]==='M'?7:3
+   const cut=rocky(i,j),span=3
    for(let a=-span;a<=span;a++)for(let b=-span;b<=span;b++){
     const q=[x+a*.135,y+b*.135]
-    const score=pointCost(...q)+Math.hypot(a,b)*2.1
+    const score=pointCost(...q,cut)+Math.hypot(a,b)*4
     if(score<best){best=score;p=q}
    }
   }
   nodes.set(id,p);return p
  }
- // Canonical junctions and degree-two tangents retain the previous smooth
- // geometry where terrain permits it.
- function tangent(i,j,k,l){
-  const a=junction(i,j,k,l),b=junction(k,l,i,j),other=links.get(i+','+j)
-  if(other?.length!==2||townsByCell.has(i+','+j))return [b[0]-a[0],b[1]-a[1]]
-  const c=junction(...other.find(([x,y])=>x!==k||y!==l),i,j)
-  const dx=b[0]-c[0],dy=b[1]-c[1],d=Math.hypot(dx,dy)||1,dist=Math.hypot(b[0]-a[0],b[1]-a[1])
-  return [dx/d*dist,dy/d*dist]
- }
- // Treat degree-two mountain runs as a single pass, then split the
- // continuous geometry back into logical edges. Otherwise the same valley
- // can be approached from both sides leaving a doubled-back spur at each peak.
- const edgeKey=(a,b)=>[a.join(','),b.join(',')].sort().join('/')
- const mountain=p=>['M','b','h'].includes(g.cells[p[1]]?.[p[0]])&&links.get(p.join(','))?.length===2&&!occupied.has(p.join(','))
- const passes=new Map(),visited=new Set()
- for(const [i,j,k,l] of g.roads||[]){
-  let a=[i,j],b=[k,l]
-  if(mountain(a)&&!mountain(b))[a,b]=[b,a]
-  if(mountain(a)||!mountain(b)||visited.has(edgeKey(a,b)))continue
-  const chain=[a,b]
-  while(mountain(chain.at(-1))&&chain.length<=links.size){
-   const from=chain.at(-2),last=chain.at(-1)
-   const next=links.get(last.join(',')).find(p=>p[0]!==from[0]||p[1]!==from[1])
-   if(chain.some(p=>p[0]===next[0]&&p[1]===next[1]))break
-   chain.push(next)
-  }
-  if(mountain(chain.at(-1))||chain.length<3||chain.length>18||!chain.some(([x,y])=>g.cells[y]?.[x]==='M'))continue
-  const start=junction(...chain[0],...chain[1]),end=junction(...chain.at(-1),...chain.at(-2))
-  const cost=routeCost()
-  const detour=roadDetour(start,end,cost,1.75)
-  if(!detour)continue
-  const points=detour.map(p=>project(...p)),lengths=[0]
-  // Sample the two banks once per pass. Only expose rock where the
-  // hillside rises above the bed or loose scree reaches the verge.
-  for(let n=1;n<points.length-1;n++){
-   const [x,y]=detour[n],a=detour[n-1],b=detour[n+1]
-   const dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy)||1
-   const z=world.height(x,y),scree=world.field(x,y,'scree')
-   points[n].banks=[-1,1].map(side=>{
-    const rise=r=>world.height(x-side*dy/d*r,y+side*dx/d*r)-z
-    return clamp((rise(.12)-.35)*.55+scree+Math.max(0,rise(.42)-2)*.09)
-   })
-  }
-  for(let i=1;i<points.length;i++)lengths.push(lengths.at(-1)+Math.hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]))
-  const count=chain.length-1
-  function cut(distance){
-   if(distance<=0)return points[0]
-   if(distance>=lengths.at(-1)-1e-8)return points.at(-1)
-   const i=lengths.findIndex(d=>d>=distance)
-   if(i<=0)return points[0]
-   const t=(distance-lengths[i-1])/(lengths[i]-lengths[i-1]||1)
-   return [mix(points[i-1][0],points[i][0],t),mix(points[i-1][1],points[i][1],t)]
-  }
-  for(let i=0;i<count;i++){
-   const from=lengths.at(-1)*i/count,to=lengths.at(-1)*(i+1)/count
-   const part=[cut(from),...points.filter((_,j)=>lengths[j]>from&&lengths[j]<to),cut(to)]
-   const [a,b]=chain.slice(i,i+2),key=edgeKey(a,b)
-   const reverse=a[1]>b[1]||a[1]===b[1]&&a[0]>b[0]
-   if(reverse)part.reverse()
-   const pass=roadPath(part.map(([x,y])=>[x,y]))
-   pass.banks=part.map(p=>reverse?p.banks?.slice().reverse():p.banks)
-   visited.add(key);passes.set(key,pass)
-  }
- }
- const paths=(g.roads||[]).map(([i,j,k,l])=>{
+ // An edge depends only on its endpoints and terrain. Extending a road
+ // must never re-fit earlier bends or move a pass into another valley.
+ const rocky=(i,j)=>['M','b','h'].includes(g.cells[j]?.[i])
+ const paths=g.roads.map(([i,j,k,l])=>{
   if(j>l||j===l&&i>k){[i,j,k,l]=[k,l,i,j]}
-  const pass=passes.get(edgeKey([i,j],[k,l]));if(pass)return pass
+  const cut=rocky(i,j)||rocky(k,l)
   const start=junction(i,j,k,l),end=junction(k,l,i,j),[x,y]=start,[u,v]=end
-  const [tx,ty]=tangent(i,j,k,l),[sx,sy]=tangent(k,l,i,j)
-  const cost=routeCost()
+  const cost=routeCost(cut)
   let best=Infinity,points,worst
-  for(const bend of [0,.08,-.08,.16,-.16,.24,-.24,.32,-.32,.5,-.5]){
-   const path=[];let score=Math.abs(bend)*15,peak=0
+  for(const bend of [0,.045,-.045,.09,-.09,.15,-.15,.22,-.22]){
+   const path=[];let score=Math.abs(bend)*260,peak=0
    for(let n=0;n<=32;n++){
-    const t=n/32,h=t*t*(3-2*t),f=t*(1-t)*(1-t),e=t*t*(1-t),q=16*t*t*(1-t)*(1-t)*bend
-    const a=mix(x,u,h)+tx*f+sx*e+(v-y)*q,b=mix(y,v,h)+ty*f+sy*e-(u-x)*q
+    const t=n/32,q=4*t*(1-t)*bend
+    const a=mix(x,u,t)+(v-y)*q,b=mix(y,v,t)-(u-x)*q
     const p=project(a,b),c=cost(a,b)
     score+=c;peak=Math.max(peak,c)
     if(path.length)score+=Math.hypot(p[0]-path.at(-1)[0],p[1]-path.at(-1)[1])*.025
@@ -191,7 +122,29 @@ function planTracks(g,sites=[],nature=naturalSprites||[]){
    const detour=roadDetour(start,end,cost)
    if(detour)points=detour.map(p=>project(...p))
   }
-  return roadPath(points)
+  if(cut&&worst<=12){
+   // Grade a bench through small folds without displacing the endpoints.
+   const start=points[0],end=points.at(-1)
+   const graded=points.map(([x,y],i)=>[x,mix(y,mix(start[1],end[1],i/(points.length-1)),.72)])
+   graded[0]=start;graded[graded.length-1]=end
+   if(graded.every(q=>near(...q).every(s=>s.o.anchor||obstacleDistance(s,...q)>6.3)))points=graded
+  }
+  const path=roadPath(points)
+  if(cut){
+   // Keep both sides of the range. The cut is deepest inside the
+   // silhouette and fades out on open ground.
+   path.banks=points.map(([x,y],n)=>{
+    const a=points[Math.max(0,n-1)],b=points[Math.min(n+1,points.length-1)]
+    const dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy)||1
+    return [-1,1].map(side=>{
+     const u=x-side*dy/len*5,v=y+side*dx/len*5
+     let depth=0
+     for(const box of near(u,v))if(box.o.anchor)depth=Math.max(depth,1-obstacleDistance(box,u,v)/6)
+     return depth
+    })
+   })
+  }
+  return path
  })
  paths.entrances=entrances
  paths.near=near
@@ -330,7 +283,7 @@ function planAccess(paths,sites){
   const p=roadPath(points,ROAD_WIDTH)
   p.apron=true;p.site=town;result.push(p)
  }
- const groups=new Map()
+ const groups=new Map(),lanes=new Map()
  for(const o of sites.filter(o=>o.layer===3)){
   const key=o.cell.join(',')
   if(!groups.has(key))groups.set(key,[])
@@ -338,32 +291,47 @@ function planAccess(paths,sites){
  }
  for(const group of groups.values()){
   let chosen=null,best=Infinity
-  for(const front of [.5,.32,.68])for(const o of group){
-   const gate=roadEntrance(o,0,front),landing=[gate[0],gate[1]+4]
-   for(const main of near(...landing))for(let i=1;i<main.points.length;i++){
+  for(const front of [.5,.32,.68,0,1])for(const o of group){
+   const gate=roadEntrance(o,0,front),side=front===0?-1:front===1?1:0
+   if(side){
+    const box=roadSpriteBox(o),rows=roadMask(o.sprite).filter(r=>r[1]<=.79&&r[3]>=.79)
+    if(!rows.length)continue
+    const edge=side<0?Math.min(...rows.map(r=>r[0])):Math.max(...rows.map(r=>r[2]))
+    gate[0]=box.x+box.w*edge;gate[1]=box.y+box.h*.79
+   }
+   const landing=[gate[0]+side*5,gate[1]+(side?0:4)]
+   const direct=near(...landing)
+   const shared=lanes.get(roadKey(...landing))||[]
+   for(const main of [...shared,...direct])for(let i=1;i<main.points.length;i++){
     const a=main.points[i-1],b=main.points[i],dx=b[0]-a[0],dy=b[1]-a[1]
     const t=clamp(((landing[0]-a[0])*dx+(landing[1]-a[1])*dy)/(dx*dx+dy*dy||1))
     const join=[a[0]+t*dx,a[1]+t*dy],d=Math.hypot(join[0]-landing[0],join[1]-landing[1])
-    const score=d+Math.abs(front-.5)*44
-    if(d>S*.94||d<1||score>=best)continue
+    const score=d+Math.abs(front-.5)*44+(main.site?8:0)
+    if(d>(main.site?2:1)*S||d<1||score>=best)continue
     const controls=[join]
     // Leave the main road across its verge, then turn toward the door.
     const length=Math.hypot(dx,dy)||1,sign=Math.sign(dx*(landing[1]-join[1])-dy*(landing[0]-join[0]))
     const reach=Math.min(9,d*.34)*sign/length
     const x=join[0]-dy*reach,y=join[1]+dx*reach
     let blocked=false
-    for(let n=1;n<=12;n++){
-     const t=n/12,h=t*t*(3-2*t),f=3*t*(1-t)**2,e=3*t*t*(1-t)
-     const p=[mix(join[0],landing[0],h)+(x-join[0])*f,mix(join[1],landing[1],h)+(y-join[1])*f+Math.min(6,d*.25)*e]
-     if(paths.near(...p).some(s=>obstacleDistance(s,...p)<(s.o===o?2:3.5))){blocked=true;break}
+    const steps=Math.max(12,Math.ceil(d/2))
+    for(let n=1;n<=steps;n++){
+     const t=n/steps,h=t*t*(3-2*t),f=3*t*(1-t)**2,e=3*t*t*(1-t)
+     const turn=Math.min(6,d*.25)*e
+     const p=[mix(join[0],landing[0],h)+(x-join[0])*f+side*turn,mix(join[1],landing[1],h)+(y-join[1])*f+(side?0:turn)]
+     if(paths.near(...p).some(s=>obstacleDistance(s,...p)<(s.o===o?2:4.9))){blocked=true;break}
      controls.push(p)
     }
-    if(!blocked&&![gate,[gate[0],gate[1]+2]].some(p=>paths.near(...p).some(s=>s.o!==o&&obstacleDistance(s,...p)<3.5))){
-     best=score;chosen=roadPath([...controls,gate],3.7);chosen.site=o
+    if(!blocked&&![gate,[mix(gate[0],landing[0],.5),mix(gate[1],landing[1],.5)]].some(p=>paths.near(...p).some(s=>s.o!==o&&obstacleDistance(s,...p)<4.9))){
+     best=score;chosen=roadPath([...controls,gate],3.7);chosen.site=o;chosen.shared=!!main.site
     }
    }
   }
-  if(chosen)result.push(chosen)
+  if(chosen){
+   result.push(chosen)
+   // Share nearby drives instead of crossing them to reach the same road.
+   if(!chosen.shared)indexRoad(lanes,chosen,2*S)
+  }
  }
  return result
 }

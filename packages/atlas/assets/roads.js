@@ -44,10 +44,23 @@ function drawRoadGates(o){
   ctx.restore()
  }
 }
+// Remove only the local strip from the mountain overlay, exposing
+// terrain beneath it. The original sprites survive road removal.
+function cutRoadPasses(pen,paths){
+ pen.save()
+ pen.globalCompositeOperation='destination-out'
+ pen.lineCap=pen.lineJoin='round'
+ pen.strokeStyle='#000'
+ for(const path of paths)if(path.banks&&path.banks.some(([a,b])=>a||b)){
+  pen.lineWidth=roadClearance(path)
+  pen.stroke(path)
+ }
+ pen.restore()
+}
 function drawRoadBed(path){
  const scale=path.width/ROAD_WIDTH
  // Soft grass fringe, compacted earth, darker grass between the tracks.
- for(const [color,width] of [['#57472d36',9.2],['#76684a79',7.9],['#a18b60',6.0],['#948358',2.5]]){
+ for(const [color,width] of [['#49311e50',8.7],['#7050369a',7.3],['#92613e',5.9],['#ac7951',4.6]]){
   ctx.strokeStyle=color;ctx.lineWidth=width*scale;ctx.stroke(path)
  }
 }
@@ -71,33 +84,38 @@ function drawDirt(path){
    sides[j].push([x-dy/d*offset,y+dx/d*offset])
    const cut=banks[i]?.[j]||0
    if(cut>.12){
-    const side=j?1:-1,r=side*(3.4+cut*.9)
-    ctx.fillStyle='#47392960'
-    ctx.beginPath();ctx.ellipse(x-dy/d*r,y+dx/d*r,1.6,.42+cut,Math.atan2(dy,dx),0,Math.PI*2);ctx.fill()
-   }
-   if(cut>.15&&q*(j?1:-1)>.25){
-    // Irregular chips along the cut bank, with a pale upper facet.
-    const edge=(j?1:-1)*(4.1+.7*q),u=x-dy/d*edge,v=y+dx/d*edge
-    const size=.42+cut*1.17*Math.abs(n)
-    ctx.fillStyle='#44362380';ctx.fillRect(u,v,size*1.5,size*.85)
-    ctx.fillStyle=q>0?'#93836a':'#736750';ctx.fillRect(u,v-.35,size*1.3,size*.7)
-    ctx.fillStyle='#d2bb90b0';ctx.fillRect(u,v-.4,size,.29)
+    // The uphill face casts a narrow shadow. The opposite lip catches
+    // the light. Vary the depth in patches rather than outlining the road.
+    const side=j?1:-1,lit=side*dx>0
+    const rise=cut*(.65+.35*Math.sin(.24*x+.19*y+side))
+    const r=side*(3.9+rise*(1.5+.7*q)),u=x-dy/d*r,v=y+dx/d*r
+    ctx.fillStyle=lit?'#9e8c6f68':'#37281968'
+    ctx.beginPath();ctx.ellipse(u,v,1.5,.52+rise*1.25,Math.atan2(dy,dx),0,Math.PI*2);ctx.fill()
+    if(n>.12){
+     const size=.33+rise*1.5*Math.abs(q)
+     ctx.fillStyle=q>0?'#857863':'#625749'
+     ctx.beginPath();ctx.moveTo(u-size,v+.4*size);ctx.lineTo(u-.4*size,v-size)
+     ctx.lineTo(u+.64*size,v-.54*size);ctx.lineTo(u+size,v+.5*size);ctx.fill()
+     ctx.fillStyle=lit?'#d7bb90c0':'#b7a17ea0'
+     ctx.beginPath();ctx.moveTo(u-size,v+.4*size);ctx.lineTo(u-.4*size,v-size)
+     ctx.lineTo(u+.64*size,v-.54*size);ctx.fill()
+    }
    }
    if(i%2===0){
     const edge=(j?1:-1)*scale*(3.1+.64*q)
-    ctx.fillStyle=n>0?'#b6ac7e70':'#655d3990'
+    ctx.fillStyle=n>0?'#c99b7080':'#70432c88'
     ctx.fillRect(x-dy/d*edge,y+dx/d*edge,.45+.55*Math.abs(n),.38)
    }
   }
   if(i%2===0){
-   ctx.fillStyle=n>0?'#776943a0':'#c4a97790'
+   ctx.fillStyle=n>0?'#693e2598':'#deb182a0'
    ctx.fillRect(x+n*scale*1.3,y+q*.8,.4+.55*Math.abs(n),.42)
   }
  })
  for(const side of sides){
   const rut=roadPath(side)
-  ctx.strokeStyle='#c1a77a';ctx.lineWidth=1.36*scale;ctx.stroke(rut)
-  ctx.strokeStyle='#80684995';ctx.lineWidth=.47*scale;ctx.stroke(rut)
+  ctx.strokeStyle='#dfab7875';ctx.lineWidth=1.48*scale;ctx.stroke(rut)
+  ctx.strokeStyle='#75472d99';ctx.lineWidth=.71*scale;ctx.stroke(rut)
  }
 }
 function drawInfrastructure(){
@@ -118,7 +136,7 @@ function drawInfrastructure(){
  }
  function wear([x,y],r){
   const wash=ctx.createRadialGradient(x,y,0,x,y,r)
-  wash.addColorStop(0,'#ac956afa');wash.addColorStop(1,'#a38b6000')
+  wash.addColorStop(0,'#ab7751fa');wash.addColorStop(1,'#a36b4800')
   ctx.fillStyle=wash;ctx.fillRect(x-r,y-r,2*r,2*r)
  }
  for(const {point,count} of joins.values())if(count>2)wear(point,5)

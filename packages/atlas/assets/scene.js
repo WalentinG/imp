@@ -113,6 +113,22 @@ function clearPastures(g){
   }
  }
 }
+// Lower the crest facing a cutting, retaining the foot and the lighting
+// anchor. Never mutate the natural sprite used by the next routing pass.
+function roadSlope(o,roads){
+ const cuts=roads.filter(p=>p.banks)
+ if(!cuts.length||!overlapsRoad(cuts,o))return o
+ const box=roadSpriteBox(o),height=o.v-box.y
+ if(height<10)return o
+ let lower=0
+ for(const path of cuts)for(const [x,y] of path.points){
+  const weight=clamp(1-Math.abs(x-o.u)/(box.w*.38))
+  if(y<o.v-height*.34)lower=Math.max(lower,(y+9-box.y)*weight)
+ }
+ if(lower<=0)return o
+ const slope={...o,h:o.h*(1-Math.min(.38,lower/height))}
+ return overlapsRoad(roads.filter(p=>!p.banks),slope)?o:slope
+}
 function refreshGame(){
  const g=active.grid,L=g.cellSize??128;
  world.cities=(g.towns||[]).map(t=>({city:t.name,x:t.x+shift(t.y)+.5+(t.dx||0),y:t.y+.5+(t.dy||0)}))
@@ -133,7 +149,8 @@ function refreshGame(){
   if(o.id===-2){
    const r=Math.hypot(o.A,o.B)+Math.hypot(o.D,o.E)
    objects.push(roadDistance(roads,o.u,o.v)<r/2+8?{...o,roads}:o)
-  }else if(o.pasture||o.kind==='peak'||o.kind==='ridge'||o.kind==='saddle')objects.push(o)
+  }else if(o.anchor)objects.push(roadSlope(o,roads))
+  else if(o.pasture)objects.push(o)
   else{
    // Opaque artwork contour, not merely its placement point.
    if(!overlapsRoad(roads,o))objects.push(o)

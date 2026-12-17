@@ -1,16 +1,17 @@
 // Shared projected road geometry and cached sprite silhouettes.
 function roadKey(a,b){return Math.floor(a/S)+','+Math.floor(b/S)}
-function corridor(paths){
- const bins=new Map()
- for(const path of paths){
+function indexRoad(bins,path,pad=S){
   const [a,b,c,d]=path.bounds
-  for(let j=Math.floor((b-S)/S);j<=Math.floor((d+S)/S);j++)
-   for(let i=Math.floor((a-S)/S);i<=Math.floor((c+S)/S);i++){
+  for(let j=Math.floor((b-pad)/S);j<=Math.floor((d+pad)/S);j++)
+   for(let i=Math.floor((a-pad)/S);i<=Math.floor((c+pad)/S);i++){
     const k=i+','+j
     if(!bins.has(k))bins.set(k,[])
     bins.get(k).push(path)
    }
- }
+}
+function corridor(paths){
+ const bins=new Map()
+ for(const path of paths)indexRoad(bins,path)
  return (u,v)=>bins.get(roadKey(u,v))||[]
 }
 function segmentDistance(x,y,a,b){

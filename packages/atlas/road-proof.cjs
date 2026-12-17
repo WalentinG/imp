@@ -26,14 +26,24 @@ initialize().then(()=>{
   install(generateWorld(g));cx=(scenario==='Portugal'?4.97:4.7)*S;cy=4.06*S;zoom=2.25;resize()
   const prefix=scenario==='Portugal'?'roads':'roads-'+scenario
   snap(prefix+'-before')
-  const land=active.land,builds=landBuilds,started=performance.now()
-  for(const path of [route,branch])for(let n=1;n<path.length;n++)setRoad(active,...path[n-1],...path[n])
+  const land=active.land,builds=landBuilds
+  const built=[]
+  for(const path of [route,branch])for(let n=1;n<path.length;n++){
+   setRoad(active,...path[n-1],...path[n])
+   refreshGame()
+   for(const [i,points] of built.entries())assert.deepEqual(tracks[i].points,points,'existing road moved')
+   built.push(structuredClone(tracks.at(-1).points))
+  }
+  const started=performance.now()
   refreshGame()
   console.log(scenario,'road refresh ms:',Math.round(performance.now()-started),'bridges:',roadBridges.length,'edges:',tracks.length)
   snap(prefix+'-after')
   assert.equal(active.land,land);assert.equal(landBuilds,builds)
   assert.equal(tracks.length,route.length+branch.length-2)
   assert(tracks.every(p=>p.points.every(q=>q.every(Number.isFinite))))
+  const sites=objects.filter(o=>o.layer===3||o.layer===4)
+  const reverse=planTracks({...active.grid,roads:active.grid.roads.slice().reverse()},sites)
+  assert.deepEqual(reverse.reverse().map(p=>p.points),built,'route depends on construction order')
   const nodes=new Map()
   active.grid.roads.forEach(([a,b,c,d],n)=>{
    if(b>d||b===d&&a>c){[a,b,c,d]=[c,d,a,b]}
@@ -51,16 +61,35 @@ initialize().then(()=>{
   const animalOverlaps=objects.filter(o=>o.pasture&&overlapsRoad([...tracks,...accessTracks],o)).length
   assert.equal(animalOverlaps,0,'livestock intersects road corridor')
   for(const path of tracks)for(let i=1;i<path.points.length;i++)assert(Math.hypot(path.points[i][0]-path.points[i-1][0],path.points[i][1]-path.points[i-1][1])<S*.4,'unexpected road chord')
+  // Verify the actual cut in a solid rock mask, not just the path flag.
+  if(scenario!=='Portugal'){
+   const mask=document.createElement('canvas')
+   mask.width=g.w*S;mask.height=g.h*S
+   const pen=mask.getContext('2d')
+   pen.fillRect(0,0,mask.width,mask.height)
+   cutRoadPasses(pen,tracks)
+   for(const [x,y] of route.filter(([x,y])=>g.cells[y][x]==='M')){
+    const [u,v]=project(x+shift(y)+.5,y+.5)
+    assert(roadDistance(tracks,u,v)<S*.4,'road left mountain cell')
+    assert.equal(pen.getImageData(Math.round(u),Math.round(v),1,1).data[3],0,'uncut mountain')
+   }
+  }
   const lanes=accessTracks.filter(p=>!p.apron)
+  const uncut=tracks.filter(p=>!p.banks||!p.banks.some(([a,b])=>a||b))
   const fixed=objects.filter(o=>o.sprite&&o.layer<5)
   for(const o of fixed){
-   assert(!overlapsRoad(tracks,o),'main road under '+o.sprite.name)
+   const solid=o.anchor?uncut:tracks
+   assert(!overlapsRoad(solid,o),'main road under '+o.sprite.name)
    for(const lane of accessTracks)if(o!==lane.site)assert(!overlapsRoad([lane],o),'access under '+o.sprite.name)
   }
   for(const o of fixed.filter(o=>o.layer===3))assert(lanes.some(p=>p.site===o),'unserved farm '+o.cell)
   if(scenario==='Portugal')assert.equal(new Set(tracks.entrances.filter(e=>e.town.sprite.name==='capital').map(e=>e.side)).size,2)
   console.log('gates',tracks.entrances.map(e=>e.side),'farms',lanes.map(p=>p.site.cell.join(',')))
   console.log('access:',accessTracks.length,'remaining animal overlaps:',animalOverlaps)
+  for(const edge of active.grid.roads.slice())setRoad(active,...edge,false)
+  refreshGame()
+  assert.equal(tracks.length,0)
+  assert(naturalSprites.filter(o=>o.anchor).every(o=>objects.includes(o)),'mountain not restored')
 
  }
 })
