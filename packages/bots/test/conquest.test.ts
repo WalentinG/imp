@@ -46,7 +46,7 @@ const cellOf = (o: Order | undefined): number | undefined => board.cells.find((c
 
 test('П9: богатства из своих портов за морем едут раньше сырья, а еда занимает раньше них не больше половины трюмов', () => {
   const levels = { ...civ(base).levels, ...Object.fromEntries(spices.map((c) => [c, 4])) };
-  const { split } = decide(conquered({}, [], { levels })).find((o) => o.order === 'holds') as unknown as { split: Partial<Record<Good, number>> };
+  const { split } = decide(conquered({ money: 2000 }, [], { levels })).find((o) => o.order === 'holds') as unknown as { split: Partial<Record<Good, number>> };
   const holds = (base.state.modules.navy as NavyState).ships.filter((s) => s.owner === ME).reduce((sum, s) => sum + SHIPS[s.kind].holds, 0);
   const food = FOODS.reduce((sum, good) => sum + (split[good] ?? 0), 0);
   assert.ok(split.spices! > 0 && split.spices! >= Math.min(spices.length, holds - food), JSON.stringify(split));

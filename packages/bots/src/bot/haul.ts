@@ -4,7 +4,7 @@ import { FOODS, RICHES, SHIPS, isRich, type Good, type Rich } from '@imp/rules/c
 import { lotOf, yieldOf } from '@imp/rules/modules/civilians';
 import { holdsOf } from '@imp/rules/modules/navy';
 import { portsOf, waysIn, type TransportState } from '@imp/rules/modules/transport';
-import { civ, isMerchant, linksOf, minorsOf, nav, pol, shelf, shipsOf, tec } from './parts.ts';
+import { civ, isMerchant, linksOf, minorsOf, nav, pol, rich, shelf, shipsOf, tec } from './parts.ts';
 import { goodAt } from './prospect.ts';
 
 type Cargo = Partial<Record<Good, number>>;
@@ -48,6 +48,8 @@ export const freighters = (game: Game, power: PowerId): number => Math.min(FREIG
 /** Сверх еды — сырьё, которого на складе меньше этого; остальные трюмы торгуют. */
 const ENOUGH = 12;
 export const RAW: readonly Good[] = ['iron', 'copper', 'tin', 'coal', 'wool', 'timber'];
+/** Столько трюмов богатый оставляет торгам: на полк с его крестьянином уходит около дюжины сырья, а богатства подождут. */
+const BUYING = 12;
 const RICH = (Object.keys(RICHES) as Rich[]).sort((a, b) => RICHES[b] - RICHES[a]);
 
 /** П9: делит трюмы: сперва еда, но не больше половины — на столько рассчитывает `foodAfloat`, — потом богатства от дорогих к дешёвым, остальная еда и сырьё. */
@@ -67,7 +69,7 @@ export function haul(game: Game, power: PowerId): Order[] {
     }
   };
   load(FOODS, Math.floor(free / 2));
-  load(RICH, free);
+  load(RICH, rich(game, power) ? Math.max(0, free - BUYING) : free);
   load(FOODS, free);
   load(RAW.filter((good) => shelf(game, power)[good] < ENOUGH), free);
   const old = (game.state.modules.transport as TransportState).split[power];

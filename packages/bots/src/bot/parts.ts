@@ -84,6 +84,10 @@ export function linksOf(game: Game, power: PowerId): ReadonlyMap<CellId, Link> {
   return fresh;
 }
 
+/** С такой казной деньги бот уже не копит, а тратит. */
+const RICH = 3000;
+export const rich = (game: Game, power: PowerId): boolean => shelf(game, power).money >= RICH;
+
 /** Хватает ли на складе на этот набор. */
 export const affords = (game: Game, power: PowerId, cost: Bundle): boolean => Object.entries(cost).every(([good, n]) => shelf(game, power)[good as Good] >= n!);
 

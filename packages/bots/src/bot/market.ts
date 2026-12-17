@@ -15,8 +15,8 @@ export interface Deals {
   readonly offers: Lots;
 }
 
-/** `wants` — чего из готового не хватает самой державе: это бот делает раньше, чем самое выгодное. */
-export function deals(game: Game, power: PowerId, wants: Lots): Deals {
+/** `wants` — чего из готового не хватает самой державе: это бот делает раньше, чем самое выгодное. `trading` — покупать ли сырьё и под выгодное. */
+export function deals(game: Game, power: PowerId, wants: Lots, trading = true): Deals {
   const { prices } = trd(game);
   const holds = holdsOf(nav(game), power);
   const left: Record<Good, number> = { ...shelf(game, power) };
@@ -45,7 +45,7 @@ export function deals(game: Game, power: PowerId, wants: Lots): Deals {
   // На следующий ход — сырьё на весь труд: сперва под нужное самому, потом под самое выгодное. Его может не достаться,
   // поэтому оставшиеся заявки (Т4) — под следующие по выгоде.
   const bids: Lots = {};
-  for (const [id, most] of [...own.map((id) => [id, lack(id)] as const), ...ranked.map((id) => [id, Infinity] as const)]) {
+  for (const [id, most] of [...own.map((id) => [id, lack(id)] as const), ...(trading ? ranked : []).map((id) => [id, Infinity] as const)]) {
     const wanted = inputsOf(id)
       .map(([good, n]) => [good, Math.min(holds, n * Math.min(most, Math.floor(full / RECIPES[id].labor)) - left[good])] as const)
       .filter(([good, n]) => n > 0 && !(good in bids));

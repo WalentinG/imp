@@ -5,7 +5,7 @@ import { placesOf, regimentOpen, type ResearchPlan } from '@imp/rules/modules/te
 import type { Character } from '../character.ts';
 import { landed, settles } from './estates.ts';
 import { sails } from './overseas.ts';
-import { homeOf, minorsOf, neighboursOf, overland, pol, powersOf, provincesOf, shelf, tec } from './parts.ts';
+import { homeOf, minorsOf, neighboursOf, overland, pol, powersOf, provincesOf, rich, shelf, tec } from './parts.ts';
 
 /** Казна, ниже которой бот не копит на корабль и пушку и не открывает представительств. */
 export const RESERVE = 1000;
@@ -38,6 +38,9 @@ export function seaward(game: Game, power: PowerId): boolean {
   return powersOf(game).some((p) => !land.has(homeOf(game, p)));
 }
 
+/** Богатому нужны трюмы: учит купцов вместительнее каракки. */
+const hulls = (game: Game, power: PowerId): TechId[] => (rich(game, power) ? list('improvedSailDesign', 'largeHulls') : []);
+
 /** Ъ16: открыт вид полка, которому нужна сталь, — учить плавку. */
 const steel = (game: Game, power: PowerId): TechId[] =>
   REGIMENT_KINDS.some((kind) => 'steel' in REGIMENTS[kind].cost && regimentOpen(tec(game), power, kind)) ? list('crucibleProcess') : [];
@@ -54,7 +57,7 @@ export function study(game: Game, power: PowerId, character: Character): { order
   const begun = TECH_IDS.filter((id) => id in plan);
   // Й47, Й48: наук Нового Света на картах без него нет, а где он есть, часть ждёт находки: закрытую науку проверка не пустит и с нулём.
   const open = (id: TechId): boolean => validate(game, { power, order: 'research', plan: { [id]: 0 } }).ok;
-  const fresh = [...new Set([...steel(game, power), ...behind(game, power), ...estates(game, power, character), ...favourites(game, power, character), ...(seaward(game, power) ? SEA : LAND)])]
+  const fresh = [...new Set([...steel(game, power), ...behind(game, power), ...estates(game, power, character), ...favourites(game, power, character), ...hulls(game, power), ...(seaward(game, power) ? SEA : LAND)])]
     .filter((id) => !known.includes(id) && !(id in plan) && open(id))
     .slice(0, Math.max(0, placesOf(known) - begun.length));
   const next: ResearchPlan = { ...plan };

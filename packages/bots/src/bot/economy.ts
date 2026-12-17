@@ -7,11 +7,13 @@ import type { Lots } from '@imp/rules/modules/trade';
 import { haul } from './haul.ts';
 import { deals } from './market.ts';
 import { atLeast } from './muster.ts';
-import { eatersOf, nav, shelf, tec, trd } from './parts.ts';
+import { eatersOf, nav, rich, shelf, tec, trd } from './parts.ts';
 import { foodIncome, works } from './works.ts';
 
 /** Что бот не продаёт и пополняет всегда: материалы на стройку и ткань на одного крестьянина. */
 const KEEP: Lots = { lumber: 8, castIron: 8, cloth: 2 };
+/** То же у богатого: запас на четвёртый уровень клетки, форт, полк и отряд. */
+const STORE: Lots = { lumber: 16, castIron: 16, cloth: 4, bronze: 6, paper: 3 };
 
 /** Под скольких новых рабочих сразу делать ткань: каждый окупает её за несколько ходов. */
 const GROW = 3;
@@ -27,12 +29,14 @@ export function economy(game: Game, power: PowerId, recruits: number, goal: Lots
   // Нанятые уже не крестьяне, но едят: каждый сменил место за столом.
   const spare = foodIncome(game, power) - eatersOf(game, power) - recruits;
   // Чего не хватает: ткани на новых рабочих, потом на полк, корабль и форт, потом запаса.
-  const hold = atLeast(goal, KEEP);
+  // Богатому выручка не нужна: трюмы — под то, из чего он строит, и ничего на продажу.
+  const wealthy = rich(game, power);
+  const hold = atLeast(goal, wealthy ? STORE : KEEP);
   const grow = spare > 0 ? 2 * Math.min(spare, GROW) : 0;
   const wants: Record<string, number> = {};
   for (const [good, n] of [['cloth', grow + (goal.cloth ?? 0)], ...Object.entries(goal), ...Object.entries(hold)] as [TradeGood, number][])
     if (n > own[good]) wants[good] = Math.max(n - own[good], wants[good] ?? 0);
-  const { plan, ...trade } = deals(game, power, wants);
+  const { plan, ...trade } = deals(game, power, wants, !wealthy);
 
   // Сырьё — раньше готового: готовое почти никто не продаёт.
   const bids: Record<string, number> = {};
@@ -44,7 +48,7 @@ export function economy(game: Game, power: PowerId, recruits: number, goal: Lots
     bids[good] = count;
     money -= count * prices[good];
   }
-  const offers = Object.entries(trade.offers as Record<string, number>)
+  const offers = Object.entries((wealthy ? {} : trade.offers) as Record<string, number>)
     .filter(([good]) => !(good in wants) && !(good in bids))
     .map(([good, n]) => [good, Math.min(n, own[good as Good] - (hold[good as TradeGood] ?? 0))] as const)
     .filter(([, n]) => n > 0);

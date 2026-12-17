@@ -109,7 +109,8 @@ async function main(){
  const tap=(x,y)=>{map.look(x,y,1);view.paint();seen.length=0;touch(view.canvas,width/2,height/2);return seen[0]}
  for(const sign of ['a','A']){
   const y=grid.provinces.findIndex(row=>row.includes(sign)),x=grid.provinces[y].indexOf(sign),province=sign==='a'?10:36
-  assert.deepEqual(tap(x,y),{x,y,province,owner:board.owners[province]})
+  const {who:_,...cell}=tap(x,y) // кто стоит на клетке, решают боты
+  assert.deepEqual(cell,{x,y,province,owner:board.owners[province]})
  }
  assert.notEqual(board.owners[10],board.owners[36])
  for(const t of board.towns)assert.equal(tap(t.x,t.y).province,t.province)

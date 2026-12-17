@@ -10,7 +10,7 @@ import { unions } from './empire.ts';
 import { develop } from './crew.ts';
 import { explore, landed, missing, purchase, settles } from './estates.ts';
 import { fortGoal } from './forts.ts';
-import { atLeast, regiment, regimentGoal, ship } from './muster.ts';
+import { atLeast, refit, regiment, regimentGoal, ship } from './muster.ts';
 import { sails, scout, scoutFor, withoutShip } from './overseas.ts';
 import { powersOf, spend } from './parts.ts';
 import { pledges } from './pledge.ts';
@@ -32,7 +32,10 @@ export const bot: Bot = (given, power, character = PLAIN) => {
   const kind = regiment(game, power);
   const armed = kind ? spend(game, power, REGIMENTS[kind].cost, 1) : game;
   const { build, goal } = ship(armed, power, kind ? 1 : 0, character);
-  const left = build ? spend(armed, power, SHIPS[build].cost, 1) : armed;
+  const launched = build ? spend(armed, power, SHIPS[build].cost, 1) : armed;
+  const explorer = scoutFor(game, power, character);
+  const better = refit(launched, power, explorer);
+  const left = better ? spend(launched, power, SHIPS[better.kind].cost) : launched;
   // Ъ45: земля за морем — раньше подарков; цена клетки, к которой идёт купец, отложена: остальные решения её не видят.
   const buyer = settles(game, character);
   const settler = buyer || landed(game, power);
@@ -51,17 +54,17 @@ export const bot: Bot = (given, power, character = PLAIN) => {
   const afar = settler ? [...(seek ?? []), ...land.orders, ...develop(spend(funded, power, worksCost(game, home)), power)] : [];
   const household = apart([...home.filter((o) => !o.unit || !afar.some((a) => a.unit === o.unit)), ...afar]);
   // Чугуна на стройку и на улучшение полка сразу может не хватить: полк ждёт.
-  const explorer = scoutFor(game, power, character);
   const building = household.some((o) => ['improve', 'road', 'fort'].includes(o.order));
   return unique([
     ...(kind ? [{ power, order: 'enlist', kind, count: 1 }] : []),
     ...(build ? [{ power, order: 'build', kind: build, count: 1 }] : []),
+    ...(better ? [{ power, order: 'refit', ships: [better.ship.id], kind: better.kind }] : []),
     ...household,
     ...science.orders,
     ...pledges(game, power),
     ...unions(game, power),
     ...defences(game, power),
-    ...warfare(explorer ? withoutShip(game, explorer) : game, power, building ? null : left, character),
+    ...warfare([explorer, better?.ship].reduce((g, s) => (s ? withoutShip(g, s) : g), game), power, building ? null : left, character),
     ...(explorer ? scout(game, power, explorer) : []),
     ...abroad,
   ]);
