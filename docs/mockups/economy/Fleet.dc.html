@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Флот, телефон</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700;800&display=swap">
+<style>
+body{margin:0}
+a{color:#143c48}a:hover{color:#0d2932}
+.ico,.pu,.pw,.ps{display:block;flex:none;background-repeat:no-repeat}
+.ico{background-image:url(/_blob/bcd414df0e5b79c5d11e49ac4e6a353d);background-size:700% 1000%}
+.pu{background-image:url(/_blob/6571913760b46bccf952ee2d6e6bd960);background-size:500% 100%}
+.pw{background-image:url(/_blob/7ec652508e7f591afb9757377d098720);background-size:400% 100%}
+.ps{background-image:url(/_blob/f5b417cf2d2ce48ac5267a1d8d3cd118);background-size:1200% 100%}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(90deg,#c98a1f var(--f),#e3e0d6 var(--f))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-9px;border-radius:50%;background:#fff;border:3px solid #c98a1f;box-sizing:border-box}
+input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:linear-gradient(90deg,#c98a1f var(--f),#e3e0d6 var(--f))}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid #c98a1f;box-sizing:border-box}
+button{font:inherit;color:inherit;cursor:pointer}button:disabled{cursor:default}
+:focus-visible{outline:3px solid #c98a1f;outline-offset:2px}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; background: #fbfaf5; color: #1d2b30; font-family: 'Alegreya Sans', 'Trebuchet MS', sans-serif; font-variant-numeric: lining-nums tabular-nums; font-size: 17px; line-height: 1.25">
+<div style="background: #143c48; color: #ffffff; padding: 14px 18px 14px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: center"><b style="font-size: 20px">Англия, 1560</b><span style="display: flex; align-items: center; gap: 5px"><span class="ico" aria-hidden="true" style="width: 26px; height: 26px; background-position: 0.00% 44.44%; "></span><b style="font-size: 20px">{{ money }}</b></span></div>
+<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px 6px"><sc-for list="{{ stock }}" as="s" hint-placeholder-count="11"><span role="img" aria-label="{{ s.label }}" style="display: flex; align-items: center; gap: 3px"><span class="ico" style="width: 26px; height: 26px; background-position: {{ s.pos }}"></span><b style="font-size: 17px; color: {{ s.color }}; min-width: 16px">{{ s.n }}</b></span></sc-for></div>
+</div>
+<div style="display: flex; justify-content: space-between; padding: 0 18px; border-bottom: 1px solid #e3e0d6"><a href="Main.dc.html" style="padding: 14px 0 11px; text-decoration: none; font-size: 17px; font-weight: 700; color: #5d6a6d; border-bottom: 3px solid transparent">Мастерские</a><span style="padding: 14px 0 11px; text-decoration: none; font-size: 17px; font-weight: 700; color: #5d6a6d; border-bottom: 3px solid transparent">Рабочие</span><a href="Units.dc.html" style="padding: 14px 0 11px; text-decoration: none; font-size: 17px; font-weight: 700; color: #5d6a6d; border-bottom: 3px solid transparent">Отряды</a><span style="padding: 14px 0 11px; text-decoration: none; font-size: 17px; font-weight: 700; color: #5d6a6d; border-bottom: 3px solid transparent">Армия</span><a href="Fleet.dc.html" style="padding: 14px 0 11px; text-decoration: none; font-size: 17px; font-weight: 700; color: #1d2b30; border-bottom: 3px solid #c98a1f">Флот</a></div>
+<div style="display: grid; grid-template-columns: 176px minmax(0, 1fr); gap: 12px; align-items: center; padding: 14px 18px 0"><span class="ps" style="width: 176px; height: 145px; background-position: {{ big }}; filter: {{ bigLook }}; opacity: {{ bigOp }}"></span><div style="display: flex; flex-direction: column; gap: 10px"><b style="font-size: 30px; line-height: 1.05">{{ name }}</b>
+<sc-if value="{{ isUnit }}" hint-placeholder-val="{{ false }}"><span style="color: #5d6a6d">{{ job }}</span></sc-if><sc-if value="{{ hasStats }}" hint-placeholder-val="{{ true }}"><div style="display: flex; gap: 22px"><span><b style="display: block; font-size: 24px; line-height: 1">{{ s0 }}</b><span style="font-size: 15px; color: #5d6a6d">огонь</span></span><span><b style="display: block; font-size: 24px; line-height: 1">{{ s1 }}</b><span style="font-size: 15px; color: #5d6a6d">{{ l1 }}</span></span><span><b style="display: block; font-size: 24px; line-height: 1">{{ s2 }}</b><span style="font-size: 15px; color: #5d6a6d">ход</span></span></div></sc-if>
+<div style="display: flex; gap: 14px; flex-wrap: wrap"><sc-for list="{{ cost }}" as="p" hint-placeholder-count="3"><span style="display: flex; align-items: center; gap: 4px"><span class="ico" style="width: 30px; height: 30px; background-position: {{ p.pos }}"></span><b style="font-size: 19px; color: {{ p.color }}">{{ p.n }}</b></span></sc-for></div>
+<sc-if value="{{ open }}" hint-placeholder-val="{{ true }}"><div style="display: flex; align-items: center; gap: 6px; margin-top: 4px"><button type="button" aria-label="Убрать" onClick="{{ minus }}" disabled="{{ none }}" style="width: 52px; height: 52px; padding: 0; border: 2px solid #143c48; border-radius: 50%; background: transparent; font-size: 28px; line-height: 1; opacity: {{ minusOp }}">−</button><b style="width: 52px; text-align: center; font-size: 34px">{{ n }}</b><button type="button" aria-label="Нанять" onClick="{{ plus }}" disabled="{{ full }}" style="width: 52px; height: 52px; padding: 0; border: 0; border-radius: 50%; background: #143c48; color: #ffffff; font-size: 28px; line-height: 1; opacity: {{ plusOp }}">+</button></div></sc-if>
+<sc-if value="{{ locked }}" hint-placeholder-val="{{ false }}"><div style="display: flex; align-items: center; gap: 8px"><span class="ico" aria-hidden="true" style="width: 30px; height: 30px; background-position: 83.33% 55.56%; "></span><span style="font-size: 17px">{{ tech }}</span></div></sc-if></div></div><div style="padding: 16px 14px 0"><div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px 6px"><sc-for list="{{ ships }}" as="u" hint-placeholder-count="12"><button type="button" aria-label="{{ u.name }}" onClick="{{ u.pick }}" style="position: relative; padding: 4px 0 6px; border: 0; border-bottom: 3px solid {{ u.line }}; background: transparent; display: grid; justify-items: center"><span class="ps" style="width: 82px; height: 67px; background-position: {{ u.pos }}; filter: {{ u.look }}; opacity: {{ u.op }}"></span><b style="position: absolute; right: 2px; top: 0; font-size: 18px; color: #8a5a08">{{ u.count }}</b></button></sc-for></div></div>
+<div style="margin-top: auto; padding: 8px 12px 14px; display: flex; align-items: center; justify-content: space-between; border-top: 1px solid #e3e0d6"><button type="button" aria-label="Карта" style="width: 50px; height: 50px; padding: 0; border: 0; border-radius: 14px; display: grid; place-items: center; background: transparent"><span class="ico" aria-hidden="true" style="width: 34px; height: 34px; background-position: 33.33% 55.56%; "></span></button><button type="button" aria-label="Хозяйство" style="width: 50px; height: 50px; padding: 0; border: 0; border-radius: 14px; display: grid; place-items: center; background: #e9e5d8"><span class="ico" aria-hidden="true" style="width: 34px; height: 34px; background-position: 50.00% 55.56%; "></span></button><button type="button" aria-label="Рынок" style="width: 50px; height: 50px; padding: 0; border: 0; border-radius: 14px; display: grid; place-items: center; background: transparent"><span class="ico" aria-hidden="true" style="width: 34px; height: 34px; background-position: 66.67% 55.56%; "></span></button><button type="button" aria-label="Наука" style="width: 50px; height: 50px; padding: 0; border: 0; border-radius: 14px; display: grid; place-items: center; background: transparent"><span class="ico" aria-hidden="true" style="width: 34px; height: 34px; background-position: 83.33% 55.56%; "></span></button><button type="button" aria-label="Страны" style="width: 50px; height: 50px; padding: 0; border: 0; border-radius: 14px; display: grid; place-items: center; background: transparent"><span class="ico" aria-hidden="true" style="width: 34px; height: 34px; background-position: 100.00% 55.56%; "></span></button><button type="button" style="height: 50px; padding: 0 16px; border: 0; border-radius: 25px; background: #c98a1f; color: #1d2b30; font-size: 18px; font-weight: 800">Ход ›</button></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+const POS={"grain": "0.00% 0.00%", "meat": "16.67% 0.00%", "wool": "33.33% 0.00%", "horses": "50.00% 0.00%", "timber": "66.67% 0.00%", "iron": "83.33% 0.00%", "coal": "100.00% 0.00%", "copper": "0.00% 11.11%", "tin": "16.67% 11.11%", "fish": "33.33% 11.11%", "lumber": "50.00% 11.11%", "castIron": "66.67% 11.11%", "paper": "83.33% 11.11%", "cloth": "100.00% 11.11%", "bronze": "0.00% 22.22%", "steel": "16.67% 22.22%", "cotton": "33.33% 22.22%", "sugarCane": "50.00% 22.22%", "tobacco": "66.67% 22.22%", "furs": "83.33% 22.22%", "sugar": "100.00% 22.22%", "cigars": "0.00% 33.33%", "hats": "16.67% 33.33%", "spices": "33.33% 33.33%", "silver": "50.00% 33.33%", "gold": "66.67% 33.33%", "gems": "83.33% 33.33%", "diamonds": "100.00% 33.33%", "money": "0.00% 44.44%", "builder": "16.67% 44.44%", "engineer": "33.33% 44.44%", "explorer": "50.00% 44.44%", "railBuilder": "66.67% 44.44%", "merchant": "83.33% 44.44%", "ship:merchant": "100.00% 44.44%", "ship:fast": "0.00% 55.56%", "ship:battle": "16.67% 55.56%", "Карта": "33.33% 55.56%", "Хозяйство": "50.00% 55.56%", "Рынок": "66.67% 55.56%", "Наука": "83.33% 55.56%", "Страны": "100.00% 55.56%", "terrain:M": "0.00% 66.67%", "terrain:b": "16.67% 66.67%", "terrain:w": "33.33% 66.67%", "terrain:d": "50.00% 66.67%", "capital": "66.67% 66.67%", "town": "83.33% 66.67%", "port": "100.00% 66.67%", "fort": "0.00% 77.78%", "work": "16.67% 77.78%", "consulate": "33.33% 77.78%", "embassy": "50.00% 77.78%", "peasant": "66.67% 77.78%", "apprentice": "83.33% 77.78%", "journeyman": "100.00% 77.78%", "master": "0.00% 88.89%", "arm:lightInfantry": "16.67% 88.89%", "arm:lineInfantry": "33.33% 88.89%", "arm:heavyInfantry": "50.00% 88.89%", "arm:archers": "66.67% 88.89%", "arm:heavyCavalry": "83.33% 88.89%", "arm:lanceCavalry": "100.00% 88.89%", "arm:lightCavalry": "0.00% 100.00%", "arm:lightArtillery": "16.67% 100.00%", "arm:heavyArtillery": "33.33% 100.00%"};
+const STOCK={timber:14,iron:10,wool:8,copper:3,tin:3,lumber:12,castIron:9,bronze:4,cloth:6,paper:7,horses:2,money:3450};
+const SHOWN=['timber','iron','wool','copper','tin','lumber','castIron','bronze','cloth','paper','horses'];
+const NAMES={timber:'древесина',iron:'железо',wool:'шерсть',copper:'медь',tin:'олово',lumber:'доски',castIron:'чугун',bronze:'бронза',cloth:'ткань',paper:'бумага',horses:'лошади',money:'деньги',steel:'сталь',coal:'уголь'};
+const stockView=(left)=>SHOWN.map((k)=>({pos:POS[k],n:left[k],label:NAMES[k]+' '+left[k],color:left[k]===0?'#f0b49a':'#ffffff'}));
+const START=['ships',0];
+const K={units:{cls:'pu',n:5,items:[
+ ['Строитель','улучшает клетки',{money:500,paper:3}],['Инженер','дороги, порты, форты',{money:500,paper:3}],['Старатель','ищет руду',{money:500,paper:3}],['Путеец','рельсы',{money:500,paper:3},'Ранняя паровая машина'],['Купец','покупает землю',{money:500,paper:3}]]},
+ships:{n:12,items:[
+ ['Каракка',[2,3,3],{lumber:5,castIron:1,cloth:2}],['Флейт',[3,4,2],{lumber:7,castIron:2,cloth:2}],['Шлюп',[4,1,4],{lumber:5,bronze:3,cloth:2}],['Галеон',[7,6,2],{lumber:11,bronze:5,cloth:3},'Конвои'],['Торговое судно',[3,4,4],{lumber:6,castIron:2,cloth:3},'Улучшенные паруса'],['Ост-индский',[4,8,3],{lumber:12,castIron:3,cloth:4},'Большие корпуса'],['Фрегат',[6,2,5],{lumber:8,bronze:4,cloth:3},'Совершенный корпус'],['Линейный',[12,4,3],{lumber:14,bronze:8,cloth:4},'Линейный корабль'],['Клипер',[2,6,7],{lumber:8,castIron:1,cloth:5},'Клиперы'],['Рейдер',[6,0,6],{lumber:8,steel:8,coal:4},'Гребные колёса'],['Пароход',[3,10,6],{lumber:13,steel:2,coal:3},'Торговые пароходы'],['Броненосец',[12,1,6],{lumber:6,steel:20,coal:6},'Совершенная обработка железа']]},
+army:{n:7,items:[
+ ['Ополчение',[0,3,3],{cloth:1},null,'arm:lightInfantry'],['Пикинёры',[0,5,3],{cloth:1,castIron:1},null,'arm:lineInfantry'],['Аркебузиры',[5,1,2],{cloth:1,castIron:1,bronze:1},null,'arm:heavyInfantry'],['Лучники',[3,1,3],{cloth:1,lumber:1},null,'arm:archers'],['Оруженосцы',[0,4,6],{cloth:1,horses:1},null,'arm:lightCavalry'],['Рыцари',[0,6,4],{cloth:1,castIron:1,horses:1},null,'arm:lanceCavalry'],['Кулеврина',[8,1,2],{lumber:1,bronze:2},null,'arm:heavyArtillery']]}};
+class Component extends DCLogic {
+  state={k:START[0],i:START[1],c:{}};
+  renderVals(){
+    const {k,i,c}=this.state,left={...STOCK};
+    for(const [id,n] of Object.entries(c)){const [a,b]=id.split('.');Object.entries(K[a].items[b][2]).forEach(([g,v])=>{left[g]-=v*n})}
+    const out={};
+    for(const a of Object.keys(K)) out[a]=K[a].items.map((x,j)=>{const on=a===k&&j===i,n=c[a+'.'+j]||0;return {name:x[0],pos:x[4]?POS[x[4]]:(j*100/(K[a].n-1))+'% 0%',look:x[3]?'grayscale(1) brightness(.75)':'none',op:x[3]?'.28':'1',line:on?'#c98a1f':'transparent',count:n?'+'+n:'',pick:()=>this.setState({k:a,i:j})}});
+    const x=K[k].items[i],id=k+'.'+i,n=c[id]||0,ok=!x[3]&&Object.entries(x[2]).every(([g,v])=>(left[g]||0)>=v);
+    const put=(v)=>this.setState({c:{...c,[id]:v}});
+    return {...out,stock:stockView(left),money:left.money,name:x[0],job:k==='units'?x[1]:'',hasStats:k!=='units',s0:x[1][0],s1:x[1][1],s2:x[1][2],l1:k==='ships'?'трюмы':'удар',
+      cost:Object.entries(x[2]).map(([g,v])=>({pos:POS[g],n:v,color:(left[g]||0)>=v||n?'#1d2b30':'#a8321f'})),open:!x[3],locked:!!x[3],tech:x[3]||'',n,none:n===0,full:!ok,minusOp:n?'1':'.35',plusOp:ok?'1':'.35',
+      isUnit:k==='units',isShip:k==='ships',isArmy:k==='army',big:x[4]?POS[x[4]]:(i*100/(K[k].n-1))+'% 0%',bigLook:x[3]?'grayscale(1)':'none',bigOp:x[3]?'.5':'1',minus:()=>put(Math.max(0,n-1)),plus:()=>ok&&put(n+1)};
+  }
+}
+</script>
+</body>
+</html>
