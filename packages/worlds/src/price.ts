@@ -98,7 +98,7 @@ export function priceStart(board: Board, realms: readonly Realm[], ore?: Ore, vo
   const prices = powers.map((power, i): [string, Price] => {
     const land = (100 * lands[i]!) / mean;
     const sea = SEA_SIDE * seaSides(board, power);
-    const near = (rival: Realm): boolean => distance(board.cells[rival.capital]!, board.cells[power.capital]!) < CAPITAL_NEAR;
+    const near = (rival: Realm): boolean => distance(board, board.cells[rival.capital]!, board.cells[power.capital]!) < CAPITAL_NEAR;
     const rivals = rivalsOf(power).reduce((sum, rival) => sum + RIVAL + (near(rival) ? RIVAL_CAPITAL : 0), 0);
     const minors = [...neighbours.get(power)!].filter((n) => !n.power).reduce((sum, minor) => sum + MINOR / rivalsOf(minor).length, 0);
     const provinces = PROVINCE * power.provinces.length;

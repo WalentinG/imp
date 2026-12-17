@@ -20,6 +20,8 @@ export interface Grid {
   readonly towns?: readonly GridTown[];
   readonly rivers?: readonly (readonly (readonly [number, number])[])[];
   readonly levels?: Readonly<Record<string, number>>;
+  /** Карта замкнута по кругу: столбцы 0 и w − 1 — соседи. Без поля у карты есть левый и правый край. */
+  readonly edgeX?: 'wrap';
   readonly roads?: readonly (readonly [number, number, number, number])[];
   readonly [field: string]: unknown;
 }
@@ -39,6 +41,8 @@ export function assertGrid(g: Grid): void {
   };
   if (g.version !== 1 || g.layout !== 'staggered') fail('version 1 и layout "staggered"');
   if (!Number.isInteger(g.w) || !Number.isInteger(g.h) || g.w <= 0 || g.h <= 0) fail('w и h');
+  // У карты уже трёх столбцов клетка стала бы соседом себе самой или дважды одной и той же.
+  if (g.edgeX !== undefined && (g.edgeX !== 'wrap' || g.w < 3)) fail('edgeX — только "wrap", и карта не уже трёх столбцов');
   const rows = (a: unknown): boolean =>
     Array.isArray(a) && a.length === g.h && a.every((s) => typeof s === 'string' && s.length === g.w);
   if (!rows(g.cells) || !g.cells.every((s) => CODES.test(s))) fail('cells');

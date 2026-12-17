@@ -6,7 +6,7 @@ import { SIZES } from '../src/plan.ts';
 import { roomy, stretch } from '../src/shape.ts';
 import { whole, worlds, type Made } from './maps.ts';
 
-const steps = ({ board }: Made, a: CellId, b: CellId): number => distance(board.cells[a]!, board.cells[b]!);
+const steps = ({ board }: Made, a: CellId, b: CellId): number => distance(board, board.cells[a]!, board.cells[b]!);
 const nearest = (world: Made, id: CellId, others: readonly CellId[]): number => Math.min(...others.map((o) => steps(world, id, o)));
 const isSea = ({ board }: Made, id: CellId): boolean => board.cells[id]!.terrain!.water;
 

@@ -14,7 +14,7 @@ type State = DeepReadonly<CiviliansState>;
 /** О4: где встанет купленный отряд: столица, иначе ближайшая к ней свободная своя клетка суши. */
 export function freePlaces(board: Board, politics: DeepReadonly<PoliticsState>, state: State, power: PowerId): CellId[] {
   const capital = board.cells[capitalOf(politics, power)]!;
-  const far = (id: CellId): number => distance(board.cells[id]!, capital);
+  const far = (id: CellId): number => distance(board, board.cells[id]!, capital);
   // Номера клеток идут по y, потом по x — это и есть порядок при равном расстоянии.
   return cellsOf(board, politics, power)
     .filter((id) => board.cells[id]!.terrain?.water === false && !unitAt(state, id, power))

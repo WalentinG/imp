@@ -18,7 +18,7 @@ export interface Cell {
   /** 0 — нет области (море). */
   readonly province: ProvinceId;
   readonly river: boolean;
-  /** Соседи внутри карты, без клеток "?" (6 по раскладке кирпичом). */
+  /** Соседи внутри карты, без клеток "?" (6 по раскладке кирпичом); на замкнутой карте — и через край. */
   readonly neighbors: readonly CellId[];
 }
 
@@ -39,6 +39,8 @@ export interface Province {
 export interface Board {
   readonly w: number;
   readonly h: number;
+  /** Карта замкнута по кругу (`edgeX: "wrap"`): столбцы 0 и w − 1 — соседи. */
+  readonly wrap: boolean;
   readonly cells: readonly Cell[];
   readonly provinces: ReadonlyMap<ProvinceId, Province>;
   readonly towns: readonly Town[];
@@ -57,17 +59,21 @@ export function neighborCoords(x: number, y: number): [number, number][] {
   ];
 }
 
-/** Сколько шагов по соседям между клетками на сплошной карте. */
-export function distance(a: Cell, b: Cell): number {
+/** Сколько шагов по соседям между клетками на сплошной карте; на замкнутой — по короткой стороне круга. */
+export function distance({ w, wrap }: Board, a: Cell, b: Cell): number {
   const q = (c: Cell): number => c.x - (c.y - (c.y & 1)) / 2;
-  const dq = q(a) - q(b);
   const dr = a.y - b.y;
-  return (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2;
+  const steps = (dq: number): number => (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2;
+  const dq = q(a) - q(b);
+  return wrap ? Math.min(steps(dq), steps(dq - w), steps(dq + w)) : steps(dq);
 }
 
 export function buildBoard(grid: Grid): Board {
   assertGrid(grid);
   const { w, h } = grid;
+  const wrap = grid.edgeX === 'wrap';
+  /** Столбец на карте: на замкнутой за краем идёт другой край. */
+  const column = (x: number): number => (wrap ? (x + w) % w : x);
   const id = (x: number, y: number): CellId => y * w + x;
   const code = (x: number, y: number): string => grid.cells[y]?.[x] ?? OFF_MAP;
   const onMap = (x: number, y: number): boolean => x >= 0 && x < w && y >= 0 && y < h && code(x, y) !== OFF_MAP;
@@ -89,7 +95,7 @@ export function buildBoard(grid: Grid): Board {
           province: c === OFF_MAP ? 0 : provinceNumber(grid.provinces?.[y]?.[x] ?? '0'),
           river: riverCells.has(id(x, y)),
           neighbors: Object.freeze(
-            onMap(x, y) ? neighborCoords(x, y).filter(([u, v]) => onMap(u, v)).map(([u, v]) => id(u, v)) : [],
+            onMap(x, y) ? neighborCoords(x, y).map(([u, v]) => [column(u), v] as const).filter(([u, v]) => onMap(u, v)).map(([u, v]) => id(u, v)) : [],
           ),
         }),
       );
@@ -112,7 +118,7 @@ export function buildBoard(grid: Grid): Board {
   for (const [pid, list] of [...members].sort((a, b) => a[0] - b[0]))
     provinces.set(pid, Object.freeze({ id: pid, cells: Object.freeze(list), town: towns.find((t) => t.province === pid)?.cell ?? null }));
 
-  return Object.freeze({ w, h, cells: Object.freeze(cells), provinces, towns: Object.freeze(towns) });
+  return Object.freeze({ w, h, wrap, cells: Object.freeze(cells), provinces, towns: Object.freeze(towns) });
 }
 
 /** Ь47: по клетке ходят войска — суша без гор. */

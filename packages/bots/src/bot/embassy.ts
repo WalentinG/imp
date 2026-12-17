@@ -46,7 +46,7 @@ const LEAD = 20;
 
 /** Племена по порядку ухаживания: сперва где бот уже открыл представительство, потом ближние к своей столице — так соседи по морю не делят одно племя. */
 function courted(game: Game, power: PowerId, tribes: readonly string[]): string[] {
-  const far = (tribe: string): number => distance(game.board.cells[capitalOf(pol(game), power)]!, game.board.cells[capitalOf(pol(game), tribe)]!);
+  const far = (tribe: string): number => distance(game.board, game.board.cells[capitalOf(pol(game), power)]!, game.board.cells[capitalOf(pol(game), tribe)]!);
   const mine = (tribe: string): number => Number(!!missionOf(dip(game), power, tribe));
   // Где соперник ушёл вперёд, там не догнать: такое племя — последним.
   const lost = (tribe: string): number => Number(game.state.settings.powers.some((p) => p !== power && relationOf(dip(game), p, tribe) > relationOf(dip(game), power, tribe) + LEAD));

@@ -31,7 +31,22 @@ test('расстояние между клетками совпадает с о�
   const steps = new Map([[from.id, 0]]);
   for (const id of steps.keys()) for (const n of board.cells[id]!.neighbors) if (!steps.has(n)) steps.set(n, steps.get(id)! + 1);
   assert.equal(steps.size, board.cells.filter((c) => c.terrain).length);
-  for (const [id, n] of steps) assert.equal(distance(from, board.cells[id]!), n, `клетка ${id}`);
+  for (const [id, n] of steps) assert.equal(distance(board, from, board.cells[id]!), n, `клетка ${id}`);
+});
+
+test('карта по кругу: столбцы 0 и w − 1 — соседи, расстояние — по короткой стороне; без edgeX карта плоская', () => {
+  const grid = { version: 1, layout: 'staggered', w: 9, h: 4, seed: 1, cells: Array.from({ length: 4 }, () => '.'.repeat(9)) } as const;
+  const flat = buildBoard(grid);
+  const round = buildBoard({ ...grid, edgeX: 'wrap' });
+  const near = (board: typeof flat, x: number, y: number) => cellAt(board, x, y)!.neighbors.map((n) => [board.cells[n]!.x, board.cells[n]!.y]);
+  assert.deepEqual(near(flat, 0, 2), [[1, 2], [0, 1], [0, 3]]);
+  assert.deepEqual(near(round, 0, 2), [[8, 2], [1, 2], [8, 1], [0, 1], [8, 3], [0, 3]]);
+  assert.deepEqual(near(round, 8, 1), [[7, 1], [0, 1], [8, 0], [0, 0], [8, 2], [0, 2]]);
+  for (const from of round.cells) {
+    const steps = new Map([[from.id, 0]]);
+    for (const id of steps.keys()) for (const n of round.cells[id]!.neighbors) if (!steps.has(n)) steps.set(n, steps.get(id)! + 1);
+    for (const [id, n] of steps) assert.equal(distance(round, from, round.cells[id]!), n);
+  }
 });
 
 test('карта Португалии: клетки, соседи, области, города', () => {
@@ -60,6 +75,7 @@ test('карта Португалии: клетки, соседи, област�
 test('сетка с ошибкой отклоняется', () => {
   const grid = loadExample('basic');
   assert.throws(() => buildBoard({ ...grid, cells: ['~~..', '~.gX', '~.MM'] }), /cells/);
+  assert.throws(() => buildBoard({ ...grid, edgeX: 'round' as 'wrap' }), /edgeX/);
   assert.throws(() => buildBoard({ ...grid, layout: 'square' as 'staggered' }), /staggered/);
 });
 

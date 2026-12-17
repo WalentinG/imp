@@ -53,6 +53,20 @@ test('Щ16: зоны соседние, если у них есть соседн�
   assert.equal(zoneSteps(strip('g~g~g', '11111'), 1, 2), null);
 });
 
+test('Щ16: на карте по кругу зоны соседние и через край, и связная зона через него не рвётся', () => {
+  const round = (cells: string, provinces: string): ReturnType<typeof buildBoard> =>
+    buildBoard({ version: 1, layout: 'staggered', w: cells.length, h: 1, seed: 1, cells: [cells], provinces: [provinces], edgeX: 'wrap' } as Grid);
+  // Море области 1 лежит по обе стороны края: на плоской карте это две зоны, по кругу — одна.
+  assert.deepEqual(seaZones(strip('~g~', '010')).cells, [[0], [2]]);
+  assert.deepEqual(seaZones(round('~g~', '010')).cells, [[0, 2]]);
+  // Из зоны 1 в зону 3 по плоской карте суша не пускает, по кругу — один шаг.
+  assert.equal(zoneSteps(strip('~gg~gg~', '0110220'), 1, 3), null);
+  const board = round('~~gg~gg~', '00110220');
+  assert.deepEqual(seaZones(board).cells, [[0, 1], [4], [7]]);
+  assert.equal(zoneSteps(board, 1, 3), 1);
+  assert.equal(zoneSteps(board, 1, 2), null);
+});
+
 test('Щ17: порт выходит в зону ближайшей клетки моря; при равенстве — клетки с меньшим номером', () => {
   const bay = strip('~g~', '010');
   assert.deepEqual(seaZones(bay).cells, [[0], [2]]);

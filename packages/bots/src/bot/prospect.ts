@@ -19,7 +19,7 @@ export function prospect(game: Game, power: PowerId, explorer: Unit): Order[] {
   const unknown = (c: number): boolean => cells[c]!.terrain!.needsSurvey && civ(game).surveys[power]?.[c] === undefined;
   if (unknown(explorer.cell)) return [{ power, order: 'prospect', unit: explorer.id }];
   const capital = cells[capitalOf(pol(game), power)]!;
-  const far = (c: number): number => distance(cells[c]!, capital);
+  const far = (c: number): number => distance(game.board, cells[c]!, capital);
   const next = cellsOf(game.board, pol(game), power).filter((c) => unknown(c) && !unitAt(civ(game), c)).sort((a, b) => far(a) - far(b) || a - b)[0];
   return next === undefined ? [] : [{ power, order: 'move', unit: explorer.id, x: cells[next]!.x, y: cells[next]!.y }];
 }
