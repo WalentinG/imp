@@ -1,8 +1,11 @@
-// Сто миров подряд, общие для всех тестов, и то, что о мире спрашивают чаще всего.
+// Сто миров подряд, общие для всех тестов, и то, что о мире спрашивают чаще всего. Миры считают несколько процессов, по одному на ядро.
+import { fork } from 'node:child_process';
+import { availableParallelism } from 'node:os';
+import { fileURLToPath } from 'node:url';
 import { createGame, type Board } from '@imp/rules';
 import type { CellId } from '@imp/rules/board';
-import { Refusal, type World } from '../src/index.ts';
-import { tryWorld } from '../src/world.ts';
+import type { World } from '../src/index.ts';
+import type { Tried } from './mapsPart.ts';
 
 export interface Country {
   readonly name: string;
@@ -41,15 +44,23 @@ export function made(world: World): Made {
   return { ...world, board, countries, tribes: realmsOf(tribes), land: countries.flatMap(({ cells }) => cells).sort((a, b) => a - b) };
 }
 
-export const refusals: string[] = [];
-export const worlds: Made[] = [];
-for (let n = 1; n <= 100; n++)
-  try {
-    worlds.push(made(tryWorld(n)));
-  } catch (error) {
-    if (!(error instanceof Refusal)) throw error;
-    refusals.push(error.message);
-  }
+const COUNT = 100;
+const PARTS = Math.min(availableParallelism(), COUNT);
+
+/** Каждый `PARTS`-й мир, начиная с `from`. Процесс упал — падает и проверка. */
+const part = (from: number): Promise<readonly Tried[]> =>
+  new Promise((done, fail) => {
+    // execArgv — свой: иначе процесс получил бы ключи --test. advanced — чтобы мир дошёл как есть, а не через JSON.
+    const child = fork(fileURLToPath(new URL('./mapsPart.ts', import.meta.url)), [from, PARTS, COUNT].map(String), { execArgv: ['--disable-warning=ExperimentalWarning'], serialization: 'advanced' });
+    let tried: readonly Tried[] | null = null;
+    child.on('message', (message) => (tried = message as readonly Tried[]));
+    child.on('error', fail);
+    child.on('close', (code) => (code === 0 && tried ? done(tried) : fail(new Error(`Миры с ${from} через ${PARTS}: процесс вышел с кодом ${code}`))));
+  });
+
+const tried = (await Promise.all(Array.from({ length: PARTS }, (_, i) => part(i + 1)))).flat().sort(([a], [b]) => a - b);
+export const refusals: string[] = tried.flatMap(([, world]) => (typeof world === 'string' ? [world] : []));
+export const worlds: Made[] = tried.flatMap(([, world]) => (typeof world === 'string' ? [] : [made(world)]));
 
 /** Одно ли целое эти клетки. */
 export function whole(board: Board, cells: readonly CellId[]): boolean {
