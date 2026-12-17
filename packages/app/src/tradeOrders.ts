@@ -1,8 +1,10 @@
 // Приказ `trade` в черновике: план торговли целиком, один на державу. DOM здесь нет.
 // Без приказа действует план, который помнит движок (Т3); план, равный ему, приказа не требует.
 import type { Game, Order, PowerId, Verdict } from '@imp/rules';
+import { NAVY, holdsOf, type NavyState } from '@imp/rules/modules/navy';
 import { TRADE, type Lots, type TradePlan, type TradeState } from '@imp/rules/modules/trade';
 import { check, type Draft } from './draft.ts';
+import { shelfOf } from './economyNeeds.ts';
 
 /** Сторона плана: купить до скольких или продать сколько. */
 export type Side = 'bids' | 'offers';
@@ -20,11 +22,18 @@ export function tradePlanOf(seen: Game, draft: Draft, me: PowerId): TradePlan {
   return order ? { bids: { ...(order.bids as Lots) }, offers: { ...(order.offers as Lots) } } : kept(seen, me);
 }
 
-/** Приказ, каким он станет с числом `n` у товара: его и проверяет `check`. Нулей в плане нет. */
+/** Сколько этого движок ещё примет: план держится с прошлых ходов, а склад и трюмы с тех пор могли убыть. */
+function most(seen: Game, me: PowerId, side: Side, good: string): number {
+  const holds = holdsOf(seen.state.modules[NAVY] as NavyState, me);
+  return side === 'bids' ? holds : Math.min(holds, (shelfOf(seen, me) as Table)[good] ?? 0);
+}
+
+/** Приказ, каким он станет с числом `n` у товара: его и проверяет `check`. Нулей в плане нет, прочие товары урезаны до возможного: из-за одного лишнего движок отверг бы весь приказ. */
 export function tradeWith(seen: Game, draft: Draft, me: PowerId, side: Side, good: string, n: number): Order {
   const plan = tradePlanOf(seen, draft, me);
-  const set = (from: Lots): Lots => Object.fromEntries(Object.entries({ ...from, [good]: n }).filter(([, count]) => count > 0));
-  return { power: me, order: 'trade', bids: side === 'bids' ? set(plan.bids) : plan.bids, offers: side === 'offers' ? set(plan.offers) : plan.offers };
+  const lots = (of: Side): Lots => Object.fromEntries(Object.entries(side === of ? { ...plan[of], [good]: n } : plan[of])
+    .map(([name, count]) => [name, side === of && name === good ? count : Math.min(count, most(seen, me, of, name))] as const).filter(([, count]) => count > 0));
+  return { power: me, order: 'trade', bids: lots('bids'), offers: lots('offers') };
 }
 
 /** Черновик с новым числом: прежний приказ `trade` уходит. */
@@ -41,13 +50,18 @@ export function dealOf(seen: Game, draft: Draft, me: PowerId, good: string): num
   return ((bids as Table)[good] ?? 0) - ((offers as Table)[good] ?? 0);
 }
 
-/** Черновик с новой сделкой: покупка и продажа одного товара друг друга заменяют. */
-export const withDeal = (seen: Game, draft: Draft, me: PowerId, good: string, n: number): Draft =>
-  withLot(seen, withLot(seen, draft, me, 'bids', good, Math.max(n, 0)), me, 'offers', good, Math.max(-n, 0));
+/** Меньше ли эта сделка прежней, в ту же сторону. */
+const smaller = (n: number, now: number): boolean => n * now >= 0 && Math.abs(n) < Math.abs(now);
+
+/** Черновик с новой сделкой: покупка и продажа одного товара друг друга заменяют; убавленная становится сразу выполнимой. */
+export function withDeal(seen: Game, draft: Draft, me: PowerId, good: string, n: number): Draft {
+  const lot = (side: Side, count: number): number => Math.max(0, smaller(n, dealOf(seen, draft, me, good)) ? Math.min(count, most(seen, me, side, good)) : count);
+  const [bid, offer] = [lot('bids', n), lot('offers', -n)];
+  return withLot(seen, withLot(seen, draft, me, 'bids', good, bid), me, 'offers', good, offer);
+}
 
 /** Можно ли поставить такую сделку и почему нет; убавить прежнюю можно всегда. */
 export function checkDeal(seen: Game, draft: Draft, me: PowerId, good: string, n: number): Verdict {
-  const now = dealOf(seen, draft, me, good);
   const order = given(withDeal(seen, draft, me, good, n), me);
-  return !order || (n * now >= 0 && Math.abs(n) < Math.abs(now)) ? { ok: true } : check(seen, order);
+  return !order || smaller(n, dealOf(seen, draft, me, good)) ? { ok: true } : check(seen, order);
 }

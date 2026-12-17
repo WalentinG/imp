@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { TECH_IDS, isNewWorldTech } from '@imp/rules/content';
 import type { Deal } from '@imp/rules/modules/trade';
-import { seenOf } from '../src/draft.ts';
+import { check, seenOf } from '../src/draft.ts';
 import { begin, endTurn, findWorld, type Party } from '../src/party.ts';
 import { checkResearch, mostOf, openTechs, researchPlanOf, science, startOf, withResearch } from '../src/researchOrders.ts';
 import { BRANCHES, chainsOf } from '../src/techFace.ts';
@@ -45,9 +45,19 @@ test('Часть 7: сделка — одно число: покупка и пр
   const sell = withDeal(seen, buy, me, 'paper', -1);
   assert.deepEqual(sell, [{ power: me, order: 'trade', bids: {}, offers: { paper: 1 } }]);
   assert.deepEqual(withDeal(seen, sell, me, 'paper', 0), []);
-  const tooMuch = withDeal(seen, [], me, 'paper', -99);
+  const tooMuch: Party['draft'] = [{ power: me, order: 'trade', bids: {}, offers: { paper: 99 } }];
   assert.equal(checkDeal(seen, tooMuch, me, 'paper', -100).ok, false);
   assert.equal(checkDeal(seen, tooMuch, me, 'paper', -98).ok, true);
+  assert.ok(check(seen, withDeal(seen, tooMuch, me, 'paper', -98)[0]!).ok, 'убавленное движок принимает');
+});
+
+test('Часть 7: лишнее в плане одного товара не запрещает остальные: приказ урезает его до склада', () => {
+  const party = start();
+  const { me } = party;
+  const seen = seenOf(party);
+  const stale: Party['draft'] = [{ power: me, order: 'trade', bids: {}, offers: { paper: 99 } }];
+  assert.equal(checkDeal(seen, stale, me, 'coal', 1).ok, true);
+  assert.ok(check(seen, withDeal(seen, stale, me, 'coal', 1)[0]!).ok);
 });
 
 test('Часть 7: каждая наука стоит в одной цепочке одного раздела; без Нового Света его наук нет', () => {
