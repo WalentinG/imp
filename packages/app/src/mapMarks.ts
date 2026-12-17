@@ -2,6 +2,7 @@
 import type { Chosen, Portrait } from './atlas.ts';
 import type { Mark } from './draftMarks.ts';
 import type { Point } from './forceOrders.ts';
+import { iconSvg } from './icons.ts';
 
 const stroke = (d: string, color: string, width: number): string => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
 const HAMMER = stroke('M-4 7L3 -2', '#6b4423', 2.4) + '<path d="M-2 -6l5 -3l6 6l-4 4z" fill="#59636e"/>';
@@ -19,9 +20,15 @@ const SIGNS: Readonly<Record<string, string>> = {
   mission: stroke('M0 -5V7M-6 2q0 5 6 5t6 -5M-3 -2h6', '#123a63', 2.2),
 };
 
+/** Значок карты отдельной картинкой — для списка работ в карточке. */
+export const signIcon = (sign: string): string => `<svg viewBox="-12 -12 24 24">${SIGNS[sign] ?? ''}</svg>`;
+
+/** Что на значке: рисунок работы или иконка товара. */
+const inside = (sign: string): string => SIGNS[sign] ?? iconSvg(sign, 19) ?? '';
+
 /** Переход значка не имеет: отряд и так виден на новом месте. */
 const signAt = (sign: string, x: number, y: number, size = 1): string =>
-  !SIGNS[sign] ? '' : `<g transform="translate(${x} ${y}) scale(${size})"><circle r="11.500" fill="#fff" stroke="#2a2118" stroke-width="1.200"/>${SIGNS[sign]}</g>`;
+  !inside(sign) ? '' : `<g transform="translate(${x} ${y}) scale(${size})"><circle r="11.500" fill="#fff" stroke="#2a2118" stroke-width="1.200"/>${inside(sign)}</g>`;
 
 export interface Marks {
   /** Клетка в рамке. */

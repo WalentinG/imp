@@ -21,6 +21,12 @@ const placeOf = (name: string): readonly [col: number, row: number] | null => {
   return at < 0 ? null : [at % COLS, Math.floor(at / COLS)];
 };
 
+/** Та же иконка внутри рисунка SVG, стороной `size`, серединой в нуле. */
+export function iconSvg(name: string, size: number): string | null {
+  const place = placeOf(name);
+  return place && `<svg x="${-size / 2}" y="${-size / 2}" width="${size}" height="${size}" viewBox="${place[0] * 64} ${place[1] * 64} 64 64"><image href="icons.webp" width="${COLS * 64}" height="${ROWS * 64}"/></svg>`;
+}
+
 /** Иконка в строке текста; имени нет на листе — `null`, `el` его пропустит. Для чтения с экрана она не нужна: рядом всегда есть слово. */
 export function icon(name: string): HTMLElement | null {
   const place = placeOf(name);

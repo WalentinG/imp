@@ -17,6 +17,11 @@ const SVG = 'http://www.w3.org/2000/svg';
 
 export interface MapView {
   readonly root: HTMLElement;
+  /** Мини-карта: место ей даёт правая панель. */
+  readonly mini: HTMLElement;
+  zoom(factor: number): void;
+  /** К своей столице. */
+  home(): void;
   /** Показать снимок державы и приказы черновика на нём; место на карте и отметки остаются. Другой черновик землю не пересчитывает. */
   show(game: Game, me: PowerId, draft: Draft): void;
   /** Отметки поверх карты: выбранная клетка, куда нажать, приказы. Меняются только названные. */
@@ -56,10 +61,7 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen) => void, c
   const glass = moving.appendChild(document.createElementNS(SVG, 'g'));
   const mini = miniMap((x, y) => map?.look(x, y));
   const status = el('div', { className: 'mapnote' });
-  const toCapital = button('⌂', () => home && map?.look(home.x, home.y));
-  toCapital.title = 'К столице';
-  const zoom = el('div', { className: 'zoom' }, button('+', () => map?.zoomBy(1.25)), button('−', () => map?.zoomBy(0.8)), toCapital);
-  const root = el('div', { className: 'mapwrap' }, canvases, layer, zoom, mini.root, status);
+  const root = el('div', { className: 'mapwrap' }, canvases, layer, status);
 
   const say = (text: string, ...more: HTMLElement[]): void => {
     fill(status, el('p', { textContent: text }), ...more);
@@ -197,6 +199,9 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen) => void, c
 
   return {
     root,
+    mini: mini.root,
+    zoom: (factor) => map?.zoomBy(factor),
+    home: () => void (home && focus(home.x, home.y)),
     focus,
     mark(next) {
       marks = { ...marks, ...next };

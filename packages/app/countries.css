@@ -57,7 +57,7 @@
 .why{position:sticky;bottom:0;padding:8px 0;background:var(--paper);color:var(--bad);text-align:center}.why:empty{margin-top:-12px;padding:0}
 
 @media (min-width:1000px){
-  .countries{--map:min(470px,100dvh - 416px);display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:auto auto auto 1fr;gap:12px 52px;width:100%;max-width:1180px;box-sizing:border-box;margin:0 auto;padding:10px 24px 24px}
+  .countries{--map:min(470px,100dvh - 450px);display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:auto auto auto 1fr;gap:12px 52px;width:100%;max-width:1180px;box-sizing:border-box;margin:0 auto;padding:10px 24px 24px}
   .worlds{padding:0}.countries .worlds button{font-size:20px}.sea,.worlds,.names{grid-column:1}
   .sea{border-radius:18px;padding:6px 0}
   .mark{width:30px;height:30px;margin:-17px 0 0 -17px}.mark .sign{width:24px;height:24px}

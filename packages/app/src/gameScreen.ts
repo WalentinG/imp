@@ -16,6 +16,7 @@ import { powerName } from './names.ts';
 import { politics, type Party } from './party.ts';
 import { reportScreen } from './reportScreen.ts';
 import { scienceScreen } from './scienceScreen.ts';
+import { sidePanel } from './sidePanel.ts';
 
 /** Вкладки первой версии; первая — карта с карточкой клетки, у остальных своя панель в `panes`. */
 const TABS: readonly string[] = ['Карта', 'Хозяйство', 'Рынок', 'Наука', 'Страны'];
@@ -32,7 +33,7 @@ export interface GameActions {
 
 export function gameScreen(party: Party, actions: GameActions): HTMLElement {
   const top = el('header');
-  const map = mapView((x, y, ship) => card.pick(x, y, ship), () => [card.root, dock]);
+  const map = mapView((x, y, ship) => card.pick(x, y, ship), () => [dock]);
   const card = cellCard(party, { draft: (next) => show(actions.setDraft(next)), rest: (names) => show(actions.setResting(names)), mark: map.mark, focus: map.focus, waiting: (count) => ((idle = count), label()) });
   const economy = economyScreen(party, { draft: (next) => show(actions.setDraft(next)) });
   const market = marketScreen(party, { draft: (next) => show(actions.setDraft(next)) });
@@ -75,7 +76,7 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
       item.classList.toggle('on', i === index);
       item.ariaCurrent = i === index ? 'page' : null;
     });
-    map.root.hidden = card.root.hidden = index !== 0;
+    map.root.hidden = side.root.hidden = index !== 0;
     for (const [name, pane] of Object.entries(panes)) pane.root.hidden = name !== tab;
     refresh();
   };
@@ -92,19 +93,23 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
     // Казна — за вычетом приказов хозяйства и дипломатии этого хода.
     const money = ((seen.state.modules[STOCK] as StockState)[me]?.money ?? 0) - (spending(seen, now.draft, me).money ?? 0) - countrySpending(seen, now.draft, me);
     const [held, goal] = [provincesHeld(game.state.settings, politics(game), me), provincesToWin(game.board, game.state.settings)];
+    const flag = `art/flags/${me}.svg`;
     const who = button('', () => result.open(last), 'who');
-    who.append(el('img', { className: 'flag', src: `art/flags/${me}.svg`, alt: '' }), String(game.state.year));
+    who.append(el('img', { className: 'flag', src: flag, alt: '' }), String(game.state.year));
     who.title = who.ariaLabel = `${powerName(me)}, ${game.state.year}: итог хода и выход к началу`;
     const sum = (sign: string, text: string, name: string, className = ''): HTMLElement => el('span', { className, title: name, role: 'img', ariaLabel: name }, icon(sign), text);
-    top.replaceChildren(who, sum('capital', `${held}/${goal}`, `области: ${held}, для победы нужно ${goal}`), sum('money', String(money), `казна: ${money}`, money < 0 ? 'owe' : ''));
+    const sums = (): HTMLElement[] => [sum('capital', `${held}/${goal}`, `области: ${held}, для победы нужно ${goal}`), sum('money', String(money), `казна: ${money}`, money < 0 ? 'owe' : '')];
+    top.replaceChildren(who, ...sums());
+    side.realm(powerName(me), flag, `${game.state.year} год · ход ${game.state.turn}`, sums());
     map.show(game, me, now.draft);
     card.show(now);
     for (const name of Object.keys(panes)) stale.add(name);
     refresh();
   }
 
+  const side = sidePanel({ mini: map.mini, card: card.root, zoom: map.zoom, home: map.home, report: () => result.open(last), exit: actions.toStart });
   const dock = el('footer', { className: 'dock framed' }, top, tabs, end);
-  const root = el('main', { className: 'game' }, map.root, ...Object.values(panes).map((pane) => pane.root), card.root, dock, result.root);
+  const root = el('main', { className: 'game' }, map.root, ...Object.values(panes).map((pane) => pane.root), side.root, dock, result.root);
   open(0);
   show(party);
   if (endingOf(party)) result.open(party);

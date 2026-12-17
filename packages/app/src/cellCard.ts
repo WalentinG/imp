@@ -19,6 +19,7 @@ import { inRhythm } from './rhythm.ts';
 import { canAim, hiddenCells } from './unknown.ts';
 import { aimed, specOf, targets, waiting, workAt } from './unitOrders.ts';
 import { unitPanel } from './unitPanel.ts';
+import { services, signOf, type Service } from './unitServices.ts';
 
 export interface CardActions {
   /** Записать новый черновик; экран в ответ зовёт `show`. */
@@ -41,7 +42,7 @@ export interface CellCard {
 }
 
 export function cellCard(first: Party, actions: CardActions): CellCard {
-  const root = el('section', { className: 'card framed' });
+  const root = el('section', { className: 'card' });
   let party = first;
   let seen = seenOf(first);
   let picked: Point | null = null;
@@ -60,6 +61,8 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
   let goals: readonly Point[] = [];
   let goal = 0;
   let note = '';
+  /** Работа из списка, чьи клетки сейчас на карте; нет — подсвечены все. */
+  let only: Service | null = null;
   let started = false;
 
   const line = (text: string, className = ''): HTMLElement => el('p', { textContent: text, className });
@@ -72,7 +75,7 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
 
   /** `move`: 'near' — сдвинуть карту, если отряда не видно, 'centre' — поставить его посередине. */
   function choose(unit: Unit | undefined, move: 'near' | 'centre' | null = 'near'): void {
-    [chosen, aim, offer, note] = [unit?.id ?? null, null, null, ''];
+    [chosen, aim, offer, note, only] = [unit?.id ?? null, null, null, '', null];
     if (unit) picked = { x: cellOf(unit).x, y: cellOf(unit).y };
     render();
     if (unit && move) actions.focus(picked!.x, picked!.y, move === 'near');
@@ -161,6 +164,16 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     return [el('div', { className: 'acts' }, tab('regiments', `Полки: ${regiments.length}`), tab('ships', `Корабли: ${ships.length}`)), ...force.rows(party, x, y, troops)];
   }
 
+  /** Клетки одной работы: сперва ближняя, каждое новое касание строки — следующая. */
+  function spot(service: Service): void {
+    const far = ({ x, y }: Point): number => (picked ? Math.hypot(x - picked.x, y - picked.y) : 0);
+    const cells = service.works.map((o) => ({ x: Number(o.x), y: Number(o.y) })).sort((a, b) => far(a) - far(b));
+    goal = only?.key === service.key ? (goal + 1) % cells.length : 0;
+    only = service;
+    render();
+    actions.focus(cells[goal]!.x, cells[goal]!.y, true);
+  }
+
   function body(): (HTMLElement | null)[] {
     if (aim) {
       const show = (): void => (actions.focus(goals[goal]!.x, goals[goal]!.y), (goal = (goal + 1) % goals.length), render());
@@ -169,8 +182,9 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     const unit = unitOf(chosen);
     if (unit) {
       const works = idle(unit) ? targets(seen, unit) : [];
-      const panel = unitPanel(seen, unit, party.draft, works, others(), note, {
+      const panel = unitPanel(seen, unit, party.draft, services(seen, unit, works), only?.key ?? null, others(), note, {
         give,
+        spot: (service) => spot(service),
         next,
         cancel: (u) => (actions.draft(drop(party.draft, u.id)), choose(u)),
         skip: () => (rest([unit.id]), others() ? next() : choose(undefined)),
@@ -209,7 +223,7 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
   function render(): void {
     const unit = unitOf(chosen);
     const hidden = hiddenCells(seen, party.me);
-    const hints = aim ? aim.hints.map((h) => ({ ...h, dark: hidden.has(cellAt(seen.board, h.x, h.y)!.id) })) : unit && idle(unit) ? targets(seen, unit).map((o) => ({ x: Number(o.x), y: Number(o.y), sign: o.order })) : [];
+    const hints = aim ? aim.hints.map((h) => ({ ...h, dark: hidden.has(cellAt(seen.board, h.x, h.y)!.id) })) : unit && idle(unit) ? (only?.works ?? targets(seen, unit)).map((o) => ({ x: Number(o.x), y: Number(o.y), sign: signOf(seen, unit, o) })) : [];
     // Светится выбранный отряд, а без него — полки или флот, о которых говорит карточка.
     const { board } = seen;
     const cell = !unit && picked ? cellAt(board, picked.x, picked.y) : undefined;
