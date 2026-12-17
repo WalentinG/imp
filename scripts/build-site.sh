@@ -15,7 +15,7 @@ cp packages/atlas/reference.png _site/atlas/
 cp packages/gridtools/dist/markup.html _site/grid/index.html
 cp site/*.html _site/
 npm run build -w @imp/app
-cp packages/app/dist/* _site/play/          # игра: <адрес сайта>/play/
+cp -r packages/app/dist/* _site/play/       # игра: <адрес сайта>/play/
 printf '{"sha":"%s","date":"%s","atlas":"%s"}\n' "${GITHUB_SHA:-$(git rev-parse HEAD)}" "$(date -u +%FT%TZ)" "$(basename "$atlas")" > _site/version.json
 touch _site/.nojekyll
 du -sh _site

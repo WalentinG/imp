@@ -1,0 +1,67 @@
+/* Вкладка «Хозяйство». Песок и морская тень — краски карты. */
+.eco{--ink:#2c241a;--soft:#6d5f4c;--line:#dccbab;--sand:#efe4cd;--paper:#fffaf0;--sea:#1f4a57;--bad:#a52a1c;
+  display:flex;flex-direction:column;gap:8px;overflow:hidden;padding:8px max(10px,calc(50% - 600px)) 0;background:var(--sand);color:var(--ink);font-size:14px}
+.eco p,.eco h4,.eco h5{margin:0}
+.eco .bad{color:var(--bad)}
+
+/* Иконка с числом */
+.amt{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.amt .ico{margin:0}.chip-s .ico{width:24px;height:24px}.amt .epic{width:28px;height:26px}
+.epic{display:flex;align-items:flex-end;justify-content:center;flex:none;background:center/contain no-repeat}
+
+/* Полоса склада: на Маке — в ряды, на телефоне листается вбок сама */
+.ebar{display:flex;flex-wrap:wrap;align-items:center;gap:4px;flex:none}
+.ebar>.epic{width:54px;height:46px}
+.chip-s{display:inline-grid;grid-template-columns:auto auto;grid-auto-rows:min-content;align-content:center;column-gap:4px;height:40px;box-sizing:border-box;padding:0 7px 0 5px;border-radius:9px;background:var(--paper);font-size:15px;line-height:1.1}
+.chip-s>i{grid-row:span 2;align-self:center}.chip-s>small{grid-column:2;font-size:11px;color:var(--soft)}.chip-s>small:empty{display:none}.chip-s>b:has(+small:empty){grid-row:span 2;align-self:center}
+.chip-s.bad{background:#fbe0d6;box-shadow:inset 0 0 0 2px var(--bad)}.chip-s.bad small{color:var(--bad);font-weight:600}
+
+/* Разделы, подсказка, прошлый ход */
+.ehead{display:flex;align-items:center;gap:6px 16px;flex:none}
+.etabs{display:flex;flex:none;gap:2px;padding:2px;border-radius:11px;background:#dfcfae}
+.eco .etabs button{min-height:44px;padding:0 18px;border:0;border-radius:9px;background:none;color:var(--ink);font-weight:600}
+.eco .etabs button.on{background:var(--sea);color:#fff8e7}
+.enote{flex:1;min-width:0;color:var(--soft);font-size:13px}
+.elast{position:relative;flex:none}
+.elast summary{display:flex;align-items:center;min-height:44px;cursor:pointer;list-style:none}.elast summary::-webkit-details-marker{display:none}
+.elast summary::after{content:"▾";margin-left:6px;color:var(--soft)}.elast[open] summary::after{content:"▴"}
+.elast>div{position:absolute;z-index:2;right:0;top:100%;width:min(360px,calc(100vw - 20px));box-sizing:border-box;padding:12px;border-radius:12px;background:var(--paper);box-shadow:0 6px 24px #2c241a55}
+.elast .flow{justify-content:flex-start}.elast .flow+.flow{margin-top:8px}.elast .flow>span:first-child{flex-basis:100%;color:var(--soft)}
+
+/* Карточки */
+.ebody{flex:1;min-height:0;overflow:auto;padding-bottom:8px;overscroll-behavior:contain}
+.ecards{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(140px,22%),1fr));gap:8px}
+.ecard{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;box-sizing:border-box;padding:8px;border-radius:12px;background:var(--paper);text-align:center}
+.ecard>.epic{width:100%;height:var(--pic,clamp(64px,32vh - 170px,124px))}
+.ecard>.epic .ico{width:72px;height:72px;margin:auto}
+.ecard h4{font-size:15px;line-height:1.2}.ecard h4::first-letter{text-transform:uppercase}
+.flow{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 8px;min-height:26px;color:var(--soft)}.flow b{color:var(--ink)}
+.fact{color:var(--soft);font-size:13px}
+.eco .ecard .acts{gap:4px;margin:auto 0 0}
+.eco .ecard .step{width:48px;min-width:48px;height:44px;padding:0;border:0;border-radius:10px;background:var(--sea);color:#fff8e7;font-size:22px;line-height:1}
+.eco .ecard .step:disabled{background:#e6dac1;color:#a3937a;opacity:1}
+.eco .step+b{min-width:44px;font-size:20px;font-variant-numeric:tabular-nums}
+.why{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 6px;min-height:20px;color:var(--bad);font-size:12px}
+.why .ico{width:20px;height:20px}.why .amt .epic{width:22px;height:20px}
+.locked{display:flex;align-items:center;gap:6px;margin:auto 0!important;color:var(--soft);font-size:12px;text-align:left}.locked b{display:block;color:var(--ink);font-size:13px}.locked .ico{margin:0}
+
+.six .ecard{--pic:clamp(64px,32vh - 188px,110px);padding:8px 4px}.six .flow{gap:2px 5px}.six .flow .ico{width:22px;height:22px}
+
+/* Рабочие: фигура, сколько их и что с ними сделать */
+.four .ecard>.epic{--pic:clamp(120px,46vh - 220px,210px)}
+.crew{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 14px;color:var(--soft);font-size:13px}.crew b{color:var(--ink)}.crew .total{font-size:26px;line-height:1.1}
+.crew .none{opacity:.55}.crew .amt.bad b{color:var(--bad)}
+.job{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;flex:1;margin-top:4px;padding-top:8px;border-top:1px solid var(--line)}
+.job h5{display:flex;align-items:center;gap:8px;font-size:14px}.job h5 .epic{width:52px;height:44px}
+
+@media (min-width:1000px){
+  .ecards{grid-template-columns:repeat(5,1fr)}.ecards.four{grid-template-columns:repeat(4,1fr)}.ecards.six{grid-template-columns:repeat(6,1fr)}
+}
+@media (max-width:700px){
+  .eco{--pic:112px;gap:6px;padding-top:6px}.six .ecard{--pic:112px;padding:8px}.four .ecard>.epic{--pic:150px}
+  .ebar{flex-wrap:nowrap;margin:0 -10px;padding:0 10px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}.ebar::-webkit-scrollbar{display:none}.ebar>*{flex:none}
+  .ehead{flex-wrap:wrap;justify-content:space-between;gap:2px 10px}
+  .etabs{width:100%;box-sizing:border-box}.eco .etabs button{flex:1 1 auto;padding:0 4px;font-size:14px}
+  .flow{gap:2px 5px}.flow .ico{width:22px;height:22px}
+  .enote{font-size:12px;line-height:1.2}.elast{font-size:13px}
+}

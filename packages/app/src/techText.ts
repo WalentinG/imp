@@ -4,10 +4,16 @@ import { word } from './words.ts';
 
 export type TechRow = (typeof TECHS)[TechId];
 
+/** Имя первой науки, которая это открывает; нет такой — `null`. */
+export function techThat(opens: (tech: TechRow) => boolean): string | null {
+  const id = (Object.keys(TECHS) as TechId[]).find((tech) => opens(TECHS[tech]));
+  return id ? word('tech', id) : null;
+}
+
 /** Причина «нужна наука» с именем науки: «нужна наука «Ученичество»»; прочие причины — как есть. */
 export function withTech(reason: string, opens: (tech: TechRow) => boolean): string {
-  const id = reason.endsWith('нужна наука') && (Object.keys(TECHS) as TechId[]).find((tech) => opens(TECHS[tech]));
-  return id ? `${reason} «${word('tech', id)}»` : reason;
+  const name = reason.endsWith('нужна наука') && techThat(opens);
+  return name ? `${reason} «${name}»` : reason;
 }
 
 /** «рецепт: сталь · форт до уровня 3». Пусто — наука только открывает дорогу к следующим. */

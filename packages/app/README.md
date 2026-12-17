@@ -5,7 +5,7 @@
 ```
 npm test -w @imp/app        # входит в npm test корня
 npm run build -w @imp/atlas # сперва она: dist/map.js, карта, 11 МБ
-npm run build -w @imp/app   # dist/index.html, app.js, icons.webp и копия map.js; на Pages — /play/
+npm run build -w @imp/app   # dist/index.html, economy.css, app.js, icons.webp, art/ и копия map.js; на Pages — /play/
 ```
 
 О пакете не знает никто. Он знает `rules`, `bots`, `worlds`, `atlas`; у `atlas` берёт только собранный `dist/map.js` и отдаёт ему одни данные.
@@ -48,7 +48,12 @@ npm run build -w @imp/app   # dist/index.html, app.js, icons.webp и копия 
 | `src/forceQueue.ts` | остановки «Следующий ›»: полки области, корабли одного места; без разбитых и без кораблей в дозоре и на высадке; DOM нет, тест `forces.test.ts` |
 | `src/forceCard.ts` | строки карточки о полках и кораблях: отметки «кому приказ», кнопки, выбор цели на карте, отмена; слова о высадке в три хода |
 | `src/economyOrders.ts`, `economyNeeds.ts` | приказы хозяйства и нехватка; DOM нет, тест `economy.test.ts` |
-| `src/economyScreen.ts` | вкладка «Хозяйство»: склад, рабочие, план, приём и обучение, наём отрядов, полков и кораблей, перевозка прошлого хода |
+| `src/economyScreen.ts` | вкладка «Хозяйство»: полоса склада, разделы и карточки открытого; раздел помнит браузер (`imp-economy`: мир, держава, имя раздела) |
+| `src/economyWorkshops.ts`, `economyWorkers.ts`, `economyUnits.ts`, `economyArmy.ts`, `economyFleet.ts` | карточки разделов: Мастерские, Рабочие, Отряды, Армия (без устаревших видов: движок их не нанимает), Флот |
+| `src/economyBar.ts`, `economyLast.ts` | полоса склада, нехватка стоит первой; прошлый ход строкой с подробностями по нажатию |
+| `src/economyCards.ts` | из чего собраны карточки: картинка, иконка с числом, «−» число «+» и чего не хватает на ещё один |
+| `economy.css` | вид «Хозяйства»; остальные стили — в `index.html` |
+| `src/economyArt.ts`, `art/economy/` | картинки: `workshops`, `workers`, потом `units`, `regiments`, `ships`. Имя файла — имя вида в `content`; новую положить в папку и дописать имя в `ART`, до того на её месте иконка. Ставятся фоном: браузер грузит их, только когда вкладка открыта. Тест `economyArt.test.ts` |
 | `src/stepper.ts` | «−», число и «+» «Хозяйства» и «Рынка»: касание — один, удержание — быстро; в черновик число идёт, когда отпустили |
 | `src/tradeOrders.ts`, `researchOrders.ts`, `techText.ts` | планы торговли и науки в черновике, польза науки словами; DOM нет, тест `market.test.ts` |
 | `src/marketScreen.ts` | вкладка «Рынок»: цены, склад, «продать» и «купить до», сделки и урезанное прошлого хода |
