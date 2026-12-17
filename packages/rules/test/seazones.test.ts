@@ -28,6 +28,16 @@ test('Щ15: связные клетки одной области — одна �
   assert.equal(zoneCell(strip('g~~~g', '10002'), 2), 3);
 });
 
+test('Щ15: море дальше семи клеток от суши — открытое, оно делится на полосы 3 × 11', () => {
+  const ocean = strip(`g${'~'.repeat(20)}g`, `1${'0'.repeat(20)}2`);
+  assert.deepEqual(seaZones(ocean).cells, [[1, 2, 3, 4, 5, 6, 7], [8], [9, 10, 11], [12, 13], [14, 15, 16, 17, 18, 19, 20]]);
+  assert.equal(zoneSteps(ocean, 1, 5), 4);
+  assert.equal(seaZones(strip(`g${'~'.repeat(14)}g`, `1${'0'.repeat(14)}2`)).cells.length, 2); // открытого моря здесь нет
+  // По высоте полоса — 11 рядов.
+  const tall = buildBoard({ version: 1, layout: 'staggered', w: 1, h: 24, seed: 1, cells: ['g', ...Array<string>(23).fill('~')], provinces: ['1', ...Array<string>(23).fill('0')] } as Grid);
+  assert.deepEqual(seaZones(tall).cells.map((c) => [c[0], c.length]), [[1, 7], [8, 3], [11, 11], [22, 2]]);
+});
+
 test('Щ15: зоны нумеруются по наименьшему номеру клетки и считаются один раз на карту', () => {
   const board = strip('~g~g~', '01010');
   assert.deepEqual(seaZones(board).cells, [[0], [2], [4]]);

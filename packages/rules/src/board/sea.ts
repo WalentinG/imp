@@ -1,5 +1,5 @@
 // Морские зоны (Щ15–Щ17): их считает движок по карте, в сетке Grid v1 их нет.
-// Зона — связные клетки моря, которым ближе всего одна и та же область.
+// Зона у берега — связные клетки моря, которым ближе всего одна и та же область; открытое море делится на полосы.
 
 import { passable, type Board, type CellId, type ProvinceId } from './board.ts';
 
@@ -21,16 +21,22 @@ const land = (board: Board, id: CellId): boolean => {
   return cell.terrain !== null && !cell.terrain.water && cell.province !== 0;
 };
 
-/** Для каждой клетки карты: ближайшая клетка суши с областью, при равенстве расстояния — с меньшим номером (Щ15). −1 — суши нет вовсе. */
-function nearestLand(board: Board): Int32Array {
+/** Щ15: дальше стольких клеток от суши море открытое. */
+const SHELF = 7;
+/** Щ15: ширина и высота полосы открытого моря в клетках. */
+const [WIDE, HIGH] = [3, 11];
+
+/** Для каждой клетки карты: ближайшая клетка суши с областью, при равенстве расстояния — с меньшим номером (Щ15), и сколько до неё шагов. −1 — суши нет вовсе. */
+function nearestLand(board: Board): { source: Int32Array; steps: Int32Array } {
   const source = new Int32Array(board.cells.length).fill(-1);
+  const steps = new Int32Array(board.cells.length);
   const seen = new Uint8Array(board.cells.length);
   let layer: CellId[] = board.cells.filter((c) => land(board, c.id)).map((c) => c.id);
   for (const id of layer) {
     source[id] = id;
     seen[id] = 1;
   }
-  while (layer.length) {
+  for (let far = 1; layer.length; far++) {
     const next: CellId[] = [];
     for (const id of layer)
       for (const n of board.cells[id]!.neighbors) {
@@ -38,15 +44,23 @@ function nearestLand(board: Board): Int32Array {
         if (source[n] === -1) next.push(n);
         source[n] = source[n] === -1 ? source[id]! : Math.min(source[n]!, source[id]!);
       }
-    for (const id of next) seen[id] = 1;
+    for (const id of next) {
+      seen[id] = 1;
+      steps[id] = far;
+    }
     layer = next;
   }
-  return source;
+  return { source, steps };
 }
 
 function build(board: Board): Zones {
-  const source = nearestLand(board);
-  const province = (id: CellId): ProvinceId => board.cells[source[id]!]!.province;
+  const { source, steps } = nearestLand(board);
+  /** Чья клетка моря: номер области, а у открытого моря — полоса, числом меньше нуля. */
+  const owner = (id: CellId): number => {
+    if (steps[id]! <= SHELF) return board.cells[source[id]!]!.province;
+    const { x, y } = board.cells[id]!;
+    return -1 - Math.floor(y / HIGH) * board.w - Math.floor(x / WIDE);
+  };
   const zoneOf = new Map<CellId, ZoneId>();
   const cells: CellId[][] = [];
   for (const start of board.cells) {
@@ -59,7 +73,7 @@ function build(board: Board): Zones {
       const id = stack.pop()!;
       members.push(id);
       for (const n of board.cells[id]!.neighbors)
-        if (!zoneOf.has(n) && sea(board, n) && source[n] !== -1 && province(n) === province(start.id)) {
+        if (!zoneOf.has(n) && sea(board, n) && source[n] !== -1 && owner(n) === owner(start.id)) {
           zoneOf.set(n, zone);
           stack.push(n);
         }
