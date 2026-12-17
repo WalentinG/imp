@@ -28,10 +28,12 @@ button:disabled{opacity:.7;cursor:default}
 /* Рамка эпохи: золочёный багет с завитками по углам; `--rim` — его толщина. Под ней пергамент. */
 .framed{--rim:26px;box-sizing:border-box;border:var(--rim) solid transparent;border-image:url(art/frame/frame.svg) 56/calc(var(--rim)*2.15);background:var(--paper) padding-box;filter:drop-shadow(0 3px 8px #0007)}
 /* Вкладка, карточка, рамка со значками. На телефоне одно под другим, от 700 точек карточка и рамка лежат на карте. */
-.game{display:grid;grid-template:minmax(0,1fr) auto auto/minmax(0,1fr)}
+.game{--edge:11px;position:relative;display:grid;grid-template:minmax(0,1fr) auto auto/minmax(0,1fr);box-sizing:border-box;height:calc(100% - env(safe-area-inset-top) - env(safe-area-inset-bottom));margin:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);border:calc(var(--edge)*.8) solid #2b1a0b}
+/* Рамка вокруг всего экрана партии — поверх содержимого, касаний не берёт */
+.game::after{content:"";position:absolute;inset:calc(var(--edge)*-.8);z-index:4;border:var(--edge) solid transparent;border-image:url(art/frame/screen.svg) 56/calc(var(--edge)*2.15);pointer-events:none}
 .game>*{grid-area:1/1;min-width:0;min-height:0}
 .game>.card{grid-area:2/1}.game>.dock{grid-area:3/1}
-.dock{--rim:13px;position:relative;z-index:3;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 4px;padding:3px 4px;margin-bottom:env(safe-area-inset-bottom)}
+.dock{--rim:13px;position:relative;z-index:3;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 4px;padding:3px 4px}
 header{display:flex;align-items:center;justify-content:center;gap:18px;flex:1 0 100%;font-size:20px;font-weight:700}
 header>*{display:flex;align-items:center;gap:6px;white-space:nowrap}header .owe{color:var(--bad)}
 header .who{min-height:40px;padding:0 6px;border:0;background:none;font-weight:700}
@@ -42,15 +44,19 @@ nav button:hover{background:#f1ecdd}nav button.on{background:#f0e3c0;box-shadow:
 .turn{position:relative;display:grid;place-items:center;flex:none;width:52px;height:52px;margin-left:8px;padding:0;border:2px solid #7d4f14;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f3d68a,var(--gold) 70%)}
 .turn img{width:36px;height:36px}.turn:hover{filter:brightness(1.08)}
 .turn b{position:absolute;top:-5px;right:-7px;min-width:22px;box-sizing:border-box;padding:0 6px;border-radius:11px;background:var(--bad);color:#fff;font-size:15px;line-height:22px}
+@media (max-width:699px){.framed{border-width:var(--rim) 0 0;border-image-width:calc(var(--rim)*2.15) 0 0;filter:none}.game>.dock{padding-bottom:8px}.game>.card{padding-left:12px;padding-right:12px}}
 @media (min-width:700px){
+  .game{--edge:22px}
   .game>.mapwrap{grid-row:1/-1}
-  .game>.dock{--rim:20px;justify-self:center;margin:26px 0 calc(8px + env(safe-area-inset-bottom));flex-wrap:nowrap;gap:0;padding:0 8px}
+  .game>.dock{--rim:20px;justify-self:center;margin:26px 0 12px;flex-wrap:nowrap;gap:0;padding:0 8px}
   .dock::before{content:"";position:absolute;left:50%;bottom:calc(100% - 8px);width:130px;height:39px;translate:-50%;background:url(art/frame/crest.svg) center/contain no-repeat;pointer-events:none}
   header{flex:none;gap:16px}
   nav,.turn{margin-left:14px}nav{position:relative;padding:0 14px}
   nav::before,nav::after{content:"";position:absolute;top:8px;bottom:8px;width:1px;background:var(--gold)}nav::before{left:0}nav::after{right:0}
-  .game>.card{--rim:18px;grid-area:1/1;justify-self:end;align-self:start;z-index:2;width:330px;max-height:calc(100% - 20px);margin:12px 12px 0 0;padding:8px 10px 12px}
+  .game>.card{--rim:18px;grid-area:1/1;justify-self:end;align-self:start;z-index:2;width:330px;max-height:calc(100% - 26px);margin:18px 18px 0 0;padding:8px 10px 12px}
 }
+/* Телефон боком: высоты мало */
+@media (min-width:700px) and (max-height:500px){.game{--edge:12px}.game>.dock{--rim:14px;margin:20px 0 6px}.game>.card{margin-top:12px;max-height:calc(100% - 14px)}}
 @media (min-width:1000px){nav button{width:56px;height:56px}.turn{width:60px;height:60px}.turn img{width:42px;height:42px}header{font-size:21px}}
 .mapwrap{flex:1;min-height:0;position:relative}
 .mapwrap{overflow:hidden;background:#112c36}
@@ -59,7 +65,7 @@ nav button:hover{background:#f1ecdd}nav button.on{background:#f0e3c0;box-shadow:
 .marks{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;pointer-events:none;will-change:transform}
 .marks>g>path{fill:#0a1218;opacity:.6}
 .mapnote{z-index:1;position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:24px;text-align:center;background:#112c36;color:#fff8e7}
-.zoom{position:absolute;left:12px;top:12px;display:flex;gap:6px}
+.zoom{position:absolute;left:18px;top:18px;display:flex;gap:6px}
 .zoom button{width:44px;height:44px;padding:0;font-size:20px}
 .stub{flex:1;margin:0;padding:24px 16px;color:#666}
 .card{--rim:11px;padding:6px 8px 8px;max-height:40dvh;overflow:auto;font-size:15px}.card:empty{display:none}.card:has(>.acts:only-child){width:auto!important}.card>.acts:first-child{margin:0}
@@ -70,12 +76,13 @@ nav button:hover{background:#f1ecdd}nav button.on{background:#f0e3c0;box-shadow:
 .face .ico{width:60px;height:60px;margin:0}.unit .goods{margin:2px 0}
 /* Справа на карте места по ширине мало: текст идёт под картинкой, а не рядом */
 @media (min-width:700px){.unit{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:center}.unit>div{display:contents}.unit>div>*{grid-column:1/-1}.unit>div>b{grid-area:1/2;font-size:20px}.unit .x{grid-area:1/3;align-self:start}.face{grid-area:1/1}.face .ico{width:84px;height:84px}}
-.mini{position:absolute;left:8px;bottom:8px;width:100px;border:2px solid #fff;border-radius:6px;overflow:hidden;box-shadow:0 1px 5px #0007;opacity:.93}.mini svg{display:block}.mini i{position:absolute;box-sizing:border-box;border:2px solid #111;outline:1px solid #fff;pointer-events:none}
-@media (min-width:700px) and (max-width:999px){.mini{left:12px;top:64px;bottom:auto}}
+.mini{position:absolute;left:18px;bottom:18px;width:100px;border:2px solid #fff;border-radius:6px;overflow:hidden;box-shadow:0 1px 5px #0007;opacity:.93}.mini svg{display:block}.mini i{position:absolute;box-sizing:border-box;border:2px solid #111;outline:1px solid #fff;pointer-events:none}
+@media (min-width:700px) and (max-width:999px){.mini{top:70px;bottom:auto}}
+@media (min-width:700px) and (max-height:500px){.zoom{top:12px}.mini{top:62px;bottom:auto}}
 .pane{flex:1;min-height:0;overflow:auto;padding:8px max(10px,50% - 546px) 12px;font-size:15px}.pane h3{margin:12px 0 4px;font-size:17px}.pane p{margin:0 0 4px}.pane .row{padding:4px 0;border-top:1px solid #eee}.pane .acts{margin:0;flex-wrap:nowrap}.pane .country{padding:6px 0;border-top:1px solid #eee}.pane .country>.acts{flex-wrap:wrap;margin-top:4px}.pane .acts button{min-width:40px}
 .acts{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}
 .acts button{padding:8px 10px;min-height:40px}.acts .chip{padding:4px 8px;min-height:34px}
-.report{position:fixed;inset:0;z-index:5;overflow:auto;box-sizing:border-box;padding:12px 14px max(12px,env(safe-area-inset-bottom));background:var(--paper)}
+.game>.report{grid-area:1/1/-1/-1}.report{position:absolute;inset:0;z-index:3;overflow:auto;box-sizing:border-box;padding:12px 14px max(12px,env(safe-area-inset-bottom));background:var(--paper)}
 .report h2{margin:0 0 8px;font-size:22px}.report h3{margin:12px 0 4px;font-size:15px;color:var(--soft)}
 .report ul{margin:0;padding:0;list-style:none;background:#fff;border:1px solid #ccc;border-radius:8px}
 .report li{padding:9px 10px;border-top:1px solid #eee}.report li:first-child{border-top:0}
