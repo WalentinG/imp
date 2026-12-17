@@ -24,10 +24,11 @@ export interface Grid {
   readonly [field: string]: unknown;
 }
 
-const SIGNS = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const SIGNS = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿ';
 
-/** Ь36: номер области — один знак строки `provinces`: 1–9, a–z (10–35), A–Z (36–61); 0 — нет области. */
+/** Ь36: номер области — один знак строки `provinces`: 1–9, a–z (10–35), A–Z (36–61), À–ÿ без × и ÷ (62–123); 0 — нет области. */
 export const provinceNumber = (sign: string): number => SIGNS.indexOf(sign);
+export const provinceSign = (number: number): string => SIGNS[number]!;
 
 const CODES = /^[~.gphrsFbMwutcnid?]+$/;
 
@@ -41,7 +42,7 @@ export function assertGrid(g: Grid): void {
   const rows = (a: unknown): boolean =>
     Array.isArray(a) && a.length === g.h && a.every((s) => typeof s === 'string' && s.length === g.w);
   if (!rows(g.cells) || !g.cells.every((s) => CODES.test(s))) fail('cells');
-  if (g.provinces !== undefined && (!rows(g.provinces) || !g.provinces.every((s) => /^[0-9a-zA-Z]+$/.test(s))))
+  if (g.provinces !== undefined && (!rows(g.provinces) || !g.provinces.every((s) => [...s].every((sign) => SIGNS.includes(sign)))))
     fail('provinces');
   for (const town of g.towns ?? []) {
     const inside = Number.isInteger(town.x) && Number.isInteger(town.y) && town.x >= 0 && town.x < g.w && town.y >= 0 && town.y < g.h;

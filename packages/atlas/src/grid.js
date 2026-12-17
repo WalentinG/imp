@@ -4,8 +4,8 @@ const codes='~.gphrsFbMw',limit=c=>4;
 const LOOK={u:'.',t:'.',c:'.',n:'.',i:'s',d:'.'};
 const landLook=row=>row.replace(/[utcnid]/g,c=>LOOK[c]);
 const shift=y=>(y&1)*.5;
-// Знак области в сетке → её номер: 1–9, a–z (10–35), A–Z (36–61). Регистр важен.
-const SIGNS='0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+// Знак области в сетке → её номер: 1–9, a–z (10–35), A–Z (36–61), À–ÿ без × и ÷ (62–123). Регистр важен.
+const SIGNS='0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿ';
 const provinceNumber=sign=>Math.max(0,SIGNS.indexOf(sign||'0'));
 function neighbors(x,y){
  const a=x+(y&1)-1;

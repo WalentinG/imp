@@ -1,6 +1,6 @@
 // Раскладка Grid v1 «кирпичом». Все размеры — в клетках: 1 — сторона клетки.
 
-const SIGNS = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const SIGNS = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿ';
 
 /** Номер области по знаку строки `provinces`; 0 — нет области. */
 export const provinceNumber = (sign: string | undefined): number => Math.max(0, SIGNS.indexOf(sign ?? '0'));

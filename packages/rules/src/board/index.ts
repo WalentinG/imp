@@ -12,5 +12,5 @@ export {
   type ProvinceId,
   type Town,
 } from './board.ts';
-export { assertGrid, type Grid, type GridTown } from './grid.ts';
+export { assertGrid, provinceSign, type Grid, type GridTown } from './grid.ts';
 export { coastTouches, portZone, seaZones, zoneCell, zoneSteps, type ZoneId, type Zones } from './sea.ts';

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Rng, streamSeed } from '../src/core/index.ts';
-import { buildBoard, cellAt, distance, neighborCoords } from '../src/board/index.ts';
+import { buildBoard, cellAt, distance, neighborCoords, provinceSign } from '../src/board/index.ts';
+import { provinceNumber } from '../src/board/grid.ts';
 import { loadExample } from './helpers.ts';
 
 test('случайность: тот же номер и поток дают ту же последовательность, разные потоки — разную', () => {
@@ -62,9 +63,11 @@ test('сетка с ошибкой отклоняется', () => {
   assert.throws(() => buildBoard({ ...grid, layout: 'square' as 'staggered' }), /staggered/);
 });
 
-test('Ь36: номер области — один знак: 9, a, z, A, Z — это 9, 10, 35, 36, 61', () => {
-  const board = buildBoard({ ...loadExample('basic'), w: 6, h: 1, cells: ['gggggg'], provinces: ['9azAZ0'], towns: [], rivers: [] });
-  assert.deepEqual(board.cells.map((c) => c.province), [9, 10, 35, 36, 61, 0]);
-  assert.deepEqual([...board.provinces.keys()], [9, 10, 35, 36, 61]);
+test('Ь36: номер области — один знак: 9, a, z, A, Z, À, ÿ — это 9, 10, 35, 36, 61, 62, 123', () => {
+  const board = buildBoard({ ...loadExample('basic'), w: 8, h: 1, cells: ['gggggggg'], provinces: ['9azAZ0Àÿ'], towns: [], rivers: [] });
+  assert.deepEqual(board.cells.map((c) => c.province), [9, 10, 35, 36, 61, 0, 62, 123]);
+  assert.deepEqual([...board.provinces.keys()], [9, 10, 35, 36, 61, 62, 123]);
   assert.throws(() => buildBoard({ ...loadExample('basic'), w: 1, h: 1, cells: ['g'], provinces: ['-'], towns: [] }), /provinces/);
+  assert.throws(() => buildBoard({ ...loadExample('basic'), w: 1, h: 1, cells: ['g'], provinces: ['×'], towns: [] }), /provinces/);
+  for (let number = 0; number <= 123; number++) assert.equal(provinceNumber(provinceSign(number)), number);
 });
