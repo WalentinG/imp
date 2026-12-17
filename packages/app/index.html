@@ -47,6 +47,8 @@ nav button.on{background:#e9e5d8}nav span{display:none}
   .turn{grid-column:4;height:46px;margin-right:28px;padding:0 20px}.turn .long{display:inline}.turn .short{display:none}.turn b{border:2px solid var(--sea);background:#fff;color:var(--ink)}
   .game>.card{max-height:40dvh}
 }
+/* Между телефоном и широким окном подписи вкладок не влезают: остаются иконки. */
+@media (min-width:1000px) and (max-width:1199px){nav span{display:none}nav button{padding:0 7px}}
 .mapwrap{flex:1;min-height:0;position:relative}
 .mapwrap{overflow:hidden;background:#112c36}
 .map{position:absolute;inset:0}
