@@ -2,6 +2,7 @@
 //   --sample even,skewed,mixed   выборки (game.ts); без ключа — все три
 //   --worlds 1-100               номера миров; те, что не вышли, пропускаются
 //   --turns 150                  до какого хода играть
+//   --try '{"characters":{"holland":{"since":40}}}'   пробные числа на этот запуск (../trial.ts); у каждой пробы свой файл --save
 //   --save файл                  дописывать итог каждого мира и пропускать уже сыгранные: так прогон идёт частями
 // Сменился бот, правила, цена или --turns — начинай новый файл.
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
@@ -10,8 +11,10 @@ import { bot } from '../../src/index.ts';
 import { TURNS } from '../play.ts';
 import { SAMPLES, fair, worldOf, type FairWorld, type Sample } from './game.ts';
 import { fairReport } from './report.ts';
+import { tryOut, type Trial } from '../trial.ts';
 
-const { values } = parseArgs({ options: { sample: { type: 'string' }, worlds: { type: 'string', default: '1-10' }, turns: { type: 'string', default: String(TURNS) }, save: { type: 'string' } } });
+const { values } = parseArgs({ options: { sample: { type: 'string' }, worlds: { type: 'string', default: '1-10' }, turns: { type: 'string', default: String(TURNS) }, save: { type: 'string' }, try: { type: 'string' } } });
+if (values.try) tryOut(JSON.parse(values.try) as Trial);
 const samples = (values.sample?.split(',') ?? SAMPLES) as Sample[];
 const [from, to = from] = values.worlds!.split('-').map(Number) as [number, number?];
 const wrong = samples.filter((s) => !SAMPLES.includes(s));
