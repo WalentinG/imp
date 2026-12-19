@@ -4,7 +4,8 @@ import { FOODS, RICHES, SHIPS, isRich, type Good, type Rich } from '@imp/rules/c
 import { lotOf, yieldOf } from '@imp/rules/modules/civilians';
 import { holdsOf } from '@imp/rules/modules/navy';
 import { portsOf, waysIn, type TransportState } from '@imp/rules/modules/transport';
-import { civ, isMerchant, linksOf, minorsOf, nav, pol, rich, shelf, shipsOf, tec } from './parts.ts';
+import { civ, ind, isMerchant, linksOf, minorsOf, nav, pol, rich, shelf, shipsOf, tec } from './parts.ts';
+import { trainedOf } from './train.ts';
 import { goodAt } from './prospect.ts';
 
 type Cargo = Partial<Record<Good, number>>;
@@ -52,10 +53,13 @@ export const RAW: readonly Good[] = ['iron', 'copper', 'tin', 'coal', 'wool', 't
 const BUYING = 12;
 const RICH = (Object.keys(RICHES) as Rich[]).sort((a, b) => RICHES[b] - RICHES[a]);
 
-/** П9: делит трюмы: сперва еда, но не больше половины — на столько рассчитывает `foodAfloat`, — потом богатства от дорогих к дешёвым, остальная еда и сырьё. */
-export function haul(game: Game, power: PowerId): Order[] {
+/**
+ * П9: делит трюмы: сперва еда, но не больше половины — на столько рассчитывает `foodAfloat`, — потом богатства от дорогих к дешёвым, остальная еда и сырьё.
+ * Ъ50: после первой еды — по два трюма на обученного торгам: под сырьё роскоши, без неё обученный не работает вовсе.
+ */
+export function splitOf(game: Game, power: PowerId): Cargo {
   const cargo = waiting(game, power);
-  if (!total(cargo)) return [];
+  if (!total(cargo)) return {};
   let free = holdsOf(nav(game), power);
   const split: Cargo = {};
   const load = (goods: readonly Good[], most: number): void => {
@@ -69,9 +73,19 @@ export function haul(game: Game, power: PowerId): Order[] {
     }
   };
   load(FOODS, Math.floor(free / 2));
+  free -= Math.min(free, 2 * trainedOf(ind(game).workers[power]!));
   load(RICH, rich(game, power) ? Math.max(0, free - BUYING) : free);
   load(FOODS, free);
   load(RAW.filter((good) => shelf(game, power)[good] < ENOUGH), free);
+  return split;
+}
+
+/** Сколько трюмов остаётся торгам после груза по воде. */
+export const tradeRoom = (game: Game, power: PowerId): number => holdsOf(nav(game), power) - total(splitOf(game, power));
+
+export function haul(game: Game, power: PowerId): Order[] {
+  const split = splitOf(game, power);
+  if (!total(split) && !total(waiting(game, power))) return [];
   const old = (game.state.modules.transport as TransportState).split[power];
   return JSON.stringify(old) === JSON.stringify(split) ? [] : [{ power, order: 'holds', split }];
 }

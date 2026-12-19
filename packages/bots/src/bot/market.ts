@@ -15,10 +15,9 @@ export interface Deals {
   readonly offers: Lots;
 }
 
-/** `wants` — чего из готового не хватает самой державе: это бот делает раньше, чем самое выгодное. `trading` — покупать ли сырьё и под выгодное. */
-export function deals(game: Game, power: PowerId, wants: Lots, trading = true): Deals {
+/** `wants` — чего из готового не хватает самой державе: это бот делает раньше, чем самое выгодное. `trading` — покупать ли сырьё и под выгодное; `holds` — сколько трюмов у торгов. */
+export function deals(game: Game, power: PowerId, wants: Lots, trading = true, holds = holdsOf(nav(game), power)): Deals {
   const { prices } = trd(game);
-  const holds = holdsOf(nav(game), power);
   const left: Record<Good, number> = { ...shelf(game, power) };
   const full = labor(game, power);
 
@@ -43,11 +42,11 @@ export function deals(game: Game, power: PowerId, wants: Lots, trading = true): 
   for (const id of ranked) make(id, Infinity);
 
   // На следующий ход — сырьё на весь труд: сперва под нужное самому, потом под самое выгодное. Его может не достаться,
-  // поэтому оставшиеся заявки (Т4) — под следующие по выгоде.
+  // поэтому оставшиеся заявки (Т4) — под следующие по выгоде. Сырьё одного рецепта делит трюмы поровну: иначе первое займёт все (Ъ50).
   const bids: Lots = {};
   for (const [id, most] of [...own.map((id) => [id, lack(id)] as const), ...(trading ? ranked : []).map((id) => [id, Infinity] as const)]) {
     const wanted = inputsOf(id)
-      .map(([good, n]) => [good, Math.min(holds, n * Math.min(most, Math.floor(full / RECIPES[id].labor)) - left[good])] as const)
+      .map(([good, n]) => [good, Math.min(holds, n * Math.min(most, Math.floor(Math.min(full, holds) / RECIPES[id].labor)) - left[good])] as const)
       .filter(([good, n]) => n > 0 && !(good in bids));
     if (Object.keys(bids).length + wanted.length <= bidLimit(tec(game), power)) Object.assign(bids, Object.fromEntries(wanted));
   }

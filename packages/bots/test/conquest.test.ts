@@ -1,4 +1,4 @@
-// Захваченное за морем: свод «Соперники», Ъ12, Ъ14, Ъ43, Ъ46 и П9 — «Кортес», который взял земли племени.
+// Захваченное за морем: свод «Соперники», Ъ12, Ъ14, Ъ43, Ъ46, Ъ50 и П9 — «Кортес», который взял земли племени.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { validate, type Game, type Order } from '@imp/rules';
@@ -9,6 +9,7 @@ import type { NavyState } from '@imp/rules/modules/navy';
 import { cellsOf, tribesOnMap, type PoliticsState } from '@imp/rules/modules/politics';
 import { newWorld } from '../../rules/test/newWorld.ts';
 import { CHARACTERS, bot } from '../src/index.ts';
+import { splitOf, tradeRoom } from '../src/bot/haul.ts';
 import { preyOf } from '../src/bot/overseas.ts';
 import { homeOf, provincesOf } from '../src/bot/parts.ts';
 import { shoreOf } from '../src/bot/threat.ts';
@@ -51,6 +52,21 @@ test('П9: богатства из своих портов за морем ед�
   const food = FOODS.reduce((sum, good) => sum + (split[good] ?? 0), 0);
   assert.ok(split.spices! > 0 && split.spices! >= Math.min(spices.length, holds - food), JSON.stringify(split));
   assert.ok(food <= holds / 2);
+});
+
+test('Ъ50: у кого есть обученные, груз по воде оставляет торгам по два трюма на каждого — под сырьё роскоши', () => {
+  const levels = { ...civ(base).levels, ...Object.fromEntries(spices.map((c) => [c, 4])) };
+  const school = (masters: number): Game => {
+    const game = conquered({ money: 2000 }, [], { levels });
+    const workers = (game.state.modules.industry as { workers: Record<string, Record<string, object>> }).workers;
+    return patch(game, 'industry', { workers: { ...workers, [ME]: { ...workers[ME], master: { total: masters, sick: 0 } } } });
+  };
+  const [none, three] = [tradeRoom(school(0), ME), tradeRoom(school(3), ME)];
+  // Еда до половины трюмов едет раньше; из остального торгам — шесть или всё, что осталось.
+  const split = splitOf(school(3), ME);
+  const holds = (base.state.modules.navy as NavyState).ships.filter((s) => s.owner === ME).reduce((sum, s) => sum + SHIPS[s.kind].holds, 0);
+  const food = FOODS.reduce((sum, good) => sum + (split[good] ?? 0), 0);
+  assert.ok(three > none && three >= Math.min(6, holds - food), `${none} → ${three} из ${holds}, еды ${food}`);
 });
 
 test('Ъ46: с первой захваченной областью нанимают второго строителя, потом второго инженера', () => {

@@ -12,7 +12,7 @@ import { RESERVE, seaward } from './science.ts';
 import { foodIncome } from './works.ts';
 
 /** Крестьян, которых бот не отдаёт ни в полки, ни на корабли. */
-const HANDS = 4;
+export const HANDS = 4;
 /** Столько рабочих хватает богатому, чтобы делать по полку за ход; остальные едоки полезнее в полках: еду за деньги не купить. */
 const CREW = 12;
 

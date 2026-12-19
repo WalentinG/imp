@@ -16,6 +16,7 @@ import { powersOf, spend } from './parts.ts';
 import { pledges } from './pledge.ts';
 import { study } from './science.ts';
 import { warfare } from './war.ts';
+import { train, trainGoal } from './train.ts';
 import { worksCost } from './works.ts';
 
 /** Своя война и ответ на вызов одному врагу в один ход — один приказ. */
@@ -47,8 +48,10 @@ export const bot: Bot = (given, power, character = PLAIN) => {
   const science = study(early ? spend(funded, power, { money: embassyCost(game, power, early) }) : settler ? funded : game, power, character);
   const taught = spend(funded, power, { money: science.cost });
   const abroad = early ?? embassies(taught, power, character);
-  const goals = [goal, regimentGoal(left, power), fortGoal(left, power), settler && missing(game, power) ? { paper: UNIT_COST.paper! } : {}];
-  const home = economy(spend(taught, power, { money: embassyCost(game, power, abroad) }), power, Number(!!kind) + Number(!!build), goals.reduce(atLeast));
+  // Ъ50: ученики — после науки и представительств, из того, что осталось; хозяйство не планирует им труда.
+  const lessons = train(spend(taught, power, { money: embassyCost(game, power, abroad) }), power);
+  const goals = [goal, regimentGoal(left, power), fortGoal(left, power), trainGoal(game, power), settler && missing(game, power) ? { paper: UNIT_COST.paper! } : {}];
+  const home = economy(spend(lessons.game, power, lessons.cost), power, Number(!!kind) + Number(!!build), goals.reduce(atLeast));
   // Ъ46, Ъ47: дела за морем — из того, что осталось после домашних; кому нашлось дело за морем, дома не работает.
   const seek = buyer || (settler && sails(game, character)) ? explore(game, power) : null;
   const afar = settler ? [...(seek ?? []), ...land.orders, ...develop(spend(funded, power, worksCost(game, home)), power)] : [];
@@ -60,6 +63,7 @@ export const bot: Bot = (given, power, character = PLAIN) => {
     ...(build ? [{ power, order: 'build', kind: build, count: 1 }] : []),
     ...(better ? [{ power, order: 'refit', ships: [better.ship.id], kind: better.kind }] : []),
     ...household,
+    ...lessons.orders,
     ...science.orders,
     ...pledges(game, power),
     ...unions(game, power),
