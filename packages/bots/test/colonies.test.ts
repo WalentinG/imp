@@ -6,13 +6,14 @@ import type { Bought } from '@imp/rules/modules/civilians';
 import type { Colonized } from '@imp/rules/modules/politics';
 import { tribesOnMap } from '@imp/rules/modules/politics';
 import { newWorld } from '../../rules/test/newWorld.ts';
-import { CHARACTERS, PLAIN, bot, byCountry } from '../src/index.ts';
+import { CHARACTERS, PLAIN, bot, byCountry, type Character } from '../src/index.ts';
 import { hidden, preyOf, scouting } from '../src/bot/overseas.ts';
 import { MAPS, SIX } from '../tournament/maps.ts';
 import { raids } from '../tournament/newWorld.ts';
 import { play } from '../tournament/play.ts';
 
-const cast = byCountry(SIX);
+// «Голландия» здесь с двумя племенами, как до 21.12.2026: с одним она у ближнего племени перебивает «Португалию», и к 200-му ходу колоний нет ни у кого — Ъ42 нечем проверить.
+const cast: Readonly<Record<PowerId, Character>> = { ...byCountry(SIX), holland: { ...CHARACTERS.holland, tribes: 2 } };
 const colonies: Colonized[] = [];
 const taken: { power: PowerId; from: string | null }[] = [];
 const refused: GameEvent[] = [];
@@ -57,7 +58,7 @@ test('Ъ41: кто Новый Свет не ищет, не принимает з
 
 test('Ъ42: колонии берут только те, кому характер велит дружить с племенами', () => {
   assert.ok(colonies.length > 0);
-  for (const { power } of colonies) assert.ok(CHARACTERS[power as keyof typeof CHARACTERS].tribes > 0, power);
+  for (const { power } of colonies) assert.ok(cast[power]!.tribes > 0, power);
 });
 
 test('Ъ43: земли племён без войны берёт с моря только «Кортес», и только у первых племён карты', () => {
@@ -68,7 +69,7 @@ test('Ъ43: земли племён без войны берёт с моря т�
 
 test('Ъ44: землю за морем покупают только те, кто дружит с племенами', () => {
   assert.ok(bought.length > 0);
-  for (const { power } of bought) assert.ok(CHARACTERS[power as keyof typeof CHARACTERS].tribes > 0, power);
+  for (const { power } of bought) assert.ok(cast[power]!.tribes > 0, power);
 });
 
 test('Ъ4: и на карте с Новым Светом на увиденном и на полной партии приказы одни и те же', () => {

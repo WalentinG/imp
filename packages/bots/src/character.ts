@@ -29,9 +29,9 @@ export const PLAIN: Character = { army: 7, since: 1, merchants: 3, raiders: 2, m
 export const CHARACTERS = {
   england: { army: 7, since: 50, merchants: 3, raiders: 4, minors: 1, tribes: 0, techs: ['navigation', 'privateeringCompanies', 'advancedHullDesign'] },
   spain: { army: 6, since: 40, merchants: 3, raiders: 1, minors: 0, tribes: 0, cortes: 2, techs: ['weaponCraftsmanship', 'horseArtillery', 'bayonet'] },
-  sweden: { army: 5, since: 30, merchants: 2, raiders: 1, minors: 0, tribes: 0, techs: ['horseArtillery'] },
+  sweden: { army: 4, since: 30, merchants: 2, raiders: 1, minors: 0, tribes: 0, techs: ['horseArtillery'] },
   france: { army: 8, since: 50, merchants: 3, raiders: 2, minors: 1, tribes: 0, techs: ['horseArtillery', 'printingPress', 'bayonet', 'roadConstruction'], sly: true },
-  holland: { army: 7, since: 60, merchants: 4, raiders: 2, minors: 2, tribes: 2, techs: ['moneyLending', 'merchantCompanies', 'diplomaticExpertise'] },
+  holland: { army: 7, since: 60, merchants: 4, raiders: 2, minors: 2, tribes: 1, techs: ['moneyLending', 'merchantCompanies', 'diplomaticExpertise'] },
   portugal: { army: 8, since: 80, merchants: 4, raiders: 1, minors: 2, tribes: 2, techs: ['landEnclosure', 'animalHusbandry', 'printingPress', 'ironMining', 'diplomaticExpertise'] },
 } as const satisfies Readonly<Record<string, Character>>;
 
