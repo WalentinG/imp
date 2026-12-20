@@ -1,0 +1,41 @@
+/* «Начало»: разворот книги из book.css, карта и флаги из countries.css. Сверху — «Продолжить». */
+.start{--map:clamp(150px,100dvh - 590px,250px);overflow:auto}
+.start h1{margin:0;font:700 40px/1 var(--sc)}
+.opening{flex:none;display:grid;justify-items:center;gap:12px;padding:16px 16px 4px;text-align:center}
+.opening .bad{max-width:34em}
+.start .resume{display:flex;align-items:center;gap:18px;width:100%;max-width:420px;box-sizing:border-box;padding:12px 20px;border:2px solid #c9a45a;border-radius:14px;background:var(--sea);box-shadow:0 0 0 1px var(--brass),0 3px 8px #0004;color:#fff;text-align:left}
+.resume:hover{filter:brightness(1.15)}
+.resume .flag{width:66px;height:44px}.resume b{display:block;font:700 28px/1 var(--sc)}.resume small{font-size:18px;opacity:.85}
+.start>.left{flex:none;display:grid;gap:8px;overflow:visible}
+.start>.left>p{text-align:center}
+.start .acts b{min-width:92px;text-align:center;font:700 22px/1 var(--sc)}
+.start .sea{background:none}
+.start .inner{stroke:#f8f2e3}.start .edge{stroke:#9c8a64;stroke-width:1.4}.start .edge.picked{stroke:var(--ink);stroke-width:3.4}
+.flags{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+.start .flags button{display:grid;justify-items:center;gap:6px;min-width:0;padding:8px 0 6px;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;font-size:14px;line-height:1.1}
+.flags .flag{width:45px;height:30px}
+.start .flags button:hover{background:#efe3c4}.start .flags button.on{border-color:var(--gold);background:#ecdcb4;font-weight:700}
+.start>.right{flex:1 0 auto;max-height:none;display:grid;align-content:start;gap:10px}
+.start h2{display:flex;align-items:center;gap:14px;margin:0;font:700 30px/1 var(--sc)}.start h2 .flag{width:54px;height:36px}
+.start .lands{flex:none;display:grid;place-items:center;width:32px;height:34px;padding-top:6px;box-sizing:border-box;background:var(--sea);color:#fff;font:700 19px/1 Alegreya,sans-serif;clip-path:polygon(0 0,22% 0,22% 18%,39% 18%,39% 0,61% 0,61% 18%,78% 18%,78% 0,100% 0,100% 36%,90% 44%,90% 100%,10% 100%,10% 44%,0 36%)}
+.gifts{display:flex;flex-wrap:wrap;gap:6px 22px}
+.gift{display:flex;align-items:center;gap:8px;font-size:18px;line-height:1.1}.gift>.fig,.gift .art .fig,.gift .art .ico{width:auto;height:52px;max-width:72px;object-fit:contain}.gift .art .ico{width:52px}
+.goods-row{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:19px}
+.start .begin{min-height:52px;border-color:#c9a45a;border-radius:14px;background:#fbf6e9;font:700 21px/1 var(--sc)}
+.start .begin.main{background:var(--sea);color:#fff}.start .begin.danger{background:var(--bad);color:#fff}
+
+@media (min-width:1000px){
+  .start{--map:min(440px,100dvh - 430px);grid-template-rows:auto minmax(0,1fr);row-gap:14px}
+  .start h1{font-size:60px}
+  .start .opening{grid-area:1/1/2/3;padding:6px 0}
+  .start>.left{grid-area:2/1/3/2;align-content:center}.start>.right{grid-area:2/2/3/3;align-content:center;gap:22px}
+  .start .flags button{font-size:19px}.flags .flag{width:66px;height:44px}
+  .start h2{font-size:44px}.start h2 .flag{width:96px;height:64px}.start .lands{width:44px;height:46px;font-size:26px}
+  .gift{font-size:22px}.gift>.fig,.gift .art .fig,.gift .art .ico{height:96px;max-width:130px}.gift .art .ico{width:96px}
+  .goods-row{font-size:24px}.goods-row .ico{width:40px!important;height:40px!important}
+  .start .begin{min-height:60px;font-size:25px}
+}
+.gift .art>b{right:2px;bottom:2px;font-size:20px}
+@media (max-width:999px){.start .flags span{display:none}.start .flags button{padding:9px 0 8px}.flags .flag{width:48px;height:32px}.goods-row{gap:4px 11px;font-size:18px}.goods-row .ico{width:26px!important;height:26px!important}}
+@media (min-width:1000px){.book.start{background-image:url(art/decor/paper.webp)!important;background-size:320px!important}.gift .art>b{font-size:28px;right:6px;bottom:6px}}
+.start>.right{overflow:visible}
