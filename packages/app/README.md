@@ -5,7 +5,7 @@
 ```
 npm test -w @imp/app        # входит в npm test корня
 npm run build -w @imp/atlas # сперва она: dist/map.js, карта, 11 МБ
-npm run build -w @imp/app   # dist/index.html, economy.css, countries.css, book.css, app.js, icons.webp, art/, fonts/ и копия map.js; на Pages — /play/
+npm run build -w @imp/app   # dist/index.html, economy.css, countries.css, book.css, start.css, app.js, icons.webp, art/, fonts/ и копия map.js; на Pages — /play/
 ```
 
 О пакете не знает никто. Он знает `rules`, `bots`, `worlds`, `atlas`; у `atlas` берёт только собранный `dist/map.js` и отдаёт ему одни данные.
@@ -76,7 +76,7 @@ npm run build -w @imp/app   # dist/index.html, economy.css, countries.css, book.
 | `src/allianceReport.ts` | строки итога о своих союзах, вызовах и пактах; DOM нет, тест `countries.test.ts` |
 | `countries.css`, `art/countries/`, `art/flags/` | вид «Стран», девять картинок действий и флаги двенадцати стран, нарисованы для игры; имена — в `SIGNS` и `FLAGS` (`countryParts.ts`); у племён вместо флага вымпел |
 | `src/main.ts` | какой экран показан, когда пишется запись |
-| `src/startScreen.ts` | «Начало»: номер мира, страны, «Продолжить»; пока мир считается — «Готовлю мир…» |
+| `src/startScreen.ts`, `startCountry.ts`, `start.css` | «Начало» на бумаге в раме: «Продолжить» с флагом и годом — главная кнопка, ниже номер мира, карта стран (`countriesMap`) и шесть флагов; у выбранной страны — флаг, области и набор сверх общего из настроек мира (`giftOf`, тест `start.test.ts`). Новая партия поверх живой записи переспрашивает самой кнопкой. Пока мир считается — «Готовлю мир…»; мир считается один раз |
 | `src/gameScreen.ts` | открытая вкладка и рамка со значками снизу: флаг с годом (касание — «Итог хода», там же «К началу»), области `есть/нужно`, казна за вычетом приказов хозяйства, пять вкладок, песочные часы — конец хода с числом ждущих приказа; слова — в подсказках. От 700 точек рамка и карточка лежат поверх карты |
 | `art/frame/` | вид эпохи: `screen.svg` — резная рама экрана (`--edge`), `frame.svg` — багет (`.framed`, `--rim`), `post.svg` и `damask.svg` — стойка и ткань правой панели, `crest.svg` — роза ветров, `turn.svg` — песочные часы, остальные — кнопки панели |
 | `src/mapRoom.ts` | что на карте не закрыто карточкой и рамкой: середина свободного места и сдвиг клетки из-под строки сверху и рамки снизу; DOM нет, тест `mapRoom.test.ts` |
