@@ -23,7 +23,7 @@ export interface Mark {
   readonly names: readonly string[];
   /** Куда нацелен приказ, если отряд туда не идёт: берег высадки. */
   readonly goal?: Point;
-  /** Дальний конец участка дороги: сам инженер остаётся на месте. */
+  /** Дальний конец участка дороги: инженер встаёт туда, если клетка свободна (Г20а). */
   readonly road?: Point;
   /** Стройка на клетке `to`: вид, как в снимке движка, и срок. */
   readonly work?: { readonly kind: string; readonly turns: number };
@@ -47,12 +47,12 @@ export function draftMarks(seen: Game, me: PowerId, draft: Draft): Mark[] {
     const from = point(unit.cell)!;
     const aim = typeof order.x === 'number' && typeof order.y === 'number' ? { x: order.x, y: order.y } : from;
     const mark = { from, to: aim, sign: order.order, key: 'unit' as const, names: [unit.id] };
-    if (order.order === 'road') return { ...mark, to: from, road: aim };
     const kind = WORKS[order.order];
     const work = kind && { kind, turns: specOf(seen, order)?.turns ?? 1 };
-    // Ж5: путеец встаёт на дальний конец участка, если там нет своего отряда.
-    const taken = order.order === 'rail' && units.some((u) => u.power === me && u.cell === cellAt(board, aim.x, aim.y)?.id);
-    return { ...mark, ...(taken && { to: from }), ...(work && { work }) };
+    // Г20а, Ж5: инженер и путеец встают на дальний конец участка, если там нет своего отряда.
+    const section = order.order === 'road' || order.order === 'rail';
+    const taken = section && units.some((u) => u.power === me && u.cell === cellAt(board, aim.x, aim.y)?.id);
+    return { ...mark, ...(taken && { to: from }), ...(order.order === 'road' && { road: aim }), ...(work && { work }) };
   };
   /** Один приказ полкам или кораблям из разных мест — отметка на каждое место. */
   const ofForces = <T extends { id: string }>(order: Order, key: Key, all: readonly T[], from: (item: T) => Point | null, to: (item: T) => Point | null, goal?: Point | null): Mark[] => {

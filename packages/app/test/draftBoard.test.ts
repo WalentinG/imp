@@ -43,24 +43,29 @@ test('Приказ виден сразу: перемещение — отряд 
   assert.ok(!shown(done).units.some((u) => 'ordered' in u));
 });
 
-test('Приказ виден сразу: дорога — все участки черновика, инженер на своей клетке; построится тот же участок', () => {
+test('Приказ виден сразу: дорога — все участки черновика, инженер сразу на дальнем конце (Г20а); построится тот же участок, и он там встанет', () => {
   const party = start();
   const engineer = unit(party, 'engineer');
   const at = cellOf(party, engineer.cell);
-  const road = targets(seenOf(party), engineer)[0]!;
+  const empty = (p: Order) => !civilians(party.game).units.some((u) => u.power === party.me && u.cell === cellAt(party.game.board, Number(p.x), Number(p.y))?.id);
+  const road = targets(seenOf(party), engineer).find(empty)!;
   const next = give(party, road);
   assert.deepEqual(shown(next).plans, { roads: [[at.x, at.y, road.x, road.y]], works: [] });
-  assert.deepEqual(mine(next, 'engineer'), [{ ...at, owner: 'england', ordered: true, kind: 'engineer' }]);
+  // На занятый конец инженер не встанет: остаётся у себя.
+  const busy = targets(seenOf(party), engineer).find((p) => !empty(p));
+  if (busy) assert.deepEqual(mine(give(party, busy), 'engineer'), [{ ...at, owner: 'england', ordered: true, kind: 'engineer' }]);
+  assert.deepEqual(mine(next, 'engineer'), [{ x: road.x, y: road.y, owner: 'england', ordered: true, kind: 'engineer' }]);
   // Второй инженер вписан руками: показаны обе дороги.
   const { modules } = party.game.state;
   const second = { ...engineer, id: 'england-engineer-9' };
   const game = { ...party.game, state: { ...party.game.state, modules: { ...modules, civilians: { ...civilians(party.game), units: [...civilians(party.game).units, second] } } } };
-  const other = targets(seenOf(party), engineer)[1]!;
+  const other = targets(seenOf(party), engineer).find((p) => p.x !== road.x || p.y !== road.y)!;
   assert.equal(shown(give({ ...party, game }, road, { ...other, unit: second.id })).plans.roads.length, 2);
   const built = (p: Party) => viewFor(p.game, p.me).roads.map((r) => [`${r[0]},${r[1]}`, `${r[2]},${r[3]}`].sort().join(' '));
   let done = endTurn(next);
   while (civilians(done.game).works.some((w) => w.unit === engineer.id)) done = endTurn(done);
   assert.ok(built(done).includes([`${at.x},${at.y}`, `${road.x},${road.y}`].sort().join(' ')));
+  assert.deepEqual(cellOf(done, unit(done, 'engineer').cell), { x: road.x, y: road.y });
 });
 
 test('Приказ виден сразу: стройка на клетке — значок с видом и сроком', () => {
