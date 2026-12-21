@@ -59,6 +59,13 @@ const table=rows.map((row,n)=>{
  }
  return out
 })
+// Layer images are decoded by loadSprites, without reserving world variant IDs.
+for(const file of fs.readdirSync('assets/cities').sort()){
+ if(!file.endsWith('.png'))continue
+ const bytes=fs.readFileSync('assets/cities/'+file)
+ if(bytes.subarray(0,4).toString('hex')!==MAGIC.png||bytes.readUInt32BE(16)!==256||bytes.readUInt32BE(20)!==256)fail(file+' — нужен PNG 256×256')
+ table.push({name:'city/'+file.slice(0,-4),url:'data:image/png;base64,'+bytes.toString('base64')})
+}
 fs.writeFileSync('dist/sprite-data.js',BUILT+'const spriteTable='+JSON.stringify(table)+';\n')
 
 // Карта без редактора: те же модули, что на странице редактора. Всё внутри функции, наружу — одно имя Atlas.

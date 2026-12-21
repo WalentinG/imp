@@ -89,5 +89,39 @@ function prepare(){
   finishTown(s)
  }
 }
-return {TOWN,contact:silhouettesForTown,prepare};
+// Cache only combinations that occur on the map. Keep the original sprite
+// name for lighting and contact shadows, and a unique key for downsampling.
+const capitals=new Map(Object.entries({
+ Lisbon:'portugal',Madrid:'spain',London:'england',Paris:'france',Amsterdam:'holland',Stockholm:'sweden',
+ Edinburgh:'alba',Bern:'bern',Bastia:'corsica',Copenhagen:'denmark',Ghent:'flanders',Genoa:'genoa'
+}))
+const cityCache=new Map()
+function city(t,level,base){
+ const country=capitals.get(t.name)
+ if(t.type==='capital'&&!country)return base
+ const kind=t.type==='capital'?'capital-'+country:(t.improved||t.upgraded?'town-up':'town')
+ const core=sprite['city/'+kind]
+ if(!core)return base
+ const f=Number.isInteger(level)?Math.max(0,Math.min(3,level)):0
+ const cityKey=kind+'/f'+f
+ if(cityCache.has(cityKey))return cityCache.get(cityKey)
+ const image=document.createElement('canvas')
+ image.width=image.height=256
+ const c=image.getContext('2d')
+ const layers=f?['back-f'+f,kind,'front-f'+f,'guns-f'+f]:[kind]
+ for(const name of layers)c.drawImage(sprite['city/'+name].image,0,0)
+ const size=kind==='town'?178:kind==='town-up'?202:
+  ['portugal','spain','england','france','holland','sweden'].includes(country)?256:222
+ const s={...base,image,cityKey,anchor:[.5,.87],cityScale:size/256,fortLevel:f}
+ const contact=document.createElement('canvas')
+ contact.width=contact.height=256
+ const shadow=contact.getContext('2d')
+ shadow.drawImage(image,0,0)
+ shadow.globalCompositeOperation='source-in'
+ shadow.fillStyle='#201909';shadow.fillRect(0,0,256,256)
+ silhouettesForTown.set(s,contact)
+ cityCache.set(cityKey,s)
+ return s
+}
+return {TOWN,contact:silhouettesForTown,prepare,city};
 }

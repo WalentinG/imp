@@ -3,6 +3,10 @@
 // capital the visible gate is on the right-hand front wall.
 function roadEntrance(o,side=0,front=.5){
  const box=roadSpriteBox(o),capital=o.sprite.name==='capital'
+ if(o.sprite.cityKey&&!side){
+  const y=[.78,.91,.91,.855][o.sprite.fortLevel]
+  return [box.x+box.w*.5,box.y+box.h*y]
+ }
  const center=capital?.65:o.sprite.name==='town'?.53:front
  const f=side<0?.17:side>0?(capital?.79:.83):center
  const u=box.x+box.w*f
@@ -73,7 +77,7 @@ function planTracks(g,sites=[],nature=naturalSprites||[]){
  function junction(i,j,k=i,l=j){
   const key=i+','+j,town=townsByCell.get(key)
   const dx=k+shift(l)-i-shift(j)
-  const side=town&&(l<=j||Math.abs(dx)>.7)?Math.sign(dx):0
+  const side=town&&!town.sprite.cityKey&&(l<=j||Math.abs(dx)>.7)?Math.sign(dx):0
   const id=key+'/'+side
   if(nodes.has(id))return nodes.get(id)
   const x=i+shift(j)+.5,y=j+.5

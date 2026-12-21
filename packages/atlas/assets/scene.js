@@ -142,7 +142,7 @@ function roadSlope(o,roads){
 // Дороги и постройки те же — заново встают только фигуры: приказ в черновике дорог не пересчитывает.
 let laid=null,laidObjects=[]
 function refreshGame(){
- const g=active.grid,key=JSON.stringify([g.cells,g.towns,g.levels,g.roads,g.forts])
+ const g=active.grid,key=JSON.stringify([g.cells,g.towns,g.levels,g.roads,g.forts,active.board?.forts])
  if(laid?.key!==key||laid.nature!==naturalSprites){layRoads(g);laid={key,nature:naturalSprites};laidObjects=objects}
  planRoads()
  objects=laidObjects.slice()
@@ -153,9 +153,14 @@ function layRoads(g){
  const L=g.cellSize??128;
  world.cities=(g.towns||[]).map(t=>({city:t.name,x:t.x+shift(t.y)+.5+(t.dx||0),y:t.y+.5+(t.dy||0)}))
  const sites=[]
+ const seats=new Map((g.towns||[]).map(t=>[[t.x,t.y].join(','),t]))
+ const forts=new Map((active.board?.forts??g.forts??[]).map(t=>[[t.x,t.y].join(','),t.level??1]))
  for(const o of siteSprites(g,L,(type,level)=>buildingSprite[type+level]?.name)){
   const [u,v]=project(o.x/L,o.y/L)
-  sites.push({cell:o.cell,light:lightAt(active.mesh,o.x/L,o.y/L),id:o.variant,sprite:landscape.site(o,spriteFor(o.variant)),u,v,w:o.scale*S,h:1,layer:o.layer})
+  const key=o.cell.join(','),seat=o.layer===4&&seats.get(key)
+  const base=landscape.site(o,spriteFor(o.variant))
+  const art=seat&&['capital','town'].includes(base.name)?towns.city(seat,forts.get(key)??seat.fortLevel??0,base):base
+  sites.push({cell:o.cell,light:lightAt(active.mesh,o.x/L,o.y/L),id:o.variant,sprite:art,u,v,w:art.cityKey?1.28*art.cityScale*S:o.scale*S,h:1,layer:o.layer})
  }
  tracks=planTracks(g,sites)
  accessTracks=planAccess(tracks,sites)

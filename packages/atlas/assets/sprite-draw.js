@@ -7,7 +7,7 @@ const reduced=new Map();
 function spriteAt(s,span){
  let image=s.image,step=0;
  while(image.width>span*2.15&&image.width>60){
-  const key=s.name+'/'+(++step);
+  const key=(s.cityKey||s.name)+'/'+(++step);
   if(!reduced.has(key)){
    const tile=document.createElement('canvas');
    tile.width=Math.ceil(image.width/2);
