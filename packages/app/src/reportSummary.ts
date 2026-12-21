@@ -53,7 +53,7 @@ export function scienceCard(rows: readonly Ahead[], go: () => void): HTMLElement
 /** Картинка боя: флаги сторон и по полку каждой, лицом друг к другу; у защитника без полков — форт. */
 export function battleArt(view: BattleView): HTMLElement {
   const troop = (kind: string | undefined, back: boolean): HTMLElement | null => (kind ? el('span', { className: back ? 'back' : '' }, figure('regiments', kind)) : null);
-  return el('span', { className: 'eart battle' }, el('span', { className: 'eflags' }, view.attacker.who ? flagImg(view.attacker.who) : null, view.defender.who ? flagImg(view.defender.who) : null),
+  return el('span', { className: 'eart fight' }, el('span', { className: 'eflags' }, view.attacker.who ? flagImg(view.attacker.who) : null, view.defender.who ? flagImg(view.defender.who) : null),
     troop(view.attacker.troops[0]?.kind, false), view.defender.troops.length ? troop(view.defender.troops[0]!.kind, true) : view.fort.from > 0 ? el('span', { className: 'back' }, icon('fort')) : null);
 }
 

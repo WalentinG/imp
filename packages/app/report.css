@@ -151,7 +151,7 @@
 .repoch:hover{background:#f6ecd2}.repoch.hurt{border-color:#d9a79a;background:#f8e3dc}
 .eart{position:relative;flex:none;display:flex;align-items:flex-end;justify-content:center;width:120px;height:100px;border-radius:10px;background:#efe1bd;overflow:hidden}
 .eart>.fig,.eart>.ico,.eart>.art,.eart>.sign{width:84px;height:84px;margin:auto;object-fit:contain}.eart>.flag{width:72px;height:48px;margin:auto}
-.eart.battle>span:not(.eflags){display:grid;place-items:end center;width:62px;height:92px}.eart.battle .fig{width:62px;height:92px;object-fit:contain;object-position:bottom}.eart.battle .ico{width:54px;height:54px;margin:0 0 6px}.eart.battle .back .fig{transform:scaleX(-1)}
+.eart.fight>span:not(.eflags){display:grid;place-items:end center;width:62px;height:92px}.eart.fight .fig{width:62px;height:92px;object-fit:contain;object-position:bottom}.eart.fight .ico{width:54px;height:54px;margin:0 0 6px}.eart.fight .back .fig{transform:scaleX(-1)}
 .eflags{position:absolute;top:4px;left:4px;display:flex;gap:3px}.eflags .flag{width:24px;height:16px}
 .etext{display:grid;gap:2px}.etext small{color:#6f624a;font-size:13px}.etext b{font-size:16px;line-height:1.2}
 
