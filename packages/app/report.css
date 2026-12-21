@@ -114,3 +114,49 @@
   .report .tstrip{position:sticky;top:0;z-index:1;margin-bottom:10px;background:#f8f2e3 url(art/decor/paper.webp) 0 0/320px}
 }
 @media (max-width:640px){.report .ttab{flex:1 1 0;justify-content:center;padding:0 2px;gap:0}.report .ttab span,.report .ttab b{display:none}}
+
+/* Гонка к победе (standingView.ts): держава полосой до нужного числа областей, своя выделена */
+.plate h3{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:4px 12px}.plate h3 small{font:500 15px/1.2 Alegreya,serif;color:#6f624a}
+.plate ul.race{display:grid;grid-auto-flow:row;grid-template-columns:1fr;grid-template-rows:none;gap:2px;margin-top:8px}
+.race li,.raxis{display:grid;grid-template-columns:34px minmax(110px,170px) minmax(0,1fr) 30px;gap:10px;padding:3px 6px;border:0;border-radius:8px}
+.race li.me{background:#fdf0d0}
+.rname{display:grid;line-height:1.1}
+.rbar{display:block;height:14px;border-radius:7px;background:#eadcb8;overflow:hidden}.rbar i{display:block;height:100%;border-radius:7px;background:#8f8676}
+.race li.me .rbar i{background:#c8202e}.race li.first .rbar i,.race li.won .rbar i{background:#3f6b3a}
+.raxis{padding-block:0;color:#6f624a;font-size:13px}.raxis>span:nth-child(3){display:flex;justify-content:space-between}
+
+/* Сводка итога (reportSummary.ts): отказы карточками, казна было → стало, наука, события эпохи */
+.report .part.first{gap:6px}
+.report .part.first .line.hurt{border:1.5px solid #d9a79a;background:#f8e3dc}
+.report .part.first .line.hurt.leads:hover{background:#f3d6cb}
+.rcard{display:grid;gap:8px;padding:10px 14px;border:1.5px solid #c9a865;border-radius:12px;background:#fffaf0d9}
+.rcard h4{display:flex;align-items:center;gap:8px;margin:0;font:700 20px/1 var(--sc,serif)}.rcard h4 .ico{width:32px;height:32px;margin:0}
+.rpurse{grid-template-columns:minmax(0,1fr) minmax(180px,250px);align-items:start;gap:12px}
+.rmain{display:grid;gap:6px}
+.rflow{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;font-size:18px;color:#6f624a}.rflow em{font-style:normal;color:#1f6b4c;font-weight:700}.rflow em.out{color:var(--bad)}.rflow i{font-style:normal}
+.rflow b{color:var(--ink);font:700 34px/1 var(--sc,serif)}.rflow.owe b{color:var(--bad)}
+.rcoins{display:flex;flex-wrap:wrap;gap:2px 14px}
+.rcoin{display:inline-flex;align-items:center;gap:4px;padding:2px 4px;border:0;border-radius:6px;background:none;color:#4a3f2c;font:15px/1.1 Alegreya,serif;cursor:pointer}.rcoin:hover{background:#efe3c4}
+.rcoin i{display:grid;place-items:center;width:22px;height:22px}.rcoin i>*{width:22px;height:22px;margin:0;object-fit:contain}.rcoin i .flag{height:15px}
+.rcoin b{color:#1f6b4c}.rcoin.out b{color:var(--bad)}
+.rnote{display:grid;gap:4px;padding:8px 12px;border-radius:10px;background:#f4ead2;color:#4a3f2c;font-size:14px;line-height:1.25}.rnote b{font-size:15px}
+.rtech{display:grid;grid-template-columns:44px minmax(0,1fr) 14px;align-items:center;gap:10px;width:100%;padding:4px 2px;border:0;border-top:1px solid #e8d9b5;background:none;color:var(--ink);text-align:left;font:inherit;cursor:pointer}.rtech:hover{background:#efe3c4}
+.rtpic{display:grid;place-items:center;width:44px;height:44px}.rtpic .art{position:relative;display:grid;place-items:center}.rtpic .fig,.rtpic .ico{width:42px;height:42px;margin:0;object-fit:contain}.rtpic .art>b{position:absolute;right:-2px;bottom:-2px;font-size:12px}
+.rttext{display:grid;gap:3px}.rttext>b{font-size:16px}.rttext>b small{font-weight:400;color:#6f624a}.rttext>small{color:#6f624a;font-size:13px}
+.rtbar{display:block;height:8px;border-radius:4px;background:#eadcb8;overflow:hidden}.rtbar i{display:block;height:100%;background:#3f6b3a}
+.rtech>em,.rtech em{color:#b39a68;font:700 20px/1 var(--sc,serif);font-style:normal}
+.repochs{display:grid;gap:6px}.repochs>small{color:#6f624a;font-size:14px}
+.rerow{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));gap:10px}
+.repoch{display:flex;align-items:center;gap:12px;padding:8px 10px;border:1.5px dashed #c9a865;border-radius:12px;background:#fffaf0d9;color:var(--ink);text-align:left;font:inherit;cursor:pointer}
+.repoch:hover{background:#f6ecd2}.repoch.hurt{border-color:#d9a79a;background:#f8e3dc}
+.eart{position:relative;flex:none;display:flex;align-items:flex-end;justify-content:center;width:120px;height:100px;border-radius:10px;background:#efe1bd;overflow:hidden}
+.eart>.fig,.eart>.ico,.eart>.art,.eart>.sign{width:84px;height:84px;margin:auto;object-fit:contain}.eart>.flag{width:72px;height:48px;margin:auto}
+.eart.battle>span:not(.eflags){display:grid;place-items:end center;width:62px;height:92px}.eart.battle .fig{width:62px;height:92px;object-fit:contain;object-position:bottom}.eart.battle .ico{width:54px;height:54px;margin:0 0 6px}.eart.battle .back .fig{transform:scaleX(-1)}
+.eflags{position:absolute;top:4px;left:4px;display:flex;gap:3px}.eflags .flag{width:24px;height:16px}
+.etext{display:grid;gap:2px}.etext small{color:#6f624a;font-size:13px}.etext b{font-size:16px;line-height:1.2}
+
+/* Кнопки итога: «К началу» мелко слева, «Дальше» крупно справа */
+.leave:has(.small){justify-content:space-between;align-items:center}
+.leave .begin.small{flex:none;min-height:36px;padding:4px 14px;border-width:1.5px;border-radius:10px;font-size:15px;color:#6f624a}
+@media (min-width:1000px){.leave .begin.small{min-height:38px;font-size:16px}}
+@media (max-width:640px){.rpurse{grid-template-columns:1fr}.eart{width:96px;height:84px}.race li,.raxis{grid-template-columns:28px minmax(92px,120px) minmax(0,1fr) 24px;gap:6px}.rname small{font-size:12px}}

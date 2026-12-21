@@ -43,5 +43,5 @@ export const eventPart = (type: string): Section => EVENTS[type] ?? MODULES[type
 /** Статья денег (`ITEMS` в `turnMoney.ts`) — раздел. */
 export const ITEM_PART: Readonly<Record<string, Section>> = {
   industry: 'production', civilians: 'works', army: 'forces', navy: 'forces', technology: 'science', trade: 'market', sales: 'market',
-  diplomacy: 'countries', profit: 'countries', riches: 'riches', plunder: 'forces', interest: 'production',
+  diplomacy: 'countries', profit: 'countries', riches: 'riches', plunder: 'forces', interest: 'production', selloff: 'production',
 };

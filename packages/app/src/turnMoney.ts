@@ -1,5 +1,6 @@
 // Деньги хода по статьям: куда ушли и откуда пришли. Один словарь статей на итог хода и на лист «Конец хода». DOM нет.
 import type { GameEvent, PowerId } from '@imp/rules';
+import { cashed } from '@imp/rules/content';
 
 /** Статья: знак (как у строки итога), имя и сумма. */
 export interface Coin {
@@ -23,6 +24,7 @@ export const ITEMS: Readonly<Record<string, { sign: string; text: string }>> = {
   profit: { sign: 'deed:colony', text: 'Доход колоний' },
   riches: { sign: 'gold', text: 'Богатства' },
   plunder: { sign: 'money', text: 'Добыча' },
+  selloff: { sign: 'money', text: 'Распродажа за долг' },
 };
 
 const coin = (key: string, n: number): Coin => ({ key, n, ...(ITEMS[key] ?? { sign: 'money', text: key }) });
@@ -38,7 +40,7 @@ export const total = (coins: readonly Coin[]): number => coins.reduce((sum, c) =
 
 type Data = Record<string, any>; // данные событий описаны в api модулей; здесь читаются только названные поля
 
-/** Деньги прошлого хода по событиям: списанное складом (рынок — по сделкам), проценты, выручка и прочий приход. */
+/** Деньги прошлого хода по событиям: списанное складом (рынок — по сделкам), проценты, выручка, распродажа за долг, добыча и прочий приход — всё, что меняет казну. */
 export function moneyOf(events: readonly GameEvent[], me: PowerId): { spent: Coin[]; got: Coin[] } {
   const spent: [string, number][] = [];
   const got: [string, number][] = [];
@@ -52,6 +54,9 @@ export function moneyOf(events: readonly GameEvent[], me: PowerId): { spent: Coi
     else if (type === 'trade/profit' && d.power === me) got.push(['profit', d.money ?? 0]);
     else if (type === 'transport/riches' && d.power === me) got.push(['riches', d.money ?? 0]);
     else if (type === 'stock/plundered') (d.power === me ? got : d.from === me ? spent : []).push(['plunder', d.money ?? 0]);
+    else if (type === 'credit/sold' && d.power === me) got.push(['selloff', d.sum ?? 0]);
+    // Й34: перехваченные богатства — деньги перехватчику.
+    else if (type === 'navy/caught' && d.hunter === me) got.push(['plunder', cashed(d.prize ?? {}).money]);
   }
   return { spent: tally(spent), got: tally(got) };
 }

@@ -1,15 +1,3 @@
-/* Казна табличкой (moneyView.ts): итог хода и лист «Конец хода». */
-.till{display:grid;gap:8px;padding:10px 14px 10px;border-radius:6px;background:#6b533012;box-shadow:inset 0 0 0 1px #6b533026}
-.till-part{display:grid;gap:4px}
-.till-head{display:flex;justify-content:space-between;align-items:baseline;font:700 19px/1.1 var(--sc,serif);color:#4a3d25}
-.till-head b{font-size:22px}.till-part.out .till-head b{color:var(--bad)}.till-part.in .till-head b{color:#1f6b4c}
-.coins{display:flex;flex-wrap:wrap;gap:4px 18px}
-.coin{display:inline-flex;align-items:center;gap:6px;font-size:16px;color:#5d4f35}
-.coin i{display:grid;place-items:center;width:30px;height:30px}.coin i>*{width:30px;height:30px;margin:0;object-fit:contain}.coin i .flag{height:20px}
-.coin b{color:var(--ink);font-weight:700}
-.till-rest{display:flex;align-items:center;gap:8px;padding-top:7px;border-top:1px solid #cdb98c;font:700 20px/1 var(--sc,serif)}
-.till-rest span{flex:1}.till-rest .ico{width:32px;height:32px;margin:0}.till-rest b{font-size:24px}.till-rest.owe b{color:var(--bad)}
-
 /* Лист «Конец хода»: в багете посреди затемнённого экрана, на телефоне — снизу во всю ширину. */
 .game>.endturn{grid-area:1/1/-1/-1;position:absolute;inset:0;z-index:4;display:grid;place-items:center;background:#1d160b8c}
 .endturn[hidden]{display:none}

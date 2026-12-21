@@ -14,7 +14,8 @@ import { provinceCell, provinceName } from './places.ts';
 import { claimText, REPEATED } from './refusals.ts';
 import { allianceSign, orderSign } from './reportSigns.ts';
 import { NEW_WORLD, colonyLine, discoveries } from './newWorldReport.ts';
-import { moneyOf, type Coin } from './turnMoney.ts';
+import { moneyOf, total, type Coin } from './turnMoney.ts';
+import { purseOf, type Purse } from './purse.ts';
 import { knowledge } from './unknown.ts';
 import { orderCell } from './unitOrders.ts';
 import { eventPart, orderPart, type Section } from './turnParts.ts';
@@ -42,13 +43,23 @@ export interface Line {
   readonly battle?: Battle;
   /** Вкладка строки (`turnParts.ts`); `report` ставит её каждой. */
   readonly part?: Section;
+  /** Событие эпохи — бой, война, открытые земли, найденная руда: в сводке оно ещё и карточкой с картинкой. */
+  readonly epoch?: true;
 }
 
 export interface Report {
   readonly ending: Ending | null;
   readonly lines: readonly Line[];
   /** Деньги хода по статьям и что в казне теперь. */
-  readonly money: { readonly spent: readonly Coin[]; readonly got: readonly Coin[]; readonly now: number };
+  readonly money: {
+    readonly spent: readonly Coin[];
+    readonly got: readonly Coin[];
+    readonly now: number;
+    /** Казна до хода: что в ней теперь, плюс траты, минус приход. */
+    readonly before: number;
+    /** Что покажет верх экрана на новый ход и почему (`purse.ts`). */
+    readonly map: Purse;
+  };
   /** Перевозка хода по портам; её не было — null. */
   readonly freight: Freight | null;
   /** Богатства хода: что приехало, сколько денег дало и что пропало; не было — null. */
@@ -116,6 +127,9 @@ const OWN: Readonly<Record<string, readonly [rank: number, write: Writer]>> = {
   }],
 };
 
+/** События эпохи: бой, война, падение, взятая область, открытые земли и найденная руда. */
+const EPOCH = new Set(['army/battle', 'navy/battle', 'diplomacy/war', 'politics/fallen', 'army/captured', 'politics/captured', 'civilians/discovered', 'civilians/surveyed']);
+
 /** Поле `cell`, только если клетка есть. */
 const placed = (cell: Line['cell']): Pick<Line, 'cell'> => (cell ? { cell } : {});
 
@@ -146,7 +160,8 @@ export function report(party: Party): Report {
     const before = lines.length;
     const part = refused ? orderPart(refused.order) : eventPart(event.type);
     tell(event, d, refused);
-    for (let i = before; i < lines.length; i++) lines[i] = { part, ...lines[i]! };
+    const epoch = EPOCH.has(event.type) && (event.type !== 'civilians/surveyed' || !!d.found);
+    for (let i = before; i < lines.length; i++) lines[i] = { part, ...(epoch ? { epoch: true as const } : {}), ...lines[i]! };
   }
   /** Строки одного события. */
   function tell(event: GameEvent, d: Data, refused: ReturnType<typeof refusal>): void {
@@ -186,7 +201,9 @@ export function report(party: Party): Report {
     const side = `${sold ? 'покупател' : 'продав'}${sides.length > 1 ? (sold ? 'и' : 'цы') : sold ? 'ь' : 'ец'}`;
     lines.push({ rank: 4, part: 'market', tab: 'Рынок', sign: good, text: `${key} × ${count} по ${price} — ${side} ${sides.join(', ')}` });
   }
-  const money = { ...moneyOf(party.events, me), now: (seen.state.modules[STOCK] as StockState)[me]?.money ?? 0 };
+  const flows = moneyOf(party.events, me);
+  const now = (seen.state.modules[STOCK] as StockState)[me]?.money ?? 0;
+  const money = { ...flows, now, before: now + total(flows.spent) - total(flows.got), map: purseOf(seen, party.draft, me) };
   const freight = shippedFreight(seen, me, events);
   return { ending: endingOf(party), money, freight, riches: shippedRiches(freight), lines: lines.map((line, i) => [line, i] as const).sort(([a, i], [b, j]) => a.rank - b.rank || i - j).map(([line]) => line) };
 }

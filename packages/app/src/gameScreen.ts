@@ -18,9 +18,7 @@ import { mapView } from './mapView.ts';
 import { marketScreen } from './marketScreen.ts';
 import { powerName } from './names.ts';
 import { politics, type Party } from './party.ts';
-import { salesIncome } from './quickSale.ts';
-import { spending } from './economyNeeds.ts';
-import { STOCK, type StockState } from '@imp/rules/modules/stock';
+import { purseOf } from './purse.ts';
 import { reportScreen } from './reportScreen.ts';
 import { scienceScreen } from './scienceScreen.ts';
 import { sidePanel } from './sidePanel.ts';
@@ -161,8 +159,7 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
     const { game, me } = (last = now);
     const seen = seenOf(now);
     // Казна — за вычетом всего, что запланировано на этот ход.
-    const money = ((seen.state.modules[STOCK] as StockState)[me]?.money ?? 0) - (spending(seen, now.draft, me).money ?? 0);
-    const income = salesIncome(seen, now.draft, me);
+    const { money, income } = purseOf(seen, now.draft, me);
     const [held, goal] = [provincesHeld(game.state.settings, politics(game), me), provincesToWin(game.board, game.state.settings)];
     const flag = `art/flags/${me}.svg`;
     const who = (): HTMLElement => {

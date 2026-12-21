@@ -1,4 +1,4 @@
-// Лист «Власть над Старым Светом» в итоге хода: условие победы, счёт держав и карта обоих Светов красками владельцев.
+// Власть над Старым Светом в итоге хода: гонка к победе полосками с флагами и карта обоих Светов красками владельцев.
 import type { Game, PowerId } from '@imp/rules';
 import { newWorld } from '@imp/rules/modules/politics';
 import { mapColor } from './atlas.ts';
@@ -14,10 +14,14 @@ const STATE: Readonly<Record<NonNullable<PowerStanding['state']>, string>> = { w
 /** Сторона клетки в точках рисунка — как в `realmShapes.ts`. */
 const SIDE = 10;
 
-function row({ id, held, state }: PowerStanding, me: PowerId): HTMLElement {
-  return el('li', { className: [state ?? '', id === me ? 'me' : ''].join(' ').trim() },
+/** Держава полосой: флаг, имя, полоса до победы и число; своя выделена. */
+function row({ id, held, state }: PowerStanding, me: PowerId, needed: number): HTMLElement {
+  const bar = el('i');
+  bar.style.width = `${Math.min(100, (held * 100) / needed)}%`;
+  return el('li', { className: [state ?? '', id === me ? 'me' : ''].join(' ').trim(), title: `${powerName(id)}: ${held} из ${needed}` },
     el('img', { className: 'flag', src: `art/flags/${id}.svg`, alt: '' }),
-    el('span', {}, powerName(id), state && el('small', { textContent: STATE[state] })),
+    el('span', { className: 'rname' }, powerName(id), state && el('small', { textContent: STATE[state] })),
+    el('span', { className: 'rbar' }, bar),
     el('b', { textContent: state === 'fallen' ? '—' : String(held) }));
 }
 
@@ -50,15 +54,14 @@ export function standingView(party: Party, seen: Game): HTMLElement {
     const cell = owner && settings.powers.includes(owner) && !far.has(Number(province)) ? provinceCell(seen, me, Number(province)) : undefined;
     return cell ? [{ ...cell, id: owner! }] : [];
   });
-  const list = el('ul', {}, ...powers.map((p) => row(p, me)));
-  list.style.setProperty('--rows', String(Math.ceil(powers.length / 2)));
+  const list = el('ul', { className: 'race' }, ...[...powers].sort((a, b) => b.held - a.held).map((p) => row(p, me, needed)));
   const maps = [realmMap(seen, me, true), realmMap(seen, me, false)];
 
   return el('div', { className: 'standing' },
     el('div', { className: 'plate' },
-      el('h3', { textContent: 'Власть над Старым Светом' }),
-      el('p', { textContent: `Для победы нужно ${needed} областей` }),
-      list),
+      el('h3', {}, `Гонка к ${needed} областям`, el('small', { textContent: `у кого ${needed} — победа` })),
+      list,
+      el('div', { className: 'raxis' }, el('span'), el('span'), el('span', {}, el('span', { textContent: '0' }), el('span', { textContent: String(Math.round(needed / 2)) }), el('span', { textContent: `${needed} ✦` })), el('span'))),
     el('div', { className: 'maps' },
       !!maps[0] && world(me, maps[0], color, 'Новый Свет', []),
       !!maps[1] && world(me, maps[1], color, 'Старый Свет', towns)));

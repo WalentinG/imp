@@ -1,5 +1,6 @@
 // Экран итога хода: открывается сам после «Закончить ход». Разворот книги: слева — ход, год и власть над Старым Светом,
-// справа — события хода вкладками (`turnTabs.ts`), «Сводка» первой; в конце партии слева крупно — чем она кончилась. Строка боя открывает лист боя.
+// справа — события хода вкладками (`turnTabs.ts`), «Сводка» первой: отказы, казна, наука, разделы, события эпохи карточками (`reportSummary.ts`);
+// в конце партии слева крупно — чем она кончилась. Строка боя открывает лист боя.
 import { battleSheet } from './battleSheet.ts';
 import { battleView } from './battleView.ts';
 import { el, fill } from './dom.ts';
@@ -11,7 +12,10 @@ import { icon } from './icons.ts';
 import { politics, type Party } from './party.ts';
 import { flagImg, signOf } from './signView.ts';
 import { standingView } from './standingView.ts';
-import { ledger } from './moneyView.ts';
+import { battleArt, epochCards, purseCard, scienceCard } from './reportSummary.ts';
+import { autoPlan } from './autoStudy.ts';
+import { researchPlanOf } from './researchOrders.ts';
+import { studiesOf, type Ahead } from './turnAhead.ts';
 import { RANKS, report, type Line, type Report } from './turnReport.ts';
 import type { Freight } from './freight.ts';
 import { freightView } from './freightView.ts';
@@ -48,6 +52,10 @@ export interface ReportView {
   readonly money?: Report['money'];
   /** Богатства хода: нет — раздела «Богатство» нет. */
   readonly riches?: RichesSum | null;
+  /** Номер нового хода: на него держатся планы. */
+  readonly turn?: number;
+  /** Наука плана с накопленным и сроком (`turnAhead.ts`). */
+  readonly science?: readonly Ahead[];
 }
 
 /** Товары строки картинками с числом. */
@@ -60,12 +68,6 @@ function words(line: Line): HTMLElement {
   if (cut < 0) return el('span', { className: 'say' }, el('b', { textContent: line.text }));
   const [head, rest] = [line.text.slice(0, cut), line.text.slice(cut + 2)];
   return el('span', { className: 'say' }, head !== RANKS[line.rank] && el('small', { textContent: head }), line.goods ? goodsOf(line.goods) : el('b', { textContent: rest[0]!.toUpperCase() + rest.slice(1) }));
-}
-
-/** «Казна»: сколько потрачено и получено за ход и по каким статьям; денег не трогали — таблички нет. */
-function purse(money: ReportView['money']): HTMLElement | null {
-  if (!money || (!money.spent.length && !money.got.length)) return null;
-  return el('section', { className: 'part purse-part' }, el('h3', { textContent: 'Казна' }), ledger(money.spent, money.got, { text: 'В казне теперь', n: money.now }));
 }
 
 /** Шапка листа: флаг, ход и год — или конец партии крупно: «Ваша держава пала» и ниже остальное. */
@@ -92,7 +94,7 @@ function numbers(id: Section, own: readonly Line[], money: ReportView['money']):
 }
 
 /** Левая и правая страницы и кнопки. Справа — вкладки: «Сводка» (казна, плохое, строка на раздел) и разделы. `aside` — что ещё на левой. */
-export function reportView(view: ReportView, go: (line: Line) => void, buttons: readonly HTMLElement[], aside: HTMLElement | null = null, freight: Freight | null = null, look: (cell: { x: number; y: number }) => void = () => {}): HTMLElement[] {
+export function reportView(view: ReportView, go: (line: Line) => void, buttons: readonly HTMLElement[], aside: HTMLElement | null = null, freight: Freight | null = null, look: (cell: { x: number; y: number }) => void = () => {}, art: (line: Line) => HTMLElement | null = () => null): HTMLElement[] {
   let shown = 0;
   const row = (line: Line): HTMLElement => {
     const leads = !!(line.cell || line.tab || line.battle);
@@ -109,10 +111,13 @@ export function reportView(view: ReportView, go: (line: Line) => void, buttons: 
     shown = 0;
     const { riches } = view;
     const briefs = PARTS.flatMap(({ id }) => (id === 'riches' && riches ? [brief(id, richesNumbers(riches), riches.lostMoney > 0, () => book?.open(id))] : id === 'summary' || !of(id).length ? [] : [brief(id, numbers(id, of(id), view.money), of(id).some((l) => l.bad), () => book?.open(id))]));
+    const money = view.money && purseCard(view.money, view.turn ?? 0, (key) => (of(ITEM_PART[key] ?? 'production').length ? book?.open(ITEM_PART[key] ?? 'production') : undefined));
     return [
-      purse(view.money),
       bad.length ? el('section', { className: 'part first' }, ...bad.map(row)) : null,
+      money ?? null,
+      scienceCard(view.science ?? [], () => go({ rank: 2, text: '', tab: 'Наука' })),
       briefs.length ? el('div', { className: 'tbriefs' }, ...briefs) : el('p', { className: 'calm', textContent: 'Ничего заметного не случилось.' }),
+      epochCards(view.lines, art, go),
     ];
   };
   const tabs = PARTS.map(({ id }): Tab => {
@@ -149,10 +154,13 @@ export function reportScreen(actions: ReportActions): ReportScreen {
         lines,
         money,
         riches,
+        turn,
+        science: studiesOf(seenOf(party), party.me, researchPlanOf(seenOf(party), party.study.auto ? autoPlan(party).draft : party.draft, party.me)),
       };
+      // «К началу» мелко и в стороне: рядом с «Дальше» из партии легко выйти нечаянно.
       const buttons = ending
         ? [act('Новая партия', actions.toStart, true), act('Посмотреть карту', close)]
-        : [act('Дальше', () => (close(), actions.done?.()), true)];
+        : [el('button', { type: 'button', className: 'begin small', textContent: 'К началу', onclick: actions.toStart }), act('Дальше', () => (close(), actions.done?.()), true)];
       const leave = (line: Line): void => (close(), actions.go(line));
       /** Строка боя открывает лист боя поверх итога; с листа — на клетку области. */
       const go = (line: Line): void => {
@@ -160,7 +168,7 @@ export function reportScreen(actions: ReportActions): ReportScreen {
         const sheet = battleSheet(battleView(party, line.battle), () => sheet.remove(), line.cell ? () => (sheet.remove(), leave(line)) : null);
         root.append(sheet);
       };
-      fill(root, ...reportView(view, go, buttons, standingView(party, seenOf(party)), freight, (cell) => leave({ rank: 3, text: '', cell })));
+      fill(root, ...reportView(view, go, buttons, standingView(party, seenOf(party)), freight, (cell) => leave({ rank: 3, text: '', cell }), (line) => (line.battle ? battleArt(battleView(party, line.battle)) : null)));
       root.hidden = false;
       root.scrollTop = 0;
     },
