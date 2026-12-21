@@ -203,14 +203,15 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
     const self = under && selfAt(under);
     const same = spot && marks.picked === `${spot.x},${spot.y}`;
     const signs = under ? aimAt(under) : [];
-    // Пока выбирают место, синим горит только то, где касание прикажет: значки и подсветка говорят одно. Своя фигура, которую касание выберет, растёт, как обычно.
+    // Пока выбирают место, голубым горит только то, где касание прикажет: курсор и подсветка говорят одно. Своя фигура, которую касание выберет, растёт, как обычно.
     const idle = marks.hints.length > 0 && !!marks.aim && !signs.length;
-    const quiet = !map || !spot || (same && !figure && !self) || (idle && !figure && !self);
+    const quiet = !map || !spot || (same && !figure && !self);
     glass.innerHTML = quiet || !map || !spot ? '' : drawHover({ cell: { x: spot.x, y: spot.y }, figure, self, signs }, idle ? { hints: [] } : marks, CELL, map);
     const town = spot && shown?.towns.some((t) => t.x === spot.x && t.y === spot.y);
     const work = spot && marks.hints.some((h) => h.x === spot.x && h.y === spot.y);
-    // Курсор — значок того, что сделает нажатие; иначе рука там, где нажать есть смысл.
-    canvases.style.cursor = aimCursor(signs, () => hover(over)) ?? (work || self || (!marks.hints.length && (figure || town)) ? 'pointer' : '');
+    // Выбран тот, кто ждёт приказа, — курсор его инструмент; над другим своим отрядом и там, где нажать есть смысл, — рука.
+    const other = !!figure && !signs.length;
+    canvases.style.cursor = (under && !other && !(self && !signs.length) ? aimCursor(signs, marks.tool ?? null) : null) ?? (work || self || other || (!marks.hints.length && town) ? 'pointer' : '');
   };
   /** Значки у курсора: ответ клетки считается один раз, пока не сменились клетка и отметки. */
   let aimed: { key: string; signs: readonly string[] } | null = null;

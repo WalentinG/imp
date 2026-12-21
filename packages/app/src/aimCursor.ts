@@ -1,59 +1,45 @@
-// Курсор карты — значок приказа: что сделает нажатие; товара на работу нет — значок перечёркнут. Точка нажатия — середина первого значка. Курсор — картинка SVG без внешних файлов, поэтому иконки листа вписаны в неё данными.
-import { iconPlace } from './icons.ts';
+// Курсор карты — инструмент выбранного: у строителя топор, у инженера дорога, у корабля штурвал. Над местом приказа он становится знаком того, что сделает нажатие; где приказать нечего или нет товара — тот же инструмент бледный, с красным запретом.
+// Картинка SVG без внешних файлов, точка нажатия — середина знака.
 import { SIGNS } from './mapSigns.ts';
 
-const COLS = 7;
-const STEP = 22;
-/** Радиус значка: курсор не выше 32 точек — больше браузер может не показать. */
-const R = 15;
+/** Инструмент выбранного, пока курсор не над местом приказа. */
+const TOOLS: Readonly<Record<string, string>> = { builder: 'axe', engineer: 'road', explorer: 'spyglass', railBuilder: 'rail', merchant: 'buy', fleet: 'sail', army: 'march' };
+/** Чем строитель берёт товар клетки; прочее, хлев и конюшню, строит молотом. */
+const HANDS: Readonly<Record<string, string>> = {
+  timber: 'axe',
+  ...Object.fromEntries(['grain', 'cotton', 'sugarCane', 'tobacco', 'spices'].map((good) => [good, 'sickle'])),
+  ...Object.fromEntries(['iron', 'coal', 'copper', 'tin', 'silver', 'gold', 'gems', 'diamonds'].map((good) => [good, 'prospect'])),
+};
 
-let sheet: HTMLImageElement | null = null;
-const crops = new Map<string, string>();
-/** Иконка листа картинкой-данными; лист ещё грузится — `null`, а `ready` позовут, когда он придёт. */
-function cropOf(name: string, ready: () => void): string | null {
-  const known = crops.get(name);
-  if (known) return known;
-  const place = iconPlace(name);
-  if (!place) return null;
-  if (!sheet) {
-    sheet = new Image();
-    sheet.src = 'icons.webp';
-  }
-  if (!sheet.complete || !sheet.naturalWidth) {
-    sheet.addEventListener('load', ready, { once: true });
-    return null;
-  }
-  const side = sheet.naturalWidth / COLS;
-  const canvas = Object.assign(document.createElement('canvas'), { width: 64, height: 64 });
-  canvas.getContext('2d')!.drawImage(sheet, place[0] * side, place[1] * side, side, side, 0, 0, 64, 64);
-  crops.set(name, canvas.toDataURL());
-  return crops.get(name)!;
+/** Имя знака курсора для ответа клетки. */
+function toolOf(sign: string, kind: string): string {
+  if (sign === 'ship:battle') return 'spyglass';
+  if (SIGNS[sign]) return sign;
+  return kind === 'merchant' ? 'buy' : HANDS[sign] ?? 'improve';
 }
 
+/** Сторона картинки: больше 32 точек браузер прячет только у самого края окна, а там рамка. */
+const SIDE = 48;
+const BAN = '<circle r="5.200" fill="#fff8ea" stroke="#fff8ea" stroke-width="3.600"/><circle r="5.200" fill="none" stroke="#c22d1f" stroke-width="2.300"/><path d="M-3.500 -3.500L3.500 3.500" stroke="#c22d1f" stroke-width="2.300"/>';
+/** Светлая кайма: тот же рисунок, обведённый толще, — знак читается и на лесу, и на пашне. */
+const drawn = (name: string, x: number, size: number, off: boolean): string =>
+  `<g transform="translate(${x} ${SIDE / 2}) scale(${size})"${off ? ' opacity=".8"' : ''}><g class="h">${SIGNS[name]}</g>${SIGNS[name]}</g>`;
+
 const made = new Map<string, string>();
-/** Значение `cursor` для значков приказов; пусто — `null`. Иконка листа ещё не готова — пока рука, потом `ready`. */
-export function aimCursor(signs: readonly string[], ready: () => void): string | null {
-  if (!signs.length) return null;
-  const key = signs.join(' ');
+/** Значение `cursor`: `signs` — ответ клетки, `kind` — кто выбран; ничего не выбрано — `null`. */
+export function aimCursor(signs: readonly string[], kind: string | null): string | null {
+  if (!kind) return null;
+  const key = `${kind} ${signs.join(' ')}`;
   const known = made.get(key);
   if (known) return known;
-  // `no:` — товара на работу нет: значок перечёркнут.
-  const crossed = signs.map((sign) => sign.startsWith('no:'));
-  const insides = signs.map((full) => {
-    const sign = full.replace(/^no:/, '');
-    if (SIGNS[sign]) return SIGNS[sign];
-    const data = cropOf(sign, ready);
-    return data === null ? (iconPlace(sign) ? null : '') : `<image href="${data}" x="-9.500" y="-9.500" width="19" height="19"/>`;
-  });
-  if (insides.some((i) => i === null)) return 'pointer';
-  const shown = insides.flatMap((inside, i) => (inside ? [{ inside: inside as string, no: crossed[i]! }] : []));
-  if (!shown.length) return 'pointer';
-  const slash = `<path d="M${-R + 4} ${R - 4}L${R - 4} ${-R + 4}" stroke="#fffaf0" stroke-width="5" stroke-linecap="round"/><path d="M${-R + 4} ${R - 4}L${R - 4} ${-R + 4}" stroke="#c0392b" stroke-width="2.600" stroke-linecap="round"/>`;
-  // Первый значок — под точкой нажатия, остальные правее: будет выбор у клетки.
-  const discs = shown.map(({ inside, no }, i) => `<g transform="translate(${R + 1 + i * STEP} ${R + 1})"><circle r="${R}" fill="#1c1710"/><circle r="${R - 1.6}" fill="#fffaf0"/><circle r="${R - 1.6}" fill="none" stroke="${no ? '#c0392b' : '#8fdcff'}" stroke-width="1.400" opacity=".9"/><g transform="scale(1.05)"${no ? ' opacity=".55"' : ''}>${inside}</g>${no ? slash : ''}</g>`).reverse();
-  const [w, h] = [2 * R + 2 + (shown.length - 1) * STEP, 2 * R + 2];
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${discs.join('')}</svg>`;
-  const value = `url("data:image/svg+xml,${encodeURIComponent(svg)}") ${R + 1} ${R + 1}, pointer`;
+  const off = !signs.length || signs.every((sign) => sign.startsWith('no:'));
+  const names = signs.length ? [...new Set(signs.map((sign) => toolOf(sign.replace(/^no:/, ''), kind)))].slice(0, 2) : [TOOLS[kind] ?? 'move'];
+  // Два приказа — два знака рядом: касание спросит, какой.
+  const step = 27;
+  const wide = SIDE + (names.length - 1) * step;
+  const art = names.map((name, i) => drawn(name, SIDE / 2 + i * step, names.length > 1 ? 1.2 : 1.65, off)).join('');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${wide}" height="${SIDE}" viewBox="0 0 ${wide} ${SIDE}"><style>.h *{stroke:#fff8ea;stroke-width:3px;stroke-linejoin:round}</style>${art}${off ? `<g transform="translate(${SIDE - 9} ${SIDE - 9}) scale(.9)">${BAN}</g>` : ''}</svg>`;
+  const value = `url("data:image/svg+xml,${encodeURIComponent(svg)}") ${SIDE / 2} ${SIDE / 2}, pointer`;
   made.set(key, value);
   return value;
 }

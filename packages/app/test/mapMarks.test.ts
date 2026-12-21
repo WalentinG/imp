@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { apart } from '../src/forceOrders.ts';
+import { squares } from '../src/mapSquares.ts';
 import { drawHover, drawMarks, drawWaiting, veilPath, type Art, type Marks } from '../src/mapMarks.ts';
 
 const none: Marks = { picked: null, chosen: null, hints: [], orders: [] };
@@ -16,54 +17,62 @@ const art: Art = {
 };
 const chosen = { x: 2, y: 2, owner: 'england', kind: 'builder' };
 
-test('Отзыв автора: выбранный отряд светится вместо рамки; другая клетка обведена контуром, а не квадратом', () => {
+test('Отзыв автора: выбранный отряд светится вместо рамки; другая клетка — в ровном квадрате', () => {
   const own = drawMarks({ ...none, picked: '2,2', chosen }, 40, art);
   assert.ok(own.includes('glowing') && !own.includes('app-picked'));
   const away = drawMarks({ ...none, picked: '5,5', chosen }, 40, art);
-  assert.ok(away.includes('glowing') && away.includes('M5 5') && !away.includes('<rect'));
+  assert.ok(away.includes('glowing') && away.includes('app-picked') && away.includes(squares([{ x: 5, y: 5 }], 40)));
   assert.ok(drawMarks({ ...none, picked: '7,7' }, 40, art).includes('town'));
 });
 
-test('Отзыв автора: под курсором отряд крупнее без сияния, город светится, пустая клетка — контур', () => {
+test('Отзыв автора: под курсором отряд крупнее без сияния, город светится, пустая клетка — тонкий квадрат', () => {
   const cell = { x: 2, y: 2 };
   assert.ok(drawHover({ cell, figure: chosen }, { hints: [] }, 40, art).includes('plain'));
-  assert.ok(!drawHover({ cell, figure: chosen }, { hints: [] }, 40, art).includes('M2 2'));
+  assert.ok(!drawHover({ cell, figure: chosen }, { hints: [] }, 40, art).includes('app-cell'));
   assert.ok(drawHover({ cell: { x: 7, y: 7 }, figure: null }, { hints: [] }, 40, art).includes('town'));
-  assert.ok(drawHover({ cell, figure: null }, { hints: [] }, 40, art).includes('M2 2'));
+  assert.ok(drawHover({ cell, figure: null }, { hints: [] }, 40, art).includes('app-cell'));
 });
 
-test('Отзыв автора: у перехода стрелки нет — ни на клетках выбора, ни после приказа', () => {
-  const hint = drawMarks({ ...none, hints: [{ x: 1, y: 1, sign: 'move' }] }, 40, art);
-  assert.ok(hint.includes('app-hints') && !hint.includes('<circle'));
-  for (const sign of ['move', 'march']) assert.equal(drawMarks({ ...none, orders: [{ from: { x: 1, y: 1 }, to: { x: 4, y: 1 }, sign, key: 'unit', names: ['a'] }] }, 40, art).match(/<circle/g)?.length, 1, 'только галочка');
-  assert.ok(drawMarks({ ...none, hints: [{ x: 1, y: 1, sign: 'road' }] }, 40, art).includes('<circle'));
+test('Отзыв автора: на карте нет значков — ни на клетках выбора, ни после приказа, ни у спящего; у порта стоят сваи', () => {
+  const hints = ['move', 'road', 'improve', 'grain', 'no:port'].map((sign, x) => ({ x, y: 1, sign }));
+  const order = { from: { x: 1, y: 1 }, to: { x: 4, y: 1 }, sign: 'improve', key: 'unit' as const, names: ['a'] };
+  const drawn = drawMarks({ ...none, hints, orders: [order], sleeping: [chosen] }, 40, art);
+  assert.ok(drawn.includes('app-hints') && drawn.includes('app-nap') && !drawn.includes('<circle') && !drawn.includes('app-pier'));
+  assert.ok(drawMarks({ ...none, hints: [{ x: 1, y: 1, sign: 'port' }] }, 40, art).includes('app-pier'));
 });
 
-test('Отзыв автора: пока выбирают место для работы, под курсором обведена только подходящая клетка', () => {
+test('Отзыв автора: квадраты ровные, соседние клетки — одна фигура без линии между ними', () => {
+  assert.equal(squares([{ x: 0, y: 0 }], 10), 'M0 0h5M0 10h5M5 0h5M5 10h5M0 0v10M10 0v10');
+  const two = squares([{ x: 0, y: 0 }, { x: 1, y: 0 }], 10);
+  assert.ok(!two.includes('M10 0v10') && two.includes('M20 0v10'));
+  // Ряды кладкой: у клетки ниже общая с верхней только половина стороны.
+  const wall = squares([{ x: 0, y: 0 }, { x: 0, y: 1 }], 10);
+  assert.ok(wall.includes('M0 10h5') && !wall.includes('M5 10h5') && wall.includes('M10 10h5'));
+});
+
+test('Отзыв автора: пока выбирают место для работы, под курсором голубым — только подходящая клетка', () => {
   const hints = [{ x: 3, y: 3, sign: 'improve' }, { x: 7, y: 7, sign: 'town' }];
-  assert.equal(drawHover({ cell: { x: 2, y: 2 }, figure: chosen }, { hints }, 40, art), '');
-  assert.equal(drawHover({ cell: { x: 7, y: 8 }, figure: null }, { hints }, 40, art), '');
-  assert.ok(drawHover({ cell: { x: 3, y: 3 }, figure: chosen }, { hints }, 40, art).includes('M3 3'));
+  for (const cell of [{ x: 2, y: 2 }, { x: 7, y: 8 }]) assert.ok(!drawHover({ cell, figure: chosen }, { hints }, 40, art).includes('app-hover'));
+  assert.ok(drawHover({ cell: { x: 3, y: 3 }, figure: chosen }, { hints }, 40, art).includes('app-hover'));
   const town = drawHover({ cell: { x: 7, y: 7 }, figure: null }, { hints }, 40, art);
-  assert.ok(town.includes('M7 7') && !town.includes('<image'));
+  assert.ok(town.includes('app-hover') && !town.includes('<image'));
 });
 
 test('Отзыв автора: пока выбирают, куда послать, под курсором синим горит вся область или зона', () => {
   const cells = [{ x: 3, y: 3 }, { x: 4, y: 3 }];
   const lit = drawHover({ cell: { x: 4, y: 3 }, figure: null }, { hints: cells, zones: [{ cells }] }, 40, art);
-  assert.ok(lit.includes('#8fdcff') && lit.includes('M3 3'));
+  assert.ok(lit.includes('#a9e4ff') && lit.includes('M3 3'));
 });
 
-test('Отзыв автора: у исследователя перечёркнуто то, где уже искали и пусто', () => {
+test('Отзыв автора: где уже искали и пусто — брошенный шурф', () => {
   const marks = drawMarks({ ...none, hints: [{ x: 1, y: 1, sign: 'prospect' }], barren: [{ x: 3, y: 3 }, { x: 4, y: 3 }] }, 40, art);
   assert.equal(marks.split('app-barren').length - 1, 2);
   assert.ok(!drawMarks(none, 40, art).includes('app-barren'));
 });
 
-test('Приказ отдан: галочка у каждого; силуэт и пунктир — только у выбранного и только если он уходит', () => {
+test('Приказ отдан: силуэт и пунктир — только у выбранного и только если он уходит', () => {
   const order = { from: { x: 1, y: 1 }, to: { x: 2, y: 2 }, sign: 'improve', key: 'unit' as const, names: ['a'] };
   const plain = drawMarks({ ...none, orders: [order, { ...order, to: { x: 9, y: 9 } }] }, 40, art);
-  assert.equal(plain.match(/app-done/g)?.length, 2);
   assert.ok(!plain.includes('app-ghost') && !plain.includes('app-trail'));
   const picked = drawMarks({ ...none, orders: [order], picked: '2,2', chosen, past: [order.from] }, 40, art);
   assert.ok(picked.includes('app-ghost') && picked.includes('app-trail'));
@@ -86,23 +95,4 @@ test('Карта по кругу: расстояние, тень и пункти
   const sent = { ...none, picked: '1,2', chosen: { ...a, owner: 'england', kind: 'fleet' }, past: [b] };
   assert.ok(drawMarks({ ...sent, round: 140 }, 40, art).includes(`x="${(1 - 140) * 40}"`));
   assert.ok(!drawMarks(sent, 40, art).includes(`x="${(1 - 140) * 40}"`));
-});
-
-test('Отзыв автора: значок приказа — у ног фигуры, а не поверх картинки; корабль домой метит себя, а не город', () => {
-  const at = { x: 7, y: 7 };
-  // Корабль в порту нарисован у города: ватерлиния ниже и правее клетки столицы.
-  const berth: Art = { ...art, foot: (c) => (c.kind === 'fleet' ? { x: 9, y: 8.5, rx: 0.7, ry: 0.1, flat: true } : null) };
-  const home = drawMarks({ ...none, orders: [{ from: { x: 2, y: 2 }, to: at, sign: 'home', key: 'ships', names: ['s'], who: { owner: 'england', kind: 'fleet' } }] }, 40, berth);
-  const [x, y] = home.match(/translate\(([\d.]+) ([\d.]+)\)/)!.slice(1).map(Number);
-  assert.ok(x! > 9 * 40 && y! >= 8.5 * 40, 'значок у корабля, а не на городе');
-  // Без фигуры — внизу клетки, ниже её середины.
-  const low = drawMarks({ ...none, orders: [{ from: at, to: at, sign: 'road', key: 'unit', names: ['e'] }] }, 40, art);
-  assert.ok(Number(low.match(/translate\([\d.]+ ([\d.]+)\)/)![1]) > 7.5 * 40);
-});
-
-test('П5, Г20: у дороги инженера рядом мелкие значки товаров, к которым она ведёт, в той же метке клетки', () => {
-  const plain = drawMarks({ ...none, hints: [{ x: 1, y: 1, sign: 'road' }] }, 40, art);
-  const aimed = drawMarks({ ...none, hints: [{ x: 1, y: 1, sign: 'road', goods: ['timber', 'wool'] }] }, 40, art);
-  assert.equal((aimed.match(/<circle/g)?.length ?? 0) - (plain.match(/<circle/g)?.length ?? 0), 2);
-  assert.equal(aimed.match(/class="at-1-1"/g)?.length, 1, 'прячутся под курсором вместе');
 });

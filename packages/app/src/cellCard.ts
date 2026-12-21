@@ -350,7 +350,7 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     // Спит остановка, где все спят и приказа никому нет: её фигура приглушена, как у спящего отряда.
     const napping = stops.filter((s) => s.names.every((name) => asleep.has(name) && !forceOrderOf(party.draft, s.key, name)));
     const dozing = [...sleeping(seen, party.draft, party.me).map((u) => ({ ...cellOf(u), owner: party.me, kind: u.kind })), ...napping.map((s) => ({ ...s.at, owner: party.me, kind: s.key === 'ships' ? 'fleet' : 'army' }))];
-    actions.mark({ past, waiting: idleNow, sleeping: dozing, chosen: chosenNow, picked: picked && `${picked.x},${picked.y}`, hints, aim, orders, barren: unit ? barrenFor(seen, unit).map(({ x, y }) => ({ x, y })) : [], zones, sent });
+    actions.mark({ past, waiting: idleNow, sleeping: dozing, chosen: chosenNow, tool: unit ? (idle(unit) ? unit.kind : null) : go ? (go.key === 'ships' ? 'fleet' : 'army') : null, picked: picked && `${picked.x},${picked.y}`, hints, aim, orders, barren: unit ? barrenFor(seen, unit).map(({ x, y }) => ({ x, y })) : [], zones, sent });
     // Говорить не о чем: на телефоне «Следующий» висит на карте, а не занимает под ней полосу.
     root.classList.toggle('lone', !picked && !chosen);
     fill(root, ...body());

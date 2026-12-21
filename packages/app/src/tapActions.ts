@@ -41,7 +41,7 @@ export interface Answer {
 /** Выбранные полки или корабли одного места: те, кому пойдёт приказ. */
 export type Troops = { readonly key: 'regiments'; readonly list: readonly Regiment[] } | { readonly key: 'ships'; readonly list: readonly Ship[] };
 
-/** Клетка, куда можно нажать; `sign` — что там будет, `dark` — она не открыта, `far` — работа там ничего не даст: товар не доедет, дорога не ведёт к товару; `goods` — к чему ведёт дорога инженера. */
+/** Клетка, куда можно нажать; `sign` — что там будет, `dark` — она не открыта, `far` — работа там ничего не даст: товар не доедет, дорога не ведёт к товару; `goods` — к чему ведёт дорога инженера (карта их не рисует: такая дорога просто ярче). */
 export interface Hint extends Point {
   readonly sign?: string;
   readonly dark?: boolean;

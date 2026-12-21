@@ -54,7 +54,7 @@ function placeSigns(w){
   place(c.flag,-.37,0,-.23)
   if(c.units.length&&!c.fort.length)place(c.middle,.4-.41*(c.middle.length-1),.41,-.23) // справа от фигуры, а не поверх неё
   else row(c.middle,.41,-.23)
-  place(c.plan,c.flag.length?0:-.24,0,-.27) // за отрядом; справа — значок приказа
+  place(c.plan,c.flag.length?0:-.36,0,-.06) // сбоку от отряда: начатую работу видно
   place(c.fort,.37,0,-.23)
   if(c.units.length>1)for(const u of c.units)u.small=true
   row(c.units,.26,c.force.length?0:.21)

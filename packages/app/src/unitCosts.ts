@@ -57,7 +57,7 @@ function search(seen: Game, unit: Unit): HTMLElement {
   return el('div', { className: 'costs jobs' }, head('Работы', 'ходов'),
     el('div', { className: 'job ok' }, el('div', { className: 'jline' }, picture('sign:prospect'), el('b', { className: 'nm', textContent: titled(workName('survey')) }),
       el('span', { className: 'nds soft', textContent: 'без материалов' }), el('span', { className: 'tn', textContent: turnsWord(1) }), el('span', { className: 'mk', textContent: '✓', title: 'можно' }))),
-    head('Где искать', 'клетки с кайлом'), ...where);
+    head('Где искать', 'клетки в рамке'), ...where);
 }
 
 /** Склад одной строкой для низкой карточки телефона: только открытые наукой товары, нехватка — красным. */

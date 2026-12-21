@@ -50,13 +50,13 @@ export interface AtlasMap {
   look(x: number, y: number, zoom?: number): void;
   reveal(x: number, y: number): void;
   zoomBy(factor: number): void;
-  /** Отряд, полки (`kind: 'army'`) или флот (`'fleet'`) в `grow` раз крупнее, с сиянием или без; нет на клетке — null. */
+  /** Отряд, полки (`kind: 'army'`) или флот (`'fleet'`) в `grow` раз крупнее, с белой каймой (`glow`) или без; нет на клетке — null. */
   portrait(at: Chosen, look?: { grow?: number; glow?: boolean }): Portrait | null;
   /** Где стоит фигура; нет на клетке — null. */
   foot(at: Chosen): Foot | null;
   /** Тот же отряд на клетке, откуда он уходит: серый силуэт; `look` — другой вид. */
   ghost(at: Chosen, from: Cell, look?: { grow?: number; glow?: boolean; grey?: boolean }): (Portrait & { readonly foot: Foot }) | null;
-  /** Сияние вокруг города на клетке; города нет — null. */
+  /** Белая кайма вокруг города на клетке; города нет — null. */
   townGlow(x: number, y: number): Portrait | null;
   /** Контур клеток той же линией, что у границ: путь SVG в клетках. */
   outline(cells: readonly Cell[]): string;

@@ -32,7 +32,7 @@ export interface Mark {
 }
 
 /** Стройки на клетке: приказ → вид стройки в снимке. */
-const WORKS: Readonly<Record<string, string>> = { improve: 'level', town: 'town', port: 'port', fort: 'fort', rail: 'rail' };
+const WORKS: Readonly<Record<string, string>> = { improve: 'level', town: 'town', port: 'port', fort: 'fort', rail: 'rail', prospect: 'prospect' };
 
 /** Стоянка, дозор и высадка — один приказ движка, но значки у них разные. */
 const signOfForces = (order: Order): string => (order.order !== 'mission' ? order.order : order.kind === 'landing' ? 'landing' : order.kind === 'patrol' ? 'ship:battle' : 'anchor');

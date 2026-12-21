@@ -1,9 +1,9 @@
 'use strict';
-// Знаки партии поверх карты: схематичные значки из placeSigns и полосы цвета по границе двух владельцев.
+// Знаки партии поверх карты: предметы из placeSigns (things.js) и полосы цвета по границе двух владельцев.
 // Корабли, полки и отряды вблизи — картинками (figures.js). Издали значок растёт, но не выходит к соседям; флаг области растёт сильнее и лежит под остальными.
 function createSigns({ctx,S,shift,live,placeSigns,provinceNumber,figures,shipBerths}){
+const things=createThings({ctx});
 const INK='#1c1710',PAPER='#fff8e4';
-const ORES={iron:['#6b6b6b','Fe'],coal:['#222222','C'],copper:['#b8642a','Cu'],tin:['#7f96a2','Sn'],silver:['#9aa3a8','Ag'],gold:['#c99700','Au'],gems:['#1f9d63','Gm'],diamonds:['#2f9fd0','Dm']};
 // Рисунки внутри значка, поле от −4 до 4.
 const GLYPHS=Object.fromEntries(Object.entries({
  builder:'M-3.6 -3.4H2.2L3.8 -1.6M-3.6 -3.4V-1.2H2.4M-.6 -1V4', // молоток
@@ -20,16 +20,12 @@ const GLYPHS=Object.fromEntries(Object.entries({
  fort:'M-3.4 3.8V-3.6H-1.6V-1.8H-.9V-3.6H.9V-1.8H1.6V-3.6H3.4V3.8Z' // башня
 }).map(([name,d])=>[name,new Path2D(d)]));
 const SHAPES={
- flag:new Path2D('M-4.5 -8H7.5L4.8 -4L7.5 0H-4.5Z'),
  shield:new Path2D('M-7 -8H7V0C7 4.5 3 7 0 8.5C-3 7 -7 4.5 -7 0Z'),
  hull:new Path2D('M-10 1H10L6.5 8.5H-6.5Z'),
  sail:new Path2D('M-1 -9.5V-.5H-7.5C-5 -3 -3 -6 -1 -9.5ZM1 -9.5C5 -7.5 7 -4 7.5 -.5H1Z'),
  tower:new Path2D('M-7 8V-8H-3.6V-5H-1.7V-8H1.7V-5H3.6V-8H7V8Z'),
- ore:new Path2D('M0 -9L9 0L0 9L-9 0Z'),
- disc:new Path2D('M8 0A8 8 0 1 1 -8 0A8 8 0 1 1 8 0Z'),
- board:new Path2D('M-12 -7H12V7H-12Z')
+ disc:new Path2D('M8 0A8 8 0 1 1 -8 0A8 8 0 1 1 8 0Z')
 };
-const SCAFFOLD=new Path2D('M-10 11V-15M0 11V-17M10 11V-15M-12.500 -10.500H12.500M-12.500 -2H12.500M-10 -2L0 -10.500M10 -2L0 -10.500M-10 7L0 -2L10 7');
 function plate(shape,color){
  ctx.lineWidth=3.4;ctx.strokeStyle=INK;ctx.stroke(shape);
  ctx.lineWidth=1.5;ctx.strokeStyle=PAPER;ctx.stroke(shape);
@@ -46,29 +42,16 @@ function text(value,x,y,size=10){
  ctx.fillStyle='#fff';ctx.fillText(value,x,y)
 }
 const PAINT={
- owner(s){
-  ctx.strokeStyle=INK;ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(-5.5,-9);ctx.lineTo(-5.5,9);ctx.stroke();
-  plate(SHAPES.flag,s.color)
- },
+ owner(s){things.flag(s.color)},
  army(s){plate(SHAPES.shield,s.color);text(s.count,0,3)},
  fleet(s){plate(SHAPES.sail,'#f4ecd8');plate(SHAPES.hull,s.color);text(s.count,0,7.5,9)},
- badge(s){plate(SHAPES.disc,s.color);text(s.count,0,3.6)},
+ badge(s){things.pennant(s.color,s.count)},
  unit(s){plate(SHAPES.disc,s.color);glyph(s.unit)},
- lot(s){plate(SHAPES.disc,s.color);glyph('lot')},
+ lot(s){things.stake(s.color)},
  fort(s){plate(SHAPES.tower,'#75695d');text(s.count,0,5.5)},
- deposit(s){const [color,sign]=ORES[s.ore]||['#666','?'];plate(SHAPES.ore,color);text(sign,0,3,8)},
- // Стройка из черновика: леса и доски за спиной отряда. Срок — в карточке.
- plan(s){
-  for(const [color,width] of [['#2b1a0c',3.6],['#b98246',2],['#e8bd7c',.7]]){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke(SCAFFOLD)}
-  for(const [x,y,w] of [[-13,11.5,15],[-11,9,13],[-12,6.5,11]]){
-   ctx.fillStyle='#2b1a0c';ctx.fillRect(x-.7,y-.7,w+1.4,3.4);ctx.fillStyle='#c8924f';ctx.fillRect(x,y,w,2);ctx.fillStyle='#ecc68a';ctx.fillRect(x,y,w,.6)
-  }
- },
- work(s){
-  plate(SHAPES.board,'#d96f00');
-  ctx.save();ctx.translate(-5.5,0);glyph(s.work);ctx.restore();
-  text(s.count,6,3.6)
- }
+ deposit(s){things.ore(s.ore)},
+ plan(s){things.work(s.work)},
+ work(s){things.work(s.work)}
 };
 let board,signs=[],bands=[],tints=[];
 // Заливка страны по четвертям клеток: видна издали, где флаги и полосы уже мелкие.
@@ -138,8 +121,8 @@ function spots(zoom){
   if(!figures.shown(s,zoom))return [sign];
   const [x,y,w,h]=figures.box(s),picture={s,picture:true,x:x+w/2,y:y+h/2,k:h/20};
   if(s.kind==='unit')return [picture];
-  if(s.kind==='army')return [picture,{...sign,x:x+w/2-.3*S,y:y+h-.06*S,k:small*.85}]; // щит с числом у ног
-  // Число кораблей: дома — на клетке столицы, в море — у кормы.
+  if(s.kind==='army')return [picture,{...sign,s:{...s,kind:'badge'},x:x+w/2-.27*S,y:y+h-.02*S,k:small*.85}]; // вымпел с числом у ног
+  // Вымпел с числом кораблей: дома — на клетке столицы, в море — у кормы.
   const badge={...sign,s:{...s,kind:'badge'}};
   return [picture,s.home?{...badge,x:beside?badge.x+(.33-s.dx)*S:badge.x}:{...badge,x:x+.25*S,y:y+h-.11*S}]
  })

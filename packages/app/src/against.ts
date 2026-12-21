@@ -1,5 +1,5 @@
 // Что сделали против игрока за ход: напали, объявили войну, перехватили груз, дали морской бой, разграбили казну, разорвали союз.
-// Кто это сделал — `foeOf`, им итог хода помечает строки «Против вас»; у чего есть место — знак с флагом врага на карте (`hitsOf`, `drawHits`).
+// Кто это сделал — `foeOf`, им итог хода помечает строки «Против вас»; у чего есть место — предмет с флагом врага на карте (`hitsOf`, `drawHits`).
 // Сухопутные бои на карте рисует `battleMarks.ts`. DOM нет.
 import type { GameEvent, PowerId } from '@imp/rules';
 import type { Battle } from '@imp/rules/modules/army';
@@ -7,11 +7,11 @@ import type { AllianceEnded, Declared } from '@imp/rules/modules/diplomacy';
 import type { Battle as SeaBattle, Caught } from '@imp/rules/modules/navy';
 import { POLITICS, capitalOf, type PoliticsState } from '@imp/rules/modules/politics';
 import { seaZones } from '@imp/rules/board';
-import { foeFlag } from './battleMarks.ts';
+import { flagOf } from './battleMarks.ts';
 import { seenOf } from './draft.ts';
 import type { Point } from './forceOrders.ts';
-import { iconSvg } from './icons.ts';
 import type { Party } from './party.ts';
+import { CARGO, FIELD, WRECK, flagpole } from './mapThings.ts';
 import { hiddenCells } from './unknown.ts';
 
 /** Кто этим событием навредил игроку; своё дело, чужая ссора или потеря без врага — `null`. */
@@ -57,11 +57,8 @@ export function hitsOf(party: Party): Hit[] {
   });
 }
 
-/** Знаки в координатах клетки `s`: красный круг с рисунком и флаг врага. Знак выше клетки — город и порт под ним видны. */
+/** Что случилось — предметом: костёр у города врага, обломки на воде, груз на волнах; над ними флаг врага. Стоит выше клетки — город и порт под ним видны. */
 export function drawHits(hits: readonly Hit[], s: number, left: (x: number, y: number) => string | number): string {
-  return hits.map(({ at, foe, kind }) => {
-    const picture = kind === 'war' ? '<image href="art/countries/war.webp" x="-10" y="-10" width="20" height="20"/>' : iconSvg(kind === 'sea' ? 'ship:battle' : 'ship:merchant', 20) ?? '';
-    const cross = kind === 'caught' ? '<path d="M-7 7L7 -7" stroke="#b0281c" stroke-width="2.600" stroke-linecap="round"/>' : '';
-    return `<g class="app-battle hit" transform="translate(${Number(left(at.x, at.y)) + s / 2} ${(at.y - 0.4) * s}) scale(${s / 40})"><circle class="ring" r="13" fill="none" stroke="#e0392a" stroke-width="3"/><circle r="13" fill="#fff1e6" stroke="#b0281c" stroke-width="2.500"/>${picture}${cross}${foeFlag(foe, 6, -20)}</g>`;
-  }).join('');
+  const things = { war: FIELD, sea: WRECK, caught: CARGO };
+  return hits.map(({ at, foe, kind }) => `<g class="app-battle hit" transform="translate(${Number(left(at.x, at.y)) + s / 2} ${(at.y + (kind === 'sea' ? 0.6 : -0.15)) * s}) scale(${s / 40})">${things[kind]}${flagpole(flagOf(foe), 12.5, 1)}</g>`).join('');
 }
