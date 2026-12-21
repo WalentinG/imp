@@ -7,7 +7,7 @@ import { CIVILIANS, type CiviliansState, type Unit, type Work } from '@imp/rules
 import { NAVY, seaCell, type NavyState, type Ship } from '@imp/rules/modules/navy';
 import { POLITICS, capitalOf, type PoliticsState } from '@imp/rules/modules/politics';
 import { TECHNOLOGY, regimentOpen, shipOpen, type TechnologyState } from '@imp/rules/modules/technology';
-import { check, drop, orderOf, put, type Draft } from './draft.ts';
+import { check, drop, orderOf, put, rouse, type Draft } from './draft.ts';
 import { apart, forceOrderOf, putForce, type Key, type Point } from './forceOrders.ts';
 import { provinceCell, provinceName } from './places.ts';
 import { hiddenCells } from './unknown.ts';
@@ -156,6 +156,8 @@ export interface UnitRow {
   readonly order?: Order;
   readonly sleep: Toggle;
   readonly disband: Toggle;
+  /** Спит и ещё не разбужен: черновик, где его будят; иначе `null`. */
+  readonly wake: Draft | null;
 }
 
 /** Г6: «спать» и «распустить» — приказ отряду; второй приказ заменяет первый, повторное касание снимает. */
@@ -180,6 +182,7 @@ export function unitRows(seen: Game, me: PowerId, draft: Draft): UnitRow[] {
       order: orderOf(draft, unit.id),
       sleep: unitToggle(seen, draft, unit, 'sleep'),
       disband: unitToggle(seen, draft, unit, 'disband'),
+      wake: rouse(draft, unit),
     }));
 }
 

@@ -116,14 +116,15 @@ function unitLine(ledger: Ledger, row: UnitRow): HTMLElement {
     ? el('span', { className: 'bk-doing' }, sign(WORK_SIGN[work.kind] ?? 'work', `стройка, осталось ходов: ${work.turnsLeft}`), el('b', { textContent: `${work.turnsLeft}` }))
     : order && order.order !== 'sleep' && order.order !== 'disband'
       ? el('span', { className: 'bk-doing' }, orderSign(ledger.seen, order))
-      : unit.asleep && !order
+      : row.wake
         ? el('span', { className: 'bk-doing soft', textContent: 'спит' })
         : null;
   const sure = ledger.asking === unit.id && !row.disband.on;
-  const sleep = unit.asleep && !order
-    ? button('Разбудить', () => ledger.look(row.at.x, row.at.y), 'bk-act')
+  const { wake } = row;
+  const sleep = wake
+    ? button('Разбудить', () => (ledger.set(wake), ledger.look(row.at.x, row.at.y)), 'bk-act')
     : toggleButton(ledger, row.sleep, 'Спать', 'Спать: не ждать приказа');
-  if (unit.asleep && !order) sleep.title = sleep.ariaLabel = 'Спит, пока не получит приказ: дайте его на карте';
+  if (wake) sleep.title = sleep.ariaLabel = 'Спит: разбудить и показать на карте';
   const disband = sure
     ? button('Точно?', () => (ledger.ask(null), ledger.set(row.disband.next)), 'bk-act danger')
     : row.disband.on || !row.disband.verdict.ok

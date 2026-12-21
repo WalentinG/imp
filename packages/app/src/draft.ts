@@ -1,5 +1,6 @@
 // Черновик приказов игрока на ход: у отряда один приказ (Г22), новый заменяет прежний. DOM здесь нет.
 import { seenBy, validate, type Game, type Order, type PowerId, type Verdict } from '@imp/rules';
+import type { Unit } from '@imp/rules/modules/civilians';
 import type { Party } from './party.ts';
 
 export type Draft = readonly Order[];
@@ -18,7 +19,15 @@ export function seenOf({ game, me }: Pick<Party, 'game' | 'me'>): Game {
 /** Можно ли отдать приказ и почему нет; `seen` — из `seenOf`. */
 export const check = (seen: Game, order: Order): Verdict => validate(seen, order);
 
-export const orderOf = (draft: Draft, unit: string): Order | undefined => draft.find((o) => o.unit === unit);
+/** Приказ отряда; «проснуться» — не приказ: проснувшийся ждёт настоящего (Г6). */
+export const orderOf = (draft: Draft, unit: string): Order | undefined => draft.find((o) => o.unit === unit && o.order !== 'wake');
+
+/** Спящего разбудили касанием: в этот ход он снова ждёт приказа. */
+export const woken = (draft: Draft, unit: string): boolean => draft.some((o) => o.unit === unit && o.order === 'wake');
+
+/** Г6: касание спящего будит его; у кого есть приказ или кто не спит — черновик прежний (`null`). */
+export const rouse = (draft: Draft, unit: Unit): Draft | null =>
+  unit.asleep && !draft.some((o) => o.unit === unit.id) ? [...draft, { power: unit.power, order: 'wake', unit: unit.id }] : null;
 
 /** Убрать приказ отряда. */
 export const drop = (draft: Draft, unit: string): Draft => draft.filter((o) => o.unit !== unit);

@@ -28,6 +28,8 @@ export const SIGNS: Readonly<Record<string, string>> = {
   march: stroke('M-5 9V-9', '#6b4423', 2) + '<path d="M-5 -9h12l-3.500 4l3.500 4h-12z" fill="#1e4d8f"/>',
   // Отпечатки двух сапог: шаг на другую клетку.
   move: '<g fill="#6b4423"><ellipse cx="-3.500" cy="-1" rx="2.600" ry="4.200" transform="rotate(-14 -3.500 -1)"/><ellipse cx="-2.300" cy="5.800" rx="1.900" ry="2" /><ellipse cx="3.800" cy="-5.500" rx="2.600" ry="4.200" transform="rotate(14 3.800 -5.500)"/><ellipse cx="5.400" cy="1.400" rx="1.900" ry="2"/></g>',
+  // Сон: две буквы «z», большая и малая.
+  sleep: stroke('M-7 -1h6l-6 7h6', '#123a63', 2) + stroke('M1 -7h5l-5 5.500h5', '#123a63', 1.6),
   // Свой замок: корабли домой, в порт столицы.
   home: '<path d="M-8 8V-3h3v3h3v-3h4v3h3v-3h3V8z" fill="#fbf3dc" stroke="#3a2208" stroke-width="1.600" stroke-linejoin="round"/>' + stroke('M-2 8V4q2 -3 4 0v4M0 -3V-10l5 2l-5 2', '#3a2208', 1.6),
 };

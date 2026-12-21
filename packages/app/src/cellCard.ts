@@ -7,7 +7,7 @@ import type { Unit } from '@imp/rules/modules/civilians';
 import type { Chosen, Spot } from './atlas.ts';
 import { cellInfo, civilians, placeOf } from './cellInfo.ts';
 import { brass, button, el, fill } from './dom.ts';
-import { drop, put, seenOf, type Draft } from './draft.ts';
+import { drop, put, rouse, seenOf, type Draft } from './draft.ts';
 import { draftMarks } from './draftMarks.ts';
 import { forceCard } from './forceCard.ts';
 import { forceStops, waitingAt, type Stop } from './forceQueue.ts';
@@ -19,7 +19,7 @@ import { powerName, unitName } from './names.ts';
 import type { Party } from './party.ts';
 import { inRhythm } from './rhythm.ts';
 import { hiddenCells } from './unknown.ts';
-import { barrenFor, waiting } from './unitOrders.ts';
+import { barrenFor, sleeping, waiting } from './unitOrders.ts';
 import { unitPanel } from './unitPanel.ts';
 import { aimOf, troopAnswer, troopHints, unitAnswer, unitHints, type Answer, type Hint, type Troops } from './tapActions.ts';
 import { tapMenu, type Menu } from './tapMenu.ts';
@@ -88,7 +88,10 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     [chosen, question] = [unit?.id ?? null, null];
     if (unit) armed = false;
     if (unit) picked = { x: cellOf(unit).x, y: cellOf(unit).y };
-    render();
+    // Г6: выбрали спящего — он проснулся и ждёт приказа; новый черновик сам перерисует карточку.
+    const woke = unit && rouse(party.draft, unit);
+    if (woke) actions.draft(woke);
+    else render();
     if (unit && move) actions.focus(picked!.x, picked!.y, move === 'near');
   }
   /** Закрыть карточку: ни отряда, ни клетки. */
@@ -250,7 +253,8 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     const past = !chosenNow ? [] : orders.filter((o) => (unit ? o.names.includes(unit.id) : o.key === key && o.to.x === chosenNow.x && o.to.y === chosenNow.y) && (o.from.x !== o.to.x || o.from.y !== o.to.y)).map((o) => o.from);
     const queued: Chosen[] = [...queue().map((u) => ({ ...cellOf(u), owner: party.me, kind: u.kind })), ...stops.filter(waits).map((s) => ({ ...s.at, owner: party.me, kind: s.key === 'ships' ? 'fleet' : 'army' }))];
     const idleNow = queued.filter((w) => !(chosenNow && w.x === chosenNow.x && w.y === chosenNow.y && w.kind === chosenNow.kind));
-    actions.mark({ past, waiting: idleNow, chosen: chosenNow, picked: picked && `${picked.x},${picked.y}`, hints, aim, orders, barren: unit ? barrenFor(seen, unit).map(({ x, y }) => ({ x, y })) : [], zones, sent });
+    const asleep = sleeping(seen, party.draft, party.me).map((u) => ({ ...cellOf(u), owner: party.me, kind: u.kind }));
+    actions.mark({ past, waiting: idleNow, sleeping: asleep, chosen: chosenNow, picked: picked && `${picked.x},${picked.y}`, hints, aim, orders, barren: unit ? barrenFor(seen, unit).map(({ x, y }) => ({ x, y })) : [], zones, sent });
     // Говорить не о чем: на телефоне «Следующий» висит на карте, а не занимает под ней полосу.
     root.classList.toggle('lone', !picked && !chosen);
     fill(root, ...body());

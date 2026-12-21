@@ -7,10 +7,11 @@ import { capitalOf } from '@imp/rules/modules/politics';
 import type { Shelf } from '@imp/rules/modules/stock';
 import type { Science } from '@imp/rules/modules/technology';
 import { armyGroups, fleetGroups, refitToggle, unitRows, upgradeToggle } from '../src/bookRows.ts';
-import { seenOf } from '../src/draft.ts';
+import { check, orderOf, seenOf } from '../src/draft.ts';
+import { draftMarks } from '../src/draftMarks.ts';
 import { forceOrderOf, march, putForce } from '../src/forceOrders.ts';
 import { begin, findWorld, politics, type Party } from '../src/party.ts';
-import { waiting } from '../src/unitOrders.ts';
+import { sleeping, waiting } from '../src/unitOrders.ts';
 
 /** Голландия в мире 1 с выданными полками: рыцари (улучшаются в улан, «Организованные полки») и пикинёры в столице, лучники в другой области. */
 const ME = 'holland';
@@ -113,4 +114,21 @@ test('Г6: «спать» и «распустить» — приказ отря�
   const ids = waiting(seen, [], ME).map((u) => u.id);
   assert.ok(ids.includes(awake.unit.id));
   assert.ok(!ids.includes(asleep.unit.id), 'спящего «Следующий» пропускает, будит его любой приказ');
+});
+
+test('Г6: касание спящего будит его — он снова ждёт приказа, без значка сна и без отметки приказа; настоящий приказ заменяет побудку', () => {
+  const party = start();
+  const seen = seenOf(party);
+  const asleep = unitRows(seen, ME, []).find((r) => r.unit.asleep)!;
+  assert.ok(sleeping(seen, [], ME).some((u) => u.id === asleep.unit.id));
+  const woke = asleep.wake!;
+  assert.deepEqual(woke, [{ power: ME, order: 'wake', unit: asleep.unit.id }]);
+  assert.ok(check(seen, woke[0]!).ok);
+  assert.ok(waiting(seen, woke, ME).some((u) => u.id === asleep.unit.id));
+  assert.ok(!sleeping(seen, woke, ME).some((u) => u.id === asleep.unit.id));
+  assert.equal(orderOf(woke, asleep.unit.id), undefined, 'побудка — не приказ');
+  assert.deepEqual(draftMarks(seen, ME, woke), []);
+  assert.equal(unitRows(seen, ME, woke).find((r) => r.unit.id === asleep.unit.id)!.wake, null);
+  const slept = unitRows(seen, ME, woke).find((r) => r.unit.id === asleep.unit.id)!.sleep.next;
+  assert.deepEqual(slept.map((o) => o.order), ['sleep']);
 });

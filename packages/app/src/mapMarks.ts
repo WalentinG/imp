@@ -33,6 +33,8 @@ export interface Marks {
   readonly barren?: readonly Point[];
   /** Кто ещё ждёт приказа: их подставки мягко пульсируют золотым. */
   readonly waiting?: readonly Chosen[];
+  /** Спящие (Г6): у ног значок сна; касание будит. */
+  readonly sleeping?: readonly Chosen[];
   /** Откуда уходит выбранный, если приказ ему уже дан: там серый силуэт. */
   readonly past?: readonly Point[];
   /** Корабли, посланные в темноту: карта рисует их под тенью, поэтому их картинка ещё и поверх неё. */
@@ -105,7 +107,7 @@ export function drawWaiting(waiting: readonly Chosen[], s: number, art: Art): st
 }
 
 /** `s` — сторона клетки на рисунке. */
-export function drawMarks({ picked, chosen, hints, orders, barren = [], sent = [], zones = [], past = [], round = 0 }: Marks, s: number, art: Art): string {
+export function drawMarks({ picked, chosen, hints, orders, barren = [], sent = [], zones = [], past = [], sleeping = [], round = 0 }: Marks, s: number, art: Art): string {
   const left = (x: number, y: number): number => (x + (y & 1) / 2) * s;
   const k = s / 40;
   const center = ({ x, y }: Point): [number, number] => [left(x, y) + s / 2, (y + 0.5) * s];
@@ -121,6 +123,12 @@ export function drawMarks({ picked, chosen, hints, orders, barren = [], sent = [
     if (!foot) stacked.set(`${b}`, beside + 1);
     const [sx, sy] = foot ? [(foot.x + foot.rx * 0.75) * s, foot.y * s + 2 * k] : [b[0] + (8 - 15 * beside) * k, b[1] + 13 * k];
     return path + (SIGNS[sign] && !QUIET.has(sign) ? signAt(sign, sx, sy, 0.62 * k) + tick(sx + 6 * k, sy + 5 * k, 0.58 * k) : tick(sx, sy, 0.8 * k));
+  });
+  // Спит — значок сна там же, где значок приказа, но без галочки: приказа нет.
+  const naps = sleeping.map((at) => {
+    const foot = art.foot(at);
+    if (!foot) return '';
+    return signAt('sleep', (foot.x + foot.rx * 0.75) * s, foot.y * s + 2 * k, 0.62 * k);
   });
   // Клетки рядом — одно пятно: что на каждой, говорит значок.
   const apart = zones.filter((z) => !z.goal);
@@ -149,7 +157,7 @@ export function drawMarks({ picked, chosen, hints, orders, barren = [], sent = [
   const own = figure && picked === `${chosen!.x},${chosen!.y}`;
   const town = picked === null || own ? null : art.townGlow(x!, y!);
   const cell = picked === null || own ? '' : town ? picture(town, 'app-picked', s) : glow(art.outline([{ x: x!, y: y! }]), 'app-picked', s, 1, 0.1);
-  return area + faint + edge + goals + empty.join('') + signs.join('') + ghosts + cell + (chosen ? past.map((from) => trail(chosen, from, s, art, round)).join('') : '') + (figure ? picture(figure, 'app-chosen', s) : '') + hints.filter(atChosen).map(badge).join('') + lines.join('');
+  return area + faint + edge + goals + empty.join('') + signs.join('') + ghosts + cell + (chosen ? past.map((from) => trail(chosen, from, s, art, round)).join('') : '') + (figure ? picture(figure, 'app-chosen', s) : '') + hints.filter(atChosen).map(badge).join('') + naps.join('') + lines.join('');
 }
 
 /** Под курсором: свой отряд или корабль крупнее, но без сияния; город светится; иначе — слабый контур клетки. */

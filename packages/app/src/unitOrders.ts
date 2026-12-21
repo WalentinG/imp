@@ -4,7 +4,7 @@ import type { Game, Order, PowerId, Verdict } from '@imp/rules';
 import { cellAt, type Cell } from '@imp/rules/board';
 import { FORT_WORK, LEVEL_WORK, PORT_WORK, RAIL_WORK, TOWN_WORK, roadWork, type Good } from '@imp/rules/content';
 import { CIVILIANS, fortOf, levelOf, type CiviliansState, type Unit } from '@imp/rules/modules/civilians';
-import { check, orderOf, type Draft } from './draft.ts';
+import { check, orderOf, woken, type Draft } from './draft.ts';
 import { offerAt } from './lots.ts';
 import { withTech, type TechRow } from './techText.ts';
 import { hiddenCells } from './unknown.ts';
@@ -99,8 +99,13 @@ export function specOf(seen: Game, order: Order): Spec | null {
 /** Свои отряды, которым ещё можно дать приказ на этот ход: не заняты стройкой и без приказа в черновике. */
 export function waiting(seen: Game, draft: Draft, me: PowerId): Unit[] {
   const { units, works } = landOf(seen);
-  // Г6: спящий ждёт не приказа, а побудки — любой приказ его будит.
-  return units.filter((u) => u.power === me && !u.asleep && !orderOf(draft, u.id) && !works.some((w) => w.unit === u.id));
+  // Г6: спящий ждёт не приказа, а побудки — касания или любого приказа.
+  return units.filter((u) => u.power === me && (!u.asleep || woken(draft, u.id)) && !orderOf(draft, u.id) && !works.some((w) => w.unit === u.id));
+}
+
+/** Свои спящие, кого ещё не разбудили и кому не дали приказ: у них на карте значок сна. */
+export function sleeping(seen: Game, draft: Draft, me: PowerId): Unit[] {
+  return landOf(seen).units.filter((u) => u.power === me && u.asleep && !draft.some((o) => o.unit === u.id));
 }
 
 export const describe = (order: Order): string => (TEXT[order.order] ?? order.order) + (typeof order.x === 'number' ? ` в (${order.x}, ${order.y})` : '');

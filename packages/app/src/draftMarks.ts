@@ -69,6 +69,8 @@ export function draftMarks(seen: Game, me: PowerId, draft: Draft): Mark[] {
   };
   return draft.flatMap((order): Mark[] => {
     if (order.unit) {
+      // Побудка — не приказ: отряд стоит, где стоял, и ждёт.
+      if (order.order === 'wake') return [];
       const unit = units.find((u) => u.id === order.unit);
       return unit ? [ofUnit(order, unit)] : [];
     }
