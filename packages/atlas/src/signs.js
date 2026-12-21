@@ -41,7 +41,6 @@ function placeSigns(w){
  for(const o of b.works||[])put(o.x,o.y,'middle',{kind:'work',work:o.kind,count:o.turnsLeft})
  for(const o of b.plans?.works||[])put(o.x,o.y,'plan',{kind:'plan',work:o.kind,count:o.turns})
  for(const o of b.lots||[])put(o.x,o.y,'fort',{kind:'lot',owner:o.owner})
- for(const o of b.forts||[])put(o.x,o.y,'fort',{kind:'fort',count:o.level})
  for(const o of b.units||[])put(o.x,o.y,'units',{kind:'unit',unit:o.kind,owner:o.owner,ordered:o.ordered})
  for(const o of b.armies||[])put(o.x,o.y,'force',{kind:'army',owner:o.owner,count:o.size,ordered:o.ordered,troop:o.kind})
  const berths=shipBerths(w)
