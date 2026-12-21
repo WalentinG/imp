@@ -22,6 +22,10 @@ export function tradePlanOf(seen: Game, draft: Draft, me: PowerId): TradePlan {
   return order ? { bids: { ...(order.bids as Lots) }, offers: { ...(order.offers as Lots) } } : kept(seen, me);
 }
 
+/** Сколько денег план торговли может взять на покупки: заявки целиком по нынешним ценам; движок может купить и меньше. */
+export const bidsCost = (seen: Game, draft: Draft, me: PowerId): number =>
+  Object.entries(tradePlanOf(seen, draft, me).bids).reduce((sum, [good, n]) => sum + (n ?? 0) * ((trade(seen).prices as Table)[good] ?? 0), 0);
+
 /** Сколько этого движок ещё примет: план держится с прошлых ходов, а склад и трюмы с тех пор могли убыть. */
 function most(seen: Game, me: PowerId, side: Side, good: string): number {
   const holds = holdsOf(seen.state.modules[NAVY] as NavyState, me);

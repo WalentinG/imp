@@ -2,12 +2,9 @@
 import type { TechId } from '@imp/rules/content';
 import { newWorld } from '@imp/rules/modules/politics';
 import { placesOf } from '@imp/rules/modules/technology';
-import { STOCK, type StockState } from '@imp/rules/modules/stock';
-import { autoPlan, leftTo, type Study } from './autoStudy.ts';
-import { countrySpending } from './countryOrders.ts';
+import { PURSE, autoPlan, leftTo, scienceMoney, type Study } from './autoStudy.ts';
 import { button, el, fill } from './dom.ts';
 import { seenOf, type Draft } from './draft.ts';
-import { spending } from './economyNeeds.ts';
 import { titled } from './economyParts.ts';
 import { icon } from './icons.ts';
 import type { Party } from './party.ts';
@@ -65,14 +62,14 @@ export function scienceScreen(first: Party, actions: { draft(next: Draft): void;
       const id = projects[i];
       return id ? tile(id) : el('span', { className: 'tech-tile empty', title: 'Свободное место', role: 'img', ariaLabel: 'Свободное место' });
     });
-    // Цель и «Авто»; при «Авто» видно, сколько останется в казне после хозяйства, дипломатии и науки.
+    // Цель и «Авто»; при «Авто» видно, сколько останется в казне после хозяйства, рынка, дипломатии и науки.
     const toggle = button('', () => actions.study({ goal, auto: !auto }), `auto${auto ? ' on' : ''}`);
     toggle.role = 'switch';
     toggle.ariaChecked = String(auto);
     toggle.title = auto ? 'Места заполняет компьютер' : 'Пусть места заполняет компьютер';
     toggle.append(el('i'), el('span', { textContent: 'Авто' }));
-    const left = auto && ((seen.state.modules[STOCK] as StockState)[me]?.money ?? 0) - (spending(seen, draft, me).money ?? 0) - countrySpending(seen, draft, me) - autoPlan(now).cost;
-    const aim = el('div', { className: 'aim' },
+    const left = auto && scienceMoney(now) + PURSE - autoPlan(now).cost;
+    const aim = el('div', { className: 'goalbar' },
       goal ? el('button', { type: 'button', className: 'goal', title: 'Цель', onclick: () => pick(goal) }, techPicture(goal), el('span', {}, el('b', { textContent: titled(word('tech', goal)) }), ` · ещё ${leftTo(own.known, goal, overseas)}`)) : el('span', { className: 'goal soft', textContent: auto ? 'Цели страны' : 'Цели нет' }),
       toggle,
       left !== false && el('span', { className: 'left-over', title: 'Останется в казне после хода' }, 'останется', icon('money'), el('b', { textContent: String(left) })));
