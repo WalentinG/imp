@@ -9,6 +9,7 @@ import { checkResearch, mostOf, researchPlanOf, science, startOf, stepOf, withRe
 import { pathAround } from './sciencePath.ts';
 import { techPicture } from './techFace.ts';
 import { gives } from './techText.ts';
+import { techSigns } from './techSigns.ts';
 import { word } from './words.ts';
 
 type TechState = 'known' | 'going' | 'open' | 'shut';
@@ -94,7 +95,8 @@ export function scienceCard({ seen, me, draft, set, goal, auto, aim, tree, overs
     el('div', { className: 'face' }, techPicture(id)),
     el('div', { className: 'say' },
       el('h3', { textContent: titled(word('tech', id)) }),
-      el('p', { textContent: titled(gives(id)) }),
+      techSigns(id),
+      gives(id, true) && el('p', { textContent: titled(gives(id, true)) }),
       (state === 'going' || state === 'open') && el('div', { className: 'saved', title: `накоплено ${saved}; при ${2 * TECHS[id].price} открытие наверняка` }, icon('Наука'), progress(id, saved), el('b', { textContent: `${saved}/${2 * TECHS[id].price}` }))),
     ...control(),
     opens(),

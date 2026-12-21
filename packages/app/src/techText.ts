@@ -16,13 +16,13 @@ export function withTech(reason: string, opens: (tech: TechRow) => boolean): str
   return name ? `${reason} «${name}»` : reason;
 }
 
-/** «рецепт: сталь · форт до уровня 3». Пусто — наука только открывает дорогу к следующим. */
-export function gives(id: TechId): string {
+/** «рецепт: сталь · форт до уровня 3». Пусто — наука только открывает дорогу к следующим. `signs` — уровни товаров и рецепт рисуются значками (`techSigns.ts`), словами — остальное; без остального — пусто. */
+export function gives(id: TechId, signs = false): string {
   const t = TECHS[id];
-  const levels = Object.entries(t.levels).map(([good, level]) => `${word('good', good)} до уровня ${level}`);
-  return [
+  const levels = signs ? [] : Object.entries(t.levels).map(([good, level]) => `${word('good', good)} до уровня ${level}`);
+  const rest = [
     ...levels,
-    t.recipe && `рецепт: ${word('recipe', t.recipe)}`,
+    !signs && t.recipe && `рецепт: ${word('recipe', t.recipe)}`,
     t.training && `обучение: ${word('worker', t.training)}`,
     t.regiment && `полк: ${word('regiment', t.regiment)}`,
     t.ship && `корабль: ${word('ship', t.ship)}`,
@@ -41,5 +41,6 @@ export function gives(id: TechId): string {
     t.merchants && 'купцы',
     t.mildWars && 'война вдвое дешевле',
     t.unions && 'союз держав в империю',
-  ].filter(Boolean).join(' · ') || 'открывает следующие науки';
+  ].filter(Boolean).join(' · ');
+  return rest || (signs && (Object.keys(t.levels).length || t.recipe) ? '' : 'открывает следующие науки');
 }

@@ -8,7 +8,7 @@ import { word } from './words.ts';
 const sign = (name: string): HTMLElement | null => (name.startsWith('worker:') ? figure('workers', name.slice(7)) : icon(name));
 
 /** Уровень точками: закрашено — построено. */
-const pips = (level: number, max: number): HTMLElement =>
+export const pips = (level: number, max: number): HTMLElement =>
   el('span', { className: 'pips' }, ...Array.from({ length: max }, (_, i) => el('i', { className: i < level ? 'on' : '' })));
 
 export function yieldRow(y: Yield): HTMLElement {
@@ -19,7 +19,15 @@ export function yieldRow(y: Yield): HTMLElement {
   const name = word('good', y.good);
   const say = `${name}: уровень ${y.level} из ${y.max} → ${y.uses.map((u) => u.name).join(', ')}`;
   return el('div', { className: 'gives', title: say, role: 'img', ariaLabel: say },
-    el('span', { className: 'gv' }, sign(y.good), pips(y.level, y.max)),
+    goodLevel(y.good, y.level, y.max),
     el('span', { className: 'to', textContent: '→' }),
     ...y.uses.map((u) => el('span', { className: 'use', title: u.name }, sign(u.sign))));
 }
+
+/** Значок товара с уровнем точками — один знак на карточке клетки и на «Науке». */
+export const goodLevel = (good: string, level: number, max: number): HTMLElement =>
+  el('span', { className: 'gv', title: `${word('good', good)}: уровень ${level} из ${max}` }, sign(good), pips(level, max));
+
+/** Рецепт значками: сырьё → изделие. */
+export const recipeSigns = (input: readonly string[], output: string): HTMLElement =>
+  el('span', { className: 'gives', title: `${input.map((g) => word('good', g)).join(' + ')} → ${word('good', output)}` }, ...input.map(sign), el('span', { className: 'to', textContent: '→' }), sign(output));
