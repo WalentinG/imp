@@ -1,9 +1,10 @@
-// Меню партии: вернуться, сообщить об ошибке, выйти к началу, сдаться. Партия пишется после каждой правки, поэтому «сохранить» отдельно не нужно.
+// Меню партии: вернуться, звук, сообщить об ошибке, выйти к началу, сдаться. Партия пишется после каждой правки, поэтому «сохранить» отдельно не нужно.
 import { reportBug } from './bugReport.ts';
 import { button, el, fill } from './dom.ts';
 import { endingOf } from './ending.ts';
 import { powerName } from './names.ts';
 import type { Party } from './party.ts';
+import { setSoundOn, soundOn } from './soundPlayer.ts';
 
 export interface MenuActions {
   toStart(): void;
@@ -43,10 +44,16 @@ export function gameMenu(actions: MenuActions): GameMenu {
         reportBug(party);
         bug.textContent = 'Запись скопирована — вставьте её в описание';
       }, 'bug');
+      // Звук приказов — одной кнопкой; выбор помнит браузер.
+      const sound = act(soundOn() ? 'Звук: включён' : 'Звук: выключен', () => {
+        setSoundOn(!soundOn());
+        sound.textContent = soundOn() ? 'Звук: включён' : 'Звук: выключен';
+      }, 'sound');
       fill(sheet,
         el('div', { className: 'lord' }, el('img', { className: 'flag', src: `art/flags/${party.me}.svg`, alt: '' }), el('div', {}, el('b', { textContent: powerName(party.me) }), el('span', { textContent: `${year} год · ход ${turn}` }))),
         el('p', { className: 'kept', textContent: over ? 'Партия окончена' : 'Партия сохраняется сама' }),
         back,
+        sound,
         bug,
         act('Выйти к началу', () => (close(), actions.toStart())),
         !over && quit);

@@ -24,6 +24,7 @@ import { salesIncome } from './quickSale.ts';
 import { reportScreen } from './reportScreen.ts';
 import { scienceScreen } from './scienceScreen.ts';
 import { sidePanel } from './sidePanel.ts';
+import { play } from './soundPlayer.ts';
 import { turnSheet } from './turnSheet.ts';
 
 /** Вкладки первой версии; первая — карта с карточкой клетки, у остальных своя панель в `panes`. «Книги» среди них нет: её разделы — кнопки в карточке своей столицы. */
@@ -123,7 +124,7 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
     refresh();
   };
   TABS.forEach((name, i) => {
-    const item = button('', () => open(i));
+    const item = button('', () => (tab !== name && play('page'), open(i)));
     item.title = item.ariaLabel = name;
     item.append(icon(name)!);
     tabs.append(item);
