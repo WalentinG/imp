@@ -1,6 +1,6 @@
-// Строки итога хода о союзах, вызовах и пактах: только о своих. DOM здесь нет.
+// Строки итога хода о союзах, вызовах, пактах, просьбах о защите и приглашениях в империю: только о своих. DOM здесь нет.
 import type { GameEvent, PowerId } from '@imp/rules';
-import type { Allied, AllianceEnded, Call, Pact, Treaty } from '@imp/rules/modules/diplomacy';
+import type { Allied, AllianceEnded, Call, Pact, Pleaded, Treaty } from '@imp/rules/modules/diplomacy';
 import type { Line } from './turnReport.ts';
 import { powerName } from './words.ts';
 
@@ -32,6 +32,15 @@ export function allianceLine({ type, data }: GameEvent, me: PowerId, events: rea
   if (type === 'diplomacy/called') {
     const { ally, victim, attacker } = data as Call;
     return ally === me ? { bad: true, text: `${powerName(victim)} зовёт на войну, напавший — ${powerName(attacker)}. Не ответите в этот ход — союз кончится, слово нарушено` } : null;
+  }
+  if (type === 'diplomacy/pleaded') {
+    const { minor, attacker } = data as Pleaded;
+    return attacker === me ? null : { text: `${powerName(minor)} просит защиты от: ${powerName(attacker)}. Заступиться — на экране «Страны»` };
+  }
+  if (type === 'diplomacy/unionOffered') {
+    const { power, to } = data as Pact;
+    if (to === me) return { bad: true, text: `${powerName(power)} зовёт вас в империю. Согласие — «Уйти в империю» на экране «Страны»` };
+    return power === me ? { text: `Позвали в империю: ${powerName(to)}` } : null;
   }
   if (type === 'diplomacy/pact') {
     const { power, minor } = data as Treaty;

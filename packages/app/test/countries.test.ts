@@ -149,3 +149,28 @@ test('Страны: итог говорит о своих союзах, вызо
   assert.deepEqual(said({ type: 'diplomacy/pact', data: { power: me, minor: 'alba' } }), ['Пакт заключён: Шотландия']);
   assert.deepEqual(said({ type: 'diplomacy/allied', data: { a: 'holland', b: 'spain' } }, { type: 'diplomacy/called', data: { ally: 'spain', victim: me, attacker: 'france' } }), []);
 });
+
+test('Ы23–Ы28: «заступиться» — приказ черновика; без просьбы движок отказывает', () => {
+  const party = start();
+  const { me } = party;
+  const [minor] = minors(party);
+  assert.deepEqual(countryOrder(me, 'defend', minor!), { power: me, order: 'defend', minor });
+  assert.equal(reason(party, me, 'defend', minor!), 'страна не просит защиты');
+  assert.equal(orderText(seenOf(party), countryOrder(me, 'defend', 'alba')), 'заступиться: Шотландия');
+  const said = report({ ...party, events: [{ type: 'diplomacy/pleaded', data: { minor: 'alba', attacker: 'france' } }] }).lines.map((line) => line.text);
+  assert.match(said[0]!, /^Шотландия просит защиты от: Франция/);
+});
+
+test('Ы29–Ы33: позвать державу в империю и согласиться — приказы черновика; без науки движок отказывает', () => {
+  const party = start();
+  const { me } = party;
+  assert.deepEqual(countryOrder(me, 'absorb', 'france'), { power: me, order: 'absorb', to: 'france' });
+  assert.deepEqual(countryOrder(me, 'yield', 'france'), { power: me, order: 'yield', to: 'france' });
+  assert.equal(reason(party, me, 'absorb', 'france'), 'нужна наука');
+  assert.equal(reason(party, me, 'yield', 'france'), 'у неё нет науки');
+  const seen = seenOf(party);
+  assert.deepEqual((['absorb', 'yield'] as const).map((order) => orderText(seen, countryOrder(me, order, 'france'))), ['позвать в империю: Франция', 'уйти в империю: Франция']);
+  const said = report({ ...party, events: [{ type: 'diplomacy/unionOffered', data: { power: 'france', to: me } }] }).lines.map((line) => line.text);
+  assert.match(said[0]!, /^Франция зовёт вас в империю/);
+});
+

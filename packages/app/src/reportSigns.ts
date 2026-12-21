@@ -20,7 +20,7 @@ export function orderSign(seen: Game, order: Order): string | undefined {
 }
 
 /** Строка о союзе: по её первому слову. */
-export const allianceSign = (text: string): string => (/^Пакт/.test(text) ? 'deed:pact' : /зовёт на войну/.test(text) ? 'deed:war' : 'deed:ally');
+export const allianceSign = (text: string): string => (/^Пакт/.test(text) ? 'deed:pact' : /зовёт на войну/.test(text) ? 'deed:war' : /империю/.test(text) ? 'deed:join' : 'deed:ally');
 
 export type SignKind = 'flag' | 'deed' | 'tech' | 'fig' | 'icon';
 /** Разбор знака: `fig:units/engineer` → вид, раздел и имя; без приставки — иконка с листа. */

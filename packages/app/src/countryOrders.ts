@@ -1,4 +1,4 @@
-// Приказы дипломатии в черновике: `consulate`, `embassy`, `join`, `pact`, `war`, `peace`, `ally`, `leave`, `aid`. DOM здесь нет.
+// Приказы дипломатии в черновике: `consulate`, `embassy`, `join`, `pact`, `defend`, `war`, `peace`, `ally`, `leave`, `absorb`, `yield`, `aid`. DOM здесь нет.
 // Правило замены: все, кроме последнего, — по одному приказу на страну, кнопка ставит и снимает; `aid` — план целиком,
 // один на державу. План помощи, равный плану движка (А9), приказа не требует.
 import type { Game, Order, PowerId, Verdict } from '@imp/rules';
@@ -6,10 +6,11 @@ import { GIFTS, JOIN_RELATION, MISSIONS, MISSION_COST, type Mission } from '@imp
 import { DIPLOMACY, missionOf, relationOf, type AidPlan, type DiplomacyState } from '@imp/rules/modules/diplomacy';
 import { check, type Draft } from './draft.ts';
 
-export type CountryOrder = 'consulate' | 'embassy' | 'join' | 'pact' | 'war' | 'peace' | 'ally' | 'leave';
+/** `defend` — заступиться за малую страну (Ы23–Ы28); `absorb` — позвать державу в империю, `yield` — согласиться (Ы29–Ы33). */
+export type CountryOrder = 'consulate' | 'embassy' | 'join' | 'pact' | 'defend' | 'war' | 'peace' | 'ally' | 'leave' | 'absorb' | 'yield';
 
 /** Приказы, где страна стоит в поле `to`; у остальных она в `minor`. */
-const ADDRESSED: readonly CountryOrder[] = ['war', 'peace', 'ally', 'leave'];
+const ADDRESSED: readonly CountryOrder[] = ['war', 'peace', 'ally', 'leave', 'absorb', 'yield'];
 
 export const diplomacy = (seen: Game): DiplomacyState => seen.state.modules[DIPLOMACY] as DiplomacyState;
 

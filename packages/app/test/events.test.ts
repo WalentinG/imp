@@ -7,10 +7,11 @@ import { begin, endTurn, findWorld, type Party } from '../src/party.ts';
 const ME = 'england';
 const types = (events: readonly GameEvent[]): string[] => visibleEvents(events, ME).map((event) => event.type);
 
-test('Часть 3, вопрос 7: чужие войны, мир, бои, захваты, победы и колонии видны', () => {
+test('Часть 3, вопрос 7: чужие войны, мир, просьбы о защите, бои, захваты, победы и колонии видны', () => {
   const events: GameEvent[] = [
     { type: 'diplomacy/war', data: { power: 'france', to: 'spain', reason: 'own' } },
     { type: 'diplomacy/peace', data: { power: 'france', to: 'spain' } },
+    { type: 'diplomacy/pleaded', data: { minor: 'alba', attacker: 'france' } },
     { type: 'army/battle', data: { province: 7, attacker: 'france', defender: 'spain', won: true } },
     { type: 'navy/battle', data: { zone: 3, seeker: 'france', found: 'spain', winner: 'spain', ships: [] } },
     { type: 'army/captured', data: { power: 'france', from: 'spain', province: 7 } },
