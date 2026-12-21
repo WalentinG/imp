@@ -5,7 +5,7 @@
 ```
 npm test -w @imp/app        # входит в npm test корня
 npm run build -w @imp/atlas # сперва она: dist/map.js, карта, 11 МБ
-npm run build -w @imp/app   # dist/index.html, economy.css, countries.css, book.css, start.css, app.js, icons.webp, art/, fonts/ и копия map.js; на Pages — /play/
+npm run build -w @imp/app   # dist/index.html, economy.css, countries.css, book.css, start.css, report.css, app.js, icons.webp, art/, fonts/ и копия map.js; на Pages — /play/
 ```
 
 О пакете не знает никто. Он знает `rules`, `bots`, `worlds`, `atlas`; у `atlas` берёт только собранный `dist/map.js` и отдаёт ему одни данные.
@@ -83,7 +83,8 @@ npm run build -w @imp/app   # dist/index.html, economy.css, countries.css, book.
 | `src/mapRoom.ts` | что на карте не закрыто карточкой и рамкой: середина свободного места и сдвиг клетки из-под строки сверху и рамки снизу; DOM нет, тест `mapRoom.test.ts` |
 | `src/turnReport.ts`, `ending.ts` | строки итога хода и конец партии; DOM нет, тест `turnReport.test.ts` |
 | `src/orderWords.ts`, `refusals.ts` | приказ, причина отказа и заявка складу по-русски; DOM нет |
-| `src/reportScreen.ts` | экран итога поверх партии: разделы, переход по строке, «Новая партия» в конце |
+| `src/reportScreen.ts` | экран итога поверх партии разворотом книги: слева власть над Старым Светом, справа события по разделам, переход по строке, «Новая партия» в конце; стиль — `report.css` |
+| `src/standing.ts`, `standingView.ts` | власть над Старым Светом: сколько областей нужно для победы, счёт держав (впереди, победа, пала) и карта обоих Светов красками владельцев, квадрат — область державы в Старом Свете; `standing.ts` без DOM, тест `standing.test.ts` |
 | `src/unknown.ts`, `lots.ts`, `tribes.ts`, `newWorldReport.ts` | Новый Свет: неизвестное, земля на продажу, кого показать на «Странах», строки итога; DOM нет, тесты `overseas.test.ts`, `secrets.test.ts` |
 | `src/landMask.ts`, `mapData.ts` | сетка без закрытых клеток и данные для карты; DOM нет, тесты `secrets.test.ts`, `mapFleets.test.ts` |
 | `src/atlas.ts` | загрузка `map.js`, канвы, касания, счёт земли |

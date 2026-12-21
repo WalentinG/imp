@@ -1,0 +1,55 @@
+/* Итог хода: разворот книги из book.css. Слева — власть над Старым Светом и карта обоих Светов, справа — события хода. */
+.game>.report{grid-area:1/1/-1/-1;position:absolute;inset:0;z-index:3}
+.report h2{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 10px;font:700 26px/1 var(--sc)}
+.report h2 small{font:600 19px/1 var(--sc);color:#6f624a}
+.report .ending{margin:0 0 10px;padding:10px 14px;border:2px solid var(--bad);border-radius:10px;background:#fbf6e9;font-size:18px;font-weight:600}
+.report .ending.won{border-color:#1f6b4c}
+
+/* Табличка: условие победы и счёт держав в две колонки */
+.standing{display:grid;gap:14px}
+.plate{margin:4px;padding:12px 18px 10px;border:1px solid var(--brass);outline:3px double #c9a45a;outline-offset:3px;border-radius:3px;background:#fbf6e9;box-shadow:0 3px 10px #6b533040;text-align:center}
+.plate h3{font-size:24px}
+.plate>p{margin:5px 0 8px;font:600 17px/1.2 var(--sc);color:#4a3d25}
+.plate ul{display:grid;grid-auto-flow:column;grid-template-rows:repeat(var(--rows),auto);grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px;margin:0;padding:0;list-style:none;text-align:left}
+.plate li{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px dotted #cdb98c;font-size:18px;line-height:1.1}
+.plate li span{flex:1;min-width:0}.plate li small{display:block;color:#6f624a;font-size:14px}
+.plate li b{min-width:2ch;font:700 21px/1 Alegreya,serif;text-align:right}
+.plate li.me span{font-weight:700}
+.plate li.first small,.plate li.won small,.plate li.first b,.plate li.won b{color:#1f6b4c;font-weight:700}
+.plate li.fallen{opacity:.5}.plate li.fallen .flag{filter:grayscale(1)}
+.plate .flag{width:30px;height:20px}
+
+/* Карта: Новый и Старый Свет в одном масштабе на старой бумаге; квадраты — области держав Старого Света */
+.maps{display:flex;align-items:center;gap:4%;padding:10px 12px 6px;border-radius:4px;background:#e8d9b5;box-shadow:inset 0 0 0 1px #cdb98c,inset 0 0 30px #9c7a4459}
+.held{flex:var(--w) 1 0;min-width:0;margin:0;display:grid;justify-items:center;gap:2px}
+.held svg{display:block;width:100%;height:auto;aspect-ratio:var(--r)}
+.held figcaption{font:700 15px/1 var(--sc);color:#6f5a35}
+.held .inner{stroke:#f6edd5;stroke-width:.7;opacity:.8}
+.held .edge{stroke:#5e4a2a;stroke-width:1}.held .edge.mine{stroke:var(--ink);stroke-width:2.6}
+.held .town{fill:#fbf6e9;stroke:#2b2416;stroke-width:.8}
+
+/* События хода */
+.report .news{display:grid;align-content:start}
+.report .news h4{margin:12px 0 2px;font:700 18px/1 var(--sc);color:#6f624a}.report .news h4:first-child{margin-top:0}
+.report .news ul{margin:0;padding:0;list-style:none}
+.report .news li{display:flex;align-items:center;gap:8px;padding:7px 4px;border-bottom:1px solid var(--thin);font-size:17px;line-height:1.2}
+.report .news li.leads{cursor:pointer}.report .news li.leads:hover{background:#efe3c4}
+.report .news li i{margin-left:auto;color:#8a7c60;font:700 20px/1 Alegreya,serif}
+.report .closing{display:grid;gap:8px;padding-top:10px}
+.report .closing button{margin:0;min-height:50px;border-color:#c9a45a;border-radius:14px;background:#fbf6e9;font:700 20px/1 var(--sc)}
+.report .closing .main{background:var(--sea);color:#fff}
+
+/* Телефон: лист прокручивается целиком, «Дальше» всегда внизу */
+@media (max-width:999px){
+  .report.book{overflow:auto}
+  .report>.left,.report>.right{flex:none;max-height:none;min-height:0;overflow:visible}
+  .report .closing{position:sticky;bottom:0;padding:10px 0 max(6px,env(safe-area-inset-bottom));background:#f8f2e3 url(art/decor/paper.webp) 0 0/320px}
+  .plate{padding:10px 12px 8px}.plate ul{gap:0 16px}.plate li{font-size:16px;gap:6px}.plate li small{font-size:13px}.plate .flag{width:26px;height:17px}
+}
+@media (min-width:1000px){
+  .report h2{font-size:34px}.report h2 small{font-size:24px}
+  .plate h3{font-size:30px}.plate>p{font-size:20px}.plate li{font-size:21px}.plate .flag{width:39px;height:26px}.plate li b{font-size:25px}
+  .report>.right{display:flex;flex-direction:column;overflow:hidden}
+  .report .news{flex:1;min-height:0;overflow:auto}
+  .report .news li{font-size:19px}
+}
