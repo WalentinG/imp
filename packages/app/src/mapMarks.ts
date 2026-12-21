@@ -166,7 +166,7 @@ export function drawMarks({ picked, chosen, hints, orders, barren = [], sent = [
   const own = figure && picked === `${chosen!.x},${chosen!.y}`;
   const town = picked === null || own ? null : art.townGlow(x!, y!);
   const cell = picked === null || own ? '' : town ? picture(town, 'app-picked', s) : glow(art.outline([{ x: x!, y: y! }]), 'app-picked', s, 1, 0.1);
-  const fights = drawBattles(battles, s, art.outline, (path, color) => glow(path, 'app-battles', s, 0.9, 0.16, color), left) + drawHits(hits, s, left);
+  const fights = drawBattles(battles, s, art.outline, (path, color) => glow(path, 'app-battles', s, 0.9, 0.16, color), left, round) + drawHits(hits, s, left);
   return fights + area + faint + edge + goals + empty.join('') + signs.join('') + ghosts + nap + cell + (chosen ? past.map((from) => trail(chosen, from, s, art, round)).join('') : '') + (figure ? picture(figure, 'app-chosen', s) : '') + hints.filter(atChosen).map(badge).join('') + naps.join('') + lines.join('');
 }
 

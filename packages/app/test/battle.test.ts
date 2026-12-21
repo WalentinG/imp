@@ -21,7 +21,7 @@ test('Отчёт о бое: строка боя в итоге несёт бой,
   const mine = regiments(party).find((r) => r.owner === party.me)!;
   const theirs = regiments(party).find((r) => r.owner === 'alba')!;
   const battle: Battle = {
-    province: theirs.province, attacker: party.me, defender: 'alba', won: true, rounds: 3,
+    province: theirs.province, from: [], attacker: party.me, defender: 'alba', won: true, rounds: 3,
     losses: [
       { regiment: mine.id, from: 10, to: 30 },
       { regiment: theirs.id, from: 0, to: 40 },
@@ -46,7 +46,7 @@ test('Отчёт о бое: строка боя в итоге несёт бой,
 
 test('Отчёт о бое: у ничьей области защитника нет', () => {
   const party = start();
-  const battle: Battle = { province: 1, attacker: party.me, defender: null, won: true, rounds: 0, losses: [], fort: { from: 0, to: 0 } };
+  const battle: Battle = { province: 1, from: [], attacker: party.me, defender: null, won: true, rounds: 0, losses: [], fort: { from: 0, to: 0 } };
   const view = battleView({ ...party, events: [{ type: 'army/battle', data: battle }] }, battle);
   assert.equal(view.defender.who, null);
   assert.equal(view.defender.name, 'ничья область');
@@ -61,7 +61,7 @@ test('Отчёт о бое: сила до и после, судьба полко
   const mine = regiments(party).find((r) => r.owner === party.me)!;
   const theirs = regiments(party).find((r) => r.owner === 'alba')!;
   const battle: Battle = {
-    province: mine.province, attacker: 'alba', defender: party.me, won: false, rounds: 2,
+    province: mine.province, from: [], attacker: 'alba', defender: party.me, won: false, rounds: 2,
     losses: [{ regiment: theirs.id, from: 0, to: 40 }, { regiment: mine.id, from: 0, to: 20 }],
     fort: { from: 2, to: 1 },
   };
@@ -84,8 +84,8 @@ test('Бои на карте: область, где напали на игро�
   const party = start();
   const mine = regiments(party).find((r) => r.owner === party.me)!;
   const theirs = regiments(party).find((r) => r.owner === 'alba')!;
-  const attack: Battle = { province: theirs.province, attacker: party.me, defender: 'alba', won: true, rounds: 1, losses: [], fort: { from: 0, to: 0 } };
-  const defence: Battle = { province: mine.province, attacker: 'alba', defender: party.me, won: true, rounds: 1, losses: [], fort: { from: 0, to: 0 } };
+  const attack: Battle = { province: theirs.province, from: [], attacker: party.me, defender: 'alba', won: true, rounds: 1, losses: [], fort: { from: 0, to: 0 } };
+  const defence: Battle = { province: mine.province, from: [], attacker: 'alba', defender: party.me, won: true, rounds: 1, losses: [], fort: { from: 0, to: 0 } };
   const spots = battleSpots({ ...party, events: [{ type: 'army/battle', data: attack }, { type: 'army/battle', data: defence }] });
   assert.equal(spots.length, 2);
   assert.equal(spots[0]!.hit, true);
@@ -95,11 +95,28 @@ test('Бои на карте: область, где напали на игро�
 test('Отчёт о бое: Ч19 — защитник взятой области отступил, а не погиб', () => {
   const party = start();
   const mine = regiments(party).find((r) => r.owner === party.me)!;
-  const battle: Battle = { province: mine.province, attacker: 'france', defender: party.me, won: true, rounds: 3, losses: [{ regiment: 'france-pikemen-1', from: 0, to: 10 }, { regiment: mine.id, from: 0, to: 30 }], fort: { from: 0, to: 0 } };
+  const battle: Battle = { province: mine.province, from: [], attacker: 'france', defender: party.me, won: true, rounds: 3, losses: [{ regiment: 'france-pikemen-1', from: 0, to: 10 }, { regiment: mine.id, from: 0, to: 30 }], fort: { from: 0, to: 0 } };
   const events: GameEvent[] = [{ type: 'army/battle', data: battle }, { type: 'army/marched', data: { power: party.me, regiments: [mine.id], from: mine.province, to: 99 } }];
   const view = battleView({ ...party, events }, battle);
   assert.equal(view.defender.troops[0]!.fate, 'fled');
   assert.equal(view.bad, true);
   assert.ok(view.after.some((l) => /отступили в соседнюю/.test(l)));
   assert.ok(!view.after.some((l) => /Защитники погибли/.test(l)));
+});
+
+test('Бои на карте: откуда пришёл враг — город его области, морем или сушей; старая запись без `from` открывается', async () => {
+  const { battleSpots } = await import('../src/battleMarks.ts');
+  const { borders } = await import('@imp/rules/board');
+  const party = start();
+  const mine = regiments(party).find((r) => r.owner === party.me)!;
+  const { board } = seenOf(party);
+  const all = [...board.provinces.keys()].filter((id) => id !== mine.province);
+  const near = all.find((id) => borders(board, id, mine.province))!;
+  const far = all.find((id) => !borders(board, id, mine.province))!;
+  const battle: Battle = { province: mine.province, from: [near, far], attacker: 'alba', defender: party.me, won: false, rounds: 1, losses: [], fort: { from: 0, to: 0 } };
+  const at = (data: unknown) => battleSpots({ ...party, events: [{ type: 'army/battle', data }] })[0]!;
+  assert.deepEqual(at(battle).from.map((p) => p.sea), [false, true]);
+  assert.match(battleView({ ...party, events: [{ type: 'army/battle', data: battle }] }, battle).after[0]!, /^Нападавшие пришли: .+, .+ \(морем\)$/);
+  const { from: _, ...old } = battle;
+  assert.deepEqual(at(old).from, []);
 });

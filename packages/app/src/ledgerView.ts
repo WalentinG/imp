@@ -1,4 +1,4 @@
-// Карточки «Склад за ход» и «Кто сколько съел» в сводке итога хода. Числа — `turnLedger.ts` и `foodPast`.
+// Карточки «Склад за ход» и «Кто сколько съел» во вкладке «Хозяйство» итога хода и короткий «Склад» в сводке (`stockCard`). Числа — `turnLedger.ts` и `foodPast`.
 // На ПК склад — таблица; на телефоне строка товара складывается в «было → стало» и подписанные числа (`report.css`).
 import { el } from './dom.ts';
 import { figure, titled } from './economyParts.ts';
@@ -53,6 +53,22 @@ export function ledgerCard(ledger: Ledger, open: (id: Section) => (() => void) |
     ledger.still.length > 0 && el('div', { className: 'lstill' }, el('small', { textContent: 'без перемен' }), wares(Object.fromEntries(ledger.still.map((s) => [s.good, s.n])))),
     gone && el('button', { type: 'button', className: 'lgone', disabled: !haul, onclick: () => haul?.() }, el('small', { textContent: 'не доехало' }), wares(lost, true), haul && el('em', { textContent: '›' })));
 }
+
+/** Сколько перемен показать в «Сводке». */
+const FEW = 8;
+/** «Сводка»: только товары, которых стало больше или меньше, крупные перемены первыми; касание — вся таблица в «Хозяйстве». */
+export function stockCard({ rows }: Ledger, open: () => void): HTMLElement | null {
+  const moved = rows.filter((r) => r.now !== r.was).sort((a, b) => Math.abs(b.now - b.was) - Math.abs(a.now - a.was));
+  if (!rows.length) return null;
+  return el('button', { type: 'button', className: 'rcard rstock', title: 'Весь склад за ход', onclick: open },
+    el('span', { className: 'rshead' }, figure('goods', 'lumber'), el('b', { textContent: 'Склад' }), el('em', { textContent: 'весь ›' })),
+    el('span', { className: 'rsgoods' }, ...moved.slice(0, FEW).map(({ good, was, now }) => el('span', { className: `rsg ${now > was ? 'up' : 'down'}`, title: `${titled(word('good', good))}: было ${was}, стало ${now}` },
+      figure('goods', good), el('b', { textContent: `${now > was ? '+' : '−'}${Math.abs(now - was)}` }), el('small', { textContent: now ? String(now) : 'кончилось' }))),
+      moved.length > FEW && el('small', { textContent: `ещё ${moved.length - FEW}` }), !moved.length && el('small', { textContent: 'сколько пришло, столько ушло' })));
+}
+
+/** Голод или болезни: тогда еда важна и в «Сводке». */
+export const starved = (past: FoodPast): boolean => !!(past.died || past.sick || past.hungryShips || past.hungryRegiments);
 
 const WHO: Readonly<Record<Eater, { text: string; art: () => HTMLElement | null }>> = {
   workers: { text: 'рабочие', art: () => figure('workers', 'peasant') },

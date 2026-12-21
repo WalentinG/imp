@@ -1,6 +1,7 @@
 // Отчёт о бое (как «Отчёты о боях» Imperialism II): кто на кого напал, силы сторон, каждый полк — свойства, сила до и после, судьба;
 // форт, раунды, чем кончилось для области. DOM нет.
 import type { PowerId } from '@imp/rules';
+import { borders } from '@imp/rules/board';
 import { REGIMENTS, isRegiment, type RegimentKind } from '@imp/rules/content';
 import { ARMY, medalsOf, strengthOf, type ArmyState, type Battle, type Died, type Marched, type Medal } from '@imp/rules/modules/army';
 import type { Declared } from '@imp/rules/modules/diplomacy';
@@ -146,17 +147,18 @@ export function battleView(party: Party, battle: Battle): BattleView {
     attacker,
     defender,
     ...verdictFor(me, attacker, defender, battle.won),
-    after: aftermath(battle, attacker, defender, events, known.name),
+    after: aftermath(battle, attacker, defender, events, known.name, ((battle.from as Battle['from'] | undefined) ?? []).filter((id) => provinceCell(seen, me, id)).map((id) => `${provinceName(seen, me, id)}${borders(seen.board, id, battle.province) ? '' : ' (морем)'}`).join(', ')),
   };
 }
 
 /** Следствия боя для области и полков, по порядку: война, форт, область, полки. */
-function aftermath(battle: Battle, attacker: Side, defender: Side, events: Party['events'], name: (who: string) => string): string[] {
+function aftermath(battle: Battle, attacker: Side, defender: Side, events: Party['events'], name: (who: string) => string, came: string): string[] {
   const war = events.some((e) => e.type === 'diplomacy/war' && (e.data as Declared).power === battle.attacker && (e.data as Declared).to === battle.defender);
   const fled = attacker.troops.filter((t) => t.fate === 'fled').length;
   // Ч20: дом уже чужой — уходят в соседнюю свою область, нет такой — гибнут.
   const stranded = attacker.troops.filter((t) => t.lost).length;
   return [
+    came ? `Нападавшие пришли: ${came}` : '',
     war ? `Война объявлена в этот ход: ${attacker.name} → ${defender.name}` : '',
     battle.fort.to < battle.fort.from ? `Пушки форта подавлены: уровень ${battle.fort.from} → ${battle.fort.to}` : '',
     battle.won ? `Область теперь у: ${attacker.name}` : `Область осталась у: ${battle.defender ? name(battle.defender) : 'никого'}`,

@@ -127,7 +127,7 @@ button.plrow{width:100%;border:0;border-bottom:1px dotted #e2d6ba;background:non
 .swork{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:0 10px;min-height:54px;padding:2px 6px;border:0;border-radius:8px;background:none;color:var(--ink);font:600 16px/1.15 Alegreya,serif;text-align:left;cursor:pointer}.swork:hover{background:#efe3c4}
 .swork>.asig{grid-row:1/3}.swork>span{align-self:end}.swork>small{grid-column:2;align-self:start;color:#6f624a;font-size:14px}.swork>em{color:#b39a68;font:700 20px/1 var(--sc,serif)}.swork>.ssigns,.swork>.ssigns+span{align-self:center}
 .sstock{display:grid;gap:6px}
-.tphead{display:flex;align-items:center;gap:8px;margin:0 0 4px;padding:4px 2px;border-bottom:1px solid #dccfb2;text-align:left;font:700 18px/1 var(--sc,serif);color:#6f624a}.tphead i{display:grid;place-items:center;width:28px;height:28px}.tphead i>*{width:28px;height:28px;margin:0;object-fit:contain}
+.tpart>.tphead{display:flex;align-items:center;gap:8px;margin:0 0 4px;padding:4px 2px;border-bottom:1px solid #dccfb2;text-align:left;font:700 18px/1 var(--sc,serif);color:#6f624a}.tphead i{display:grid;place-items:center;width:28px;height:28px}.tphead i>*{width:28px;height:28px;margin:0;object-fit:contain}
 .tpart{display:grid;align-content:start;gap:12px;min-width:0}.ttab.none{opacity:.45}
 .shead{color:#6f624a;font-size:13.5px}
 .stiles{display:flex;flex-wrap:wrap;gap:6px}

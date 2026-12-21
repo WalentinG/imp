@@ -12,7 +12,7 @@ import { icon } from './icons.ts';
 import { politics, type Party } from './party.ts';
 import { flagImg, signOf } from './signView.ts';
 import { standingView } from './standingView.ts';
-import { ledgerCard, mealsCard } from './ledgerView.ts';
+import { ledgerCard, mealsCard, starved, stockCard } from './ledgerView.ts';
 import { battleArt, epochCards, purseCard, scienceCard } from './reportSummary.ts';
 import { autoPlan } from './autoStudy.ts';
 import { researchPlanOf } from './researchOrders.ts';
@@ -131,8 +131,8 @@ export function reportView(view: ReportView, go: (line: Line) => void, buttons: 
       foes.length ? el('section', { className: 'part first against' }, el('h3', { textContent: 'Против вас' }), ...foes.map(row)) : null,
       bad.length ? el('section', { className: 'part first' }, el('h3', { textContent: 'Не вышло' }), ...bad.map(row)) : null,
       money ?? null,
-      view.ledger ? ledgerCard(view.ledger, (id) => (of(id).length ? () => book?.open(id) : null), lostOf(freight)) : null,
-      view.food ? mealsCard(view.food) : null,
+      view.ledger ? stockCard(view.ledger, () => book?.open('production')) : null,
+      view.food && starved(view.food) ? mealsCard(view.food) : null,
       scienceCard(view.science ?? [], () => go({ rank: 2, text: '', tab: 'Наука' })),
       briefs.length ? el('div', { className: 'tbriefs' }, ...briefs) : view.ledger?.rows.length ? null : el('p', { className: 'calm', textContent: 'Ничего заметного не случилось.' }),
       epochCards(view.lines.filter((l) => !l.foe), art, go),
@@ -143,6 +143,10 @@ export function reportView(view: ReportView, go: (line: Line) => void, buttons: 
     if (id === 'riches') return { id, count: view.riches?.rows.length ?? 0, bad: (view.riches?.lostMoney ?? 0) > 0, body: () => (view.riches ? [richesView(view.riches, false)] : []) };
     const own = of(id);
     const body = (): HTMLElement[] => (shown = 0, id === 'haul' && freight ? freightView(freight, false, look) : [el('section', { className: 'part' }, ...own.map(row))]);
+    if (id === 'production') {
+      const [stock, meals] = [view.ledger ? ledgerCard(view.ledger, (part) => (of(part).length ? () => book?.open(part) : null), lostOf(freight)) : null, view.food ? mealsCard(view.food) : null];
+      return { id, count: own.length, bad: own.some((l) => l.bad), always: !!(stock || meals), body: () => [stock, meals, ...body()] };
+    }
     return { id, count: own.length, bad: own.some((l) => l.bad), body };
   });
   book = tabBook(tabs);
