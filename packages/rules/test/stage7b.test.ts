@@ -57,10 +57,10 @@ test('приёмка 7б: Испания берёт Порту — дорога 
   ]);
   const end = games.at(-1)!;
   assert.equal(pol(end).owners[2], 'portugal');
-  // Форт снесли лучники, полки испанцев в области погибли все.
+  // Форт снесли лучники, полки испанцев бежали из области в свою область 3 (Ч19).
   assert.equal(civ(end).forts[at(end, 5, 1)], undefined);
   assert.deepEqual(arm(end).filter((r) => r.province === 2).map((r) => r.id), KNIGHTS);
-  assert.deepEqual(arm(end).filter((r) => r.owner === 'spain'), []);
+  assert.deepEqual([...new Set(arm(end).filter((r) => r.owner === 'spain').map((r) => r.province))], [3]);
 });
 
 test('приёмка 7б: партия через сохранение после каждого хода совпадает точь-в-точь, разница снимков сходится', () => {
