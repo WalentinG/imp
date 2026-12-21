@@ -37,6 +37,7 @@ export interface Task {
 const WHO: Readonly<Record<string, UnitKind | null>> = {
   move: null,
   sleep: null,
+  wake: null,
   disband: null,
   improve: 'builder',
   town: 'builder',
@@ -81,6 +82,7 @@ export function inspect(order: Order, env: Env): Task | string {
   if (order.order === 'disband') return task();
   if (state.works.some((w) => w.unit === unit.id)) return 'отряд занят работой';
   if (order.order === 'sleep') return task();
+  if (order.order === 'wake') return unit.asleep ? task() : 'отряд не спит';
 
   if (typeof called === 'string') return called;
   if (here.id !== unit.cell && unitAt(state, here.id, unit.power)) return 'клетка занята';

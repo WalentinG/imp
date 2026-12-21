@@ -137,7 +137,7 @@ test('Г5: если область захвачена, гражданские о
   assert.ok(result.events.some((e) => e.type === 'civilians/died'));
 });
 
-test('Г6: отряд можно распустить без возврата затрат, пропустить его ход или усыпить', () => {
+test('Г6: отряд можно распустить без возврата затрат, пропустить его ход, усыпить и разбудить', () => {
   let game = turn(solo(RICH), [cmd('improve', BUILDER), cmd('sleep', EXPLORER)]);
   assert.equal(unit(game, EXPLORER)!.asleep, true);
   assert.equal(civ(game).works.length, 1);
@@ -148,6 +148,12 @@ test('Г6: отряд можно распустить без возврата з
   assert.equal(civ(game).works.length, 0);
   assert.equal(shelf(game).lumber, 36);
   assert.equal(unit(game, EXPLORER)!.asleep, false);
+  // Разбудить: отряд снова ждёт приказа, никуда не идёт; не спящего будить нельзя.
+  game = turn(game, [cmd('sleep', EXPLORER)]);
+  const cell = unit(game, EXPLORER)!.cell;
+  game = turn(game, [cmd('wake', EXPLORER)]);
+  assert.deepEqual([unit(game, EXPLORER)!.asleep, unit(game, EXPLORER)!.cell], [false, cell]);
+  assert.equal(reason(game, cmd('wake', EXPLORER)), 'отряд не спит');
 });
 
 test('Г10: строитель поднимает уровень клетки, на которой стоит, на 1', () => {

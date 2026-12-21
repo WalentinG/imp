@@ -67,7 +67,7 @@ export const civilians = defineModule<CiviliansState>({
     return state;
   },
 
-  orders: ifPlaying({ move: check, improve: check, road: check, rail: check, port: check, town: check, fort: check, prospect: check, buy: check, sleep: check, disband: check, hire: checkHire }),
+  orders: ifPlaying({ move: check, improve: check, road: check, rail: check, port: check, town: check, fort: check, prospect: check, buy: check, sleep: check, wake: check, disband: check, hire: checkHire }),
 
   phases: {
     orders: (ctx) => {
