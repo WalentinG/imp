@@ -124,7 +124,9 @@ export function drawMarks({ picked, chosen, hints, orders, barren = [], sent = [
     const [sx, sy] = foot ? [(foot.x + foot.rx * 0.75) * s, foot.y * s + 2 * k] : [b[0] + (8 - 15 * beside) * k, b[1] + 13 * k];
     return path + (SIGNS[sign] && !QUIET.has(sign) ? signAt(sign, sx, sy, 0.62 * k) + tick(sx + 6 * k, sy + 5 * k, 0.58 * k) : tick(sx, sy, 0.8 * k));
   });
-  // Спит — значок сна там же, где значок приказа, но без галочки: приказа нет.
+  // Спит — фигура приглушена, но не прозрачна, как силуэт старого места; значок сна там же, где значок приказа, без галочки.
+  const dim = sleeping.map((at) => art.portrait(at, { grow: 1, glow: false })).map((p) => (p ? picture(p, 'app-nap', s).replace('<image', '<image filter="url(#app-nap)"') : '')).join('');
+  const nap = dim && `<filter id="app-nap" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0.12"/><feComponentTransfer><feFuncR type="linear" slope="0.82" intercept="0.05"/><feFuncG type="linear" slope="0.82" intercept="0.05"/><feFuncB type="linear" slope="0.82" intercept="0.07"/></feComponentTransfer></filter>${dim}`;
   const naps = sleeping.map((at) => {
     const foot = art.foot(at);
     if (!foot) return '';
@@ -157,7 +159,7 @@ export function drawMarks({ picked, chosen, hints, orders, barren = [], sent = [
   const own = figure && picked === `${chosen!.x},${chosen!.y}`;
   const town = picked === null || own ? null : art.townGlow(x!, y!);
   const cell = picked === null || own ? '' : town ? picture(town, 'app-picked', s) : glow(art.outline([{ x: x!, y: y! }]), 'app-picked', s, 1, 0.1);
-  return area + faint + edge + goals + empty.join('') + signs.join('') + ghosts + cell + (chosen ? past.map((from) => trail(chosen, from, s, art, round)).join('') : '') + (figure ? picture(figure, 'app-chosen', s) : '') + hints.filter(atChosen).map(badge).join('') + naps.join('') + lines.join('');
+  return area + faint + edge + goals + empty.join('') + signs.join('') + ghosts + nap + cell + (chosen ? past.map((from) => trail(chosen, from, s, art, round)).join('') : '') + (figure ? picture(figure, 'app-chosen', s) : '') + hints.filter(atChosen).map(badge).join('') + naps.join('') + lines.join('');
 }
 
 /** Под курсором: свой отряд или корабль крупнее, но без сияния; город светится; иначе — слабый контур клетки. */
