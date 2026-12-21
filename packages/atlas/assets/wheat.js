@@ -1,7 +1,7 @@
 'use strict';
 // All parcel materials share caching, lighting and road cuts. Grain keeps its own texture and fences.
 function createPlotPainter({source,makeCanvas,randomField,mix,clamp}){
- const gold={straw:[231,174,53],glint:[255,226,135],furrow:[141,86,24]};
+ const gold={straw:[242,164,39],glint:[255,226,135],furrow:[141,86,24]};
  let pixels;
 // Sample only the crop inside the atlas fence. Row spacing is fixed in world units.
 const grainCache=new Map();
@@ -21,7 +21,7 @@ function wheatTile(variant,rows){
   const f=(1+v*(rows/5)+.012*wave)%1;
   const band=v*rows+.08*wave+.025*noise(6*u,3*v,1,18);
   const crest=Math.sin(band*Math.PI*2);
-  const rowShade=13*crest-19*Math.pow(Math.max(0,-crest),4);
+  const rowShade=24*crest-32*Math.pow(Math.max(0,-crest),4);
   const a=Math.floor(16+159*u+88*f),b=Math.floor(124-99*u+56*f);
   const k=(b*src.width+a)*4,t=(i+j*tile.width)*4;
   const chaff=rand(i,j,13)-.5;
@@ -38,7 +38,7 @@ function wheatTile(variant,rows){
   for(let channel=0;channel<3;channel++){
    const base=gold.straw[channel]+tone*(channel===2?.64:1);
    const straw=mix(base,gold.furrow[channel],gap);
-   p[t+channel]=mix(mix(straw,gold.glint[channel],gleam*.49)*lum,[84,82,29][channel],tuft*.56)
+   p[t+channel]=mix(mix(straw,gold.glint[channel],gleam*.64)*lum,[84,82,29][channel],tuft*.56)
   }
   p[t+3]=255
  }
@@ -172,11 +172,22 @@ function paintWheat(ctx,o){
  ctx.save();ctx.transform(A,B,D,E,x,y);
  ctx.drawImage(wheatTile(variant,rows),0,0,1,1);ctx.restore();
  const hue=variant*31;
- for(let i=0;i<rows*14;i++){
-  const a=.03+.94*((i*.618+variant*.137)%1),b=.02+.96*((i*.321+variant*.351)%1);
-  const sx=x+A*a+D*b,sy=y+B*a+E*b;
-  ctx.strokeStyle=i%3?'#fff0a3b0':'#7c4f19a0';ctx.lineWidth=.45;
-  ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx+.56*Math.cos(i+hue),sy-1.2-.68*Math.sin(i*94));ctx.stroke()
+ // Plant heads in loose, sunlit ridges. Draw back rows first so the
+ // foreground stalks hide the base of the row behind them.
+ const {rand}=randomField(701+variant)
+ const count=Math.ceil(Math.hypot(A,B)*1.65)
+ for(let row=0;row<rows;row++)for(let i=0;i<count;i++){
+  const a=.015+.97*(i+rand(i,row,1))/count
+  const b=(row+.32+.58*(rand(i,row,2)-.5)+.058*Math.sin(9*a+variant))/rows
+  const px=x+A*a+D*b,py=y+B*a+E*b
+  const tip=py-1.15-1.55*rand(i,row,3),lean=.68*rand(i,row,4)-.12
+  const sun=rand(i,row,5)
+  ctx.strokeStyle=sun<.3?'#8f4816af':'#c2731ac9'
+  ctx.lineWidth=.64
+  ctx.beginPath();ctx.moveTo(px,py+.65);ctx.lineTo(px+lean,tip);ctx.stroke()
+  ctx.strokeStyle=sun<.3?'#f4a62fce':sun<.78?'#ffd567e6':'#fff1a3ed'
+  ctx.lineWidth=.76
+  ctx.beginPath();ctx.moveTo(px+lean,tip+.7);ctx.lineTo(px+lean+.15,tip);ctx.stroke()
  }
  for(let j=0;j<4;j++){
   const [a,b]=corners[j],[c,d]=corners[(j+1)%4];

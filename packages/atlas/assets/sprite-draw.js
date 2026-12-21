@@ -20,6 +20,73 @@ function spriteAt(s,span){
  return image;
 }
 
+// Enhance the final mip only. Never feed sharpened pixels back into the pyramid.
+const farmDetail=new WeakMap()
+function farmImage(source){
+ if(farmDetail.has(source))return farmDetail.get(source)
+ const tile=document.createElement('canvas')
+ const w=tile.width=source.width,h=tile.height=source.height
+ const c=tile.getContext('2d')
+ c.drawImage(source,0,0)
+ const frame=c.getImageData(0,0,w,h),p=frame.data,src=p.slice()
+ const gain=w<=112 ? .46 : .2
+ for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+  const i=(y*w+x)*4
+  if(!src[i+3])continue
+  // Ignore transparent neighbours to keep the roofline free of bright fringes.
+  let weight=0,sum=0
+  for(const j of [i-4,i+4,i-w*4,i+w*4]){
+   weight+=src[j+3]
+   sum+=src[j+3]*(src[j]*.3+src[j+1]*.6+src[j+2]*.1)
+  }
+  const l=src[i]*.3+src[i+1]*.6+src[i+2]*.1
+  const detail=weight?clamp((l-sum/weight)*gain,-32,32):0
+  for(let k=0;k<3;k++)p[i+k]=l+(src[i+k]-l)*1.14+(l-94)*.11+detail+5
+ }
+ c.putImageData(frame,0,0)
+ farmDetail.set(source,tile)
+ return tile
+}
+
+// Local paving follows the front wall. Leave the middle open for the access track.
+const forecourts=new Map()
+function farmGround(level,u,v,width){
+ if(!forecourts.has(level)){
+  const tile=document.createElement('canvas')
+  tile.width=256;tile.height=96
+  const c=tile.getContext('2d')
+  let seed=level*931
+  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+  c.translate(128,52)
+  const rx=level===1?86:103
+  c.scale(rx,38)
+  const edge=c.createRadialGradient(0,0,0,0,0,1.16)
+  edge.addColorStop(0,'#896443');edge.addColorStop(.77,'#6f502fde');edge.addColorStop(1,'#443c1900')
+  c.fillStyle=edge;c.fillRect(-1.2,-1.2,2.4,2.4)
+  c.setTransform(1,0,0,1,128,52)
+  for(let row=-5;row<=5;row++){
+   const y=row*5
+   for(let x=-rx+rand()*10;x<rx;x+=8){
+    if((x/rx)**2+(y/34)**2>.82+rand()*.24)continue
+    const tone=rand(),py=y+rand()*1.4-.0006*x*x+1.7*Math.sin(x*.08+level)
+    c.fillStyle=level<3?'#ae824b':['#caa475','#aa835a','#dabd90','#967352'][Math.floor(tone*4)]
+    c.globalAlpha=level<3 ? .16+.22*tone : .76
+    c.fillRect(x,py,6+rand(),3+rand())
+    c.fillStyle='#ffe5af';c.fillRect(x,py,5,1)
+   }
+  }
+  c.globalAlpha=1
+  for(const side of [-1,1])for(let i=0;i<140;i++){
+   const x=side*(rx-18+rand()*25),y=rand()*36-10
+   c.fillStyle=['#343d11','#607322','#93932e','#d1b44d'][i%4]
+   c.fillRect(x,y,1+rand()*3,1+rand()*3)
+   c.strokeStyle=c.fillStyle;c.lineWidth=.9
+   c.beginPath();c.moveTo(x,y);c.lineTo(x+rand()*5-2.5,y-rand()*7);c.stroke()
+  }
+  forecourts.set(level,tile)
+ }
+ ctx.drawImage(forecourts.get(level),u-width*.6,v-width*.228,width*1.2,width*.41)
+}
 const shadow=document.createElement('canvas');
 shadow.width=shadow.height=96;
 const pen=shadow.getContext('2d'),shade=pen.createRadialGradient(48,48,0,48,48,48);
@@ -80,5 +147,5 @@ function castShadow(s,u,v,w,h,ax,ay,light){
   ctx.globalAlpha=1
  }
 }
-return {spriteAt,illuminate,castShadow,shadow};
+return {spriteAt,illuminate,castShadow,shadow,farmImage,farmGround};
 }

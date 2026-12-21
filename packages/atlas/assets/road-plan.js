@@ -60,8 +60,8 @@ function planTracks(g,sites=[],nature=naturalSprites||[]){
   }
   for(const o of near(u,v)){
    if(cut&&o.o.anchor)continue
-   // Town corners need the same square clearance as overlapsRoad.
-   const d=obstacleDistance(o,u,v,o.o.layer===4)
+   // Farm and town corners need the same square clearance as overlapsRoad.
+   const d=obstacleDistance(o,u,v,o.o.layer===4||o.o.sprite?.type==='g'&&o.o.sprite.level>=3)
    cost+=Math.max(0,6.5-d)*20+Math.max(0,5.8-d)*180
   }
   return cost
@@ -92,7 +92,7 @@ function planTracks(g,sites=[],nature=naturalSprites||[]){
    }
    entrances.push({town,gate,side,node:p})
   }else{
-   const cut=rocky(i,j),span=3
+   const cut=rocky(i,j),span=g.cells[j]?.[i]==='g'&&g.levels?.[key]>=3 ? 4 : 3
    for(let a=-span;a<=span;a++)for(let b=-span;b<=span;b++){
     const q=[x+a*.135,y+b*.135]
     const score=pointCost(...q,cut)+Math.hypot(a,b)*4

@@ -12,7 +12,7 @@ let diagnostic=0;
 // Меняющиеся значения модули читают отсюда в момент рисования.
 const live={get zoom(){return zoom},get dpr(){return dpr},get K(){return K},get W(){return W},get H(){return H},get world(){return world},get active(){return active},get objects(){return objects}};
 const terrainLayer=createGround({gl,SUN});
-const {spriteAt,illuminate,castShadow,shadow}=createSpritePainter({ctx,clamp,SUN,live});
+const {spriteAt,illuminate,castShadow,shadow,farmImage,farmGround}=createSpritePainter({ctx,clamp,SUN,live});
 const cutSheet=createSheetCutter({sprite,clamp});
 const trees=createTreePrep({sprite,clamp,smooth});
 const coast=createCoastPainter({ctx,sprite,spriteAt,shadow,S,live,shift});
@@ -112,16 +112,21 @@ function layers(w,h){
    ctx.drawImage(towns.contact.get(s),u-width*ax+width*.015,v-height*ay+height*.032,width,height)
    ctx.restore()
   }
+  const farm=s.type==='g'
+  if(farm)farmGround(s.level,u,v,width)
   if(!o.farmEdge)castShadow(s,u,v,width,height,ax,ay,o.light);
   if(s.ground==='wide'){
    ctx.globalAlpha=town?.54:o.farmEdge?.32:.84;
    ctx.drawImage(shadow,u-width*.29,v-height*.52,width*1.21,height*.76);
   }
-  ctx.globalAlpha=o.farmEdge?.41:s.ridge?.46:s.shade??.82;
+  ctx.globalAlpha=farm ? .48 : o.farmEdge?.41:s.ridge?.46:s.shade??.82;
   if(s.ridge)ctx.drawImage(shadow,u-width*.42,v-height*.47,width*1.1,height*.65);
+  else if(farm)ctx.drawImage(shadow,u-width*.55,v-width*.18,width*1.15,width*.3);
   else ctx.drawImage(shadow,u-width*.45,v-height*.34,width*1.22,height*.59);
   ctx.globalAlpha=1;
-  ctx.drawImage(illuminate(spriteAt(s,width*zoom*dpr),o.light),u-width*ax,v-height*ay,width,height);
+  const mip=spriteAt(s,width*zoom*dpr)
+  const art=farm?illuminate(farmImage(mip),1.1+(o.light-1.1)*.36):illuminate(mip,o.light)
+  ctx.drawImage(art,u-width*ax,v-height*ay,width,height);
   if(town&&!town.regional)drawRoadGates(o)
  }
  if(!boundaries)boundaryLayer()
