@@ -64,6 +64,7 @@ export function provisions({ seen, me, draft }: Scene, events: readonly GameEven
     el('span', { className: 'sg' },
       ...FOODS.map((good) => line(figure('goods', good), shelf[good], `${word('good', good)}: на складе ${shelf[good]}, привезли за ход ${came[good] ?? 0}`, '', came[good] ?? 0))),
     el('span', { className: `trend ${net >= 0 ? 'good' : 'bad'}` }, el('small', { textContent: 'за ход' }), el('b', { textContent: trend })));
+  food.dataset.good = 'food'; // сюда ведёт крестьянин из карточки клетки
   const haul = haulOf(seen, me, haulPlan(seen, draft, me));
   const full = haul.holds > 0 && haul.used >= haul.holds && haul.lost > 0;
   const holdsSaid = `трюмы: перевозка займёт ${haul.used} из ${haul.holds}${full ? ', не хватает' : ''}`;

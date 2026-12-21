@@ -34,8 +34,10 @@ export function marketRow({ seen, me, draft, price, was, stock, full, set }: Row
   at.style.left = `${Math.min(100, Math.max(0, ((price - low) * 100) / (high - low)))}%`;
   const trend = price > was ? '▲' : price < was ? '▼' : '';
   const said = `${name}: цена ${price}${trend ? ` (было ${was})` : ''}, пределы ${low}–${high}; на складе ${stock}`;
-  return el('div', { className: ['row', shut && 'shut', n > 0 && 'buy', n < 0 && 'sell'].filter(Boolean).join(' '), title: said },
+  const row = el('div', { className: ['row', shut && 'shut', n > 0 && 'buy', n < 0 && 'sell'].filter(Boolean).join(' '), title: said },
     el('span', { className: 'art', role: 'img', ariaLabel: said }, figure('goods', good), stock > 0 && el('b', { textContent: String(stock) })),
     el('span', { className: 'cost', ariaHidden: 'true' }, el('b', { textContent: String(price) }), trend && el('em', { className: price > was ? 'up' : 'down', textContent: trend }), el('span', { className: 'gauge' }, at)),
     stepper(n, can, (to) => set(withDeal(seen, draft, me, good, to), good), { name, say: signed, less: can }));
+  row.dataset.good = good; // сюда ведёт монета из карточки клетки
+  return row;
 }

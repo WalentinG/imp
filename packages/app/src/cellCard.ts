@@ -25,6 +25,7 @@ import { unitPanel } from './unitPanel.ts';
 import { yieldRow } from './yieldRow.ts';
 import { aimOf, troopAnswer, troopHints, unitAnswer, unitHints, type Answer, type Hint, type Troops } from './tapActions.ts';
 import type { Source } from './shortage.ts';
+import type { Goal } from './cellYield.ts';
 import { tapMenu, type Menu } from './tapMenu.ts';
 
 export interface CardActions {
@@ -44,6 +45,8 @@ export interface CardActions {
   waiting(count: number): void;
   /** Открыть вкладку, где дадут недостающий отряду товар. */
   supply(where: 'make' | 'buy'): void;
+  /** Значок «куда идёт» в карточке клетки: вкладка и подсвеченное место товара на ней. */
+  goTo(goal: Goal): void;
 }
 
 export interface CellCard {
@@ -238,7 +241,7 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     shut.title = shut.ariaLabel = 'Закрыть';
     const [title, ...about] = short(info.lines[0]!).split(' · ');
     // Выбраны свои войска — речь о них: сведения о клетке не нужны.
-    const head = el('div', { className: 'about' }, el('h3', { textContent: titled(title!) }), ...(here() ? [] : [info.gives && yieldRow(info.gives), about.length > 0 && line(about.join(' · ')), ...info.lines.slice(1).map((text) => line(short(text)))]));
+    const head = el('div', { className: 'about' }, el('h3', { textContent: titled(title!) }), ...(here() ? [] : [info.gives && yieldRow(info.gives, actions.goTo), about.length > 0 && line(about.join(' · ')), ...info.lines.slice(1).map((text) => line(short(text)))]));
     return [el('div', { className: 'place' }, head, call, shut), actions.realm(picked.x, picked.y), faces.length ? el('div', { className: 'tiles' }, ...faces) : null, ...(armed ? troopRows(picked) : [])];
   }
 

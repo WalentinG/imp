@@ -18,12 +18,14 @@ export function workshops(scene: Scene): HTMLElement {
     const { input, output } = RECIPES[id];
     const from = Object.entries(input);
     const said = from.map(([good, need]) => `${word('good', good)}: ${need}`).join(', ');
-    return el('div', { className: open(id) ? 'made' : 'made shut' },
+    const node = el('div', { className: open(id) ? 'made' : 'made shut' },
       el('span', { className: 'in', role: 'img', title: said, ariaLabel: said }, ...from.flatMap(([good, need]) => Array.from({ length: need }, () => figure('goods', good)))),
       el('span', { className: 'arrow', ariaHidden: 'true' }),
       el('span', { className: 'out', ariaHidden: 'true' }, figure('goods', output)),
       el('h3', { textContent: titled(word('recipe', id)) }),
       ...control);
+    node.dataset.good = output; // сюда ведёт значок изделия из карточки клетки
+    return node;
   }
 
   function working(id: RecipeId): HTMLElement {

@@ -10,6 +10,13 @@ import { word } from './words.ts';
 export interface Use {
   readonly sign: string;
   readonly name: string;
+  /** Куда ведёт касание: вкладка и место на ней (`data-good`); нет — значок только подсказывает. */
+  readonly go?: Goal;
+}
+
+export interface Goal {
+  readonly where: 'make' | 'buy';
+  readonly good: string;
 }
 
 export interface Yield {
@@ -25,11 +32,11 @@ export interface Yield {
 
 /** Куда идёт товар. Порядок: изделия, еда, войска; без них — рынок. */
 export function usesOf(good: string): Use[] {
-  const made = [...new Set(Object.values(RECIPES).filter((r) => good in r.input).map((r) => r.output))].map((g) => ({ sign: g, name: word('good', g) }));
-  const food = (FOODS as readonly string[]).includes(good) ? [{ sign: 'worker:peasant', name: 'еда рабочим' }] : [];
+  const made = [...new Set(Object.values(RECIPES).filter((r) => good in r.input).map((r) => r.output))].map((g) => ({ sign: g, name: word('good', g), go: { where: 'make' as const, good: g } }));
+  const food = (FOODS as readonly string[]).includes(good) ? [{ sign: 'worker:peasant', name: 'еда рабочим', go: { where: 'make' as const, good: 'food' } }] : [];
   const arms = [...new Set(Object.values(REGIMENTS).filter((r) => good in r.cost).map((r) => r.arm))].map((arm) => ({ sign: `arm:${arm}`, name: 'войска' }));
   const all = [...made, ...food, ...arms.slice(0, 2)];
-  return all.length ? all : [{ sign: 'money', name: 'продать на рынке' }];
+  return all.length ? all : [{ sign: 'money', name: 'продать на рынке', go: { where: 'buy' as const, good } }];
 }
 
 /** Что даёт клетка; ничего (равнина, вода, разведали — пусто) — `null`. */
