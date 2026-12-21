@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "art": {"theme":"south","tribes":{"1":"chibcha","2":"chibcha","3":"tupi","4":"tupi","5":"inca","6":"inca"}},
   "layout": "staggered",
   "w": 20,
   "h": 16,

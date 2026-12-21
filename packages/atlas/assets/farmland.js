@@ -11,8 +11,8 @@ function createFarmland({at,flowMap,rand,noise,clamp,mix,shift}){
   if(!strips.has(b))strips.set(b,b+.32*noise(b,0,1,417));
   return strips.get(b)
  }
- function plan({i,j,x,y,r,near,add}){
-   const group=near.includes('g');
+ function plan({i,j,x,y,r,near,add,crop='g'}){
+   const group=near.includes(crop);
    // Orthogonal in farm coordinates. Adjacent strips share the same row boundaries.
    const A=.467,B=-.285,D=.331,E=.201,det=A*E-B*D;
    const dx=rand(0,0,410)*.36,dy=rand(0,0,411)*.32;
@@ -34,7 +34,7 @@ function createFarmland({at,flowMap,rand,noise,clamp,mix,shift}){
      const s=(boundary(a,b)+boundary(a+1,b))/2,t=(strip(b)+strip(b+1))/2;
      const u=dx+A*s+D*t,v=dy+B*s+E*t;
      const l=Math.floor(v),k=Math.floor(u-shift(l));
-     return {u,v,k,l,grain:at(k,l)==='g'}
+     return {u,v,k,l,sameCrop:at(k,l)===crop}
     }
     let total=0;
     for(let b=row-3;b<=row+3;b++)for(let a=col-2;a<=col+2;a++){
@@ -44,14 +44,14 @@ function createFarmland({at,flowMap,rand,noise,clamp,mix,shift}){
      const pair=(a+b)&1,other=location(a+(pair?-1:1),b);
      let span=right-left;
      const start=a-pair;
-     if(other.grain&&rand(start,b,818)<.47&&flowMap.distance(u,v)>.24&&flowMap.distance(other.u,other.v)>.24&&boundary(start+2,b)-boundary(start,b)<2.14){
+     if(other.sameCrop&&rand(start,b,818)<.47&&flowMap.distance(u,v)>.24&&flowMap.distance(other.u,other.v)>.24&&boundary(start+2,b)-boundary(start,b)<2.14){
       if(pair){total++;continue}
       span=boundary(start+2,b)-left;
       const move=(span-right+left)*.5;
       u+=A*move;v+=B*move
      }
      const style=rand(a,b,430),size=.939+.028*rand(a,b,490);
-     const edge=near.some(q=>q!=='g');
+     const edge=near.some(q=>q!==crop);
      if(edge){
       u=mix(u,clamp(u,x-.29,x+.29),.6);
       v=mix(v,clamp(v,y-.32,y+.32),.55)
@@ -70,7 +70,7 @@ function createFarmland({at,flowMap,rand,noise,clamp,mix,shift}){
    }
  }
 // Fit the diamond-shaped footprint to the sampled shore before committing the plot.
-function fitPlots(world,S){
+function fitPlots(world,S,objects=world.objects){
  const {grid:{w,h},coastDist,extendY}=world;
  function land(x,y){
   if(extendY)y=clamp(y,0,h-.001);
@@ -91,7 +91,7 @@ function fitPlots(world,S){
   return true
  }
  const result=[],plots=new Map();
- for(const o of world.objects){
+ for(const o of objects){
   if(o.kind!=='field'){result.push(o);continue}
   const [i,j]=o.cell,x=i+.5+shift(j),y=j+.5;
   const u=o.x/S,v=o.y/S-o.scale*.246
@@ -121,7 +121,7 @@ function fitPlots(world,S){
  return result.filter(o=>{
   if(!['willow','shrub','scrub'].includes(o.kind))return true
   const [i,j]=o.cell
-  if(o.kind==='willow'&&at(i,j)==='g'&&plots.has(j*w+i))return false
+  if(o.kind==='willow'&&plots.has(j*w+i))return false
   for(let y=Math.max(0,j-1);y<=Math.min(h-1,j+1);y++)for(let x=Math.max(0,i-2);x<=Math.min(w-1,i+2);x++){
    const group=plots.get(y*w+x)
    if(!group)continue

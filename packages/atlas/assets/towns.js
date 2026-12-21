@@ -39,6 +39,13 @@ function finishTown(s){
    d[i+3]*=smooth(n/depth)
   }
  }
+ // Feather the lake into surrounding ground without clipping the central pyramid.
+ if(LAKE_TOWNS.has(s.name)){
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   const r=Math.hypot(x/w-.5,y/h-.5)
+   d[4*(y*w+x)+3]*=smooth(clamp((.52-r)/.12))
+  }
+ }
  c.putImageData(frame,0,0)
  s.image=tile
  const contact=document.createElement('canvas')
@@ -74,6 +81,13 @@ function prepareCapital(){
 function prepare(){
  prepareCapital();
  finishTown(sprite.capital);finishTown(sprite.town);
+ for(const s of Object.values(sprite)){
+  const type=/^nw-.+-(capital|town)-\d+$/.exec(s.name)?.[1]
+  if(!type)continue
+  TOWN[s.name]={...TOWN[type],regional:true}
+  s.cast='town'
+  finishTown(s)
+ }
 }
 return {TOWN,contact:silhouettesForTown,prepare};
 }

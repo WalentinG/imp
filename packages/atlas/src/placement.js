@@ -1,5 +1,6 @@
-function placeNature(world,{w,h,at,extendY,rand,noise,flowMap,farmland,S,mountains}){
+function placeNature(world,{w,h,at,cropAt,extendY,rand,noise,flowMap,farmland,S,mountains}){
  const terrain=terrainSampler(world)
+ const overlays=[]
  const longFlanks=new Set(),interior=new Set()
  for(const {p,q,dx,dy,len2} of mountains.edges){
   const u=p.u+dx*.5,v=p.v+dy*.5
@@ -38,7 +39,7 @@ function placeNature(world,{w,h,at,extendY,rand,noise,flowMap,farmland,S,mountai
  const summits=new Map()
  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
   const x=i+shift(j)+.5,y=j+.5;
-  const part={objects:world.objects},cell=[i,j],c=at(i,j),r=n=>rand(i,j,n),adj=neighbors(i,j),near=adj.map(a=>at(...a)),count=t=>near.filter(v=>v===t).length,m=count('M');
+  const crop=cropAt(i,j),cell=[i,j],c=at(i,j),r=n=>rand(i,j,n),adj=neighbors(i,j),near=adj.map(a=>at(...a)),count=t=>near.filter(v=>v===t).length,m=count('M');
   function add(kind,variant,u,v,size,ratio=1,layer=1,axes){
 
    if(['spur','rock'].includes(kind)){
@@ -51,7 +52,8 @@ function placeNature(world,{w,h,at,extendY,rand,noise,flowMap,farmland,S,mountai
    }
    const item={kind,variant,x:u*S,y:v*S,scale:size,cell,ratio,layer};
    if(axes)item.axes=axes;
-   part.objects.push(item)
+   if(kind==='field'&&crop!=='g')overlays.push(item)
+   else world.objects.push(item)
   }
   for(let n=0;n<9;n++){
    const u=x+(n%3-1)*.31,v=y+(Math.floor(n/3)-1)*.31
@@ -100,7 +102,7 @@ function placeNature(world,{w,h,at,extendY,rand,noise,flowMap,farmland,S,mountai
    const stretch=along?(low?1.32:1.12):low?1.13:1.05
    const inset=peak===62?.073:peak===66?.106:peak===67?.064:0
    add('peak',peak,u-inset*width*stretch,v+(low?.57:.62)+.12*elevation,width*stretch,ratio*(low?1.16:1)/stretch)
-   part.objects.at(-1).anchor=[u,v]
+   world.objects.at(-1).anchor=[u,v]
   }
   if(c==='b'||c==='h'&&m){
    const foot=c==='h';
@@ -195,7 +197,11 @@ function placeNature(world,{w,h,at,extendY,rand,noise,flowMap,farmland,S,mountai
 
    }
   }
-  if(c==='g')farmland.plan({i,j,x,y,r,near,add});
+
+  if(isCrop(crop)){
+   // Keep decorative fields separate so the base land is identical to landLook.
+   farmland.plan({i,j,x,y,r,crop,near:adj.map(a=>cropAt(...a)),add})
+  }
   if(c==='p'||c==='h'&&(!count('h')||r(54)>.55||count('~'))){
    const herdSize=3+Math.floor(2*r(24));
    const phase=r(634)*Math.PI*2;
@@ -237,4 +243,5 @@ function placeNature(world,{w,h,at,extendY,rand,noise,flowMap,farmland,S,mountai
   if(c==='w')add('marsh',-1,x,y,.65);
  }
  world.objects=farmland.fitPlots(world,S);
+ if(overlays.length)world.overlayPlots=farmland.fitPlots(world,S,overlays)
 }

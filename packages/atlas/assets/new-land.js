@@ -1,60 +1,67 @@
 'use strict';
-// Земля Нового Света без своих картинок: пятно оттенка и россыпь растений, нарисованные кодом один раз на вид и вариант.
-// Под ней — знакомая земля из src/grid.js (landLook).
-function createNewLand({S,shift,live}){
-const VARIANTS=3,SIZE=S*1.5,SCALE=3;
-// Пятно, затем рисунок одного куста вокруг нуля; n — сколько их на клетке.
-const LANDS={
- u:{patch:'#7f9a3e',n:30,plant(c,r){ // тростник
-  for(const x of [-2,0,2]){c.strokeStyle=r()>.5?'#a9c25a':'#5f7f2c';c.lineWidth=1.1;c.beginPath();c.moveTo(x,0);c.lineTo(x+r()*2-1,-9-r()*3);c.stroke()}
-  c.strokeStyle='#d9cf8e';c.lineWidth=1.3;c.beginPath();c.moveTo(0,-9);c.lineTo(1,-13);c.stroke()}},
- t:{patch:'#6b7a34',n:26,plant(c,r){ // табак
-  for(const a of [-1.2,-.4,.4,1.2]){c.save();c.rotate(a);c.fillStyle=r()>.5?'#8fae4c':'#557a31';c.beginPath();c.ellipse(0,-4,1.7,4.2,0,0,Math.PI*2);c.fill();c.restore()}
-  c.fillStyle='#e6b8c2';c.fillRect(-.6,-8.5,1.3,1.6)}},
- c:{patch:'#77803f',n:28,plant(c,r){ // хлопок
-  c.fillStyle='#4d6a2e';c.beginPath();c.ellipse(0,-2.5,4,3,0,0,Math.PI*2);c.fill()
-  for(let i=0;i<5;i++){c.fillStyle='#f6f1e4';c.beginPath();c.arc(r()*6-3,-1-r()*4.5,1.15,0,Math.PI*2);c.fill()}}},
- n:{patch:'#c9d3d3',n:20,plant(c,r){ // тундра
-  c.fillStyle=r()>.4?'#f3f7f7':'#8b9a8c';c.beginPath();c.ellipse(0,0,3+r()*4,1.2+r()*1.3,0,0,Math.PI*2);c.fill()}},
- i:{patch:'#8a6f3a',n:20,plant(c,r){ // пряности
-  c.fillStyle='#3f6a35';c.beginPath();c.ellipse(0,-3,4.4,3.6,0,0,Math.PI*2);c.fill()
-  for(let i=0;i<5;i++){c.fillStyle=r()>.5?'#d9542b':'#f0a63a';c.beginPath();c.arc(r()*6-3,-1-r()*5,.95,0,Math.PI*2);c.fill()}}},
- d:{patch:'#dcb870',n:13,plant(c,r){ // пустыня
-  const w=8+r()*7;c.lineWidth=1;c.strokeStyle='#a97f3d';c.beginPath();c.moveTo(-w,0);c.quadraticCurveTo(0,-4,w,0);c.stroke()
-  c.strokeStyle='#f3dca0';c.beginPath();c.moveTo(-w,1.2);c.quadraticCurveTo(0,-2.8,w,1.2);c.stroke()}}
-};
-const tiles=new Map();
-function tile(kind,n){
- const key=kind+n
- if(tiles.has(key))return tiles.get(key)
- const image=document.createElement('canvas'),land=LANDS[kind]
- let seed=kind.charCodeAt(0)*31+n
- const rand=()=>(seed=(seed*16807+11)%2147483647)/2147483647
- for(let i=0;i<5;i++)rand()
- image.width=image.height=SIZE*SCALE
- const c=image.getContext('2d');c.scale(SCALE,SCALE);c.translate(SIZE/2,SIZE/2);c.lineCap='round'
- // Пятно с мягким краем: соседние клетки сливаются.
- const glow=c.createRadialGradient(0,0,S*.35,0,0,S*.75)
- glow.addColorStop(0,land.patch+(kind==='d'||kind==='n'?'e0':'a0'));glow.addColorStop(1,land.patch+'00')
- c.fillStyle=glow;c.fillRect(-SIZE/2,-SIZE/2,SIZE,SIZE)
- const spots=Array.from({length:land.n},()=>[(rand()-.5)*S*.98,(rand()-.5)*S*.98]).sort((a,b)=>a[1]-b[1])
- for(const [x,y] of spots){
-  c.save();c.translate(x,y+3)
-  if(kind!=='d'&&kind!=='n'){c.fillStyle='#1d200e66';c.beginPath();c.ellipse(1.5,.5,4.5,1.6,0,0,Math.PI*2);c.fill()}
-  land.plant(c,rand);c.restore()
- }
- tiles.set(key,image);return image
+// Design catalogue. A theme changes the skin of an existing object, never its position.
+// Province overrides let multiple continents share a single grid.
+const LAND_THEMES={
+ north:{peakWidth:.81,mountain:'granite',forest:'woods',forests:{huron:'taiga',sioux:'taiga'}},
+ central:{peakWidth:.73,mountain:'red',forest:'jungle',understory:'palm',scrub:'thorn'},
+ south:{peakWidth:.79,mountain:'andes',forest:'jungle',understory:'palm'}
 }
-let grid,cells=[];
-return function drawNewLand(ctx,visible){
- const {active,K}=live
- if(grid!==active.grid.cells){
-  grid=active.grid.cells;cells=[]
-  grid.forEach((row,y)=>[...row].forEach((kind,x)=>{if(LANDS[kind])cells.push([x,y,kind,(x*7+y*13)%VARIANTS])}))
- }
- for(const [x,y,kind,n] of cells){
-  const u=(x+shift(y)+.5)*S,v=(y+.5)*S*K
-  if(visible(u,v))ctx.drawImage(tile(kind,n),u-SIZE/2,v-SIZE*K/2,SIZE,SIZE*K)
- }
+const TRIBE_ART={
+ huron:['bark',2],iroquois:['bark',1],cherokee:['bark',2],sioux:['tipi',1],
+ pueblo:['pueblo',1],aztec:['temple',1],maya:['temple',2],
+ chibcha:['stone',2],inca:['stone',1],tupi:['tupi',1]
 }
+const LAKE_TOWNS=new Set(['nw-temple-capital-1'])
+const CROPS={u:'cane',t:'tobacco',c:'cotton',i:'spice'}
+const GROUND_ART={d:{sets:['dune','dune','mesa'],tint:'#d9a466'},n:{sets:['tundra'],tint:'#b2b3a1'}}
+
+function createLandscape(grid,sprites,S){
+ const art=grid.art||{}, {rand}=randomField(grid.seed)
+ const province=(x,y)=>provinceNumber(grid.provinces?.[y]?.[x])
+ const pick=(set,n)=>set&&sprites['nw-'+set+'-'+(1+(n&1))]
+ function nature(o,original){
+  const [x,y]=o.cell,id=province(x,y)
+  const theme=LAND_THEMES[art.themes?.[id]??art.theme]
+  if(!theme)return {sprite:original}
+  const tribe=art.tribes?.[id]
+  const n=Math.round(o.x*13+o.y*7)+o.variant
+  let set
+  switch(o.kind){
+   case 'peak':set=theme.mountain;break
+   case 'rock':case 'spur':case 'saddle':case 'ridge':set=theme.mountain+'-hill';break
+   case 'tree':
+    set=theme.forests?.[tribe]||theme.forest
+    if(theme.understory&&o.scale<.6)set=theme.understory
+    break
+   case 'shrub':case 'scrub':set=theme.scrub;break
+  }
+  const sprite=pick(set,n)||original
+  if(o.kind==='peak'&&sprite!==original)return {sprite,w:o.scale*S*(theme.peakWidth??1),h:o.ratio/(theme.peakWidth??1)}
+  return {sprite}
+ }
+ function site(o,original){
+  if(o.layer!==4)return original
+  const tribe=art.tribes?.[province(...o.cell)]
+  const style=Object.hasOwn(TRIBE_ART,tribe)&&TRIBE_ART[tribe]
+  if(!style)return original
+  const [set,n]=style
+  return sprites['nw-'+set+'-'+original.name+'-'+n]||original
+ }
+ function addGround(objects,project,K,mesh){
+  for(let y=0;y<grid.h;y++)for(let x=0;x<grid.w;x++){
+   const kind=grid.cells[y][x],design=GROUND_ART[kind]
+   if(!design)continue
+   const n=Math.floor(rand(x,y,913)*65536)
+   const material=pick(design.sets[n%design.sets.length],n)
+   if(!material)continue
+   // Expand inside a patch, contract on shores and mixed edges.
+   const adjacent=neighbors(x,y).filter(([a,b])=>grid.cells[b]?.[a]===kind).length
+   const radius=S*(.62+.068*adjacent)
+   const [u,v]=project(x+shift(y)+.5+.13*(rand(x,y,53)-.5),y+.5+.13*(rand(x,y,54)-.5))
+   objects.push({id:-2,kind:'ground',groundPatch:true,material,tint:design.tint,
+    cell:[x,y],u,v,A:radius,D:radius,B:-radius*K,E:radius*K,
+    light:lightAt(mesh,x+shift(y)+.5,y+.5),variant:n%4,layer:0})
+  }
+ }
+ return {nature,site,addGround,crop:(kind,n)=>pick(CROPS[kind],n)}
 }

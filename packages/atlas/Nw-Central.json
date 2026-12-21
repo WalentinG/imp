@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "art": {"theme":"central","tribes":{"1":"pueblo","2":"pueblo","3":"aztec","4":"aztec","5":"maya","6":"maya"}},
   "layout": "staggered",
   "w": 20,
   "h": 16,

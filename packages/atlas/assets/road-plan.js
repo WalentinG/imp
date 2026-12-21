@@ -56,7 +56,8 @@ function planTracks(g,sites=[],nature=naturalSprites||[]){
   }
   for(const o of near(u,v)){
    if(cut&&o.o.anchor)continue
-   const d=obstacleDistance(o,u,v)
+   // Town corners need the same square clearance as overlapsRoad.
+   const d=obstacleDistance(o,u,v,o.o.layer===4)
    cost+=Math.max(0,6.5-d)*20+Math.max(0,5.8-d)*180
   }
   return cost
@@ -291,13 +292,16 @@ function planAccess(paths,sites){
  }
  for(const group of groups.values()){
   let chosen=null,best=Infinity
-  for(const front of [.5,.32,.68,0,1])for(const o of group){
+  // If the usual gate is blocked, try higher points on both side walls.
+  for(const [front,height] of [[.5],[.32],[.68],[0],[1],[0,.55],[1,.55],[0,.38],[1,.38]])for(const o of group){
+   if(height&&chosen)break
+   const facing=height??.79
    const gate=roadEntrance(o,0,front),side=front===0?-1:front===1?1:0
    if(side){
-    const box=roadSpriteBox(o),rows=roadMask(o.sprite).filter(r=>r[1]<=.79&&r[3]>=.79)
+    const box=roadSpriteBox(o),rows=roadMask(o.sprite).filter(r=>r[1]<=facing&&r[3]>=facing)
     if(!rows.length)continue
     const edge=side<0?Math.min(...rows.map(r=>r[0])):Math.max(...rows.map(r=>r[2]))
-    gate[0]=box.x+box.w*edge;gate[1]=box.y+box.h*.79
+    gate[0]=box.x+box.w*edge;gate[1]=box.y+box.h*facing
    }
    const landing=[gate[0]+side*5,gate[1]+(side?0:4)]
    const direct=near(...landing)

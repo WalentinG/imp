@@ -52,11 +52,12 @@ function roadObstacle(o){
  const {x,y,w,h}=roadSpriteBox(o)
  return {o,x,y,w,h,rows:roadMask(o.sprite).map(([a,b,c,d])=>[x+a*w,y+b*h,x+c*w,y+d*h])}
 }
-function obstacleDistance(o,x,y){
+function obstacleDistance(o,x,y,square=false){
  if(x<o.x-14||x>o.x+o.w+14||y<o.y-14||y>o.y+o.h+14)return 14
  let d=14
  for(const [a,b,c,e] of o.rows){
-  d=Math.min(d,Math.hypot(Math.max(a-x,0,x-c),Math.max(b-y,0,y-e)))
+  const dx=Math.max(a-x,0,x-c),dy=Math.max(b-y,0,y-e)
+  d=Math.min(d,square?Math.max(dx,dy):Math.hypot(dx,dy))
   if(!d)break
  }
  return d

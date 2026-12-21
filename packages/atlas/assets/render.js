@@ -24,8 +24,8 @@ const figures=createFigures({ctx,S,sprite,spriteAt,live});
 const signs=createSigns({ctx,S,shift,live,placeSigns,provinceNumber,figures,shipBerths});
 const realm=createRealm({ctx,S,shift,live,provinceNumber});
 const names=createNames({ctx,S,shift,live,placeNames,provinceNumber});
-const drawNewLand=createNewLand({S,shift,live});
-let drawWheat;
+
+let drawPlot;
 function terrain(){terrainLayer.upload(active.mesh,K)}
 function stroke(paths,color,width){
  ctx.strokeStyle=color;ctx.lineWidth=width;
@@ -74,10 +74,11 @@ function layers(w,h){
  drawMarshes(marshes,visible);
  ctx.lineCap=ctx.lineJoin='round';
 
+ for(const o of objects)if(o.groundPatch&&visible(o.u,o.v))drawPlot(ctx,o)
  ranges.drawRanges(objects,visible)
  if(tracks.length)cutRoadPasses(ctx,pavement.roads)
- for(const o of objects)if(o.id===-2&&visible(o.u,o.v))drawWheat(ctx,o)
- drawNewLand(ctx,visible);
+ for(const o of objects)if(o.id===-2&&!o.groundPatch&&visible(o.u,o.v))drawPlot(ctx,o)
+
  for(const {tile,x,y} of waterTiles.values())if(visible(x+128,y+128))ctx.drawImage(tile,x,y,256,256)
 
  drawInfrastructure();
@@ -120,7 +121,7 @@ function layers(w,h){
   else ctx.drawImage(shadow,u-width*.45,v-height*.34,width*1.22,height*.59);
   ctx.globalAlpha=1;
   ctx.drawImage(illuminate(spriteAt(s,width*zoom*dpr),o.light),u-width*ax,v-height*ay,width,height);
-  if(town)drawRoadGates(o)
+  if(town&&!town.regional)drawRoadGates(o)
  }
  if(!boundaries)boundaryLayer()
  if(!plans)drawRoadPlans()
@@ -175,7 +176,7 @@ async function initialize(){
  await loadSprites();
  const all=Object.values(sprite);
  for(const s of all)if(s.use==='sheet')cutSheet(s);
- drawWheat=createWheatPainter({source:sprite['wheat-a'].image,makeCanvas:()=>document.createElement('canvas'),randomField,mix,clamp});
+ drawPlot=createPlotPainter({source:sprite['wheat-a'].image,makeCanvas:()=>document.createElement('canvas'),randomField,mix,clamp});
  towns.prepare();
  prepareLivestock(sprite);
  for(const s of all)if(s.foot)ranges.blendFootprint(s);

@@ -25,7 +25,7 @@
 | знаки партии | src/signs.js, assets/signs.js; полный снимок — party.mjs, `all` | map.cjs, signs-proof |
 | корабли, полки и отряды картинками | src/berths.js, assets/figures.js; картинки ship-*, army-*, unit-* | map.cjs (figures.cjs) |
 | своя страна, имена, рельсы | assets/realm.js, src/names.js, assets/names.js, assets/rails.js | map.cjs (realm.cjs) |
-| Новый Свет | 60 образцов nw-* и Nw-{North,Central,South}.json готовы к отбору. После одобрения подключить в assets/new-land.js и отрисовке городов, см. DONE.md | test |
+| Новый Свет | samples/new-world/README.md и три эталона, art в Nw-*.json, assets/new-land.js, farmland.js и wheat.js. Дальше — стыки пустыни, леса и озера | test, road-proof.cjs all, proof Nw-Central |
 | постройка | BUILDINGS.md, строка в assets/sprites.json | show |
 
 ## Не решено

@@ -24,9 +24,11 @@ function compute(grid){
  world.provinceSquares=areas.rows;world.provinces=areas.majority;
  const flowMap=traceWater(grid,noise,S);
  const factory=typeof createFarmland==='function'?createFarmland:require('../assets/farmland.js').createFarmland;
- const farmland=factory({at,flowMap,rand,noise,clamp,mix,shift});
+ // Keep crop identity for parcel boundaries, independently of the terrain beneath.
+ const cropAt=(x,y)=>{const c=grid.cells[y]?.[x];return isCrop(c)?c:at(x,y)}
+ const farmland=factory({at:cropAt,flowMap,rand,noise,clamp,mix,shift});
  world.rivers=flowMap.rivers;
- const context={w,h,at,extendY,rand,noise,flowMap,farmland,S}
+ const context={w,h,at,cropAt,extendY,rand,noise,flowMap,farmland,S}
  context.mountains=mountainPlan(context)
  world.ranges={summits:[...context.mountains.nodes.values()],links:context.mountains.edges}
  buildRelief(world,context)

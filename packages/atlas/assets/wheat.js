@@ -1,6 +1,6 @@
 'use strict';
-// Only this module knows how to shade grain, draw fences and cache finished plots.
-function createWheatPainter({source,makeCanvas,randomField,mix,clamp}){
+// All parcel materials share caching, lighting and road cuts. Grain keeps its own texture and fences.
+function createPlotPainter({source,makeCanvas,randomField,mix,clamp}){
  const gold={straw:[231,174,53],glint:[255,226,135],furrow:[141,86,24]};
  let pixels;
 // Sample only the crop inside the atlas fence. Row spacing is fixed in world units.
@@ -46,17 +46,18 @@ function wheatTile(variant,rows){
 }
 // Cache the full plot with its fence and vegetation. Reuse one draw call on pan or zoom.
 const plotCache=new Map();
-function drawWheat(ctx,o){
+function drawPlot(ctx,o){
  const {A,B,D,E,variant,u,v}=o;
  const w=A+D,h=E-B;
- const key=[variant,A,B,D,E].join('/');
+ const key=[o.material?.name,variant,A,B,D,E].join('/');
  let tile=plotCache.get(key);
  if(tile){plotCache.delete(key);plotCache.set(key,tile)}else{
   // Меньше, чем пашен в кадре, — и каждый кадр рисует их все заново.
   if(plotCache.size>=1024)plotCache.delete(plotCache.keys().next().value);
   tile=makeCanvas();tile.width=Math.ceil((w+10)*2.5);tile.height=Math.ceil((h+12)*2.5);
   const pen=tile.getContext('2d');pen.scale(2.5,2.5);pen.lineCap=pen.lineJoin='round';
-  paintWheat(pen,{...o,u:w/2+5,v:h/2+6});
+  if(o.material)paintMaterial(pen,o,w,h)
+  else paintWheat(pen,{...o,u:w/2+5,v:h/2+6});
   plotCache.set(key,tile)
  }
  if(o.roads?.length){
@@ -81,6 +82,28 @@ function drawWheat(ctx,o){
   }
   ctx.drawImage(o.roadTile,u-w/2-5,v-h/2-6,w+10,h+12)
  }else ctx.drawImage(illuminate(tile,o.light),u-w/2-5,v-h/2-6,w+10,h+12)
+}
+// The two diagonals of the artwork follow the very same parcel axes as grain.
+function paintMaterial(pen,o,w,h){
+ const {A,B,D,E,material}=o
+ pen.save()
+ pen.translate(w/2+5,h/2+6)
+ if(o.groundPatch){
+  const glow=pen.createRadialGradient(0,0,0,0,0,w/2)
+  glow.addColorStop(0,o.tint);glow.addColorStop(.58,o.tint+'dc');glow.addColorStop(1,o.tint+'00')
+  pen.fillStyle=glow;pen.fillRect(-w/2,-h/2,w,h)
+  const scale=.87+.035*o.variant
+  pen.drawImage(material.image,-w*scale/2,-h*scale/2,w*scale,h*scale)
+  // Feather the edge of the whole patch, keeping the centre opaque.
+  const fade=pen.createRadialGradient(0,0,0,0,0,w/2)
+  fade.addColorStop(.51,'#fff');fade.addColorStop(1,'#fff0')
+  pen.globalCompositeOperation='destination-in'
+  pen.fillStyle=fade;pen.fillRect(-w/2,-h/2,w,h)
+ }else{
+  pen.transform(A+D,B+E,D-A,E-B,0,0)
+  pen.drawImage(material.image,-.51,-.56,1.02,1.08)
+ }
+ pen.restore()
 }
 function paintWheat(ctx,o){
  const {u,v,A,B,D,E,variant}=o;
@@ -133,5 +156,5 @@ function paintWheat(ctx,o){
  }
  ctx.restore()
 }
- return drawWheat
+ return drawPlot
 }

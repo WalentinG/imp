@@ -1,7 +1,8 @@
-const {codes,landLook,limit,shift,SIGNS,provinceNumber,neighbors,emptyGrid,put,squareCell,checkGrid,readGrid,validatedGridCopy,editGrid}=(()=>{
+const {isCrop,codes,landLook,limit,shift,SIGNS,provinceNumber,neighbors,emptyGrid,put,squareCell,checkGrid,readGrid,validatedGridCopy,editGrid}=(()=>{
 const codes='~.gphrsFbMw',limit=c=>4;
 // Земля Нового Света → знакомый вид, по которому она строится; сверху её рисует assets/new-land.js.
 const LOOK={u:'.',t:'.',c:'.',n:'.',i:'s',d:'.'};
+const isCrop=kind=>typeof kind==='string'&&/^[gutci]$/.test(kind);
 const landLook=row=>row.replace(/[utcnid]/g,c=>LOOK[c]);
 const shift=y=>(y&1)*.5;
 // Знак области в сетке → её номер: 1–9, a–z (10–35), A–Z (36–61), À–ÿ без × и ÷ (62–123). Регистр важен.
@@ -61,5 +62,5 @@ function editGrid(grid,x,y,newCell){
  checkGrid(g);return g
 }
 
-return {codes,landLook,limit,shift,SIGNS,provinceNumber,neighbors,emptyGrid,put,squareCell,checkGrid,readGrid,validatedGridCopy,editGrid};
+return {isCrop,codes,landLook,limit,shift,SIGNS,provinceNumber,neighbors,emptyGrid,put,squareCell,checkGrid,readGrid,validatedGridCopy,editGrid};
 })();

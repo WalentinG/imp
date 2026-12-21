@@ -1,32 +1,38 @@
+let landscape;
 let W,H,K=1,objects,rocks,marshes,borders,channels,showBorders=true,labels=false,active;
 const S=64;
 function install(data){
  ranges.forget();active=data;active.landToken??=Symbol();active.projection=K;
  const g=data.grid,L=g.cellSize??128;
+ landscape=createLandscape(g,sprite,S);
  W=g.w;H=g.h;
  world=terrainSampler(data);
  rocks=data.mesh.rocks;terrain();
  objects=[];marshes=[];channels=[];borders=[];
- for(const o of data.objects){
-  const [u,v]=project(o.x/L,o.y/L);
+ const placements=data.overlayPlots?data.objects.concat(data.overlayPlots):data.objects
+ for(const o of placements){
   if(o.kind==='cliff')continue;
+  const kind=g.cells[o.cell[1]][o.cell[0]]
+  if(isCrop(kind)&&kind!=='g'&&['tree','shrub','scrub','willow'].includes(o.kind))continue
+  const [u,v]=project(o.x/L,o.y/L);
   if(o.kind==='field'){
    const [A,B,D,E]=o.axes.map(q=>q*o.scale*S),[u,v]=project(o.x/L,o.y/L-o.scale*.246);
-   objects.push({light:lightAt(data.mesh,o.x/L,o.y/L-o.scale*.246),id:-2,kind:o.kind,cell:o.cell,u,v,A,B:B*K,D,E:E*K,variant:o.variant,layer:0});continue
+   objects.push({light:lightAt(data.mesh,o.x/L,o.y/L-o.scale*.246),id:-2,kind:o.kind,cell:o.cell,u,v,material:landscape.crop(kind,o.variant),A,B:B*K,D,E:E*K,variant:o.variant,layer:0});continue
   }
   if(o.kind==='marsh')marshes.push([u,v]);
   else {
    // Test the crown footprint against nearby field edges in grid space.
    const farmEdge=o.kind==='tree'&&neighbors(...o.cell).some(([x,y])=>{
-    if(g.cells[y]?.[x]!=='g')return false
+    if(!isCrop(g.cells[y]?.[x]))return false
     const dx=Math.max(0,Math.abs(o.x/L-x-shift(y)-.5)-.5)
     const dy=Math.max(0,Math.abs(o.y/L-y-.5)-.5)
     return Math.hypot(dx,dy)<o.scale*.31
    })
    const anchor=o.anchor||(['rock','spur'].includes(o.kind)?[o.x/L,o.y/L-.44]:null)
-   objects.push({anchor,kind:o.kind,cell:o.cell,pasture:(o.kind==='cow'||o.kind==='sheep')?o.cell:null,light:lightAt(active.mesh,o.x/L,o.y/L),id:o.variant,sprite:spriteFor(o.variant),u,v,w:o.scale*S,h:o.ratio,layer:o.layer,farmEdge})
+   objects.push({anchor,kind:o.kind,cell:o.cell,pasture:(o.kind==='cow'||o.kind==='sheep')?o.cell:null,light:lightAt(active.mesh,o.x/L,o.y/L),id:o.variant,u,v,w:o.scale*S,h:o.ratio,...landscape.nature(o,spriteFor(o.variant)),layer:o.layer,farmEdge})
   }
  }
+ landscape.addGround(objects,project,K,data.mesh);
  objects.sort((a,b)=>a.layer-b.layer||a.v-b.v);
  naturalSprites=objects;
  function line(points){
@@ -149,7 +155,7 @@ function layRoads(g){
  const sites=[]
  for(const o of siteSprites(g,L,(type,level)=>buildingSprite[type+level]?.name)){
   const [u,v]=project(o.x/L,o.y/L)
-  sites.push({cell:o.cell,light:lightAt(active.mesh,o.x/L,o.y/L),id:o.variant,sprite:spriteFor(o.variant),u,v,w:o.scale*S,h:1,layer:o.layer})
+  sites.push({cell:o.cell,light:lightAt(active.mesh,o.x/L,o.y/L),id:o.variant,sprite:landscape.site(o,spriteFor(o.variant)),u,v,w:o.scale*S,h:1,layer:o.layer})
  }
  tracks=planTracks(g,sites)
  accessTracks=planAccess(tracks,sites)

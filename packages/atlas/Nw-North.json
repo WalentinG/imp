@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "art": {"theme":"north","tribes":{"1":"sioux","2":"sioux","3":"huron","4":"huron","5":"iroquois","6":"iroquois","7":"cherokee","8":"cherokee"}},
   "layout": "staggered",
   "w": 20,
   "h": 16,

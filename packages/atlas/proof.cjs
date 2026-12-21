@@ -2,11 +2,18 @@ require('./harness.cjs')(`
 initialize().then(()=>{
  for(let n=9;n<10;n++){
   const seed=process.argv[2]||'Portugal';
-  install(generateWorld(seed==='Portugal'?portugalGrid():randomInput(+seed)));
+  const sample=/^Nw-[A-Za-z0-9-]+$/.test(seed);
+  install(generateWorld(sample?JSON.parse(fs.readFileSync(seed+'.json')):seed==='Portugal'?portugalGrid():randomInput(+seed)));
   const matchReference=process.argv[3]==='reference';
-  cx=seed==='Portugal'?(matchReference?5.12:4.97)*S:world.cities[0].x*S;cy=seed==='Portugal'?4.06*S:world.cities[0].y*S;
+  cx=sample?W*S/2:seed==='Portugal'?(matchReference?5.12:4.97)*S:world.cities[0].x*S;cy=sample?H*S*K/2:seed==='Portugal'?4.06*S:world.cities[0].y*S;
   zoom=matchReference?2.12:2.25;provinceView=(process.argv[3]||'').startsWith("provinces");showGrid=labels=(process.argv[3]||'').startsWith('grid');
   diagnostic=Number(process.argv[4]||0)
+  if(sample){
+   const focus=process.argv[3]?.match(/^city-([0-9]+)$/)
+   const city=focus&&world.cities[Number(focus[1])]
+   if(city){cx=city.x*S;cy=city.y*S*K;zoom=2.12}
+   else zoom=Math.min(2.12,canvas.width/(W*S+48),canvas.height/(H*S*K+48))
+  }
   resize();
   if(diagnostic){fs.writeFileSync("overlay.png",canvas.toBuffer("image/png"));require("child_process").execFileSync("python",["gles.py","mode"+diagnostic,String(diagnostic)]);return}
   if(seed!=="Portugal"){fs.writeFileSync("overlay.png",canvas.toBuffer("image/png"));require("child_process").execFileSync("python",["gles.py",seed]);return}

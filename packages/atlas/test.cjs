@@ -58,6 +58,28 @@ for(const a of [dry,wet,world,reopened])assert(a.mesh.verts.every(Number.isFinit
  const a=w.generateWorld(grid),b=w.generateWorld({...grid,cells:look})
  assert.deepEqual(a.land,b.land);assert.deepEqual(a.grid.cells,cells)
 }
+// Parcel geometry must not depend on the selected artwork or crop material.
+{
+ const base={version:1,layout:'staggered',w:8,h:5,seed:1512,cells:['........','..ggg...','..ggg...','...g....','........']}
+ const grain=w.generateWorld(base).objects.filter(o=>o.kind==='field')
+ assert(grain.length>7)
+ for(const kind of 'utci'){
+  const grid={...base,cells:base.cells.map(row=>row.replaceAll('g',kind))}
+  const a=w.generateWorld(grid),b=w.generateWorld({...grid,art:{theme:'south'}})
+  assert.deepEqual(a.overlayPlots,grain)
+  assert.deepEqual(a.overlayPlots,b.overlayPlots)
+  assert.deepEqual(a.land,b.land)
+  const plots=a.overlayPlots
+  w.setRoad(a,2,1,3,1);w.setRoad(a,2,1,3,1,false)
+  assert.equal(a.overlayPlots,plots)
+ }
+ for(const name of ['North','Central','South']){
+  const grid=require('./Nw-'+name+'.json'),world=w.generateWorld(grid)
+  assert(world.overlayPlots.length)
+  assert(grid.towns.every(t=>grid.art.tribes[t.province]))
+  for(const p of world.overlayPlots)assert('utci'.includes(grid.cells[p.cell[1]][p.cell[0]]))
+ }
+}
 console.log('layers, persistence and mountain valley passed')
 // A planar surface should have uniform exposure, and a blocking ridge
 // should shade the south-east side only.

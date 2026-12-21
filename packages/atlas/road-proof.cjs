@@ -37,12 +37,21 @@ initialize().then(()=>{
   draw();fs.writeFileSync('overlay.png',canvas.toBuffer('image/png'))
   require('child_process').execFileSync('python',['gles.py',name])
  }
- for(const scenario of mode==='all'?['Portugal','1055','1056','ridge99','pass']:[mode]){
+ for(const scenario of mode==='all'?['Portugal','1055','1056','ridge99','pass','newWorld']:[mode]){
   let g,route,branch
   if(scenario==='Portugal'){
    g=portugalGrid();g.levels['5,4']=3;g.levels['4,3']=2
    route=[[1,4],[2,4],[3,4],[4,4],[4,3],[4,2],[4,1],[5,1]]
    branch=[[4,3],[5,3],[5,4],[4,5],[4,6],[3,6],[3,5],[3,4]]
+  }else if(scenario==='newWorld'){
+   g=emptyGrid(10,8,1512)
+   g.art={theme:'central',tribes:{1:'pueblo',2:'maya'}}
+   g.provinces=Array(g.h).fill('1111122222')
+   g.cells=['..........','..FF......','..ttbbM...','..iiMMMb..','..uuMMMb..','..ccbhh...','..ddnnn...','..........']
+   g.levels={'2,2':1,'3,4':2}
+   g.towns=[{x:1,y:4,name:'Taos',type:'capital'},{x:7,y:5,name:'Uxmal',type:'town'}]
+   route=[[1,4],[2,4],[3,4],[4,4],[5,4],[6,4],[7,4],[7,5]]
+   branch=[[3,6],[3,5],[3,4],[3,3],[3,2],[3,1]]
   }else if(scenario==='pass'){
    // A long diagonal climb and a fork inside a continuous ridge.
    g=emptyGrid(10,8,731)
@@ -72,6 +81,12 @@ initialize().then(()=>{
   refreshGame()
   console.log(scenario,'road refresh ms:',Math.round(performance.now()-started),'bridges:',roadBridges.length,'edges:',tracks.length)
   snap(prefix+'-after')
+  if(scenario==='newWorld'){
+   for(const family of ['cotton','cane','tobacco','spice','dune']){
+    assert(objects.some(o=>o.material?.name.startsWith('nw-'+family)&&o.roadTile),'missing road cut: '+family)
+   }
+   assert(tracks.entrances.some(e=>e.town.sprite.name==='nw-pueblo-capital-1'))
+  }
   assert.equal(active.land,land);assert.equal(landBuilds,builds)
   assert.equal(tracks.length,route.length+branch.length-2)
   assert(tracks.every(p=>p.points.every(q=>q.every(Number.isFinite))))
@@ -160,6 +175,10 @@ initialize().then(()=>{
   for(const edge of active.grid.roads.slice())setRoad(active,...edge,false)
   refreshGame()
   assert.equal(tracks.length,0)
+  if(scenario==='newWorld'){
+   assert(!objects.some(o=>o.roadTile||o.roads?.length),'stale cut after road removal')
+   assert(naturalSprites.filter(o=>o.material).every(o=>objects.includes(o)))
+  }
   assert.equal(pavement.roads.length+pavement.fans.length,0)
   assert(naturalSprites.filter(o=>o.anchor).every(o=>objects.includes(o)),'mountain not restored')
 
