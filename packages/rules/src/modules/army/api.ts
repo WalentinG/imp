@@ -90,6 +90,8 @@ export interface Marched {
 /** Данные события army/battle: бой за область (Ч7–Ч18). */
 export interface Battle {
   readonly province: ProvinceId;
+  /** Откуда пришла армия (Ч3): области её полков до боя, по возрастанию; через море — те, где полки грузились. */
+  readonly from: readonly ProvinceId[];
   readonly attacker: PowerId;
   /** null — ничья область; у колонии — её хозяин. */
   readonly defender: string | null;

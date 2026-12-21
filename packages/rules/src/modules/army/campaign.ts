@@ -68,6 +68,7 @@ export function campaign(ctx: PhaseCtx<ArmyState>, start: readonly Regiment[], a
     }
     const defender = owner === null ? null : hostOf(politics, owner); // Й41: в колонии стоят полки хозяина
     const names = new Set(moves.flatMap((m) => m.names));
+    const from = [...new Set(regiments.filter((r) => names.has(r.id)).map((r) => r.province))].sort((a, b) => a - b);
     const defends = (r: Regiment): boolean => r.province === to && !away.has(r.id);
     const fort = forts.get(to)!;
     const { won, rounds, losses, silenced, bloody } = battle(regiments.filter((r) => names.has(r.id)), regiments.filter(defends), fort, gunsOf(ctx.read<TechnologyState>(TECHNOLOGY), defender));
@@ -77,7 +78,7 @@ export function campaign(ctx: PhaseCtx<ArmyState>, start: readonly Regiment[], a
     const reward = (r: Regiment): number => (bloody ? (names.has(r.id) === won ? MEDALS.won : MEDALS.lost) : 0);
     const before = new Map(regiments.map((r) => [r.id, r]));
     regiments = regiments.map((r) => (after.has(r.id) ? { ...r, losses: after.get(r.id)!, points: r.points + reward(r) } : r));
-    events.push({ type: 'army/battle', data: { province: to, attacker: power, defender, won, rounds, losses, fort: { from: fort, to: forts.get(to)! } } satisfies Battle });
+    events.push({ type: 'army/battle', data: { province: to, from, attacker: power, defender, won, rounds, losses, fort: { from: fort, to: forts.get(to)! } } satisfies Battle });
     bury(regiments.filter((r) => r.losses >= 100), 'бой'); // Ш14: четыре медали держатся, пока полк жив
     if (won) {
       // Ч19: защитник бежит в соседнюю свою область; некуда — гибнет.

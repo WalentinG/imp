@@ -157,3 +157,10 @@ test('Ш9: полк, который в этот ход был в бою, не в
   const { game } = step(start, [hit(3, P)]);
   assert.deepEqual([where(game, P), where(game, 'portugal-pikemen-1')], [[3, 20], [2, 10]]);
 });
+
+test('Ч3: бой помнит, откуда пришла армия: все области её полков до боя, по возрастанию', () => {
+  const one = said(step(front([['portugal', 'knights', 2], ['spain', 'levies', 3]]), [hit(3, P)]).events, 'army/battle')[0];
+  assert.deepEqual([one.province, one.from], [3, [2]]);
+  const two = said(step(front([['france', 'knights', 7], ['france', 'knights', 6]]), [hit(2, F, 'france-knights-2')]).events, 'army/battle')[0];
+  assert.deepEqual([two.province, two.from, two.won], [2, [6, 7], true]);
+});
