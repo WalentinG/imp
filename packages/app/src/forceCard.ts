@@ -40,10 +40,20 @@ export function forceCard(actions: ForceActions): ForceCard {
   const off = new Set<string>();
   let turn: Party['game'] | null = null;
 
+  /** Совсем без отмеченных не бывает: после раздела оставшиеся снова отмечены все — свободные, а если свободных нет, то и оставленные стоять. */
   function marked(party: Party, names: readonly string[]): string[] {
     if (party.game !== turn) off.clear();
     turn = party.game;
-    return names.filter((name) => !off.has(name) && !party.resting.includes(name));
+    const going = names.filter((name) => !off.has(name) && !party.resting.includes(name));
+    if (going.length || !names.length) return going;
+    const free = names.filter((name) => !party.resting.includes(name));
+    if (!free.length) {
+      const picked = names.filter((name) => !off.has(name));
+      if (picked.length) return picked;
+    }
+    const back = free.length ? free : [...names];
+    back.forEach((name) => off.delete(name));
+    return back;
   }
 
   function rows(party: Party, x: number, y: number, only?: Key): HTMLElement[] {
@@ -67,9 +77,11 @@ export function forceCard(actions: ForceActions): ForceCard {
         const on = going.includes(item.id);
         const stands = party.resting.includes(item.id);
         const toggle = (): void => {
+          // Последнего отмеченного не снять: приказ всегда кому-то идёт.
+          if (on && going.length === 1) return;
           if (on) off.add(item.id);
           else off.delete(item.id);
-          if (stands) actions.wake(item.id);
+          if (stands && !on) actions.wake(item.id);
           else actions.redraw();
         };
         // Золотой ободок — кому пойдёт приказ; имя и состояние — в подсказке.
