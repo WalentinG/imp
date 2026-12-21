@@ -149,7 +149,8 @@ export function drawMarks({ picked, chosen, hints, orders, barren = [], sent = [
     if (!sign) return '';
     const [bx, by] = [left(x, y) + s - 11 * k, (y + 1) * s - 11 * k];
     const aims = goods.map((good, i) => signAt(good, bx - (15 + 12 * i) * k, by + 2 * k, 0.62 * k)).join('');
-    return `<g class="at-${x}-${y}"${off ? ' opacity=".45"' : ''}>${aims}${signAt(sign, bx, by, 0.72 * k)}</g>`;
+    // Перечёркнутый значок бледен сам: черта должна читаться.
+    return `<g class="at-${x}-${y}"${off && !sign.startsWith('no:') ? ' opacity=".45"' : ''}>${aims}${signAt(sign, bx, by, 0.72 * k)}</g>`;
   };
   const signs = hints.filter((h) => !atChosen(h)).map(badge);
   const empty = barren.map(({ x, y }) => `<g class="app-barren" transform="translate(${left(x, y) + s - 11 * k} ${(y + 1) * s - 11 * k}) scale(${0.56 * k})">${BARREN}</g>`);

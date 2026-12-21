@@ -3,28 +3,12 @@ import type { Game } from '@imp/rules';
 import type { Unit } from '@imp/rules/modules/civilians';
 import { el } from './dom.ts';
 import type { Draft } from './draft.ts';
-import { amount, titled } from './economyParts.ts';
-import { icon } from './icons.ts';
-import { lacks, pricesOf, stuffOf, type Price, type Source, type Stuff } from './shortage.ts';
+import { titled } from './economyParts.ts';
+import { lacks, pricesOf, stuffOf, type Price, type Source } from './shortage.ts';
+import { stuff } from './stuffButton.ts';
 import { picture } from './tapMenu.ts';
 import { workName } from './names.ts';
 import { word } from './words.ts';
-
-/** Значок того, кто даст товар, — как в складе «Хозяйства». */
-const SIGN: Record<Exclude<Source, 'buy'>, string> = { make: 'Хозяйство', builder: 'builder', engineer: 'engineer', explorer: 'explorer' };
-const HOW: Record<Exclude<Source, 'buy'>, string> = { make: 'сделать в «Хозяйстве»', builder: 'строитель поднимет клетку с сырьём', engineer: 'инженер проведёт дорогу к сырью', explorer: 'исследователь найдёт руду' };
-
-/** Товар на складе; не хватает — кнопка к тому, кто даст, кроме рынка. */
-function stuff({ good, have, source: from, coming }: Stuff, supply: (source: Source) => void): HTMLElement {
-  // Торговли в панели отряда нет: рынок — свой экран. Не хватает товара — число красное, и всё.
-  const source = from === 'buy' ? null : from;
-  const short = !!from && !coming;
-  const name = word('good', good);
-  const said = `${titled(name)}: есть ${have}` + (source ? `. ${coming ? 'Будет к следующему ходу' : titled(HOW[source])}` : '');
-  const parts = amount(good, have, short).childNodes;
-  if (!source) return el('span', { className: 'have', title: said, role: 'img', ariaLabel: said }, ...parts);
-  return el('button', { type: 'button', className: coming ? 'have need coming' : 'have need', title: said, ariaLabel: said, onclick: () => supply(source) }, ...parts, el('span', { className: 'who' }, icon(SIGN[source])));
-}
 
 /** Шапка столбца: значок работы и уровень. */
 function head({ sign, label, cost, off }: Price): HTMLElement {
@@ -46,5 +30,5 @@ export function unitCosts(seen: Game, draft: Draft, unit: Unit, supply: (source:
   })]);
   const table = el('div', { className: 'table', role: 'group', ariaLabel: 'Цены работ и склад' }, el('span', { className: 'corner', textContent: say || 'есть' }), ...prices.map(head), ...rows);
   table.style.setProperty('--n', String(prices.length));
-  return el('div', { className: stuck.length ? 'costs stuck' : 'costs' }, table);
+  return el('div', { className: stuck.length ? 'costs stuffs stuck' : 'costs stuffs' }, table);
 }

@@ -117,3 +117,15 @@ test('Р1: склад у цен — сколько есть после прик�
   const dry = stuffOf(emptied(), [], 'england', pricesOf(emptied(), builder));
   assert.deepEqual(dry.map((s) => [s.good, s.have, s.source]), [['lumber', 0, 'make'], ['castIron', 0, 'buy']]);
 });
+
+test('Г20, Р1: досок и чугуна нет — у инженера соседние клетки с перечёркнутой дорогой; касание не ведёт его, а говорит, чего нет и кто даст', () => {
+  const dry = emptied();
+  const crossed = unitHints(dry, engineer).filter((h) => h.sign === 'no:road');
+  assert.ok(crossed.length > 0 && crossed.every((h) => h.far));
+  const answer = unitAnswer(dry, engineer, crossed[0]!.x, crossed[0]!.y)!;
+  assert.deepEqual(answer.acts, []);
+  assert.equal(answer.blocked, 'sign:road');
+  assert.equal(answer.why, 'не хватает: доски 1, чугун 1 — чугун купить на «Рынке»');
+  assert.deepEqual(answer.need!.map((l) => [l.good, l.source]), [['lumber', 'make'], ['castIron', 'buy']]);
+  assert.deepEqual(unitHints(seen, engineer).filter((h) => h.sign?.startsWith('no:')), []);
+});

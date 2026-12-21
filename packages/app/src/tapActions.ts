@@ -1,5 +1,5 @@
 // Что даст касание местности тем, кто выбран: один приказ — сразу, несколько — выбор у клетки, ни одного — причина. DOM здесь нет, меню рисует `tapMenu.ts`.
-import type { Game, Order, PowerId } from '@imp/rules';
+import type { Game, Order, PowerId, Verdict } from '@imp/rules';
 import { borders, cellAt, coastTouches, seaZones, type Cell } from '@imp/rules/board';
 import type { Good } from '@imp/rules/content';
 import type { Regiment } from '@imp/rules/modules/army';
@@ -8,11 +8,12 @@ import type { Ship } from '@imp/rules/modules/navy';
 import { POLITICS, capitalOf, ownerOf, rulerOf, type PoliticsState } from '@imp/rules/modules/politics';
 import { civilians } from './cellInfo.ts';
 import { check, type Draft } from './draft.ts';
-import { leftOf } from './economyLimits.ts';
 import { apart, attack, attackReach, landingReach, march, marchReach, mission, sail, sailReach, whole, type Point } from './forceOrders.ts';
 import { plain } from './orderWords.ts';
 import { portAt, portSpots } from './portSpots.ts';
+import { SHORT, needOf, type Lack } from './shortage.ts';
 import { roadAims, roadless } from './supply.ts';
+import { shortFor, shortWhy, stuck } from './workShort.ts';
 import { aimed, choices, specOf, targets, workAt } from './unitOrders.ts';
 import { hiddenCells } from './unknown.ts';
 import { word } from './words.ts';
@@ -31,6 +32,8 @@ export interface Answer {
   readonly ask?: boolean;
   /** Работа есть, но товар на неё уже взяли другие приказы хода: значок работы перечёркнут, касание говорит, чего нет. */
   readonly blocked?: string;
+  /** Чего не хватает на эту работу и кто даст — кнопками в меню у клетки. */
+  readonly need?: readonly Lack[];
 }
 
 /** Выбранные полки или корабли одного места: те, кому пойдёт приказ. */
@@ -74,14 +77,6 @@ function workAct(seen: Game, unit: Unit, order: Order, label: string): Act {
   return act(['road', 'rail', 'prospect'].includes(sign) ? `sign:${sign}` : sign, name, order);
 }
 
-/** Чего не хватит работе после приказов черновика: склад один на всех, а `check` смотрит приказ отдельно. Пусто — хватает. */
-export function shortFor(seen: Game, draft: Draft, order: Order): string {
-  const cost = Object.entries(specOf(seen, order)?.cost ?? {}) as [Good, number][];
-  const left = draft.filter((o) => o.unit !== order.unit);
-  const short = cost.filter(([good, n]) => leftOf(seen, left, order.power as PowerId, good) < n);
-  return short.length ? `не хватает: ${short.map(([good, n]) => `${word('good', good)} ${n}`).join(', ')}` : '';
-}
-
 /** Касание клетки выбранным отрядом; `null` — отряду там делать нечего и сказать нечего. `draft` — приказы хода: на что товар уже взят. */
 export function unitAnswer(seen: Game, unit: Unit, x: number, y: number, draft: Draft = []): Answer | null {
   const cell = cellAt(seen.board, x, y);
@@ -89,16 +84,16 @@ export function unitAnswer(seen: Game, unit: Unit, x: number, y: number, draft: 
   const work = workAt(seen, unit, x, y);
   // Своя клетка: касание себя — ещё и выбор отряда, поэтому работа здесь всегда спрашивает (порт и форт — Г21, Г22).
   if (cell.id === unit.cell) {
-    const here = choices(seen, unit).map((c) => (c.verdict.ok && shortFor(seen, draft, c.order) ? { ...c, verdict: { ok: false as const, reason: shortFor(seen, draft, c.order) } } : c));
+    const here = choices(seen, unit).map((c) => (stuck(c.verdict) && shortFor(seen, draft, c.order) ? { ...c, verdict: { ok: false as const, reason: shortWhy(seen, draft, c.order) } } : c));
     const mineWork = work.verdict.ok && work.order.order !== 'move' && !shortFor(seen, draft, work.order);
     const acts = [...(mineWork ? [workAct(seen, unit, work.order, work.label)] : []), ...here.filter((c) => c.verdict.ok).map((c) => act(c.order.order, c.label, c.order))];
     const why = here.flatMap(({ label, verdict }) => (verdict.ok ? [] : [`${label}: ${plain(verdict.reason)}`])).join('. ');
-    const blocked = acts.length ? undefined : here.find((c) => !c.verdict.ok && c.verdict.reason.startsWith('не хватает:'))?.order.order;
-    return acts.length || why ? { acts, ask: true, ...(why && { why }), ...(blocked && { blocked }) } : null;
+    const short = acts.length ? undefined : here.find((c) => !c.verdict.ok && c.verdict.reason.startsWith('не хватает:'));
+    return acts.length || why ? { acts, ask: true, ...(why && { why }), ...(short && { blocked: short.order.order, need: needOf(seen, draft, short.order) }) } : null;
   }
-  // Товар на работу уже взяли другие приказы хода: значок перечёркнут, касание говорит, чего нет.
-  const short = work.verdict.ok ? shortFor(seen, draft, work.order) : '';
-  if (short) return { acts: [], ask: true, why: short, blocked: workAct(seen, unit, work.order, work.label).sign };
+  // Товара на работу нет на складе или его уже взяли другие приказы хода: значок перечёркнут, касание говорит, чего нет и кто даст, а не ведёт отряд.
+  const short = stuck(work.verdict) ? shortWhy(seen, draft, work.order) : '';
+  if (short) return { acts: [], ask: true, why: short, blocked: workAct(seen, unit, work.order, work.label).sign, need: needOf(seen, draft, work.order) };
   // Покупка тратит казну разом: сперва цена.
   if (work.verdict.ok && work.order.order === 'improve' && roadless(seen, unit.power).has(cell.id)) return { acts: [workAct(seen, unit, work.order, work.label)], ask: true, why: FAR };
   if (work.verdict.ok) return { acts: [workAct(seen, unit, work.order, work.label)], ask: work.order.order === 'buy' };
@@ -174,10 +169,20 @@ export function unitHints(seen: Game, unit: Unit): Hint[] {
     const goods = aims.get(cellOf(o));
     return goods ? { ...at, goods } : { ...at, far: true };
   };
-  const near = orders.map(hint);
+  const near = [...orders.map(hint), ...blockedNear(seen, unit)];
   // Г21: дальние берега под порт — якорем, чтобы было видно, куда вести инженера.
   const shores = portSpots(seen, unit).filter((o) => !near.some((h) => h.x === o.x && h.y === o.y)).map((o) => ({ x: Number(o.x), y: Number(o.y), sign: 'port' }));
   return [...near, ...shores, ...(here ? [{ x, y, sign: here.order.order }] : [])];
+}
+
+/** Г20: соседние клетки, где инженер или путеец работал бы, будь на складе товар, — бледный перечёркнутый значок: касание скажет, чего нет. */
+function blockedNear(seen: Game, unit: Unit): Hint[] {
+  if (unit.kind !== 'engineer' && unit.kind !== 'railBuilder') return [];
+  const { cells } = seen.board;
+  return cells[unit.cell]!.neighbors.map((id) => cells[id]!).filter((c) => c.terrain && !c.terrain.water).flatMap(({ x, y }) => {
+    const work = workAt(seen, unit, x, y);
+    return !work.verdict.ok && work.verdict.reason === SHORT ? [{ x, y, sign: `no:${signOf(seen, unit, work.order)}`, far: true }] : [];
+  });
 }
 
 /** Куда полкам или кораблям можно сейчас: области и зоны моря целиком, по списку на каждую, и значки того, что там будет. */

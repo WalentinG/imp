@@ -1,5 +1,5 @@
 // Чего отряду не хватает на его работу и кто это даст (Г11, Г20, Р1): отряд стоит без дела — игрок видит почему и что сделать. DOM нет.
-import type { Game, PowerId } from '@imp/rules';
+import type { Game, Order, PowerId } from '@imp/rules';
 import { FORT_WORK, LEVEL_WORK, PORT_WORK, RAIL_WORK, TOWN_WORK, RECIPES, RECIPE_IDS, roadWork, type Bundle, type Good, type RecipeId } from '@imp/rules/content';
 import type { Unit } from '@imp/rules/modules/civilians';
 import { POLITICS, ownerOf, type PoliticsState } from '@imp/rules/modules/politics';
@@ -25,7 +25,7 @@ export interface Lack {
 }
 
 /** Отказ движка, который здесь объясняется. */
-const SHORT = 'не хватает материалов';
+export const SHORT = 'не хватает материалов';
 
 const recipeFor = (seen: Game, me: PowerId, good: Good): RecipeId | undefined =>
   RECIPE_IDS.find((id) => RECIPES[id].output === good && recipeOpen(seen.state.modules[TECHNOLOGY] as TechnologyState, me, id));
@@ -40,6 +40,14 @@ export function sourceOf(seen: Game, draft: Draft, me: PowerId, good: Good): Pic
   if (checkDeal(seen, draft, me, good, 1).ok) return { source: 'buy', coming: false };
   const raw = input.find(([g, n]) => leftOf(seen, draft, me, g) < n)?.[0];
   return { source: raw ? workerFor(seen, me, raw) : null, coming: false };
+}
+
+/** Чего не хватит приказу отряда после прочих приказов хода и кто это даст. Пусто — хватает (Г11, Г20). */
+export function needOf(seen: Game, draft: Draft, order: Order): Lack[] {
+  const me = order.power as PowerId;
+  const left = draft.filter((o) => o.unit !== order.unit);
+  const cost = Object.entries(specOf(seen, order)?.cost ?? {}) as [Good, number][];
+  return cost.filter(([good, n]) => good !== 'money' && leftOf(seen, left, me, good) < n).map(([good, need]) => ({ good, need, ...sourceOf(seen, left, me, good) }));
 }
 
 /**

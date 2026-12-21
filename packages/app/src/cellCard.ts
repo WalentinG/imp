@@ -23,6 +23,7 @@ import { hiddenCells } from './unknown.ts';
 import { barrenFor, sleeping, waiting } from './unitOrders.ts';
 import { unitPanel } from './unitPanel.ts';
 import { aimOf, troopAnswer, troopHints, unitAnswer, unitHints, type Answer, type Hint, type Troops } from './tapActions.ts';
+import type { Source } from './shortage.ts';
 import { tapMenu, type Menu } from './tapMenu.ts';
 
 export interface CardActions {
@@ -212,7 +213,7 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
         cancel: (u) => (actions.draft(drop(party.draft, u.id)), choose(u)),
         skip: () => (rest([unit.id]), others() ? next() : choose(undefined)),
         close,
-        supply: (source) => (source === 'make' || source === 'buy' ? actions.supply(source) : callKind(source)),
+        supply,
         troops: here.regiments.length || here.ships.length ? { sign: icon(here.ships.length ? `ship:${SHIPS[here.ships[0]!.kind].class}` : `arm:${REGIMENTS[here.regiments[0]!.kind].arm}`), go: () => ((chosen = null), (armed = true), (picked = { x, y }), (question = null), render()) } : null,
       });
       return [panel];
@@ -267,7 +268,7 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     // Говорить не о чем: на телефоне «Следующий» висит на карте, а не занимает под ней полосу.
     root.classList.toggle('lone', !picked && !chosen);
     fill(root, ...body());
-    actions.menu(question && tapMenu(seen, party.draft, party.me, question.at, question.answer, order));
+    actions.menu(question && tapMenu(seen, party.draft, party.me, question.at, question.answer, order, supply));
     actions.waiting(ready().length);
   }
 
@@ -302,6 +303,14 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     if (answer.acts.length === 1 && !answer.ask) return order(answer.acts[0]!.order);
     question = { at, answer };
     render();
+  }
+
+  /** Касание недостающего товара: «Хозяйство», «Рынок» или отряд, который даст сырьё. */
+  function supply(source: Source): void {
+    question = null;
+    actions.menu(null);
+    if (source === 'make' || source === 'buy') actions.supply(source);
+    else callKind(source);
   }
 
   function callKind(kind: string): void {

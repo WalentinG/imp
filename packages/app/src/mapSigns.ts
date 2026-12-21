@@ -34,8 +34,12 @@ export const SIGNS: Readonly<Record<string, string>> = {
   home: '<path d="M-8 8V-3h3v3h3v-3h4v3h3v-3h3V8z" fill="#fbf3dc" stroke="#3a2208" stroke-width="1.600" stroke-linejoin="round"/>' + stroke('M-2 8V4q2 -3 4 0v4M0 -3V-10l5 2l-5 2', '#3a2208', 1.6),
 };
 
-/** Что на значке: рисунок приказа или иконка листа (товар, «Дозор»). */
-export const inside = (sign: string): string => SIGNS[sign] ?? iconSvg(sign, 19) ?? '';
+/** Красная черта поверх значка: работа есть, но товара на неё нет. */
+const SLASH = stroke('M-8 8L8 -8', '#fffaf0', 4.400) + stroke('M-8 8L8 -8', '#c0392b', 2.400);
+
+/** Что на значке: рисунок приказа или иконка листа (товар, «Дозор»); `no:` — тот же значок, перечёркнутый. */
+export const inside = (sign: string): string =>
+  sign.startsWith('no:') ? `<g opacity=".6">${inside(sign.slice(3))}</g>${SLASH}` : SIGNS[sign] ?? iconSvg(sign, 19) ?? '';
 
 /** Значок карты отдельной картинкой — для меню у клетки. */
 export const signIcon = (sign: string): string => `<svg viewBox="-12 -12 24 24">${inside(sign)}</svg>`;
