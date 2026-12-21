@@ -40,7 +40,7 @@ export function workforce(): { root: HTMLElement; show(scene: Scene, draft: Draf
       const { asked, have } = labor(seen, draft, me);
       work.classList.toggle('bad', asked > have);
       work.title = work.ariaLabel = `труд: занято ${asked}, есть ${have}`;
-      done.style.height = `${Math.min(100, have ? (asked * 100) / have : 0)}%`;
+      done.style.width = `${Math.min(100, have ? (asked * 100) / have : 0)}%`;
       text.textContent = `${asked}/${have}`;
     },
     dead(events, me) {

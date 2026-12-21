@@ -36,7 +36,7 @@ function money(plan: TurnPlan, jump: (id: Section) => void): HTMLElement {
     const what = c.key === 'riches' ? '' : detail(plan, c.key);
     return el('button', { type: 'button', className: `mrow ${n < 0 ? 'out' : 'in'}`, title: `${c.text}: ${n < 0 ? '−' : '+'}${sum(Math.abs(n))}`, onclick: () => jump(ITEM_PART[c.key] ?? 'production') },
       el('i', { className: 'msig' }, signOf(c.sign)), el('span', { className: 'mname', textContent: c.text }),
-      el('span', { className: 'mbar' }, el('span', {}, bar), what && el('small', { textContent: what })),
+      el('span', { className: 'mline' }, el('span', {}, bar), what && el('small', { textContent: what })),
       el('b', { textContent: `${n < 0 ? '−' : '+'}${sum(Math.abs(n))}` }));
   });
   return card('smoney', icon('money'), 'Казна',
@@ -86,10 +86,10 @@ function ahead(rows: readonly Ahead[], look: (cell: Cell) => void, tab: (name: s
 function waiting(waiters: readonly Waiter[], all: () => void): HTMLElement | null {
   if (!waiters.length) return null;
   const total = waiters.reduce((s, w) => s + w.count, 0);
-  const faces = waiters.slice(0, 6).map((w) => el('button', { type: 'button', className: 'face', title: `${titled(w.name)} — к нему на карте`, onclick: () => w.go() }, w.art, w.count > 1 && el('b', { textContent: String(w.count) }), el('span', { textContent: titled(w.name) })));
+  const faces = waiters.slice(0, 6).map((w) => el('button', { type: 'button', className: 'wface', title: `${titled(w.name)} — к нему на карте`, onclick: () => w.go() }, w.art, w.count > 1 && el('b', { textContent: String(w.count) }), el('span', { textContent: titled(w.name) })));
   return el('div', { className: 'swait' },
     el('div', { className: 'swho' }, el('b', { textContent: `Ждут приказа: ${total}` }), el('small', { textContent: 'касание — к нему на карте' })),
-    el('div', { className: 'faces' }, ...faces, waiters.length > 6 && el('button', { type: 'button', className: 'face more', onclick: all, textContent: `ещё ${waiters.length - 6} ›` })),
+    el('div', { className: 'faces' }, ...faces, waiters.length > 6 && el('button', { type: 'button', className: 'wface more', onclick: all, textContent: `ещё ${waiters.length - 6} ›` })),
     el('small', { className: 'swhy', textContent: 'Ход можно закончить и так: они простоят ход.' }));
 }
 

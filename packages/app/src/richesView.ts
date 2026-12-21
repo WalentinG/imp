@@ -15,7 +15,7 @@ export function richesView(r: RichesSum, planned: boolean): HTMLElement {
   const rows = r.rows.map(({ good, n, price, money, lost }) =>
     el('div', { className: `rrow${n ? '' : ' none'}`, title: `${word('good', good)}: ${n} × ${price} = ${sum(money)}${lost ? `; ${gone} ${lost}` : ''}` },
       figure('goods', good),
-      el('span', { className: 'rname' }, el('b', { textContent: String(n) }), el('small', { textContent: `${word('good', good)} · по ${price}` })),
+      el('span', { className: 'ricn' }, el('b', { textContent: String(n) }), el('small', { textContent: `${word('good', good)} · по ${price}` })),
       el('span', { className: 'rlost', textContent: lost > 0 ? `−${lost} ${gone}` : '' }),
       money > 0 ? cash(money) : cash(lost * price, true)));
   const total = (text: string, coin: HTMLElement): HTMLElement => el('div', { className: 'rtotal' }, el('span', { textContent: text }), coin);

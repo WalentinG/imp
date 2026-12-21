@@ -51,18 +51,18 @@
 .line .sig .ico,.line .sig .fig,.line .sig .art .fig,.line .sig .sign{width:44px;height:44px}.line .sig .flag{width:42px;height:28px}
 .line .sig .art .ico{width:40px;height:40px}.line .sig .art>b{font-size:13px;right:0;bottom:0}
 .line .dot{width:10px;height:10px;border-radius:50%;background:#b9a57a}
-.say{flex:1;min-width:0;display:grid;gap:1px}
-.say small{color:#6f624a;font-size:15px;line-height:1.1}
-.say b{font-size:18px;font-weight:500;line-height:1.2;text-wrap:pretty}
+.rsay{flex:1;align-content:center;min-width:0;display:grid;gap:1px}
+.rsay small{color:#6f624a;font-size:15px;line-height:1.1}
+.rsay b{font-size:18px;font-weight:500;line-height:1.2;text-wrap:pretty}
 .line .to{flex:none;color:#b39a68;font:700 26px/1 var(--sc)}.line.leads:hover .to{color:var(--brass)}
-.line.hurt .say small{color:var(--bad);font-weight:700}
+.line.hurt .rsay small{color:var(--bad);font-weight:700}
 .goods{display:flex;flex-wrap:wrap;gap:2px 14px}
 .goods .amt{display:flex;align-items:center;gap:2px;font-size:19px}.goods .fig,.goods .ico{width:30px;height:30px;margin:0;object-fit:contain}
 .part.first .line{min-height:60px}
 .part.first .line .sig{width:58px;height:58px}
 .part.first .line .sig .ico,.part.first .line .sig .fig,.part.first .line .sig .sign,.part.first .line .sig .art .fig{width:54px;height:54px}
 .part.first .line .sig .flag{width:54px;height:36px}
-.part.first .say b{font-size:18px;font-weight:700}
+.part.first .rsay b{font-size:18px;font-weight:700}
 .calm{margin:24px 0;text-align:center;color:#6f624a;font-size:20px}
 
 /* Кнопки: всегда видны внизу */
@@ -97,7 +97,7 @@
   .title h2{font-size:44px}.title small{font-size:20px}.title .flag{width:78px;height:52px}.crest{width:190px;height:38px}
   .end .framed{--rim:18px;padding:9px}.end .flag{width:180px;height:120px}.end h2{font-size:54px}.end p{font-size:24px}
   .plate h3{font-size:30px}.plate>p{font-size:20px}.plate li{font-size:21px}.plate .flag{width:39px;height:26px}.plate li b{font-size:25px}
-  .part.first .say b{font-size:20px}.say b{font-size:19px}
+  .part.first .rsay b{font-size:20px}.rsay b{font-size:19px}
   .leave .begin{min-height:60px;font-size:24px}
 }
 /* Низкое окно ПК: конец партии теснее, чтобы карта власти не уходила под раму */

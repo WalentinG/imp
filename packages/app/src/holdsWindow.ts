@@ -42,7 +42,7 @@ export function holdsWindow(party: Party, set: (next: Draft) => Party): HTMLElem
   /** Трюмы дома: занятые груз везут, свободные — рынку. */
   function holdBar(split: HoldSplit): HTMLElement {
     const said = `трюмов дома ${split.holds}: под груз ${split.used}, рынку ${split.market}`;
-    return el('div', { className: 'hbar', role: 'img', title: said, ariaLabel: said },
+    return el('div', { className: 'holdbar', role: 'img', title: said, ariaLabel: said },
       ...Array.from({ length: split.holds }, (_, i) => el('i', { className: i < split.used ? 'on' : '' })));
   }
 

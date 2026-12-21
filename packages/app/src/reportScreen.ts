@@ -69,9 +69,9 @@ const goodsOf = (goods: Readonly<Record<string, number>>): HTMLElement =>
 /** «Открыта наука: Печатный станок» — сверху мелко что, ниже крупнее о чём; товары — картинками. Повтор имени раздела не пишется. */
 function words(line: Line): HTMLElement {
   const cut = line.text.indexOf(': ');
-  if (cut < 0) return el('span', { className: 'say' }, el('b', { textContent: line.text }));
+  if (cut < 0) return el('span', { className: 'rsay' }, el('b', { textContent: line.text }));
   const [head, rest] = [line.text.slice(0, cut), line.text.slice(cut + 2)];
-  return el('span', { className: 'say' }, head !== RANKS[line.rank] && el('small', { textContent: head }), line.goods ? (line.from ? el('span', { className: 'craft' }, goodsOf(line.from), el('i', { textContent: '→' }), goodsOf(line.goods)) : goodsOf(line.goods)) : el('b', { textContent: rest[0]!.toUpperCase() + rest.slice(1) }));
+  return el('span', { className: 'rsay' }, head !== RANKS[line.rank] && el('small', { textContent: head }), line.goods ? (line.from ? el('span', { className: 'craft' }, goodsOf(line.from), el('i', { textContent: '→' }), goodsOf(line.goods)) : goodsOf(line.goods)) : el('b', { textContent: rest[0]!.toUpperCase() + rest.slice(1) }));
 }
 
 /** Шапка листа: флаг, ход и год — или конец партии крупно: «Ваша держава пала» и ниже остальное. */

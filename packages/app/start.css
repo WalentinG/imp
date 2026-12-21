@@ -35,7 +35,7 @@
 .terrain .little>i>i{background:#b5533c}.terrain .little>b{font-weight:700;color:var(--bad)}
 /* На старте: склад, казна, корабли, полки, отряды */
 .goods-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;font-size:19px}
-.held{display:inline-flex;align-items:baseline;gap:2px}.start .more{color:var(--good);font-size:13px;font-weight:700}
+.sgood{display:inline-flex;align-items:baseline;gap:2px}.start .more{color:var(--good);font-size:13px;font-weight:700}
 .gifts{display:flex;flex-wrap:wrap;gap:6px 22px}
 .gift{display:flex;align-items:center;gap:8px;font-size:17px;line-height:1.1}.gift>span:last-child{display:grid}
 .gift>.fig,.gift .art .fig,.gift .art .ico{width:auto;height:46px;max-width:64px;object-fit:contain}.gift .art .ico{width:46px}

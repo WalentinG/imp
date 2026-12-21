@@ -69,8 +69,8 @@ function startKit(game: Game, found: Found, id: PowerId): HTMLElement[] {
   const more = <K extends string>(list: readonly K[], kind: K): number => list.filter((k) => k === kind).length;
   return [
     el('div', { className: 'goods-row' },
-      ...goods.map(([good, n]) => el('span', { className: 'held' }, amount(good, n), extra(good) > 0 && el('small', { className: 'more', textContent: `+${extra(good)}` }))),
-      el('span', { className: 'held purse' }, amount('money', shelf.money ?? 0), extra('money') > 0 && el('small', { className: 'more', textContent: `+${extra('money')}` }))),
+      ...goods.map(([good, n]) => el('span', { className: 'sgood' }, amount(good, n), extra(good) > 0 && el('small', { className: 'more', textContent: `+${extra(good)}` }))),
+      el('span', { className: 'sgood purse' }, amount('money', shelf.money ?? 0), extra('money') > 0 && el('small', { className: 'more', textContent: `+${extra('money')}` }))),
     el('div', { className: 'gifts' },
       ...ships.map(([kind, n]) => item(figure('ships', kind), word('ship', kind), n, more(gift.ships, kind))),
       ...regiments.map(([kind, n]) => item(figure('regiments', kind), word('regiment', kind), n, more(gift.regiments, kind))),

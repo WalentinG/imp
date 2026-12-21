@@ -49,7 +49,7 @@ const sum = (n: number): string => n.toLocaleString('ru-RU');
 function chip(code: string, n: number, plus: boolean): HTMLElement {
   const name = code === 'money' ? 'деньги' : word('good', word('worker', code));
   const picture = code === 'money' ? icon('money') : artUrl('workers', code) ? figure('workers', code) : figure('goods', code);
-  return el('span', { className: `chip${plus ? ' plus' : ''}${code === 'money' ? ' cash' : ''}`, title: `${name}: ${plus ? '+' : '−'}${n}` }, picture, el('b', { textContent: `${plus ? '+' : ''}${sum(n)}` }));
+  return el('span', { className: `pchip${plus ? ' plus' : ''}${code === 'money' ? ' cash' : ''}`, title: `${name}: ${plus ? '+' : '−'}${n}` }, picture, el('b', { textContent: `${plus ? '+' : ''}${sum(n)}` }));
 }
 /** Деньги первыми: на них смотрят прежде всего. */
 const chips = (stuff: Stuff | undefined, plus: boolean): HTMLElement[] =>
@@ -59,7 +59,7 @@ const chips = (stuff: Stuff | undefined, plus: boolean): HTMLElement[] =>
 function row({ sign, text, cost, gain, cell, work }: PlanRow, look: (cell: Cell) => void): HTMLElement {
   const badge = work ? el('span', { className: 'awork' }) : null;
   if (badge) badge.innerHTML = signIcon(work!);
-  const item = el(cell ? 'button' : 'div', { className: `prow${cell ? ' leads' : ''}` }, el('i', { className: 'psig' }, signOf(sign), badge), el('span', { className: 'ptext', textContent: text }),
+  const item = el(cell ? 'button' : 'div', { className: `plrow${cell ? ' leads' : ''}` }, el('i', { className: 'psig' }, signOf(sign), badge), el('span', { className: 'ptext', textContent: text }),
     el('span', { className: 'pcost' }, ...chips(cost, false), gain ? el('span', { className: 'arrow', textContent: '→' }) : null, ...chips(gain, true)));
   if (cell) item.onclick = () => look(cell);
   return item;
@@ -78,10 +78,10 @@ function transport(party: Party, open: () => void): HTMLElement {
   const split = holdSplitOf(seenOf(party), party.draft, party.me);
   const lost = split.rows.reduce((sum, r) => sum + r.waiting - r.loaded, 0);
   const said = `${holdsCaption(split)}; рынку ${split.market}${lost ? `; не вывезут ${lost}` : ''}`;
-  return el('button', { type: 'button', className: 'prow holdsrow', title: `${said}. Коснитесь, чтобы поделить трюмы`, onclick: open },
+  return el('button', { type: 'button', className: 'plrow holdsrow', title: `${said}. Коснитесь, чтобы поделить трюмы`, onclick: open },
     el('i', { className: 'psig' }, icon('ship:merchant')), el('span', { className: 'ptext', textContent: `Трюмы: ${holdsCaption(split)}` }),
-    el('span', { className: 'pcost' }, el('span', { className: 'chip', title: `рынку: ${split.market}` }, icon('Рынок'), el('b', { textContent: String(split.market) })),
-      lost > 0 && el('span', { className: 'chip lostchip', title: `не вывезут: ${lost}` }, el('b', { textContent: `−${lost}` }))));
+    el('span', { className: 'pcost' }, el('span', { className: 'pchip', title: `рынку: ${split.market}` }, icon('Рынок'), el('b', { textContent: String(split.market) })),
+      lost > 0 && el('span', { className: 'pchip lostchip', title: `не вывезут: ${lost}` }, el('b', { textContent: `−${lost}` }))));
 }
 
 export function turnSheet(): TurnSheet {
