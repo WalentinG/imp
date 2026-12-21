@@ -153,3 +153,10 @@ test('Г20, Р1: досок и чугуна нет — у инженера со�
   assert.deepEqual(answer.need!.map((l) => [l.good, l.source]), [['lumber', 'make'], ['castIron', 'buy']]);
   assert.deepEqual(unitHints(seen, engineer).filter((h) => h.sign?.startsWith('no:')), []);
 });
+
+test('Г11: нехватка в меню у клетки — значками, словом только начало', async () => {
+  const { lackHead } = await import('../src/workShort.ts');
+  assert.equal(lackHead('не хватает: доски 2'), 'не хватает');
+  assert.equal(lackHead('порт: не хватает: доски 2, чугун 1 — купить на «Рынке»'), 'порт — не хватает');
+  assert.equal(lackHead('Форт: нужна наука. Порт: не хватает: доски 2'), null);
+});

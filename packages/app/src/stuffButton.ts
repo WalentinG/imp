@@ -26,3 +26,12 @@ export function stuff({ good, have, source: from, coming, turns }: Stuff, supply
   if (!source) return el('span', { className: `have${mark}`, title: said, role: 'img', ariaLabel: said }, ...parts);
   return el('button', { type: 'button', className: `have need${coming ? ' coming' : ''}${mark}`, title: said, ariaLabel: said, onclick: () => supply(source) }, ...parts, el('span', { className: 'who' }, icon(SIGN[source])));
 }
+
+/** Сколько товара не хватает работе — красным; если его даст не рынок, кнопка к тому, кто даст, со значком. */
+export function lackButton(good: string, need: number, from: Source | null, coming: boolean, supply: (source: Source) => void): HTMLElement {
+  const source = from === 'buy' ? null : from;
+  const said = `${titled(word('good', good))}: нужно ${need}` + (source ? `. ${coming ? 'Будет к следующему ходу' : titled(HOW[source])}` : '');
+  const parts = amount(good, need, !coming).childNodes;
+  if (!source) return el('span', { className: 'have', title: said, role: 'img', ariaLabel: said }, ...parts);
+  return el('button', { type: 'button', className: `have need${coming ? ' coming' : ''}`, title: said, ariaLabel: said, onclick: () => supply(source) }, ...parts, el('span', { className: 'who' }, icon(SIGN[source])));
+}

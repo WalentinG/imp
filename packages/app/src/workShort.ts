@@ -27,3 +27,10 @@ export function shortWhy(seen: Game, draft: Draft, order: Order): string {
 
 /** Работу держат только материалы: движок её разрешил или отказал из-за склада. */
 export const stuck = (verdict: Verdict): boolean => verdict.ok || verdict.reason === SHORT;
+
+/** Вся причина — одна нехватка («не хватает: …», «порт: не хватает: …»): что сказать словом перед значками товаров; причина другая — `null`. */
+export function lackHead(why: string): string | null {
+  if (!/^([^:.]+: )?не хватает: [^.]*$/.test(why)) return null;
+  const before = why.split('не хватает:')[0]!.replace(/[:\s]+$/, '');
+  return before ? `${before} — не хватает` : 'не хватает';
+}

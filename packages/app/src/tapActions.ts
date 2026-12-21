@@ -23,6 +23,8 @@ export interface Act {
   readonly sign: string;
   readonly label: string;
   readonly order: Order;
+  /** Подъём уровня: какой будет и из скольких — точками, как в карточке клетки, вместо слов. */
+  readonly level?: readonly [next: number, max: number];
 }
 
 /** Ответ клетки. Спросить надо, если приказов несколько, если `ask` или если есть только причина. */
@@ -74,7 +76,8 @@ function workAct(seen: Game, unit: Unit, order: Order, label: string): Act {
   const good = goodAt(seen, unit, cell);
   const name = good && order.order === 'improve' ? `${word('good', good)} ${ROMAN[levelOf(civilians(seen), cell.id) + 1]}` : good && order.order === 'buy' ? `Купить: ${word('good', good)}` : label;
   const sign = signOf(seen, unit, order);
-  return act(['road', 'rail', 'prospect'].includes(sign) ? `sign:${sign}` : sign, name, order);
+  const made = act(['road', 'rail', 'prospect'].includes(sign) ? `sign:${sign}` : sign, name, order);
+  return good && order.order === 'improve' ? { ...made, level: [levelOf(civilians(seen), cell.id) + 1, cell.terrain!.maxLevel] } : made;
 }
 
 /** Касание клетки выбранным отрядом; `null` — отряду там делать нечего и сказать нечего. `draft` — приказы хода: на что товар уже взят. */
