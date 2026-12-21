@@ -1,10 +1,10 @@
-// Полоса «Путь» под наукой: слева неизученные предшественники по шагам, в центре выбранная, справа что она открывает.
+// «Путь» науки (окно по кнопке): слева неизученные предшественники по шагам, в центре выбранная, справа что она открывает.
 // Связи — тонкие кривые: к выбранной — коричневые, от неё — синий пунктир. Полного древа нет.
 import { TECHS, TECH_IDS, isNewWorldTech, type TechId } from '@imp/rules/content';
 import { el } from './dom.ts';
 
 /** Плитка, столбец, строка, высота столбца в плитках. */
-const [TILE, COLUMN, ROW, ROWS] = [54, 92, 66, 2];
+const [TILE, COLUMN, ROW, ROWS] = [64, 108, 80, 4];
 const SVG = 'http://www.w3.org/2000/svg';
 
 /** Без чего науку не начать; знания Нового Света — только где он есть. */
@@ -69,7 +69,7 @@ export function sciencePath(chosen: TechId, known: readonly TechId[], overseas: 
   const ids = [...at.keys()];
   const lines = ids.flatMap((id) => needsOf(id, overseas).filter((n) => at.has(n)).map((n) => [at.get(n)!, at.get(id)!, after.includes(id) ? 'down' : 'up'] as [Spot, Spot, string]));
   const [width, height] = [column * COLUMN, rows * ROW];
-  const stage = el('div', { className: 'stage' }, curves(width, height, rows, lines), ...ids.map((id) => {
+  const stage = el('div', { className: 'tree-stage' }, curves(width, height, rows, lines), ...ids.map((id) => {
     const spot = el('div', { className: 'spot' }, tile(id));
     spot.style.left = `${at.get(id)!.x}px`;
     spot.style.top = `${at.get(id)!.y}px`;

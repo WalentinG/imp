@@ -1,4 +1,4 @@
-// Вкладка «Наука»: сверху места проектов, цель и «Авто», слева науки раздела картинками, справа — выбранная, внизу её путь.
+// Вкладка «Наука»: слева науки раздела картинками, справа места проектов, цель с «Авто» и выбранная; её путь — окном по кнопке.
 import type { TechId } from '@imp/rules/content';
 import { newWorld } from '@imp/rules/modules/politics';
 import { placesOf } from '@imp/rules/modules/technology';
@@ -10,7 +10,7 @@ import { icon } from './icons.ts';
 import type { Party } from './party.ts';
 import { openTechs, researchPlanOf, science } from './researchOrders.ts';
 import { progress, scienceCard } from './scienceCard.ts';
-import { sciencePath } from './sciencePath.ts';
+import { scienceTree } from './scienceTree.ts';
 import { BRANCHES, BRANCH_SIGN, branchOf, chainsOf, techPicture, type Branch } from './techFace.ts';
 import { word } from './words.ts';
 
@@ -24,8 +24,10 @@ export function scienceScreen(first: Party, actions: { draft(next: Draft): void;
   let party = first;
   let chosen: TechId | null = null;
   let branch: Branch = 'Земля';
-  const wide = globalThis.matchMedia?.('(min-width:1000px)');
-  wide?.addEventListener('change', () => show(party));
+  /** Открыто ли окно «Путь». */
+  let tree = false;
+  /** Окно лежит поверх всей игры, нижнее меню тоже, поэтому оно вне листа. */
+  let veil: HTMLElement | null = null;
 
   function pick(tech: TechId): void {
     chosen = tech;
@@ -70,12 +72,12 @@ export function scienceScreen(first: Party, actions: { draft(next: Draft): void;
     toggle.append(el('i'), el('span', { textContent: 'Авто' }));
     const left = auto && scienceMoney(now) + PURSE - autoPlan(now).cost;
     const aim = el('div', { className: 'goalbar' },
-      goal ? el('button', { type: 'button', className: 'goal', title: 'Цель', onclick: () => pick(goal) }, techPicture(goal), el('span', {}, el('b', { textContent: titled(word('tech', goal)) }), ` · ещё ${leftTo(own.known, goal, overseas)}`)) : el('span', { className: 'goal soft', textContent: auto ? 'Цели страны' : 'Цели нет' }),
+      goal
+        ? el('button', { type: 'button', className: 'goal', title: 'Цель', onclick: () => pick(goal) }, el('i', { className: 'flag-sign', textContent: '⚑' }), techPicture(goal), el('span', {}, el('b', { textContent: titled(word('tech', goal)) }), el('small', { textContent: `ещё ${leftTo(own.known, goal, overseas)}` })))
+        : el('span', { className: 'goal soft' }, el('i', { className: 'flag-sign', textContent: '⚑' }), auto ? 'Цель выбирает страна' : 'Цель не выбрана'),
       toggle,
       left !== false && el('span', { className: 'left-over', title: 'Останется в казне после хода' }, 'останется', icon('money'), el('b', { textContent: String(left) })));
     const set = (next: Draft): void => (auto ? actions.study({ goal, auto: false }, next) : actions.draft(next));
-    // Путь: на широком экране — полоса внизу, на телефоне — под карточкой, чтобы не теснить цепочки.
-    const path = sciencePath(chosen, own.known, overseas, tile);
     const tabs = BRANCHES.map((name) => {
       const ready = open.filter((id) => branchOf(id) === name).length;
       // Раздел открывается на том, что в нём можно изучать.
@@ -90,12 +92,13 @@ export function scienceScreen(first: Party, actions: { draft(next: Draft): void;
       return b;
     });
     fill(root,
-      el('div', { className: 'topline places' }, ...places, aim),
+      el('div', { className: 'topline places' }, el('div', { className: 'slots' }, ...places), aim),
       el('div', { className: 'left' },
         el('div', { className: 'branches' }, ...tabs),
         el('div', { className: 'chains' }, ...chainsOf(branch, overseas).map((ids) => el('div', { className: 'chain' }, ...ids.map(tile))))),
-      el('div', { className: 'right' }, scienceCard({ seen, me, draft, set, goal, auto, aim: (id) => actions.study({ goal: goal === id ? null : id, auto }) }, chosen, stateOf(chosen), stateOf, pick), !wide?.matches && path),
-      wide?.matches && path);
+      el('div', { className: 'right' }, scienceCard({ seen, me, draft, set, goal, auto, aim: (id) => actions.study({ goal: goal === id ? null : id, auto }), tree: () => ((tree = true), show(party)) }, chosen, stateOf(chosen), stateOf, pick)));
+    veil?.remove();
+    veil = tree ? document.body.appendChild(scienceTree(chosen, own.known, overseas, tile, () => ((tree = false), show(party)))) : null;
   }
 
   return { root, show };

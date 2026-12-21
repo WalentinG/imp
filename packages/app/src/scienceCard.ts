@@ -1,4 +1,4 @@
-// «Наука», выбранная: картинка, что даёт, накопленное и вклад за ход ползунком; у закрытой — какие науки нужны прежде; «Сделать целью».
+// «Наука», выбранная: картинка, что даёт, накопленное и вклад за ход ползунком; у закрытой — какие науки нужны прежде; «Сделать целью» и «Путь».
 import type { Game, PowerId } from '@imp/rules';
 import { TECHS, type TechId } from '@imp/rules/content';
 import { brass, button, el } from './dom.ts';
@@ -31,9 +31,11 @@ export interface CardScene {
   readonly auto: boolean;
   /** Сделать науку целью или снять цель. */
   aim(id: TechId): void;
+  /** Открыть окно «Путь» выбранной науки. */
+  tree(): void;
 }
 
-export function scienceCard({ seen, me, draft, set, goal, auto, aim }: CardScene, id: TechId, state: TechState, stateOf: (id: TechId) => TechState, pick: (id: TechId) => void): HTMLElement {
+export function scienceCard({ seen, me, draft, set, goal, auto, aim, tree }: CardScene, id: TechId, state: TechState, stateOf: (id: TechId) => TechState, pick: (id: TechId) => void): HTMLElement {
   const own = science(seen, me);
   const saved = own.saved[id] ?? 0;
   const put = (money: number | null): void => set(withResearch(seen, draft, me, id, money));
@@ -82,6 +84,8 @@ export function scienceCard({ seen, me, draft, set, goal, auto, aim }: CardScene
       el('p', { textContent: titled(gives(id)) }),
       (state === 'going' || state === 'open') && el('div', { className: 'saved', title: `накоплено ${saved}; при ${2 * TECHS[id].price} открытие наверняка` }, icon('Наука'), progress(id, saved), el('b', { textContent: `${saved}/${2 * TECHS[id].price}` }))),
     ...control(),
-    state !== 'known' && button(id === goal ? '⚑ Цель' : '⚑ Сделать целью', () => aim(id), `aim-flag${id === goal ? ' on' : ''}`),
+    el('div', { className: 'pick-acts' },
+      state !== 'known' && button(id === goal ? '⚑ Цель' : '⚑ Сделать целью', () => aim(id), `aim-flag${id === goal ? ' on' : ''}`),
+      button('Путь', tree, 'aim-flag tree-open')),
     auto && state !== 'known' && el('p', { className: 'soft', textContent: 'Ручной вклад выключит «Авто».' }));
 }
