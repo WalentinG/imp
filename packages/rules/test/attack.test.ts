@@ -104,16 +104,18 @@ test('Ч19: после победы в область входит вся арм
   assert.deepEqual(said(events, 'army/captured'), [{ power: 'portugal', from: 'spain', province: 3 }]);
 });
 
-test('Ч20: после неудачи разбитые погибают, остальные возвращаются; вернуться некуда — погибают', () => {
+test('Ч20: после неудачи все возвращаются, и разбитые; вернуться некуда — погибают', () => {
   // Лучника разбивает пушка форта, ополчение цело.
   const posts: Parameters<typeof front>[0] = [['portugal', 'bowmen', 2], ['portugal', 'levies', 2], ['france', 'levies', 6]];
   const orders = [hit(3, 'portugal-bowmen-1', 'portugal-levies-1')];
   const lost = step(front(posts, { fort: 1 }), orders);
-  assert.deepEqual(said(lost.events, 'army/died'), [{ power: 'portugal', regiment: 'portugal-bowmen-1', reason: 'бой' }]);
+  assert.deepEqual(said(lost.events, 'army/died'), []);
   assert.deepEqual(where(lost.game, 'portugal-levies-1'), [2, 0]);
+  const [home, wounds] = where(lost.game, 'portugal-bowmen-1')!;
+  assert.ok(home === 2 && wounds >= 50);
   // Тем временем их область взяли, хотя и позже их боя.
   const homeless = step(front(posts, { fort: 1 }), [...orders, hit(2, 'france-levies-1')]);
-  assert.deepEqual(said(homeless.events, 'army/died').map((d) => [d.regiment, d.reason]), [['portugal-bowmen-1', 'бой'], ['portugal-levies-1', 'некуда вернуться']]);
+  assert.deepEqual(said(homeless.events, 'army/died').map((d) => [d.regiment, d.reason]), [['portugal-bowmen-1', 'некуда вернуться'], ['portugal-levies-1', 'некуда вернуться']]);
   // А победителю дом не нужен.
   const won = step(front(posts), [...orders, hit(2, 'france-levies-1')]);
   assert.deepEqual([where(won.game, 'portugal-levies-1'), where(won.game, 'france-levies-1')], [[3, 0], [2, 0]]);

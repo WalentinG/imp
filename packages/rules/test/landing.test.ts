@@ -116,10 +116,10 @@ test('Щ47: десант и пришедшие по суше — одна арм
   };
   const won = step(start([...knights(1, 4), ...knights(1, 3), [F, 'levies', 6]]), [hit(6, ...names(1, 1)), hit(6, ...names(2, 2))]);
   assert.deepEqual([said(won.events, 'army/battle').map((b) => [b.won, b.losses.length]), homes(won.game)], [[[true, 3]], [6, 6]]);
-  // Отбиты: лучника разбила пушка форта, ополчение возвращается за море.
+  // Отбиты: лучника разбила пушка форта; разбитый тоже возвращается (Ч20), ополчение — за море.
   const walled = patch(start([[E, 'bowmen', 4], [E, 'levies', 3]]), 'civilians', civ(islandsGame));
   const lost = step(walled, [hit(6, 'england-bowmen-1', 'england-levies-1')]);
-  assert.deepEqual([said(lost.events, 'army/battle')[0].won, died(lost.events), homes(lost.game)], [false, ['england-bowmen-1: бой'], [3]]);
+  assert.deepEqual([said(lost.events, 'army/battle')[0].won, died(lost.events), homes(lost.game)], [false, [], [4, 3]]);
   // Смешанный приказ отпадает целиком, если высадка сорвана.
   const alone = start([...knights(1, 4), ...knights(1, 3), [F, 'levies', 6]]);
   const off = step(alone, [hit(6, ...names(1, 2)), sail(alone, FLEET.slice(0, 1), 'home')]);

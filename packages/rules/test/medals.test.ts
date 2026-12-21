@@ -17,10 +17,10 @@ test('Ш13: за победу 5 очков, за поражение 3, кажд�
   const won = resolveTurn(front([[P, 'knights', 2, 0, 10], [P, 'knights', 2], [S, 'levies', 3]]), [hit(3, 'portugal-knights-1', 'portugal-knights-2')]);
   assert.deepEqual(points(won.game), { 'portugal-knights-1': 15, 'portugal-knights-2': 5 });
   assert.deepEqual(said(won.events, 'army/medal'), [{ power: P, regiment: 'portugal-knights-1', medals: 1 }]);
-  // Атака отбита: атакующий разбит и погиб, защитник победил.
+  // Атака отбита: атакующий разбит и вернулся домой (Ч20), защитник победил.
   const held = resolveTurn(front([[P, 'pikemen', 2, 0, 12], [S, 'pikemen', 3, 0, 56]]), [hit(3, 'portugal-pikemen-1')]);
   assert.equal(said(held.events, 'army/battle')[0].won, false);
-  assert.deepEqual(points(held.game), { 'spain-pikemen-1': 61 });
+  assert.deepEqual(points(held.game), { 'portugal-pikemen-1': 15, 'spain-pikemen-1': 61 });
   assert.deepEqual(said(held.events, 'army/medal').at(-1), { power: S, regiment: 'spain-pikemen-1', medals: 4 });
   // Никто не взял верх — это поражение атакующего; пятое по счёту даёт медаль.
   const equal = resolveTurn(front([[P, 'pikemen', 2, 0, 12], [S, 'pikemen', 3]]), [hit(3, 'portugal-pikemen-1')]);

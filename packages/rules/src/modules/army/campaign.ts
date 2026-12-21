@@ -10,7 +10,7 @@ import { noWarWith, type Pact } from '../diplomacy/api.ts';
 import { POLITICS, hostOf, playing, type PoliticsState } from '../politics/api.ts';
 import { TECHNOLOGY, gunsOf, type TechnologyState } from '../technology/api.ts';
 import { turnOrder } from '../trade/api.ts';
-import { isBroken, medalsOf, type ArmyState, type Battle, type Captured, type Died, type Medal, type Regiment } from './api.ts';
+import { medalsOf, type ArmyState, type Battle, type Captured, type Died, type Medal, type Regiment } from './api.ts';
 import { battle } from './battle.ts';
 import type { Move } from './march.ts';
 
@@ -85,11 +85,11 @@ export function campaign(ctx: PhaseCtx<ArmyState>, start: readonly Regiment[], a
       for (const id of names) away.delete(id); // вошли и уже защищают
       owners[to] = power;
       events.push({ type: 'army/captured', data: { power, from: owner, province: to } satisfies Captured });
-    } else bury(regiments.filter((r) => names.has(r.id) && isBroken({ ...r, points: before.get(r.id)!.points })), 'бой'); // медаль за этот бой разбитого не спасает
+    } // Ч20: после неудачи разбитые не гибнут — бегут домой и лечатся
     for (const { id, owner: power, points } of regiments)
       if (medalsOf(points) > medalsOf(before.get(id)!.points)) events.push({ type: 'army/medal', data: { power, regiment: id, medals: medalsOf(points) } satisfies Medal });
   }
-  // Ч20: возвращаются после всех боёв; дома уже чужие — погибают.
+  // Ч20: возвращаются после всех боёв, и разбитые тоже; дома уже чужие — погибают.
   bury(regiments.filter((r) => away.has(r.id) && hostOf(politics, owners[r.province] ?? '') !== r.owner), 'некуда вернуться');
   return { regiments, events };
 }
