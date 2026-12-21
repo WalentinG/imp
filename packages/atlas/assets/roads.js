@@ -173,8 +173,49 @@ function drawInfrastructure(){
   for(const i of [-10,5]){ctx.fillStyle='#c8ae87';ctx.fillRect(u+i,v-13,6,16)}
  }
  for(const {x,y} of g.ports||[]){
-  const [u,v]=pt(x,y)
-  for(let i=0;i<10;i++){ctx.fillStyle=i%2?'#aa7950':'#745034';ctx.fillRect(u-6,v+i*2,12,2)}
+  const sea=(a,b)=>g.cells[b]?.[a]==='~'
+  let best=-1,dx=0,dy=0
+  const ring=neighbors(x,y)
+  for(const [a,b] of ring){
+   if(!sea(a,b))continue
+   // Шире там, где море продолжается с обеих сторон от соседа.
+   const width=neighbors(a,b).filter(([i,j])=>sea(i,j) &&
+    ring.some(([c,r])=>i===c && j===r)).length
+   if(width<=best)continue
+   best=width
+   dx=b===y?a-x:0
+   dy=b-y
+  }
+  if(best<0)continue
+  // Идём по склону до уровня моря, даже если берег выступает за грань клетки.
+  const X=x+shift(y)+.5,Y=y+.5
+  let d=.18
+  for(;d<1;d+=.02){
+   const row=Y+dy*d
+   if(project(X+dx*d,row)[1]>=row*S*K-.5)break
+  }
+  const [u,v]=project(X+dx*d,Y+dy*d)
+  const side=dx>0?'east':dx<0?'west':dy>0?'south':'north'
+  const s=sprite['port-'+side],{image,anchor:[ax,ay]}=s
+  const w=S*(dx ? .82 : .28),h=w*image.height/image.width
+  if((g.roads||[]).some(([a,b,c,r])=>a===x && b===y || c===x && r===y)){
+   const [px,py]=pt(x,y)
+   ctx.save()
+   ctx.lineCap='round'
+   for(const [offset,width,color] of [[0,.1,'#805237'],[0,.077,'#ae7950'],[-.021,.012,'#916040'],[.021,.012,'#916040']]){
+    const ox=-dy*S*offset,oy=dx*S*offset
+    ctx.beginPath()
+    ctx.moveTo(px+ox,py+oy)
+    ctx.bezierCurveTo(px+dx*S*.23+ox,py+dy*S*.23+oy,
+     u-dx*S*.32-dy*S*.12+ox,v-dy*S*.32+dx*S*.12+oy,u-dy*S*.1+ox,v+dx*S*.1+oy)
+    ctx.lineWidth=S*width
+    ctx.strokeStyle=color
+    ctx.stroke()
+   }
+   ctx.restore()
+  }
+  castShadow(s,u,v,w,h,ax,ay,1)
+  ctx.drawImage(image,u-w*ax,v-h*ay,w,h)
  }
  ctx.restore()
 }
