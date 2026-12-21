@@ -8,6 +8,7 @@ import { CHARACTERS, shuffled, type Bot, type Character } from '../../src/index.
 import { ROUND } from '../deal.ts';
 import { SIX } from '../maps.ts';
 import { TURNS, play } from '../play.ts';
+import { trialStock } from '../trial.ts';
 
 /** `even` и `skewed` — две выборки Ь27 одинаковыми ботами; `mixed` — ровные миры с характерами вперемешку (Ь49). */
 export const SAMPLES = ['even', 'skewed', 'mixed'] as const;
@@ -41,11 +42,11 @@ export function worldOf(sample: Sample, n: number): World | null {
 
 type Powers = Readonly<Record<PowerId, unknown>>;
 
-/** Ь28: партия, где на месте i сидит `seats[i]`. Список держав, местность, руда и номер партии прежние, старт у всех равный: без доплаты Ь26 и наборов Ь38. */
+/** Ь28: партия, где на месте i сидит `seats[i]`. Список держав, местность, руда и номер партии прежние, старт у всех равный: без доплаты Ь26 и наборов Ь38; пробный склад `--try stock` — у всех. */
 export function seatedAt({ grid, options, seed }: World, seats: readonly PowerId[]): Game {
   const { politics, trade } = options.modules as { politics: { powers: Powers }; trade: unknown };
   const powers = Object.fromEntries(seats.map((power, place) => [power, politics.powers[SIX[place]!]]));
-  return createGame(grid, { ...options, powers: SIX, modules: { trade, politics: { ...politics, powers } } }, seed);
+  return createGame(grid, { ...options, powers: SIX, modules: { trade, ...(trialStock && { stock: { start: trialStock } }), politics: { ...politics, powers } } }, seed);
 }
 
 const nameOf = (character: Character): string => Object.entries(CHARACTERS).find(([, own]) => isDeepStrictEqual(own, character))![0];
