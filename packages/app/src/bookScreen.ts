@@ -70,7 +70,7 @@ export function bookScreen(first: Party, actions: BookActions, extra: readonly B
   const tabs = el('div', { className: 'etabs' });
   const note = el('p', { className: 'bk-say', role: 'status' });
   const body = el('div', { className: 'ebody bk-body' });
-  const root = el('section', { className: 'eco ledger' }, tabs, note, body);
+  const root = el('section', { className: 'eco tome' }, tabs, note, body);
 
   function go(name: string): void {
     [page, said, asking] = [name, '', null];

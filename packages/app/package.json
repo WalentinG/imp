@@ -7,7 +7,7 @@
   "scripts": {
     "typecheck": "tsc -p . --incremental --tsBuildInfoFile node_modules/.cache/tsc.tsbuildinfo",
     "test": "tsc -p . --incremental --tsBuildInfoFile node_modules/.cache/tsc.tsbuildinfo && node --disable-warning=ExperimentalWarning --test --test-concurrency=$(node -p 'os.availableParallelism()') test/*.test.ts",
-    "build": "esbuild src/main.ts --bundle --format=esm --target=es2022 --minify --outfile=dist/app.js && cp -r index.html economy.css countries.css book.css lands.css start.css report.css menu.css icons.webp art fonts ../atlas/dist/map.js dist/"
+    "build": "esbuild src/main.ts --bundle --format=esm --target=es2022 --minify --outfile=dist/app.js && cp -r index.html economy.css countries.css book.css lands.css ledger.css start.css report.css menu.css icons.webp art fonts ../atlas/dist/map.js dist/"
   },
   "dependencies": {
     "@imp/atlas": "*",

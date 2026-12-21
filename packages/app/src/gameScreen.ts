@@ -5,6 +5,9 @@ import type { Study } from './autoStudy.ts';
 import { cellCard } from './cellCard.ts';
 import { countriesScreen } from './countriesScreen.ts';
 import { countrySpending } from './countryOrders.ts';
+import { bookScreen } from './bookScreen.ts';
+import { landsPage } from './bookLands.ts';
+import { powersPage } from './bookPowers.ts';
 import { button, el } from './dom.ts';
 import { seenOf, type Draft } from './draft.ts';
 import { spending } from './economyNeeds.ts';
@@ -22,7 +25,9 @@ import { scienceScreen } from './scienceScreen.ts';
 import { sidePanel } from './sidePanel.ts';
 
 /** Вкладки первой версии; первая — карта с карточкой клетки, у остальных своя панель в `panes`. */
-const TABS: readonly string[] = ['Карта', 'Хозяйство', 'Рынок', 'Наука', 'Страны'];
+const TABS: readonly string[] = ['Карта', 'Хозяйство', 'Рынок', 'Наука', 'Страны', 'Книга'];
+/** У «Книги» своей иконки на листе нет: она — о своих силах и землях, знак — форт. */
+const TAB_SIGN: Readonly<Record<string, string>> = { Книга: 'fort' };
 
 export interface GameActions {
   /** Считает ход и возвращает новую партию. */
@@ -48,8 +53,10 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
   const market = marketScreen(party, { draft: (next) => show(actions.setDraft(next)) });
   const science = scienceScreen(party, { draft: (next) => show(actions.setDraft(next)), study: (next, draft) => show(actions.setStudy(next, draft)) });
   const countries = countriesScreen(party, { draft: (next) => show(actions.setDraft(next)) });
+  const look = (x: number, y: number): void => (open(0), card.look(x, y));
+  const book = bookScreen(party, { draft: (next) => show(actions.setDraft(next)), look }, [landsPage(look), powersPage()]);
   /** Панели вкладок по имени. */
-  const panes: Readonly<Record<string, { root: HTMLElement; show(now: Party): void }>> = { Хозяйство: economy, Рынок: market, Наука: science, Страны: countries };
+  const panes: Readonly<Record<string, { root: HTMLElement; show(now: Party): void }>> = { Хозяйство: economy, Рынок: market, Наука: science, Страны: countries, Книга: book };
   // Итог хода (часть 10) открывается сам после хода; строка итога ведёт на клетку или вкладку.
   const result = reportScreen({
     go(line) {
@@ -93,7 +100,7 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
   TABS.forEach((name, i) => {
     const item = button('', () => open(i));
     item.title = item.ariaLabel = name;
-    item.append(icon(name)!);
+    item.append(icon(TAB_SIGN[name] ?? name)!);
     tabs.append(item);
   });
 

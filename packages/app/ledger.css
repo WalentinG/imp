@@ -1,6 +1,6 @@
 /* «Книга»: полки, корабли и отряды поверх листа из economy.css (.eco). Плитки без рамок, области — строкой с капителью. */
-.ledger .etabs{justify-content:flex-start;gap:4px 18px;flex-wrap:wrap}
-.eco.ledger .etabs button{position:relative;min-width:64px}
+.tome .etabs{justify-content:flex-start;gap:4px 18px;flex-wrap:wrap}
+.eco.tome .etabs button{position:relative;min-width:64px}
 .bk-count{position:absolute;top:4px;right:calc(50% - 30px);min-width:20px;padding:0 4px;border-radius:10px;background:var(--sea);color:#fff;font:700 13px/18px Alegreya,serif;box-sizing:border-box}
 .bk-say{flex:none;margin:6px 14px 0;padding:6px 10px;border-radius:6px;background:#6b533014;color:#6b3a1c;font-size:16px}
 .bk-say[hidden]{display:none}
@@ -8,7 +8,7 @@
 .bk-empty{display:flex;align-items:center;gap:12px;margin:30px auto;color:#6f624a;font-size:19px}.bk-empty .ico{width:64px;height:64px;opacity:.5}
 
 /* Область или место: имя слева, «▲ все» с ценой справа, ниже плитки */
-.bk-group{break-inside:avoid;padding-bottom:6px;border-bottom:1px solid var(--thin)}
+.bk-group{flex:none;break-inside:avoid;padding-bottom:6px;border-bottom:1px solid var(--thin)}
 .bk-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px}
 .bk-place{display:flex;align-items:center;gap:6px;padding:2px 6px 2px 0;border:0;background:none;color:var(--ink);font:700 20px/1 var(--sc);cursor:pointer}
 .bk-place .ico{width:32px;height:32px}.bk-place small{color:#8a7c60;font:400 16px/1 Alegreya,serif}
@@ -48,9 +48,12 @@
 .bk-acts{grid-area:acts;display:flex;gap:8px}
 .bk-unit.gone>.bk-look,.bk-unit.gone .bk-who{opacity:.45}
 
+/* Телефон: пять закладок в одну строку */
+@media (max-width:999px){.tome .etabs{flex-wrap:nowrap;justify-content:space-between;gap:0;padding:0 8px}.eco.tome .etabs button{min-width:0;font-size:13px}}
+
 @media (min-width:1000px){
-  .eco.ledger{display:flex;padding:4px max(18px,50% - 700px) 10px}
-  .ledger .etabs{gap:30px;border-bottom:3px double #cdb98c;padding:0 6px}
+  .eco.tome{display:flex;padding:4px max(18px,50% - 700px) 10px}
+  .tome .etabs{gap:30px;border-bottom:3px double #cdb98c;padding:0 6px}
   .bk-say{margin:6px 6px 0}
   /* Области сеткой; большая — на две или три колонки, чтобы не тянуться вниз */
   .bk-body{display:flex;flex-direction:row;flex-wrap:wrap;align-content:flex-start;align-items:flex-start;gap:10px 36px;padding:10px 4px}
