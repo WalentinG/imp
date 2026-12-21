@@ -1,6 +1,7 @@
 // Экран партии: открытая вкладка, а под ней рамка со значками — страна и казна, вкладки, конец хода. На широком экране рамка и карточка лежат поверх карты.
 import { provincesHeld, provincesToWin } from '@imp/rules/modules/politics';
 import { STOCK, type StockState } from '@imp/rules/modules/stock';
+import type { Study } from './autoStudy.ts';
 import { cellCard } from './cellCard.ts';
 import { countriesScreen } from './countriesScreen.ts';
 import { countrySpending } from './countryOrders.ts';
@@ -26,6 +27,8 @@ export interface GameActions {
   endTurn(): Party;
   /** Записывает черновик приказов и возвращает партию с ним. */
   setDraft(draft: Draft): Party;
+  /** Записывает цель науки и «Авто», а с ними, если дан, черновик; при «Авто» план наук строит бот. */
+  setStudy(study: Study, draft?: Draft): Party;
   /** Записывает, кто в этот ход стоит без приказа, и возвращает партию с ними. */
   setResting(names: readonly string[]): Party;
   toStart(): void;
@@ -39,7 +42,7 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
   const card = cellCard(party, { draft: (next) => show(actions.setDraft(next)), rest: (names) => show(actions.setResting(names)), mark: map.mark, focus: map.focus, menu: map.menu, waiting: (count) => ((idle = count), label()) });
   const economy = economyScreen(party, { draft: (next) => show(actions.setDraft(next)) });
   const market = marketScreen(party, { draft: (next) => show(actions.setDraft(next)) });
-  const science = scienceScreen(party, { draft: (next) => show(actions.setDraft(next)) });
+  const science = scienceScreen(party, { draft: (next) => show(actions.setDraft(next)), study: (next, draft) => show(actions.setStudy(next, draft)) });
   const countries = countriesScreen(party, { draft: (next) => show(actions.setDraft(next)) });
   /** Панели вкладок по имени. */
   const panes: Readonly<Record<string, { root: HTMLElement; show(now: Party): void }>> = { Хозяйство: economy, Рынок: market, Наука: science, Страны: countries };

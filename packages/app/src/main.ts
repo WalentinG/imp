@@ -1,6 +1,7 @@
 // Вход страницы: какой экран показан и когда партия записывается.
 import { loadAtlas } from './atlas.ts';
 import { gameScreen } from './gameScreen.ts';
+import { studied } from './autoStudy.ts';
 import { begin, endTurn, type Party } from './party.ts';
 import { startScreen } from './startScreen.ts';
 import { keep, recall } from './storage.ts';
@@ -24,6 +25,11 @@ function play(party: Party, fresh = false): void {
       },
       setDraft(draft) {
         now = { ...now, draft };
+        keep(shelf, now);
+        return now;
+      },
+      setStudy(study, draft = now.draft) {
+        now = studied({ ...now, draft }, study);
         keep(shelf, now);
         return now;
       },

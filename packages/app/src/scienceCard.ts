@@ -1,4 +1,4 @@
-// «Наука», выбранная: картинка, что даёт, накопленное и вклад за ход ползунком; у закрытой — какие науки нужны прежде.
+// «Наука», выбранная: картинка, что даёт, накопленное и вклад за ход ползунком; у закрытой — какие науки нужны прежде; «Сделать целью».
 import type { Game, PowerId } from '@imp/rules';
 import { TECHS, type TechId } from '@imp/rules/content';
 import { brass, button, el } from './dom.ts';
@@ -21,7 +21,19 @@ export function progress(id: TechId, saved: number): HTMLElement {
   return el('span', { className: 'bar' }, bar);
 }
 
-export function scienceCard({ seen, me, draft, set }: { seen: Game; me: PowerId; draft: Draft; set(next: Draft): void }, id: TechId, state: TechState, stateOf: (id: TechId) => TechState, pick: (id: TechId) => void): HTMLElement {
+export interface CardScene {
+  readonly seen: Game;
+  readonly me: PowerId;
+  readonly draft: Draft;
+  /** Ручная правка вклада; при «Авто» она его выключает. */
+  set(next: Draft): void;
+  readonly goal: TechId | null;
+  readonly auto: boolean;
+  /** Сделать науку целью или снять цель. */
+  aim(id: TechId): void;
+}
+
+export function scienceCard({ seen, me, draft, set, goal, auto, aim }: CardScene, id: TechId, state: TechState, stateOf: (id: TechId) => TechState, pick: (id: TechId) => void): HTMLElement {
   const own = science(seen, me);
   const saved = own.saved[id] ?? 0;
   const put = (money: number | null): void => set(withResearch(seen, draft, me, id, money));
@@ -69,5 +81,7 @@ export function scienceCard({ seen, me, draft, set }: { seen: Game; me: PowerId;
       el('h3', { textContent: titled(word('tech', id)) }),
       el('p', { textContent: titled(gives(id)) }),
       (state === 'going' || state === 'open') && el('div', { className: 'saved', title: `накоплено ${saved}; при ${2 * TECHS[id].price} открытие наверняка` }, icon('Наука'), progress(id, saved), el('b', { textContent: `${saved}/${2 * TECHS[id].price}` }))),
-    ...control());
+    ...control(),
+    state !== 'known' && button(id === goal ? '⚑ Цель' : '⚑ Сделать целью', () => aim(id), `aim-flag${id === goal ? ' on' : ''}`),
+    auto && state !== 'known' && el('p', { className: 'soft', textContent: 'Ручной вклад выключит «Авто».' }));
 }

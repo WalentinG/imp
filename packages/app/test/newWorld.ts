@@ -7,6 +7,7 @@ import { NAVY, type NavyState, type Ship } from '@imp/rules/modules/navy';
 import type { Shelf } from '@imp/rules/modules/stock';
 import type { Science } from '@imp/rules/modules/technology';
 import { newWorld } from '../../rules/test/newWorld.ts';
+import { NO_STUDY } from '../src/autoStudy.ts';
 import { civilians } from '../src/cellInfo.ts';
 import { check, seenOf } from '../src/draft.ts';
 import { sail, sailReach } from '../src/forceOrders.ts';
@@ -27,7 +28,7 @@ export function start(): Party {
     stock: { ...stock, [ME]: { ...stock[ME]!, grain: 900, meat: 300, fish: 100, cloth: 60, paper: 20, castIron: 20, horses: 20, bronze: 20, money: 90_000 } },
     technology: { ...technology, [ME]: { ...technology[ME]!, known: ['diplomaticExpertise', 'merchantCompanies'] } },
   };
-  return { game: { ...game, state: { ...game.state, modules } }, me: ME, world: 0, events: [], draft: [], resting: [], rhythm: [] };
+  return { game: { ...game, state: { ...game.state, modules } }, me: ME, world: 0, events: [], draft: [], resting: [], rhythm: [], study: NO_STUDY };
 }
 
 export const turn = (party: Party, ...draft: Order[]): Party => endTurn({ ...party, draft });
