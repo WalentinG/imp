@@ -35,6 +35,13 @@ span.fig{display:grid;place-items:center}
 .eco h4{display:none}
 .sl small{font:italic 14px/1 Alegreya,serif;color:#6f624a}
 .cross{font:700 20px/1 serif;color:#5a4a33}
+.sl b sup{margin-left:2px;font-size:.68em;font-weight:600;color:#3f7a3a;vertical-align:.45em}
+/* Перевозка хода: короткая строка, касание раскрывает весь груз */
+.haul{position:relative}.haul summary{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;cursor:pointer;list-style:none;font-size:17px}.haul summary::-webkit-details-marker{display:none}
+.haul .hh,.haul .hi{display:flex;align-items:center;gap:3px}.haul .hh .ico{width:30px;height:30px}.haul .hi .fig,.haul .hi .ico{width:28px;height:28px;object-fit:contain}.haul .hi b{font-size:16px;color:#3f7a3a}
+.haul .hg{display:flex;flex-wrap:wrap;gap:2px 8px}.haul .bad,.hpop .bad{color:var(--bad)}.haul[open] summary{color:#5b4a2c}
+.hpop{position:absolute;z-index:5;top:calc(100% + 4px);right:0;padding:6px 10px;border-radius:6px;background:#f8f0dc;box-shadow:0 0 0 1px #6b533040,0 6px 18px #3b2c1440;font-variant-numeric:tabular-nums}
+.hpop table{border-collapse:collapse}.hpop th,.hpop td{padding:1px 6px;text-align:right;font-size:16px;font-weight:700}.hpop th .ico,.hpop td .fig,.hpop td .ico{width:24px;height:24px;object-fit:contain;display:block}.hpop th{font-weight:400;color:#6f624a}.hpop p{margin:0;font-style:italic}
 .sw{display:flex;align-items:center;gap:5px;font-size:17px}.sw .ico{width:30px;height:30px}
 .sw>span{width:60px;height:8px;border:1px solid var(--brass);border-radius:5px;background:#ece1c8;box-shadow:inset 0 1px 3px #6b53304d;overflow:hidden}.sw>span>i{display:block;height:100%;background:linear-gradient(#4d93a2,#1f5a69)}
 .sw.bad{color:var(--bad)}.sw.bad>span>i{background:var(--bad)}
@@ -149,6 +156,9 @@ span.fig{display:grid;place-items:center}
   .sl small{font-size:15px;font-weight:400}.cross{font-size:clamp(22px,3dvh,30px);width:clamp(32px,5dvh,44px);text-align:center}
   .sw{flex-wrap:wrap;justify-content:space-between;gap:4px;margin-top:auto;padding-top:8px;border-top:1px solid #6b533030;font-size:clamp(17px,2.4dvh,22px);font-weight:700}.sw .ico{width:clamp(32px,5dvh,44px);height:clamp(32px,5dvh,44px)}.sw>span{width:100%;height:9px}
   .right .sl.cross-line{margin-top:auto}
+  .haul{margin-top:auto;padding-top:8px;border-top:1px solid #6b533030}.haul summary{flex-direction:column;align-items:stretch;gap:4px;font-size:clamp(17px,2.4dvh,22px);font-weight:700}
+  .haul .hh{justify-content:space-between}.haul .hh .ico{width:clamp(32px,5dvh,44px);height:clamp(32px,5dvh,44px)}.haul .hg{display:grid;grid-template-columns:1fr 1fr;gap:2px 6px}.haul .hi .fig,.haul .hi .ico{width:clamp(28px,4.2dvh,38px);height:clamp(28px,4.2dvh,38px)}.haul .hl{text-align:right}
+  .side.right{overflow:visible}.hpop{top:auto;right:calc(100% + 18px);bottom:-6px}
   /* Мастерские: слева то, что умеют с начала, справа то, что откроет наука */
   .make .list{height:100%;display:grid;grid-template:repeat(5,minmax(0,1fr))/repeat(2,minmax(0,1fr));grid-auto-flow:column;gap:4px 36px;max-height:720px;background:linear-gradient(90deg,transparent calc(50% - 18px),#6b533018 calc(50% - 1px),#6b533038 50%,#6b533018 calc(50% + 1px),transparent calc(50% + 18px))}
   .made,.made.shut{grid-template-columns:calc(var(--fig) * 1.55) 14px var(--fig) minmax(0,1fr) auto;gap:0 10px;margin:0;min-height:0;padding:2px 10px 2px 6px}

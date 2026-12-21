@@ -6,6 +6,8 @@ import type { Draft } from './draft.ts';
 import { labor, shelfOf } from './economyNeeds.ts';
 import { industry } from './economyOrders.ts';
 import { figure, type Scene } from './economyParts.ts';
+import { haulOf } from './haul.ts';
+import { haulView } from './haulView.ts';
 import { icon } from './icons.ts';
 import { arrived } from './supply.ts';
 import { word } from './words.ts';
@@ -40,7 +42,7 @@ export function workforce(): { root: HTMLElement; show(scene: Scene, draft: Draf
   };
 }
 
-/** Справа: еда на складе и сколько ртов, роскошь для обученных, умершие от голода в прошлый ход. «+n» у еды — сколько привезли с клеток за прошлый ход: её съели, на складе остаток. */
+/** Справа: еда на складе и сколько ртов, роскошь для обученных, умершие от голода в прошлый ход. «+n» у еды — сколько привезли с клеток за прошлый ход: её съели, на складе остаток. Внизу — перевозка этого хода. */
 export function provisions({ seen, me }: Scene, events: readonly GameEvent[]): HTMLElement {
   const came = arrived(events, me);
   const workers = industry(seen).workers[me]!;
@@ -50,6 +52,7 @@ export function provisions({ seen, me }: Scene, events: readonly GameEvent[]): H
   const picky = WORKER_LEVELS.reduce((n, level) => n + (WORKERS[level].luxury ? workers[level].total : 0), 0);
   const fed = events.find((e) => e.type === 'industry/fed' && (e.data as { power: string }).power === me);
   const died = (fed?.data as { died?: number } | undefined)?.died ?? 0;
+  const haul = haulOf(seen, me);
   return el('aside', { className: 'side right' },
     el('h4', { textContent: 'Еда' }),
     el('div', { className: 'sg' },
@@ -58,5 +61,6 @@ export function provisions({ seen, me }: Scene, events: readonly GameEvent[]): H
     picky > 0 && el('div', { className: 'sg' },
       ...LUXURIES.map((good) => line(figure('goods', good), shelf[good], `${word('good', good)}: ${shelf[good]}`)),
       line(el('small', { textContent: 'нужно' }), picky, `роскошь обученным: ${picky}; кому не хватит, заболеет`)),
-    line(el('span', { className: 'cross', textContent: '✝' }), died, `умерло от голода в прошлый ход: ${died}`, died ? 'bad' : ''));
+    line(el('span', { className: 'cross', textContent: '✝' }), died, `умерло от голода в прошлый ход: ${died}`, died ? 'bad' : ''),
+    haulView(haul, 4));
 }
