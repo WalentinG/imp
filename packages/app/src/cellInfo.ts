@@ -14,6 +14,7 @@ import { provinceName } from './places.ts';
 import { townName, word } from './words.ts';
 import { forecast } from './haul.ts';
 import { yieldAt, type Yield } from './cellYield.ts';
+import { carryOf, growthOf, type Carry, type Growth } from './cellGrowth.ts';
 
 export interface CellInfo {
   /** Строки карточки сверху вниз. */
@@ -22,6 +23,14 @@ export interface CellInfo {
   readonly units: readonly Unit[];
   /** Что даёт клетка и куда это идёт: карточка рисует иконками. */
   readonly gives: Yield | null;
+  /** Область и страна: «Бристоль · Англия». */
+  readonly where: string | null;
+  /** Что клетка даёт сейчас и на следующем уровне, кто и за сколько поднимет. */
+  readonly growth: Growth | null;
+  /** Своя клетка: чем её товар едет на склад. */
+  readonly carry: Carry | null;
+  /** Строки карточки без области и перевозки: их карточка рисует сама. */
+  readonly notes: readonly string[];
 }
 
 /** Где отряд на карте: с приказом — на новом месте. */
@@ -35,8 +44,9 @@ export function cellInfo(game: Game, seen: Game, me: PowerId, x: number, y: numb
   const marks = draftMarks(seen, me, draft);
   const view = draftBoard(viewFor(game, me), seen, me, marks);
   const key = `${x},${y}`;
-  if (!cell?.terrain) return { lines: ['Здесь ничего нет.'], units: [], gives: null };
-  if (view.hidden.includes(key)) return { lines: ['Не открыто'], units: [], gives: null };
+  const none = { units: [], gives: null, where: null, growth: null, carry: null };
+  if (!cell?.terrain) return { ...none, lines: ['Здесь ничего нет.'], notes: [] };
+  if (view.hidden.includes(key)) return { ...none, lines: ['Не открыто'], notes: [] };
   const land = civilians(seen);
   const { terrain } = cell;
   const at = <T extends { x: number; y: number }>(list: readonly T[]): T[] => list.filter((item) => item.x === x && item.y === y);
@@ -60,7 +70,10 @@ export function cellInfo(game: Game, seen: Game, me: PowerId, x: number, y: numb
   const owner = view.owners[cell.province];
   const host = owner && hostOf(seen.state.modules[POLITICS] as PoliticsState, owner);
   const whose = !cell.province ? null : `область ${provinceName(seen, me, cell.province)} — ${owner ? powerName(owner) : 'ничья'}${host && host !== owner ? `, колония: ${powerName(host)}` : ''}`;
-  const carry = owner === me && !town && (terrain.maxLevel || terrain.resource) ? carryLine(seen, me, cell.id, view.levels[key] ?? 0) : null;
+  const where = !cell.province ? null : `${provinceName(seen, me, cell.province)} · ${owner ? powerName(owner) : 'ничья'}${host && host !== owner ? `, колония: ${powerName(host)}` : ''}`;
+  const carrying = owner === me && !town && (terrain.maxLevel || terrain.resource);
+  const carry = carrying ? carryLine(seen, me, cell.id, view.levels[key] ?? 0) : null;
+  const growth = town ? null : growthOf(seen, me, cell, owner);
   const lot = at(view.lots)[0];
   const offer = offerAt(seen, me, cell);
   const sale = lot ? `землю купила держава: ${powerName(lot.owner)}` : offer ? `земля продаётся за ${offer.price}, даёт ${oreName(offer.good)}` : null;
@@ -71,14 +84,21 @@ export function cellInfo(game: Game, seen: Game, me: PowerId, x: number, y: numb
     ...at(view.armies).map((a) => `полков: ${a.size} (${powerName(a.owner)}${ordered(a)})`),
     ...at(view.fleets).map((f) => `кораблей: ${f.size} (${powerName(f.owner)}${ordered(f)})`),
   ];
+  const strangers = [...at(view.units), ...at(view.armies), ...at(view.fleets)].some((t) => t.owner !== me);
   const ships = shipsOut(seen, me, cell.id);
   const works = land.works.filter((w) => w.cell === cell.id || w.to === cell.id).map((w) => `${workName(w.kind)}, осталось ходов: ${w.turnsLeft}`);
 
   const join = (parts: readonly (string | null)[]): string => parts.filter(Boolean).join(' · ');
+  const rest = [...(ships ? [ships] : []), ...(sale ? [sale] : []), ...(works.length ? [`строится: ${works.join('; ')}`] : [])];
   return {
-    lines: [join(first), join([whose, `стоит: ${stand.join(', ') || 'никого'}`]), ...(carry ? [carry] : []), ...(ships ? [ships] : []), ...(sale ? [sale] : []), ...(works.length ? [`строится: ${works.join('; ')}`] : [])],
+    lines: [join(first), join([whose, `стоит: ${stand.join(', ') || 'никого'}`]), ...(carry ? [carry] : []), ...rest],
     units: land.units.filter((u) => u.power === me && same(placeOf(seen, marks, u))),
     gives,
+    where,
+    growth,
+    carry: carrying ? carryOf(seen, me, cell, growth ? growth.now : null) : null,
+    // Свои на клетке видны фигурами; чужие — словами.
+    notes: [join(first), ...(strangers ? [`стоит: ${stand.join(', ')}`] : []), ...rest],
   };
 }
 

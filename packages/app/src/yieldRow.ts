@@ -11,8 +11,8 @@ const sign = (name: string): HTMLElement | null => (name.startsWith('worker:') ?
 export const pips = (level: number, max: number): HTMLElement =>
   el('span', { className: 'pips' }, ...Array.from({ length: max }, (_, i) => el('i', { className: i < level ? 'on' : '' })));
 
-/** `go` — касание значка «куда идёт»: открыть вкладку на этом месте. */
-export function yieldRow(y: Yield, go?: (goal: Goal) => void): HTMLElement {
+/** `go` — касание значка «куда идёт»: открыть вкладку на этом месте; `tail` — что дописать в конец строки. */
+export function yieldRow(y: Yield, go?: (goal: Goal) => void, tail: HTMLElement | null = null): HTMLElement {
   if (!y.good) {
     const say = `Руда не разведана: может найтись ${y.maybe.map((g) => word('good', g)).join(', ')}`;
     return el('div', { className: 'gives maybe', title: say, role: 'img', ariaLabel: say }, ...y.maybe.map(sign), el('b', { textContent: '?' }));
@@ -24,7 +24,7 @@ export function yieldRow(y: Yield, go?: (goal: Goal) => void): HTMLElement {
     el('span', { className: 'to', textContent: '→' }),
     ...y.uses.map((u) => u.go && go
       ? el('button', { type: 'button', className: 'use', title: `${u.name} — открыть`, ariaLabel: `${u.name} — открыть`, onclick: () => go(u.go!) }, sign(u.sign))
-      : el('span', { className: 'use', title: u.name }, sign(u.sign))));
+      : el('span', { className: 'use', title: u.name }, sign(u.sign))), tail);
 }
 
 /** Значок товара с уровнем точками — один знак на карточке клетки и на «Науке». */

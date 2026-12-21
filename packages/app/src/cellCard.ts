@@ -16,7 +16,7 @@ import { byZone, forceOrderOf, forcesAt, putForce, whole, type Key, type Point }
 import { figure, titled } from './economyParts.ts';
 import { icon } from './icons.ts';
 import type { Marks } from './mapMarks.ts';
-import { powerName, unitName } from './names.ts';
+import { unitName } from './names.ts';
 import type { Party } from './party.ts';
 import { inRhythm } from './rhythm.ts';
 import { hiddenCells } from './unknown.ts';
@@ -24,6 +24,8 @@ import { barrenFor, sleeping, waiting } from './unitOrders.ts';
 import { unitPanel } from './unitPanel.ts';
 import { yieldRow } from './yieldRow.ts';
 import { waitList, type Waiter } from './waitList.ts';
+import { carryRows, growthRows, levelTail, type FactActions } from './cellFacts.ts';
+import { leftOf } from './economyLimits.ts';
 import { word } from './words.ts';
 import { aimOf, troopAnswer, troopHints, unitAnswer, unitHints, type Answer, type Hint, type Troops } from './tapActions.ts';
 import type { Source } from './shortage.ts';
@@ -84,12 +86,6 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
   let started = false;
 
   const line = (text: string, className = ''): HTMLElement => el('p', { textContent: text, className });
-  /** Без координат и без своих на клетке: это видно на карте и плитками ниже. */
-  function short(text: string): string {
-    const [head, stand] = text.replace(/ · \(\d+, \d+\)$/, '').split(' · стоит: ');
-    const strangers = [...(stand ?? '').matchAll(/\(([^,)]+)/g)].some(([, who]) => who !== powerName(party.me));
-    return strangers ? `${head} · ${stand}` : head!;
-  }
   const own = (): Unit[] => civilians(seen).units.filter((u) => u.power === party.me);
   const unitOf = (id: string | null): Unit | undefined => own().find((u) => u.id === id);
   const queue = (): Unit[] => waiting(seen, party.draft, party.me).filter((u) => !resting.has(u.id));
@@ -267,10 +263,18 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     });
     const shut = button('✕', close, 'x');
     shut.title = shut.ariaLabel = 'Закрыть';
-    const [title, ...about] = short(info.lines[0]!).split(' · ');
+    const [title, ...about] = info.notes[0]!.split(' · ');
+    const act: FactActions = { has: (kind) => own().some((u) => u.kind === kind), call: callKind, left: (good) => leftOf(seen, party.draft, party.me, good) };
+    const { growth, carry } = info;
     // Выбраны свои войска — речь о них: сведения о клетке не нужны.
-    const head = el('div', { className: 'about' }, el('h3', { textContent: titled(title!) }), ...(here() ? [] : [info.gives && yieldRow(info.gives, actions.goTo), about.length > 0 && line(about.join(' · ')), ...info.lines.slice(1).map((text) => line(short(text)))]));
-    return [armed ? null : waitBlock(null), el('div', { className: 'place' }, head, call, shut), actions.realm(picked.x, picked.y), faces.length ? el('div', { className: 'tiles' }, ...faces) : null, ...(armed ? troopRows(picked) : [])];
+    const head = el('div', { className: 'about' }, el('h3', { textContent: titled(title!) }), info.where && line(info.where, 'where'), !here() && info.gives && yieldRow(info.gives, actions.goTo, levelTail(growth)));
+    // Под шапкой во всю ширину: что делать с клеткой и прочие сведения.
+    const facts = here() ? null : el('div', { className: 'facts' },
+      ...(growth ? growthRows(growth, act) : []),
+      ...(carry ? carryRows(carry, growth?.good ?? null, growth ? growth.now : null, act) : []),
+      about.length > 0 && line(about.join(' · ')),
+      ...info.notes.slice(1).map((text) => line(text)));
+    return [armed ? null : waitBlock(null), el('div', { className: 'place' }, head, call, shut), facts, actions.realm(picked.x, picked.y), faces.length ? el('div', { className: 'tiles' }, ...faces) : null, ...(armed ? troopRows(picked) : [])];
   }
 
   function render(): void {
