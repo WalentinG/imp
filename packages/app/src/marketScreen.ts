@@ -60,6 +60,8 @@ export function marketScreen(first: Party, actions: { draft(next: Draft): void; 
     const was = new Map(now.events.filter((e) => e.type === 'trade/priced').map((e) => [(e.data as Priced).good, (e.data as Priced).from]));
     const shelf = shelfOf(seen, me);
     const set = (next: Draft, good: TradeGood): void => ((touched = good), actions.draft(next));
+    const said = el('p', { className: 'why soft' }, why(seen, draft, me));
+    const tell = (text: string): void => void (said.textContent = text);
     const [busy, free] = [lotsOf(tradePlanOf(seen, draft, me)), freeHolds(seen, draft, me)];
     const ties = [
       holdsButton(gauge('ship:merchant', busy, free, 'трюмы для рынка'), holdsCaption(holdSplitOf(seen, draft, me)), free === 0, actions.holds),
@@ -71,8 +73,8 @@ export function marketScreen(first: Party, actions: { draft(next: Draft): void; 
     fill(root,
       el('div', { className: 'topline' }, ...ties),
       el('div', { className: 'ledger' }, ...COLUMNS.map((goods) => el('div', { className: 'col' },
-        ...goods.map((good) => marketRow({ seen, me, draft, price: prices[good], was: was.get(good) ?? prices[good], stock: shelf[good], full: busy >= free, set }, good))))),
-      el('p', { className: 'why soft' }, why(seen, draft, me)),
+        ...goods.map((good) => marketRow({ seen, me, draft, price: prices[good], was: was.get(good) ?? prices[good], stock: shelf[good], full: busy >= free, set, tell }, good))))),
+      said,
       lastFolded(now));
   }
 

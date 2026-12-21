@@ -24,9 +24,11 @@ export interface Row {
   readonly full: boolean;
   /** Записать новый черновик; `good` — чтобы экран сказал, во что упёрлась сделка. */
   set(next: Draft, good: TradeGood): void;
+  /** Сказать словами под ведомостью: касание товара называет его — на телефоне подсказки нет. */
+  tell(text: string): void;
 }
 
-export function marketRow({ seen, me, draft, price, was, stock, full, set }: Row, good: TradeGood): HTMLElement {
+export function marketRow({ seen, me, draft, price, was, stock, full, set, tell }: Row, good: TradeGood): HTMLElement {
   const n = dealOf(seen, draft, me, good);
   const can = (to: number): boolean => checkDeal(seen, draft, me, good, to).ok;
   // Неизученное — как в «Хозяйстве»: купить нельзя, «+» нет; бледное, пока нечего продать.
@@ -39,7 +41,7 @@ export function marketRow({ seen, me, draft, price, was, stock, full, set }: Row
   const trend = price > was ? '▲' : price < was ? '▼' : '';
   const said = `${name}: цена ${price}${trend ? ` (было ${was})` : ''}, пределы ${low}–${high}; на складе ${stock}${closed ? `; откроет наука «${opensGood(good)}»` : ''}`;
   const row = el('div', { className: ['row', shut && 'shut', closed && 'closed', n > 0 && 'buy', n < 0 && 'sell'].filter(Boolean).join(' '), title: said },
-    el('span', { className: 'art', role: 'img', ariaLabel: said }, figure('goods', good), stock > 0 && el('b', { textContent: String(stock) })),
+    el('span', { className: 'art', role: 'img', ariaLabel: said, onclick: () => tell(said) }, figure('goods', good), stock > 0 && el('b', { textContent: String(stock) })),
     el('span', { className: 'cost', ariaHidden: 'true' }, el('b', { textContent: String(price) }), trend && el('em', { className: price > was ? 'up' : 'down', textContent: trend }), el('span', { className: 'gauge' }, at)),
     stepper(n, can, (to) => set(withDeal(seen, draft, me, good, to), good), { name, say: signed, less: can }));
   row.dataset.good = good; // сюда ведёт монета из карточки клетки

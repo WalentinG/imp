@@ -37,7 +37,7 @@
 .row.buy .step+b{color:#9a3d1e}.row.sell .step+b{color:#1f6b4c}
 .row.buy,.row.sell{background:#ecdcb455}
 .row.shut .cost{opacity:.5}
-.row.closed .step:last-child{visibility:hidden}
+.row.closed .step:last-child{visibility:hidden}.row .art{cursor:pointer}
 .why{min-height:1.2em;margin:0;background:none;text-align:center;font-size:15px}
 .past summary{cursor:pointer;color:#6f624a;font:700 16px/1.4 var(--sc)}
 .past .last{margin-top:4px;padding-top:4px}
