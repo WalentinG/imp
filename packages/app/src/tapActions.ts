@@ -10,7 +10,7 @@ import { civilians } from './cellInfo.ts';
 import { check, type Draft } from './draft.ts';
 import { apart, attack, attackReach, landingReach, march, marchReach, mission, sail, sailReach, whole, type Point } from './forceOrders.ts';
 import { plain } from './orderWords.ts';
-import { portAt, portSpots } from './portSpots.ts';
+import { portSpots, shoreAt } from './portSpots.ts';
 import { SHORT, needOf, type Lack } from './shortage.ts';
 import { roadAims, roadless } from './supply.ts';
 import { shortFor, shortWhy, stuck } from './workShort.ts';
@@ -99,8 +99,10 @@ export function unitAnswer(seen: Game, unit: Unit, x: number, y: number, draft: 
   if (work.verdict.ok) return { acts: [workAct(seen, unit, work.order, work.label)], ask: work.order.order === 'buy' };
   const step = aimed(unit, 'move', x, y);
   const go = check(seen, step).ok ? [act('sign:move', 'Идти сюда', step)] : [];
-  // Г21: берег, где инженер потом поставит порт, — переход с якорем.
-  if (go.length && portAt(seen, unit, cell)) return { acts: [act('port', 'Идти ставить порт', step)] };
+  // Г21: берег, где инженер потом поставит порт, — переход с якорем; на порт нет материалов — идти можно, но сперва сказано, чего нет.
+  const shore = go.length ? shoreAt(seen, unit, cell) : null;
+  if (shore && !shore.short && !shortFor(seen, draft, shore.port)) return { acts: [act('port', 'Идти ставить порт', step)] };
+  if (shore) return { acts: go, ask: true, why: `порт: ${shortWhy(seen, draft, shore.port)}`, blocked: 'port', need: needOf(seen, draft, shore.port) };
   // Инженер и путеец работают только рядом с собой: дальняя клетка — переход.
   if (go.length && (unit.kind === 'engineer' || unit.kind === 'railBuilder')) return { acts: go };
   const mine = ownerOf(seen.board, politics(seen), cell.id) === unit.power;
@@ -171,7 +173,8 @@ export function unitHints(seen: Game, unit: Unit): Hint[] {
   };
   const near = [...orders.map(hint), ...blockedNear(seen, unit)];
   // Г21: дальние берега под порт — якорем, чтобы было видно, куда вести инженера.
-  const shores = portSpots(seen, unit).filter((o) => !near.some((h) => h.x === o.x && h.y === o.y)).map((o) => ({ x: Number(o.x), y: Number(o.y), sign: 'port' }));
+  const shores = portSpots(seen, unit).map(({ step, short }) => ({ x: Number(step.x), y: Number(step.y), ...(short ? { sign: 'no:port', far: true } : { sign: 'port' }) }))
+    .filter((o) => !near.some((h) => h.x === o.x && h.y === o.y));
   return [...near, ...shores, ...(here ? [{ x, y, sign: here.order.order }] : [])];
 }
 
