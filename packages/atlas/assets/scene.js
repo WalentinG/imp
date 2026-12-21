@@ -62,13 +62,26 @@ function install(data){
   }
   return {points,width}
  }
- for(const river of data.rivers){
+ for(const [index,river] of data.rivers.entries()){
+  const valley=g.art?.valleyRiver===index
+  const end=river.cells.at(-1)
+  const outlet=valley&&end&&g.cells[end[1]][end[0]]==='~'
   const {points,width}=visibleReach(river)
+  let length=0,nextShelf=0
   for(let i=1;i<points.length;i++){
    const path=line(points.slice(i-1,i+1)),[u,v]=path.center;
-   const h=width[i]*S/L,glint=Math.sin(u*371+v*291),span=h*(.81+.115*Math.sin(u*.14+v*.08)+.065*glint);
+   const h=width[i]*S/L,glint=Math.sin(u*371+v*291);
+   const baseWidth=h*(.81+.115*Math.sin(u*.14+v*.08)+.065*glint);
+   const current=1+.22*Math.sin(length*.091)+.16*Math.sin(length*.21)
+   const span=valley?Math.min(15,baseWidth*(1.32+2.85*smooth(clamp(i/65)))*current):baseWidth
+   const fade=outlet?smooth(clamp((points.length-1-i)/13)):1
    const [x,y]=project(points[i][0]/L,points[i][1]/L),angle=Math.atan2(y-v,x-u),a=angle+(glint>0?1:-1)*Math.PI/2;
-   channels.push({path,u,v,width:span,glint,angle,x:u+Math.cos(a)*span*.48,y:v+Math.sin(a)*span*.48})
+
+   // Place shelves by distance, independent of river sampling and tile edges.
+   const shelf=valley&&length>=nextShelf
+   if(shelf)nextShelf=length+16+glint*6
+   length+=Math.hypot(x-u,y-v)
+   channels.push({path,u,v,valley,shelf,fade,width:span,glint,angle,x:u+Math.cos(a)*span*.48,y:v+Math.sin(a)*span*.48})
   }
  }
  bakeWater();refreshGame();

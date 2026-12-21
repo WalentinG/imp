@@ -15,7 +15,7 @@ const terrainLayer=createGround({gl,SUN});
 const {spriteAt,illuminate,castShadow,shadow}=createSpritePainter({ctx,clamp,SUN,live});
 const cutSheet=createSheetCutter({sprite,clamp});
 const trees=createTreePrep({sprite,clamp,smooth});
-const coast=createCoastPainter({ctx,sprite,spriteAt,shadow,S,live});
+const coast=createCoastPainter({ctx,sprite,spriteAt,shadow,S,live,shift});
 const ranges=createRangePainter({ctx,sprite,spriteAt,illuminate,shadow,clamp,smooth,mix,lightAt,SUN,S,live});
 const towns=createTowns({sprite,clamp,smooth});
 const drawMarshes=createMarshPainter({ctx,S,live});
@@ -76,6 +76,7 @@ function layers(w,h){
 
  for(const o of objects)if(o.groundPatch&&visible(o.u,o.v))drawPlot(ctx,o)
  ranges.drawRanges(objects,visible)
+ coast.drawHeadlands(visible)
  if(tracks.length)cutRoadPasses(ctx,pavement.roads)
  for(const o of objects)if(o.id===-2&&!o.groundPatch&&visible(o.u,o.v))drawPlot(ctx,o)
 

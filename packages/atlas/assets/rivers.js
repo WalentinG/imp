@@ -3,21 +3,64 @@
 let waterTiles
 function bakeWater(){
  waterTiles=new Map()
+ const pad=channels.some(s=>s.valley)?68:16
  for(const s of channels){
-  for(let i=Math.floor((s.u-16)/256);i<=Math.floor((s.u+16)/256);i++)
-   for(let j=Math.floor((s.v-16)/256);j<=Math.floor((s.v+16)/256);j++){
+  for(let i=Math.floor((s.u-pad)/256);i<=Math.floor((s.u+pad)/256);i++)
+   for(let j=Math.floor((s.v-pad)/256);j<=Math.floor((s.v+pad)/256);j++){
     const key=i+','+j
     if(waterTiles.has(key))continue
     const tile=document.createElement('canvas');tile.width=tile.height=768
     const c=tile.getContext('2d'),x=i*256,y=j*256
     c.scale(3,3);c.translate(-x,-y);c.lineCap='round'
-    drawChannels(c,(u,v)=>Math.abs(u-x-128)<148&&Math.abs(v-y-128)<148)
+    drawChannels(c,(u,v)=>Math.abs(u-x-128)<132+pad&&Math.abs(v-y-128)<132+pad)
     waterTiles.set(key,{tile,x,y})
    }
  }
 }
 function drawChannels(ctx,visible){
  const reach=channels.filter(s=>visible(s.u,s.v));
+ const valley=reach.filter(s=>s.valley)
+ // Anchor a continuous scarp above the water. More of the west face is
+ // visible from this angle. Vary the ledge width at rapids and bends.
+ for(const s of valley){
+  if(!s.shelf||s.fade<.98)continue
+  for(const side of [-1,1]){
+   const k=Math.floor(Math.abs(s.u*31+s.v*13))
+   const w=side<0?52+11*s.glint:38-8*s.glint
+   const h=w*(1.07+.28*Math.sin(k))
+   const x=s.u+side*(.29*w+.37*s.width)
+   const img=sprite['nw-scarp-'+(1+k%4)].image
+   ctx.save()
+   ctx.translate(x,s.v)
+   ctx.rotate(.37*Math.cos(s.angle)+.22*s.glint)
+   ctx.drawImage(img,-w*.5,-h*.84,w,h)
+   const shade=ctx.createRadialGradient(0,-h*.08,0,0,-h*.08,w*.47)
+   shade.addColorStop(0,'#0c121ac4')
+   shade.addColorStop(.6,'#10181887')
+   shade.addColorStop(1,'#11181600')
+   ctx.fillStyle=shade
+   ctx.fillRect(-w*.5,-h*.6,w,h*.85)
+   ctx.restore()
+  }
+ }
+ // Broken rock shelves and vegetation sit below the water, including at bends.
+ for(const s of valley){
+  if(s.fade<.98)continue
+  const a=s.angle+Math.PI/2
+  for(const side of [-1,1]){
+   const seed=Math.sin(s.u*17+s.v*43+side*3)
+   const r=side*(s.width*.5+1.3+seed*1.4)
+   const u=s.u+r*Math.cos(a),v=s.v+r*Math.sin(a)
+   const size=7+4*s.glint+seed
+   const stone=sprite['nw-andes-hill-'+(seed>0?1:2)].image
+   ctx.drawImage(stone,u-size*.55,v-size*.41,size*1.1,size*.81)
+   if(seed>.74&&s.width<13){
+    const w=10+7*seed
+    const x=u+side*7*Math.cos(a),y=v+side*7*Math.sin(a)
+    ctx.drawImage(sprite['nw-jungle-'+(s.glint>0?4:5)].image,x-w*.5,y-w*.74,w,w*.85)
+   }
+  }
+ }
  // Lit outer lip and a recessed channel. Keep all offsets in map units
  // so adjacent cached tiles sample the same stretch at their common edge.
  for(const [color,extra,offset] of [['#281f1480',3.1,0],['#c0a76cbd',1.6,.49],
@@ -25,13 +68,35 @@ function drawChannels(ctx,visible){
   ctx.save();ctx.translate(offset,.68*offset)
   ctx.strokeStyle=color;
   for(const s of reach){
-   ctx.lineWidth=Math.max(.18,s.width+extra);ctx.stroke(s.path);
+   if(valley.length){
+    ctx.globalAlpha=s.fade
+    ctx.strokeStyle=s.valley&&extra<0?(s.glint>.77?'#307976':'#0c4846'):color
+   }
+   ctx.lineWidth=Math.max(.18,s.width+extra*(s.valley?.4:1));ctx.stroke(s.path);
+  }
+  ctx.restore()
+ }
+ // Whitewater breaks against scattered rocks. Keep the middle navigable visually.
+ for(const s of valley){
+  if(s.fade<.9||s.glint<.25)continue
+  ctx.save();ctx.translate(s.u,s.v);ctx.rotate(s.angle)
+  const side=Math.sin(s.u*28+s.v*13)>0?1:-1
+  ctx.translate(0,side*s.width*(.18+.25*s.glint))
+  ctx.fillStyle='#d5ffface';ctx.beginPath()
+  for(let j=0;j<4;j++){
+   ctx.beginPath()
+   ctx.ellipse(4*Math.sin(j*7+s.u),1.9*Math.cos(j*4+s.v),1.1,.46,j*.3,0,Math.PI*2);ctx.fill()
+  }
+  if(s.glint>.68){
+   ctx.fillStyle='#433726';ctx.beginPath()
+   ctx.ellipse(-.55,.24,1.48,1.12,.4,0,Math.PI*2);ctx.fill()
+   ctx.fillStyle='#e9d7a6';ctx.fillRect(-1.4,-.52,1.25,.6)
   }
   ctx.restore()
  }
  // A short, broken reflection along the current leaves the banks dark.
  for(const s of reach){
-  if(s.width<1.25||s.glint<.25)continue
+  if(s.fade<.6||s.width<1.25||s.glint<.25)continue
   const len=Math.min(2.2,s.width*.67)
   ctx.save()
   ctx.translate(s.u,s.v)
@@ -45,9 +110,9 @@ function drawChannels(ctx,visible){
  // Sky reflection follows the channel and breaks up behind bends.
  for(const s of reach){
   const light=.5+.5*Math.sin(s.u*.23+s.v*.17+Math.sin(s.angle*2));
-  if(light<.34)continue;
+  if(s.fade<.6||light<.34||s.valley&&s.glint<.34)continue;
   ctx.strokeStyle=light>.81?'#b7dad4be':'#679fb58a';
-  ctx.lineWidth=Math.max(.22,s.width*(.16+.28*light));
+  ctx.lineWidth=Math.max(.22,s.width*(s.valley?.16:.16+.28*light));
   ctx.stroke(s.path)
  }
  for(const s of reach)if(Math.abs(s.glint)>.59){

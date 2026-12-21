@@ -20,12 +20,16 @@ function finishTown(s){
   // of cornices, leaving the recesses immediately below in shade.
   const roof=clamp((raw[k]-raw[k+1]-30)/50)
   const edge=clamp((raw[k+4*w+1]-raw[k-4*w+1])*.13,-8,8)
+  // Patchy grass and exposed soil on the Inca terraces, below the masonry.
+  const turf=s.name==="nw-stone-capital-1"&&y>h*.42
+   ? clamp((raw[k+1]-raw[k]+6)/22)*clamp((raw[k+1]-raw[k+2]-20)/42):0
+  const soil=turf*(.54+.23*Math.sin(43*x/w+11*y/h)+.16*Math.cos(56*y/h-17*x/w)+.18*Math.sin(x*17+y*43))
   const light=1.08-.14*x/w-.085*smooth(clamp((y/h-.69)/.22))
   for(let n=0;n<3;n++){
    const i=k+n
    const avg=(raw[i-8]+raw[i+8]+raw[i-8*w]+raw[i+8*w])*.25
    const relief=clamp((raw[i]-avg)*.47,-19,19)
-   d[i]=(raw[i]+relief+(raw[i]-108)*.073+edge*.59+roof*[7,-3,-6][n])*light
+   d[i]=(raw[i]+relief+(raw[i]-108)*.073+edge*.59+soil*[-19,-32,8][n]+roof*[7,-3,-6][n])*light
   }
  }
  // Break up the straight cut at the foot of each wall. Follow the
@@ -90,7 +94,7 @@ function prepare(){
   if(!type)continue
   TOWN[s.name]={...TOWN[type],regional:true}
   s.cast='town'
-  if(s.name==='nw-stone-capital-1'){s.mapScale=1.34;s.shade=.44;s.front=.41}
+  if(s.name==='nw-stone-capital-1'){s.mapScale=1.40;s.shade=.44;s.front=.41}
   finishTown(s)
  }
 }

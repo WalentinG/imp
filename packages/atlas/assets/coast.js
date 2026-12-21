@@ -1,6 +1,6 @@
 'use strict';
 // Keep the light fixed. The shore normal moves the stones, never the camera.
-function createCoastPainter({ctx,sprite,spriteAt,shadow,S,live}){
+function createCoastPainter({ctx,sprite,spriteAt,shadow,S,live,shift}){
  const stones=[],wash=[]
  // Broken wash against the waterline of outlying rocks. Build four
  // small transparent masks once, away from the per-frame draw loop.
@@ -65,6 +65,45 @@ function createCoastPainter({ctx,sprite,spriteAt,shadow,S,live}){
   ctx.drawImage(shadow,x-w*.41,y-h*.17,w*.96,h*.38)
   ctx.drawImage(angle===undefined?img:blend(img,angle),x-w*.5,y-h*foot,w,h)
  }
+// Cache waterline crossings at the foot of coastal mountain cells.
+const headlands=new WeakMap()
+function drawHeadlands(visible){
+ const {active,world,K}=live
+ if(active.grid.art?.theme!=='south')return
+ let line=headlands.get(active)
+ if(!line){
+  line=[]
+  const {cells,w,h}=active.grid
+  for(let j=0;j<h*12;j++){
+   const y=(j+.5)/12,row=Math.floor(y)
+   for(let col=0;col<w;col++){
+    if(cells[row][col]!=='M'||cells[row][col-1]!=='~')continue
+    const mid=col+shift(row)+.5
+    let x=mid-1.12
+    while(x<mid&&world.coast(x,y)<0)x+=.025
+    if(x>=mid||x===mid-1.12)continue
+    // A near slope hides the inner part of a small inlet in this projection.
+    for(const d of [.1,.2,.3]){
+     while(x>mid-1.3&&world.coast(x,y+d)>.05)x-=.025
+    }
+    line.push([x*S,(y*S-world.height(x,y)),j])
+   }
+  }
+  headlands.set(active,line)
+ }
+ for(const [u,v,j] of line){
+  if(!visible(u,v*K))continue
+  const t=Math.sin(j*34.13),b=Math.cos(j*13.21)
+  const w=S*(.23+.08*t+.05*b)
+  const x=u-w*(.45+.19*b),y=v*K
+  const washId=j%4
+  wash[washId]??=foam(washId+1)
+  ctx.drawImage(wash[washId],x-w*1.12,y-w*.62,w*2.22,w*1.31)
+  if(t>-.25)place(x+w*.82,y-w*.11,8+j%4,w*1.72,w*(1.18+.52*b))
+  if(t>-.16)skerry(x-w*.61,y+w*.16,12+j%4,w*.51,w*.42)
+  place(x+w*.3,y,4+j%4,w*1.4,w*(1.12+.26*t))
+ }
+}
 function drawCliffs(rocks,visible){
  const {K,active,world}=live;
  const atlas=sprite.strand.image,side=atlas.width/2
@@ -107,5 +146,5 @@ function drawCliffs(rocks,visible){
   }
  }
 }
-return {prepare,drawCliffs}
+return {prepare,drawCliffs,drawHeadlands}
 }

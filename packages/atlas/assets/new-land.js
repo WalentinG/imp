@@ -4,7 +4,7 @@
 const LAND_THEMES={
  north:{peakWidth:.81,mountain:'granite',peaks:[1,2,3,4,5,6],autumn:true,forest:'woods',forests:{huron:'taiga',sioux:'taiga'}},
  central:{peakWidth:.73,mountain:'red',peaks:[1,2,3,4,6],volcano:5,forests:{pueblo:'thorn'},forest:'jungle',understory:'palm',scrub:'thorn'},
- south:{cotton:'cotton-andes',peakWidth:.79,mountain:'andes',peaks:[1,2,3,4,5],forest:'jungle',understory:'palm'}
+ south:{foothills:true,profiles:['cordillera-1','cordillera-2','cordillera-3','cordillera-4','sierra-1','sierra-2','sierra-3','sierra-4','andes-4'],fields:{i:'orchard',u:'reed'},cotton:'cotton-andes',peakWidth:.79,mountain:'andes',peaks:[1,2,3,4,5],forest:'yunga',understory:'palm'}
 }
 const TRIBE_ART={
  huron:['bark',2],iroquois:['bark',1],cherokee:['bark',2],sioux:['tipi',1],
@@ -18,7 +18,7 @@ const GROUND_ART={d:{sets:['dune','dune','mesa'],tint:'#d9a466'},n:{sets:['tundr
 function createLandscape(grid,sprites,S){
  const art=grid.art||{}, {rand,noise}=randomField(grid.seed)
  const province=(x,y)=>provinceNumber(grid.provinces?.[y]?.[x])
- const counts={'cotton-andes':4,autumn:4,jungle:6,cane:5}
+ const counts={orchard:4,reed:4,yunga:4,cordillera:4,'cotton-andes':4,autumn:4,jungle:6,cane:5}
  const pick=(set,n)=>set&&sprites['nw-'+set+'-'+(1+n%(counts[set]||2))]
  // Use different profiles on neighbouring peaks, including staggered diagonals.
  const summits=new Map()
@@ -26,10 +26,20 @@ function createLandscape(grid,sprites,S){
   const index=y*grid.w+x
   const score=rand(x,y,807)
   let best=-Infinity,choice
-  for(const variant of theme.peaks){
-   let value=rand(x,y,910+variant)
+  for(const [n,variant] of (theme.profiles||theme.peaks).entries()){
+   let value=rand(x,y,910+(theme.profiles?n:variant))
+   if(theme.profiles){
+    // Broad mossy faces at valley shoulders. Reserve angular summits for the spine.
+    const shoulder=neighbors(x,y).some(([a,b])=>['c','.','i'].includes(grid.cells[b]?.[a]))
+    if(shoulder&&['sierra-3','sierra-4'].includes(variant))value+=.21
+    if(variant.startsWith('cordillera'))value-=.08
+    if(variant==='andes-4')value-=.25
+   }
    for(let j=y-2;j<=y;j++)for(let i=x-2;i<=x+2;i++){
-    if(i<0||i>=grid.w||summits.get(j*grid.w+i)!==variant)continue
+    if(i<0||i>=grid.w)continue
+    const other=summits.get(j*grid.w+i)
+    if(theme.profiles&&String(other).startsWith('cordillera')&&variant.startsWith('cordillera'))value-=.13
+    if(other!==variant)continue
     const d=Math.hypot(x+shift(y)-i-shift(j),j-y)
     value-=d<1.2?5:d<2.2?1.1:.2
    }
@@ -42,6 +52,7 @@ function createLandscape(grid,sprites,S){
    if(high)choice=theme.volcano
   }
   summits.set(index,choice)
+  if(theme.profiles)return sprites['nw-'+choice]
   return sprites['nw-'+theme.mountain+'-'+choice]
  }
  function nature(o,original){
@@ -62,12 +73,22 @@ function createLandscape(grid,sprites,S){
    case 'shrub':case 'scrub':set=theme.scrub;break
   }
   const sprite=(o.kind==='peak'&&theme.peaks?peak(theme,x,y):pick(set,n))||original
+  if(theme.foothills&&o.kind==='tree'&&sprite!==original){
+   const scale=set==='palm'?1.42:1.23
+   return {sprite,w:o.scale*S*scale}
+  }
   if(set==='thorn'&&o.kind==='tree')return {sprite,w:o.scale*S*.77}
   if(o.kind==='peak'&&sprite!==original){
    const width=theme.peakWidth??1
    const height=clamp(.79*sprite.image.width/sprite.image.height,.74,1.17)
+   if(theme.foothills){
+    const connected=neighbors(x,y).filter(([i,j])=>grid.cells[j]?.[i]==='M').length
+    const spread=width*(connected>1?1.22:.98)
+    return {sprite,w:o.scale*S*spread,h:o.ratio*height/spread,foothills:true}
+   }
    return {sprite,w:o.scale*S*width,h:o.ratio*height/width}
   }
+  if(theme.foothills&&['ridge','saddle','spur','rock'].includes(o.kind))return {sprite,foothills:true}
   return {sprite}
  }
  function site(o,original){
@@ -132,6 +153,10 @@ function createLandscape(grid,sprites,S){
  function plot(kind,o,u,v,project){
   const [x,y]=o.cell
   const theme=LAND_THEMES[art.themes?.[province(x,y)]??art.theme]
+  if(theme?.fields?.[kind]){
+   const set=theme.fields[kind]
+   return {material:pick(set,o.variant+3*x+y),stand:set}
+  }
   if(kind!=='c'||!theme?.cotton)return {material:pick(CROPS[kind],o.variant)}
   const slopes=[]
   for(const [i,j] of neighbors(x,y)){

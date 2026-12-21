@@ -27,7 +27,9 @@ function rockTile(o){
   const direct=lightAt(active.mesh,x,y)
   const face=clamp(tx*2*SUN.x+.52*SUN.y*(ty-.45),-.48,.48)
   const top=clamp((.56-ty)*2.7)
-  const exposure=mix(direct,1.25,top*.8)+face*.77
+  const exposure=o.foothills
+   ? mix(direct,1.28,top*.72)+face*1.07-.15*ty
+   : mix(direct,1.25,top*.8)+face*.77
   const k=(j*32+i)*4,lit=exposure>1
   pixels.data.set(lit?[255,207,129,Math.min(29,(exposure-1)*44)]:[16,24,33,Math.min(123,(1-exposure)*170)],k)
  }
@@ -42,6 +44,23 @@ function rockTile(o){
 // Draw foothill trees with their parent slope, before nearer ridges and water.
 function drawTreeline(o){
  const {zoom,dpr,K,world}=live;
+ if(o.foothills){
+  // Follow the toe and each shoulder. Trees share the mountain layer so
+  // passes, streams and fields can cut across the whole slope together.
+  const [x,y]=o.anchor
+  const h=o.w*o.sprite.image.height/o.sprite.image.width*o.h
+  for(let i=0;i<19;i++){
+   const t=Math.sin(x*57+y*37+i*17),f=Math.sin(y*19+i*31+x)
+   const a=(i+.5)/19-.5
+   const u=o.u+o.w*(a+.028*t),v=o.v-h*(.09+.085*f+.36*Math.abs(a))
+   if(world.coast(u/S,v/(S*K))<.15||t<-.81)continue
+   const w=S*(.195+.10*t+.09*Math.abs(a))
+   const img=spriteAt(sprite['nw-yunga-'+(1+i%4)],w*zoom*dpr)
+   ctx.drawImage(shadow,u-.54*w,v-.23*w,w*1.18,.42*w)
+   ctx.drawImage(illuminate(img,o.light*.94),u-w*.5,v-w*.75,w,w*.81)
+  }
+  return
+ }
  if(!o.sprite.treeline||o.w*zoom<68)return
  const firs=[sprite['fir-a'],sprite['fir-b'],sprite['fir-c']]
  const [x,y]=o.anchor
