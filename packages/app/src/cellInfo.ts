@@ -13,12 +13,15 @@ import { oreName, powerName, unitName, workName } from './names.ts';
 import { provinceName } from './places.ts';
 import { townName, word } from './words.ts';
 import { forecast } from './haul.ts';
+import { yieldAt, type Yield } from './cellYield.ts';
 
 export interface CellInfo {
   /** Строки карточки сверху вниз. */
   readonly lines: readonly string[];
   /** Свои отряды на клетке: им можно отдать приказ. */
   readonly units: readonly Unit[];
+  /** Что даёт клетка и куда это идёт: карточка рисует иконками. */
+  readonly gives: Yield | null;
 }
 
 /** Где отряд на карте: с приказом — на новом месте. */
@@ -32,8 +35,8 @@ export function cellInfo(game: Game, seen: Game, me: PowerId, x: number, y: numb
   const marks = draftMarks(seen, me, draft);
   const view = draftBoard(viewFor(game, me), seen, me, marks);
   const key = `${x},${y}`;
-  if (!cell?.terrain) return { lines: ['Здесь ничего нет.'], units: [] };
-  if (view.hidden.includes(key)) return { lines: ['Не открыто'], units: [] };
+  if (!cell?.terrain) return { lines: ['Здесь ничего нет.'], units: [], gives: null };
+  if (view.hidden.includes(key)) return { lines: ['Не открыто'], units: [], gives: null };
   const land = civilians(seen);
   const { terrain } = cell;
   const at = <T extends { x: number; y: number }>(list: readonly T[]): T[] => list.filter((item) => item.x === x && item.y === y);
@@ -41,12 +44,14 @@ export function cellInfo(game: Game, seen: Game, me: PowerId, x: number, y: numb
   const same = (p: { x: number; y: number }): boolean => p.x === x && p.y === y;
   const town = at(view.towns)[0];
   const survey = land.surveys[me]?.[cell.id];
-  const ore = !terrain.needsSurvey ? null : survey === undefined ? 'руда не разведана' : survey === null ? 'месторождения нет' : `месторождение: ${oreName(survey)}`;
+  const gives = yieldAt(seen, me, cell, view.levels[key] ?? 0);
+  // Товар, уровень и руда — иконками в карточке (`gives`); словом — только пустое месторождение.
+  const ore = terrain.needsSurvey && survey === null ? 'месторождения нет' : null;
   const fort = at(view.forts)[0];
   const first = [
     town ? `${town.type === 'capital' ? 'столица' : 'город'} ${townName(town.name)}` : null,
     terrain.name,
-    terrain.maxLevel ? `уровень ${view.levels[key] ?? 0} из ${terrain.maxLevel}` : null,
+    terrain.maxLevel && !gives ? `уровень ${view.levels[key] ?? 0} из ${terrain.maxLevel}` : null,
     ore,
     at(view.ports).length ? 'порт' : null,
     fort ? `форт ${fort.level}` : null,
@@ -73,6 +78,7 @@ export function cellInfo(game: Game, seen: Game, me: PowerId, x: number, y: numb
   return {
     lines: [join(first), join([whose, `стоит: ${stand.join(', ') || 'никого'}`]), ...(carry ? [carry] : []), ...(ships ? [ships] : []), ...(sale ? [sale] : []), ...(works.length ? [`строится: ${works.join('; ')}`] : [])],
     units: land.units.filter((u) => u.power === me && same(placeOf(seen, marks, u))),
+    gives,
   };
 }
 

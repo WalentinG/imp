@@ -110,8 +110,10 @@ test('Часть 5: построены дорога, порт и уровень,
   assert.ok(land.roads.some(([a, b]) => [a, b].includes(from.id) && [a, b].includes(cellAt(seenOf(party).board, to.x, to.y)!.id)), 'дорога');
   assert.equal(land.levels[field.id], 1, 'уровень');
   assert.notEqual(land.surveys[party.me]?.[mountain.id], undefined, 'разведка');
-  assert.match(cellInfo(party.game, seenOf(party), party.me, field.x, field.y).lines[0]!, /уровень 1 из/);
-  assert.match(cellInfo(party.game, seenOf(party), party.me, mountain.x, mountain.y).lines[0]!, /месторождени/);
+  // Товар, уровень и находка — иконками: `gives`; пустая разведка — словом.
+  assert.equal(cellInfo(party.game, seenOf(party), party.me, field.x, field.y).gives?.level, 1);
+  const dug = cellInfo(party.game, seenOf(party), party.me, mountain.x, mountain.y);
+  assert.ok(dug.gives?.good || /месторождения нет/.test(dug.lines[0]!), 'находка');
   // П5, П6: своя клетка говорит, чем её товар едет на склад.
   assert.match(cellInfo(party.game, seenOf(party), party.me, field.x, field.y).lines.join('\n'), /перевозка(:? \d из 4|: нет пути)/);
 

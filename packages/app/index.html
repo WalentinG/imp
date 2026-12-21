@@ -92,6 +92,7 @@ nav button:hover{background:#f1ecdd}nav button.on{background:#f0e3c0;box-shadow:
 .card{box-sizing:border-box;background:#f8f2e3 url(art/decor/paper.webp) 0 0/320px;overflow:auto;font-size:16px}.card:empty{display:none}.card>.acts:first-child{margin:0}
 .place{display:flex;align-items:flex-start;gap:8px}.about{flex:1;min-width:0}.place h3{margin:4px 0;font:700 24px/1 'Alegreya SC',Alegreya,serif}.place p{color:var(--soft)}.place .does{margin-top:8px}.card .x{flex:none;width:40px;height:40px;padding:0}
 .card p{margin:0 0 4px}
+.gives{display:flex;align-items:center;gap:6px;margin:2px 0 6px}.gives .ico,.gives .fig{width:40px;height:40px;object-fit:contain}.gives .use .ico,.gives .use .fig{width:32px;height:32px}.gives .gv{display:inline-flex;flex-direction:column;align-items:center;gap:2px}.gives .to{color:var(--soft);font-size:20px}.pips{display:flex;gap:3px}.pips i{width:8px;height:8px;border-radius:50%;border:1px solid var(--soft)}.pips i.on{background:var(--ink,#3a2a1a);border-color:var(--ink,#3a2a1a)}.gives.maybe .ico{opacity:.45;width:32px;height:32px}.gives.maybe b{font-size:22px;color:var(--soft)}
 .card .main{background:var(--sea);border-color:var(--sea);color:#fff}.card .no{color:#777}.card .chip{display:inline-flex;align-items:center;gap:4px}.card .chip.on{border-color:var(--sea);box-shadow:inset 0 0 0 1px var(--sea)}
 /* Отряд: фигура, имя, кнопки-значки; под ними работы плитками и строка выбранной */
 .unit{display:grid;grid-template-columns:auto 1fr auto;gap:8px 16px}
@@ -145,7 +146,7 @@ nav button:hover{background:#f1ecdd}nav button.on{background:#f0e3c0;box-shadow:
   .game .card.lone{place-self:end;margin:0 12px 12px;padding:0;border:0;background:none;overflow:visible}
   .card .tool{width:40px;height:40px}.card .x{width:32px}.card .does{gap:8px;margin:0}.card>.acts{margin:0}.card .acts button{min-height:38px;padding:6px 10px}
   .place{flex:1 0 100%;flex-wrap:nowrap;align-items:center}.place>.does{order:0;flex:none}.place h3,.unit .say h3{margin:0;font-size:19px}
-  .about p{display:inline;margin:0}.about p+p::before{content:" · "}
+  .about p{display:inline;margin:0}.about p+p::before{content:" · "}.gives{margin:0 0 2px}.gives .ico,.gives .fig{width:30px;height:30px}.gives .use .ico,.gives .use .fig{width:26px;height:26px}
   .unit{flex:1 0 100%;grid-template-columns:64px minmax(0,1fr) auto;gap:2px 8px;align-items:center}
   .unit .face{min-width:0}.unit .face .fig{height:64px;max-width:68px}
   .unit .say{display:flex;align-items:center;justify-content:space-between;gap:8px}.unit .doing{flex:1;gap:8px}
