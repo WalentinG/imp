@@ -1,7 +1,7 @@
 // army — полки держав и малых стран (Ш1–Ш14, Э6, Э12), атаки и бой (Ч1–Ч21, Ю5).
 //
 // Фаза 0: просит у склада материалы на полки и улучшения, у industry — крестьян. Производство: полки
-// павших стран исчезают, оплаченные встают в столицу. Победа: гарнизоны присоединённых стран и полки присоединённых держав (Ы32) переходят державам. Суша: переходы, атаки.
+// павших стран остаются гарнизонами в её ничьих областях (Э6), оплаченные встают в столицу. Победа: гарнизоны присоединённых стран и полки присоединённых держав (Ы32) переходят державам. Суша: переходы, атаки.
 // Фаза гражданских: полки держав едят то, что осталось после рабочих и кораблей.
 //
 // Настройки: modules.army = { extra: { spain: ['pikemen'] } } — полки отдельных держав на старте, в столице (Ъ30, Ъ31).
@@ -15,7 +15,7 @@ import { defineModule, extras } from '../../engine/index.ts';
 import type { Joined } from '../diplomacy/api.ts';
 import { draft } from '../industry/api.ts';
 import { eatenBy } from '../navy/api.ts';
-import { POLITICS, UNITED, capitalOf, fallenIn, goneWhy, ifPlaying, minorsOnMap, startingPolitics, tribesOnMap, unitedIn, type Fallen, type Freed, type PoliticsState } from '../politics/api.ts';
+import { POLITICS, UNITED, capitalOf, fallenIn, goneWhy, ifPlaying, minorsOnMap, playing, startingPolitics, tribesOnMap, unitedIn, type Fallen, type Freed, type PoliticsState } from '../politics/api.ts';
 import { STOCK, claim, granted, type StockState } from '../stock/api.ts';
 import { ARMY, type ArmyState, type Battle, type Died, type Enlisted, type Fed, type GarrisonJoined, type Marched, type Regiment } from './api.ts';
 import { campaign } from './campaign.ts';
@@ -88,10 +88,10 @@ export const army = defineModule<ArmyState>({
 
     production: (ctx) => {
       const fallen = fallenIn(ctx.events);
-      // Э6; Й43: колония пала — её области ничьи, полков хозяина там не остаётся (Э9).
+      // Э6: полки павшей страны остаются в её ничьих областях под её именем, прочие исчезают. Й43: полки живого хозяина в павшей колонии гибнут.
       const nobodys = ctx.events.filter((e) => e.type === 'politics/fallen').flatMap((e) => (e.data as Fallen).provinces);
-      const alive = ctx.self.regiments.filter((r) => !fallen.includes(r.owner));
-      const stranded = alive.filter((r) => nobodys.includes(r.province));
+      const alive = ctx.self.regiments.filter((r) => !fallen.includes(r.owner) || nobodys.includes(r.province));
+      const stranded = alive.filter((r) => !fallen.includes(r.owner) && nobodys.includes(r.province));
       const { regiments, events } = upgrade(alive.filter((r) => !stranded.includes(r)), ctx.orders, ctx); // Ш12
       events.unshift(...stranded.map((r) => ({ type: 'army/died', data: { power: r.owner, regiment: r.id, reason: 'некуда вернуться' } satisfies Died })));
       // Й44: хозяин пал — у освобождённого племени снова гарнизон Й15.
@@ -111,14 +111,14 @@ export const army = defineModule<ArmyState>({
       return { state: { regiments }, events };
     },
 
-    civilians: ({ self, settings, events: before, read }) => {
+    civilians: ({ self, board, settings, events: before, read }) => {
       // Э12: в ход присоединения гарнизон не ест и не голодает.
       const joined = new Set(before.filter((e) => e.type === 'army/joined').flatMap((e) => (e.data as GarrisonJoined).regiments));
       const fought = new Set(before.filter((e) => e.type === 'army/battle').flatMap((e) => (e.data as Battle).losses.map((l) => l.regiment)));
       const eats = (r: Regiment, power: string): boolean => r.owner === power && !joined.has(r.id);
       const events: GameEvent[] = [];
       let regiments = self.regiments as Regiment[];
-      for (const power of settings.powers) {
+      for (const power of playing(board, settings, read<PoliticsState>(POLITICS))) { // Э7: гарнизон павшей державы не ест, как у малой страны (Ш7)
         const own = regiments.filter((r) => eats(r, power));
         if (!own.length) continue;
         // Щ6: полки едят то, что осталось после кораблей.

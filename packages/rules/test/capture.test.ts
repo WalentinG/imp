@@ -56,7 +56,7 @@ test('Э3: груз начала хода доходит прежнему вла
   assert.deepEqual([grain(next.events, 'spain'), grain(next.events, 'portugal')], [3, 3]);
 });
 
-test('Э9: ничью область атакуют без войны; форт в ней защищается, полков нет', () => {
+test('Э9: ничью область атакуют без войны; защищаются форт и гарнизон, если он есть', () => {
   const squad = Array.from({ length: 7 }, (): ['france', 'bowmen', number] => ['france', 'bowmen', 7]);
   const start = front(squad, { wars: [] });
   const weak = step(start, [hit(8, 'france-bowmen-1')]);
@@ -64,6 +64,12 @@ test('Э9: ничью область атакуют без войны; форт 
   const { game, events } = step(start, [hit(8, ...arm(start).map((r) => r.id))]);
   assert.deepEqual(said(events, 'politics/captured'), [{ power: 'france', from: null, province: 8 }]);
   assert.equal(pol(game).owners[8], 'france');
+  // Гарнизон павшей страны бьётся вместе с фортом, а разбитый гибнет: бежать ему некуда.
+  const held = patch(start, 'army', { regiments: [...arm(start), { ...arm(start)[0]!, id: 'bern-pikemen-1', owner: 'bern', kind: 'pikemen', province: 8 }] });
+  const siege = step(held, [hit(8, ...arm(start).map((r) => r.id))]);
+  const [fight] = said(siege.events, 'army/battle');
+  assert.deepEqual([fight.defender, fight.won, fight.losses.some((l: { regiment: string }) => l.regiment === 'bern-pikemen-1')], [null, true, true]);
+  assert.deepEqual(said(siege.events, 'army/died').map((d) => [d.power, d.regiment]), [['bern', 'bern-pikemen-1']]);
 });
 
 test('Э10: за каждую захваченную область отношения со всеми малыми странами падают на 5', () => {

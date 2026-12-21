@@ -51,6 +51,9 @@ test('Отчёт о бое: у ничьей области защитника н
   assert.equal(view.defender.who, null);
   assert.equal(view.defender.name, 'ничья область');
   assert.equal(view.defender.troops.length, 0);
+  // Э6: в ничьей области остался гарнизон павшей страны — сторона названа по нему.
+  const held: Battle = { ...battle, losses: [{ regiment: 'alba-pikemen-9', from: 0, to: 50 }] };
+  assert.match(battleView({ ...party, events: [{ type: 'army/battle', data: held }] }, held).defender.name, /^ничья область, гарнизон: Шотландия$/);
 });
 
 test('Отчёт о бое: сила до и после, судьба полков, мощь сторон и следствия', () => {

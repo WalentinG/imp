@@ -1,7 +1,7 @@
 // Приёмка частей 7в и 7г: шесть ботов-воинов, 150 ходов, партии 1, 2 и 3 («Свод правил — армия и бой», раздел 11).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { loadGame, saveGame } from '../src/index.ts';
+import { loadGame, saveGame, type GameEvent } from '../src/index.ts';
 import type { Died } from '../src/modules/army/api.ts';
 import type { Fallen } from '../src/modules/politics/api.ts';
 import { border } from './border.ts';
@@ -41,7 +41,9 @@ test('приёмка 7в: павшей державы нет ни в сделк�
         const named = (d: any): boolean => [d.power, d.seller, d.buyer].includes(country);
         // В ход падения торговля уже прошла, производство и проценты ещё нет.
         for (const type of ['industry/produced', 'credit/interest']) assert.ok(!said(events, type).some(named), type);
-        const later = turns.slice(n + 1).flat().filter((e) => /^(trade|industry|credit|stock|technology|transport|civilians|army)\//.test(e.type) && named(e.data ?? {}));
+        // Э6: гарнизон в ничьих областях ещё бьётся и гибнет в бою — это единственное, что о ней слышно.
+        const garrison = (e: GameEvent): boolean => e.type === 'army/medal' || (e.type === 'army/died' && (e.data as Died).reason === 'бой');
+        const later = turns.slice(n + 1).flat().filter((e) => /^(trade|industry|credit|stock|technology|transport|civilians|army)\//.test(e.type) && named(e.data ?? {}) && !garrison(e));
         assert.deepEqual(later, [], `партия ${SEEDS[i]}: ${country}`);
         assert.ok(!alive(game).includes(country) && !Object.values(pol(game).owners).includes(country));
         assert.deepEqual(shelf(game, country), shelf(games[n]!, country));

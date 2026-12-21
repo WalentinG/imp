@@ -95,6 +95,10 @@ export function sideOf(who: string | null, name: string, won: boolean, troops: r
   return { who, name, won, troops, might: { before: might((t) => t.before), after: might((t) => t.after) }, dead: troops.filter((t) => t.lost).length };
 }
 
+/** Э6, Э9: чья сторона; в ничьей области бьётся гарнизон павшей страны — её и называем. */
+export const sideName = (who: string | null, owners: readonly string[], name: (who: string) => string): string =>
+  who ? name(who) : owners.length ? `ничья область, гарнизон: ${name(owners[0]!)}` : 'ничья область';
+
 /** Что сказать игроку о бое одной строкой и плохо ли это для него. */
 export const verdictFor = (me: string, attacker: Side, defender: Side, won: boolean): { role: Role; verdict: string; bad: boolean } => {
   const role: Role = attacker.who === me ? 'attacked' : defender.who === me ? 'defended' : 'watched';
@@ -130,7 +134,7 @@ export function battleView(party: Party, battle: Battle): BattleView {
   // Ч20: нападавший после неудачи уходит домой; Ч19: защитник взятой области бежит в соседнюю свою.
   const fateOf = (attacking: boolean, lost: boolean, id: string): Fate => (lost ? 'dead' : attacking ? (battle.won ? 'entered' : 'fled') : retreated.has(id) || battle.won ? 'fled' : 'held');
   const side = (who: string | null, won: boolean, attacking: boolean, list: typeof rows): Side =>
-    sideOf(who, who ? known.name(who) : 'ничья область', won, list.map((r) => troopOf(r.regiment, r.kind, r.from, r.to, r.lost, r.had, r.got, fateOf(attacking, r.lost, r.regiment))));
+    sideOf(who, sideName(who, list.map((r) => r.owner), known.name), won, list.map((r) => troopOf(r.regiment, r.kind, r.from, r.to, r.lost, r.had, r.got, fateOf(attacking, r.lost, r.regiment))));
   const attacker = side(battle.attacker, battle.won, true, rows.slice(0, cut));
   const defender = side(battle.defender, !battle.won, false, rows.slice(cut));
   const cell = provinceCell(seen, me, battle.province);

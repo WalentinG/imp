@@ -6,7 +6,7 @@ import { ARMY, battle, medalsOf, type ArmyState, type Regiment } from '@imp/rule
 import { CIVILIANS, fortOf, type CiviliansState } from '@imp/rules/modules/civilians';
 import { POLITICS, hostOf, rulerOf, type PoliticsState } from '@imp/rules/modules/politics';
 import { TECHNOLOGY, gunsOf, type TechnologyState } from '@imp/rules/modules/technology';
-import { sideOf, troopOf, verdictFor, type BattleView, type Side } from './battleView.ts';
+import { sideName, sideOf, troopOf, verdictFor, type BattleView, type Side } from './battleView.ts';
 import { seenOf, type Draft } from './draft.ts';
 import type { Party } from './party.ts';
 import { provinceCell, provinceName } from './places.ts';
@@ -40,7 +40,7 @@ export function attackForecast(party: Party, to: number, names: readonly string[
   const after = new Map(result.losses.map((l) => [l.regiment, l]));
   const known = knowledge(party);
   // Как в отчёте о бое: сила до и после, свойства вида; судьба — если бой пойдёт так (Ч19, Ч20).
-  const side = (who: string | null, won: boolean, attacking: boolean, list: readonly Regiment[]): Side => sideOf(who, who ? known.name(who) : 'ничья область', won, list.map((r) => {
+  const side = (who: string | null, won: boolean, attacking: boolean, list: readonly Regiment[]): Side => sideOf(who, sideName(who, list.map((r) => r.owner), known.name), won, list.map((r) => {
     const loss = after.get(r.id);
     const [from, to] = [loss?.from ?? r.losses, loss?.to ?? r.losses];
     const medals = medalsOf(r.points);

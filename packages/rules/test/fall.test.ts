@@ -51,11 +51,17 @@ test('Э5: столица остаётся у победителя обычны�
   assert.equal(validate(warring(game), hit(6, 'portugal-bowmen-5')).ok, true);
 });
 
-test('Э6: полки и гражданские отряды павшей страны исчезают, её войны и предложения мира кончаются', () => {
+test('Э6: полки павшей страны остаются гарнизоном в её ничьих областях и не едят; гражданские исчезают, войны и предложения мира кончаются', () => {
   const start = front([...ARCHERS, ['france', 'levies', 7], ['france', 'knights', 6], ['spain', 'levies', 4]]);
-  // Рыцари Франции в этот же ход берут область 2 и там исчезают.
+  // Рыцари Франции в этот же ход берут область 2 и остаются там.
   const { game, events } = step(start, [STORM, hit(2, 'france-knights-1'), foe('portugal', 'peace', 'france'), foe('france', 'peace', 'spain'), foe('spain', 'peace')]);
-  assert.deepEqual(arm(game).map((r) => r.owner), [...ARCHERS.map(() => 'portugal'), 'spain']);
+  assert.deepEqual(arm(game).map((r) => [r.owner, r.province]), [...ARCHERS.map(() => ['portugal', 5]), ['france', 7], ['france', 2], ['spain', 4]]);
+  assert.deepEqual([pol(game).owners[7], pol(game).owners[2]], [undefined, undefined]);
+  // Едой гарнизон не занят, от голода не гибнет и не лечится.
+  const garrison = (from: Game) => arm(from).filter((r) => r.owner === 'france');
+  const hungry = stocked(game, { france: { grain: 0, fish: 0 } });
+  const later = step(step(hungry).game);
+  assert.deepEqual([garrison(later.game), said(later.events, 'army/fed').filter((f) => f.power === 'france')], [garrison(game), []]);
   assert.ok(civ(start).units.some((u) => u.power === 'france') && !civ(game).units.some((u) => u.power === 'france'));
   assert.deepEqual([dip(game).wars, dip(game).offers], [[['portugal', 'spain']], [['portugal', 'spain']]]);
   assert.equal(said(events, 'civilians/died').length, 3);
