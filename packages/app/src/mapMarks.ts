@@ -26,8 +26,8 @@ export interface Marks {
   readonly picked: string | null;
   /** Выбранный отряд или флот: вместо рамки — его фигура с сиянием, размер прежний. */
   readonly chosen: Chosen | null;
-  /** Клетки, куда можно нажать; `sign` — что там произойдёт, `dark` — неоткрытое, под тенью его красят ярче. */
-  readonly hints: readonly { readonly x: number; readonly y: number; readonly sign?: string; readonly dark?: boolean }[];
+  /** Клетки, куда можно нажать; `sign` — что там произойдёт, `dark` — неоткрытое, под тенью его красят ярче; `far` — работа там ничего не даст без дороги: значок бледный, пятно слабое. */
+  readonly hints: readonly { readonly x: number; readonly y: number; readonly sign?: string; readonly dark?: boolean; readonly far?: boolean }[];
   readonly orders: readonly Mark[];
   /** Где исследователь уже искал и ничего нет; найденную руду карта показывает сама. */
   readonly barren?: readonly Point[];
@@ -122,7 +122,10 @@ export function drawMarks({ picked, chosen, hints, orders, barren = [], sent = [
   });
   // Клетки рядом — одно пятно: что на каждой, говорит значок.
   const apart = zones.filter((z) => !z.goal);
-  const area = (apart.length ? apart.map(({ cells }) => cells) : [hints]).map((cells) => (cells.length ? glow(art.outline(cells), 'app-hints', s, 0.75, apart.length ? 0.07 : 0.2) : '')).join('');
+  const near = hints.filter((h) => !h.far);
+  const area = (apart.length ? apart.map(({ cells }) => cells) : [near]).map((cells) => (cells.length ? glow(art.outline(cells), 'app-hints', s, 0.75, apart.length ? 0.07 : 0.2) : '')).join('');
+  const far = hints.filter((h) => h.far);
+  const faint = far.length ? glow(art.outline(far), 'app-far', s, 0.3, 0.04) : '';
   const dark = hints.filter((h) => h.dark);
   const edge = dark.length ? glow(art.outline(dark), 'app-dark', s, 0.5, 0.3) : '';
   const goals = zones.filter((z) => z.goal).map(({ cells }) => glow(art.outline(cells), 'app-goal', s, 1, 0.28, '#8fdcff')).join('');
@@ -130,7 +133,7 @@ export function drawMarks({ picked, chosen, hints, orders, barren = [], sent = [
   // На клетке выбранного значок — поверх фигуры: коснуться можно и её.
   const atChosen = (h: Point): boolean => !!chosen && h.x === chosen.x && h.y === chosen.y;
   // Значок клетки помечен ею: под курсором его прячет `drawHover`, на его месте — крупный.
-  const badge = ({ x, y, sign }: Marks['hints'][number]): string => (sign ? `<g class="at-${x}-${y}">${signAt(sign, left(x, y) + s - 11 * k, (y + 1) * s - 11 * k, 0.72 * k)}</g>` : '');
+  const badge = ({ x, y, sign, far: off }: Marks['hints'][number]): string => (sign ? `<g class="at-${x}-${y}"${off ? ' opacity=".45"' : ''}>${signAt(sign, left(x, y) + s - 11 * k, (y + 1) * s - 11 * k, 0.72 * k)}</g>` : '');
   const signs = hints.filter((h) => !atChosen(h)).map(badge);
   const empty = barren.map(({ x, y }) => `<g class="app-barren" transform="translate(${left(x, y) + s - 11 * k} ${(y + 1) * s - 11 * k}) scale(${0.56 * k})">${BARREN}</g>`);
   const figure = chosen && art.portrait(chosen, { grow: 1 });
@@ -139,7 +142,7 @@ export function drawMarks({ picked, chosen, hints, orders, barren = [], sent = [
   const own = figure && picked === `${chosen!.x},${chosen!.y}`;
   const town = picked === null || own ? null : art.townGlow(x!, y!);
   const cell = picked === null || own ? '' : town ? picture(town, 'app-picked', s) : glow(art.outline([{ x: x!, y: y! }]), 'app-picked', s, 1, 0.1);
-  return area + edge + goals + empty.join('') + signs.join('') + ghosts + cell + (chosen ? past.map((from) => trail(chosen, from, s, art, round)).join('') : '') + (figure ? picture(figure, 'app-chosen', s) : '') + hints.filter(atChosen).map(badge).join('') + lines.join('');
+  return area + faint + edge + goals + empty.join('') + signs.join('') + ghosts + cell + (chosen ? past.map((from) => trail(chosen, from, s, art, round)).join('') : '') + (figure ? picture(figure, 'app-chosen', s) : '') + hints.filter(atChosen).map(badge).join('') + lines.join('');
 }
 
 /** Под курсором: свой отряд или корабль крупнее, но без сияния; город светится; иначе — слабый контур клетки. */

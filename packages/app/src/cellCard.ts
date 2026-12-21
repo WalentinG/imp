@@ -43,6 +43,8 @@ export interface CellCard {
   pick(x: number, y: number, ship?: Point, who?: Chosen): void;
   /** Только показать клетку: выбор отряда снимается, приказа не будет. */
   look(x: number, y: number): void;
+  /** Выбрать свой отряд этого вида — сперва ждущего приказа — и поставить карту на нём; нет такого — ничего. */
+  call(kind: string): void;
   show(party: Party): void;
 }
 
@@ -329,6 +331,11 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
       if (body?.kind === 'army') troops = 'regiments';
       picked = at;
       choose(undefined);
+    },
+    call(kind) {
+      const list = own().filter((u) => u.kind === kind);
+      const unit = list.find(idle) ?? list[0];
+      if (unit) choose(unit, 'centre');
     },
     look(x, y) {
       [picked, armed] = [{ x, y }, false];

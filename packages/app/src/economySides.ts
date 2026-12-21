@@ -7,12 +7,13 @@ import { labor, shelfOf } from './economyNeeds.ts';
 import { industry } from './economyOrders.ts';
 import { figure, type Scene } from './economyParts.ts';
 import { icon } from './icons.ts';
+import { arrived } from './supply.ts';
 import { word } from './words.ts';
 
 /** Строка поля: картинка и число; имя — в подсказке. */
-function line(pic: HTMLElement | null, n: number | string, said: string, mood = ''): HTMLElement {
-  const quiet = n === 0 ? ' zero' : '';
-  return el('div', { className: `sl${quiet}${mood && ` ${mood}`}`, role: 'img', title: said, ariaLabel: said }, pic, el('b', { textContent: String(n) }));
+function line(pic: HTMLElement | null, n: number | string, said: string, mood = '', came: number | null = null): HTMLElement {
+  const quiet = n === 0 && !came ? ' zero' : '';
+  return el('div', { className: `sl${quiet}${mood && ` ${mood}`}`, role: 'img', title: said, ariaLabel: said }, pic, el('b', {}, String(n), came !== null && el('small', { className: came ? 'came' : 'came none', textContent: ` +${came}` })));
 }
 
 /** Слева: рабочие по уровням, больные, труд. Труд считается с черновиком, поэтому его отдают отдельно — пока тянут ползунок. */
@@ -39,8 +40,9 @@ export function workforce(): { root: HTMLElement; show(scene: Scene, draft: Draf
   };
 }
 
-/** Справа: еда на складе и сколько ртов, роскошь для обученных, умершие от голода в прошлый ход. Привезённое за ход сюда не входит — его считает конец хода. */
+/** Справа: еда на складе и сколько ртов, роскошь для обученных, умершие от голода в прошлый ход. «+n» у еды — сколько привезли с клеток за прошлый ход: её съели, на складе остаток. */
 export function provisions({ seen, me }: Scene, events: readonly GameEvent[]): HTMLElement {
+  const came = arrived(events, me);
   const workers = industry(seen).workers[me]!;
   const shelf = shelfOf(seen, me);
   const mouths = WORKER_LEVELS.reduce((n, level) => n + workers[level].total, 0);
@@ -51,7 +53,7 @@ export function provisions({ seen, me }: Scene, events: readonly GameEvent[]): H
   return el('aside', { className: 'side right' },
     el('h4', { textContent: 'Еда' }),
     el('div', { className: 'sg' },
-      ...FOODS.map((good) => line(figure('goods', good), shelf[good], `${word('good', good)}: ${shelf[good]}`)),
+      ...FOODS.map((good) => line(figure('goods', good), shelf[good], `${word('good', good)}: на складе ${shelf[good]}, привезли за ход ${came[good] ?? 0}`, '', came[good] ?? 0)),
       line(el('small', { textContent: 'едят' }), mouths, `едят за ход: ${mouths}, еды на складе ${food}; кому не хватит, умрёт`, food < mouths ? 'bad' : '')),
     picky > 0 && el('div', { className: 'sg' },
       ...LUXURIES.map((good) => line(figure('goods', good), shelf[good], `${word('good', good)}: ${shelf[good]}`)),

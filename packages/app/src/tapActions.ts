@@ -10,6 +10,7 @@ import { civilians } from './cellInfo.ts';
 import { check } from './draft.ts';
 import { apart, attack, attackReach, landingReach, march, marchReach, mission, sail, sailReach, whole, type Point } from './forceOrders.ts';
 import { plain } from './orderWords.ts';
+import { roadless } from './supply.ts';
 import { aimed, choices, specOf, targets, workAt } from './unitOrders.ts';
 import { hiddenCells } from './unknown.ts';
 import { word } from './words.ts';
@@ -31,11 +32,15 @@ export interface Answer {
 /** Выбранные полки или корабли одного места: те, кому пойдёт приказ. */
 export type Troops = { readonly key: 'regiments'; readonly list: readonly Regiment[] } | { readonly key: 'ships'; readonly list: readonly Ship[] };
 
-/** Клетка, куда можно нажать; `sign` — что там будет, `dark` — она не открыта. */
+/** Клетка, куда можно нажать; `sign` — что там будет, `dark` — она не открыта, `far` — её товар не доедет: нет дороги. */
 export interface Hint extends Point {
   readonly sign?: string;
   readonly dark?: boolean;
+  readonly far?: boolean;
 }
+
+/** Г11, П5: строитель поднимет клетку и без дороги, но товар с неё не доедет — касание сперва говорит это. */
+export const FAR = 'без дороги к столице или порту товар не доедет: сперва дорога инженера';
 
 const politics = (seen: Game): PoliticsState => seen.state.modules[POLITICS] as PoliticsState;
 const act = (sign: string, label: string, order: Order): Act => ({ sign, label, order });
@@ -77,6 +82,7 @@ export function unitAnswer(seen: Game, unit: Unit, x: number, y: number): Answer
     return acts.length || why ? { acts, ask: true, ...(why && { why }) } : null;
   }
   // Покупка тратит казну разом: сперва цена.
+  if (work.verdict.ok && work.order.order === 'improve' && roadless(seen, unit.power).has(cell.id)) return { acts: [workAct(seen, unit, work.order, work.label)], ask: true, why: FAR };
   if (work.verdict.ok) return { acts: [workAct(seen, unit, work.order, work.label)], ask: work.order.order === 'buy' };
   const step = aimed(unit, 'move', x, y);
   const go = check(seen, step).ok ? [act('sign:move', 'Идти сюда', step)] : [];
@@ -136,7 +142,12 @@ export function troopAnswer(seen: Game, me: PowerId, troops: Troops, hints: read
 export function unitHints(seen: Game, unit: Unit): Hint[] {
   const here = choices(seen, unit).find((c) => c.verdict.ok);
   const { x, y } = seen.board.cells[unit.cell]!;
-  return [...targets(seen, unit).map((o) => ({ x: Number(o.x), y: Number(o.y), sign: signOf(seen, unit, o) })), ...(here ? [{ x, y, sign: here.order.order }] : [])];
+  const far = unit.kind === 'builder' ? roadless(seen, unit.power) : new Set<number>();
+  const hint = (o: Order): Hint => {
+    const at = { x: Number(o.x), y: Number(o.y), sign: signOf(seen, unit, o) };
+    return o.order === 'improve' && far.has(cellAt(seen.board, at.x, at.y)!.id) ? { ...at, far: true } : at;
+  };
+  return [...targets(seen, unit).map(hint), ...(here ? [{ x, y, sign: here.order.order }] : [])];
 }
 
 /** Куда полкам или кораблям можно сейчас: области и зоны моря целиком, по списку на каждую, и значки того, что там будет. */

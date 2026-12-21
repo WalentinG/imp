@@ -44,7 +44,7 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
   const strip = el('header', { className: 'strip' });
   const map = mapView((...tap) => card.pick(...tap), () => [strip, side.tools, dock]);
   const card = cellCard(party, { draft: (next) => show(actions.setDraft(next)), rest: (names) => show(actions.setResting(names)), mark: map.mark, focus: map.focus, menu: map.menu, waiting: (count) => ((idle = count), label()) });
-  const economy = economyScreen(party, { draft: (next) => show(actions.setDraft(next)), market: () => open(TABS.indexOf('Рынок')) });
+  const economy = economyScreen(party, { draft: (next) => show(actions.setDraft(next)), market: () => open(TABS.indexOf('Рынок')), land: (worker) => (open(0), card.call(worker)) });
   const market = marketScreen(party, { draft: (next) => show(actions.setDraft(next)) });
   const science = scienceScreen(party, { draft: (next) => show(actions.setDraft(next)), study: (next, draft) => show(actions.setStudy(next, draft)) });
   const countries = countriesScreen(party, { draft: (next) => show(actions.setDraft(next)) });

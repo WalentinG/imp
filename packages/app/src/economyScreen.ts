@@ -1,7 +1,7 @@
 // Вкладка «Хозяйство»: склад, разделы с иконками и поля — слева рабочие и труд, справа еда. На телефоне разделов пять, от 1000 точек — два: «Производство» и «Найм», а в «Найме» — свои четыре.
 import { button, el, fill } from './dom.ts';
 import { seenOf, type Draft } from './draft.ts';
-import { showStock } from './economyBar.ts';
+import { showStock, type Land } from './economyBar.ts';
 import { workers } from './economyHire.ts';
 import { GROUPS, type GroupName } from './economyKinds.ts';
 import { figure, type Scene } from './economyParts.ts';
@@ -12,6 +12,7 @@ import { icon } from './icons.ts';
 import type { Party } from './party.ts';
 import { quickSale } from './quickSale.ts';
 import { saleChip } from './saleButtons.ts';
+import { arrived, workerFor, type Worker } from './supply.ts';
 
 export interface EconomyScreen {
   readonly root: HTMLElement;
@@ -46,7 +47,7 @@ function keepMemory({ world, me }: Party, memory: Memory): void {
   } catch { /* не записалось — на экране всё равно открыто */ }
 }
 
-export function economyScreen(first: Party, actions: { draft(next: Draft): void; market(): void }): EconomyScreen {
+export function economyScreen(first: Party, actions: { draft(next: Draft): void; market(): void; land(worker: Worker): void }): EconomyScreen {
   let party = first;
   const memory = recallMemory(first);
   const opened: Opened = { row: null };
@@ -78,9 +79,10 @@ export function economyScreen(first: Party, actions: { draft(next: Draft): void;
   function show(now: Party): void {
     party = now;
     const { section } = memory;
+    const land: Land = { worker: (good) => workerFor(scene.seen, now.me, good), came: arrived(now.events, now.me), go: (good) => { const who = land.worker(good); if (who) actions.land(who); } };
     const scene: Scene = {
       seen: seenOf(now), me: now.me, draft: now.draft, set: actions.draft,
-      preview: (next) => (showStock(stock, scene, next, saleChip(quickSale(scene.seen, next, now.me).total, actions.market)), work.show(scene, next)),
+      preview: (next) => (showStock(stock, scene, next, saleChip(quickSale(scene.seen, next, now.me).total, actions.market), land), work.show(scene, next)),
     };
     scene.preview(now.draft);
     fill(food, provisions(scene, now.events));

@@ -196,3 +196,10 @@ span.fig{display:grid;place-items:center}
 /* Выручка рынка в конце склада, вид кнопки — .sale в book.css */
 .stock .sale.chip{justify-self:start;grid-column:span 2;padding:2px 10px;background:none;color:#fff;font-size:16px}.stock .sale.chip b{color:#9fe0bd}
 @media (min-width:1000px){.stock .sale.chip{color:var(--ink);background:#fffaf0}.stock .sale.chip b{color:#1f6b4c}}
+/* Сырьё с карты: кнопка без рамки; «+n» — привезли за прошлый ход; не везли — значок того, кто даст, в золотом кольце. */
+.stock button.amt.from{position:relative;padding:0 2px;border:0;border-radius:6px;background:none;color:inherit;font:inherit}
+.stock button.amt.from:hover{background:rgba(255,255,255,.12)}
+.stock .who{position:absolute;left:15px;top:17px;display:grid;place-items:center;width:18px;height:18px;border:1.5px solid #d9b35a;border-radius:50%;background:#fffaf0}.stock .who .ico{width:15px;height:15px}
+.came,.sl small.came{font:700 14px/1 var(--sc,serif);font-style:normal;color:#9fe0bd}
+.came.none,.sl small.came.none{color:#e8a58c}
+@media (min-width:1000px){.came,.sl small.came{color:#1f6b4c}.came.none,.sl small.came.none{color:var(--bad)}.stock button.amt.from:hover{background:#efe6d2}}
