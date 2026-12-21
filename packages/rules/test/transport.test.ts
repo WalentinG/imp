@@ -131,6 +131,14 @@ test('П9, П10: прогноз перевозки по состоянию со�
   assert.deepEqual(forecast(kept).shipment, booked(kept).shipment);
 });
 
+test('Щ13, Щ14: прогноз с числом трюмов от экрана — без уходящих в море; деление урезается до него', () => {
+  const game = turn(built(solo(fleet(3)), PORT), [holds({ wool: 2, timber: 1 })]);
+  const forecast = (n: number) => cargoForecast(game.board, game.state.settings, pol(game), civ(game), tec(game), nav(game), game.state.modules.transport as TransportState, 'portugal', n).shipment;
+  assert.equal(forecast(1).holdsUsed, 1);
+  assert.deepEqual(forecast(1).byWater, { wool: 1 }); // урезано с конца порядка товаров
+  assert.deepEqual(forecast(3), booked(game).shipment);
+});
+
 test('П12: связь рвётся, если область на пути к столице захвачена, и возвращается, когда область отбита', () => {
   // Дорога из столицы в лес (5,2) области 2 идёт через пашню (5,3) области 3.
   const game = built(solo(), { roads: [[4, 4, 5, 4], [5, 4, 5, 3], [5, 3, 5, 2]], levels: [[5, 2, 1]] });

@@ -80,7 +80,8 @@ export function freeHolds(events: readonly GameEvent[], power: PowerId): number 
   return heldIn(events, power) - booked.holds;
 }
 
-/** Прогноз для экрана: что перевозка повезла бы державе, если бы ход начался сейчас, — тот же расчёт, что в фазе 0, с трюмами дома и нынешним делением (П5–П10). */
+/** Прогноз для экрана: что перевозка повезла бы державе, если бы ход начался сейчас, — тот же расчёт, что в фазе 0, с трюмами дома и нынешним делением (П5–П10).
+ * `holds` — трюмы хода, если экран знает их точнее: без кораблей, которым велено выйти в море (Щ13). */
 export function cargoForecast(
   board: Board,
   settings: Settings,
@@ -90,8 +91,9 @@ export function cargoForecast(
   navy: DeepReadonly<NavyState>,
   transport: DeepReadonly<TransportState>,
   power: PowerId,
+  holds: number = holdsOf(navy, power),
 ): Load {
-  return ship(board, settings, politics, land, science, power, holdsOf(navy, power), (transport.split[power] as Bundle | null | undefined) ?? null);
+  return ship(board, settings, politics, land, science, power, holds, (transport.split[power] as Bundle | null | undefined) ?? null);
 }
 
 /** П1–П5, П7, П12, Ж6, Ж7: связь клеток державы со столицей. Уровень дорог — у науки (У19). */
