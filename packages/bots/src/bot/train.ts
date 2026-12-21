@@ -4,7 +4,7 @@ import { LUXURIES, WORKERS, WORKER_LEVELS, type Bundle, type WorkerLevel } from 
 import type { Workers } from '@imp/rules/modules/industry';
 import type { Lots } from '@imp/rules/modules/trade';
 import { trainingOpen } from '@imp/rules/modules/technology';
-import { HANDS } from './muster.ts';
+import { HANDS, drafts } from './muster.ts';
 import { ind, rich, shelf, tec } from './parts.ts';
 
 /** Сперва выше: мастер из ремесленника даёт больше всех, а роскоши новой не просит. */
@@ -31,6 +31,8 @@ export function train(game: Game, power: PowerId): { orders: Order[]; cost: Bund
     if (!trainingOpen(tec(game), power, level) || left.paper < paper || left.money < money) continue;
     // Новый подмастерье ест роскошь, остальные её уже едят; крестьяне нужны полкам.
     if (level === 'apprentice' && (workers.peasant.total <= HANDS || luxuries(game, power) < trainedOf(workers) + 1)) continue;
+    // Ъ51: кого ждут полки, того не учат: еда держит едоков, и лишний труд богатому не нужен, а полк нужен.
+    if (level === 'apprentice' && drafts(game, power)) continue;
     if (workers[below(level)].total < 1) continue;
     plan[level] = 1;
     left.paper -= paper;

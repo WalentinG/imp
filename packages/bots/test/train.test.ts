@@ -21,18 +21,26 @@ function school(goods: object, [peasants, apprentices, journeymen]: number[], kn
 const lessons = (game: Game): Order | undefined => bot(game, US).find((o) => o.order === 'train');
 
 test('Ъ50: богатый учит по одному на каждый открытый уровень, сперва выше; бедный не учит', () => {
-  const game = school({ money: 9000, sugar: 3 }, [13, 1, 0]);
+  const game = school({ money: 9000, sugar: 3 }, [10, 1, 0]);
   const order = lessons(game)!;
   assert.deepEqual(order.plan, { journeyman: 1, apprentice: 1 });
   assert.ok(validate(game, order).ok);
-  assert.equal(lessons(school({ money: 2999, sugar: 3 }, [13, 1, 0])), undefined);
-  assert.equal(lessons(school({ money: 9000, sugar: 3 }, [13, 0, 0], ['landEnclosure'])), undefined);
+  assert.equal(lessons(school({ money: 2999, sugar: 3 }, [10, 1, 0])), undefined);
+  assert.equal(lessons(school({ money: 9000, sugar: 3 }, [10, 0, 0], ['landEnclosure'])), undefined);
 });
 
 test('Ъ50: нового подмастерья — только с роскошью на всех обученных и на него и если крестьян останется больше четырёх', () => {
-  assert.deepEqual(lessons(school({ money: 9000, sugar: 1 }, [13, 1, 0]))!.plan, { journeyman: 1 });
-  assert.deepEqual(lessons(school({ money: 9000, hats: 2 }, [13, 1, 0]))!.plan, { journeyman: 1, apprentice: 1 });
+  assert.deepEqual(lessons(school({ money: 9000, sugar: 1 }, [10, 1, 0]))!.plan, { journeyman: 1 });
+  assert.deepEqual(lessons(school({ money: 9000, hats: 2 }, [10, 1, 0]))!.plan, { journeyman: 1, apprentice: 1 });
   assert.equal(lessons(school({ money: 9000, sugar: 9 }, [4, 0, 0])), undefined);
+});
+
+test('Ъ51: богатый с рабочими больше двенадцати крестьян не учит — их ждут полки; обученных поднимает', () => {
+  const game = school({ money: 9000, sugar: 9 }, [13, 1, 0]);
+  const order = lessons(game)!;
+  assert.deepEqual(order.plan, { journeyman: 1 });
+  assert.ok(validate(game, order).ok);
+  assert.deepEqual(lessons(school({ money: 9000, sugar: 9 }, [10, 1, 0]))!.plan, { journeyman: 1, apprentice: 1 });
 });
 
 test('Ъ50: роскошь на два пайка всех обученных и на ученика держит и бедный, не продаёт её и делает раньше прочего', () => {
