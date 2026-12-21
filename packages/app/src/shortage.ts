@@ -1,17 +1,16 @@
 // Чего отряду не хватает на его работу и кто это даст (Г11, Г20, Р1): отряд стоит без дела — игрок видит почему и что сделать. DOM нет.
 import type { Game, PowerId } from '@imp/rules';
 import { FORT_WORK, LEVEL_WORK, PORT_WORK, RAIL_WORK, TOWN_WORK, RECIPES, RECIPE_IDS, roadWork, type Bundle, type Good, type RecipeId } from '@imp/rules/content';
-import { CIVILIANS, fortOf, type CiviliansState, type Unit } from '@imp/rules/modules/civilians';
+import type { Unit } from '@imp/rules/modules/civilians';
 import { POLITICS, ownerOf, type PoliticsState } from '@imp/rules/modules/politics';
 import { STOCK, type StockState } from '@imp/rules/modules/stock';
-import { TECHNOLOGY, recipeOpen, type TechnologyState } from '@imp/rules/modules/technology';
+import { TECHNOLOGY, fortCap, recipeOpen, townsOpen, type TechnologyState } from '@imp/rules/modules/technology';
 import type { Draft } from './draft.ts';
 import { planOf } from './economyOrders.ts';
 import { leftOf } from './economyLimits.ts';
 import { workerFor, type Worker } from './supply.ts';
 import { checkDeal, dealOf } from './tradeOrders.ts';
-import { portSpots } from './portSpots.ts';
-import { choices, specOf, targets, workAt } from './unitOrders.ts';
+import { specOf, targets, workAt } from './unitOrders.ts';
 
 /** Откуда товар: сделать в «Хозяйстве», купить на «Рынке» или сырьё для него даст отряд на карте. */
 export type Source = 'make' | 'buy' | Worker;
@@ -69,23 +68,22 @@ export interface Price {
   readonly sign: string;
   readonly label: string;
   readonly cost: Bundle;
+  /** Ещё не открыто наукой: столбец бесцветный, но цена видна. */
+  readonly off?: boolean;
 }
 
 const ROMAN = ['', 'I', 'II', 'III', 'IV'];
 
-/** Г11–Г26: цены работ отряда — дорога, порт и форт там, где они возможны или упираются в материалы; уровни клетки и город; рельсы. */
+/** Г11–Г26: все работы отряда с ценами — дорога, порт, форт I–III; уровни клетки и город; рельсы. Не открытое наукой — `off`. */
 export function pricesOf(seen: Game, unit: Unit): Price[] {
-  const here = seen.board.cells[unit.cell]!;
-  const near = choices(seen, unit).filter(({ verdict }) => verdict.ok || verdict.reason === SHORT).map(({ order }) => order.order);
-  const fort = FORT_WORK[fortOf(seen.state.modules[CIVILIANS] as CiviliansState, here.id) + 1];
+  const tech = seen.state.modules[TECHNOLOGY] as TechnologyState;
   switch (unit.kind) {
     case 'engineer': return [
-      { sign: 'road', label: '', cost: roadWork(here.code, here.code).cost },
-      // Якоря на берегах обещают порт: цена его видна сразу, а не только когда инженер уже на берегу.
-      ...(near.includes('port') || portSpots(seen, unit).length ? [{ sign: 'port', label: '', cost: PORT_WORK.cost }] : []),
-      ...(near.includes('fort') && fort ? [{ sign: 'fort', label: '', cost: fort.cost }] : []),
+      { sign: 'road', label: '', cost: roadWork(seen.board.cells[unit.cell]!.code, seen.board.cells[unit.cell]!.code).cost },
+      { sign: 'port', label: '', cost: PORT_WORK.cost },
+      ...[1, 2, 3].map((n) => ({ sign: 'fort', label: ROMAN[n]!, cost: FORT_WORK[n]!.cost, off: n > fortCap(tech, unit.power) })),
     ];
-    case 'builder': return [...[1, 2, 3, 4].map((n) => ({ sign: 'improve', label: ROMAN[n]!, cost: LEVEL_WORK[n]!.cost })), { sign: 'town', label: '', cost: TOWN_WORK.cost }];
+    case 'builder': return [...[1, 2, 3, 4].map((n) => ({ sign: 'improve', label: ROMAN[n]!, cost: LEVEL_WORK[n]!.cost })), { sign: 'town', label: '', cost: TOWN_WORK.cost, off: !townsOpen(tech, unit.power) }];
     case 'railBuilder': return [{ sign: 'rail', label: '', cost: RAIL_WORK.cost }];
     default: return [];
   }
@@ -103,7 +101,8 @@ export function stuffOf(seen: Game, draft: Draft, me: PowerId, prices: readonly 
   const goods = [...new Set(prices.flatMap(({ cost }) => Object.keys(cost)))].filter((g) => g !== 'money') as Good[];
   return goods.map((good) => {
     const have = leftOf(seen, draft, me, good);
-    const least = Math.min(...prices.map(({ cost }) => cost[good] ?? Infinity));
-    return { good, have, ...(have < least ? sourceOf(seen, draft, me, good) : { source: null, coming: false }) };
+    // Кто даст товар — только для открытых работ: под закрытую наукой зазывать на рынок незачем.
+    const least = Math.min(...prices.filter(({ off }) => !off).map(({ cost }) => cost[good] ?? Infinity));
+    return { good, have, ...(least < Infinity && have < least ? sourceOf(seen, draft, me, good) : { source: null, coming: false }) };
   });
 }

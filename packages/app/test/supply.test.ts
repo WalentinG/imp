@@ -103,8 +103,8 @@ test('Г11, Р1: строителю того же не хватает; зака�
   assert.deepEqual(list.map((l) => [l.source, l.coming]), [['make', true], ['buy', true]]);
 });
 
-test('Г11, Г20, Г21: цены работ в панели — у инженера дорога и порт у моря, у строителя уровни I–IV и город, у исследователя нет', () => {
-  assert.deepEqual(pricesOf(seen, engineer).map((p) => p.sign).slice(0, 1), ['road']);
+test('Г11, Г20, Г21, Г26: цены работ в панели — у инженера всегда дорога, порт и форт I–III (не открытое наукой — off), у строителя уровни I–IV и город, у исследователя нет', () => {
+  assert.deepEqual(pricesOf(seen, engineer).map((p) => p.sign + p.label + (p.off ? '-' : '')), ['road', 'port', 'fortI', 'fortII-', 'fortIII-']);
   assert.deepEqual(pricesOf(seen, builder).map((p) => p.sign + p.label), ['improveI', 'improveII', 'improveIII', 'improveIV', 'town']);
   assert.deepEqual(pricesOf(seen, builder)[3]!.cost, { lumber: 16, castIron: 16 });
   const explorer = land.units.find((u) => u.power === 'england' && u.kind === 'explorer') as Unit;

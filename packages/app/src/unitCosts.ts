@@ -24,9 +24,9 @@ function stuff({ good, have, source, coming }: Stuff, supply: (source: Source) =
 }
 
 /** Шапка столбца: значок работы и уровень. */
-function head({ sign, label, cost }: Price): HTMLElement {
+function head({ sign, label, cost, off }: Price): HTMLElement {
   const said = `${titled(workName(sign === 'improve' ? 'level' : sign))}${label ? ` ${label}` : ''}: ` + Object.entries(cost).map(([g, n]) => `${word('good', g)} ${n}`).join(', ');
-  return el('span', { className: 'work', title: said, role: 'img', ariaLabel: said }, picture(sign === 'town' ? 'town' : `sign:${sign}`), label ? el('i', { textContent: label }) : null);
+  return el('span', { className: off ? 'work off' : 'work', title: off ? `${said}. Нужна наука` : said, role: 'img', ariaLabel: said }, picture(sign === 'town' ? 'town' : `sign:${sign}`), label ? el('i', { textContent: label }) : null);
 }
 
 /** Пусто — у отряда работ за материалы нет (исследователь, купец). */
@@ -36,10 +36,10 @@ export function unitCosts(seen: Game, draft: Draft, unit: Unit, supply: (source:
   const list = stuffOf(seen, draft, unit.power, prices);
   const stuck = lacks(seen, draft, unit);
   const say = stuck.length ? (stuck.every((l) => l.coming) ? 'будут через ход' : 'нет материалов') : '';
-  // Таблица: строка — товар и сколько его есть, столбец — работа и её цена; чего на работу нет, то красное.
-  const rows = list.flatMap((s) => [stuff(s, supply), ...prices.map(({ cost }) => {
+  // Таблица: строка — товар и сколько его есть, столбец — работа и её цена; чего на работу нет, то красное; не открытое наукой — бесцветное.
+  const rows = list.flatMap((s) => [stuff(s, supply), ...prices.map(({ cost, off }) => {
     const n = cost[s.good];
-    return el('b', { className: n !== undefined && s.have < n ? 'price bad' : 'price', textContent: n === undefined ? '' : String(n) });
+    return el('b', { className: off ? 'price off' : n !== undefined && s.have < n ? 'price bad' : 'price', textContent: n === undefined ? '' : String(n) });
   })]);
   const table = el('div', { className: 'table', role: 'group', ariaLabel: 'Цены работ и склад' }, el('span', { className: 'corner', textContent: say || 'есть' }), ...prices.map(head), ...rows);
   table.style.setProperty('--n', String(prices.length));
