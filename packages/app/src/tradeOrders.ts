@@ -2,10 +2,12 @@
 // Без приказа действует план, который помнит движок (Т3); план, равный ему, приказа не требует.
 import type { Game, Order, PowerId, Verdict } from '@imp/rules';
 import { NAVY, holdsOf, type NavyState } from '@imp/rules/modules/navy';
+import { TECHNOLOGY, type TechnologyState } from '@imp/rules/modules/technology';
 import { TRADE, type Lots, type TradePlan, type TradeState } from '@imp/rules/modules/trade';
 import { check, type Draft } from './draft.ts';
 import { shelfOf } from './economyNeeds.ts';
 import { holdSplitOf } from './holdSplit.ts';
+import { closedGood, opensGood } from './stockShelf.ts';
 
 /** Сторона плана: купить до скольких или продать сколько. */
 export type Side = 'bids' | 'offers';
@@ -73,10 +75,12 @@ export function withDeal(seen: Game, draft: Draft, me: PowerId, good: string, n:
 
 /**
  * Можно ли поставить такую сделку и почему нет; убавить прежнюю можно всегда.
- * Сверх движка: все сделки вместе не больше свободных трюмов — иначе движок урежет их в ходе молча (Б1).
+ * Сверх движка: все сделки вместе не больше свободных трюмов — иначе движок урежет их в ходе молча (Б1);
+ * неизученное, как в «Хозяйстве» (`closedGood`), не купить — продать имеющееся можно.
  */
 export function checkDeal(seen: Game, draft: Draft, me: PowerId, good: string, n: number): Verdict {
   const now = dealOf(seen, draft, me, good);
+  if (n > Math.max(0, now) && closedGood(seen.state.modules[TECHNOLOGY] as TechnologyState, me, good)) return { ok: false, reason: `нужна наука «${opensGood(good)}»` };
   const next = withDeal(seen, draft, me, good, n);
   const order = given(next, me);
   if (!order || smaller(n, now)) return { ok: true };

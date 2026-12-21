@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { TECH_IDS, isNewWorldTech } from '@imp/rules/content';
+import { STOCK, type StockState } from '@imp/rules/modules/stock';
+import { TECHNOLOGY, type TechnologyState } from '@imp/rules/modules/technology';
 import type { Deal } from '@imp/rules/modules/trade';
 import { check, seenOf } from '../src/draft.ts';
 import { begin, endTurn, findWorld, type Party } from '../src/party.ts';
 import { checkResearch, mostOf, openTechs, researchPlanOf, science, startOf, withResearch } from '../src/researchOrders.ts';
+import { closedGood } from '../src/stockShelf.ts';
 import { BRANCHES, chainsOf } from '../src/techFace.ts';
 import { gives } from '../src/techText.ts';
 import { checkDeal, dealOf, freeHolds, lotsOf, trade, tradePlanOf, withDeal, withLot } from '../src/tradeOrders.ts';
@@ -56,8 +59,8 @@ test('Часть 7: лишнее в плане одного товара не з
   const { me } = party;
   const seen = seenOf(party);
   const stale: Party['draft'] = [{ power: me, order: 'trade', bids: {}, offers: { paper: 99 } }];
-  assert.equal(checkDeal(seen, stale, me, 'coal', 1).ok, true);
-  assert.ok(check(seen, withDeal(seen, stale, me, 'coal', 1)[0]!).ok);
+  assert.equal(checkDeal(seen, stale, me, 'iron', 1).ok, true);
+  assert.ok(check(seen, withDeal(seen, stale, me, 'iron', 1)[0]!).ok);
 });
 
 test('Часть 7: каждая наука стоит в одной цепочке одного раздела; без Нового Света его наук нет', () => {
@@ -123,4 +126,22 @@ test('Часть 7, Ф1: сделки вместе не больше свобо�
   assert.match(more.ok ? '' : more.reason, /свободные трюмы/);
   assert.equal(checkDeal(seen, full, me, 'coal', free + 1).ok, false);
   assert.equal(checkDeal(seen, full, me, 'coal', free - 1).ok, true);
+});
+
+test('Часть 7: неизученное на рынке не купить — то же правило, что в «Хозяйстве»; продать имеющееся можно', () => {
+  const party = start();
+  const { me } = party;
+  const seen = seenOf(party);
+  const tech = seen.state.modules[TECHNOLOGY] as TechnologyState;
+  assert.equal(closedGood(tech, me, 'steel'), true, 'сталь до «Тигельной плавки» закрыта');
+  assert.equal(closedGood(tech, me, 'coal'), true, 'уголь идёт только в сталь');
+  assert.equal(closedGood(tech, me, 'iron'), false, 'железо идёт и в чугун');
+  const steel = checkDeal(seen, [], me, 'steel', 1);
+  assert.match(steel.ok ? '' : steel.reason, /нужна наука «.+»/);
+  assert.equal(checkDeal(seen, [], me, 'coal', 1).ok, false);
+  assert.equal(checkDeal(seen, [], me, 'iron', 1).ok, true);
+  const stock = seen.state.modules[STOCK] as StockState;
+  const rich = { ...seen, state: { ...seen.state, modules: { ...seen.state.modules, [STOCK]: { ...stock, [me]: { ...stock[me]!, steel: 2 } } } } };
+  assert.equal(checkDeal(rich, [], me, 'steel', -1).ok, true, 'имеющееся продать можно');
+  assert.equal(checkDeal(rich, [], me, 'steel', 1).ok, false);
 });
