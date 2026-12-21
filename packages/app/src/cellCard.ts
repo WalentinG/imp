@@ -269,7 +269,7 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     // Выбраны свои войска — речь о них: сведения о клетке не нужны.
     const head = el('div', { className: 'about' }, el('h3', { textContent: titled(title!) }), info.where && line(info.where, 'where'), !here() && info.gives && yieldRow(info.gives, actions.goTo, levelTail(growth)));
     // Под шапкой во всю ширину: что делать с клеткой и прочие сведения.
-    const facts = here() ? null : el('div', { className: 'facts' },
+    const facts = here() ? null : el('div', { className: 'cellfacts' },
       ...(growth ? growthRows(growth, act) : []),
       ...(carry ? carryRows(carry, growth?.good ?? null, growth ? growth.now : null, act) : []),
       about.length > 0 && line(about.join(' · ')),
