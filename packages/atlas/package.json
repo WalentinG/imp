@@ -7,7 +7,7 @@
   "scripts": {
     "party": "node --disable-warning=ExperimentalWarning party.mjs",
     "build": "node build.cjs && npm run -s party",
-    "test": "npm run -s build && node test.cjs && node interaction.cjs && node map.cjs",
+    "test": "npm run -s build && node test.cjs && node interaction.cjs && node cities.cjs && node map.cjs",
     "proof": "node proof.cjs",
     "ranges": "node ranges.cjs",
     "show": "node show.cjs"
