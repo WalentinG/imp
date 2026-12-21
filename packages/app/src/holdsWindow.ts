@@ -30,6 +30,8 @@ export function holdsWindow(party: Party, set: (next: Draft) => Party): HTMLElem
   let now = party;
   /** Почему последнее касание не прошло. */
   let why = '';
+  /** Чей товар в причине: значком перед ней, а не словом. */
+  let whyGood: Good | null = null;
   const close = (): void => root.remove();
   const shut = el('button', { type: 'button', className: 'tree-close', title: 'Закрыть', ariaLabel: 'Закрыть', textContent: '×', onclick: close });
   const sheet = el('div', { className: 'sheet holds', role: 'dialog', ariaModal: 'true', ariaLabel: 'Перевозка' });
@@ -57,7 +59,7 @@ export function holdsWindow(party: Party, set: (next: Draft) => Party): HTMLElem
       const said = full ? `${name}: везти ${target}` : `${name}: везти ${k}`;
       return el('button', {
         type: 'button', className: `crate${full ? ' full' : ''}${open ? '' : ' shut'}`, title: said, ariaLabel: said,
-        onclick: () => (open ? put(withHold(seen, now.draft, now.me, r.good, target)) : ((why = reason(r.good, target)), show())),
+        onclick: () => (open ? put(withHold(seen, now.draft, now.me, r.good, target)) : ((why = reason(r.good, target)), (whyGood = r.good), show())),
       });
     };
     const said = `${name}: ждёт в портах ${r.waiting}, повезут ${r.loaded}${left ? `, пропадёт ${left}` : ''}`;
@@ -70,7 +72,7 @@ export function holdsWindow(party: Party, set: (next: Draft) => Party): HTMLElem
 
   function reason(good: Good, n: number): string {
     const verdict = checkHold(seenOf(now), now.draft, now.me, good, n);
-    return verdict.ok ? '' : `${titled(word('good', good))}: ${verdict.reason}`;
+    return verdict.ok ? '' : titled(verdict.reason);
   }
 
   function show(): void {
@@ -108,7 +110,7 @@ export function holdsWindow(party: Party, set: (next: Draft) => Party): HTMLElem
       el('div', { className: `tomarket${asks > split.market ? ' bad' : ''}` }, icon('Рынок'), el('span', { textContent: 'Рынку трюмов: ' }), el('b', { textContent: String(split.market) }),
         split.own && el('button', { type: 'button', className: 'even', textContent: 'Поровну', title: 'вернуть деление движку: поровну между товарами портов', onclick: () => put(evenHolds(seen, now.draft, now.me)) }),
         asks > split.market && el('small', { textContent: `план рынка просит ${asks} — лишнее не купят и не продадут` })),
-      el('p', { className: 'why soft', ariaLive: 'polite', textContent: why }));
+      el('p', { className: 'why soft', ariaLive: 'polite', ariaLabel: why && whyGood ? `${titled(word('good', whyGood))}: ${why}` : why }, why && whyGood && icon(whyGood), why));
   }
 
   show();

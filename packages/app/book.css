@@ -210,7 +210,7 @@
 .holds .tomarket{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:4px 0 0;font-size:18px}.holds .tomarket .ico{width:30px;height:30px}
 .holds .tomarket small{flex-basis:100%;font-size:14px}.holds .tomarket.bad small{color:#9a3d1e}
 .holds .even{margin-left:auto;padding:5px 12px;border:1px solid #c9b383;border-radius:14px;background:#fffaf0;font:600 14px/1 Alegreya,serif;color:inherit;cursor:pointer}.holds .even:hover{background:#efe3c4}
-.holds .calm{margin:2px 0;color:#6f624a}.holds .why{min-height:1.2em;margin:0;font-size:14px;color:#9a3d1e}
+.holds .calm{margin:2px 0;color:#6f624a}.holds .why{min-height:1.2em;margin:0;font-size:14px;color:#9a3d1e}.holds .why .ico{width:22px;height:22px;vertical-align:middle;margin-right:4px}
 .food .fsum{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:2px}
 .food .ft{display:grid;justify-items:center;min-width:92px;padding:6px 10px;border:1px solid #d9c79f;border-radius:8px;background:#fffaf0cc}
 .food .ft small{font:italic 14px/1.2 Alegreya,serif;color:#6f624a}.food .ft b{font:700 28px/1.1 Alegreya,serif}
