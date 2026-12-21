@@ -74,3 +74,17 @@ test('Касание полками: своя другая область — п
   const here = board.cells.find((c) => c.province === province && !c.terrain?.water)!;
   assert.equal(troopAnswer(seen, me, troops, [], here.x, here.y), null);
 });
+
+test('Г21: дальний берег под порт — якорь на карте; касание ведёт инженера туда, и там движок примет порт', () => {
+  const seen = seenOf(party);
+  const unit = unitOf(party, 'engineer');
+  const shores = unitHints(seen, unit).filter((h) => h.sign === 'port' && cellAt(seen.board, h.x, h.y)!.id !== unit.cell);
+  assert.ok(shores.length);
+  for (const { x, y } of shores) {
+    const [go] = unitAnswer(seen, unit, x, y)!.acts;
+    assert.equal(go!.order.order, 'move');
+    assert.equal(go!.sign, 'port');
+  }
+  const capital = seen.board.cells[capitalOf(politics(seen), me)!]!;
+  assert.ok(!shores.some((h) => h.x === capital.x && h.y === capital.y), 'у столицы порт уже есть');
+});

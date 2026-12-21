@@ -10,6 +10,7 @@ import { planOf } from './economyOrders.ts';
 import { leftOf } from './economyLimits.ts';
 import { workerFor, type Worker } from './supply.ts';
 import { checkDeal, dealOf } from './tradeOrders.ts';
+import { portSpots } from './portSpots.ts';
 import { choices, specOf, targets, workAt } from './unitOrders.ts';
 
 /** Откуда товар: сделать в «Хозяйстве», купить на «Рынке» или сырьё для него даст отряд на карте. */
@@ -80,7 +81,8 @@ export function pricesOf(seen: Game, unit: Unit): Price[] {
   switch (unit.kind) {
     case 'engineer': return [
       { sign: 'road', label: '', cost: roadWork(here.code, here.code).cost },
-      ...(near.includes('port') ? [{ sign: 'port', label: '', cost: PORT_WORK.cost }] : []),
+      // Якоря на берегах обещают порт: цена его видна сразу, а не только когда инженер уже на берегу.
+      ...(near.includes('port') || portSpots(seen, unit).length ? [{ sign: 'port', label: '', cost: PORT_WORK.cost }] : []),
       ...(near.includes('fort') && fort ? [{ sign: 'fort', label: '', cost: fort.cost }] : []),
     ];
     case 'builder': return [...[1, 2, 3, 4].map((n) => ({ sign: 'improve', label: ROMAN[n]!, cost: LEVEL_WORK[n]!.cost })), { sign: 'town', label: '', cost: TOWN_WORK.cost }];

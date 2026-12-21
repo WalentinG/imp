@@ -10,6 +10,7 @@ import { civilians } from './cellInfo.ts';
 import { check } from './draft.ts';
 import { apart, attack, attackReach, landingReach, march, marchReach, mission, sail, sailReach, whole, type Point } from './forceOrders.ts';
 import { plain } from './orderWords.ts';
+import { portAt, portSpots } from './portSpots.ts';
 import { roadAims, roadless } from './supply.ts';
 import { aimed, choices, specOf, targets, workAt } from './unitOrders.ts';
 import { hiddenCells } from './unknown.ts';
@@ -87,6 +88,8 @@ export function unitAnswer(seen: Game, unit: Unit, x: number, y: number): Answer
   if (work.verdict.ok) return { acts: [workAct(seen, unit, work.order, work.label)], ask: work.order.order === 'buy' };
   const step = aimed(unit, 'move', x, y);
   const go = check(seen, step).ok ? [act('sign:move', 'Идти сюда', step)] : [];
+  // Г21: берег, где инженер потом поставит порт, — переход с якорем.
+  if (go.length && portAt(seen, unit, cell)) return { acts: [act('port', 'Идти ставить порт', step)] };
   // Инженер и путеец работают только рядом с собой: дальняя клетка — переход.
   if (go.length && (unit.kind === 'engineer' || unit.kind === 'railBuilder')) return { acts: go };
   const mine = ownerOf(seen.board, politics(seen), cell.id) === unit.power;
@@ -155,7 +158,10 @@ export function unitHints(seen: Game, unit: Unit): Hint[] {
     const goods = aims.get(cellOf(o));
     return goods ? { ...at, goods } : { ...at, far: true };
   };
-  return [...orders.map(hint), ...(here ? [{ x, y, sign: here.order.order }] : [])];
+  const near = orders.map(hint);
+  // Г21: дальние берега под порт — якорем, чтобы было видно, куда вести инженера.
+  const shores = portSpots(seen, unit).filter((o) => !near.some((h) => h.x === o.x && h.y === o.y)).map((o) => ({ x: Number(o.x), y: Number(o.y), sign: 'port' }));
+  return [...near, ...shores, ...(here ? [{ x, y, sign: here.order.order }] : [])];
 }
 
 /** Куда полкам или кораблям можно сейчас: области и зоны моря целиком, по списку на каждую, и значки того, что там будет. */
