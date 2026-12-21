@@ -29,6 +29,8 @@ export interface CardActions {
   draft(next: Draft): void;
   /** Записать, кто в этот ход стоит без приказа; экран в ответ зовёт `show`. */
   rest(names: readonly string[]): void;
+  /** Записать спящих полков и корабли (`party.asleep`); экран в ответ зовёт `show`. */
+  sleep(names: readonly string[]): void;
   mark(next: Partial<Marks>): void;
   focus(x: number, y: number, onlyHidden?: boolean): void;
   /** Выбор у клетки; `null` — убрать. */
@@ -61,6 +63,8 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
   let troops: Key = 'regiments';
   /** Кого игрок оставил стоять в этот ход: `party.resting`. */
   let resting: ReadonlySet<string> = new Set(first.resting);
+  /** Спящие полки и корабли: `party.asleep`. */
+  let asleep: ReadonlySet<string> = new Set(first.asleep);
   /** Где в этот ход стоят свои полки и корабли. */
   let stops: readonly Stop[] = [];
   /** Полки или корабли клетки выбраны: касание местности — приказ им. Клетку просто смотрят — `false`. */
@@ -96,7 +100,7 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
   }
   /** Закрыть карточку: ни отряда, ни клетки. */
   const close = (): void => ((picked = null), (armed = false), choose(undefined));
-  const waits = (stop: Stop): boolean => waitingAt(stop, party.draft, resting).length > 0;
+  const waits = (stop: Stop): boolean => waitingAt(stop, party.draft, asleep).length > 0;
   /** Остановка, чьи полки или корабли сейчас в карточке. */
   function stopHere(): Stop | undefined {
     const cell = !chosen && armed && picked ? cellAt(seen.board, picked.x, picked.y) : undefined;
@@ -151,12 +155,12 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     if (given && stop && !waits(stop) && others()) return nextAfter(stop.id);
     if (picked) actions.focus(picked.x, picked.y, true);
   }
-  const force = forceCard({ draft: orderForces, wake: (name) => actions.rest(party.resting.filter((id) => id !== name)), redraw: () => ((question = null), render()) });
+  const force = forceCard({ draft: orderForces, wake: (name) => actions.sleep(party.asleep.filter((id) => id !== name)), redraw: () => ((question = null), render()) });
   const rest = (names: readonly string[]): void => actions.rest([...party.resting, ...names]);
-  /** Отмеченные стоят до конца хода. Кто ещё ждёт на этой остановке, отмечен заново; никого — очередь идёт дальше. */
+  /** Отмеченные спят, пока их не разбудят. Кто ещё ждёт на этой остановке, отмечен заново; никого — очередь идёт дальше. */
   function stay(stop: Stop, names: readonly string[]): void {
     force.mark(stop.names);
-    rest(names);
+    actions.sleep([...party.asleep, ...names]);
     if (!waits(stop) && others()) next();
   }
 
@@ -211,10 +215,10 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
       return [panel];
     }
     const [left, stop] = [others(), stopHere()];
-    const still = stop ? force.marked(party, waitingAt(stop, party.draft, resting)) : [];
+    const still = stop ? force.marked(party, waitingAt(stop, party.draft, asleep)) : [];
     // Над списком войск: у большого флота он длиннее карточки.
     const call = left || still.length ? el('div', { className: 'does' },
-      still.length > 0 && brass('stay', 'Отмеченные пусть стоят до конца хода', () => stay(stop!, still)),
+      still.length > 0 && brass('stay', 'Спать: не ждать приказа, пока не разбудят', () => stay(stop!, still)),
       left > 0 && brass('next', `Следующий, ждут приказа: ${left}`, next, left)) : null;
     // Выбирать нечего и никто не ждёт — карточки нет, карта вся видна.
     if (!picked) return [call];
@@ -253,8 +257,10 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     const past = !chosenNow ? [] : orders.filter((o) => (unit ? o.names.includes(unit.id) : o.key === key && o.to.x === chosenNow.x && o.to.y === chosenNow.y) && (o.from.x !== o.to.x || o.from.y !== o.to.y)).map((o) => o.from);
     const queued: Chosen[] = [...queue().map((u) => ({ ...cellOf(u), owner: party.me, kind: u.kind })), ...stops.filter(waits).map((s) => ({ ...s.at, owner: party.me, kind: s.key === 'ships' ? 'fleet' : 'army' }))];
     const idleNow = queued.filter((w) => !(chosenNow && w.x === chosenNow.x && w.y === chosenNow.y && w.kind === chosenNow.kind));
-    const asleep = sleeping(seen, party.draft, party.me).map((u) => ({ ...cellOf(u), owner: party.me, kind: u.kind }));
-    actions.mark({ past, waiting: idleNow, sleeping: asleep, chosen: chosenNow, picked: picked && `${picked.x},${picked.y}`, hints, aim, orders, barren: unit ? barrenFor(seen, unit).map(({ x, y }) => ({ x, y })) : [], zones, sent });
+    // Спит остановка, где все спят и приказа никому нет: её фигура приглушена, как у спящего отряда.
+    const napping = stops.filter((s) => s.names.every((name) => asleep.has(name) && !forceOrderOf(party.draft, s.key, name)));
+    const dozing = [...sleeping(seen, party.draft, party.me).map((u) => ({ ...cellOf(u), owner: party.me, kind: u.kind })), ...napping.map((s) => ({ ...s.at, owner: party.me, kind: s.key === 'ships' ? 'fleet' : 'army' }))];
+    actions.mark({ past, waiting: idleNow, sleeping: dozing, chosen: chosenNow, picked: picked && `${picked.x},${picked.y}`, hints, aim, orders, barren: unit ? barrenFor(seen, unit).map(({ x, y }) => ({ x, y })) : [], zones, sent });
     // Говорить не о чем: на телефоне «Следующий» висит на карте, а не занимает под ней полосу.
     root.classList.toggle('lone', !picked && !chosen);
     fill(root, ...body());
@@ -360,6 +366,7 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
       party = now;
       seen = seenOf(now);
       resting = new Set(now.resting);
+      asleep = new Set(now.asleep);
       if (!fresh) return render();
       // Новый ход: первый ждущий уже выбран, как в оригинале, — тот, с кого игрок начал прошлый ход; карта сразу на нём.
       stops = forceStops(now.game, now.me);

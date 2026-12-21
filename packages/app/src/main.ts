@@ -43,6 +43,11 @@ function play(party: Party, fresh = false): void {
         keep(shelf, now);
         return now;
       },
+      setAsleep(asleep) {
+        now = { ...now, asleep };
+        keep(shelf, now);
+        return now;
+      },
       toStart,
     }),
   );

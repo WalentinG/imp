@@ -1,0 +1,28 @@
+// Сон полков и кораблей: спящих очередь не предлагает, пока игрок их не разбудит касанием или приказом. Движок о сне войск не знает — это забота экрана. DOM здесь нет.
+import type { Game, Order, PowerId } from '@imp/rules';
+import { ARMY, type ArmyState } from '@imp/rules/modules/army';
+import { NAVY, type NavyState } from '@imp/rules/modules/navy';
+import { POLITICS, capitalOf, type PoliticsState } from '@imp/rules/modules/politics';
+
+/** Свои полки в области столицы и корабли в её порту: дома они спят сами, без приказа «спать». */
+export function homeForces({ board, state }: Game, me: PowerId): string[] {
+  const capital = board.cells[capitalOf(state.modules[POLITICS] as PoliticsState, me)]?.province;
+  const { regiments } = state.modules[ARMY] as ArmyState;
+  const { ships } = state.modules[NAVY] as NavyState;
+  return [
+    ...regiments.filter((r) => r.owner === me && capital !== undefined && r.province === capital).map(({ id }) => id),
+    ...ships.filter((s) => s.owner === me && s.at === undefined && !s.mission).map(({ id }) => id),
+  ];
+}
+
+const ordered = (orders: readonly Order[]): Set<string> =>
+  new Set(orders.flatMap((o) => [...(Array.isArray(o.regiments) ? (o.regiments as string[]) : []), ...(Array.isArray(o.ships) ? (o.ships as string[]) : [])]));
+
+/** Кто спит в новом ходу: прежние спящие без приказа, если ещё живы, и все, кто дома. */
+export function nextAsleep(game: Game, me: PowerId, before: readonly string[], orders: readonly Order[]): string[] {
+  const { regiments } = game.state.modules[ARMY] as ArmyState;
+  const { ships } = game.state.modules[NAVY] as NavyState;
+  const alive = new Set([...regiments, ...ships].filter((f) => f.owner === me).map(({ id }) => id));
+  const sent = ordered(orders);
+  return [...new Set([...before.filter((id) => alive.has(id) && !sent.has(id)), ...homeForces(game, me)])];
+}

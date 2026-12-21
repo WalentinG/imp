@@ -15,7 +15,7 @@ import { word } from './words.ts';
 
 export interface ForceActions {
   draft(next: Draft): void;
-  /** Вернуть стоящего в очередь. */
+  /** Разбудить спящего: он снова ждёт приказа. */
   wake(name: string): void;
   redraw(): void;
 }
@@ -36,17 +36,17 @@ export interface ForceCard {
 }
 
 export function forceCard(actions: ForceActions): ForceCard {
-  /** С кого игрок снял отметку: по умолчанию отмечены все свободные, кроме оставленных стоять. С новым ходом отметки сбрасываются. */
+  /** С кого игрок снял отметку: по умолчанию отмечены все свободные, кроме спящих. С новым ходом отметки сбрасываются. */
   const off = new Set<string>();
   let turn: Party['game'] | null = null;
 
-  /** Совсем без отмеченных не бывает: после раздела оставшиеся снова отмечены все — свободные, а если свободных нет, то и оставленные стоять. */
+  /** Совсем без отмеченных не бывает: после раздела оставшиеся снова отмечены все — свободные, а если свободных нет, то и спящие. */
   function marked(party: Party, names: readonly string[]): string[] {
     if (party.game !== turn) off.clear();
     turn = party.game;
-    const going = names.filter((name) => !off.has(name) && !party.resting.includes(name));
+    const going = names.filter((name) => !off.has(name) && !party.asleep.includes(name));
     if (going.length || !names.length) return going;
-    const free = names.filter((name) => !party.resting.includes(name));
+    const free = names.filter((name) => !party.asleep.includes(name));
     if (!free.length) {
       const picked = names.filter((name) => !off.has(name));
       if (picked.length) return picked;
@@ -75,7 +75,7 @@ export function forceCard(actions: ForceActions): ForceCard {
       const going = marked(party, free.map(({ id }) => id));
       const chips = free.map((item) => {
         const on = going.includes(item.id);
-        const stands = party.resting.includes(item.id);
+        const stands = party.asleep.includes(item.id);
         const toggle = (): void => {
           // Последнего отмеченного не снять: приказ всегда кому-то идёт.
           if (on && going.length === 1) return;
@@ -86,7 +86,7 @@ export function forceCard(actions: ForceActions): ForceCard {
         };
         // Золотой ободок — кому пойдёт приказ; имя и состояние — в подсказке.
         const chip = button('', toggle, on ? 'tile on' : 'tile off');
-        chip.title = chip.ariaLabel = `${label(item)}${stands ? ', стоит' : ''}`;
+        chip.title = chip.ariaLabel = `${label(item)}${stands ? ', спит' : ''}`;
         chip.ariaPressed = String(on);
         chip.append(picture(item));
         return chip;
