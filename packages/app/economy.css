@@ -8,10 +8,9 @@
 .fig{display:block;flex:none;width:auto}
 span.fig{display:grid;place-items:center}
 
-/* Склад: на телефоне тёмная полоса сверху — две полки, «Сырьё» и «Изделия»; иконка, под ней число. Закрытое наукой — серый оттиск. */
+/* Склад: на телефоне тёмная полоса сверху — две полки без подписей — сырьё и изделия; иконка, под ней число. Закрытое наукой — серый оттиск. */
 .stock{display:flex;flex-direction:column;gap:4px;padding:6px 10px 8px;background:var(--sea);color:#fff}
-.shelf{display:flex;align-items:center;gap:8px}
-.shelf .sh{flex:none;width:52px;font:700 12px/1 var(--sc);color:#d9c79a}
+.shelf{display:flex;align-items:center;gap:8px}.shelf+.shelf{border-top:1px dotted rgba(217,199,154,.35)}
 .shelf .wares{flex:1;display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:2px}
 .amt{display:flex;align-items:center;gap:3px;white-space:nowrap}.amt .ico,.amt img.fig{width:30px;height:30px;object-fit:contain}
 .ware{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;padding:1px 0;border:0;border-radius:6px;background:none;color:inherit;font-family:inherit;font-size:14px;font-weight:700;line-height:1}
@@ -151,7 +150,7 @@ span.fig{display:grid;place-items:center}
   /* Склад — две строки ведомости справа от разделов: товары стоят столбцами, сырьё над изделиями */
   .stock{grid-area:stock;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 12px;justify-self:end;max-width:100%;padding:2px 4px 2px 14px;background:none;color:inherit}
   .shelf{grid-column:1;gap:10px;padding:1px 0}.shelf+.shelf{border-top:1px dotted #cdb98c}
-  .shelf .sh{width:auto;min-width:70px;font-size:15px;color:#8a7650}
+
   .shelf .wares{grid-template-columns:repeat(11,minmax(44px,62px));justify-content:start}
   .ware{flex-direction:row;justify-content:flex-start;gap:3px;padding:2px 3px;font:700 17px/1 var(--sc)}.ware .fig,.ware .ico{width:30px;height:30px}
   .stock .ware.bad b{color:var(--bad)}.ware.shut .fig{filter:grayscale(1) contrast(.8);opacity:.32}

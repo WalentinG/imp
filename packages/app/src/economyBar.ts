@@ -1,4 +1,4 @@
-// Склад «Хозяйства»: все товары хозяйства двумя полками — «Сырьё» и «Изделия», иконка и остаток после приказов хода под ней.
+// Склад «Хозяйства»: все товары хозяйства двумя полками без подписей — сырьё и изделия, иконка и остаток после приказов хода под ней.
 // Нуль бледный, нехватка красная, закрытый наукой — серый оттиск без числа, в подсказке — какая наука его откроет.
 // Сырьё с карты — кнопка: «+n» — сколько привезли за прошлый ход, не везли — значок того, кто сделает следующий шаг; касание ведёт на карту к нему.
 import type { Good } from '@imp/rules/content';
@@ -42,7 +42,8 @@ function ware({ good, n, shut, tech }: Ware, land: Land | null): HTMLElement {
 /** `extra` — то, что встаёт в конце склада: выручка рынка. */
 export function showStock(bar: HTMLElement, { seen, me }: Scene, draft: Draft, extra: HTMLElement | null = null, land: Land | null = null): void {
   const wares = shelfWares(seen, draft, me);
+  // Полки без подписей: их и так разделяет черта, а большим числам нужно место. Имя полки — только для чтения с экрана.
   const shelf = (title: string, raw: boolean): HTMLElement =>
-    el('div', { className: `shelf${raw ? ' raw' : ''}` }, el('span', { className: 'sh', textContent: title }), el('div', { className: 'wares' }, ...wares.filter((w) => w.raw === raw).map((w) => ware(w, land))));
+    el('div', { className: `shelf${raw ? ' raw' : ''}`, role: 'group', ariaLabel: title }, el('div', { className: 'wares' }, ...wares.filter((w) => w.raw === raw).map((w) => ware(w, land))));
   fill(bar, shelf('Сырьё', true), shelf('Изделия', false), extra);
 }
