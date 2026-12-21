@@ -11,3 +11,7 @@
 .menu .begin.bug{font-size:17px;line-height:1.15}
 .menu .begin.main{background:var(--sea);border-color:#c9a45a;color:#fff}
 .menu .begin.danger{background:var(--bad);border-color:var(--bad);color:#fff}
+.menu .ask{text-align:center;font:700 24px/1.1 var(--sc)}
+.menu .say{min-height:140px;padding:10px 12px;border:2px solid #c9a45a;border-radius:12px;background:#fffdf6;color:var(--ink);font:18px/1.35 Alegreya,serif;resize:vertical}
+.menu .sent{margin:6px 0;text-align:center;font:700 21px/1.25 var(--sc)}
+.menu .begin:disabled{opacity:.6}

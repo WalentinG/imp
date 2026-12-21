@@ -1,5 +1,5 @@
-// Меню партии: вернуться, звук, сообщить об ошибке, выйти к началу, сдаться. Партия пишется после каждой правки, поэтому «сохранить» отдельно не нужно.
-import { reportBug } from './bugReport.ts';
+// Меню партии: вернуться, звук, сообщить об ошибке (лист с описанием прямо здесь), выйти к началу, сдаться. Партия пишется после каждой правки, поэтому «сохранить» отдельно не нужно.
+import { sendBug } from './bugReport.ts';
 import { button, el, fill } from './dom.ts';
 import { endingOf } from './ending.ts';
 import { powerName } from './names.ts';
@@ -26,7 +26,29 @@ export function gameMenu(actions: MenuActions): GameMenu {
   root.onkeydown = (event) => event.key === 'Escape' && close();
   const act = (text: string, go: () => void, className = ''): HTMLButtonElement => button(text, go, `begin ${className}`.trim());
 
-  return {
+  /** Лист «Что случилось?»: поле, «Отправить», «Назад»; набранное не пропадает, пока не ушло. */
+  let draft = '';
+  const report = (party: Party, back: () => void): void => {
+    const field = el('textarea', { className: 'say', rows: 6, maxLength: 5000, value: draft, placeholder: 'Что случилось и что вы ожидали' });
+    const note = el('p', { className: 'kept', textContent: 'Запись партии уйдёт вместе с текстом' });
+    const send = act('Отправить', () => {
+      if (!field.value.trim()) return (note.textContent = 'Опишите, что случилось', field.focus());
+      send.disabled = true;
+      note.textContent = 'Отправляю…';
+      sendBug(party, field.value).then(
+        (number) => {
+          draft = '';
+          fill(sheet, el('p', { className: 'sent', textContent: `Спасибо! Ошибка №${number} записана` }), act('Вернуться к игре', close, 'main'));
+        },
+        (error: Error) => ((send.disabled = false), (note.textContent = error.message)),
+      );
+    }, 'main');
+    field.oninput = () => void (draft = field.value);
+    fill(sheet, el('b', { className: 'ask', textContent: 'Что случилось?' }), field, note, send, act('Назад', back));
+    field.focus();
+  };
+
+  const menu: GameMenu = {
     root,
     close,
     open(party) {
@@ -39,11 +61,8 @@ export function gameMenu(actions: MenuActions): GameMenu {
         actions.resign();
       });
       const back = act('Вернуться к игре', close, 'main');
-      // Форма Issue открывается в новой вкладке, запись партии — в буфере; кнопка говорит, что делать дальше.
-      const bug = act('Сообщить об ошибке', () => {
-        reportBug(party);
-        bug.textContent = 'Запись скопирована — вставьте её в описание';
-      }, 'bug');
+      // Ошибку описывают прямо здесь; запись партии уходит вместе с текстом, GitHub игрок не видит.
+      const bug = act('Сообщить об ошибке', () => report(party, () => menu.open(party)), 'bug');
       // Звук приказов — одной кнопкой; выбор помнит браузер.
       const sound = act(soundOn() ? 'Звук: включён' : 'Звук: выключен', () => {
         setSoundOn(!soundOn());
@@ -61,4 +80,5 @@ export function gameMenu(actions: MenuActions): GameMenu {
       back.focus();
     },
   };
+  return menu;
 }
