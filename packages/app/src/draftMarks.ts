@@ -27,6 +27,8 @@ export interface Mark {
   readonly road?: Point;
   /** Стройка на клетке `to`: вид, как в снимке движка, и срок. */
   readonly work?: { readonly kind: string; readonly turns: number };
+  /** Чья фигура и какая (вид отряда, `army`, `fleet`): по ней карта находит, где она нарисована, и ставит значок у её ног. */
+  readonly who?: { readonly owner: string; readonly kind: string };
 }
 
 /** Стройки на клетке: приказ → вид стройки в снимке. */
@@ -46,7 +48,7 @@ export function draftMarks(seen: Game, me: PowerId, draft: Draft): Mark[] {
   const ofUnit = (order: Order, unit: Unit): Mark => {
     const from = point(unit.cell)!;
     const aim = typeof order.x === 'number' && typeof order.y === 'number' ? { x: order.x, y: order.y } : from;
-    const mark = { from, to: aim, sign: order.order, key: 'unit' as const, names: [unit.id] };
+    const mark = { from, to: aim, sign: order.order, key: 'unit' as const, names: [unit.id], who: { owner: me, kind: unit.kind } };
     const kind = WORKS[order.order];
     const work = kind && { kind, turns: specOf(seen, order)?.turns ?? 1 };
     // Г20а, Ж5: инженер и путеец встают на дальний конец участка, если там нет своего отряда.
@@ -61,7 +63,7 @@ export function draftMarks(seen: Game, me: PowerId, draft: Draft): Mark[] {
       const [a, b] = [from(item), to(item)];
       if (!a || !b) continue;
       const names = places.get(`${a.x},${a.y}`)?.names ?? [];
-      places.set(`${a.x},${a.y}`, { from: a, to: b, sign: signOfForces(order), key, names: [...names, item.id], ...(goal && { goal }) });
+      places.set(`${a.x},${a.y}`, { from: a, to: b, sign: signOfForces(order), key, names: [...names, item.id], who: { owner: me, kind: key === 'ships' ? 'fleet' : 'army' }, ...(goal && { goal }) });
     }
     return [...places.values()];
   };

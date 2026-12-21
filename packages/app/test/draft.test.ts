@@ -154,7 +154,7 @@ test('Управление: цена и срок видны до приказа,
   const [work] = targets(seen, builder);
   assert.deepEqual(specOf(seen, work!), { cost: { lumber: 1, castIron: 1 }, turns: 2 });
   const from = seen.board.cells[builder.cell]!;
-  assert.deepEqual(draftMarks(seen, party.me, [work!]), [{ from: { x: from.x, y: from.y }, to: { x: work!.x, y: work!.y }, sign: 'improve', key: 'unit', names: [builder.id], work: { kind: 'level', turns: 2 } }]);
+  assert.deepEqual(draftMarks(seen, party.me, [work!]), [{ from: { x: from.x, y: from.y }, to: { x: work!.x, y: work!.y }, sign: 'improve', key: 'unit', names: [builder.id], who: { owner: party.me, kind: 'builder' }, work: { kind: 'level', turns: 2 } }]);
 });
 
 test('Отзыв автора: крестик — только у исследователя и только там, где искали и пусто', () => {

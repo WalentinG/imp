@@ -312,10 +312,12 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
       const at = { x, y };
       const cell = cellAt(seen.board, x, y);
       const units = own().filter((u) => cellOf(u).x === x && cellOf(u).y === y);
-      const touched = body && mine && units.find((u) => u.kind === body.kind);
-      if (touched && unit?.kind !== touched.kind) return choose(touched, null);
       // Чужой полк или отряд: отряду с ним делать нечего, полку — атаковать его область.
       const answer = free ? (body && !mine ? null : unitAnswer(seen, free, x, y)) : go ? troopAnswer(seen, party.me, go, reachOf(go).areas.flat(), x, y) : null;
+      // У полков и кораблей место приказа важнее фигуры отряда на нём: корабль идёт домой, даже если в столице стоит инженер. Так же решает и курсор (`aim`).
+      if (go && answer?.acts.length) return reply(answer, at);
+      const touched = body && mine && units.find((u) => u.kind === body.kind);
+      if (touched && unit?.kind !== touched.kind) return choose(touched, null);
       const self = free && units.includes(free);
       // Земля клетки с работой — приказ, даже если там стоит свой отряд; его фигура — выбрать его.
       const ground = hinted && !(who && who.x === x && who.y === y);

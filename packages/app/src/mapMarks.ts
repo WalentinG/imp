@@ -110,15 +110,17 @@ export function drawMarks({ picked, chosen, hints, orders, barren = [], sent = [
   const k = s / 40;
   const center = ({ x, y }: Point): [number, number] => [left(x, y) + s / 2, (y + 0.5) * s];
   const stacked = new Map<string, number>();
-  const lines = orders.map(({ to, sign, goal }) => {
+  const lines = orders.map(({ to, sign, goal, who }) => {
     const b = center(to);
     const d = goal ? `M${b.join(' ')}L${center({ ...goal, x: around(goal.x, to.x, round) }).join(' ')}` : '';
-    // Значки одной клетки — столбиком, иначе виден только последний.
-    const above = stacked.get(`${b}`) ?? 0;
-    stacked.set(`${b}`, above + 1);
     const path = !goal ? '' : `<path d="${d}" fill="none" stroke="#fff" stroke-width="${6 * k}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${sign === 'attack' ? '#b01818' : '#1e4d8f'}" stroke-width="${3 * k}" stroke-dasharray="${7 * k} ${5 * k}" stroke-linecap="round"/>`;
-    const [sx, sy] = [b[0] + 10 * k, b[1] - (10 - 17 * above) * k];
-    return path + (SIGNS[sign] && !QUIET.has(sign) ? signAt(sign, sx, sy, 0.72 * k) + tick(sx + 7 * k, sy + 6 * k, 0.66 * k) : tick(sx, sy, 0.9 * k));
+    // Значок — у ног фигуры, у корабля — у ватерлинии справа: картинку он не закрывает, а корабль, идущий домой, — и город.
+    const foot = who && art.foot({ ...to, ...who });
+    // Фигуры не нашлось — внизу клетки; значки одной клетки — в ряд влево, иначе виден только последний.
+    const beside = stacked.get(`${b}`) ?? 0;
+    if (!foot) stacked.set(`${b}`, beside + 1);
+    const [sx, sy] = foot ? [(foot.x + foot.rx * 0.75) * s, foot.y * s + 2 * k] : [b[0] + (8 - 15 * beside) * k, b[1] + 13 * k];
+    return path + (SIGNS[sign] && !QUIET.has(sign) ? signAt(sign, sx, sy, 0.62 * k) + tick(sx + 6 * k, sy + 5 * k, 0.58 * k) : tick(sx, sy, 0.8 * k));
   });
   // Клетки рядом — одно пятно: что на каждой, говорит значок.
   const apart = zones.filter((z) => !z.goal);

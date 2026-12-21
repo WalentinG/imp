@@ -87,3 +87,15 @@ test('Карта по кругу: расстояние, тень и пункти
   assert.ok(drawMarks({ ...sent, round: 140 }, 40, art).includes(`x="${(1 - 140) * 40}"`));
   assert.ok(!drawMarks(sent, 40, art).includes(`x="${(1 - 140) * 40}"`));
 });
+
+test('Отзыв автора: значок приказа — у ног фигуры, а не поверх картинки; корабль домой метит себя, а не город', () => {
+  const at = { x: 7, y: 7 };
+  // Корабль в порту нарисован у города: ватерлиния ниже и правее клетки столицы.
+  const berth: Art = { ...art, foot: (c) => (c.kind === 'fleet' ? { x: 9, y: 8.5, rx: 0.7, ry: 0.1, flat: true } : null) };
+  const home = drawMarks({ ...none, orders: [{ from: { x: 2, y: 2 }, to: at, sign: 'home', key: 'ships', names: ['s'], who: { owner: 'england', kind: 'fleet' } }] }, 40, berth);
+  const [x, y] = home.match(/translate\(([\d.]+) ([\d.]+)\)/)!.slice(1).map(Number);
+  assert.ok(x! > 9 * 40 && y! >= 8.5 * 40, 'значок у корабля, а не на городе');
+  // Без фигуры — внизу клетки, ниже её середины.
+  const low = drawMarks({ ...none, orders: [{ from: at, to: at, sign: 'road', key: 'unit', names: ['e'] }] }, 40, art);
+  assert.ok(Number(low.match(/translate\([\d.]+ ([\d.]+)\)/)![1]) > 7.5 * 40);
+});
