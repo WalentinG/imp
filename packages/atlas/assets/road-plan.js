@@ -7,7 +7,7 @@ function roadEntrance(o,side=0,front=.5){
   const y=[.78,.91,.91,.855][o.sprite.fortLevel]
   return [box.x+box.w*.5,box.y+box.h*y]
  }
- const center=capital?.65:o.sprite.name==='town'?.53:front
+ const center=o.sprite.front??(capital?.65:o.sprite.name==='town'?.53:front)
  const f=side<0?.17:side>0?(capital?.79:.83):center
  const u=box.x+box.w*f
  let v=box.y+box.h*.75

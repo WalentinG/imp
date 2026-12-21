@@ -4,7 +4,7 @@
 const LAND_THEMES={
  north:{peakWidth:.81,mountain:'granite',peaks:[1,2,3,4,5,6],autumn:true,forest:'woods',forests:{huron:'taiga',sioux:'taiga'}},
  central:{peakWidth:.73,mountain:'red',peaks:[1,2,3,4,6],volcano:5,forests:{pueblo:'thorn'},forest:'jungle',understory:'palm',scrub:'thorn'},
- south:{peakWidth:.79,mountain:'andes',peaks:[1,2,3,4,5],forest:'jungle',understory:'palm'}
+ south:{cotton:'cotton-andes',peakWidth:.79,mountain:'andes',peaks:[1,2,3,4,5],forest:'jungle',understory:'palm'}
 }
 const TRIBE_ART={
  huron:['bark',2],iroquois:['bark',1],cherokee:['bark',2],sioux:['tipi',1],
@@ -18,7 +18,7 @@ const GROUND_ART={d:{sets:['dune','dune','mesa'],tint:'#d9a466'},n:{sets:['tundr
 function createLandscape(grid,sprites,S){
  const art=grid.art||{}, {rand,noise}=randomField(grid.seed)
  const province=(x,y)=>provinceNumber(grid.provinces?.[y]?.[x])
- const counts={autumn:4,jungle:6,cane:5}
+ const counts={'cotton-andes':4,autumn:4,jungle:6,cane:5}
  const pick=(set,n)=>set&&sprites['nw-'+set+'-'+(1+n%(counts[set]||2))]
  // Use different profiles on neighbouring peaks, including staggered diagonals.
  const summits=new Map()
@@ -127,5 +127,23 @@ function createLandscape(grid,sprites,S){
   }
   return buffer
  }
- return {nature,site,lake,addGround,surface,crop:(kind,n)=>pick(CROPS[kind],n)}
+ // Feather only the uphill edges. Neighbour centres use the staggered grid
+ // and the same height projection as the parcels and mountain anchors.
+ function plot(kind,o,u,v,project){
+  const [x,y]=o.cell
+  const theme=LAND_THEMES[art.themes?.[province(x,y)]??art.theme]
+  if(kind!=='c'||!theme?.cotton)return {material:pick(CROPS[kind],o.variant)}
+  const slopes=[]
+  for(const [i,j] of neighbors(x,y)){
+   const c=grid.cells[j]?.[i]
+   if(c!=='M'&&c!=='b')continue
+   const [a,b]=project(i+shift(j)+.5,j+.5)
+   const d=Math.hypot(a-u,b-v)
+   if(d>1.38*S)continue
+   slopes.push([Math.round(a-u),Math.round(b-v),S*(c==='M'?.76:.55)])
+  }
+  const n=Math.floor(rand(x,y,o.variant+513)*4)
+  return {material:pick(theme.cotton,n),slopes}
+ }
+ return {nature,site,lake,addGround,surface,plot}
 }

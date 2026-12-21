@@ -49,7 +49,7 @@ const plotCache=new Map();
 function drawPlot(ctx,o){
  const {A,B,D,E,variant,u,v}=o;
  const w=A+D,h=E-B;
- const key=[o.material?.name,variant,A,B,D,E].join('/');
+ const key=[o.material?.name,variant,A,B,D,E,o.slopes].join('/');
  let tile=plotCache.get(key);
  if(tile){plotCache.delete(key);plotCache.set(key,tile)}else{
   // Меньше, чем пашен в кадре, — и каждый кадр рисует их все заново.
@@ -125,6 +125,20 @@ function paintMaterial(pen,o,w,h){
   fade.addColorStop(.34,'#fff');fade.addColorStop(1,'#fff0')
   pen.globalCompositeOperation='destination-in'
   pen.fillStyle=fade;pen.fillRect(-w/2,-h/2,w,h)
+ }else if(o.slopes){
+  // Preserve the plants' silhouettes on long joined plots. Only the plot
+  // bearing follows the furrows. Cache the edge fade before road cutting.
+  pen.save()
+  pen.transform(1,.52*(B+E)/w,.52*(D-A)/h,1,0,0)
+  pen.shadowColor='#30230dbb';pen.shadowBlur=3;pen.shadowOffsetY=2
+  pen.drawImage(material.image,-w*.5,-h*.64,w,h*1.23)
+  pen.restore()
+  pen.globalCompositeOperation='destination-out'
+  for(const [x,y,r] of o.slopes){
+   const edge=pen.createRadialGradient(x,y,r*.51,x,y,r*1.15)
+   edge.addColorStop(0,'#000');edge.addColorStop(.55,'#0007');edge.addColorStop(1,'#0000')
+   pen.fillStyle=edge;pen.fillRect(-w/2-5,-h/2-6,w+10,h+12)
+  }
  }else{
   pen.transform(A+D,B+E,D-A,E-B,0,0)
   pen.drawImage(material.image,-.49,-.54,.98,1.04)

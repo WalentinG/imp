@@ -1,5 +1,5 @@
 // Real engine frames with invariant terrain and deterministic routes.
-// node road-proof.cjs [Portugal|1055|1056|ridge99|pass|all]
+// node road-proof.cjs [Portugal|1055|1056|ridge99|pass|newWorld|cusco|all]
 const mode=process.argv[2]||'Portugal'
 require('./harness.cjs')(`
 initialize().then(()=>{
@@ -37,12 +37,16 @@ initialize().then(()=>{
   draw();fs.writeFileSync('overlay.png',canvas.toBuffer('image/png'))
   require('child_process').execFileSync('python',['gles.py',name])
  }
- for(const scenario of mode==='all'?['Portugal','1055','1056','ridge99','pass','newWorld']:[mode]){
+ for(const scenario of mode==='all'?['Portugal','1055','1056','ridge99','pass','newWorld','cusco']:[mode]){
   let g,route,branch
   if(scenario==='Portugal'){
    g=portugalGrid();g.levels['5,4']=3;g.levels['4,3']=2
    route=[[1,4],[2,4],[3,4],[4,4],[4,3],[4,2],[4,1],[5,1]]
    branch=[[4,3],[5,3],[5,4],[4,5],[4,6],[3,6],[3,5],[3,4]]
+  }else if(scenario==='cusco'){
+   g=JSON.parse(fs.readFileSync('Nw-South.json'))
+   route=[[4,8],[4,9],[5,9],[5,10]]
+   branch=[[5,10],[5,11],[6,11]]
   }else if(scenario==='newWorld'){
    g=emptyGrid(10,8,1512)
    g.art={theme:'central',tribes:{1:'pueblo',2:'maya'}}
@@ -66,7 +70,9 @@ initialize().then(()=>{
    route=[[1,4],[2,4],[3,4],[4,4],[5,4],[6,4],[7,4],[7,5]]
    branch=[[3,4],[3,3],[3,2],[3,1]]
   }
-  install(generateWorld(g));cx=(scenario==='Portugal'?4.97:4.7)*S;cy=4.06*S;zoom=2.25;resize()
+  install(generateWorld(g));cx=(scenario==='Portugal'?4.97:4.7)*S;cy=4.06*S;zoom=2.25
+  if(scenario==='cusco'){cx=6*S;cy=9.5*S;zoom=2.12}
+  resize()
   const prefix=scenario==='Portugal'?'roads':'roads-'+scenario
   snap(prefix+'-before')
   const land=active.land,builds=landBuilds
@@ -81,6 +87,11 @@ initialize().then(()=>{
   refreshGame()
   console.log(scenario,'road refresh ms:',Math.round(performance.now()-started),'bridges:',roadBridges.length,'edges:',tracks.length)
   snap(prefix+'-after')
+  if(scenario==='cusco'){
+   assert(objects.some(o=>o.slopes?.length&&o.roadTile),'missing hillside cotton road cut')
+   const gates=tracks.entrances.filter(e=>e.town.sprite.name==='nw-stone-capital-1')
+   assert.deepEqual(new Set(gates.map(e=>e.side)),new Set([-1,0]))
+  }
   if(scenario==='newWorld'){
    for(const family of ['cotton','cane','tobacco','spice','dune']){
     assert(objects.some(o=>o.material?.name.startsWith('nw-'+family)&&o.roadTile),'missing road cut: '+family)
@@ -186,7 +197,7 @@ initialize().then(()=>{
   for(const edge of active.grid.roads.slice())setRoad(active,...edge,false)
   refreshGame()
   assert.equal(tracks.length,0)
-  if(scenario==='newWorld'){
+  if(scenario==='newWorld'||scenario==='cusco'){
    assert(!objects.some(o=>o.roadTile||o.roads?.length),'stale cut after road removal')
    assert(naturalSprites.filter(o=>o.material).every(o=>objects.includes(o)))
   }

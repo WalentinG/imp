@@ -17,7 +17,7 @@ function install(data){
   const [u,v]=project(o.x/L,o.y/L);
   if(o.kind==='field'){
    const [A,B,D,E]=o.axes.map(q=>q*o.scale*S),[u,v]=project(o.x/L,o.y/L-o.scale*.246);
-   objects.push({light:lightAt(data.mesh,o.x/L,o.y/L-o.scale*.246),id:-2,kind:o.kind,cell:o.cell,u,v,material:landscape.crop(kind,o.variant),A,B:B*K,D,E:E*K,variant:o.variant,layer:0});continue
+   objects.push({light:lightAt(data.mesh,o.x/L,o.y/L-o.scale*.246),id:-2,kind:o.kind,cell:o.cell,u,v,...landscape.plot(kind,o,u,v,project),A,B:B*K,D,E:E*K,variant:o.variant,layer:0});continue
   }
   if(o.kind==='marsh')marshes.push([u,v]);
   else {
@@ -160,7 +160,7 @@ function layRoads(g){
   const key=o.cell.join(','),seat=o.layer===4&&seats.get(key)
   const base=landscape.site(o,spriteFor(o.variant))
   const art=seat&&['capital','town'].includes(base.name)?towns.city(seat,forts.get(key)??seat.fortLevel??0,base):base
-  sites.push({cell:o.cell,light:lightAt(active.mesh,o.x/L,o.y/L),id:o.variant,sprite:art,u,v,w:art.cityKey?1.28*art.cityScale*S:o.scale*S,h:1,layer:o.layer})
+  sites.push({cell:o.cell,light:lightAt(active.mesh,o.x/L,o.y/L),id:o.variant,sprite:art,u,v,w:art.cityKey?1.28*art.cityScale*S:o.scale*S*(art.mapScale??1),h:1,layer:o.layer})
  }
  tracks=planTracks(g,sites)
  accessTracks=planAccess(tracks,sites)

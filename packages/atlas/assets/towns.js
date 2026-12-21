@@ -90,6 +90,7 @@ function prepare(){
   if(!type)continue
   TOWN[s.name]={...TOWN[type],regional:true}
   s.cast='town'
+  if(s.name==='nw-stone-capital-1'){s.mapScale=1.34;s.shade=.44;s.front=.41}
   finishTown(s)
  }
 }

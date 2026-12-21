@@ -25,7 +25,7 @@
 | знаки партии | src/signs.js, assets/signs.js; полный снимок — party.mjs, `all` | map.cjs, signs-proof |
 | корабли, полки и отряды картинками | src/berths.js, assets/figures.js; картинки ship-*, army-*, unit-* | map.cjs (figures.cjs) |
 | своя страна, имена, рельсы | assets/realm.js, src/names.js, assets/names.js, assets/rails.js | map.cjs (realm.cjs) |
-| Новый Свет | samples/new-world/README.md и эталоны, art в Nw-*.json, assets/new-land.js, ground.js и wheat.js. Дальше — террасы Куско и стыки хлопка со склонами | test, road-proof.cjs all, proof Nw-Central |
+| Новый Свет | samples/new-world/README.md, assets/new-land.js и wheat.js. Куско с террасами, хлопок у склонов. Дальше — долина и речные берега Анд | test, road-proof.cjs all, proof Nw-South city-4 |
 | постройка | BUILDINGS.md, строка в assets/sprites.json | show |
 
 ## Не решено

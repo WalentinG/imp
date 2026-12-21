@@ -188,7 +188,7 @@
 {"name":"nw-temple-capital-2","file":"nw-temple-capital-2.webp","id":134,"anchor":[0.5,0.94]},
 {"name":"nw-temple-town-1","file":"nw-temple-town-1.webp","id":135,"anchor":[0.5,0.94]},
 {"name":"nw-temple-town-2","file":"nw-temple-town-2.webp","id":136,"anchor":[0.5,0.94]},
-{"name":"nw-stone-capital-1","file":"nw-stone-capital-1.webp","id":137,"anchor":[0.5,0.94]},
+{"name":"nw-stone-capital-1","file":"nw-stone-capital-1.webp","id":137,"anchor":[0.5,0.91]},
 {"name":"nw-stone-capital-2","file":"nw-stone-capital-2.webp","id":138,"anchor":[0.5,0.94]},
 {"name":"nw-stone-town-1","file":"nw-stone-town-1.webp","id":139,"anchor":[0.5,0.94]},
 {"name":"nw-stone-town-2","file":"nw-stone-town-2.webp","id":140,"anchor":[0.5,0.94]},
@@ -217,5 +217,9 @@
 {"name":"nw-jungle-6","file":"nw-jungle-6.webp","id":163,"anchor":[0.5,0.94],"cast":"tree"},
 {"name":"nw-cane-3","file":"nw-cane-3.webp","id":164,"anchor":[0.5,0.94]},
 {"name":"nw-cane-4","file":"nw-cane-4.webp","id":165,"anchor":[0.5,0.94]},
-{"name":"nw-cane-5","file":"nw-cane-5.webp","id":166,"anchor":[0.5,0.94]}
+{"name":"nw-cane-5","file":"nw-cane-5.webp","id":166,"anchor":[0.5,0.94]},
+{"name":"nw-cotton-andes-1","file":"nw-cotton-andes-1.webp","id":167,"anchor":[0.5,0.94]},
+{"name":"nw-cotton-andes-2","file":"nw-cotton-andes-2.webp","id":168,"anchor":[0.5,0.94]},
+{"name":"nw-cotton-andes-3","file":"nw-cotton-andes-3.webp","id":169,"anchor":[0.5,0.94]},
+{"name":"nw-cotton-andes-4","file":"nw-cotton-andes-4.webp","id":170,"anchor":[0.5,0.94]}
 ]
