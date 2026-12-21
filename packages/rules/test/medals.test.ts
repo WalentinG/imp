@@ -13,9 +13,9 @@ const points = (game: Game): Record<string, number> => Object.fromEntries(arm(ga
 
 test('Ш13: за победу 5 очков, за поражение 3, каждые 15 — медаль, до четырёх; бескровный бой не считается', () => {
   assert.deepEqual([0, 14, 15, 29, 30, 45, 60, 99].map(medalsOf), [0, 0, 1, 1, 2, 3, 4, 4]);
-  // Победа атакующего: третья, и с ней медаль. Защитник погиб.
+  // Победа атакующего: третья, и с ней медаль. Защитник бежал (Ч19) с очками за поражение.
   const won = resolveTurn(front([[P, 'knights', 2, 0, 10], [P, 'knights', 2], [S, 'levies', 3]]), [hit(3, 'portugal-knights-1', 'portugal-knights-2')]);
-  assert.deepEqual(points(won.game), { 'portugal-knights-1': 15, 'portugal-knights-2': 5 });
+  assert.deepEqual(points(won.game), { 'portugal-knights-1': 15, 'portugal-knights-2': 5, 'spain-levies-1': 3 });
   assert.deepEqual(said(won.events, 'army/medal'), [{ power: P, regiment: 'portugal-knights-1', medals: 1 }]);
   // Атака отбита: атакующий разбит и вернулся домой (Ч20), защитник победил.
   const held = resolveTurn(front([[P, 'pikemen', 2, 0, 12], [S, 'pikemen', 3, 0, 56]]), [hit(3, 'portugal-pikemen-1')]);
@@ -48,8 +48,8 @@ test('Ш14: медаль даёт +10% к удару и замедляет по�
   // Разбитый с четырьмя медалями — мёртвый: 100 потерь, и в победившей армии тоже.
   const { game, events } = resolveTurn(front([[P, 'knights', 2, 99, 60], [P, 'knights', 2], [P, 'knights', 2], [S, 'pikemen', 3]]), [hit(3, 'portugal-knights-1', 'portugal-knights-2', 'portugal-knights-3')]);
   assert.equal(said(events, 'army/battle')[0].won, true);
-  assert.deepEqual(said(events, 'army/died').map((d) => [d.regiment, d.reason]), [['portugal-knights-1', 'бой'], ['spain-pikemen-1', 'бой']]);
-  assert.equal(arm(game).length, 2);
+  assert.deepEqual(said(events, 'army/died').map((d) => [d.regiment, d.reason]), [['portugal-knights-1', 'бой']]);
+  assert.equal(arm(game).length, 3); // испанский пикинёр бежал в область 4 (Ч19)
   // Потери 60 с тремя медалями — ещё не разбит и в атаку идёт, без медалей — нет.
   const order = hit(3, 'portugal-knights-1');
   assert.deepEqual([0, 45].map((n) => validate(front([[P, 'knights', 2, 60, n]]), order).ok), [false, true]);

@@ -128,7 +128,8 @@ test('Ш12: улучшение — до новейшего вида рода з�
   // Два приказа, а стали на один; полк погиб в бою этого хода — материалы пропали.
   const poor = resolveTurn(stand(RIFLES, 3), [upgrade(pike), upgrade('portugal-pikemen-2')]);
   assert.deepEqual([said(poor.events, 'army/orderDropped').map((d) => d.reason), arm(poor.game).map((r) => r.kind)], [['не хватило материалов'], ['regulars', 'bowmen', 'pikemen']]);
-  const raid = front([[P, 'pikemen', 2], ['spain', 'knights', 3], ['spain', 'knights', 3], ['spain', 'knights', 3]]);
+  // С четырьмя медалями разбитый — погибший (Ш14), бежать ему некуда.
+  const raid = front([[P, 'pikemen', 2, 0, 60], ['spain', 'knights', 3], ['spain', 'knights', 3], ['spain', 'knights', 3]]);
   const lost = resolveTurn(stocked(studying(raid, { known: RIFLES }), { [P]: { steel: 9 } }), [upgrade(pike), hit(2, 'spain-knights-1', 'spain-knights-2', 'spain-knights-3')]);
   assert.deepEqual([said(lost.events, 'army/orderDropped').map((d) => d.reason), shelf(lost.game).steel], [['полк погиб'], 7]);
 });

@@ -42,11 +42,11 @@ test('Й43: атаковать колонию можно, только воюя 
   assert.equal(why(troops(colony(), [P, 'knights', 7, 1]), hit(6, 'portugal-knights-1')), 'область своя');
 });
 
-test('Й43: столица колонии взята — колонии нет: прочие области ничьи, полки хозяина в них гибнут', () => {
+test('Й43: столица колонии взята — колонии нет: прочие области ничьи, полки хозяина в них гибнут, и бежавшие туда из столицы (Ч19)', () => {
   const { game, events } = step(warring(invasion(6), [S, P]), [assault(6)]);
   assert.deepEqual(said(events, 'politics/fallen'), [{ country: 'aztec', power: S, provinces: [7] }]);
   assert.deepEqual([pol(game).owners[6], pol(game).owners[7], pol(game).colonies, said(events, 'politics/freed')], [S, undefined, {}, []]);
-  assert.deepEqual(said(events, 'army/died').filter((d) => d.reason === 'некуда вернуться').map((d) => d.power), [P, P]);
+  assert.deepEqual(said(events, 'army/died').filter((d) => d.reason === 'некуда вернуться').map((d) => d.power), [P, P, P, P, P, P]);
   assert.deepEqual([arm(game).filter((r) => r.owner === P), playing(game.board, game.state.settings, pol(game))], [[], [P, S]]);
   assert.equal('aztec' in dip(game).relations[P]!, false);
 });
