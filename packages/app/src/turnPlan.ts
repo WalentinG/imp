@@ -1,0 +1,125 @@
+// Что сделает «Закончить ход»: приказы черновика и планы, которые движок помнит, разделами — с ценой в деньгах и товарах.
+// Для листа «Конец хода» (`turnSheet.ts`); решает всё равно движок, здесь прикидка по нынешним ценам. DOM нет.
+import type { Game, Order } from '@imp/rules';
+import { MISSIONS, MISSION_COST, RECIPES, REGIMENTS, SHIPS, UNIT_COST, WORKERS, type Mission, type RecipeId, type RegimentKind, type ShipKind, type WorkerLevel } from '@imp/rules/content';
+import { ARMY, type ArmyState } from '@imp/rules/modules/army';
+import { autoPlan } from './autoStudy.ts';
+import { regimentTarget, upgradeCost } from './bookRows.ts';
+import { aidPlanOf } from './countryOrders.ts';
+import { seenOf } from './draft.ts';
+import { lessonsOf, planOf } from './economyOrders.ts';
+import { shelfOf } from './economyNeeds.ts';
+import { titled } from './economyParts.ts';
+import { orderText } from './orderWords.ts';
+import type { Party } from './party.ts';
+import { orderSign } from './reportSigns.ts';
+import { researchPlanOf } from './researchOrders.ts';
+import { trade, tradePlanOf } from './tradeOrders.ts';
+import { tally, total, type Coin } from './turnMoney.ts';
+import { specOf } from './unitOrders.ts';
+import { powerName, word } from './words.ts';
+
+/** Товары, рабочие и деньги: чего сколько. */
+export type Stuff = Readonly<Record<string, number | undefined>>;
+
+export interface PlanRow {
+  readonly sign: string;
+  readonly text: string;
+  /** Что уйдёт со склада: товары и деньги. */
+  readonly cost: Stuff;
+  /** Что появится: изделия мастерских, выручка продажи. */
+  readonly gain?: Stuff;
+  /** Статья денег (`ITEMS` в `turnMoney.ts`). */
+  readonly item: string;
+}
+export interface PlanPart {
+  readonly title: string;
+  readonly sign: string;
+  readonly rows: readonly PlanRow[];
+}
+export interface TurnPlan {
+  readonly parts: readonly PlanPart[];
+  readonly spent: readonly Coin[];
+  readonly got: readonly Coin[];
+  readonly now: number;
+  /** Что останется в казне; `about` — с рынком сумма прикидочная. */
+  readonly after: number;
+  readonly about: boolean;
+  /** Товары со склада и изделия, всё вместе. */
+  readonly goods: Stuff;
+  readonly made: Stuff;
+}
+
+const times = (cost: Stuff, n: number): Stuff => Object.fromEntries(Object.entries(cost).map(([good, k]) => [good, (k ?? 0) * n]));
+const add = (a: Stuff, b: Stuff): Stuff => {
+  const out: Record<string, number> = { ...a } as Record<string, number>;
+  for (const [good, n] of Object.entries(b)) out[good] = (out[good] ?? 0) + (n ?? 0);
+  return out;
+};
+const goodsOnly = (b: Stuff): Stuff => Object.fromEntries(Object.entries(b).filter(([good, n]) => good !== 'money' && n));
+
+const HIRES: Readonly<Record<string, string>> = { recruit: 'industry', train: 'industry', hire: 'civilians', enlist: 'army', build: 'navy' };
+const FORCES = new Set(['march', 'attack', 'sail', 'mission', 'upgrade', 'refit', 'disband', 'sleep']);
+
+/** Цена приказа найма, войск или дипломатии; остальное — без цены. */
+function costOf(seen: Game, o: Order): Stuff {
+  if (o.order === 'recruit') return times(WORKERS.peasant.cost, Number(o.count));
+  if (o.order === 'hire') return UNIT_COST;
+  if (o.order === 'enlist') return times({ ...REGIMENTS[o.kind as RegimentKind].cost, peasant: 1 }, Number(o.count));
+  if (o.order === 'build') return times({ ...SHIPS[o.kind as ShipKind].cost, peasant: 1 }, Number(o.count));
+  if ((MISSIONS as readonly string[]).includes(o.order)) return MISSION_COST[o.order as Mission];
+  if (o.order === 'refit' && Array.isArray(o.ships)) return times(SHIPS[o.kind as ShipKind].cost, o.ships.length);
+  if (o.order === 'upgrade' && Array.isArray(o.regiments)) {
+    const kinds = (seen.state.modules[ARMY] as ArmyState).regiments.filter((r) => (o.regiments as string[]).includes(r.id));
+    return kinds.reduce<Stuff>((sum, r) => add(sum, upgradeCost(regimentTarget(seen, o.power, r.kind))), {});
+  }
+  return {};
+}
+
+export function turnPlan(party: Party): TurnPlan {
+  const { me } = party;
+  const draft = party.study.auto ? autoPlan(party).draft : party.draft;
+  const seen = seenOf(party);
+  const row = (o: Order, item: string): PlanRow => ({ sign: orderSign(seen, o) ?? 'work', text: titled(orderText(seen, o)), cost: o.unit ? (specOf(seen, o)?.cost ?? {}) : costOf(seen, o), item });
+  const own = draft.filter((o) => o.power === me && o.order !== 'wake');
+
+  const making = (Object.entries(planOf(seen, draft, me)) as [RecipeId, number][]).filter(([, n]) => n > 0)
+    .map(([id, n]): PlanRow => ({ sign: `fig:goods/${RECIPES[id].output}`, text: `${titled(word('recipe', id))} × ${n}`, cost: times(RECIPES[id].input, n), gain: { [RECIPES[id].output]: n }, item: 'industry' }));
+  const lessons = (Object.entries(lessonsOf(draft, me)) as [WorkerLevel, number][]).filter(([, n]) => n > 0)
+    .map(([level, n]): PlanRow => ({ sign: `fig:workers/${level}`, text: `Обучить: ${word('worker', level)} × ${n}`, cost: times(WORKERS[level].cost, n), item: 'industry' }));
+  const hiring = [...lessons, ...own.filter((o) => HIRES[o.order] && o.order !== 'train').map((o) => row(o, HIRES[o.order]!))];
+  const works = own.filter((o) => typeof o.unit === 'string').map((o) => row(o, 'civilians'));
+  const science = Object.entries(researchPlanOf(seen, draft, me)).filter(([, money]) => money > 0)
+    .map(([tech, money]): PlanRow => ({ sign: `tech:${tech}`, text: titled(word('tech', tech)), cost: { money }, item: 'technology' }));
+  const prices = trade(seen).prices as Readonly<Record<string, number>>;
+  const { bids, offers } = tradePlanOf(seen, draft, me);
+  const market = [
+    ...Object.entries(bids).filter(([, n]) => n > 0).map(([good, n]): PlanRow => ({ sign: good, text: `Купить: ${word('good', good)} до ${n}`, cost: { money: n * (prices[good] ?? 0) }, gain: { [good]: n }, item: 'trade' })),
+    ...Object.entries(offers).filter(([, n]) => n > 0).map(([good, n]): PlanRow => ({ sign: good, text: `Продать: ${word('good', good)} × ${n}`, cost: { [good]: n }, gain: { money: n * (prices[good] ?? 0) }, item: 'sales' })),
+  ];
+  const aid = Object.entries(aidPlanOf(seen, draft, me)).filter(([, sum]) => sum > 0)
+    .map(([minor, sum]): PlanRow => ({ sign: `flag:${minor}`, text: `Помощь: ${powerName(minor)}`, cost: { money: sum }, item: 'diplomacy' }));
+  const countries = [...own.filter((o) => ['consulate', 'embassy', 'join', 'pact', 'war', 'peace', 'ally', 'leave'].includes(o.order)).map((o) => row(o, 'diplomacy')), ...aid];
+  const forces = own.filter((o) => FORCES.has(o.order) && typeof o.unit !== 'string').map((o) => row(o, o.order === 'upgrade' ? 'army' : 'navy'));
+
+  const parts: PlanPart[] = [
+    { title: 'Производство', sign: 'Хозяйство', rows: making },
+    { title: 'Найм', sign: 'fig:workers/peasant', rows: hiring },
+    { title: 'Работы на карте', sign: 'fig:units/engineer', rows: works },
+    { title: 'Наука', sign: 'Наука', rows: science },
+    { title: 'Рынок', sign: 'Рынок', rows: market },
+    { title: 'Страны', sign: 'Страны', rows: countries },
+    { title: 'Войска и флот', sign: 'arm:lineInfantry', rows: forces },
+  ].filter((part) => part.rows.length);
+  const rows = parts.flatMap((part) => part.rows);
+  const spent = tally(rows.map((r) => [r.item, r.cost.money ?? 0] as const));
+  const got = tally(rows.map((r) => [r.item, r.gain?.money ?? 0] as const));
+  const now = shelfOf(seen, me).money;
+  return {
+    parts, spent, got, now,
+    after: now - total(spent) + total(got),
+    about: market.length > 0,
+    goods: goodsOnly(rows.reduce<Stuff>((sum, r) => add(sum, r.cost), {})),
+    made: goodsOnly(rows.reduce<Stuff>((sum, r) => add(sum, r.gain ?? {}), {})),
+  };
+}

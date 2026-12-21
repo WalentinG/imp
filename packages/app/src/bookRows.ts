@@ -66,7 +66,7 @@ const release = (draft: Draft, key: Key, kind: string, names: readonly string[])
 export const regimentTarget = (seen: Game, me: PowerId, kind: RegimentKind): RegimentKind =>
   REGIMENT_KINDS.filter((k) => REGIMENTS[k].arm === REGIMENTS[kind].arm && regimentOpen(science(seen), me, k)).at(-1) ?? kind;
 /** Ш12: ткань при улучшении не нужна. */
-const upgradeCost = (kind: RegimentKind): Bundle => Object.fromEntries(Object.entries(REGIMENTS[kind].cost).filter(([good]) => good !== 'cloth')) as Bundle;
+export const upgradeCost = (kind: RegimentKind): Bundle => Object.fromEntries(Object.entries(REGIMENTS[kind].cost).filter(([good]) => good !== 'cloth')) as Bundle;
 
 /** Щ9: лучший открытый вид того же класса ниже в таблице; нет такого — undefined. */
 export const shipTarget = (seen: Game, me: PowerId, kind: ShipKind): ShipKind | undefined =>

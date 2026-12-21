@@ -1,9 +1,7 @@
 // Экран итога хода: открывается сам после «Закончить ход». Разворот книги: слева — ход, год и власть над Старым Светом,
 // справа — события хода со знаками, сперва важное; в конце партии слева крупно — чем она кончилась. Строка боя открывает лист боя.
-import type { TechId } from '@imp/rules/content';
 import { battleSheet } from './battleSheet.ts';
 import { battleView } from './battleView.ts';
-import { FLAGS } from './countryParts.ts';
 import { el, fill } from './dom.ts';
 import type { ArtGroup } from './economyArt.ts';
 import { figure } from './economyParts.ts';
@@ -11,10 +9,10 @@ import type { Ending } from './ending.ts';
 import { seenOf } from './draft.ts';
 import { icon } from './icons.ts';
 import { politics, type Party } from './party.ts';
-import { readSign } from './reportSigns.ts';
+import { flagImg, signOf } from './signView.ts';
 import { standingView } from './standingView.ts';
-import { techPicture } from './techFace.ts';
-import { RANKS, report, type Line } from './turnReport.ts';
+import { ledger } from './moneyView.ts';
+import { RANKS, report, type Line, type Report } from './turnReport.ts';
 
 export interface ReportActions {
   /** Строка ведёт на свою клетку или вкладку; экран итога перед этим закрывается. */
@@ -37,20 +35,8 @@ export interface ReportView {
   /** Чей флаг у конца: победитель, а при падении и присоединении — свой. */
   readonly endFlag: string;
   readonly lines: readonly Line[];
-}
-
-const flagImg = (id: string): HTMLElement | null =>
-  (FLAGS as readonly string[]).includes(id) ? el('img', { className: 'flag', src: `art/flags/${id}.svg`, alt: '' }) : null;
-
-/** Знак строки (`readSign`): флаг, рисунок «Стран», наука, фигура или иконка с листа. */
-function signOf(sign: string | undefined): HTMLElement | null {
-  if (!sign) return null;
-  const { kind, name, group } = readSign(sign);
-  if (kind === 'flag') return flagImg(name) ?? icon('Страны');
-  if (kind === 'deed') return el('img', { className: 'sign', src: `art/countries/${name}.webp`, alt: '' });
-  if (kind === 'tech') return techPicture(name as TechId);
-  if (kind === 'fig') return figure(group as ArtGroup, name);
-  return icon(name);
+  /** Деньги хода: нет — таблички «Казна» нет. */
+  readonly money?: Report['money'];
 }
 
 /** Товары строки картинками с числом. */
@@ -63,6 +49,12 @@ function words(line: Line): HTMLElement {
   if (cut < 0) return el('span', { className: 'say' }, el('b', { textContent: line.text }));
   const [head, rest] = [line.text.slice(0, cut), line.text.slice(cut + 2)];
   return el('span', { className: 'say' }, head !== RANKS[line.rank] && el('small', { textContent: head }), line.goods ? goodsOf(line.goods) : el('b', { textContent: rest[0]!.toUpperCase() + rest.slice(1) }));
+}
+
+/** «Казна»: сколько потрачено и получено за ход и по каким статьям; денег не трогали — таблички нет. */
+function purse(money: ReportView['money']): HTMLElement | null {
+  if (!money || (!money.spent.length && !money.got.length)) return null;
+  return el('section', { className: 'part purse-part' }, el('h3', { textContent: 'Казна' }), ledger(money.spent, money.got, { text: 'В казне теперь', n: money.now }));
 }
 
 /** Шапка листа: флаг, ход и год — или конец партии крупно: «Ваша держава пала» и ниже остальное. */
@@ -92,7 +84,7 @@ export function reportView(view: ReportView, go: (line: Line) => void, buttons: 
   });
   return [
     el('div', { className: 'left' }, head(view), aside),
-    el('div', { className: 'right' }, el('div', { className: 'parts' }, ...(parts.length ? parts : [el('p', { className: 'calm', textContent: 'Ничего заметного не случилось.' })]))),
+    el('div', { className: 'right' }, el('div', { className: 'parts' }, purse(view.money), ...(parts.length ? parts : [el('p', { className: 'calm', textContent: 'Ничего заметного не случилось.' })]))),
     el('div', { className: 'leave' }, ...buttons),
   ];
 }
@@ -105,7 +97,7 @@ export function reportScreen(actions: ReportActions): ReportScreen {
   return {
     root,
     open(party) {
-      const { ending, lines } = report(party);
+      const { ending, lines, money } = report(party);
       const { turn, year } = party.game.state;
       const view: ReportView = {
         title: turn > 1 ? `Итог хода ${turn - 1}` : 'Первый ход',
@@ -114,6 +106,7 @@ export function reportScreen(actions: ReportActions): ReportScreen {
         ending,
         endFlag: ending?.kind === 'lost' || ending?.kind === 'won' ? (politics(party.game).winner ?? party.me) : party.me,
         lines,
+        money,
       };
       const buttons = ending
         ? [act('Новая партия', actions.toStart, true), act('Посмотреть карту', close)]

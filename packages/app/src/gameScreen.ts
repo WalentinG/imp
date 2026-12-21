@@ -23,6 +23,7 @@ import { salesIncome } from './quickSale.ts';
 import { reportScreen } from './reportScreen.ts';
 import { scienceScreen } from './scienceScreen.ts';
 import { sidePanel } from './sidePanel.ts';
+import { turnSheet } from './turnSheet.ts';
 
 /** Вкладки первой версии; первая — карта с карточкой клетки, у остальных своя панель в `panes`. */
 const TABS: readonly string[] = ['Карта', 'Хозяйство', 'Рынок', 'Наука', 'Страны', 'Книга'];
@@ -70,7 +71,10 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
   let last = party;
   let idle = 0;
   const badge = el('b');
-  const end = button('', () => (open(0), show(actions.endTurn()), result.open(last)), 'turn');
+  // «Закончить ход» сперва открывает лист «Конец хода»: что будет и во что обойдётся; ход — его кнопкой.
+  const finish = (): void => (open(0), show(actions.endTurn()), result.open(last));
+  const sheet = turnSheet();
+  const end = button('', () => sheet.open(last, idle, finish, () => open(0)), 'turn');
   end.append(el('img', { src: 'art/frame/turn.svg', alt: '' }), badge);
   /** Конец хода; кружок — сколько отрядов, полков и кораблей ждут приказа. */
   function label(): void {
@@ -133,7 +137,7 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
   // Рамка со вкладками одна и та же на всех вкладках: страна и казна вне карты — отдельной табличкой справа, на месте правой панели карты.
   const dock = el('footer', { className: 'dock framed' }, tabs, end);
   const purse = el('aside', { className: 'purse framed' }, top);
-  const root = el('main', { className: 'game' }, map.root, ...Object.values(panes).map((pane) => pane.root), side.root, strip, dock, purse, result.root, menu.root);
+  const root = el('main', { className: 'game' }, map.root, ...Object.values(panes).map((pane) => pane.root), side.root, strip, dock, purse, result.root, menu.root, sheet.root);
   open(0);
   show(party);
   if (endingOf(party)) result.open(party);

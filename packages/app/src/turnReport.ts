@@ -4,6 +4,7 @@ import type { Battle } from '@imp/rules/modules/army';
 import type { Discovered } from '@imp/rules/modules/civilians';
 import type { Colonized } from '@imp/rules/modules/politics';
 import { allianceLine } from './allianceReport.ts';
+import { STOCK, type StockState } from '@imp/rules/modules/stock';
 import { seenOf } from './draft.ts';
 import { endingOf, type Ending } from './ending.ts';
 import { visibleEvents } from './events.ts';
@@ -13,6 +14,7 @@ import { provinceCell, provinceName } from './places.ts';
 import { claimText, REPEATED } from './refusals.ts';
 import { allianceSign, orderSign } from './reportSigns.ts';
 import { NEW_WORLD, colonyLine, discoveries } from './newWorldReport.ts';
+import { moneyOf, type Coin } from './turnMoney.ts';
 import { knowledge } from './unknown.ts';
 import { powerName, word } from './words.ts';
 
@@ -39,6 +41,8 @@ export interface Line {
 export interface Report {
   readonly ending: Ending | null;
   readonly lines: readonly Line[];
+  /** Деньги хода по статьям и что в казне теперь. */
+  readonly money: { readonly spent: readonly Coin[]; readonly got: readonly Coin[]; readonly now: number };
 }
 
 type Data = Record<string, any>; // данные события описаны в api модуля-источника; здесь читаются только названные поля
@@ -158,7 +162,8 @@ export function report(party: Party): Report {
     const side = `${sold ? 'покупател' : 'продав'}${sides.length > 1 ? (sold ? 'и' : 'цы') : sold ? 'ь' : 'ец'}`;
     lines.push({ rank: 4, tab: 'Рынок', sign: good, text: `${key} × ${count} по ${price} — ${side} ${sides.join(', ')}` });
   }
-  return { ending: endingOf(party), lines: lines.map((line, i) => [line, i] as const).sort(([a, i], [b, j]) => a.rank - b.rank || i - j).map(([line]) => line) };
+  const money = { ...moneyOf(party.events, me), now: (seen.state.modules[STOCK] as StockState)[me]?.money ?? 0 };
+  return { ending: endingOf(party), money, lines: lines.map((line, i) => [line, i] as const).sort(([a, i], [b, j]) => a.rank - b.rank || i - j).map(([line]) => line) };
 }
 
 /** Отказ в приказе: `engine/orderRejected` и `<модуль>/orderDropped` несут приказ и причину. */

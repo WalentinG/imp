@@ -1,0 +1,52 @@
+/* Казна табличкой (moneyView.ts): итог хода и лист «Конец хода». */
+.till{display:grid;gap:8px;padding:10px 14px 10px;border-radius:6px;background:#6b533012;box-shadow:inset 0 0 0 1px #6b533026}
+.till-part{display:grid;gap:4px}
+.till-head{display:flex;justify-content:space-between;align-items:baseline;font:700 19px/1.1 var(--sc,serif);color:#4a3d25}
+.till-head b{font-size:22px}.till-part.out .till-head b{color:var(--bad)}.till-part.in .till-head b{color:#1f6b4c}
+.coins{display:flex;flex-wrap:wrap;gap:4px 18px}
+.coin{display:inline-flex;align-items:center;gap:6px;font-size:16px;color:#5d4f35}
+.coin i{display:grid;place-items:center;width:30px;height:30px}.coin i>*{width:30px;height:30px;margin:0;object-fit:contain}.coin i .flag{height:20px}
+.coin b{color:var(--ink);font-weight:700}
+.till-rest{display:flex;align-items:center;gap:8px;padding-top:7px;border-top:1px solid #cdb98c;font:700 20px/1 var(--sc,serif)}
+.till-rest span{flex:1}.till-rest .ico{width:32px;height:32px;margin:0}.till-rest b{font-size:24px}.till-rest.owe b{color:var(--bad)}
+
+/* Лист «Конец хода»: в багете посреди затемнённого экрана, на телефоне — снизу во всю ширину. */
+.game>.endturn{grid-area:1/1/-1/-1;position:absolute;inset:0;z-index:4;display:grid;place-items:center;background:#1d160b8c}
+.endturn[hidden]{display:none}
+.endturn .sheet{--rim:22px;--sc:'Alegreya SC',Alegreya,serif;display:grid;align-content:start;gap:12px;width:min(860px,calc(100vw - 24px));max-height:calc(100dvh - 32px);overflow:hidden auto;box-sizing:border-box;padding:12px 20px 14px;border:var(--rim) solid transparent;border-image:url(art/frame/frame.svg) 56/calc(var(--rim)*2.15);background:#fbf6e9 url(art/decor/paper.webp) 0 0/320px padding-box;filter:drop-shadow(0 6px 16px #0009);font-family:Alegreya,serif;color:var(--ink)}
+.phead{display:flex;align-items:center;justify-content:center;gap:14px}
+.phead .flag{width:54px;height:36px}
+.phead h2{display:grid;margin:0;font:700 30px/1 var(--sc)}.phead small{font:500 16px/1.4 Alegreya,serif;color:#6f624a}
+.pidle{display:flex;align-items:center;gap:10px;width:100%;padding:6px 12px;border:1px solid #d9a58f;border-radius:10px;background:#f7e2d6;color:#7c2b16;font:700 18px/1 var(--sc);text-align:left;cursor:pointer}
+.pidle .ico{width:30px;height:30px;margin:0}.pidle span{flex:1}.pidle b{font-size:16px}.pidle:hover{background:#f1d5c5}
+.pparts{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:12px 22px}
+.ppart{display:grid;align-content:start}
+.ppart h4{display:flex;align-items:center;gap:8px;margin:0 0 2px;padding:0 2px 4px;border-bottom:1px solid #dccfb2;font:700 18px/1 var(--sc);color:#6f624a}
+.ppart h4 i{display:grid;place-items:center;width:28px;height:28px}.ppart h4 i>*{width:28px;height:28px;margin:0;object-fit:contain}.ppart h4 i .flag{height:19px}
+.prow{display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:8px;min-height:42px;padding:2px 2px;border-bottom:1px dotted #e2d6ba}
+.psig{display:grid;place-items:center;width:38px;height:38px}.psig>*{width:36px;height:36px;margin:0;object-fit:contain}.psig .flag{width:34px;height:23px}.psig .sign{width:36px;height:36px}
+.ptext{font-size:17px;line-height:1.15}
+.pcost{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:2px 10px}
+.chip{display:inline-flex;align-items:center;gap:2px;white-space:nowrap;font:700 17px/1 var(--sc)}
+.chip .fig,.chip .ico{width:26px;height:26px;margin:0;object-fit:contain}
+.chip.cash b{color:var(--bad)}.chip.plus b{color:#1f6b4c}
+.pcost .arrow{color:#b39a68;font-weight:700}
+.pstore{display:grid;gap:6px;padding:8px 14px;border-radius:6px;background:#6b533012;box-shadow:inset 0 0 0 1px #6b533026}
+.pstore>div{display:flex;align-items:center;gap:12px}.pstore small{flex:none;width:140px;font:700 16px/1.1 var(--sc);color:#6f624a}.pstore .pcost{justify-content:flex-start}
+.endturn .calm{margin:6px 0;text-align:center;color:#6f624a;font-size:18px}
+.pgo{display:grid;grid-template-columns:1fr 1.5fr;gap:12px;position:sticky;bottom:-14px;margin:0 -20px -14px;padding:10px 20px 14px;background:linear-gradient(#fbf6e900,#fbf6e9 30%)}
+.pgo .begin{display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px;border:2px solid #c9a45a;border-radius:14px;background:#fbf6e9;color:var(--ink);font:700 20px/1 var(--sc);cursor:pointer}
+.pgo .begin:hover{background:#efe3c4}
+.pgo .begin.main{background:var(--sea);color:#fff}.pgo .begin.main:hover{filter:brightness(1.15)}.pgo .begin img{width:32px;height:32px}
+@media (max-width:640px){
+  .game>.endturn{place-items:end center}
+  .endturn .sheet{--rim:16px;width:calc(100vw - 12px);max-height:92dvh;padding:8px 10px 12px}
+  .phead h2{font-size:24px}.pparts{grid-template-columns:1fr}
+  .prow{grid-template-columns:32px minmax(0,1fr);gap:2px 8px}.psig{width:32px;height:32px}.psig>*{width:30px;height:30px}
+  .prow .pcost{grid-column:2;justify-content:flex-start}
+  .pstore small{width:auto}.pstore>div{flex-direction:column;align-items:flex-start;gap:4px}
+  .pgo{margin:0 -10px -12px;padding:8px 10px 12px;bottom:-12px}.pgo .begin{font-size:18px}
+}
+.psig .art .fig,.psig .art .ico,.coin i .art .fig,.ppart h4 i .art .fig{width:34px;height:34px}.coin i .art .fig{width:28px;height:28px}
+.psig .art>b{right:-4px;bottom:-2px;font-size:12px;-webkit-text-stroke:3px #fbf6e9}
+.pcost .arrow{display:inline-block;line-height:1;font-size:18px;transform:translateY(-4px)}
