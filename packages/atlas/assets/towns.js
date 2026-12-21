@@ -103,6 +103,7 @@ const capitals=new Map(Object.entries({
 }))
 const POWERS=new Set(['portugal','spain','england','france','holland','sweden'])
 const cityCache=new Map()
+const WALLS={town:.8,'town-up':.92}
 // Только сочетания, что есть на карте. Слои лежат в одной рамке 256×256: уровень форта не двигает ядро.
 function city(t,level,base){
  const country=capitals.get(t.id??t.name)
@@ -116,7 +117,15 @@ function city(t,level,base){
  const image=document.createElement('canvas')
  image.width=image.height=256
  const c=image.getContext('2d')
- for(const name of f?['back-f'+f,kind,'front-f'+f,'guns-f'+f]:[kind])c.drawImage(sprite['city/'+name].image,0,0)
+ // Стены нарисованы под столицу; у города меньше ядро — стены с пушками ужимаются к воротам (низ ядра, 128;203),
+ // чтобы кольцо облегало дома, а не оставляло пустой двор. Ядро на месте при любом уровне.
+ const k=WALLS[kind]??1
+ c.imageSmoothingQuality='high'
+ for(const name of f?['back-f'+f,kind,'front-f'+f,'guns-f'+f]:[kind]){
+  const img=sprite['city/'+name].image
+  if(name===kind)c.drawImage(img,0,0)
+  else c.drawImage(img,128*(1-k),203*(1-k),256*k,256*k)
+ }
  const size=kind==='town'?178:kind==='town-up'?202:POWERS.has(country)?256:222
  const s={...sprite[like],image,cityKey,anchor:[.5,.87],cityScale:size/256,fortLevel:f}
  const contact=document.createElement('canvas')
