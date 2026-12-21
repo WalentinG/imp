@@ -10,7 +10,7 @@ import { FAR, unitAnswer, unitHints } from '../src/tapActions.ts';
 import { waiting } from '../src/unitOrders.ts';
 import { STOCK, type StockState } from '@imp/rules/modules/stock';
 import { withCount } from '../src/economyOrders.ts';
-import { lacks } from '../src/shortage.ts';
+import { lacks, pricesOf, stuffOf } from '../src/shortage.ts';
 import { withDeal } from '../src/tradeOrders.ts';
 
 const party = begin(findWorld(1), 'england');
@@ -101,4 +101,19 @@ test('Г11, Р1: строителю того же не хватает; зака�
   const draft = withDeal(dry, withCount(dry, [], 'england', { order: 'produce', of: 'lumber' }, 1), 'england', 'castIron', 1);
   const list = lacks(dry, draft, builder);
   assert.deepEqual(list.map((l) => [l.source, l.coming]), [['make', true], ['buy', true]]);
+});
+
+test('Г11, Г20, Г21: цены работ в панели — у инженера дорога и порт у моря, у строителя уровни I–IV и город, у исследователя нет', () => {
+  assert.deepEqual(pricesOf(seen, engineer).map((p) => p.sign).slice(0, 1), ['road']);
+  assert.deepEqual(pricesOf(seen, builder).map((p) => p.sign + p.label), ['improveI', 'improveII', 'improveIII', 'improveIV', 'town']);
+  assert.deepEqual(pricesOf(seen, builder)[3]!.cost, { lumber: 16, castIron: 16 });
+  const explorer = land.units.find((u) => u.power === 'england' && u.kind === 'explorer') as Unit;
+  assert.deepEqual(pricesOf(seen, explorer), []);
+});
+
+test('Р1: склад у цен — сколько есть после приказов хода; кто даст — только когда не хватает и на самую дешёвую работу', () => {
+  const full = stuffOf(seen, [], 'england', pricesOf(seen, builder));
+  assert.deepEqual(full.map((s) => [s.good, s.have, s.source]), [['lumber', 10, null], ['castIron', 10, null]]);
+  const dry = stuffOf(emptied(), [], 'england', pricesOf(emptied(), builder));
+  assert.deepEqual(dry.map((s) => [s.good, s.have, s.source]), [['lumber', 0, 'make'], ['castIron', 0, 'buy']]);
 });

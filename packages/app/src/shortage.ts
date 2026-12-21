@@ -1,7 +1,7 @@
 // Чего отряду не хватает на его работу и кто это даст (Г11, Г20, Р1): отряд стоит без дела — игрок видит почему и что сделать. DOM нет.
 import type { Game, PowerId } from '@imp/rules';
-import { RECIPES, RECIPE_IDS, type Good, type RecipeId } from '@imp/rules/content';
-import type { Unit } from '@imp/rules/modules/civilians';
+import { FORT_WORK, LEVEL_WORK, PORT_WORK, RAIL_WORK, TOWN_WORK, RECIPES, RECIPE_IDS, roadWork, type Bundle, type Good, type RecipeId } from '@imp/rules/content';
+import { CIVILIANS, fortOf, type CiviliansState, type Unit } from '@imp/rules/modules/civilians';
 import { POLITICS, ownerOf, type PoliticsState } from '@imp/rules/modules/politics';
 import { STOCK, type StockState } from '@imp/rules/modules/stock';
 import { TECHNOLOGY, recipeOpen, type TechnologyState } from '@imp/rules/modules/technology';
@@ -10,7 +10,7 @@ import { planOf } from './economyOrders.ts';
 import { leftOf } from './economyLimits.ts';
 import { workerFor, type Worker } from './supply.ts';
 import { checkDeal, dealOf } from './tradeOrders.ts';
-import { specOf, targets, workAt } from './unitOrders.ts';
+import { choices, specOf, targets, workAt } from './unitOrders.ts';
 
 /** Откуда товар: сделать в «Хозяйстве», купить на «Рынке» или сырьё для него даст отряд на карте. */
 export type Source = 'make' | 'buy' | Worker;
@@ -31,7 +31,7 @@ const recipeFor = (seen: Game, me: PowerId, good: Good): RecipeId | undefined =>
   RECIPE_IDS.find((id) => RECIPES[id].output === good && recipeOpen(seen.state.modules[TECHNOLOGY] as TechnologyState, me, id));
 
 /** Кто даст товар; `coming` — черновик уже его даёт. */
-function sourceOf(seen: Game, draft: Draft, me: PowerId, good: Good): Pick<Lack, 'source' | 'coming'> {
+export function sourceOf(seen: Game, draft: Draft, me: PowerId, good: Good): Pick<Lack, 'source' | 'coming'> {
   const recipe = recipeFor(seen, me, good);
   if (recipe && (planOf(seen, draft, me)[recipe] ?? 0) > 0) return { source: 'make', coming: true };
   if (dealOf(seen, draft, me, good) > 0) return { source: 'buy', coming: true };
@@ -61,4 +61,47 @@ export function lacks(seen: Game, draft: Draft, unit: Unit): Lack[] {
     if (!best || missing.length < best.length) best = missing;
   }
   return (best ?? []).map(([good, need]) => ({ good, need, ...sourceOf(seen, draft, unit.power, good) }));
+}
+
+/** Работа отряда и её цена: значок карты, подпись (уровень клетки) и товары. */
+export interface Price {
+  readonly sign: string;
+  readonly label: string;
+  readonly cost: Bundle;
+}
+
+const ROMAN = ['', 'I', 'II', 'III', 'IV'];
+
+/** Г11–Г26: цены работ отряда — дорога, порт и форт там, где они возможны или упираются в материалы; уровни клетки и город; рельсы. */
+export function pricesOf(seen: Game, unit: Unit): Price[] {
+  const here = seen.board.cells[unit.cell]!;
+  const near = choices(seen, unit).filter(({ verdict }) => verdict.ok || verdict.reason === SHORT).map(({ order }) => order.order);
+  const fort = FORT_WORK[fortOf(seen.state.modules[CIVILIANS] as CiviliansState, here.id) + 1];
+  switch (unit.kind) {
+    case 'engineer': return [
+      { sign: 'road', label: '', cost: roadWork(here.code, here.code).cost },
+      ...(near.includes('port') ? [{ sign: 'port', label: '', cost: PORT_WORK.cost }] : []),
+      ...(near.includes('fort') && fort ? [{ sign: 'fort', label: '', cost: fort.cost }] : []),
+    ];
+    case 'builder': return [...[1, 2, 3, 4].map((n) => ({ sign: 'improve', label: ROMAN[n]!, cost: LEVEL_WORK[n]!.cost })), { sign: 'town', label: '', cost: TOWN_WORK.cost }];
+    case 'railBuilder': return [{ sign: 'rail', label: '', cost: RAIL_WORK.cost }];
+    default: return [];
+  }
+}
+
+/** Товар работ отряда: сколько есть после приказов хода; не хватает даже на самую дешёвую из них — кто даст. */
+export interface Stuff {
+  readonly good: Good;
+  readonly have: number;
+  readonly source: Source | null;
+  readonly coming: boolean;
+}
+
+export function stuffOf(seen: Game, draft: Draft, me: PowerId, prices: readonly Price[]): Stuff[] {
+  const goods = [...new Set(prices.flatMap(({ cost }) => Object.keys(cost)))].filter((g) => g !== 'money') as Good[];
+  return goods.map((good) => {
+    const have = leftOf(seen, draft, me, good);
+    const least = Math.min(...prices.map(({ cost }) => cost[good] ?? Infinity));
+    return { good, have, ...(have < least ? sourceOf(seen, draft, me, good) : { source: null, coming: false }) };
+  });
 }
