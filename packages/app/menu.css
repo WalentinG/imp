@@ -8,5 +8,6 @@
 .menu .kept{margin:0 0 4px;text-align:center;color:#6f624a;font-size:15px}
 .menu .begin{min-height:52px;border:2px solid #c9a45a;border-radius:14px;background:#fbf6e9;color:var(--ink);font:700 20px/1 var(--sc)}
 .menu .begin:hover{background:#efe3c4}
+.menu .begin.bug{font-size:17px;line-height:1.15}
 .menu .begin.main{background:var(--sea);border-color:#c9a45a;color:#fff}
 .menu .begin.danger{background:var(--bad);border-color:var(--bad);color:#fff}

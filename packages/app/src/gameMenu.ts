@@ -1,4 +1,5 @@
-// Меню партии: вернуться, выйти к началу, сдаться. Партия пишется после каждой правки, поэтому «сохранить» отдельно не нужно.
+// Меню партии: вернуться, сообщить об ошибке, выйти к началу, сдаться. Партия пишется после каждой правки, поэтому «сохранить» отдельно не нужно.
+import { reportBug } from './bugReport.ts';
 import { button, el, fill } from './dom.ts';
 import { endingOf } from './ending.ts';
 import { powerName } from './names.ts';
@@ -37,10 +38,16 @@ export function gameMenu(actions: MenuActions): GameMenu {
         actions.resign();
       });
       const back = act('Вернуться к игре', close, 'main');
+      // Форма Issue открывается в новой вкладке, запись партии — в буфере; кнопка говорит, что делать дальше.
+      const bug = act('Сообщить об ошибке', () => {
+        reportBug(party);
+        bug.textContent = 'Запись скопирована — вставьте её в описание';
+      }, 'bug');
       fill(sheet,
         el('div', { className: 'lord' }, el('img', { className: 'flag', src: `art/flags/${party.me}.svg`, alt: '' }), el('div', {}, el('b', { textContent: powerName(party.me) }), el('span', { textContent: `${year} год · ход ${turn}` }))),
         el('p', { className: 'kept', textContent: over ? 'Партия окончена' : 'Партия сохраняется сама' }),
         back,
+        bug,
         act('Выйти к началу', () => (close(), actions.toStart())),
         !over && quit);
       root.hidden = false;

@@ -19,7 +19,7 @@ export interface SidePanel {
 }
 
 export function sidePanel({ mini, card, zoom, home, report, menu }: SideParts): SidePanel {
-  const tools = el('div', { className: 'tools' }, brass('exit', 'Меню партии: выйти к началу, сдаться', menu), brass('zoom-in', 'Ближе', () => zoom(1.25)), brass('zoom-out', 'Дальше', () => zoom(0.8)), brass('home', 'К столице', home), brass('log', 'Итог хода', report), brass('map', 'Мини-карта и масштаб', () => void root.classList.toggle('open')));
+  const tools = el('div', { className: 'tools' }, brass('exit', 'Меню партии: сообщить об ошибке, выйти к началу, сдаться', menu), brass('zoom-in', 'Ближе', () => zoom(1.25)), brass('zoom-out', 'Дальше', () => zoom(0.8)), brass('home', 'К столице', home), brass('log', 'Итог хода', report), brass('map', 'Мини-карта и масштаб', () => void root.classList.toggle('open')));
   const place = el('div', { className: 'land-of' });
   const pull = button('', () => {
     const shut = root.classList.toggle('shut');
