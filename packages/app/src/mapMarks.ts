@@ -2,7 +2,7 @@
 import type { Chosen, Foot, Portrait, Spot } from './atlas.ts';
 import type { Mark } from './draftMarks.ts';
 import { around, type Point } from './forceOrders.ts';
-import { SIGNS, inside } from './mapSigns.ts';
+import { SIGNS, aimSigns, inside } from './mapSigns.ts';
 
 const stroke = (d: string, color: string, width: number): string => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
 /** У перехода и похода значка на карте нет: фигура и так видна на новом месте. Он есть только у курсора. */
@@ -129,7 +129,8 @@ export function drawMarks({ picked, chosen, hints, orders, barren = [], sent = [
   const ghosts = sent.map((at) => art.portrait(at, { glow: false })).map((p) => (p ? picture(p, 'app-sent', s) : '')).join('');
   // На клетке выбранного значок — поверх фигуры: коснуться можно и её.
   const atChosen = (h: Point): boolean => !!chosen && h.x === chosen.x && h.y === chosen.y;
-  const badge = ({ x, y, sign }: Marks['hints'][number]): string => (sign ? signAt(sign, left(x, y) + s - 11 * k, (y + 1) * s - 11 * k, 0.72 * k) : '');
+  // Значок клетки помечен ею: под курсором его прячет `drawHover`, на его месте — крупный.
+  const badge = ({ x, y, sign }: Marks['hints'][number]): string => (sign ? `<g class="at-${x}-${y}">${signAt(sign, left(x, y) + s - 11 * k, (y + 1) * s - 11 * k, 0.72 * k)}</g>` : '');
   const signs = hints.filter((h) => !atChosen(h)).map(badge);
   const empty = barren.map(({ x, y }) => `<g class="app-barren" transform="translate(${left(x, y) + s - 11 * k} ${(y + 1) * s - 11 * k}) scale(${0.56 * k})">${BARREN}</g>`);
   const figure = chosen && art.portrait(chosen, { grow: 1 });
@@ -147,17 +148,24 @@ export interface Hover {
   readonly figure: Chosen | null;
   /** Курсор на самом выбранном: он чуть крупнее и светится ярче — его тоже можно коснуться. */
   readonly self?: Chosen | null;
+  /** Что сделает касание: значки приказа встают в его область, мелкие значки этой области на время прячутся. */
+  readonly signs?: readonly string[];
 }
 
 /** `hints` — клетки для приказа. Пока они есть, игрок выбирает место: загорается только подходящая клетка или область и сам выбранный, остальное на курсор не отвечает. */
-export function drawHover({ cell, figure, self = null }: Hover, { hints, zones = [] }: Pick<Marks, 'hints' | 'zones'>, s: number, art: Art): string {
+export function drawHover({ cell, figure, self = null, signs = [] }: Hover, { hints, zones = [] }: Pick<Marks, 'hints' | 'zones'>, s: number, art: Art): string {
   const here = (p: Point): boolean => p.x === cell.x && p.y === cell.y;
   const lifted = self && art.portrait(self, { grow: 1.25 });
   const me = lifted ? picture(lifted, 'app-hover app-self', s) : '';
   if (hints.length) {
     // Куда пойдёт приказ — синим, как и зона, куда корабль уже плывёт: область или зона целиком, у работы — клетка.
-    const area = zones.find((z) => !z.goal && z.cells.some(here))?.cells ?? (hints.some(here) ? [cell] : null);
-    return (area ? glow(art.outline(area), 'app-hover', s, 1, 0.28, '#8fdcff') : '') + me;
+    const area = zones.find((z) => !z.goal && z.cells.some(here))?.cells ?? (hints.some(here) || signs.length ? [cell] : null);
+    const lit = area ? glow(art.outline(area), 'app-hover', s, 1, 0.28, '#8fdcff') : '';
+    if (!signs.length || !area) return lit + me;
+    // Крупный значок — в клетке под курсором, чуть выше середины: рука курсора его не закрывает.
+    const hide = `<style>${area.map(({ x, y }) => `.at-${x}-${y}`).join(',')}{display:none}</style>`;
+    const [x, y] = [(cell.x + (cell.y & 1) / 2 + 0.5) * s, (cell.y + 0.3) * s];
+    return lit + me + hide + `<g class="app-aim" transform="translate(${x} ${y}) scale(${(s / 40) * 0.95})">${aimSigns(signs)}</g>`;
   }
   if (lifted) return me;
   const town = figure?.kind === 'fleet' ? null : art.townGlow(cell.x, cell.y);

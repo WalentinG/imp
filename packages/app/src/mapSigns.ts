@@ -37,3 +37,11 @@ export const inside = (sign: string): string => SIGNS[sign] ?? iconSvg(sign, 19)
 
 /** Значок карты отдельной картинкой — для меню у клетки. */
 export const signIcon = (sign: string): string => `<svg viewBox="-12 -12 24 24">${inside(sign)}</svg>`;
+
+/** Значки приказа в области, куда он пойдёт: крупные, с голубым ободком подсветки, серединой в нуле. Несколько — будет выбор у клетки. */
+export function aimSigns(signs: readonly string[]): string {
+  const known = signs.filter((s) => inside(s));
+  const step = 21;
+  const half = ((known.length - 1) * step) / 2;
+  return known.map((sign, i) => `<g transform="translate(${i * step - half} 0)"><circle r="13.500" fill="#8fdcff" opacity=".6"/><circle r="11.800" fill="#fffaf0" stroke="#1c1710" stroke-width="1.300"/><g transform="scale(.9)">${inside(sign)}</g></g>`).reverse().join('');
+}

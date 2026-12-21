@@ -7,7 +7,6 @@ import { around } from './forceOrders.ts';
 import { draftBoard, draftMarks, type DraftBoard, type Mark } from './draftMarks.ts';
 import { mapData, middleOf, type MapBoard } from './mapData.ts';
 import { drawHover, drawMarks, drawWaiting, veilPath, type Marks } from './mapMarks.ts';
-import { aimCursor } from './aimCursor.ts';
 import { miniMap } from './miniMap.ts';
 import type { Menu } from './tapMenu.ts';
 import { clearOf, freeMiddle, type Box } from './mapRoom.ts';
@@ -206,11 +205,10 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
     // Пока выбирают место, синим горит только то, где касание прикажет: значки и подсветка говорят одно. Своя фигура, которую касание выберет, растёт, как обычно.
     const idle = marks.hints.length > 0 && !!marks.aim && !signs.length;
     const quiet = !map || !spot || (same && !figure && !self) || (idle && !figure && !self);
-    glass.innerHTML = quiet || !map || !spot ? '' : drawHover({ cell: { x: spot.x, y: spot.y }, figure, self }, idle ? { hints: [] } : marks, CELL, map);
+    glass.innerHTML = quiet || !map || !spot ? '' : drawHover({ cell: { x: spot.x, y: spot.y }, figure, self, signs }, idle ? { hints: [] } : marks, CELL, map);
     const town = spot && shown?.towns.some((t) => t.x === spot.x && t.y === spot.y);
     const work = spot && marks.hints.some((h) => h.x === spot.x && h.y === spot.y);
-    // Курсор — стрелка со значком того, что сделает нажатие; иначе рука там, где нажать есть смысл.
-    canvases.style.cursor = aimCursor(signs, () => hover(over)) ?? (work || self || (!marks.hints.length && (figure || town)) ? 'pointer' : '');
+    canvases.style.cursor = work || signs.length || self || (!marks.hints.length && (figure || town)) ? 'pointer' : '';
   };
   /** Значки у курсора: ответ клетки считается один раз, пока не сменились клетка и отметки. */
   let aimed: { key: string; signs: readonly string[] } | null = null;
