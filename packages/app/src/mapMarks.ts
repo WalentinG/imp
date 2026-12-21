@@ -180,7 +180,8 @@ export function drawHover({ cell, figure, self = null, signs = [] }: Hover, { hi
   if (hints.length) {
     // Куда пойдёт приказ — синим, как и зона, куда корабль уже плывёт: область или зона целиком, у работы — клетка.
     const area = zones.find((z) => !z.goal && z.cells.some(here))?.cells ?? (hints.some(here) || signs.length ? [cell] : null);
-    const lit = area ? glow(art.outline(area), 'app-hover', s, 1, 0.28, '#8fdcff') : '';
+    // Работа есть, но товара на неё уже нет — подсветка красноватая, как и перечёркнутый курсор.
+    const lit = area ? glow(art.outline(area), 'app-hover', s, 1, 0.28, signs.some((n) => n.startsWith('no:')) ? '#e8907c' : '#8fdcff') : '';
     // Значок приказа — сам курсор (`aimCursor.ts`): мелкие значки области на это время прячутся.
     const hide = signs.length && area ? `<style>${area.map(({ x, y }) => `.at-${x}-${y}`).join(',')}{display:none}</style>` : '';
     return lit + me + hide;

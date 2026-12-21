@@ -6,6 +6,7 @@ import { laborOf } from '@imp/rules/modules/industry';
 import { STOCK, type Shelf, type StockState } from '@imp/rules/modules/stock';
 import type { Draft } from './draft.ts';
 import { industry, lessonsOf, planOf } from './economyOrders.ts';
+import { worksCost } from './workCost.ts';
 
 export const shelfOf = (seen: Game, me: PowerId): Shelf => (seen.state.modules[STOCK] as StockState)[me]!;
 
@@ -16,7 +17,7 @@ const add = (to: Tally, cost: Bundle, times: number): void => {
 const own = (draft: Draft, me: PowerId, order: string) => draft.filter((o) => o.power === me && o.order === order);
 const counts = (draft: Draft, me: PowerId, order: string): number => own(draft, me, order).reduce((sum, o) => sum + (o.count as number), 0);
 
-/** Сколько товаров и денег просят у склада план производства и приказы хозяйства из черновика. */
+/** Сколько товаров и денег просят у склада план производства, приказы хозяйства и работы отрядов из черновика. */
 export function spending(seen: Game, draft: Draft, me: PowerId): Bundle {
   const total: Tally = {};
   for (const [id, n] of Object.entries(planOf(seen, draft, me)) as [RecipeId, number][]) add(total, RECIPES[id].input, n);
@@ -25,6 +26,7 @@ export function spending(seen: Game, draft: Draft, me: PowerId): Bundle {
   add(total, UNIT_COST, own(draft, me, 'hire').length);
   for (const o of own(draft, me, 'enlist')) add(total, REGIMENTS[o.kind as RegimentKind].cost, o.count as number);
   for (const o of own(draft, me, 'build')) add(total, SHIPS[o.kind as ShipKind].cost, o.count as number);
+  add(total, worksCost(seen, draft, me), 1);
   return total;
 }
 

@@ -88,3 +88,24 @@ test('Г21: дальний берег под порт — якорь на кар
   const capital = seen.board.cells[capitalOf(politics(seen), me)!]!;
   assert.ok(!shores.some((h) => h.x === capital.x && h.y === capital.y), 'у столицы порт уже есть');
 });
+
+test('Г11, Г20: стройка берёт товар сразу — склад черновика меньше, а работе, на которую не осталось, курсор перечёркнут и касание говорит, чего нет', async () => {
+  const { STOCK } = await import('@imp/rules/modules/stock');
+  const { spending } = await import('../src/economyNeeds.ts');
+  const { aimOf } = await import('../src/tapActions.ts');
+  const base = seenOf(party);
+  const stock = base.state.modules[STOCK] as Record<string, Record<string, number>>;
+  const shelf = { ...stock[me]!, lumber: 1, castIron: 1 };
+  const seen = { ...base, state: { ...base.state, modules: { ...base.state.modules, [STOCK]: { ...stock, [me]: shelf } } } } as typeof base;
+  const engineer = unitOf(party, 'engineer');
+  const builder = unitOf(party, 'builder');
+  const road = unitHints(seen, engineer).find((h) => h.sign === 'road')!;
+  const draft = [unitAnswer(seen, engineer, road.x, road.y)!.acts[0]!.order];
+  assert.equal(spending(seen, draft, me).lumber, 1);
+  const lift = unitHints(seen, builder).find((h) => cellAt(seen.board, h.x, h.y)!.id !== builder.cell)!;
+  assert.ok(unitAnswer(seen, builder, lift.x, lift.y, [])!.acts.length);
+  const answer = unitAnswer(seen, builder, lift.x, lift.y, draft)!;
+  assert.equal(answer.acts.length, 0);
+  assert.match(answer.why!, /не хватает/);
+  assert.ok(aimOf(answer)[0]!.startsWith('no:'));
+});

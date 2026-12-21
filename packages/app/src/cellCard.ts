@@ -277,10 +277,10 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
       const hinted = unitHints(seen, unit).some((h) => h.x === x && h.y === y);
       const body = who && !(who.kind !== 'army' && hinted) ? who : undefined;
       // На фигуре: свой отряд выбирается, а сам выбранный отвечает работой своей клетки.
-      if (body) return body.x === cellOf(unit).x && body.y === cellOf(unit).y && body.kind === unit.kind ? aimOf(unitAnswer(seen, unit, body.x, body.y)) : [];
+      if (body) return body.x === cellOf(unit).x && body.y === cellOf(unit).y && body.kind === unit.kind ? aimOf(unitAnswer(seen, unit, body.x, body.y, party.draft)) : [];
       const units = own().filter((u) => cellOf(u).x === x && cellOf(u).y === y);
       const ground = hinted && !(who && who.x === x && who.y === y);
-      return !units.length || units.includes(unit) || ground ? aimOf(unitAnswer(seen, unit, x, y)) : [];
+      return !units.length || units.includes(unit) || ground ? aimOf(unitAnswer(seen, unit, x, y, party.draft)) : [];
     }
     const go = unit ? null : going();
     if (!go) return [];
@@ -334,7 +334,7 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
       const cell = cellAt(seen.board, x, y);
       const units = own().filter((u) => cellOf(u).x === x && cellOf(u).y === y);
       // Чужой полк или отряд: отряду с ним делать нечего, полку — атаковать его область.
-      const answer = free ? (body && !mine ? null : unitAnswer(seen, free, x, y)) : go ? troopAnswer(seen, party.me, go, reachOf(go).areas.flat(), x, y) : null;
+      const answer = free ? (body && !mine ? null : unitAnswer(seen, free, x, y, party.draft)) : go ? troopAnswer(seen, party.me, go, reachOf(go).areas.flat(), x, y) : null;
       // У полков и кораблей место приказа важнее фигуры отряда на нём: корабль идёт домой, даже если в столице стоит инженер. Так же решает и курсор (`aim`).
       if (go && answer?.acts.length) return reply(answer, at);
       const touched = body && mine && units.find((u) => u.kind === body.kind);

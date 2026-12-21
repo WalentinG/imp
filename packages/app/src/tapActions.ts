@@ -7,7 +7,8 @@ import { levelOf, type Unit } from '@imp/rules/modules/civilians';
 import type { Ship } from '@imp/rules/modules/navy';
 import { POLITICS, capitalOf, ownerOf, rulerOf, type PoliticsState } from '@imp/rules/modules/politics';
 import { civilians } from './cellInfo.ts';
-import { check } from './draft.ts';
+import { check, type Draft } from './draft.ts';
+import { leftOf } from './economyLimits.ts';
 import { apart, attack, attackReach, landingReach, march, marchReach, mission, sail, sailReach, whole, type Point } from './forceOrders.ts';
 import { plain } from './orderWords.ts';
 import { portAt, portSpots } from './portSpots.ts';
@@ -28,6 +29,8 @@ export interface Answer {
   readonly acts: readonly Act[];
   readonly why?: string;
   readonly ask?: boolean;
+  /** Работа есть, но товар на неё уже взяли другие приказы хода: значок работы перечёркнут, касание говорит, чего нет. */
+  readonly blocked?: string;
 }
 
 /** Выбранные полки или корабли одного места: те, кому пойдёт приказ. */
@@ -71,18 +74,31 @@ function workAct(seen: Game, unit: Unit, order: Order, label: string): Act {
   return act(['road', 'rail', 'prospect'].includes(sign) ? `sign:${sign}` : sign, name, order);
 }
 
-/** Касание клетки выбранным отрядом; `null` — отряду там делать нечего и сказать нечего. */
-export function unitAnswer(seen: Game, unit: Unit, x: number, y: number): Answer | null {
+/** Чего не хватит работе после приказов черновика: склад один на всех, а `check` смотрит приказ отдельно. Пусто — хватает. */
+export function shortFor(seen: Game, draft: Draft, order: Order): string {
+  const cost = Object.entries(specOf(seen, order)?.cost ?? {}) as [Good, number][];
+  const left = draft.filter((o) => o.unit !== order.unit);
+  const short = cost.filter(([good, n]) => leftOf(seen, left, order.power as PowerId, good) < n);
+  return short.length ? `не хватает: ${short.map(([good, n]) => `${word('good', good)} ${n}`).join(', ')}` : '';
+}
+
+/** Касание клетки выбранным отрядом; `null` — отряду там делать нечего и сказать нечего. `draft` — приказы хода: на что товар уже взят. */
+export function unitAnswer(seen: Game, unit: Unit, x: number, y: number, draft: Draft = []): Answer | null {
   const cell = cellAt(seen.board, x, y);
   if (!cell?.terrain || cell.terrain.water || hiddenCells(seen, unit.power).has(cell.id)) return null;
   const work = workAt(seen, unit, x, y);
   // Своя клетка: касание себя — ещё и выбор отряда, поэтому работа здесь всегда спрашивает (порт и форт — Г21, Г22).
   if (cell.id === unit.cell) {
-    const here = choices(seen, unit);
-    const acts = [...(work.verdict.ok && work.order.order !== 'move' ? [workAct(seen, unit, work.order, work.label)] : []), ...here.filter((c) => c.verdict.ok).map((c) => act(c.order.order, c.label, c.order))];
+    const here = choices(seen, unit).map((c) => (c.verdict.ok && shortFor(seen, draft, c.order) ? { ...c, verdict: { ok: false as const, reason: shortFor(seen, draft, c.order) } } : c));
+    const mineWork = work.verdict.ok && work.order.order !== 'move' && !shortFor(seen, draft, work.order);
+    const acts = [...(mineWork ? [workAct(seen, unit, work.order, work.label)] : []), ...here.filter((c) => c.verdict.ok).map((c) => act(c.order.order, c.label, c.order))];
     const why = here.flatMap(({ label, verdict }) => (verdict.ok ? [] : [`${label}: ${plain(verdict.reason)}`])).join('. ');
-    return acts.length || why ? { acts, ask: true, ...(why && { why }) } : null;
+    const blocked = acts.length ? undefined : here.find((c) => !c.verdict.ok && c.verdict.reason.startsWith('не хватает:'))?.order.order;
+    return acts.length || why ? { acts, ask: true, ...(why && { why }), ...(blocked && { blocked }) } : null;
   }
+  // Товар на работу уже взяли другие приказы хода: значок перечёркнут, касание говорит, чего нет.
+  const short = work.verdict.ok ? shortFor(seen, draft, work.order) : '';
+  if (short) return { acts: [], ask: true, why: short, blocked: workAct(seen, unit, work.order, work.label).sign };
   // Покупка тратит казну разом: сперва цена.
   if (work.verdict.ok && work.order.order === 'improve' && roadless(seen, unit.power).has(cell.id)) return { acts: [workAct(seen, unit, work.order, work.label)], ask: true, why: FAR };
   if (work.verdict.ok) return { acts: [workAct(seen, unit, work.order, work.label)], ask: work.order.order === 'buy' };
@@ -198,7 +214,11 @@ export function troopHints(seen: Game, me: PowerId, troops: Troops, spot: Point)
 }
 
 /** Значки ответа для курсора: что сделает нажатие. */
-export const aimOf = (answer: Answer | null): string[] => (answer ? answer.acts.map(({ sign }) => sign.replace(/^sign:/, '')) : []);
+export const aimOf = (answer: Answer | null): string[] => {
+  if (!answer) return [];
+  if (!answer.acts.length && answer.blocked) return [`no:${answer.blocked.replace(/^sign:/, '')}`];
+  return answer.acts.map(({ sign }) => sign.replace(/^sign:/, ''));
+};
 
 /** Цена и срок приказа из меню. */
 export const costOf = (seen: Game, { order }: Act) => (order.unit ? specOf(seen, order) : null);
