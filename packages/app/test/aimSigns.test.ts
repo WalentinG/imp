@@ -6,7 +6,8 @@ import { NAVY, type NavyState } from '@imp/rules/modules/navy';
 import { civilians } from '../src/cellInfo.ts';
 import { seenOf } from '../src/draft.ts';
 import { sailReach } from '../src/forceOrders.ts';
-import { aimIcon, inside } from '../src/mapSigns.ts';
+import { aimCursor } from '../src/aimCursor.ts';
+import { inside } from '../src/mapSigns.ts';
 import { drawHover, type Art } from '../src/mapMarks.ts';
 import { begin, endTurn, findWorld, politics, type Party } from '../src/party.ts';
 import { aimOf, troopAnswer, unitAnswer, unitHints, type Troops } from '../src/tapActions.ts';
@@ -15,12 +16,14 @@ const party = begin(findWorld(1), 'england');
 const { me } = party;
 const fleet = (on: Party): Troops => ({ key: 'ships', list: (seenOf(on).state.modules[NAVY] as NavyState).ships.filter((s) => s.owner === me) });
 
-test('Отзыв автора: у каждого приказа свой значок у курсора, разный рисунок', () => {
+test('Отзыв автора: курсор меняется — у каждого приказа своя картинка курсора, разный рисунок', () => {
   const orders = ['move', 'march', 'attack', 'sail', 'landing', 'anchor', 'home', 'road', 'rail', 'prospect', 'improve', 'fort', 'buy'];
-  for (const sign of orders) assert.ok(aimIcon([sign]).includes('<svg'), sign);
+  const cursors = orders.map((sign) => aimCursor([sign], () => {})!);
+  for (const cursor of cursors) assert.match(cursor, /^url\("data:image\/svg\+xml,.+"\) 1 1, pointer$/);
+  assert.equal(new Set(cursors).size, orders.length);
   const drawn = ['move', 'march', 'attack', 'sail', 'landing', 'anchor', 'home'].map(inside);
   assert.equal(new Set(drawn).size, drawn.length);
-  assert.equal(aimIcon([]), '');
+  assert.equal(aimCursor([], () => {}), null);
 });
 
 test('Отзыв автора: значок у курсора — это ответ клетки: работа, плыть, домой, дозор и стоянка', () => {

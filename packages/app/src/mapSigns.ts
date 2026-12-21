@@ -1,4 +1,4 @@
-// Значки приказов: одна картинка на приказ — на клетке, в меню у клетки и у курсора. Строки SVG в квадрате −12…12.
+// Значки приказов: одна картинка на приказ — на клетке, в меню у клетки и на курсоре (`aimCursor.ts`). Строки SVG в квадрате −12…12.
 import { iconSvg } from './icons.ts';
 
 const stroke = (d: string, color: string, width: number): string => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -37,12 +37,3 @@ export const inside = (sign: string): string => SIGNS[sign] ?? iconSvg(sign, 19)
 
 /** Значок карты отдельной картинкой — для меню у клетки. */
 export const signIcon = (sign: string): string => `<svg viewBox="-12 -12 24 24">${inside(sign)}</svg>`;
-
-/** Значок у курсора: что сделает нажатие здесь. Несколько значков — будет выбор у клетки. */
-export function aimIcon(signs: readonly string[]): string {
-  const known = signs.filter((s) => inside(s));
-  if (!known.length) return '';
-  const step = 21;
-  const discs = known.map((sign, i) => `<g transform="translate(${i * step} 0)"><circle r="12.500" fill="#8fdcff" opacity=".55"/><circle r="11.200" fill="#fffaf0" stroke="#1c1710" stroke-width="1.300"/><g transform="scale(.88)">${inside(sign)}</g></g>`);
-  return `<svg viewBox="-13 -13 ${26 + (known.length - 1) * step} 26" width="${(26 + (known.length - 1) * step) * 1.25}" height="32.500">${discs.reverse().join('')}</svg>`;
-}
