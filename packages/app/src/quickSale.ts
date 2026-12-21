@@ -19,7 +19,7 @@ export interface Sale {
 }
 
 /**
- * Дорогие изделия первыми, пока есть свободные трюмы; склад — после приказов хозяйства этого хода.
+ * Дорогие изделия первыми, пока есть свободные трюмы; склад — после всех приказов этого хода.
  * Покупку товара продажа не заменяет. Цена — нынешняя: движок продаст столько, сколько возьмут.
  */
 export function quickSale(seen: Game, draft: Draft, me: PowerId): Sale {
@@ -30,7 +30,8 @@ export function quickSale(seen: Game, draft: Draft, me: PowerId): Sale {
   let gain = 0;
   for (const good of [...WARES].sort((a, b) => prices[b] - prices[a])) {
     const now = dealOf(seen, next, me, good);
-    const more = Math.min(free, (left.get(good) ?? 0) + now);
+    // Склад уже без продажи, что стоит в плане: добавить можно весь остаток.
+    const more = Math.min(free, left.get(good) ?? 0);
     if (free <= 0 || now > 0 || more <= 0 || !checkDeal(seen, next, me, good, now - more).ok) continue;
     next = withDeal(seen, next, me, good, now - more);
     free -= more;

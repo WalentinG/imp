@@ -5,12 +5,10 @@ import { TECHS, type TechId } from '@imp/rules/content';
 import { newWorld } from '@imp/rules/modules/politics';
 import { STOCK, type StockState } from '@imp/rules/modules/stock';
 import { placesOf, type ResearchPlan } from '@imp/rules/modules/technology';
-import { countrySpending } from './countryOrders.ts';
 import { check, seenOf, type Draft } from './draft.ts';
 import { spending } from './economyNeeds.ts';
 import type { Party } from './party.ts';
 import { mostOf, science, stepOf } from './researchOrders.ts';
-import { bidsCost } from './tradeOrders.ts';
 
 export interface Study {
   /** Цель игрока; одна на партию. */
@@ -30,12 +28,13 @@ export const leftTo = (known: readonly TechId[], goal: TechId, overseas = false)
 /** Сколько наука оставляет в казне на сырьё — как бот. */
 export const PURSE = 200;
 
-/** Деньги, которые наука может взять: казна без прочих трат черновика (хозяйство, покупки на рынке, представительства, помощь) и без запаса. */
+/** Деньги, которые наука может взять: казна без прочих трат черновика и без запаса. */
 export function scienceMoney(party: Party): number {
   const { me, draft } = party;
   const seen = seenOf(party);
-  const rest = draft.filter((o) => !(o.power === me && o.order === 'research'));
-  return ((seen.state.modules[STOCK] as StockState)[me]?.money ?? 0) - (spending(seen, rest, me).money ?? 0) - bidsCost(seen, rest, me) - countrySpending(seen, rest, me) - PURSE;
+  // Без своей науки: пустой план, иначе вычтется и тот, что помнит движок.
+  const rest = [...draft.filter((o) => !(o.power === me && o.order === 'research')), { power: me, order: 'research', plan: {} }];
+  return ((seen.state.modules[STOCK] as StockState)[me]?.money ?? 0) - (spending(seen, rest, me).money ?? 0) - PURSE;
 }
 
 /** Партия, как её видит бот, но в казне только то, что останется после прочих трат черновика. */

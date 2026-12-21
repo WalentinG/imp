@@ -106,3 +106,16 @@ test('Шкала рецепта: дальше `can` держит труд — `b
   const made = withMade(seen, p.draft, p.me, 'lumber', 2); // весь труд
   assert.deepEqual(reach(seen, made, p.me, 'paper'), { top: 6, can: 0, by: 'labor' });
 });
+
+test('У3, Ф2: всё запланированное отнимается сразу — вклад в науку из казны, товар на продажу со склада', () => {
+  const on = party({ lumber: 5, money: 1000 });
+  const seen = seenOf(on);
+  const bare = [{ power: on.me, order: 'research', plan: {} }];
+  const [money, lumber] = [leftOf(seen, bare, on.me, 'money'), leftOf(seen, bare, on.me, 'lumber')];
+  const draft = [
+    { power: on.me, order: 'research', plan: { [Object.keys(TECHS)[0]!]: 120 } },
+    { power: on.me, order: 'trade', bids: {}, offers: { lumber: 2 } },
+  ];
+  assert.equal(leftOf(seen, draft, on.me, 'money'), money - 120);
+  assert.equal(leftOf(seen, draft, on.me, 'lumber'), lumber - 2);
+});

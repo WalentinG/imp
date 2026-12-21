@@ -4,7 +4,6 @@ import { STOCK, type StockState } from '@imp/rules/modules/stock';
 import type { Study } from './autoStudy.ts';
 import { cellCard } from './cellCard.ts';
 import { countriesScreen } from './countriesScreen.ts';
-import { countrySpending } from './countryOrders.ts';
 import { bookScreen, picture } from './bookScreen.ts';
 import { bookSheet } from './bookSheet.ts';
 import { landsPage } from './bookLands.ts';
@@ -133,8 +132,8 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
   function show(now: Party): void {
     const { game, me } = (last = now);
     const seen = seenOf(now);
-    // Казна — за вычетом приказов хозяйства и дипломатии этого хода.
-    const money = ((seen.state.modules[STOCK] as StockState)[me]?.money ?? 0) - (spending(seen, now.draft, me).money ?? 0) - countrySpending(seen, now.draft, me);
+    // Казна — за вычетом всего, что запланировано на этот ход.
+    const money = ((seen.state.modules[STOCK] as StockState)[me]?.money ?? 0) - (spending(seen, now.draft, me).money ?? 0);
     const income = salesIncome(seen, now.draft, me);
     const [held, goal] = [provincesHeld(game.state.settings, politics(game), me), provincesToWin(game.board, game.state.settings)];
     const flag = `art/flags/${me}.svg`;
