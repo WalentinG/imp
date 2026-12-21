@@ -4,7 +4,7 @@ import type { Order } from '@imp/rules';
 import { cellAt } from '@imp/rules/board';
 import { REGIMENTS, SHIPS } from '@imp/rules/content';
 import type { Unit } from '@imp/rules/modules/civilians';
-import type { Chosen } from './atlas.ts';
+import type { Chosen, Spot } from './atlas.ts';
 import { cellInfo, civilians, placeOf } from './cellInfo.ts';
 import { brass, button, el, fill } from './dom.ts';
 import { drop, put, seenOf, type Draft } from './draft.ts';
@@ -21,7 +21,7 @@ import { inRhythm } from './rhythm.ts';
 import { hiddenCells } from './unknown.ts';
 import { barrenFor, waiting } from './unitOrders.ts';
 import { unitPanel } from './unitPanel.ts';
-import { troopAnswer, troopHints, unitAnswer, unitHints, type Answer, type Hint, type Troops } from './tapActions.ts';
+import { aimOf, troopAnswer, troopHints, unitAnswer, unitHints, type Answer, type Hint, type Troops } from './tapActions.ts';
 import { tapMenu, type Menu } from './tapMenu.ts';
 
 export interface CardActions {
@@ -245,12 +245,33 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     const past = !chosenNow ? [] : orders.filter((o) => (unit ? o.names.includes(unit.id) : o.key === key && o.to.x === chosenNow.x && o.to.y === chosenNow.y) && (o.from.x !== o.to.x || o.from.y !== o.to.y)).map((o) => o.from);
     const queued: Chosen[] = [...queue().map((u) => ({ ...cellOf(u), owner: party.me, kind: u.kind })), ...stops.filter(waits).map((s) => ({ ...s.at, owner: party.me, kind: s.key === 'ships' ? 'fleet' : 'army' }))];
     const idleNow = queued.filter((w) => !(chosenNow && w.x === chosenNow.x && w.y === chosenNow.y && w.kind === chosenNow.kind));
-    actions.mark({ past, waiting: idleNow, chosen: chosenNow, picked: picked && `${picked.x},${picked.y}`, hints, orders, barren: unit ? barrenFor(seen, unit).map(({ x, y }) => ({ x, y })) : [], zones, sent });
+    actions.mark({ past, waiting: idleNow, chosen: chosenNow, picked: picked && `${picked.x},${picked.y}`, hints, aim, orders, barren: unit ? barrenFor(seen, unit).map(({ x, y }) => ({ x, y })) : [], zones, sent });
     // Говорить не о чем: на телефоне «Следующий» висит на карте, а не занимает под ней полосу.
     root.classList.toggle('lone', !picked && !chosen);
     fill(root, ...body());
     actions.menu(question && tapMenu(seen, party.draft, party.me, question.at, question.answer, order));
     actions.waiting(ready().length);
+  }
+
+  /** Что сделает касание клетки — значки у курсора. Решает так же, как `pick`, но ничего не меняет: пусто — касание выберет отряд или ничего не прикажет. */
+  function aim({ x, y, ship, who }: Spot): string[] {
+    const unit = unitOf(chosen);
+    if (unit && idle(unit)) {
+      const hinted = unitHints(seen, unit).some((h) => h.x === x && h.y === y);
+      const body = who && !(who.kind !== 'army' && hinted) ? who : undefined;
+      // На фигуре: свой отряд выбирается, а сам выбранный отвечает работой своей клетки.
+      if (body) return body.x === cellOf(unit).x && body.y === cellOf(unit).y && body.kind === unit.kind ? aimOf(unitAnswer(seen, unit, body.x, body.y)) : [];
+      const units = own().filter((u) => cellOf(u).x === x && cellOf(u).y === y);
+      const ground = hinted && !(who && who.x === x && who.y === y);
+      return !units.length || units.includes(unit) || ground ? aimOf(unitAnswer(seen, unit, x, y)) : [];
+    }
+    const go = unit ? null : going();
+    if (!go) return [];
+    const same = (key: Key, at: Point): boolean => go.key === key && picked?.x === at.x && picked.y === at.y;
+    if (ship && (ship.owner !== party.me || !same('ships', ship))) return ship.owner === party.me ? [] : aimOf(troopAnswer(seen, party.me, go, reachOf(go).areas.flat(), x, y));
+    if (who?.owner === party.me && who.kind === 'army' && !same('regiments', who)) return [];
+    const at = ship ?? who ?? { x, y };
+    return aimOf(troopAnswer(seen, party.me, go, reachOf(go).areas.flat(), at.x, at.y));
   }
 
   /** Приказ с карты или из меню у клетки. */
@@ -281,7 +302,8 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
       const mine = who?.owner === party.me ? who : undefined;
       if (mine?.kind === 'army' && !same('regiments', mine)) return select('regiments', mine);
       // Клетка, где ждёт работа, важнее фигуры отряда над ней. Полк закрывает лишь край соседней и ей не уступает.
-      const work = who && who.kind !== 'army' && free && unitHints(seen, free).some((h) => h.x === x && h.y === y);
+      const hinted = !!free && unitHints(seen, free).some((h) => h.x === x && h.y === y);
+      const work = who && who.kind !== 'army' && hinted;
       const body = work ? undefined : who;
       if (body) ({ x, y } = body);
       if (ship) ({ x, y } = ship);
@@ -293,7 +315,9 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
       // Чужой полк или отряд: отряду с ним делать нечего, полку — атаковать его область.
       const answer = free ? (body && !mine ? null : unitAnswer(seen, free, x, y)) : go ? troopAnswer(seen, party.me, go, reachOf(go).areas.flat(), x, y) : null;
       const self = free && units.includes(free);
-      if (answer && (self || !units.length || go)) return reply(answer, at);
+      // Земля клетки с работой — приказ, даже если там стоит свой отряд; его фигура — выбрать его.
+      const ground = hinted && !(who && who.x === x && who.y === y);
+      if (answer && (self || !units.length || go || ground)) return reply(answer, at);
       // Того же корабля или полка коснулись снова, а сказать нечего: выбор прежний.
       if (ship || (mine?.kind === 'army' && go)) return render();
       if (units.length) return choose(units[(units.findIndex((u) => u.id === chosen) + 1) % units.length], null);

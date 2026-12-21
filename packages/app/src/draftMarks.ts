@@ -32,6 +32,9 @@ export interface Mark {
 /** Стройки на клетке: приказ → вид стройки в снимке. */
 const WORKS: Readonly<Record<string, string>> = { improve: 'level', town: 'town', port: 'port', fort: 'fort', rail: 'rail' };
 
+/** Стоянка, дозор и высадка — один приказ движка, но значки у них разные. */
+const signOfForces = (order: Order): string => (order.order !== 'mission' ? order.order : order.kind === 'landing' ? 'landing' : order.kind === 'patrol' ? 'ship:battle' : 'anchor');
+
 export function draftMarks(seen: Game, me: PowerId, draft: Draft): Mark[] {
   const { board, state } = seen;
   const { units } = state.modules[CIVILIANS] as CiviliansState;
@@ -58,7 +61,7 @@ export function draftMarks(seen: Game, me: PowerId, draft: Draft): Mark[] {
       const [a, b] = [from(item), to(item)];
       if (!a || !b) continue;
       const names = places.get(`${a.x},${a.y}`)?.names ?? [];
-      places.set(`${a.x},${a.y}`, { from: a, to: b, sign: order.order, key, names: [...names, item.id], ...(goal && { goal }) });
+      places.set(`${a.x},${a.y}`, { from: a, to: b, sign: signOfForces(order), key, names: [...names, item.id], ...(goal && { goal }) });
     }
     return [...places.values()];
   };

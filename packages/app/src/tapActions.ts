@@ -79,7 +79,7 @@ export function unitAnswer(seen: Game, unit: Unit, x: number, y: number): Answer
   // Покупка тратит казну разом: сперва цена.
   if (work.verdict.ok) return { acts: [workAct(seen, unit, work.order, work.label)], ask: work.order.order === 'buy' };
   const step = aimed(unit, 'move', x, y);
-  const go = check(seen, step).ok ? [act('move', 'Идти сюда', step)] : [];
+  const go = check(seen, step).ok ? [act('sign:move', 'Идти сюда', step)] : [];
   // Инженер и путеец работают только рядом с собой: дальняя клетка — переход.
   if (go.length && (unit.kind === 'engineer' || unit.kind === 'railBuilder')) return { acts: go };
   const mine = ownerOf(seen.board, politics(seen), cell.id) === unit.power;
@@ -90,7 +90,7 @@ const ids = (list: readonly { id: string }[]): string[] => list.map(({ id }) => 
 
 /** Что корабли могут, не сходя с места. */
 const staying = (seen: Game, me: PowerId, ships: readonly Ship[]): Act[] =>
-  ships[0]?.at === undefined ? [] : [act('ship:battle', 'Дозор', mission(me, ids(ships), 'patrol')), act('sign:mission', 'Стоянка', mission(me, ids(ships), 'anchor'))].filter(({ order }) => check(seen, order).ok);
+  ships[0]?.at === undefined ? [] : [act('ship:battle', 'Дозор', mission(me, ids(ships), 'patrol')), act('sign:anchor', 'Стоянка', mission(me, ids(ships), 'anchor'))].filter(({ order }) => check(seen, order).ok);
 
 /** Приказы, которые движок примет; ни один не годится — причина первого. */
 function pickOk(seen: Game, acts: readonly Act[], tell: boolean): Answer | null {
@@ -110,7 +110,7 @@ export function troopAnswer(seen: Game, me: PowerId, troops: Troops, hints: read
   if (troops.key === 'regiments') {
     if (dark.has(cell.id) || !cell.province || zoneOf.has(cell.id) || troops.list.every((r) => r.province === cell.province)) return null;
     const mine = rulerOf(politics(seen), cell.province) === me;
-    const go = act('next', 'Поход', march(me, names, cell.province));
+    const go = act('sign:march', 'Поход', march(me, names, cell.province));
     const fight = act('sign:attack', 'Атаковать', attack(me, names, cell.province));
     return pickOk(seen, mine ? [go, fight] : [fight, go], mine || troops.list.some((r) => borders(board, r.province, cell.province)));
   }
@@ -128,8 +128,8 @@ export function troopAnswer(seen: Game, me: PowerId, troops: Troops, hints: read
   }
   if (at === undefined || !cell.province) return null;
   const home = board.cells[capitalOf(politics(seen), me) ?? -1]?.province === cell.province;
-  const land = act('sign:mission', 'Высадка', mission(me, names, 'landing', cell.province));
-  return pickOk(seen, [...(home ? [act('port', 'Домой', sail(me, names, 'home'))] : []), land], home || (rulerOf(politics(seen), cell.province) !== me && coastTouches(board, cell.province, at)));
+  const land = act('sign:landing', 'Высадка', mission(me, names, 'landing', cell.province));
+  return pickOk(seen, [...(home ? [act('sign:home', 'Домой', sail(me, names, 'home'))] : []), land], home || (rulerOf(politics(seen), cell.province) !== me && coastTouches(board, cell.province, at)));
 }
 
 /** Где отряду есть дело: соседние или дальние клетки, а у инженера и своя. */
@@ -153,12 +153,13 @@ export function troopHints(seen: Game, me: PowerId, troops: Troops, spot: Point)
     goals.push(...sailReach(seen, me, troops.list).open);
     const at = troops.list[0]?.at;
     if (at !== undefined) {
-      const landing = landingReach(seen, me, troops.list).open.map((p) => ({ ...p, sign: 'mission' }));
+      const landing = landingReach(seen, me, troops.list).open.map((p) => ({ ...p, sign: 'landing' }));
       const port = board.cells[capitalOf(politics(seen), me) ?? -1];
-      const home = port && check(seen, sail(me, ids(troops.list), 'home')).ok ? [{ x: port.x, y: port.y, sign: 'port' }] : [];
+      const home = port && check(seen, sail(me, ids(troops.list), 'home')).ok ? [{ x: port.x, y: port.y, sign: 'home' }] : [];
       goals.push(...landing, ...home);
       signs.push(...landing.filter((l) => !home.some((h) => h.x === l.x && h.y === l.y)), ...home);
-      if (staying(seen, me, troops.list).length) signs.push({ ...spot, sign: 'mission' });
+      // Своя зона — тоже место для касания: дозор или стоянка.
+      if (staying(seen, me, troops.list).length) signs.push({ ...spot, sign: 'anchor' }), goals.push(spot);
     }
   }
   const { zoneOf } = seaZones(board);
@@ -170,6 +171,9 @@ export function troopHints(seen: Game, me: PowerId, troops: Troops, spot: Point)
   }
   return { areas: [...areas.values()], signs };
 }
+
+/** Значки ответа для курсора: что сделает нажатие. */
+export const aimOf = (answer: Answer | null): string[] => (answer ? answer.acts.map(({ sign }) => sign.replace(/^sign:/, '')) : []);
 
 /** Цена и срок приказа из меню. */
 export const costOf = (seen: Game, { order }: Act) => (order.unit ? specOf(seen, order) : null);

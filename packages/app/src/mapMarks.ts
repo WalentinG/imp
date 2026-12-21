@@ -1,32 +1,15 @@
 // Что рисуется поверх карты: выбранная клетка, где есть работа, значки приказов черновика. Самих отрядов с приказом двигает карта (`draftBoard`). Строки SVG в координатах клетки 40×40.
-import type { Chosen, Foot, Portrait } from './atlas.ts';
+import type { Chosen, Foot, Portrait, Spot } from './atlas.ts';
 import type { Mark } from './draftMarks.ts';
 import { around, type Point } from './forceOrders.ts';
-import { iconSvg } from './icons.ts';
+import { SIGNS, inside } from './mapSigns.ts';
 
 const stroke = (d: string, color: string, width: number): string => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
-const HAMMER = stroke('M-4 7L3 -2', '#6b4423', 2.4) + '<path d="M-2 -6l5 -3l6 6l-4 4z" fill="#59636e"/>';
-const SIGNS: Readonly<Record<string, string>> = {
-  improve: HAMMER,
-  town: HAMMER,
-  prospect: stroke('M-5 7L4 -4', '#6b4423', 2.4) + stroke('M-3 -6Q5 -8 7 3', '#59636e', 2.8),
-  road: '<path d="M-3 -8h6l4 16h-14z" fill="#8a5a2b"/>' + stroke('M0 -5v2M0 1v3', '#fff', 1.6),
-  rail: stroke('M-4 -8V8M4 -8V8', '#444', 2) + stroke('M-6 -5h12M-6 0h12M-6 5h12', '#8a5a2b', 1.8),
-  port: stroke('M0 -5V7M-6 2q0 5 6 5t6 -5M-3 -2h6', '#123a63', 2.2) + '<circle cx="0" cy="-7" r="2" fill="#123a63"/>',
-  fort: '<path d="M-7 7V-6h3v3h2v-3h4v3h2v-3h3V7z" fill="#59636e"/>',
-  buy: '<circle r="7" fill="#e0b12f" stroke="#7a5a00" stroke-width="1.500"/>' + stroke('M0 -4v8M-2.500 -2h4M-2 2h4', '#7a5a00', 1.4),
-  attack: stroke('M-6 6L6 -6M-6 -6L6 6', '#b01818', 2.8),
-  sail: stroke('M0 4V-8', '#6b4423', 1.6) + '<path d="M1 -8q7 5 0 11z" fill="#fff" stroke="#123a63"/><path d="M-8 4h16l-3 4h-10z" fill="#123a63"/>',
-  mission: stroke('M0 -5V7M-6 2q0 5 6 5t6 -5M-3 -2h6', '#123a63', 2.2),
-};
+/** У перехода и похода значка на карте нет: фигура и так видна на новом месте. Он есть только у курсора. */
+const QUIET = new Set(['move', 'march']);
 /** Искали и не нашли: мельче и бледнее значка работы, чтобы не спорить с ним. */
 const BARREN = `<g opacity=".8"><circle r="11.500" fill="#d8cfbb" stroke="#4d4437" stroke-width="1.500"/>${stroke('M-4.500 -4.500L4.500 4.500M4.500 -4.500L-4.500 4.500', '#5f5344', 3)}</g>`;
 
-/** Значок карты отдельной картинкой — для списка работ в карточке. */
-export const signIcon = (sign: string): string => `<svg viewBox="-12 -12 24 24">${SIGNS[sign] ?? ''}</svg>`;
-
-/** Что на значке: рисунок работы или иконка товара. */
-const inside = (sign: string): string => SIGNS[sign] ?? iconSvg(sign, 19) ?? '';
 
 /** Приказ принят: зелёная галочка. */
 const tick = (x: number, y: number, size: number): string =>
@@ -34,7 +17,7 @@ const tick = (x: number, y: number, size: number): string =>
 
 /** У перехода своего значка нет: отряд и так виден на новом месте. */
 const signAt = (sign: string, x: number, y: number, size = 1): string =>
-  !inside(sign) ? '' : `<g transform="translate(${x} ${y}) scale(${size})"><circle r="11.500" fill="#fff" stroke="#2a2118" stroke-width="1.200"/>${inside(sign)}</g>`;
+  QUIET.has(sign) || !inside(sign) ? '' : `<g transform="translate(${x} ${y}) scale(${size})"><circle r="11.500" fill="#fff" stroke="#2a2118" stroke-width="1.200"/>${inside(sign)}</g>`;
 
 export interface Marks {
   /** Ширина карты по кругу, в клетках; у плоской карты поля нет. */
@@ -56,6 +39,8 @@ export interface Marks {
   readonly sent?: readonly Chosen[];
   /** Зоны моря и области: `goal` — сюда плывёт корабль, заливка и контур; прочие — куда можно приказать, область или зона, каждая своим контуром. */
   readonly zones?: readonly { readonly cells: readonly Point[]; readonly goal?: boolean }[];
+  /** Что сделает касание клетки: значки приказов у курсора; пусто — ничего. */
+  readonly aim?: (spot: Spot) => readonly string[];
 }
 
 /** Тень на закрытых клетках: контур по рядам, `s` — сторона клетки. На карте по кругу (`round`) — сразу с копиями по сторонам, одной линией: иначе виден шов. */
@@ -133,7 +118,7 @@ export function drawMarks({ picked, chosen, hints, orders, barren = [], sent = [
     stacked.set(`${b}`, above + 1);
     const path = !goal ? '' : `<path d="${d}" fill="none" stroke="#fff" stroke-width="${6 * k}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${sign === 'attack' ? '#b01818' : '#1e4d8f'}" stroke-width="${3 * k}" stroke-dasharray="${7 * k} ${5 * k}" stroke-linecap="round"/>`;
     const [sx, sy] = [b[0] + 10 * k, b[1] - (10 - 17 * above) * k];
-    return path + (SIGNS[sign] ? signAt(sign, sx, sy, 0.72 * k) + tick(sx + 7 * k, sy + 6 * k, 0.66 * k) : tick(sx, sy, 0.9 * k));
+    return path + (SIGNS[sign] && !QUIET.has(sign) ? signAt(sign, sx, sy, 0.72 * k) + tick(sx + 7 * k, sy + 6 * k, 0.66 * k) : tick(sx, sy, 0.9 * k));
   });
   // Клетки рядом — одно пятно: что на каждой, говорит значок.
   const apart = zones.filter((z) => !z.goal);
@@ -160,16 +145,21 @@ export function drawMarks({ picked, chosen, hints, orders, barren = [], sent = [
 export interface Hover {
   readonly cell: Point;
   readonly figure: Chosen | null;
+  /** Курсор на самом выбранном: он чуть крупнее и светится ярче — его тоже можно коснуться. */
+  readonly self?: Chosen | null;
 }
 
-/** `hints` — клетки для приказа. Пока они есть, игрок выбирает место: загорается только подходящая клетка или область, остальное на курсор не отвечает. */
-export function drawHover({ cell, figure }: Hover, { hints, zones = [] }: Pick<Marks, 'hints' | 'zones'>, s: number, art: Art): string {
+/** `hints` — клетки для приказа. Пока они есть, игрок выбирает место: загорается только подходящая клетка или область и сам выбранный, остальное на курсор не отвечает. */
+export function drawHover({ cell, figure, self = null }: Hover, { hints, zones = [] }: Pick<Marks, 'hints' | 'zones'>, s: number, art: Art): string {
   const here = (p: Point): boolean => p.x === cell.x && p.y === cell.y;
+  const lifted = self && art.portrait(self, { grow: 1.25 });
+  const me = lifted ? picture(lifted, 'app-hover app-self', s) : '';
   if (hints.length) {
     // Куда пойдёт приказ — синим, как и зона, куда корабль уже плывёт: область или зона целиком, у работы — клетка.
     const area = zones.find((z) => !z.goal && z.cells.some(here))?.cells ?? (hints.some(here) ? [cell] : null);
-    return area ? glow(art.outline(area), 'app-hover', s, 1, 0.28, '#8fdcff') : '';
+    return (area ? glow(art.outline(area), 'app-hover', s, 1, 0.28, '#8fdcff') : '') + me;
   }
+  if (lifted) return me;
   const town = figure?.kind === 'fleet' ? null : art.townGlow(cell.x, cell.y);
   const big = figure && art.portrait(figure, { grow: 1.25, glow: false });
   if (!town && !big) return glow(art.outline([cell]), 'app-hover', s, 0.6, 0.06);

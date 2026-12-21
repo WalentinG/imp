@@ -7,6 +7,7 @@ import { around } from './forceOrders.ts';
 import { draftBoard, draftMarks, type DraftBoard, type Mark } from './draftMarks.ts';
 import { mapData, middleOf, type MapBoard } from './mapData.ts';
 import { drawHover, drawMarks, drawWaiting, veilPath, type Marks } from './mapMarks.ts';
+import { aimTip } from './aimTip.ts';
 import { miniMap } from './miniMap.ts';
 import type { Menu } from './tapMenu.ts';
 import { clearOf, freeMiddle, type Box } from './mapRoom.ts';
@@ -84,6 +85,7 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
   const mini = miniMap((x, y) => map?.look(x, y));
   const status = el('div', { className: 'mapnote' });
   const root = el('div', { className: 'mapwrap' }, canvases, pulse, layer, status);
+  const tip = aimTip(root);
 
   const say = (text: string, ...more: HTMLElement[]): void => {
     fill(status, el('p', { textContent: text }), ...more);
@@ -186,16 +188,37 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
     const here = ship?.owner === me ? [{ ...ship, kind: 'fleet' }] : [...shown.units, ...shown.armies.map((a) => ({ ...a, kind: 'army' }))].filter((u) => u.owner === me && u.x === x && u.y === y);
     return here.find((c) => !taken(c)) ?? null;
   };
+  /** Курсор на выбранном: на его фигуре, корабле или клетке. */
+  const selfAt = (under: Spot): Chosen | null => {
+    const { chosen } = marks;
+    if (!chosen) return null;
+    const is = (c: Chosen | null | undefined): boolean => !!c && c.x === chosen.x && c.y === chosen.y && (c.kind === chosen.kind || (chosen.kind === 'fleet') === (c.kind === 'fleet'));
+    if (under.ship || under.who) return is(under.ship ? { ...under.ship, kind: 'fleet' } : under.who) ? chosen : null;
+    return under.x === chosen.x && under.y === chosen.y ? chosen : null;
+  };
   const hover = (under: Spot | null): void => {
     over = under;
     // Над фигурой светится её клетка; пока выбирают место приказа — клетка под курсором.
     const spot = under?.who && !marks.hints.length ? { ...under, x: under.who.x, y: under.who.y } : under;
     const figure = spot && figureAt(spot);
+    const self = under && selfAt(under);
     const same = spot && marks.picked === `${spot.x},${spot.y}`;
-    glass.innerHTML = !map || !spot || (same && !figure) ? '' : drawHover({ cell: { x: spot.x, y: spot.y }, figure }, marks, CELL, map);
+    const signs = under ? aimAt(under) : [];
+    // Пока выбирают место, синим горит только то, где касание прикажет: значки и подсветка говорят одно. Своя фигура, которую касание выберет, растёт, как обычно.
+    const idle = marks.hints.length > 0 && !!marks.aim && !signs.length;
+    const quiet = !map || !spot || (same && !figure && !self) || (idle && !figure && !self);
+    glass.innerHTML = quiet || !map || !spot ? '' : drawHover({ cell: { x: spot.x, y: spot.y }, figure, self }, idle ? { hints: [] } : marks, CELL, map);
+    tip.show(menu ? [] : signs);
     const town = spot && shown?.towns.some((t) => t.x === spot.x && t.y === spot.y);
     const work = spot && marks.hints.some((h) => h.x === spot.x && h.y === spot.y);
-    canvases.style.cursor = work || (!marks.hints.length && (figure || town)) ? 'pointer' : '';
+    canvases.style.cursor = work || signs.length || self || (!marks.hints.length && (figure || town)) ? 'pointer' : '';
+  };
+  /** Значки у курсора: ответ клетки считается один раз, пока не сменились клетка и отметки. */
+  let aimed: { key: string; signs: readonly string[] } | null = null;
+  const aimAt = (spot: Spot): readonly string[] => {
+    const key = JSON.stringify([spot.x, spot.y, spot.ship, spot.who]);
+    if (aimed?.key !== key) aimed = { key, signs: marks.aim?.(spot) ?? [] };
+    return aimed.signs;
   };
   const showBoard = (on: AtlasMap, board: MapBoard, of: { game: Game; me: PowerId }): void => {
     bare = board;
@@ -275,10 +298,12 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
       menu?.root.remove();
       menu = next;
       if (menu) root.append(menu.root);
+      if (menu) tip.hide();
       hang();
     },
     mark(next) {
       marks = { ...marks, ...next };
+      aimed = null;
       pen();
     },
     show(game, me, draft) {

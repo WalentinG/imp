@@ -55,8 +55,10 @@ test('Касание кораблями: зона моря — плыть; в м
   assert.deepEqual([self.ask, ...self.acts.map((a) => a.order.kind)], [true, 'patrol', 'anchor']);
   assert.ok(troopAnswer(there, me, fleet(out), [], home.x, home.y)!.acts.some((a) => a.order.to === 'home'));
   const { signs, areas } = troopHints(there, me, fleet(out), to);
-  assert.ok(signs.some((s) => s.sign === 'port') && signs.some((s) => s.sign === 'mission' && s.x === to.x && s.y === to.y));
+  assert.ok(signs.some((s) => s.sign === 'home') && signs.some((s) => s.sign === 'anchor' && s.x === to.x && s.y === to.y));
   assert.ok(areas.length > 1 && areas.every((cells) => cells.length));
+  // Своя зона светится, как и прочие: её касание — дозор или стоянка.
+  assert.ok(areas.some((cells) => cells.some((c) => c.x === to.x && c.y === to.y)));
 });
 
 test('Касание полками: своя другая область — поход, где сами стоят — ничего', () => {

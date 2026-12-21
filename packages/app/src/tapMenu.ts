@@ -6,7 +6,7 @@ import { leftOf } from './economyLimits.ts';
 import { amount, titled } from './economyParts.ts';
 import type { Point } from './forceOrders.ts';
 import { icon } from './icons.ts';
-import { signIcon } from './mapMarks.ts';
+import { signIcon } from './mapSigns.ts';
 import { costOf, type Act, type Answer } from './tapActions.ts';
 
 /** Меню и клетка, у которой оно висит. */
