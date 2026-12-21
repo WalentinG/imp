@@ -13,5 +13,5 @@
     "show": "node show.cjs",
     "groups": "node groups.cjs"
   },
-  "devDependencies": {"@imp/bots":"*","@imp/rules":"*","@napi-rs/canvas":"0.1.100"}
+  "devDependencies": {"@imp/rules":"*","@napi-rs/canvas":"0.1.100"}
 }

@@ -1,16 +1,17 @@
-// Партия для страницы map.html и для map.cjs: мир из party-world.json, первый снимок и ещё 20 ходов ботов → dist/party.js.
+// Партия для страницы map.html и для map.cjs: мир из party-world.json, первый снимок и ещё 20 ходов → dist/party.js.
+// Приказы этих ходов записаны в party-orders.json: их отдал бот 21.12.2026. Живого бота здесь нет — его правка не должна ронять карту.
 // Это мир 1 из @imp/worlds до Нового Света: его клетки (u t c n i d) atlas ещё не рисует.
 // Только здесь atlas заглядывает в соседние пакеты; в саму карту приходят одни данные.
 import fs from 'node:fs'
-import {createGame,resolveTurn,seenBy,viewFor} from '../rules/src/index.ts'
+import {createGame,resolveTurn,viewFor} from '../rules/src/index.ts'
 import {REGIMENT_KINDS,SHIP_KINDS} from '../rules/src/content/index.ts'
-import {bot,byCountry} from '../bots/src/index.ts'
 
-const {grid,options,seed}=JSON.parse(fs.readFileSync(new URL('party-world.json',import.meta.url),'utf8')),powers=options.powers,me=powers[0],cast=byCountry(powers)
+const {grid,options,seed}=JSON.parse(fs.readFileSync(new URL('party-world.json',import.meta.url),'utf8')),powers=options.powers,me=powers[0]
+const turns=JSON.parse(fs.readFileSync(new URL('party-orders.json',import.meta.url),'utf8'))
 let game=createGame(grid,options,seed)
 const boards=[viewFor(game,me)]
-for(let turn=0;turn<20;turn++){
- const result=resolveTurn(game,powers.flatMap(p=>bot(seenBy(game,p),p,cast[p])))
+for(const [turn,orders] of turns.entries()){
+ const result=resolveTurn(game,orders)
  if(result.status!=='done')throw Error('ход '+turn+': '+result.status)
  game=result.game
  boards.push(viewFor(game,me))
