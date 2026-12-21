@@ -15,7 +15,7 @@
 .end p{margin:0;font-size:20px;color:#6f624a}
 .end.won h2{color:#1f6b4c}.end.lost h2,.end.fallen h2{color:var(--bad)}
 .end .crest{margin-top:4px}
-.end.fallen .flag,.end.united .flag{filter:grayscale(.85) sepia(.3)}
+.end.fallen .flag,.end.united .flag{filter:grayscale(.5) sepia(.3) opacity(.85)}
 
 /* Табличка: условие победы и счёт держав в две колонки */
 .standing{display:grid;gap:14px}
@@ -85,6 +85,7 @@
   .report .standing{order:2;margin:8px 12px}
   .report>.leave{order:3;position:sticky;bottom:0;margin-top:auto;padding:10px 12px max(8px,env(safe-area-inset-bottom));background:#f8f2e3 url(art/decor/paper.webp) 0 0/320px}
   .report .title,.report .end{padding-inline:12px}
+  .leave .begin{font-size:17px;white-space:nowrap}
   .plate{padding:10px 12px 8px}.plate ul{gap:0 16px}.plate li{font-size:16px;gap:6px}.plate li small{font-size:13px}.plate .flag{width:26px;height:17px}
 }
 @media (min-width:1000px){
@@ -98,5 +99,9 @@
   .plate h3{font-size:30px}.plate>p{font-size:20px}.plate li{font-size:21px}.plate .flag{width:39px;height:26px}.plate li b{font-size:25px}
   .part.first .say b{font-size:20px}.say b{font-size:19px}
   .leave .begin{min-height:60px;font-size:24px}
+}
+/* Низкое окно ПК: конец партии теснее, чтобы карта власти не уходила под раму */
+@media (min-width:1000px) and (max-height:980px){
+  .end{gap:6px;padding-bottom:6px}.end .framed{--rim:15px;padding:7px}.end .flag{width:144px;height:96px}.end h2{font-size:46px}.end p{font-size:21px}
 }
 @media (min-width:1000px){.report:has(.end) .held svg{max-height:max(200px,100dvh - 760px)}}
