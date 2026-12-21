@@ -337,6 +337,13 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
       const answer = free ? (body && !mine ? null : unitAnswer(seen, free, x, y, party.draft)) : go ? troopAnswer(seen, party.me, go, reachOf(go).areas.flat(), x, y) : null;
       // У полков и кораблей место приказа важнее фигуры отряда на нём: корабль идёт домой, даже если в столице стоит инженер. Так же решает и курсор (`aim`).
       if (go && answer?.acts.length) return reply(answer, at);
+      // Город со своими войсками: касание — сам город с полками и кораблями, если отряду там делать нечего; отряд выбирают его плиткой в карточке.
+      const garrison = !go && !answer?.acts.length && !!cell && stops.some((s) => s.at.x === x && s.at.y === y);
+      if (garrison) {
+        const { regiments } = forcesAt(seen, party.me, cell, party.draft);
+        [troops, picked, armed] = [regiments.length ? 'regiments' : 'ships', at, true];
+        return choose(undefined);
+      }
       const touched = body && mine && units.find((u) => u.kind === body.kind);
       if (touched && unit?.kind !== touched.kind) return choose(touched, null);
       const self = free && units.includes(free);
