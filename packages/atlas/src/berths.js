@@ -23,23 +23,23 @@ function shipBerths(w){
   if(i<0||j<0||i>=W||j>=H)return .7
   return cells[j][i]!=='~'?1.2:hidden.has(i+','+j)?.1:0
  }
- // Флот дома (на клетке столицы) жмётся к своему городу: его картинку он может немного задеть, а не обходить стороной.
- function price(x,y,home){
+ // Флот дома (на клетке столицы) жмётся к своему городу: край картинки он может задеть, а середину (core) не закрывает.
+ function price(x,y,home,core){
   let sum=0
   for(const dx of [-.6,-.2,.2,.6])for(const dy of [-.5,-.2,.1])sum+=ground(x+dx,y+dy)
   for(const dy of [-.2,.2])sum+=ground(x-.8,y+dy) // у кормы кружок с числом
   const box=shipBox(x,y)
-  for(const other of shore)sum+=(other.at===home?0:7)*overlap(box,other)
+  for(const other of shore)sum+=7*overlap(box,other.at===home?core:other)
   for(const other of ships)sum+=6*overlap(box,other)
   return sum
  }
  return (b.fleets||[]).map(o=>{
-  const x0=o.x+shift(o.y)+.5,y0=o.y+.5,sea=cells[o.y]?.[o.x]==='~',home=sea?null:o.x+','+o.y
+  const x0=o.x+shift(o.y)+.5,y0=o.y+.5,sea=cells[o.y]?.[o.x]==='~',home=sea?null:o.x+','+o.y,core=[x0-.45,y0-.45,x0+.45,y0+.45]
   let best=Infinity,at=null
   for(let j=-12;j<=14;j++)for(let i=-12;i<=12;i++){
    const x=x0+i/4,y=y0+j/4,far=Math.hypot(i/4,j/4-(sea?.6:0))
    if(far>3||far>=best)continue
-   const cost=far+price(x,y,home)
+   const cost=far+price(x,y,home,core)
    if(cost<best-1e-9){best=cost;at=[x,y]}
   }
   ships.push(shipBox(...at))
