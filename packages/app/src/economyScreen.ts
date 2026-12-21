@@ -50,7 +50,7 @@ function keepMemory({ world, me }: Party, memory: Memory): void {
   } catch { /* не записалось — на экране всё равно открыто */ }
 }
 
-export function economyScreen(first: Party, actions: { draft(next: Draft): void; market(): void; land(worker: Worker): void }): EconomyScreen {
+export function economyScreen(first: Party, actions: { draft(next: Draft): void; market(): void; land(worker: Worker): void; food(): void; haul(): void }): EconomyScreen {
   let party = first;
   const memory = recallMemory(first);
   const chosen: Chosen = {};
@@ -88,8 +88,9 @@ export function economyScreen(first: Party, actions: { draft(next: Draft): void;
       seen: seenOf(now), me: now.me, draft: now.draft, set: actions.draft,
       preview: (next) => (showStock(stock, scene, next, saleChip(quickSale(scene.seen, next, now.me).total, actions.market), land), work.show(scene, next)),
     };
+    work.dead(now.events, now.me);
     scene.preview(now.draft);
-    fill(food, provisions(scene, now.events));
+    fill(food, provisions(scene, now.events, { food: actions.food, haul: actions.haul }));
     const making = section === 'Мастерские';
 
     // Перерисовка не должна уводить клавиатуру с кнопки или ползунка.

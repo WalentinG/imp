@@ -27,6 +27,7 @@ import { play } from './soundPlayer.ts';
 import type { Sound } from './sounds.ts';
 import { turnSheet } from './turnSheet.ts';
 import { holdsWindow } from './holdsWindow.ts';
+import { foodWindow } from './foodWindow.ts';
 
 /** Вкладки первой версии; первая — карта с карточкой клетки, у остальных своя панель в `panes`. «Книги» среди них нет: её разделы — кнопки в карточке своей столицы. */
 const TABS: readonly string[] = ['Карта', 'Хозяйство', 'Рынок', 'Наука', 'Страны'];
@@ -54,7 +55,7 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
   const strip = el('header', { className: 'strip' });
   const map = mapView((...tap) => card.pick(...tap), () => [strip, side.tools, dock, card.root]);
   const card = cellCard(party, { realm: (x, y) => realm(x, y), draft: (next) => show(actions.setDraft(next)), rest: (names) => show(actions.setResting(names)), sleep: (names) => show(actions.setAsleep(names)), mark: map.mark, focus: map.focus, menu: map.menu, waiting: (count) => ((idle = count), label()), supply: (where) => (where === 'make' && economy.make(), open(TABS.indexOf(where === 'make' ? 'Хозяйство' : 'Рынок'))) });
-  const economy = economyScreen(party, { draft: (next) => show(actions.setDraft(next)), market: () => open(TABS.indexOf('Рынок')), land: (worker) => (open(0), card.call(worker)) });
+  const economy = economyScreen(party, { draft: (next) => show(actions.setDraft(next)), market: () => open(TABS.indexOf('Рынок')), land: (worker) => (open(0), card.call(worker)), food: () => void root.append(foodWindow(last)), haul: () => openHolds(last) });
   const market = marketScreen(party, { draft: (next) => show(actions.setDraft(next)), holds: () => openHolds(last) });
   const science = scienceScreen(party, { draft: (next) => show(actions.setDraft(next)), study: (next, draft) => show(actions.setStudy(next, draft)) });
   const countries = countriesScreen(party, { draft: (next) => show(actions.setDraft(next)) });
@@ -151,7 +152,7 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
     const who = (): HTMLElement => {
       const node = button('', () => result.open(last), 'who');
       node.append(el('img', { className: 'flag', src: flag, alt: '' }), String(game.state.year));
-      node.title = node.ariaLabel = `${powerName(me)}, ${game.state.year}: итог хода и выход к началу`;
+      node.title = node.ariaLabel = `${powerName(me)}, ${game.state.year}: итог хода`;
       return node;
     };
     const sum = (sign: string, text: string, name: string, className = '', gain = 0): HTMLElement => el('span', { className, title: name, role: 'img', ariaLabel: name }, icon(sign), text, gain > 0 && el('small', { className: 'gain', textContent: `+${gain.toLocaleString('ru-RU')}` }));

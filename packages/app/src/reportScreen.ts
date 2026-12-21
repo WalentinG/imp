@@ -143,7 +143,7 @@ export function reportScreen(actions: ReportActions): ReportScreen {
       };
       const buttons = ending
         ? [act('Новая партия', actions.toStart, true), act('Посмотреть карту', close)]
-        : [act('К началу', actions.toStart), act('Дальше', close, true)];
+        : [act('Дальше', close, true)];
       const leave = (line: Line): void => (close(), actions.go(line));
       /** Строка боя открывает лист боя поверх итога; с листа — на клетку области. */
       const go = (line: Line): void => {
