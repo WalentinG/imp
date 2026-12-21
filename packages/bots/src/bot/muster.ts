@@ -15,8 +15,6 @@ import { foodIncome } from './works.ts';
 export const HANDS = 4;
 /** Столько рабочих хватает богатому, чтобы делать по полку за ход; остальные едоки полезнее в полках: еду за деньги не купить. */
 const CREW = 12;
-/** Ъ49: богатому с рабочими больше двенадцати нужнее полки — он нанимает их сверх числа рабочих, и крестьяне ждут полков (Ъ51). */
-export const drafts = (game: Game, power: PowerId): boolean => rich(game, power) && workersOf(game, power) > CREW;
 
 /** Новейший открытый вид рода: старше него уже не наймёшь (У24). */
 export const newest = (game: Game, power: PowerId, arm: Arm): RegimentKind | undefined => REGIMENT_KINDS.filter((kind) => REGIMENTS[kind].arm === arm && regimentOpen(tec(game), power, kind)).at(-1);
@@ -42,7 +40,7 @@ function surplus(game: Game, power: PowerId): boolean {
 export function regiment(game: Game, power: PowerId): RegimentKind | null {
   const peasants = ind(game).workers[power]!.peasant.total;
   const hungry = peasants > 0 && surplus(game, power);
-  if (!hungry && (peasants <= HANDS || eatersOf(game, power) > foodIncome(game, power) || (regimentsOf(game, power).length >= workersOf(game, power) && !drafts(game, power)))) return null;
+  if (!hungry && (peasants <= HANDS || eatersOf(game, power) > foodIncome(game, power) || (regimentsOf(game, power).length >= workersOf(game, power) && !(rich(game, power) && workersOf(game, power) > CREW)))) return null;
   return choice(game, power).find((kind) => affords(game, power, REGIMENTS[kind].cost)) ?? null;
 }
 
