@@ -9,14 +9,13 @@ import { embassiesOpen } from '@imp/rules/modules/technology';
 import type { Character } from '../character.ts';
 import { knownTribes } from './overseas.ts';
 import { dip, islander, minorsOf, neighboursOf, pol, shelf, tec } from './parts.ts';
-import { RESERVE } from './science.ts';
+import { FLOOR, RESERVE } from './purse.ts';
 import { shoreOf } from './threat.ts';
 
 /** Из денег сверх запаса бот дарит за ход эту долю. */
 const SHARE = 1 / 4;
 const GIFT_STEPS = [0, ...GIFTS.keys()];
-/** На племена бот тратит из всей казны сверх этого запаса, и дарит каждому за ход столько: колония, которую ждут до больших денег, достаётся другому. */
-const TRIBE_PURSE = 200;
+/** Каждому племени бот дарит за ход столько: колония, которую ждут до больших денег, достаётся другому. */
 const TRIBE_GIFT = 300;
 
 /** Помощь на `budget` долларов: сначала всем по самому мелкому подарку, потом всем по следующему — мелкие выгоднее. */
@@ -60,7 +59,8 @@ export function embassyCost(game: Game, power: PowerId, orders: readonly Order[]
   return missions + Object.values(aid).reduce((sum, n) => sum + n, 0);
 }
 
-export function embassies(game: Game, power: PowerId, character: Character): Order[] {
+/** Ъ51: представительство у малой страны — разовая трата, если после неё в казне остаётся запас; подарки ей идут каждый ход и берут не больше `budget`. Племенам (Ъ42) — из казны сверх `FLOOR`, раньше прочих. */
+export function embassies(game: Game, power: PowerId, character: Character, budget = Infinity): Order[] {
   const state = dip(game);
   const relation = (minor: string, of = power): number => relationOf(state, of, minor);
   const open = embassiesOpen(tec(game), power);
@@ -73,7 +73,7 @@ export function embassies(game: Game, power: PowerId, character: Character): Ord
   const known = character.tribes ? knownTribes(game, power) : [];
   const minors = [...ranked.filter((m) => !tribes.includes(m)).slice(0, character.minors), ...courted(game, power, ranked.filter((m) => known.includes(m))).slice(0, character.tribes)];
   let money = shelf(game, power).money - RESERVE;
-  let purse = shelf(game, power).money - TRIBE_PURSE;
+  let purse = shelf(game, power).money - FLOOR;
   for (const minor of minors) {
     const mission = missionOf(state, power, minor);
     const next: Mission | null = !mission ? 'consulate' : mission === 'consulate' && open ? 'embassy' : null;
@@ -88,13 +88,14 @@ export function embassies(game: Game, power: PowerId, character: Character): Ord
   orders.push(...friends.filter(ready).map((minor) => ({ power, order: 'join', minor })));
   // Ы8: пакт с каждым другом, которого ещё не зовут в империю: +10 один раз.
   orders.push(...friends.filter((m) => !ready(m) && !hasPact(state, power, m)).map((minor) => ({ power, order: 'pact', minor })));
-  const plan = aidFor(friends.filter((m) => !ready(m)), Math.max(0, money * SHARE));
+  const plan: AidPlan = {};
   for (const tribe of friends.filter((m) => tribes.includes(m) && !ready(m))) {
-    const more = TRIBE_GIFT - (plan[tribe] ?? 0);
-    if (more <= 0 || purse < TRIBE_GIFT) continue;
+    if (purse < TRIBE_GIFT) break;
     plan[tribe] = TRIBE_GIFT;
     purse -= TRIBE_GIFT;
+    money -= TRIBE_GIFT;
   }
+  Object.assign(plan, aidFor(friends.filter((m) => !tribes.includes(m) && !ready(m)), Math.min(budget, Math.max(0, money * SHARE))));
   if (JSON.stringify(plan) !== JSON.stringify(state.aid[power])) orders.push({ power, order: 'aid', plan });
   return orders;
 }

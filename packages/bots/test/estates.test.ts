@@ -71,11 +71,11 @@ test('Ъ45: купец идёт к клетке с богатством, на к
   assert.equal(of(decide({ money: 400, units: [merchant(free)] }), 'holland-merchant-1'), undefined);
 });
 
-test('Ъ45: покупка раньше подарков: цена клетки отложена и пока купец идёт, и когда покупает', () => {
+test('Ъ45, Ъ51: покупка раньше подарков: цена клетки отложена и пока купец идёт, и когда покупает', () => {
   const gifts = (orders: readonly Order[]): number => Object.values((orders.find((o) => o.order === 'aid')?.plan ?? {}) as Record<string, number>).reduce((a, b) => a + b, 0);
   const price = landPrice('spices')!;
-  assert.ok(gifts(decide({ money: 500, known: [] })) > 0);
-  for (const at of [free, spices[0]!]) assert.equal(gifts(decide({ money: 500, units: [merchant(at)] })), 0);
+  assert.ok(gifts(decide({ money: 800, known: [] })) > 0);
+  for (const at of [free, spices[0]!]) assert.equal(gifts(decide({ money: 800, units: [merchant(at)] })), 0);
   // Всё, что обещано деньгами за ход, вместе с отложенным в казну помещается.
   for (const money of [500, 1000, 2000, 5000]) {
     const orders = decide({ money, units: [merchant(free)] });

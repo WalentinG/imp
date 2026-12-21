@@ -11,7 +11,10 @@ const inputsOf = (recipe: RecipeId): [TradeGood, number][] => Object.entries(REC
 
 export interface Deals {
   readonly plan: Plan;
+  /** Сырьё под нужное самому. */
   readonly bids: Lots;
+  /** Сырьё под самое выгодное: его бот берёт только долей казны (Ъ51). */
+  readonly profit: Lots;
   readonly offers: Lots;
 }
 
@@ -43,14 +46,20 @@ export function deals(game: Game, power: PowerId, wants: Lots, trading = true, h
 
   // На следующий ход — сырьё на весь труд: сперва под нужное самому, потом под самое выгодное. Его может не достаться,
   // поэтому оставшиеся заявки (Т4) — под следующие по выгоде. Сырьё одного рецепта делит трюмы поровну: иначе первое займёт все (Ъ50).
+  // Труд следующего хода один на все рецепты: сырьё, на которое его не хватит, лежало бы без дела (Ъ51).
   const bids: Lots = {};
-  for (const [id, most] of [...own.map((id) => [id, lack(id)] as const), ...(trading ? ranked : []).map((id) => [id, Infinity] as const)]) {
+  const gain: Lots = {};
+  let work = full;
+  for (const [id, most, into] of [...own.map((id) => [id, lack(id), bids] as const), ...(trading ? ranked : []).map((id) => [id, Infinity, gain] as const)]) {
+    const count = Math.min(most, Math.floor(Math.min(work, holds) / RECIPES[id].labor));
     const wanted = inputsOf(id)
-      .map(([good, n]) => [good, Math.min(holds, n * Math.min(most, Math.floor(Math.min(full, holds) / RECIPES[id].labor)) - left[good])] as const)
-      .filter(([good, n]) => n > 0 && !(good in bids));
-    if (Object.keys(bids).length + wanted.length <= bidLimit(tec(game), power)) Object.assign(bids, Object.fromEntries(wanted));
+      .map(([good, n]) => [good, Math.min(holds, n * count - left[good])] as const)
+      .filter(([good, n]) => n > 0 && !(good in bids) && !(good in gain));
+    if (count <= 0 || Object.keys(bids).length + Object.keys(gain).length + wanted.length > bidLimit(tec(game), power)) continue;
+    Object.assign(into, Object.fromEntries(wanted));
+    work -= count * RECIPES[id].labor;
   }
 
   const ready = RECIPE_IDS.map((id) => RECIPES[id].output as TradeGood).map((good) => [good, Math.min(left[good], holds)] as const);
-  return { plan, bids, offers: Object.fromEntries(ready.filter(([, n]) => n > 0)) };
+  return { plan, bids, profit: gain, offers: Object.fromEntries(ready.filter(([, n]) => n > 0)) };
 }

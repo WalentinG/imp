@@ -8,7 +8,7 @@ import { sails } from './overseas.ts';
 import { homeOf, minorsOf, neighboursOf, overland, pol, powersOf, provincesOf, rich, shelf, tec } from './parts.ts';
 
 /** Казна, ниже которой бот не копит на корабль и пушку и не открывает представительств. */
-export const RESERVE = 1000;
+export { RESERVE } from './purse.ts';
 /** Сколько наука оставляет в казне на сырьё. */
 const PURSE = 200;
 
@@ -51,8 +51,8 @@ const favourites = (game: Game, power: PowerId, { techs }: Character): TechId[] 
 /** Ъ48: кто покупает землю за морем, учит купца; у кого она там уже есть, купленная или захваченная, — драгоценные металлы и камни. */
 const estates = (game: Game, power: PowerId, character: Character): TechId[] => list(...(settles(game, character) ? (['merchantCompanies'] as const) : []), ...(landed(game, power) && sails(game, character) ? (['preciousStones', 'preciousMetals'] as const) : []));
 
-/** Вкладывает в проекты по очереди, сколько можно, пока в казне остаётся запас; остальные ждут без денег (Ъ17). Приказа нет, если план прежний. `cost` — сколько денег уйдёт. `goal` — цель игрока: путь к ней идёт впереди целей бота (экран, «Авто»). */
-export function study(game: Game, power: PowerId, character: Character, goal?: TechId): { orders: Order[]; cost: number } {
+/** Вкладывает в проекты по очереди, сколько можно, пока в казне остаётся запас; остальные ждут без денег (Ъ17). Приказа нет, если план прежний. `cost` — сколько денег уйдёт. `goal` — цель игрока: путь к ней идёт впереди целей бота (экран, «Авто»). `budget` — больше этого за ход не платит (Ъ51). */
+export function study(game: Game, power: PowerId, character: Character, goal?: TechId, budget = Infinity): { orders: Order[]; cost: number } {
   const { known, plan } = tec(game)[power]!;
   const begun = TECH_IDS.filter((id) => id in plan);
   // Й47, Й48: наук Нового Света на картах без него нет, а где он есть, часть ждёт находки: закрытую науку проверка не пустит и с нулём.
@@ -64,7 +64,7 @@ export function study(game: Game, power: PowerId, character: Character, goal?: T
   let cost = 0;
   for (const id of [...begun, ...fresh]) {
     const pay = (TECHS[id].price * MAX_PAYMENT) / 100;
-    next[id] = shelf(game, power).money - cost - pay >= PURSE ? pay : 0;
+    next[id] = shelf(game, power).money - cost - pay >= PURSE && cost + pay <= budget ? pay : 0;
     cost += next[id]!;
   }
   const orders = fresh.length || begun.some((id) => next[id] !== plan[id]) ? [{ power, order: 'research', plan: next }] : [];

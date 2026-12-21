@@ -14,6 +14,7 @@ import { atLeast, refit, regiment, regimentGoal, ship } from './muster.ts';
 import { sails, scout, scoutFor, withoutShip } from './overseas.ts';
 import { powersOf, spend } from './parts.ts';
 import { pledges } from './pledge.ts';
+import { budget } from './purse.ts';
 import { study } from './science.ts';
 import { warfare } from './war.ts';
 import { train, trainGoal } from './train.ts';
@@ -44,14 +45,15 @@ export const bot: Bot = (given, power, character = PLAIN) => {
   const funded = settler ? spend(left, power, land.cost) : left;
   // Наука и представительства — из казны; на сырьё остаётся то, что после них: в долг бот не берёт (Ъ17).
   // Кто зовёт племена в колонии, платит за это раньше науки: иначе до денег на подарки дело доходит к концу партии.
-  const early = buyer ? embassies(funded, power, character) : null;
-  const science = study(early ? spend(funded, power, { money: embassyCost(game, power, early) }) : settler ? funded : game, power, character);
+  // Ъ51: наука, подарки и выгода на рынке берут каждая свою долю денег сверх запаса, счёт — от казны в начале хода.
+  const early = buyer ? embassies(funded, power, character, budget(game, power, 'diplomacy')) : null;
+  const science = study(early ? spend(funded, power, { money: embassyCost(game, power, early) }) : settler ? funded : game, power, character, undefined, budget(game, power, 'science'));
   const taught = spend(funded, power, { money: science.cost });
-  const abroad = early ?? embassies(taught, power, character);
+  const abroad = early ?? embassies(taught, power, character, budget(game, power, 'diplomacy'));
   // Ъ50: ученики — после науки и представительств, из того, что осталось; хозяйство не планирует им труда.
   const lessons = train(spend(taught, power, { money: embassyCost(game, power, abroad) }), power);
   const goals = [goal, regimentGoal(left, power), fortGoal(left, power), trainGoal(game, power), settler && missing(game, power) ? { paper: UNIT_COST.paper! } : {}];
-  const home = economy(spend(lessons.game, power, lessons.cost), power, Number(!!kind) + Number(!!build), goals.reduce(atLeast));
+  const home = economy(spend(lessons.game, power, lessons.cost), power, Number(!!kind) + Number(!!build), goals.reduce(atLeast), budget(game, power, 'market'));
   // Ъ46, Ъ47: дела за морем — из того, что осталось после домашних; кому нашлось дело за морем, дома не работает.
   const seek = buyer || (settler && sails(game, character)) ? explore(game, power) : null;
   const afar = settler ? [...(seek ?? []), ...land.orders, ...develop(spend(funded, power, worksCost(game, home)), power)] : [];

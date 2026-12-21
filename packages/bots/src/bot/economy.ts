@@ -6,6 +6,7 @@ import type { Lots } from '@imp/rules/modules/trade';
 import { haul, tradeRoom } from './haul.ts';
 import { deals } from './market.ts';
 import { atLeast } from './muster.ts';
+import { FLOOR, RESERVE } from './purse.ts';
 import { eatersOf, rich, shelf, tec, trd } from './parts.ts';
 import { foodIncome, works } from './works.ts';
 
@@ -20,8 +21,9 @@ const GROW = 3;
 /**
  * `game` — партия после найма и постройки этого хода, `recruits` — сколько едоков они прибавят;
  * `goal` — сколько чего держать на полк, корабль и форт: этого бот не продаёт, а недостающее делает и покупает раньше прочего.
+ * `market` — сколько можно отдать за сырьё ради выгоды (Ъ51); своё бот покупает, пока в казне больше `FLOOR`.
  */
-export function economy(game: Game, power: PowerId, recruits: number, goal: Lots): Order[] {
+export function economy(game: Game, power: PowerId, recruits: number, goal: Lots, market = Infinity): Order[] {
   const own = shelf(game, power);
   const { prices } = trd(game);
   // Нанятые уже не крестьяне, но едят: каждый сменил место за столом.
@@ -32,22 +34,35 @@ export function economy(game: Game, power: PowerId, recruits: number, goal: Lots
   const hold = atLeast(goal, wealthy ? STORE : KEEP);
   const grow = spare > 0 ? 2 * Math.min(spare, GROW) : 0;
   // Роскошь — первой: без неё обученный не даёт труда вовсе (Е10, Ъ50).
+  // Ъ51: на полк, корабль, форт, рабочих и роскошь бот тратит и запас, а запас материалов пополняет только сверх него.
   const wants: Record<string, number> = {};
-  for (const [good, n] of [...LUXURIES.map((good) => [good, goal[good] ?? 0]), ['cloth', grow + (goal.cloth ?? 0)], ...Object.entries(goal), ...Object.entries(hold)] as [TradeGood, number][])
-    if (n > own[good]) wants[good] = Math.max(n - own[good], wants[good] ?? 0);
+  const urgent: Record<string, number> = {};
+  const want = (into: Record<string, number>, good: TradeGood, n: number): void => {
+    if (n > own[good]) into[good] = Math.max(n - own[good], into[good] ?? 0);
+  };
+  for (const [good, n] of [...LUXURIES.map((good) => [good, goal[good] ?? 0]), ['cloth', grow + (goal.cloth ?? 0)], ...Object.entries(goal)] as [TradeGood, number][]) {
+    want(wants, good, n);
+    want(urgent, good, n);
+  }
+  for (const [good, n] of Object.entries(hold) as [TradeGood, number][]) want(wants, good, n);
   const { plan, ...trade } = deals(game, power, wants, !wealthy, tradeRoom(game, power));
 
   // Сырьё — раньше готового: готовое почти никто не продаёт.
   const bids: Record<string, number> = {};
   // Ъ17: заявок — на столько, сколько есть в казне. Ъ50: и в трюмах, что остались после груза по воде, — по своей очереди; лишнее правила срезали бы в очереди товаров (Т2), где сырьё роскоши почти последнее.
-  let [money, room] = [own.money, tradeRoom(game, power)];
-  for (const [good, n] of [...Object.entries({ horses: wants.horses ?? 0 }), ...Object.entries(trade.bids), ...Object.entries(wants)] as [TradeGood, number][]) {
-    const count = Math.min(room, n, Math.floor(money / prices[good]));
-    if (count <= 0 || good in bids || Object.keys(bids).length >= bidLimit(tec(game), power)) continue;
-    bids[good] = count;
-    money -= count * prices[good];
-    room -= count;
-  }
+  // Ъ51: своё срочное — пока в казне больше `FLOOR`, запас — пока больше `RESERVE`, сырьё ради выгоды — сверх того не больше `market`.
+  let [spent, room, gain] = [0, tradeRoom(game, power), market];
+  const tiers: [Record<string, number>, number, boolean][] = [[{ horses: wants.horses ?? 0 }, FLOOR, false], [trade.bids, FLOOR, false], [urgent, FLOOR, false], [wants, RESERVE, false], [trade.profit, RESERVE, true]];
+  for (const [list, floor, extra] of tiers)
+    for (const [good, n] of Object.entries(list) as [TradeGood, number][]) {
+      const money = Math.min(own.money - spent - floor, extra ? gain : Infinity);
+      const count = Math.min(room, n, Math.floor(money / prices[good]));
+      if (count <= 0 || good in bids || Object.keys(bids).length >= bidLimit(tec(game), power)) continue;
+      bids[good] = count;
+      spent += count * prices[good];
+      if (extra) gain -= count * prices[good];
+      room -= count;
+    }
   const offers = Object.entries((wealthy ? {} : trade.offers) as Record<string, number>)
     .filter(([good]) => !(good in wants) && !(good in bids))
     .map(([good, n]) => [good, Math.min(n, own[good as Good] - (hold[good as TradeGood] ?? 0))] as const)
