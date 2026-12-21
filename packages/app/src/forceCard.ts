@@ -8,6 +8,7 @@ import { brass, button, el } from './dom.ts';
 import { seenOf, type Draft } from './draft.ts';
 import { dropForce, forceOrderOf, forcesAt, type Key } from './forceOrders.ts';
 import { figure } from './economyParts.ts';
+import { healthTone, regimentHealth, shipHealth, type Health } from './forceHealth.ts';
 import { orderText } from './orderWords.ts';
 import type { Party } from './party.ts';
 import { provinceName } from './places.ts';
@@ -23,8 +24,9 @@ export interface ForceActions {
 /** Щ42: что карточка корабля говорит о высадке. */
 export const LANDING_NOTE = 'Высадка идёт три хода: выйти в море, встать на задание «высадка», атаковать.';
 
-const regimentLabel = (r: Regiment): string => `${word('regiment', r.kind)}${isBroken(r) ? ', разбит' : r.losses ? `, потери ${r.losses}` : ''}`;
-const shipLabel = (s: Ship): string => `${word('ship', s.kind)}${s.damage ? `, урон ${s.damage}` : ''}`;
+const medals = (n: number): string => (n ? `, медалей ${n}` : '');
+const regimentLabel = (r: Regiment): string => `${word('regiment', r.kind)}${isBroken(r) ? ', разбит' : `, сила ${regimentHealth(r).strength}%`}${medals(regimentHealth(r).medals)}`;
+const shipLabel = (s: Ship): string => `${word('ship', s.kind)}, корпус ${shipHealth(s).strength}%${medals(shipHealth(s).medals)}`;
 const duty = (seen: Game, s: Ship): string => (s.mission ? `${word('task', s.mission.kind)}${s.mission.to ? ` у области ${provinceName(seen, s.owner, s.mission.to)}` : ''}` : 'в порту столицы');
 
 export interface ForceCard {
@@ -63,7 +65,7 @@ export function forceCard(actions: ForceActions): ForceCard {
     if (!cell) return [];
     const here = forcesAt(seen, me, cell, draft);
     /** Строки одного рода войск: приказы из черновика с отменой, потом свободные. Куда им — решает касание карты (`tapActions.ts`). */
-    function group<T extends { id: string }>(key: Key, all: readonly T[], picture: (item: T) => Node, label: (item: T) => string): HTMLElement[] {
+    function group<T extends { id: string; kind: string }>(key: Key, all: readonly T[], picture: (item: T) => Node, label: (item: T) => string, health: (item: T) => Health): HTMLElement[] {
       if (!all.length) return [];
       const given = [...new Set(all.map((item) => forceOrderOf(draft, key, item.id)).filter((o): o is Order => !!o))];
       const ordered = given.map((order) => {
@@ -84,24 +86,32 @@ export function forceCard(actions: ForceActions): ForceCard {
           if (stands && !on) actions.wake(item.id);
           else actions.redraw();
         };
-        // Золотой ободок — кому пойдёт приказ; имя и состояние — в подсказке.
-        const chip = button('', toggle, on ? 'tile on' : 'tile off');
+        // Строка: фигура, имя, сила полоской и числом, медали. Золотой ободок — кому пойдёт приказ.
+        const chip = button('', toggle, on ? 'troop on' : 'troop off');
         chip.title = chip.ariaLabel = `${label(item)}${stands ? ', спит' : ''}`;
         chip.ariaPressed = String(on);
-        chip.append(picture(item));
+        const name = el('span', { className: 'tn', textContent: word(key === 'ships' ? 'ship' : 'regiment', item.kind) }, stands && el('i', { className: 'zz', textContent: 'z' }));
+        chip.append(picture(item), name, ...gauge(health(item)));
         return chip;
       });
-      return [...ordered, el('div', { className: 'tiles' }, ...chips)];
+      return [...ordered, el('div', { className: 'troops' }, ...chips)];
     }
 
-    const regiments = group('regiments', only === 'ships' ? [] : here.regiments, (r) => figure('regiments', r.kind), regimentLabel);
-    const ships = group('ships', only === 'regiments' ? [] : here.ships, (s) => figure('ships', s.kind, `ship:${SHIPS[s.kind].class}`), (s) => `${shipLabel(s)} (${duty(seen, s)})`);
+    const regiments = group('regiments', only === 'ships' ? [] : here.regiments, (r) => figure('regiments', r.kind), regimentLabel, regimentHealth);
+    const ships = group('ships', only === 'regiments' ? [] : here.ships, (s) => figure('ships', s.kind, `ship:${SHIPS[s.kind].class}`), (s) => `${shipLabel(s)} (${duty(seen, s)})`, shipHealth);
     const landing = here.ships.some((s) => s.mission?.kind === 'landing' || forceOrderOf(draft, 'ships', s.id)?.kind === 'landing');
     return [...regiments, ...ships, ...(landing ? [el('p', { className: 'note', textContent: LANDING_NOTE })] : [])];
   }
 
   const mark = (names: readonly string[]): void => names.forEach((name) => off.delete(name));
   return { rows, marked, mark };
+}
+
+/** Сила полоской и числом, медали — точками. */
+function gauge({ strength, medals }: Health): HTMLElement[] {
+  const bar = el('i', { className: `hp ${healthTone(strength)}` }, el('span'));
+  bar.style.setProperty('--hp', `${strength}%`);
+  return [el('span', { className: 'hpw' }, bar, el('b', { textContent: `${strength}%` })), el('i', { className: 'medals' }, ...Array.from({ length: medals }, () => el('em')))];
 }
 
 /** «мушкетёры × 3, пикинёры». */
