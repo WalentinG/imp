@@ -3,6 +3,7 @@ import type { GameEvent, Order } from '@imp/rules';
 import type { Battle } from '@imp/rules/modules/army';
 import type { Discovered } from '@imp/rules/modules/civilians';
 import type { Colonized } from '@imp/rules/modules/politics';
+import { foeOf } from './against.ts';
 import { allianceLine } from './allianceReport.ts';
 import { STOCK, type StockState } from '@imp/rules/modules/stock';
 import { seenOf } from './draft.ts';
@@ -47,6 +48,8 @@ export interface Line {
   readonly coin?: number;
   /** Бой за область: касание открывает отчёт о бое (`battleView.ts`), оттуда — на клетку. */
   readonly battle?: Battle;
+  /** Кто сделал это против игрока: в «Сводке» такие строки стоят первыми, «Против вас» (`against.ts`). */
+  readonly foe?: string;
   /** Вкладка строки (`turnParts.ts`); `report` ставит её каждой. */
   readonly part?: Section;
   /** Событие эпохи — бой, война, открытые земли, найденная руда: в сводке оно ещё и карточкой с картинкой. */
@@ -130,7 +133,7 @@ const OWN: Readonly<Record<string, readonly [rank: number, write: Writer]>> = {
   'industry/produced': [1, (d) => ({ sign: 'Хозяйство', goods: d.goods, text: `Произведено: ${bundleText(d.goods)}`, tab: 'Хозяйство' })],
   'technology/learned': [2, (d) => ({ sign: `tech:${d.tech}`, text: `Открыта наука: ${word('tech', d.tech)}`, tab: 'Наука' })],
   'diplomacy/opened': [2, (d) => ({ sign: `deed:${d.mission}`, text: `Открыто ${word('mission', d.mission)}: ${name(d.minor)}`, tab: 'Страны' })],
-  'navy/caught': [3, (d) => ({ sign: 'ship:battle', bad: true, goods: d.goods, text: `Груз перехвачен: ${bundleText(d.goods)} — ${name(d.hunter)}` })],
+  'navy/caught': [3, (d, at) => ({ ...placed(at(d.port)), sign: 'ship:battle', bad: true, goods: d.goods, text: `Груз перехвачен: ${bundleText(d.goods)} — ${name(d.hunter)}` })],
   'transport/shipped': [3, (d) => {
     const [came, lost] = [bundleText({ ...d.byLand, ...sum(d.byLand, d.byWater) }), bundleText(d.lost)];
     const goods = { ...d.byLand, ...sum(d.byLand, d.byWater) };
@@ -173,7 +176,8 @@ export function report(party: Party): Report {
     const part = refused ? orderPart(refused.order) : eventPart(event.type);
     tell(event, d, refused);
     const epoch = EPOCH.has(event.type) && (event.type !== 'civilians/surveyed' || !!d.found);
-    for (let i = before; i < lines.length; i++) lines[i] = { part, ...(epoch ? { epoch: true as const } : {}), ...lines[i]! };
+    const foe = foeOf(event, me);
+    for (let i = before; i < lines.length; i++) lines[i] = { part, ...(foe ? { foe, bad: true as const } : {}), ...(epoch ? { epoch: true as const } : {}), ...lines[i]! };
   }
   /** Строки одного события. */
   function tell(event: GameEvent, d: Data, refused: ReturnType<typeof refusal>): void {
@@ -204,7 +208,10 @@ export function report(party: Party): Report {
       const line = PUBLIC[event.type]!(d, at, land)!;
       // Свой бой — в «Важном»: напали на игрока (даже отбитое) или его нападение отбито.
       const hit = event.type === 'army/battle' && (d.defender === me || (d.attacker === me && !d.won));
-      lines.push({ rank: 0, ...line, ...(hit ? { bad: true, text: d.defender === me ? `На вас напала ${name(d.attacker)}: ${land(d.province).name} — ${d.won ? 'область потеряна' : 'нападение отбито'}` : line.text } : {}) });
+      // Напали или объявили войну игроку — словами о нём, а не «держава — держава».
+      const said = event.type === 'diplomacy/war' && d.to === me ? { text: `Война: ${name(d.power)} объявила вам войну` }
+        : event.type === 'navy/battle' && d.found === me ? { text: `Морской бой: ${name(d.seeker)} напала — ${d.winner === me ? 'вы победили' : 'вы проиграли'}` } : {};
+      lines.push({ rank: 0, ...line, ...said, ...(hit ? { bad: true, text: d.defender === me ? `На вас напала ${name(d.attacker)}: ${land(d.province).name} — ${d.won ? 'область потеряна' : 'нападение отбито'}` : line.text } : {}) });
     } else if (OWN[event.type] && d.power === me) {
       const [rank, write] = OWN[event.type]!;
       const line = write(d, at, land);

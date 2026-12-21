@@ -1,55 +1,62 @@
-// Вкладки «Конца хода» и «Итога хода»: ряд значков сверху и одна открытая вкладка под ним. Пустые не видны;
-// у вкладки число строк и красная метка, если в ней есть плохое. На телефоне только значки, на ПК — значок и слово.
+// Вкладки «Конца хода» и «Итога хода» — как в самой игре: «Сводка», «Хозяйство», «Рынок», «Наука», «Страны», «Карта» (`GROUPS`).
+// Ряд один и не меняется: пустая вкладка бледная. Во вкладке разделы (`PARTS`) с заголовками; плохое — красная метка.
 import { el, fill } from './dom.ts';
 import { signOf } from './signView.ts';
-import { PARTS, type PartId, type Section } from './turnParts.ts';
+import { GROUPS, PARTS, groupOf, type GroupId, type PartId, type Section } from './turnParts.ts';
 
+/** Раздел вкладки. */
 export interface Tab {
   readonly id: PartId;
-  /** Сколько строк: 0 — вкладки нет (кроме сводки). */
+  /** Сколько строк: 0 — раздела нет (кроме сводки). */
   readonly count: number;
   readonly bad: boolean;
-  /** Видна и пустой: «Перевозка» до хода идёт всегда. */
+  /** Виден и пустым: «Перевозка» до хода идёт всегда. */
   readonly always?: boolean;
-  /** Что на вкладке; строится, когда её открывают. */
+  /** Что в разделе; строится, когда вкладку открывают. */
   readonly body: () => readonly (HTMLElement | null)[];
 }
 
 export interface TabBook {
   readonly root: HTMLElement;
+  /** Открыть вкладку этого раздела и показать его. */
   open(id: PartId): void;
 }
 
 const titleOf = (id: PartId): string => PARTS.find((p) => p.id === id)!.title;
-/** Слово в ряду вкладок: длинные имена короче. */
-const labelOf = (id: PartId): string => {
-  const part = PARTS.find((p) => p.id === id)!;
-  return 'short' in part ? part.short : part.title;
-};
 
-/** Знак вкладки: у сводки — свиток с рамки, у прочих — знак раздела. */
-export function partSign(id: PartId): HTMLElement | null {
-  const sign = PARTS.find((p) => p.id === id)!.sign;
-  return sign.startsWith('frame:') ? el('img', { className: 'ico', src: `art/frame/${sign.slice(6)}.svg`, alt: '' }) : signOf(sign);
-}
+const picture = (sign: string): HTMLElement | null =>
+  sign.startsWith('frame:') ? el('img', { className: 'ico', src: `art/frame/${sign.slice(6)}.svg`, alt: '' }) : signOf(sign);
+/** Знак раздела. */
+export const partSign = (id: PartId): HTMLElement | null => picture(PARTS.find((p) => p.id === id)!.sign);
 
 export function tabBook(tabs: readonly Tab[]): TabBook {
-  const shown = tabs.filter((t) => t.id === 'summary' || t.always || t.count > 0);
   const body = el('div', { className: 'tbody' });
-  const buttons = new Map<PartId, HTMLButtonElement>();
-  const strip = el('div', { className: 'tstrip', role: 'tablist' }, ...shown.map((tab) => {
-    const title = titleOf(tab.id);
-    const button = el('button', { type: 'button', className: `ttab${tab.bad ? ' bad' : ''}`, role: 'tab', title, ariaLabel: `${title}${tab.count ? `: ${tab.count}` : ''}${tab.bad ? ', есть плохое' : ''}`, onclick: () => open(tab.id) },
-      el('i', {}, partSign(tab.id)), el('span', { textContent: labelOf(tab.id) }), tab.id !== 'summary' && el('b', { textContent: String(tab.count) }));
-    buttons.set(tab.id, button);
+  const buttons = new Map<GroupId, HTMLButtonElement>();
+  /** Разделы вкладки, в которых что-то есть. */
+  const inside = (group: GroupId): Tab[] => tabs.filter((t) => groupOf(t.id) === group && (t.id === 'summary' || t.always || t.count > 0));
+  const strip = el('div', { className: 'tstrip', role: 'tablist' }, ...GROUPS.map(({ id, title, sign, parts }) => {
+    const own = inside(id);
+    const count = own.reduce((n, t) => n + t.count, 0);
+    const bad = own.some((t) => t.bad);
+    const button = el('button', { type: 'button', className: `ttab${bad ? ' bad' : ''}${own.length ? '' : ' none'}`, role: 'tab', title, ariaLabel: `${title}${count ? `: ${count}` : ''}${bad ? ', есть плохое' : ''}`, onclick: () => open(parts[0]) },
+      el('i', {}, picture(sign)), el('span', { textContent: title }), count > 0 && el('b', { textContent: String(count) }));
+    buttons.set(id, button);
     return button;
   }));
   function open(id: PartId): void {
-    const tab = shown.find((t) => t.id === id) ?? shown[0]!;
-    for (const [key, button] of buttons) button.ariaSelected = String(key === tab.id);
-    fill(body, ...tab.body());
+    const group = groupOf(id);
+    const own = inside(group);
+    for (const [key, button] of buttons) button.ariaSelected = String(key === group);
+    const parts = own.map((t) => {
+      const head = own.length > 1 ? el('h4', { className: 'tphead' }, el('i', {}, partSign(t.id)), titleOf(t.id)) : null;
+      const part = fill(el('section', { className: 'tpart' }), head, ...t.body());
+      part.dataset.part = t.id;
+      return [t.id, part] as const;
+    });
+    fill(body, ...parts.map(([, part]) => part), parts.length ? null : el('p', { className: 'calm', textContent: 'Здесь в этот ход ничего.' }));
     body.scrollTop = 0;
-    body.dataset.part = tab.id;
+    const at = parts.findIndex(([part]) => part === id);
+    if (at > 0) parts[at]![1].scrollIntoView({ block: 'start' });
   }
   open('summary');
   // Слова не влезают в один ряд — остаются одни значки: ряд не переносится и не прыгает.

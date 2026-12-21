@@ -17,6 +17,18 @@ export type PartId = (typeof PARTS)[number]['id'];
 /** Раздел без сводки: в него ложатся строки. */
 export type Section = Exclude<PartId, 'summary'>;
 
+/** Вкладки обоих экранов — те же, что в игре: четыре дела державы и карта. Разделы внутри идут по порядку. */
+export const GROUPS = [
+  { id: 'summary', title: 'Сводка', sign: 'frame:log', parts: ['summary'] },
+  { id: 'economy', title: 'Хозяйство', sign: 'Хозяйство', parts: ['production', 'haul', 'riches'] },
+  { id: 'trade', title: 'Рынок', sign: 'Рынок', parts: ['market'] },
+  { id: 'study', title: 'Наука', sign: 'Наука', parts: ['science'] },
+  { id: 'powers', title: 'Страны', sign: 'Страны', parts: ['countries'] },
+  { id: 'map', title: 'Карта', sign: 'Карта', parts: ['works', 'forces'] },
+] as const satisfies readonly { id: string; title: string; sign: string; parts: readonly PartId[] }[];
+export type GroupId = (typeof GROUPS)[number]['id'];
+export const groupOf = (part: PartId): GroupId => GROUPS.find((g) => (g.parts as readonly PartId[]).includes(part))!.id;
+
 const ORDERS: Readonly<Record<string, Section>> = {
   produce: 'production', recruit: 'production', train: 'production', hire: 'production',
   trade: 'market', research: 'science',

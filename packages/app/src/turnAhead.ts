@@ -31,8 +31,9 @@ export interface Ahead {
   readonly tab?: 'Хозяйство' | 'Наука';
   /** Наука: накоплено до хода, после хода и сколько нужно наверняка. */
   readonly bar?: { readonly was: number; readonly will: number; readonly of: number };
-  /** Плохое: стоит без дела. */
+  /** Плохое: стоит без дела; `free` — сколько труда. */
   readonly idle?: true;
+  readonly free?: number;
 }
 
 const NO_WORK = new Set(['wake', 'sleep', 'disband']);
@@ -87,7 +88,7 @@ function workshops(seen: Game, draft: Draft, me: PowerId): Ahead[] {
   const note = more.length
     ? `можно сделать ещё: ${more.map((id) => word('good', RECIPES[id].output)).join(', ')}`
     : `нет сырья: ${[...lack].map((good) => word('good', good)).join(', ')}`;
-  return [{ sign: 'Хозяйство', title: `Мастерские: свободно труда ${free} из ${have}`, note, tab: 'Хозяйство', idle: true }];
+  return [{ sign: 'Хозяйство', title: `Мастерские: свободно труда ${free} из ${have}`, note, tab: 'Хозяйство', idle: true, free }];
 }
 
 /** `plan` — план наук хода (при «Авто» — план бота). */

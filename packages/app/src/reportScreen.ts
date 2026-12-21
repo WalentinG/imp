@@ -113,27 +113,29 @@ export function reportView(view: ReportView, go: (line: Line) => void, buttons: 
   const row = (line: Line): HTMLElement => {
     const leads = !!(line.cell || line.tab || line.battle);
     const item = el(leads ? 'button' : 'div', { className: `line${line.bad ? ' hurt' : ''}${leads ? ' leads' : ''}`, title: line.text },
-      el('span', { className: 'sig' }, signOf(line.sign) ?? el('i', { className: 'dot' })), words(line), line.coin ? el('span', { className: `lcoin${line.coin < 0 ? ' minus' : ''}` }, icon('money'), el('b', { textContent: `${line.coin < 0 ? '−' : '+'}${Math.abs(line.coin).toLocaleString('ru-RU')}` })) : null, leads && el('span', { className: 'to', textContent: '›' }));
+      el('span', { className: 'sig' }, signOf(line.sign) ?? el('i', { className: 'dot' }), line.foe && !line.sign?.startsWith('flag:') ? el('i', { className: 'foe' }, flagImg(line.foe)) : null), words(line), line.coin ? el('span', { className: `lcoin${line.coin < 0 ? ' minus' : ''}` }, icon('money'), el('b', { textContent: `${line.coin < 0 ? '−' : '+'}${Math.abs(line.coin).toLocaleString('ru-RU')}` })) : null, leads && el('span', { className: 'to', textContent: '›' }));
     if (leads) item.onclick = () => go(line);
     item.style.setProperty('--i', String(shown++));
     return item;
   };
   const of = (id: Section): Line[] => view.lines.filter((line) => (line.part ?? 'countries') === id);
   let book: TabBook | undefined;
-  const bad = view.lines.filter((line) => line.bad);
+  const foes = view.lines.filter((line) => line.foe);
+  const bad = view.lines.filter((line) => line.bad && !line.foe);
   const summary = (): (HTMLElement | null)[] => {
     shown = 0;
     const { riches } = view;
     const briefs = PARTS.flatMap(({ id }) => (id === 'riches' && riches ? [brief(id, richesNumbers(riches), riches.lostMoney > 0, () => book?.open(id))] : id === 'summary' || !of(id).length || (view.ledger?.rows.length && IN_LEDGER.has(id)) ? [] : [brief(id, numbers(id, of(id), view.money), of(id).some((l) => l.bad), () => book?.open(id))]));
     const money = view.money && purseCard(view.money, view.turn ?? 0, (key) => (of(ITEM_PART[key] ?? 'production').length ? book?.open(ITEM_PART[key] ?? 'production') : undefined));
     return [
-      bad.length ? el('section', { className: 'part first' }, ...bad.map(row)) : null,
+      foes.length ? el('section', { className: 'part first against' }, el('h3', { textContent: 'Против вас' }), ...foes.map(row)) : null,
+      bad.length ? el('section', { className: 'part first' }, el('h3', { textContent: 'Не вышло' }), ...bad.map(row)) : null,
       money ?? null,
       view.ledger ? ledgerCard(view.ledger, (id) => (of(id).length ? () => book?.open(id) : null), lostOf(freight)) : null,
       view.food ? mealsCard(view.food) : null,
       scienceCard(view.science ?? [], () => go({ rank: 2, text: '', tab: 'Наука' })),
       briefs.length ? el('div', { className: 'tbriefs' }, ...briefs) : view.ledger?.rows.length ? null : el('p', { className: 'calm', textContent: 'Ничего заметного не случилось.' }),
-      epochCards(view.lines, art, go),
+      epochCards(view.lines.filter((l) => !l.foe), art, go),
     ];
   };
   const tabs = PARTS.map(({ id }): Tab => {

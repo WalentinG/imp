@@ -1,6 +1,7 @@
 // Что рисуется поверх карты: выбранная клетка, где есть работа, значки приказов черновика. Самих отрядов с приказом двигает карта (`draftBoard`). Строки SVG в координатах клетки 40×40.
 import type { Chosen, Foot, Portrait, Spot } from './atlas.ts';
 import type { Mark } from './draftMarks.ts';
+import { drawHits, type Hit } from './against.ts';
 import { drawBattles, type BattleSpot } from './battleMarks.ts';
 import { around, type Point } from './forceOrders.ts';
 import { SIGNS, inside } from './mapSigns.ts';
@@ -46,6 +47,8 @@ export interface Marks {
   readonly aim?: (spot: Spot) => readonly string[];
   /** Бои хода с игроком (`battleMarks.ts`): область обведена, у города сабли. */
   readonly battles?: readonly BattleSpot[];
+  /** Прочее против игрока за ход (`against.ts`): война, перехват, морской бой — знак с флагом врага. */
+  readonly hits?: readonly Hit[];
 }
 
 /** Тень на закрытых клетках: контур по рядам, `s` — сторона клетки. На карте по кругу (`round`) — сразу с копиями по сторонам, одной линией: иначе виден шов. */
@@ -110,7 +113,7 @@ export function drawWaiting(waiting: readonly Chosen[], s: number, art: Art): st
 }
 
 /** `s` — сторона клетки на рисунке. */
-export function drawMarks({ picked, chosen, hints, orders, barren = [], sent = [], zones = [], past = [], sleeping = [], battles = [], round = 0 }: Marks, s: number, art: Art): string {
+export function drawMarks({ picked, chosen, hints, orders, barren = [], sent = [], zones = [], past = [], sleeping = [], battles = [], hits = [], round = 0 }: Marks, s: number, art: Art): string {
   const left = (x: number, y: number): number => (x + (y & 1) / 2) * s;
   const k = s / 40;
   const center = ({ x, y }: Point): [number, number] => [left(x, y) + s / 2, (y + 0.5) * s];
@@ -163,7 +166,7 @@ export function drawMarks({ picked, chosen, hints, orders, barren = [], sent = [
   const own = figure && picked === `${chosen!.x},${chosen!.y}`;
   const town = picked === null || own ? null : art.townGlow(x!, y!);
   const cell = picked === null || own ? '' : town ? picture(town, 'app-picked', s) : glow(art.outline([{ x: x!, y: y! }]), 'app-picked', s, 1, 0.1);
-  const fights = drawBattles(battles, s, art.outline, (path, color) => glow(path, 'app-battles', s, 0.9, 0.16, color), left);
+  const fights = drawBattles(battles, s, art.outline, (path, color) => glow(path, 'app-battles', s, 0.9, 0.16, color), left) + drawHits(hits, s, left);
   return fights + area + faint + edge + goals + empty.join('') + signs.join('') + ghosts + nap + cell + (chosen ? past.map((from) => trail(chosen, from, s, art, round)).join('') : '') + (figure ? picture(figure, 'app-chosen', s) : '') + hints.filter(atChosen).map(badge).join('') + naps.join('') + lines.join('');
 }
 

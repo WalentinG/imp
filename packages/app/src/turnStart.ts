@@ -13,7 +13,7 @@ export interface TurnStart {
 
 export function turnStart(party: Party, { front, look, draft, append }: TurnStart): void {
   const spot = front.first(party);
-  if (spot) look(spot.at.x, spot.at.y);
+  if (spot) look(spot.x, spot.y);
   const offers = offerWindow(party, draft);
   if (offers) append(offers);
 }

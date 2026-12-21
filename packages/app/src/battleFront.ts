@@ -1,17 +1,21 @@
 // Бои хода на экране карты: отметки для `mapView`, кнопка боя в карточке города и куда смотреть после итога хода.
+import { hitsOf, type Hit } from './against.ts';
 import { battleSheet } from './battleSheet.ts';
 import { battleAt, battleSpots, swords, type BattleSpot } from './battleMarks.ts';
 import { battleView } from './battleView.ts';
 import { el } from './dom.ts';
+import type { Point } from './forceOrders.ts';
 import type { Party } from './party.ts';
 
 export interface BattleFront {
   /** Бои хода с игроком; считаются раз на ход. */
   spots(party: Party): readonly BattleSpot[];
+  /** Прочее против игрока за ход, с местом на карте. */
+  hits(party: Party): readonly Hit[];
   /** Кнопка «Бой» в карточке клетки города, где был бой; иначе `null`. */
   button(party: Party, x: number, y: number): HTMLElement | null;
-  /** Куда смотреть после итога хода: область, где напали на игрока, иначе где напал он. */
-  first(party: Party): BattleSpot | undefined;
+  /** Куда смотреть после итога хода: область, где напали на игрока, иначе где ему навредили, иначе где напал он. */
+  first(party: Party): Point | undefined;
 }
 
 /** `show` — положить лист боя поверх экрана. */
@@ -19,9 +23,12 @@ export function battleFront(show: (sheet: HTMLElement) => void): BattleFront {
   let seen: Party['events'] | null = null;
   let cached: readonly BattleSpot[] = [];
   const spots = (party: Party): readonly BattleSpot[] => (party.events === seen ? cached : ((seen = party.events), (cached = battleSpots(party))));
+  let struck: { events: Party['events']; hits: readonly Hit[] } | null = null;
+  const hits = (party: Party): readonly Hit[] => (struck?.events === party.events ? struck : (struck = { events: party.events, hits: hitsOf(party) })).hits;
   return {
     spots,
-    first: (party) => spots(party)[0],
+    hits,
+    first: (party) => spots(party).find((s) => s.hit)?.at ?? hits(party)[0]?.at ?? spots(party)[0]?.at,
     button(party, x, y) {
       const spot = battleAt(spots(party), x, y);
       if (!spot) return null;

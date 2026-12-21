@@ -120,7 +120,7 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
     after?.(changed);
     return changed;
   }));
-  const end = button('', () => (play('page'), sheet.open(last, { waiters: card.waiters().map((w) => ({ ...w, go: () => (open(0), w.go()) })), go: finish, wait: () => open(0), look: (cell) => (open(0), card.look(cell.x, cell.y)), tab: (name) => open(Math.max(0, TABS.indexOf(name))), holds: openHolds })), 'turn');
+  const end = button('', () => (play('page'), sheet.open(last, { waiters: card.waiters().map((w) => ({ ...w, go: () => (open(0), w.go()) })), go: finish, wait: () => open(0), look: (cell) => (open(0), card.look(cell.x, cell.y)), fix: (to) => (to === 'yard' ? hire('Флот') : open(TABS.indexOf(to))), draft: (next) => (show(actions.setDraft(next)), last), holds: openHolds })), 'turn');
   end.append(el('img', { src: 'art/frame/turn.svg', alt: '' }), badge);
   /** Конец хода; кружок — сколько отрядов, полков и кораблей ждут приказа. */
   function label(): void {
@@ -180,7 +180,7 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
     for (const line of [top, strip]) line.replaceChildren(who(), ...sums());
     side.realm(powerName(me), flag, `${game.state.year} год · ход ${game.state.turn}`, sums());
     map.show(game, me, now.draft);
-    map.mark({ battles: front.spots(now) });
+    map.mark({ battles: front.spots(now), hits: front.hits(now) });
     card.show(now);
     tome.show(now);
     for (const name of Object.keys(panes)) stale.add(name);

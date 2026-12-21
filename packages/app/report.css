@@ -62,6 +62,8 @@
 .part.first .line .sig{width:58px;height:58px}
 .part.first .line .sig .ico,.part.first .line .sig .fig,.part.first .line .sig .sign,.part.first .line .sig .art .fig{width:54px;height:54px}
 .part.first .line .sig .flag{width:54px;height:36px}
+.part.against{padding:8px 10px;border:1.5px solid #d9a79a;border-radius:12px;background:#f8e3dc}.part.against h3{border-color:#d9a79a;color:#9a3b2a;text-align:left}
+.sig .foe{position:absolute;right:-6px;bottom:-2px;padding:2px;border-radius:3px;background:#fff8e4;line-height:0}.part .line .sig .foe .flag{width:27px;height:18px}
 .part.first .rsay b{font-size:18px;font-weight:700}
 .calm{margin:24px 0;text-align:center;color:#6f624a;font-size:20px}
 
