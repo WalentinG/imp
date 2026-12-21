@@ -5,8 +5,8 @@ import { around, type Point } from './forceOrders.ts';
 import { SIGNS, inside } from './mapSigns.ts';
 
 const stroke = (d: string, color: string, width: number): string => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
-/** У перехода и похода значка на карте нет: фигура и так видна на новом месте. Он есть только у курсора. */
-const QUIET = new Set(['move', 'march']);
+/** У перехода, похода и плавания значка на карте нет: фигура и так видна на новом месте, с галочкой. Он есть только у курсора. */
+const QUIET = new Set(['move', 'march', 'sail']);
 /** Искали и не нашли: мельче и бледнее значка работы, чтобы не спорить с ним. */
 const BARREN = `<g opacity=".8"><circle r="11.500" fill="#d8cfbb" stroke="#4d4437" stroke-width="1.500"/>${stroke('M-4.500 -4.500L4.500 4.500M4.500 -4.500L-4.500 4.500', '#5f5344', 3)}</g>`;
 
