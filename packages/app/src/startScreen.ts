@@ -1,4 +1,4 @@
-// Экран «Начало»: «Продолжить», карта мира со странами, шесть флагов и выбранная страна.
+// Экран «Начало»: «Продолжить» наверху, номер мира, карта стран, шесть флагов и паспорт выбранной страны.
 import type { PowerId } from '@imp/rules';
 import { mapColor } from './atlas.ts';
 import { countriesMap } from './countriesMap.ts';
@@ -11,7 +11,7 @@ import { endingOf } from './ending.ts';
 import { powerName } from './names.ts';
 import { begin, findWorld, knownWorld, politics, type Found, type Party } from './party.ts';
 import { realmMap } from './realmShapes.ts';
-import { startCountry } from './startCountry.ts';
+import { accusative, startCountry } from './startCountry.ts';
 
 export interface StartActions {
   /** Сохранённая партия или причина, по которой она не открылась. */
@@ -33,12 +33,15 @@ export function startScreen(actions: StartActions, number = 1): HTMLElement {
     el('h1', { textContent: 'Империализм' }),
     // Оконченная партия открывается на итоге, но главной кнопкой уже не стоит.
     old && el('button', { type: 'button', className: guarded ? 'resume' : 'resume over', onclick: () => actions.resume(old) },
-      flagOf(old.me), el('span', {}, el('b', { textContent: 'Продолжить' }), el('small', { textContent: `${powerName(old.me)}, ${guarded ? `${old.game.state.year} год` : 'партия окончена'}` }))),
+      flagOf(old.me), el('span', {}, el('b', { textContent: 'Продолжить' }), el('small', { textContent: guarded ? `${powerName(old.me)} · ${old.game.state.year} год · ход ${old.game.state.turn}` : `${powerName(old.me)}, партия окончена` }))),
     saved && 'error' in saved && el('p', { className: 'bad', textContent: `Сохранённая партия не открывается: ${saved.error}. Начните новую.` }));
 
   const steps = (n: number, less: () => void, more: () => void, idle = false): HTMLElement => {
     const step = (text: string, label: string, go: () => void, off: boolean): HTMLButtonElement => Object.assign(button(text, go, 'step'), { ariaLabel: label, title: label, disabled: off });
-    return el('div', { className: 'acts' }, step('−', 'Предыдущий мир', less, idle || n <= 1), el('b', { textContent: `Мир ${n}` }), step('+', 'Следующий мир', more, idle));
+    const lucky = (): void => show(1 + Math.floor(Math.random() * 999));
+    return el('div', { className: 'acts' }, step('−', 'Предыдущий мир', less, idle || n <= 1), el('b', { textContent: `Мир ${n}` }), step('+', 'Следующий мир', more, idle),
+      Object.assign(button('Случайный мир', lucky, 'lucky'), { disabled: idle }),
+      el('small', { className: 'soft far', textContent: 'Новый Свет — за океаном, на карте не виден' }));
   };
 
   // Мир считается долго (на телефоне — секунды): сперва показать, что идёт работа, потом считать. Посчитанный — сразу.
@@ -78,8 +81,8 @@ export function startScreen(actions: StartActions, number = 1): HTMLElement {
           found.number !== asked && el('p', { className: 'soft', textContent: `Мир ${asked} не получился, взят следующий.` }),
           countriesMap(scene, map, me),
           el('div', { className: 'flags' }, ...powers.map(item))),
-        el('div', { className: 'right' }, ...startCountry(scene, found, me),
-          sure ? button('Стереть запись и начать?', () => actions.start(found, me), 'begin danger') : button('Новая партия', () => (guarded ? draw(true) : actions.start(found, me)), guarded ? 'begin' : 'begin main')));
+        el('div', { className: 'right' }, ...startCountry(scene, first.game, found, me),
+          sure ? button(`Стереть запись и начать за ${accusative(powerName(me))}?`, () => actions.start(found, me), 'begin danger') : button(`Новая партия за ${accusative(powerName(me))}`, () => (guarded ? draw(true) : actions.start(found, me)), guarded ? 'begin' : 'begin main')));
     };
     draw();
   };
