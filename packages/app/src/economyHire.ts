@@ -48,7 +48,7 @@ function card(scene: Scene, { art, of, line, name, deed, tech, use, spare, lack,
 /** Рабочие: сколько их и труд каждого; крестьян принимают, остальных учат. */
 export function workers(scene: Scene): HTMLElement {
   const { seen, me, draft } = scene;
-  return el('div', { className: 'men workers' }, ...WORKER_LEVELS.map((level, i) => {
+  return row('workers', WORKER_LEVELS.map((level, i) => {
     const { total, sick } = industry(seen).workers[me]![level];
     const open = !i || trainingOpen(seen.state.modules[TECHNOLOGY] as TechnologyState, me, level);
     const name = word('worker', level);
@@ -66,10 +66,17 @@ export function workers(scene: Scene): HTMLElement {
   }));
 }
 
+/** Ряд карточек: на широком экране до семи в одну строку, больше — в две. */
+function row(art: string, cards: HTMLElement[]): HTMLElement {
+  const node = el('div', { className: `men ${art}` }, ...cards);
+  node.style.setProperty('--in-row', String(cards.length > 7 ? Math.ceil(cards.length / 2) : cards.length));
+  return node;
+}
+
 /** Отряды, полки или корабли. */
 export function recruits(scene: Scene, group: GroupName): HTMLElement {
   const { art, order, words, kinds } = GROUPS[group];
-  return el('div', { className: `men ${art}` }, ...kinds(scene.seen, scene.me).map(({ of, tech, use, spare }) => card(scene, {
+  return row(art, kinds(scene.seen, scene.me).map(({ of, tech, use, spare }) => card(scene, {
     art, of, tech, spare, line: { order, of }, name: word(words, of), deed: `нанять: ${word(words, of)}`,
     use: typeof use === 'string' ? el('p', { textContent: use }) : el('div', { className: 'three' }, ...use.map(([value, name]) => el('span', {}, el('b', { textContent: String(value) }), name))),
   })));

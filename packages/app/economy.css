@@ -16,14 +16,27 @@ span.fig{display:grid;place-items:center}
 
 /* Разделы */
 .etabs{display:flex;flex:none;justify-content:space-between;padding:0 18px;border-bottom:3px double var(--thin)}
-.eco .etabs button{padding:14px 0 9px;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:#6f624a;font:700 17px/1.2 var(--sc)}
+.eco .etabs button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 6px;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:#6f624a;font:700 14px/1.1 var(--sc)}
 .eco .etabs button.on{border-color:var(--gold);color:var(--ink)}
+/* Иконка раздела в латунном медальоне; у закрытого раздела бледнее */
+.tpic{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fffaf0,#efe2c4);box-shadow:inset 0 0 0 1.5px #b8924c,0 1px 2px #6b533040;overflow:hidden}
+.tpic .ico{width:84%;height:84%}.tpic img.fig{width:100%;height:100%;object-fit:contain;object-position:50% 30%;transform:scale(1.25) translateY(8%)}
+.etabs button:not(.on) .tpic{filter:saturate(.45) sepia(.2);opacity:.8}
+.etabs button.on .tpic{box-shadow:inset 0 0 0 2px var(--gold),0 0 0 2px #e8cf8f80,0 1px 3px #6b533059}
 .ebody{flex:1;min-height:0;padding:10px 14px 20px;overflow:auto}
 
-/* Труд */
-.labor{display:flex;align-items:center;gap:12px;font-size:20px;font-weight:700}.labor .ico{width:44px;height:44px}
-.labor>span{flex:1;height:12px;border:1px solid var(--brass);border-radius:7px;background:#ece1c8;box-shadow:inset 0 1px 3px #6b53304d;overflow:hidden}.labor>span>i{display:block;height:100%;background:linear-gradient(#4d93a2,#1f5a69)}
-.labor.bad>span>i{background:var(--bad)}
+/* Поля: рабочие и труд, еда и потери. На телефоне — строки над разделом */
+.side,.sidebox{order:3}.ebody{order:4}
+.side{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:6px 14px;border-bottom:1px solid var(--thin);font-variant-numeric:tabular-nums}
+.sidebox:empty{display:none}
+.sg{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px}
+.sl{display:flex;align-items:center;gap:3px;font-size:17px}.sl .fig,.sl .ico{width:28px;height:28px;object-fit:contain}.sl img.fig{height:32px}
+.sl.zero{opacity:.45}.sl.bad{color:var(--bad);opacity:1}
+.sl small{font:italic 14px/1 Alegreya,serif;color:#6f624a}
+.cross{font:700 20px/1 serif;color:#5a4a33}
+.sw{display:flex;align-items:center;gap:5px;font-size:17px}.sw .ico{width:30px;height:30px}
+.sw>span{width:60px;height:8px;border:1px solid var(--brass);border-radius:5px;background:#ece1c8;box-shadow:inset 0 1px 3px #6b53304d;overflow:hidden}.sw>span>i{display:block;height:100%;background:linear-gradient(#4d93a2,#1f5a69)}
+.sw.bad{color:var(--bad)}.sw.bad>span>i{background:var(--bad)}
 
 /* Мастерские: сырьё → товар, имя над ползунком, число справа */
 .made{display:grid;grid-template:auto auto/84px 14px 64px minmax(0,1fr) auto;align-items:center;gap:0 8px;min-height:86px;padding:6px 4px;border-bottom:1px solid var(--thin)}
@@ -80,23 +93,42 @@ span.fig{display:grid;place-items:center}
 .ships .man::before{display:none}
 
 @media (min-width:1000px){
-  .eco{display:grid;grid-template:auto auto minmax(0,1fr)/auto 1fr;padding:6px max(24px,50% - 660px) 16px}
-  .etabs{gap:28px;justify-content:flex-start;border:0;padding:0 6px}.eco .etabs button{padding:10px 2px 6px;font-size:26px}
-  .stock,.stock.dense{grid-area:1/2;display:flex;align-items:center;justify-content:flex-end;gap:4px 16px;padding:0 6px;background:none;color:inherit;font-size:19px}.stock .ico{width:34px;height:34px}
-  .stock.dense{display:grid;grid-template-columns:repeat(var(--cols),auto);align-content:center}.stock.dense .amt{flex-direction:row;gap:3px;font-size:17px}.stock .bad{color:var(--bad)}
-  .kinds{grid-area:2/1/3/-1;position:relative;justify-content:center;gap:44px;margin-bottom:-4px}.eco .kinds button{padding:4px 2px;font-size:21px}
-  .ebody{grid-area:3/1/4/-1;margin-top:8px;padding:12px 14px 6px;border-top:3px double #cdb98c}
-  /* Разворот книги: слева то, что умеют с начала, справа то, что откроет наука */
-  .make{display:flex;flex-direction:column;gap:6px}
-  .make .labor{flex:none;width:min(640px,100%);margin:0 auto}
-  .make .list{flex:1;min-height:0;display:grid;grid-template:repeat(5,minmax(78px,1fr))/repeat(2,minmax(0,1fr));grid-auto-flow:column;gap:6px 48px;max-height:720px;background:linear-gradient(90deg,transparent calc(50% - 22px),#6b533018 calc(50% - 1px),#6b533038 50%,#6b533018 calc(50% + 1px),transparent calc(50% + 22px))}
-  .made,.made.shut{grid-template-columns:116px 18px 92px minmax(0,1fr) auto;gap:0 12px;margin:0;min-height:0;padding:4px 14px 4px 10px}
-  .made .in .fig{width:76px;height:76px}.made .in .fig+.fig{margin-left:-36px}.made .out .fig{width:min(92px,10.5dvh);height:min(92px,10.5dvh)}
-  .arrow{width:18px}.made h3{font-size:23px}.made .tech{font-size:19px}.made .tech .ico{width:34px;height:34px}.eco .num{font-size:34px;min-width:52px}
-  .men{gap:14px;grid-template-columns:repeat(var(--in-row),minmax(0,1fr))}
-  .man>h3{font-size:24px}
-  .workers{--tall:min(400px,34dvh);--in-row:4}.units{--tall:min(290px,40dvh);--in-row:5}.regiments{--tall:230px;--in-row:4}.ships{--tall:230px;--in-row:4}
-  .man>.fig .ico{width:140px;height:140px}
+  /* Разворот: сверху разделы и склад, по краям поля, в середине раздел; всё в один экран — размеры от высоты окна */
+  .eco{--fig:clamp(40px,8dvh,76px);display:grid;grid-template:auto auto minmax(0,1fr)/clamp(104px,10vw,150px) minmax(0,1fr) clamp(104px,10vw,150px);grid-template-areas:"tabs stock stock" "kinds kinds kinds" "left body right";gap:0 14px;padding:4px max(18px,50% - 700px) 10px}
+  .etabs{grid-area:tabs;gap:26px;justify-content:flex-start;border:0;padding:0 6px}
+  .eco .etabs button{flex-direction:row;gap:10px;padding:6px 2px 6px;font-size:clamp(20px,2.6dvh,26px)}
+  .tpic{width:clamp(40px,5.4dvh,50px);height:clamp(40px,5.4dvh,50px)}
+  .stock,.stock.dense{grid-area:stock;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:2px 14px;padding:0 6px;background:none;color:inherit;font-size:18px}.stock .ico,.stock img.fig{width:30px;height:30px}
+  .stock.dense .amt{flex-direction:row;gap:3px;font-size:17px}.stock .bad{color:var(--bad)}.stock .zero{opacity:.45}
+  .kinds{grid-area:kinds;position:relative;justify-content:center;gap:40px;margin-bottom:-4px}.eco .kinds button{padding:2px 2px 4px;font-size:clamp(17px,2.2dvh,21px)}.kinds .tpic{width:clamp(34px,4.4dvh,42px);height:clamp(34px,4.4dvh,42px)}
+  .ebody{grid-area:body;margin-top:6px;padding:8px 4px 4px;border-top:3px double #cdb98c}
+  /* Поля — свитки по краям, как в книге */
+  .side,.sidebox{order:0}
+  .side{flex-direction:column;flex-wrap:nowrap;align-items:stretch;justify-content:flex-start;gap:clamp(6px,1.6dvh,16px);margin-top:6px;padding:clamp(6px,1.4dvh,14px) 10px;border:0;border-radius:6px;background:#6b533012;box-shadow:inset 0 0 0 1px #6b533026,inset 0 2px 6px #6b53301c;overflow:hidden}
+  .left{grid-area:left}.sidebox{grid-area:right;display:flex;min-height:0}.sidebox>.side{flex:1}
+  .sg{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:clamp(0px,.6dvh,6px)}
+  .sl{justify-content:space-between;gap:6px;font-size:clamp(17px,2.4dvh,22px);font-weight:700}.sl .fig,.sl .ico{width:clamp(32px,5dvh,44px);height:clamp(32px,5dvh,44px)}.sl img.fig{width:auto;height:clamp(40px,7dvh,64px)}
+  .sl small{font-size:15px;font-weight:400}.cross{font-size:clamp(22px,3dvh,30px);width:clamp(32px,5dvh,44px);text-align:center}
+  .sw{flex-wrap:wrap;justify-content:space-between;gap:4px;margin-top:auto;padding-top:8px;border-top:1px solid #6b533030;font-size:clamp(17px,2.4dvh,22px);font-weight:700}.sw .ico{width:clamp(32px,5dvh,44px);height:clamp(32px,5dvh,44px)}.sw>span{width:100%;height:9px}
+  .right .sl.cross-line{margin-top:auto}
+  /* Мастерские: слева то, что умеют с начала, справа то, что откроет наука */
+  .make .list{height:100%;display:grid;grid-template:repeat(5,minmax(0,1fr))/repeat(2,minmax(0,1fr));grid-auto-flow:column;gap:4px 36px;max-height:720px;background:linear-gradient(90deg,transparent calc(50% - 18px),#6b533018 calc(50% - 1px),#6b533038 50%,#6b533018 calc(50% + 1px),transparent calc(50% + 18px))}
+  .made,.made.shut{grid-template-columns:calc(var(--fig) * 1.55) 14px var(--fig) minmax(0,1fr) auto;gap:0 10px;margin:0;min-height:0;padding:2px 10px 2px 6px}
+  .made .in .fig{width:var(--fig);height:var(--fig)}.made .in .fig+.fig{margin-left:calc(var(--fig) * -.45)}.made .out .fig{width:var(--fig);height:var(--fig)}
+  .made h3{font-size:clamp(17px,2.4dvh,23px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.made .tech{font-size:clamp(15px,2dvh,19px)}.made .tech .ico{width:30px;height:30px}.eco .num{font-size:clamp(26px,3.6dvh,34px);min-width:48px}
+  .made .slide{height:36px}
+  /* Наём: все карточки раздела в один ряд, фигура берёт оставшуюся высоту */
+  .men{height:100%;gap:10px;grid-template-columns:repeat(var(--in-row),minmax(0,1fr));grid-auto-rows:minmax(0,1fr);max-width:calc(var(--in-row) * 220px);margin:0 auto}
+  .man{gap:clamp(3px,.8dvh,8px);padding:4px 4px 8px;min-height:0}
+  .man>.fig{flex:1 1 0;min-height:60px;height:auto;max-height:380px}
+  .man::before{display:none}
+  .man>img.fig{padding-bottom:8px;background:url(art/decor/ground.svg) 50% 100%/84% 22px no-repeat;box-sizing:border-box}.ships .man>img.fig{background:none}
+  .man>h3{margin-top:2px;font-size:clamp(16px,2.3dvh,23px);white-space:nowrap}
+  .man .price{margin-top:0;min-height:58px;align-content:center}.man .price b{font-size:17px}.man .price .ico,.man .price img.fig{width:26px;height:26px}
+  .three{gap:12px;font-size:13px}.three b{font-size:clamp(18px,2.5dvh,23px)}
+  .man .acts,.man>.tech{min-height:40px}.eco .man .acts{gap:2px}.eco .man .step{width:clamp(32px,4.6dvh,40px);height:clamp(32px,4.6dvh,40px);font-size:20px}.eco .man .step+b{min-width:28px;font-size:24px}
+  .man>.fig .ico{width:min(140px,100%);height:min(140px,100%)}
+  .has>b{font-size:26px}
 }
 /* Телефон боком: мастерские не сжимаются, а прокручиваются */
 @media (max-height:500px){.eco .list{flex:none}}

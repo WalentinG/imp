@@ -1,11 +1,13 @@
-// Вкладка «Хозяйство»: склад и разделы. На телефоне разделов пять, от 1000 точек — два: «Производство» и «Найм», а в «Найме» — свои четыре.
+// Вкладка «Хозяйство»: склад, разделы с иконками и поля — слева рабочие и труд, справа еда. На телефоне разделов пять, от 1000 точек — два: «Производство» и «Найм», а в «Найме» — свои четыре.
 import { button, el, fill } from './dom.ts';
 import { seenOf, type Draft } from './draft.ts';
-import { laborBar, showStock } from './economyBar.ts';
+import { showStock } from './economyBar.ts';
 import { recruits, workers } from './economyHire.ts';
 import { GROUPS, type GroupName } from './economyKinds.ts';
-import type { Scene } from './economyParts.ts';
+import { figure, type Scene } from './economyParts.ts';
+import { provisions, workforce } from './economySides.ts';
 import { workshops, type Opened } from './economyWorkshops.ts';
+import { icon } from './icons.ts';
 import type { Party } from './party.ts';
 
 export interface EconomyScreen {
@@ -17,6 +19,11 @@ type Hire = 'Рабочие' | GroupName;
 type Section = 'Мастерские' | Hire;
 const HIRE: readonly Hire[] = ['Рабочие', ...(Object.keys(GROUPS) as GroupName[])];
 const SECTIONS: readonly Section[] = ['Мастерские', ...HIRE];
+/** Иконка раздела: что в нём делают. */
+const PICTURE: Record<Section | 'Найм', () => HTMLElement | null> = {
+  Мастерские: () => icon('Хозяйство'), Найм: () => icon('arm:heavyInfantry'),
+  Рабочие: () => figure('workers', 'peasant'), Отряды: () => icon('builder'), Армия: () => icon('arm:lineInfantry'), Флот: () => icon('ship:battle'),
+};
 
 /** Открытый раздел этой партии лежит в браузере: он переживает и «Начало», и перезагрузку. Хранилище закрыто — помнит только экран. */
 interface Memory {
@@ -42,11 +49,12 @@ export function economyScreen(first: Party, actions: { draft(next: Draft): void 
   const opened: Opened = { row: null };
   const mac = matchMedia('(min-width:1000px)');
   const stock = el('div', { className: 'stock' });
-  const work = laborBar();
+  const work = workforce();
+  const food = el('div', { className: 'sidebox' });
   const tabs = el('div', { className: 'etabs' });
   const kinds = el('div', { className: 'etabs kinds' });
   const body = el('div');
-  const root = el('section', { className: 'eco' }, stock, tabs, kinds, body);
+  const root = el('section', { className: 'eco' }, stock, tabs, kinds, work.root, body, food);
 
   function go(section: Section): void {
     memory.section = section;
@@ -56,8 +64,9 @@ export function economyScreen(first: Party, actions: { draft(next: Draft): void 
     body.scrollTop = 0;
   }
 
-  function tab(name: string, on: boolean, to: Section): HTMLElement {
-    const b = button(name, () => go(to), on ? 'on' : '');
+  function tab(name: string, on: boolean, to: Section, picture: Section | 'Найм' = to): HTMLElement {
+    const b = button('', () => go(to), on ? 'on' : '');
+    b.append(el('span', { className: 'tpic' }, PICTURE[picture]()), el('span', { textContent: name === 'Мастерские' ? 'Производство' : name }));
     b.ariaPressed = String(on);
     return b;
   }
@@ -70,15 +79,16 @@ export function economyScreen(first: Party, actions: { draft(next: Draft): void 
       preview: (next) => (showStock(stock, scene, next), work.show(scene, next)),
     };
     scene.preview(now.draft);
+    fill(food, provisions(scene, now.events));
     const making = section === 'Мастерские';
 
     // Перерисовка не должна уводить клавиатуру с кнопки или ползунка.
     const focus = body.contains(document.activeElement) ? keyOf(document.activeElement!) : null;
     const own = (names: readonly Section[]): HTMLElement[] => names.map((name) => tab(name, name === section, name));
-    fill(tabs, ...(mac.matches ? [tab('Производство', making, 'Мастерские'), tab('Найм', !making, making ? 'Рабочие' : section)] : own(SECTIONS)));
+    fill(tabs, ...(mac.matches ? [tab('Производство', making, 'Мастерские'), tab('Найм', !making, making ? 'Рабочие' : section, 'Найм')] : own(SECTIONS)));
     fill(kinds, ...own(HIRE));
     kinds.hidden = making || !mac.matches;
-    fill(body, ...(section === 'Мастерские' ? [work.root, workshops(scene, opened, () => show(party))] : [section === 'Рабочие' ? workers(scene) : recruits(scene, section)]));
+    fill(body, section === 'Мастерские' ? workshops(scene, opened, () => show(party)) : section === 'Рабочие' ? workers(scene) : recruits(scene, section));
     body.className = making ? 'ebody make' : 'ebody';
     if (focus) [...body.querySelectorAll<HTMLElement>('button,input')].find((node) => keyOf(node) === focus)?.focus();
   }
