@@ -1,9 +1,21 @@
-/* Итог хода: разворот книги из book.css. Слева — власть над Старым Светом и карта обоих Светов, справа — события хода. */
+/* Итог хода: разворот книги из book.css. Слева — ход и год (в конце партии — крупно, чем кончилась) и власть над Старым Светом,
+   справа — события хода со знаками, сперва важное. */
 .game>.report{grid-area:1/1/-1/-1;position:absolute;inset:0;z-index:3}
-.report h2{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 10px;font:700 26px/1 var(--sc)}
-.report h2 small{font:600 19px/1 var(--sc);color:#6f624a}
-.report .ending{margin:0 0 10px;padding:10px 14px;border:2px solid var(--bad);border-radius:10px;background:#fbf6e9;font-size:18px;font-weight:600}
-.report .ending.won{border-color:#1f6b4c}
+
+/* Шапка: флаг, ход и год, завиток */
+.report .title{display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;gap:0 16px;margin:2px 0 8px}
+.title h2{display:grid;margin:0;font:700 30px/1 var(--sc)}.title small{font:500 17px/1.3 Alegreya,sans-serif;color:#6f624a}
+.title .flag{width:54px;height:36px}
+.crest{grid-column:1/-1;justify-self:center;display:block;width:150px;height:30px;margin-top:6px;background:url(art/frame/crest.svg) center/contain no-repeat}
+
+/* Конец партии */
+.end{display:grid;justify-items:center;gap:10px;padding:8px 0 14px;text-align:center}
+.end .framed{--rim:14px;display:block;padding:6px;line-height:0;border:var(--rim) solid transparent;border-image:url(art/frame/frame.svg) 56/calc(var(--rim)*2.15);filter:drop-shadow(0 3px 8px #0007)}.end .flag{width:150px;height:100px;border-radius:0;box-shadow:none}
+.end h2{margin:0;font:700 38px/1.05 var(--sc)}
+.end p{margin:0;font-size:20px;color:#6f624a}
+.end.won h2{color:#1f6b4c}.end.lost h2,.end.fallen h2{color:var(--bad)}
+.end .crest{margin-top:4px}
+.end.fallen .flag,.end.united .flag{filter:grayscale(.85) sepia(.3)}
 
 /* Табличка: условие победы и счёт держав в две колонки */
 .standing{display:grid;gap:14px}
@@ -28,28 +40,63 @@
 .held .edge{stroke:#5e4a2a;stroke-width:1}.held .edge.mine{stroke:var(--ink);stroke-width:2.6}
 .held .town{fill:#fbf6e9;stroke:#2b2416;stroke-width:.8}
 
-/* События хода */
-.report .news{display:grid;align-content:start}
-.report .news h4{margin:12px 0 2px;font:700 18px/1 var(--sc);color:#6f624a}.report .news h4:first-child{margin-top:0}
-.report .news ul{margin:0;padding:0;list-style:none}
-.report .news li{display:flex;align-items:center;gap:8px;padding:7px 4px;border-bottom:1px solid var(--thin);font-size:17px;line-height:1.2}
-.report .news li.leads{cursor:pointer}.report .news li.leads:hover{background:#efe3c4}
-.report .news li i{margin-left:auto;color:#8a7c60;font:700 20px/1 Alegreya,serif}
-.report .closing{display:grid;gap:8px;padding-top:10px}
-.report .closing button{margin:0;min-height:50px;border-color:#c9a45a;border-radius:14px;background:#fbf6e9;font:700 20px/1 var(--sc)}
-.report .closing .main{background:var(--sea);color:#fff}
+/* События: строки со знаком */
+.parts{display:grid;align-content:start;gap:12px}
+.part{display:grid;gap:2px}
+.part h3{padding:0 6px 4px;border-bottom:1px solid var(--thin);color:#6f624a;font-size:18px}
+.line{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;box-sizing:border-box;padding:4px 8px;border:0;border-radius:12px;background:none;color:var(--ink);text-align:left}
+.line.leads{cursor:pointer}.line.leads:hover{background:#efe3c4}
+.line .sig{position:relative;flex:none;display:grid;place-items:center;width:48px;height:48px}
+.line .sig>*{max-width:48px;max-height:48px;object-fit:contain;margin:0}
+.line .sig .ico,.line .sig .fig,.line .sig .art .fig,.line .sig .sign{width:44px;height:44px}.line .sig .flag{width:42px;height:28px}
+.line .sig .art .ico{width:40px;height:40px}.line .sig .art>b{font-size:13px;right:0;bottom:0}
+.line .dot{width:10px;height:10px;border-radius:50%;background:#b9a57a}
+.say{flex:1;min-width:0;display:grid;gap:1px}
+.say small{color:#6f624a;font-size:15px;line-height:1.1}
+.say b{font-size:18px;font-weight:500;line-height:1.2;text-wrap:pretty}
+.line .to{flex:none;color:#b39a68;font:700 26px/1 var(--sc)}.line.leads:hover .to{color:var(--brass)}
+.line.hurt .say small{color:var(--bad);font-weight:700}
+.goods{display:flex;flex-wrap:wrap;gap:2px 14px}
+.goods .amt{display:flex;align-items:center;gap:2px;font-size:19px}.goods .fig,.goods .ico{width:30px;height:30px;margin:0;object-fit:contain}
+.part.first .line{min-height:60px}
+.part.first .line .sig{width:58px;height:58px}
+.part.first .line .sig .ico,.part.first .line .sig .fig,.part.first .line .sig .sign,.part.first .line .sig .art .fig{width:54px;height:54px}
+.part.first .line .sig .flag{width:54px;height:36px}
+.part.first .say b{font-size:18px;font-weight:700}
+.calm{margin:24px 0;text-align:center;color:#6f624a;font-size:20px}
 
-/* Телефон: лист прокручивается целиком, «Дальше» всегда внизу */
+/* Кнопки: всегда видны внизу */
+.leave{display:flex;justify-content:center;gap:10px;padding-top:12px;z-index:1}
+.leave .begin{flex:1 1 0;max-width:360px;min-height:52px;padding:8px;border:2px solid #c9a45a;border-radius:14px;background:#fbf6e9;font:700 19px/1 var(--sc)}
+.leave .begin.main{background:var(--sea);color:#fff}
+
+/* Строки ложатся одна за другой, когда экран открылся */
+@media (prefers-reduced-motion:no-preference){
+  .report:not([hidden]) .line{animation:lay .35s calc(min(var(--i),14)*45ms) both ease-out}
+  .report:not([hidden]) .end{animation:lay .5s both ease-out}
+}
+@keyframes lay{from{opacity:0;translate:0 6px}}
+
+/* Телефон: лист прокручивается целиком; сперва события, потом власть над Старым Светом; кнопки всегда внизу */
 @media (max-width:999px){
-  .report.book{overflow:auto}
-  .report>.left,.report>.right{flex:none;max-height:none;min-height:0;overflow:visible}
-  .report .closing{position:sticky;bottom:0;padding:10px 0 max(6px,env(safe-area-inset-bottom));background:#f8f2e3 url(art/decor/paper.webp) 0 0/320px}
+  .report.book{overflow:auto;padding-bottom:0}
+  .report>.left{display:contents}
+  .report>.right{order:1;flex:none;max-height:none;min-height:0;overflow:visible;border:0;padding-top:4px}
+  .report .standing{order:2;margin:8px 12px}
+  .report>.leave{order:3;position:sticky;bottom:0;margin-top:auto;padding:10px 12px max(8px,env(safe-area-inset-bottom));background:#f8f2e3 url(art/decor/paper.webp) 0 0/320px}
+  .report .title,.report .end{padding-inline:12px}
   .plate{padding:10px 12px 8px}.plate ul{gap:0 16px}.plate li{font-size:16px;gap:6px}.plate li small{font-size:13px}.plate .flag{width:26px;height:17px}
 }
 @media (min-width:1000px){
-  .report h2{font-size:34px}.report h2 small{font-size:24px}
+  .report.book{grid-template-rows:minmax(0,1fr) auto}
+  .report>.left{grid-area:1/1/3/2;overflow:auto}
+  .report>.right{grid-area:1/2/2/3;overflow:auto;padding-right:4px}
+  .report>.leave{grid-area:2/2/3/3}
+  .held svg{max-height:calc(100dvh - 590px);width:auto;max-width:100%}
+  .title h2{font-size:44px}.title small{font-size:20px}.title .flag{width:78px;height:52px}.crest{width:190px;height:38px}
+  .end .framed{--rim:18px;padding:9px}.end .flag{width:180px;height:120px}.end h2{font-size:54px}.end p{font-size:24px}
   .plate h3{font-size:30px}.plate>p{font-size:20px}.plate li{font-size:21px}.plate .flag{width:39px;height:26px}.plate li b{font-size:25px}
-  .report>.right{display:flex;flex-direction:column;overflow:hidden}
-  .report .news{flex:1;min-height:0;overflow:auto}
-  .report .news li{font-size:19px}
+  .part.first .say b{font-size:20px}.say b{font-size:19px}
+  .leave .begin{min-height:60px;font-size:24px}
 }
+@media (min-width:1000px){.report:has(.end) .held svg{max-height:max(200px,100dvh - 760px)}}
