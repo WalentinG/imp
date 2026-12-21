@@ -3,6 +3,7 @@
 import type { Game, Order, PowerId, Verdict } from '@imp/rules';
 import { NAVY, holdsOf, type NavyState } from '@imp/rules/modules/navy';
 import { TRADE, type Lots, type TradePlan, type TradeState } from '@imp/rules/modules/trade';
+import { TRANSPORT, type TransportState } from '@imp/rules/modules/transport';
 import { check, type Draft } from './draft.ts';
 import { shelfOf } from './economyNeeds.ts';
 
@@ -25,6 +26,15 @@ export function tradePlanOf(seen: Game, draft: Draft, me: PowerId): TradePlan {
 /** Сколько денег план торговли может взять на покупки: заявки целиком по нынешним ценам; движок может купить и меньше. */
 export const bidsCost = (seen: Game, draft: Draft, me: PowerId): number =>
   Object.entries(tradePlanOf(seen, draft, me).bids).reduce((sum, [good, n]) => sum + (n ?? 0) * ((trade(seen).prices as Table)[good] ?? 0), 0);
+
+/** Ф1, П10: трюмы для торговли — корабли дома без тех, что перевозка заняла в прошлом ходу. */
+export function freeHolds(seen: Game, me: PowerId): number {
+  const used = (seen.state.modules[TRANSPORT] as TransportState).used[me] ?? 0;
+  return Math.max(0, holdsOf(seen.state.modules[NAVY] as NavyState, me) - used);
+}
+
+/** Сколько трюмов просит план: каждая единица покупки и продажи — трюм (Ф2). */
+export const lotsOf = (plan: TradePlan): number => [...Object.values(plan.bids), ...Object.values(plan.offers)].reduce((sum, n) => sum + n, 0);
 
 /** Сколько этого движок ещё примет: план держится с прошлых ходов, а склад и трюмы с тех пор могли убыть. */
 function most(seen: Game, me: PowerId, side: Side, good: string): number {
@@ -64,8 +74,16 @@ export function withDeal(seen: Game, draft: Draft, me: PowerId, good: string, n:
   return withLot(seen, withLot(seen, draft, me, 'bids', good, bid), me, 'offers', good, offer);
 }
 
-/** Можно ли поставить такую сделку и почему нет; убавить прежнюю можно всегда. */
+/**
+ * Можно ли поставить такую сделку и почему нет; убавить прежнюю можно всегда.
+ * Сверх движка: все сделки вместе не больше свободных трюмов — иначе движок урежет их в ходе молча (Б1).
+ */
 export function checkDeal(seen: Game, draft: Draft, me: PowerId, good: string, n: number): Verdict {
-  const order = given(withDeal(seen, draft, me, good, n), me);
-  return !order || smaller(n, dealOf(seen, draft, me, good)) ? { ok: true } : check(seen, order);
+  const now = dealOf(seen, draft, me, good);
+  const next = withDeal(seen, draft, me, good, n);
+  const order = given(next, me);
+  if (!order || smaller(n, now)) return { ok: true };
+  const free = freeHolds(seen, me);
+  if (Math.abs(n) > Math.abs(now) && (lotsOf(tradePlanOf(seen, next, me)) > free || dealOf(seen, next, me, good) !== n)) return { ok: false, reason: `заняты все свободные трюмы: ${free}` };
+  return check(seen, order);
 }

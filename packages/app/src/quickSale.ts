@@ -1,10 +1,9 @@
 // Откуда деньги: изделия со склада продаются на рынке. `quickSale` — что продать в этот ход, чтобы выручить больше всего. DOM здесь нет.
 import type { Game, PowerId } from '@imp/rules';
 import { TRADE_GOODS, type TradeGood } from '@imp/rules/content';
-import { NAVY, holdsOf, type NavyState } from '@imp/rules/modules/navy';
 import type { Draft } from './draft.ts';
 import { stockLeft } from './economyLimits.ts';
-import { checkDeal, dealOf, trade, tradePlanOf, withDeal } from './tradeOrders.ts';
+import { checkDeal, dealOf, freeHolds, lotsOf, trade, tradePlanOf, withDeal } from './tradeOrders.ts';
 
 /** Сырьё нужно мастерским, лошади — полкам: их быстрая продажа не трогает. */
 export const RAW: readonly TradeGood[] = ['wool', 'cotton', 'timber', 'iron', 'coal', 'copper', 'tin', 'sugarCane', 'tobacco', 'furs'];
@@ -26,9 +25,7 @@ export interface Sale {
 export function quickSale(seen: Game, draft: Draft, me: PowerId): Sale {
   const { prices } = trade(seen);
   const left = new Map<string, number>(stockLeft(seen, draft, me));
-  const plan = tradePlanOf(seen, draft, me);
-  const busy = [...Object.values(plan.bids), ...Object.values(plan.offers)].reduce((sum, n) => sum + n, 0);
-  let free = holdsOf(seen.state.modules[NAVY] as NavyState, me) - busy;
+  let free = freeHolds(seen, me) - lotsOf(tradePlanOf(seen, draft, me));
   let next = draft;
   let gain = 0;
   for (const good of [...WARES].sort((a, b) => prices[b] - prices[a])) {

@@ -3,7 +3,7 @@ import type { TradeGood } from '@imp/rules/content';
 import type { Cut, Deal } from '@imp/rules/modules/trade';
 import { el } from './dom.ts';
 import { figure } from './economyParts.ts';
-import { signed } from './marketCard.ts';
+import { signed } from './marketRow.ts';
 import type { Party } from './party.ts';
 import { word } from './words.ts';
 
@@ -26,7 +26,6 @@ export function lastTrades({ events, me }: Party): HTMLElement | null {
   const reasons = [...new Set(cuts.map((c) => c.reason))];
   if (!done.size && !cuts.length) return null;
   return el('section', { className: 'last' },
-    el('h3', { textContent: 'Прошлый ход' }),
     done.size > 0 && el('div', { className: 'lots' }, ...[...done].map(([good, { n, money }]) => lot(good, signed(n), `${n > 0 ? 'куплено' : 'продано'}: ${word('good', good)} ${Math.abs(n)}, деньги ${signed(money)}`, n > 0 ? 'buy' : 'sell'))),
     ...reasons.map((reason) => el('div', { className: 'lots cut' }, ...cuts.filter((c) => c.reason === reason).map((c) => lot(c.good, `${c.count}/${c.planned}`, `${c.side === 'bid' ? 'купить' : 'продать'} ${word('good', c.good)}: ${c.count} из ${c.planned}`)), el('span', { textContent: CUT[reason] }))));
 }

@@ -7,7 +7,7 @@ import { begin, endTurn, findWorld, type Party } from '../src/party.ts';
 import { checkResearch, mostOf, openTechs, researchPlanOf, science, startOf, withResearch } from '../src/researchOrders.ts';
 import { BRANCHES, chainsOf } from '../src/techFace.ts';
 import { gives } from '../src/techText.ts';
-import { checkDeal, dealOf, trade, tradePlanOf, withDeal, withLot } from '../src/tradeOrders.ts';
+import { checkDeal, dealOf, freeHolds, lotsOf, trade, tradePlanOf, withDeal, withLot } from '../src/tradeOrders.ts';
 
 const start = (): Party => {
   const found = findWorld(1);
@@ -108,4 +108,19 @@ test('Часть 7: отказ науки называет причину; сн�
   const draft = withResearch(seen, [], party.me, tech!, 0);
   assert.deepEqual(draft, [{ power: party.me, order: 'research', plan: { [tech!]: 0 } }]);
   assert.deepEqual(withResearch(seen, draft, party.me, tech!, null), []);
+});
+
+test('Часть 7, Ф1: сделки вместе не больше свободных трюмов — лишнее не поставить, убавить можно', () => {
+  const party = start();
+  const { me } = party;
+  const seen = seenOf(party);
+  const free = freeHolds(seen, me);
+  assert.ok(free > 0, 'у державы на старте есть трюмы');
+  const full: Party['draft'] = [{ power: me, order: 'trade', bids: { coal: free }, offers: {} }];
+  assert.equal(lotsOf(tradePlanOf(seen, full, me)), free);
+  const more = checkDeal(seen, full, me, 'iron', 1);
+  assert.equal(more.ok, false);
+  assert.match(more.ok ? '' : more.reason, /свободные трюмы/);
+  assert.equal(checkDeal(seen, full, me, 'coal', free + 1).ok, false);
+  assert.equal(checkDeal(seen, full, me, 'coal', free - 1).ok, true);
 });

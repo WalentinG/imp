@@ -6,34 +6,39 @@
 .book .soft{color:#6f624a}.book .gain{color:#1f6b4c}
 .topline{display:flex;align-items:center;gap:22px}
 .topline .amt{font-size:20px}.topline .ico{width:36px;height:36px}
-.market .topline{justify-content:center;margin-bottom:8px}
 
-/* Товары */
-.shelf{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
-.shelf+.shelf{margin-top:8px;padding-top:8px;border-top:1px solid var(--thin)}
-.ware{position:relative;display:flex;flex-direction:column;align-items:center;gap:0;min-width:0;padding:4px 0 5px;border:0;border-radius:12px;background:none}
-.ware .art .ico{width:52px;height:52px}.ware .art .fig{width:auto;height:auto}
-.ware:hover,.tech-tile:hover{background:#efe3c4}
-.ware.on,.tech-tile.on{background:#ecdcb4;box-shadow:inset 0 0 0 2px var(--gold)}
-.ware.shut .art,.tech-tile.shut .art,.need.shut .art,.pick.shut .art{filter:grayscale(1) sepia(.35) contrast(.9);opacity:.5;mix-blend-mode:multiply}
-.ware.shut .cost{opacity:.5}
-.cost{display:flex;align-items:center;gap:2px;font-size:16px;line-height:1}.cost .ico{width:18px;height:18px}
-.ware>b{position:absolute;top:2px;right:4px;min-width:26px;box-sizing:border-box;padding:0 6px;border-radius:12px;color:#fff;font-size:16px;line-height:24px;box-shadow:0 1px 2px #0005}
-b.buy{background:#1f6b4c}b.sell{background:#9a6410}
-
-/* Выбранное */
+/* Общее с «Наукой» */
+.tech-tile:hover{background:#efe3c4}
+.tech-tile.on{background:#ecdcb4;box-shadow:inset 0 0 0 2px var(--gold)}
+.tech-tile.shut .art,.need.shut .art,.pick.shut .art,.row.shut .art{filter:grayscale(1) sepia(.35) contrast(.9);opacity:.5;mix-blend-mode:multiply}
 .pick{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;align-items:center}
 .pick>:not(.face,.say){grid-column:1/-1}
 .pick .face{min-width:104px}.pick .face .fig,.pick .face .ico{width:104px;height:104px;max-width:none;object-fit:contain}
 .pick .say{gap:6px}
-.pricing,.have,.saved{display:flex;align-items:center;gap:8px;font-size:19px}.pricing .ico,.saved .ico{width:28px;height:28px}
-.have b{font-size:21px}
-.rail{position:relative;flex:1;height:8px;margin:0 8px;border-radius:4px;background:linear-gradient(90deg,#7fae93,#e4d9bf 50%,#c98a6a);box-shadow:inset 0 1px 2px #6b533066}
-.rail i{position:absolute;top:-4px;width:6px;height:16px;margin-left:-3px;border-radius:3px;background:#4a3413}
-.deal{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px;font:700 19px/1 var(--sc);color:#8a7c60}
-.deal>:first-child{text-align:right}.deal .on{color:var(--ink)}
-.deal .step+b{min-width:64px;font:700 30px/1 Alegreya,sans-serif;color:var(--ink)}
-.sum{display:flex;align-items:center;justify-content:center;gap:6px;min-height:30px;font-size:17px}.sum b{font-size:20px;margin-right:10px}
+.saved{display:flex;align-items:center;gap:8px;font-size:19px}.saved .ico{width:28px;height:28px}
+
+/* Рынок: ведомость на одном листе. Строка: товар со складом, цена, «− число +» */
+.market{gap:6px;padding:8px 10px}
+.market .topline{justify-content:center;flex-wrap:wrap;gap:6px 18px}.market .topline .ico{width:30px;height:30px}
+.market .amt.full b{color:#9a6410}
+.ledger{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px;flex:none}
+.col{display:grid;align-content:start}
+.row{display:grid;grid-template-columns:34px minmax(36px,1fr) auto;align-items:center;gap:3px;min-height:40px;padding:0 2px;border-bottom:1px solid #6b53301f}
+.row .art .fig{width:34px;height:34px;object-fit:contain}.row .art .ico{width:100%;height:100%}
+.row .art>b{right:-5px;bottom:-2px;min-width:14px;padding:0 3px;border-radius:8px;background:#fffaf0;box-shadow:0 0 0 1px #c9b383;font:700 12px/15px Alegreya,sans-serif;text-align:center;-webkit-text-stroke:0}
+.row .cost{display:grid;grid-template-columns:auto auto;justify-content:start;align-items:baseline;column-gap:2px;font-size:15px;line-height:1}
+.row .cost em{font-style:normal;font-size:10px}.row .cost .up{color:#9a3d1e}.row .cost .down{color:#1f6b4c}
+.gauge{grid-column:1/-1;position:relative;width:34px;height:3px;margin-top:3px;border-radius:2px;background:linear-gradient(90deg,#7fae93,#e4d9bf 50%,#c98a6a)}
+.gauge i{position:absolute;top:-2px;width:3px;height:7px;margin-left:-1.5px;border-radius:1px;background:#4a3413}
+.market .acts{gap:2px}
+.market .step{width:30px;height:30px;font-size:19px;border-width:1px}
+.market .step+b{min-width:26px;font:700 16px/1 Alegreya,sans-serif;text-align:center;color:#8a7c60}
+.row.buy .step+b{color:#9a3d1e}.row.sell .step+b{color:#1f6b4c}
+.row.buy,.row.sell{background:#ecdcb455}
+.row.shut .cost{opacity:.5}
+.why{min-height:1.2em;margin:0;background:none;text-align:center;font-size:15px}
+.past summary{cursor:pointer;color:#6f624a;font:700 16px/1.4 var(--sc)}
+.past .last{margin-top:4px;padding-top:4px}
 
 /* Прошлый ход */
 .last{display:grid;gap:4px;margin-top:8px;padding-top:10px;border-top:1px solid var(--thin)}
@@ -68,15 +73,12 @@ b.buy{background:#1f6b4c}b.sell{background:#9a6410}
 .need{display:flex;align-items:center;gap:6px;padding:2px 10px 2px 2px;border:0;border-radius:12px;background:#6b53300f;text-align:left;line-height:1.05}.need .art .fig,.need .art .ico{width:44px;height:44px}
 
 /* Телефон: длинный «Прошлый ход» прокручивается сам и не закрывает товары */
-@media (max-width:999px){.market>.right{height:min(300px,46%)}}
 
 @media (min-width:1000px){
   .book{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1.25fr) minmax(0,1fr);gap:0 56px;padding:18px max(40px,50% - 640px) 10px;background-image:linear-gradient(90deg,transparent calc(55.500% - 22px),#6b533018 calc(55.500% - 1px),#6b533038 55.500%,#6b533018 calc(55.500% + 1px),transparent calc(55.500% + 22px)),url(art/decor/paper.webp)!important;background-size:100% 100%,320px!important}
   .book>.left{grid-area:1/1/3/2;padding:4px}.book>.right{grid-area:1/2/3/3;max-height:none;padding:4px 0;border:0}
-  .ware .art .ico{width:88px;height:88px}.cost{font-size:20px}.cost .ico{width:24px;height:24px}.shelf+.shelf{margin-top:14px;padding-top:14px}
-  .ware>b{top:4px;right:14px;font-size:20px;line-height:28px;border-radius:14px;min-width:34px}
   .pick{gap:14px 24px}.pick .face .fig,.pick .face .ico{width:190px;height:190px}.pick h3{font-size:32px}
-  .pricing,.have,.saved{font-size:23px}.have b{font-size:26px}.pick .say{gap:12px}.say p{font-size:19px}
+  .saved{font-size:23px}.pick .say{gap:12px}.say p{font-size:19px}
   .sum,.cut,.book .soft{font-size:19px}
   .last{margin-top:14px;padding-top:16px}
   .science>.places{grid-area:1/2;background:none;padding:4px 0 14px;border-bottom:1px solid var(--thin)}.science>.right{grid-area:2/2}.science>.left{grid-area:1/1/3/2}
@@ -84,6 +86,12 @@ b.buy{background:#1f6b4c}b.sell{background:#9a6410}
   .branches button.on span{display:inline}
   .tech-tile{width:94px;height:94px}.art .fig{width:80px;height:80px}.art .ico{width:76px;height:76px}.art>b{font-size:20px}
   .chains{gap:10px 34px}.chain{gap:6px}
+  .book.market{display:flex;flex-direction:column;gap:10px;background-image:linear-gradient(90deg,transparent calc(50% - 22px),#6b533018 calc(50% - 1px),#6b533038 50%,#6b533018 calc(50% + 1px),transparent calc(50% + 22px)),url(art/decor/paper.webp)!important}
+  .ledger,.market .past{width:100%;max-width:880px;margin:0 auto}.ledger{gap:0 72px}
+  .row{grid-template-columns:60px minmax(70px,1fr) auto;gap:10px;min-height:56px}.row .art .fig{width:54px;height:54px}.row .art>b{min-width:20px;font-size:15px;line-height:20px;border-radius:10px}
+  .row .cost{font-size:21px}.row .cost em{font-size:13px}.gauge{width:64px}
+  .market .step{width:40px;height:40px;font-size:24px}.market .step+b{min-width:44px;font-size:23px}
+  .market .topline .ico{width:36px;height:36px}.why{font-size:18px}
 }
 
 /* Цель, «Авто» и путь науки */

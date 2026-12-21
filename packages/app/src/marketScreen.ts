@@ -1,19 +1,19 @@
-// Вкладка «Рынок»: лавка — все товары картинками, у выбранного — цена, склад и сделка; ниже прошлый ход.
+// Вкладка «Рынок»: ведомость всех товаров на одном листе — две колонки, в строке цена, склад и сделка; сверху трюмы, заявки и итог денег.
 import type { Game } from '@imp/rules';
 import { TRADE_GOODS, type TradeGood } from '@imp/rules/content';
-import { NAVY, holdsOf, type NavyState } from '@imp/rules/modules/navy';
+import type { Priced } from '@imp/rules/modules/trade';
 import { TECHNOLOGY, bidLimit, type TechnologyState } from '@imp/rules/modules/technology';
 import { el, fill } from './dom.ts';
 import { seenOf, type Draft } from './draft.ts';
 import { shelfOf } from './economyNeeds.ts';
-import { figure, titled } from './economyParts.ts';
+import { titled } from './economyParts.ts';
 import { icon } from './icons.ts';
-import { dealCard, signed } from './marketCard.ts';
 import { lastTrades } from './marketLast.ts';
+import { marketRow, signed } from './marketRow.ts';
 import type { Party } from './party.ts';
 import { quickSale, RAW } from './quickSale.ts';
 import { sellButton } from './saleButtons.ts';
-import { checkDeal, dealOf, trade, tradePlanOf } from './tradeOrders.ts';
+import { checkDeal, dealOf, freeHolds, lotsOf, trade, tradePlanOf } from './tradeOrders.ts';
 import { word } from './words.ts';
 
 export interface MarketScreen {
@@ -21,49 +21,70 @@ export interface MarketScreen {
   show(party: Party): void;
 }
 
-/** Полка сверху — изделия и лошади, снизу — сырьё: так в ряду по пять. */
-const SHELVES: readonly (readonly TradeGood[])[] = [TRADE_GOODS.filter((good) => !RAW.includes(good)), RAW];
+/** Слева изделия и лошади, справа сырьё: по десять. */
+const COLUMNS: readonly (readonly TradeGood[])[] = [TRADE_GOODS.filter((good) => !RAW.includes(good)), RAW];
 
 /** Сколько занято из скольких: корабль — трюмы, весы — заявки. */
 const gauge = (sign: string, n: number, of: number, label: string): HTMLElement => {
   const said = `${label}: ${n} из ${of}`;
-  return el('span', { className: n > of ? 'amt bad' : 'amt', title: said, role: 'img', ariaLabel: said }, icon(sign), el('b', { textContent: `${n}/${of}` }));
+  return el('span', { className: n >= of ? 'amt full' : 'amt', title: said, role: 'img', ariaLabel: said }, icon(sign), el('b', { textContent: `${n}/${of}` }));
 };
+
+/** Деньги плана по нынешним ценам: выручка продаж минус покупки целиком. */
+function balance(seen: Game, draft: Draft, me: string): HTMLElement | null {
+  const prices = trade(seen).prices as Readonly<Record<string, number>>;
+  const plan = tradePlanOf(seen, draft, me);
+  const sum = (lots: Readonly<Record<string, number>>, side: 1 | -1): number => Object.entries(lots).reduce((all, [good, n]) => all + side * n * (prices[good] ?? 0), 0);
+  const total = sum(plan.offers, 1) + sum(plan.bids, -1);
+  if (!lotsOf(plan)) return null;
+  const said = `Деньги по плану рынка: ${signed(total)}`;
+  return el('span', { className: `amt ${total < 0 ? 'bad' : 'gain'}`, title: said, role: 'img', ariaLabel: said }, icon('money'), el('b', { textContent: signed(total) }));
+}
 
 export function marketScreen(first: Party, actions: { draft(next: Draft): void }): MarketScreen {
   const root = el('section', { className: 'eco book market' });
-  let chosen: TradeGood | null = null;
-  let party = first;
-
-  function tile(seen: Game, good: TradeGood, price: number, stock: number): HTMLElement {
-    const { me, draft } = party;
-    const n = dealOf(seen, draft, me, good);
-    const shut = !n && !checkDeal(seen, draft, me, good, 1).ok && !checkDeal(seen, draft, me, good, -1).ok;
-    const name = `${titled(word('good', good))}: цена ${price}, на складе ${stock}${n ? `, ${n > 0 ? 'купить' : 'продать'} ${Math.abs(n)}` : ''}`;
-    const node = el('button', { type: 'button', className: ['ware', good === chosen && 'on', shut && 'shut'].filter(Boolean).join(' '), title: name, ariaLabel: name, onclick: () => ((chosen = good), show(party)) },
-      el('span', { className: 'art' }, figure('goods', good), stock > 0 && el('b', { textContent: String(stock) })), el('span', { className: 'cost' }, icon('money'), String(price)), n !== 0 && el('b', { className: n > 0 ? 'buy' : 'sell', textContent: signed(n) }));
-    node.ariaPressed = String(good === chosen);
-    return node;
-  }
+  /** Товар, который трогали последним: если сделка в нём упёрлась, внизу сказано во что. */
+  let touched: TradeGood | null = null;
 
   function show(now: Party): void {
-    party = now;
     const { me, draft } = now;
     const seen = seenOf(now);
     const { prices } = trade(seen);
-    const { bids, offers } = tradePlanOf(seen, draft, me);
+    const was = new Map(now.events.filter((e) => e.type === 'trade/priced').map((e) => [(e.data as Priced).good, (e.data as Priced).from]));
     const shelf = shelfOf(seen, me);
-    chosen ??= TRADE_GOODS.find((good) => dealOf(seen, draft, me, good)) ?? TRADE_GOODS.find((good) => shelf[good] > 0) ?? TRADE_GOODS[0];
-    const lots = [...Object.values(bids), ...Object.values(offers)].reduce((sum, n) => sum + n, 0);
-    const ties = [gauge('ship:merchant', lots, holdsOf(seen.state.modules[NAVY] as NavyState, me), 'трюмы'), gauge('Рынок', Object.keys(bids).length, bidLimit(seen.state.modules[TECHNOLOGY] as TechnologyState, me), 'заявки на покупку')];
+    const set = (next: Draft, good: TradeGood): void => ((touched = good), actions.draft(next));
+    const [busy, free] = [lotsOf(tradePlanOf(seen, draft, me)), freeHolds(seen, me)];
+    const ties = [
+      gauge('ship:merchant', busy, free, 'трюмы'),
+      gauge('Рынок', Object.keys(tradePlanOf(seen, draft, me).bids).length, bidLimit(seen.state.modules[TECHNOLOGY] as TechnologyState, me), 'заявки на покупку'),
+      balance(seen, draft, me),
+    ];
     const sale = quickSale(seen, draft, me);
-    if (sale.gain > 0) ties.push(sellButton(sale.gain, () => ((chosen = null), actions.draft(sale.draft))));
+    if (sale.gain > 0) ties.push(sellButton(sale.gain, () => ((touched = null), actions.draft(sale.draft))));
     fill(root,
-      el('div', { className: 'left' },
-        el('div', { className: 'topline' }, ...ties),
-        ...SHELVES.map((goods) => el('div', { className: 'shelf' }, ...goods.map((good) => tile(seen, good, prices[good], shelf[good]))))),
-      el('div', { className: 'right' }, dealCard({ seen, me, draft, set: actions.draft }, chosen), lastTrades(now)));
+      el('div', { className: 'topline' }, ...ties),
+      el('div', { className: 'ledger' }, ...COLUMNS.map((goods) => el('div', { className: 'col' },
+        ...goods.map((good) => marketRow({ seen, me, draft, price: prices[good], was: was.get(good) ?? prices[good], stock: shelf[good], full: busy >= free, set }, good))))),
+      el('p', { className: 'why soft' }, why(seen, draft, me)),
+      lastFolded(now));
+  }
+
+  /** Во что упёрлась сделка последнего тронутого товара, словами без кодов. */
+  function why(seen: Game, draft: Draft, me: string): string {
+    if (!touched) return '';
+    const n = dealOf(seen, draft, me, touched);
+    const next = checkDeal(seen, draft, me, touched, n < 0 ? n - 1 : n + 1);
+    return next.ok ? '' : `${titled(word('good', touched))}: ${plain(next.reason)}`;
   }
 
   return { root, show };
+}
+
+/** Причина отказа без кодов товаров. */
+const plain = (reason: string): string => reason.replace(/^заявок больше (\d+)$/, 'заявок на покупку уже $1').replace(/^на складе нет столько .*/, 'больше на складе нет').replace(/^[a-z][A-Za-z]*: \d+, а трюмов всего (\d+)$/, 'трюмов всего $1').replace(/[a-z][A-Za-z]*/g, (code) => `«${word('good', code)}»`);
+
+/** Прошлый ход свёрнут: ведомость остаётся на одном экране. */
+function lastFolded(party: Party): HTMLElement | null {
+  const last = lastTrades(party);
+  return last && el('details', { className: 'past' }, el('summary', { textContent: 'Прошлый ход' }), last);
 }
