@@ -7,7 +7,8 @@ export interface SideParts {
   zoom(factor: number): void;
   home(): void;
   report(): void;
-  exit(): void;
+  /** Меню партии: вернуться, выйти к началу, сдаться. */
+  menu(): void;
 }
 
 export interface SidePanel {
@@ -17,8 +18,8 @@ export interface SidePanel {
   realm(country: string, flag: string, when: string, sums: readonly HTMLElement[]): void;
 }
 
-export function sidePanel({ mini, card, zoom, home, report, exit }: SideParts): SidePanel {
-  const tools = el('div', { className: 'tools' }, brass('exit', 'Выйти к началу, партия сохранена', exit), brass('zoom-in', 'Ближе', () => zoom(1.25)), brass('zoom-out', 'Дальше', () => zoom(0.8)), brass('home', 'К столице', home), brass('log', 'Итог хода', report), brass('map', 'Мини-карта и масштаб', () => void root.classList.toggle('open')));
+export function sidePanel({ mini, card, zoom, home, report, menu }: SideParts): SidePanel {
+  const tools = el('div', { className: 'tools' }, brass('exit', 'Меню партии: выйти к началу, сдаться', menu), brass('zoom-in', 'Ближе', () => zoom(1.25)), brass('zoom-out', 'Дальше', () => zoom(0.8)), brass('home', 'К столице', home), brass('log', 'Итог хода', report), brass('map', 'Мини-карта и масштаб', () => void root.classList.toggle('open')));
   const place = el('div', { className: 'land-of' });
   const pull = button('', () => {
     const shut = root.classList.toggle('shut');

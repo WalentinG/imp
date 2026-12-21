@@ -13,9 +13,9 @@
 .end .framed{--rim:14px;display:block;padding:6px;line-height:0;border:var(--rim) solid transparent;border-image:url(art/frame/frame.svg) 56/calc(var(--rim)*2.15);filter:drop-shadow(0 3px 8px #0007)}.end .flag{width:150px;height:100px;border-radius:0;box-shadow:none}
 .end h2{margin:0;font:700 38px/1.05 var(--sc)}
 .end p{margin:0;font-size:20px;color:#6f624a}
-.end.won h2{color:#1f6b4c}.end.lost h2,.end.fallen h2{color:var(--bad)}
+.end.won h2{color:#1f6b4c}.end.lost h2,.end.fallen h2,.end.resigned h2{color:var(--bad)}
 .end .crest{margin-top:4px}
-.end.fallen .flag,.end.united .flag{filter:grayscale(.5) sepia(.3) opacity(.85)}
+.end.fallen .flag,.end.united .flag,.end.resigned .flag{filter:grayscale(.5) sepia(.3) opacity(.85)}
 
 /* Табличка: условие победы и счёт держав в две колонки */
 .standing{display:grid;gap:14px}

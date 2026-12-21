@@ -10,6 +10,7 @@ import { seenOf, type Draft } from './draft.ts';
 import { spending } from './economyNeeds.ts';
 import { economyScreen } from './economyScreen.ts';
 import { endingOf } from './ending.ts';
+import { gameMenu } from './gameMenu.ts';
 import { icon } from './icons.ts';
 import { mapView } from './mapView.ts';
 import { marketScreen } from './marketScreen.ts';
@@ -32,6 +33,8 @@ export interface GameActions {
   setStudy(study: Study, draft?: Draft): Party;
   /** Записывает, кто в этот ход стоит без приказа, и возвращает партию с ними. */
   setResting(names: readonly string[]): Party;
+  /** Сдаться: партия кончается и записывается. */
+  resign(): Party;
   toStart(): void;
 }
 
@@ -55,6 +58,7 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
     },
     toStart: actions.toStart,
   });
+  const menu = gameMenu({ toStart: actions.toStart, resign: () => (show(actions.resign()), result.open(last)) });
   let last = party;
   let idle = 0;
   const badge = el('b');
@@ -117,9 +121,9 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
     refresh();
   }
 
-  const side = sidePanel({ mini: map.mini, card: card.root, zoom: map.zoom, home: map.home, report: () => result.open(last), exit: actions.toStart });
+  const side = sidePanel({ mini: map.mini, card: card.root, zoom: map.zoom, home: map.home, report: () => result.open(last), menu: () => menu.open(last) });
   const dock = el('footer', { className: 'dock framed' }, top, tabs, end);
-  const root = el('main', { className: 'game' }, map.root, ...Object.values(panes).map((pane) => pane.root), side.root, strip, dock, result.root);
+  const root = el('main', { className: 'game' }, map.root, ...Object.values(panes).map((pane) => pane.root), side.root, strip, dock, result.root, menu.root);
   open(0);
   show(party);
   if (endingOf(party)) result.open(party);

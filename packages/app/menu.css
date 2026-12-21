@@ -1,0 +1,12 @@
+/* Меню партии: лист в багете посреди затемнённого экрана. */
+.game>.menu{grid-area:1/1/-1/-1;position:absolute;inset:0;z-index:4;display:grid;place-items:center;background:#1d160b8c}
+.menu[hidden]{display:none}
+.menu .sheet{--rim:22px;display:grid;gap:12px;width:min(380px,calc(100vw - 32px));box-sizing:border-box;padding:18px 20px 20px;border:var(--rim) solid transparent;border-image:url(art/frame/frame.svg) 56/calc(var(--rim)*2.15);background:#fbf6e9 padding-box;filter:drop-shadow(0 6px 16px #0009);font-family:Alegreya,serif;--sc:'Alegreya SC',Alegreya,serif;color:var(--ink)}
+.menu .lord{display:flex;align-items:center;justify-content:center;gap:14px}
+.menu .lord .flag{width:60px;height:40px}
+.menu .lord div{display:grid}.menu .lord b{font:700 26px/1.05 var(--sc)}.menu .lord span{color:#6f624a;font-size:16px}
+.menu .kept{margin:0 0 4px;text-align:center;color:#6f624a;font-size:15px}
+.menu .begin{min-height:52px;border:2px solid #c9a45a;border-radius:14px;background:#fbf6e9;color:var(--ink);font:700 20px/1 var(--sc)}
+.menu .begin:hover{background:#efe3c4}
+.menu .begin.main{background:var(--sea);border-color:#c9a45a;color:#fff}
+.menu .begin.danger{background:var(--bad);border-color:var(--bad);color:#fff}

@@ -128,6 +128,7 @@ nav button:hover{background:#f1ecdd}nav button.on{background:#f0e3c0;box-shadow:
   .strip .flag{width:30px;height:20px}.strip .ico{width:24px;height:24px;margin:0}.strip>*{gap:4px}
   .tools{place-self:start end;z-index:3;display:grid;grid-template-columns:auto auto;gap:8px;margin:10px 10px 0 0}.tools .tool{width:42px;height:42px}
   .tools .home,.tools .map{order:-1}.side:not(.open) :is(.mini,.zoom-in,.zoom-out){display:none}
+  .side.open .tool.exit{display:grid;order:1}
   .mini{place-self:start end;z-index:3;width:calc(100% - 122px);margin:62px 112px 0 0}
   /* Карточка: всё в две-три низкие строки */
   .game .card{grid-area:3/1/4/-1;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;max-height:38dvh;padding:4px 10px 8px;font-size:15px}.card>*{margin:0}.card:empty{display:none}
@@ -148,6 +149,7 @@ nav button:hover{background:#f1ecdd}nav button.on{background:#f0e3c0;box-shadow:
 <link rel="stylesheet" href="book.css">
 <link rel="stylesheet" href="start.css">
 <link rel="stylesheet" href="report.css">
+<link rel="stylesheet" href="menu.css">
 </head>
 <body>
 <div id="app"></div>

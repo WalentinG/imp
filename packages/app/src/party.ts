@@ -22,6 +22,8 @@ export interface Party {
   readonly rhythm: readonly string[];
   /** Цель науки и «Авто», см. `autoStudy.ts`; живут вместе с черновиком и после хода остаются. */
   readonly study: Study;
+  /** Игрок сдался: партия окончена, ходить больше нельзя. */
+  readonly resigned: boolean;
 }
 
 export interface Found {
@@ -47,7 +49,7 @@ export function findWorld(number: number): Found {
 
 export function begin({ number, made }: Found, me: PowerId): Party {
   if (!made.options.powers.includes(me)) throw new Error(`В мире ${number} нет державы ${me}`);
-  return { game: createGame(made.grid, made.options, made.seed), me, world: number, events: [], draft: [], resting: [], rhythm: [], study: NO_STUDY };
+  return { game: createGame(made.grid, made.options, made.seed), me, world: number, events: [], draft: [], resting: [], rhythm: [], study: NO_STUDY, resigned: false };
 }
 
 export const politics = (game: Game): PoliticsState => game.state.modules[POLITICS] as PoliticsState;
@@ -55,6 +57,7 @@ export const politics = (game: Game): PoliticsState => game.state.modules[POLITI
 /** Ход: черновик игрока и приказы ботов остальных держав считаются разом; черновик и «Пусть стоит» после хода пусты, только при «Авто» в нём сразу новый план наук. Характеры — «по стране». */
 export function endTurn(party: Party, given: readonly Order[] = party.draft): Party {
   const { game, me } = party;
+  if (party.resigned) throw new Error('Партия окончена: игрок сдался');
   const orders = party.study.auto ? autoPlan({ ...party, draft: given }).draft : given;
   const cast = byCountry(game.state.settings.powers);
   const others = playing(game.board, game.state.settings, politics(game)).filter((p) => p !== me);
@@ -76,14 +79,19 @@ interface SaveRecord {
   readonly rhythm?: readonly string[];
   /** В записях до 21.12.2026 его нет. */
   readonly study?: Study;
+  /** В записях до 21.12.2026 его нет. */
+  readonly resigned?: boolean;
 }
 
-/** Одна запись: сохранение движка, страна игрока, номер мира, события последнего хода, черновик, «Пусть стоит», порядок ходов, цель науки и «Авто». */
+/** Одна запись: сохранение движка, страна игрока, номер мира, события последнего хода, черновик, «Пусть стоит», порядок ходов, цель науки и «Авто», сдался ли игрок. */
 export const saveParty = (party: Party): string =>
-  JSON.stringify({ game: saveGame(party.game), me: party.me, world: party.world, events: party.events, draft: party.draft, resting: party.resting, rhythm: party.rhythm, study: party.study } satisfies SaveRecord);
+  JSON.stringify({ game: saveGame(party.game), me: party.me, world: party.world, events: party.events, draft: party.draft, resting: party.resting, rhythm: party.rhythm, study: party.study, resigned: party.resigned } satisfies SaveRecord);
 
 /** Бросает ошибку с причиной, если запись не читается или у движка другая версия сохранения. */
 export function loadParty(text: string): Party {
   const record = JSON.parse(text) as SaveRecord;
-  return { game: loadGame(record.game), me: record.me, world: record.world, events: record.events, draft: record.draft ?? [], resting: record.resting ?? [], rhythm: record.rhythm ?? [], study: record.study ?? NO_STUDY };
+  return { game: loadGame(record.game), me: record.me, world: record.world, events: record.events, draft: record.draft ?? [], resting: record.resting ?? [], rhythm: record.rhythm ?? [], study: record.study ?? NO_STUDY, resigned: record.resigned ?? false };
 }
+
+/** «Сдаться»: партия кончается сразу, черновик уходит, ход не считается. */
+export const resign = (party: Party): Party => ({ ...party, draft: [], resting: [], resigned: true });

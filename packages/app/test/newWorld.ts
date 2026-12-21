@@ -28,7 +28,7 @@ export function start(): Party {
     stock: { ...stock, [ME]: { ...stock[ME]!, grain: 900, meat: 300, fish: 100, cloth: 60, paper: 20, castIron: 20, horses: 20, bronze: 20, money: 90_000 } },
     technology: { ...technology, [ME]: { ...technology[ME]!, known: ['diplomaticExpertise', 'merchantCompanies'] } },
   };
-  return { game: { ...game, state: { ...game.state, modules } }, me: ME, world: 0, events: [], draft: [], resting: [], rhythm: [], study: NO_STUDY };
+  return { game: { ...game, state: { ...game.state, modules } }, me: ME, world: 0, events: [], draft: [], resting: [], rhythm: [], study: NO_STUDY, resigned: false };
 }
 
 export const turn = (party: Party, ...draft: Order[]): Party => endTurn({ ...party, draft });

@@ -4,7 +4,8 @@ import { bot, byCountry } from '@imp/bots';
 import { saveGame, viewFor } from '@imp/rules';
 import { check, seenOf } from '../src/draft.ts';
 import { mapData } from '../src/mapData.ts';
-import { begin, endTurn, findWorld, knownWorld, loadParty, saveParty, type Party } from '../src/party.ts';
+import { endingOf } from '../src/ending.ts';
+import { begin, endTurn, findWorld, knownWorld, loadParty, resign, saveParty, type Party } from '../src/party.ts';
 import { forget, keep, recall, type Shelf } from '../src/storage.ts';
 
 const start = (): Party => {
@@ -92,4 +93,13 @@ test('Часть 3: 30 ходов, за игрока приказы даёт б�
   }
   assert.equal(party.game.state.turn, 31);
   assert.equal(saveParty(copy), saveParty(party));
+});
+
+test('Вопрос 5: «Сдаться» кончает партию сразу, это переживает запись, а ход больше не считается', () => {
+  const party = resign(turns(start(), 2));
+  assert.equal(endingOf(party)?.kind, 'resigned');
+  const again = loadParty(saveParty(party));
+  assert.equal(endingOf(again)?.kind, 'resigned');
+  assert.throws(() => endTurn(again));
+  assert.equal(endingOf(loadParty(saveParty(start()))), null);
 });

@@ -2,7 +2,7 @@
 import { loadAtlas } from './atlas.ts';
 import { gameScreen } from './gameScreen.ts';
 import { studied } from './autoStudy.ts';
-import { begin, endTurn, type Party } from './party.ts';
+import { begin, endTurn, resign, type Party } from './party.ts';
 import { startScreen } from './startScreen.ts';
 import { keep, recall } from './storage.ts';
 
@@ -30,6 +30,11 @@ function play(party: Party, fresh = false): void {
       },
       setStudy(study, draft = now.draft) {
         now = studied({ ...now, draft }, study);
+        keep(shelf, now);
+        return now;
+      },
+      resign() {
+        now = resign(now);
         keep(shelf, now);
         return now;
       },
