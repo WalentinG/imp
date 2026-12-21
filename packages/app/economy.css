@@ -44,6 +44,7 @@ span.fig{display:grid;place-items:center}
 .sidebtn{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin:0;padding:4px;border:0;border-radius:6px;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;font-variant-numeric:tabular-nums}
 .sidebtn:hover{background:#efe3c4}.sidebtn:focus-visible{outline:2px solid var(--brass);outline-offset:1px}
 .sidebtn .trend{display:flex;align-items:baseline;gap:6px;font-size:17px}.sidebtn .trend small{font:italic 14px/1 Alegreya,serif;color:#6f624a}.trend.good b{color:#3f7a3a}.trend.bad b{color:var(--bad)}
+.sidebtn .more{font:italic 13px/1 Alegreya,serif;color:#8a6420;text-align:right}
 .haul{position:relative;font-size:17px}
 .haul .hh,.haul .hi{display:flex;align-items:center;gap:3px}.haul .hh .ico{width:30px;height:30px}.haul .hi .fig,.haul .hi .ico{width:28px;height:28px;object-fit:contain}.haul .hi b{font-size:16px;color:#3f7a3a}
 .haul .hg{display:flex;flex-wrap:wrap;gap:2px 8px}.haul .bad{color:var(--bad)}

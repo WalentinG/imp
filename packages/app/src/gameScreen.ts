@@ -64,7 +64,7 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
       open(TABS.indexOf(name));
       requestAnimationFrame(() => spotlight(panes[name]!.root, good));
     } });
-  const economy = economyScreen(party, { draft: (next) => show(actions.setDraft(next)), market: () => open(TABS.indexOf('Рынок')), land: (worker) => (open(0), card.call(worker)), food: () => void root.append(foodWindow(last)), haul: () => openHolds(last) });
+  const economy = economyScreen(party, { draft: (next) => show(actions.setDraft(next)), market: () => open(TABS.indexOf('Рынок')), land: (worker) => (open(0), card.call(worker)), food: () => void root.append(foodWindow(last, { haul: () => openHolds(last), land: (worker) => (open(0), card.call(worker)), look })), haul: () => openHolds(last) });
   const market = marketScreen(party, { draft: (next) => show(actions.setDraft(next)), holds: () => openHolds(last) });
   const science = scienceScreen(party, { draft: (next) => show(actions.setDraft(next)), study: (next, draft) => show(actions.setStudy(next, draft)) });
   const countries = countriesScreen(party, { draft: (next) => show(actions.setDraft(next)) });

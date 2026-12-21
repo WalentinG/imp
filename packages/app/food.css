@@ -1,0 +1,59 @@
+/* Окно «Еда» (foodWindow.ts, foodParts.ts): цветные карточки еды, едоки фигурами, песочные часы, области, роскошь */
+.tree-veil .food{width:min(1180px,calc(100vw - 24px));max-width:none;min-width:0;gap:10px}
+.food .f-head{display:flex;align-items:center;gap:10px}.food .f-head .fig,.food .f-head .ico{width:40px;height:40px}
+.food .f-head h3{margin:0;font-size:30px}.food .f-head small{font-size:15px;color:#6f624a}
+.food h4{display:flex;align-items:baseline;gap:10px;margin:0;font:400 21px/1.1 var(--sc);color:#2b2418}
+.food h4 small{font:400 14px/1.2 Alegreya,serif;color:#6f624a}
+.food .bad{color:#9a3d1e}.food .good{color:#3f7a3a}
+.food .fcards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.food .fcard{display:flex;align-items:center;gap:12px;min-width:0;padding:8px 12px;border:2px solid;border-radius:14px}
+.food .fcard.grain{background:#fbefc8;border-color:#e0bf63}.food .fcard.meat{background:#f7dcd4;border-color:#d79a8a}.food .fcard.fish{background:#dbeaf0;border-color:#8fb6c6}
+.food .fcard.none>.fig{opacity:.5}
+.food .fcard>.fig,.food .fcard>.fig .ico{width:76px;height:76px;flex:none;object-fit:contain}
+.food .fc-main{display:grid;min-width:0}
+.food .fc-name{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font:400 22px/1.1 var(--sc)}
+.food .fc-first{padding:1px 8px;border-radius:999px;background:#3f6b3a;color:#fff;font:400 12px/1.4 Alegreya,serif}
+.food .fc-main small{font-size:14px;color:#4a3f2c}.food .fc-stock{font:700 44px/1 Alegreya,serif;font-variant-numeric:tabular-nums}
+.food .fc-side{display:grid;gap:2px;margin-left:auto;text-align:right}
+.food .fc-n{display:grid;line-height:1}.food .fc-n small{font-size:12px;color:#6b5d45}.food .fc-n b{font:700 20px/1.1 Alegreya,serif;font-variant-numeric:tabular-nums}
+.food .fc-n.none b{color:#a99a7c}
+.food .fpair{display:grid;grid-template-columns:1.35fr 1fr;gap:12px}
+.food .fbox{display:flex;flex-direction:column;gap:8px;min-width:0;padding:10px 14px;border:1.5px solid #d9c79f;border-radius:12px;background:#fffaf0}
+.food .fw-row{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.food .fwho{display:grid;justify-items:center;gap:2px}.food .fwho.zero{opacity:.45}
+.food .fw-pics{display:flex;align-items:flex-end}
+.food .fw-pics img.fig{height:56px;width:auto;margin-right:-10px}.food .fw-pics img.fig:last-of-type{margin-right:0}
+.food .fw-pics .fig .ico,.food .fw-pics>.ico{width:46px;height:46px}
+.food .fw-more{align-self:center;margin-left:6px;font-size:16px;color:#6f624a}
+.food .fwho small{font-size:14px;color:#4a3f2c}.food .fwho.bad small,.food .fwho em{color:#9a3d1e;font-style:normal}
+.food .fw-sum{display:grid;justify-items:end;margin-left:auto;line-height:1}.food .fw-sum small{font-size:14px;color:#6b5d45}.food .fw-sum b{font:700 40px/1 Alegreya,serif;color:#9a3b2a}
+.food .fdead{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px;margin:0;padding-top:6px;border-top:1px solid #e8d9b5;font-size:14px;color:#6b5d45}
+.food .fdead b{color:#2b2418}.food .fdead.bad b{color:#9a3d1e}.food .fdead .cross{font-size:18px;margin-right:2px}
+.food .fdead small{margin-left:auto;font-size:13px}
+.food .fl-top{display:flex;align-items:center;gap:14px}.food .fl-top>div{display:grid;gap:2px}
+.food .fglass svg{width:56px;height:80px;display:block}
+.food .fglass .sand-top,.food .fglass .sand-low{fill:#e0b24f}.food .fglass .sand-run{stroke:#e0b24f}
+.food .fglass.good .sand-top,.food .fglass.good .sand-low{fill:#8db56f}.food .fglass.good .sand-run{stroke:#8db56f}
+.food .fglass.bad .sand-top{fill:none}.food .fglass.bad .sand-low{fill:#c9563a}.food .fglass.bad .sand-run{stroke:none}
+.food .fl-big{font:700 32px/1 Alegreya,serif}.food .fl-big.bad{color:#2b2418}.food .fl-top small{font-size:14px;color:#6b5d45}
+.food .fbar{display:flex;flex-wrap:wrap;gap:3px}.food .fbar i{flex:1 0 14px;max-width:30px;height:20px;border-radius:3px;background:#d9a441}
+.food .fbar i.go{background:#c9563a}.food .fbar i.add{background:#8db56f}
+.food .fl-foot{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:#6b5d45}.food .fl-foot small{font-size:13px}
+.food .flands{display:flex;flex-wrap:wrap;gap:8px}
+.food .fland{display:flex;align-items:center;gap:8px;padding:4px 12px 4px 10px;border:1.5px solid #c9a865;border-radius:999px;background:#fbf3df;color:inherit;font:400 15px/1.1 Alegreya,serif;cursor:pointer}
+.food .fland.cap{border-color:#b8892f;background:#f6e6bd}.food .fland:hover{background:#efe3c4}
+.food .fl-g{display:flex;align-items:center;gap:2px}.food .fl-g .fig,.food .fl-g .ico{width:30px;height:30px}.food .fl-g b{color:#3f7a3a}.food .fl-g em{font-style:normal;color:#9a3d1e;margin-left:2px}
+.food .fnone{margin:0;font-size:14px;color:#6b5d45}.food .fnone.bad{color:#9a3d1e}
+.food .fgo{display:flex;align-items:center;gap:6px;align-self:flex-start;padding:5px 14px 5px 8px;border:1.5px solid #c9a865;border-radius:10px;background:#fffaf0;color:inherit;font:400 16px/1.1 var(--sc);cursor:pointer}
+.food .fgo:hover{background:#efe3c4}.food .fgo .ico,.food .fgo img.fig,.food .fgo .fig .ico{width:28px;height:28px;object-fit:contain}
+.food .fx-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.food .flux{display:grid;justify-items:center;gap:2px;text-align:center;min-width:0;padding:6px 8px;border-radius:10px;background:#f6eee0}
+.food .flux.zero{opacity:.5}.food .flux.bad{background:#f9e3da}
+.food .flux img.fig{height:50px;width:auto}.food .flux .fig .ico{width:38px;height:38px}.food .fx-arrow{font-size:18px;color:#b8892f}
+.food .fx-pics{display:flex;align-items:center;gap:4px}.food .flux small{font-size:13px;line-height:1.2;color:#4a3f2c}.food .flux b{font-size:14px}
+.food .fdeeds{display:flex;flex-wrap:wrap;gap:10px}
+@media (max-width:899px){.food .fcards,.food .fpair{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:499px){.tree-veil .food{--rim:14px;padding:10px 10px 12px;gap:8px}
+  .food .fcard{padding:6px 10px;gap:8px}.food .fcard>.fig,.food .fcard>.fig .ico{width:52px;height:52px}.food .fc-stock{font-size:32px}.food .fc-side{grid-auto-flow:column;gap:10px}
+  .food .fbox{padding:8px 10px}.food .fw-pics img.fig{height:44px}.food .fw-row{gap:10px}.food .fw-sum b{font-size:32px}
+  .food .fx-row{gap:4px}.food .flux{padding:4px 2px}.food .flux img.fig{height:38px}.food .flux .fig .ico{width:28px;height:28px}.food .flux small,.food .flux b{font-size:11px}.food .fdead small{margin-left:0}}

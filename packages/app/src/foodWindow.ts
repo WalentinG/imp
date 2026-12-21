@@ -1,80 +1,88 @@
-// Окно «Еда»: сколько привезут и сколько съедят в этот ход, итог запаса, склад по видам еды, кто ест и что было в прошлый ход.
-// Открывает касание поля «Еда» в «Хозяйстве». Числа — `foodBudget.ts`; решает всё равно движок.
+// Окно «Еда»: цветные карточки зерна, мяса и рыбы (склад, привезут, съедят, что едят сперва — Е2), кто ест фигурами (Е1, Щ6, Ш7),
+// на сколько хватит, откуда везут по областям, роскошь обученным (Е8), умершие от голода и кнопки к делу.
+// Открывает «Еда · Подробно ›» в «Хозяйстве». Числа — `foodBudget.ts`, `foodLands.ts`; решает всё равно движок.
+import { NAVY, type NavyState } from '@imp/rules/modules/navy';
+import { ARMY, type ArmyState } from '@imp/rules/modules/army';
+import { WORKER_LEVELS } from '@imp/rules/content';
 import { el } from './dom.ts';
 import { seenOf } from './draft.ts';
-import { figure, titled } from './economyParts.ts';
-import { EATERS, foodBudget, foodPast, type Eater } from './foodBudget.ts';
+import { figure } from './economyParts.ts';
+import { industry } from './economyOrders.ts';
+import { foodBudget, foodPast } from './foodBudget.ts';
+import { firstFood, foodLands, luxuryOf } from './foodLands.ts';
+import { eaters, foodCard, hourglass, landChip, luxuryRow } from './foodParts.ts';
 import { icon } from './icons.ts';
 import type { Party } from './party.ts';
-import { word } from './words.ts';
+import type { Worker } from './supply.ts';
+import { powerName } from './words.ts';
 
-const WHO: Readonly<Record<Eater, { name: string; pic: () => HTMLElement | null }>> = {
-  workers: { name: 'рабочие', pic: () => figure('workers', 'peasant') },
-  ships: { name: 'корабли', pic: () => icon('ship:merchant') },
-  regiments: { name: 'полки', pic: () => icon('arm:lineInfantry') },
-};
+export interface FoodGo {
+  /** Окно «Перевозка». */
+  haul(): void;
+  /** На карту — к отряду этого вида. */
+  land(worker: Worker): void;
+  /** На карту — к клетке. */
+  look(x: number, y: number): void;
+}
 
-/** «3 хода»: число и слово в нужном падеже. */
-const turns = (n: number): string => {
-  const [ten, one] = [n % 100, n % 10];
-  return `${n} ${ten >= 11 && ten <= 14 ? 'ходов' : one === 1 ? 'ход' : one >= 2 && one <= 4 ? 'хода' : 'ходов'}`;
-};
-
-export function foodWindow(party: Party): HTMLElement {
+export function foodWindow(party: Party, go: FoodGo): HTMLElement {
   const seen = seenOf(party);
-  const budget = foodBudget(seen, party.draft, party.me);
-  const past = foodPast(party.events, party.me);
+  const me = party.me;
+  const budget = foodBudget(seen, party.draft, me);
+  const past = foodPast(party.events, me);
+  const lands = foodLands(seen, me);
+  const luxury = luxuryOf(seen, party.draft, me);
   const close = (): void => root.remove();
+  const then = (act: () => void) => (): void => (close(), act());
   const shut = el('button', { type: 'button', className: 'tree-close', title: 'Закрыть', ariaLabel: 'Закрыть', textContent: '×', onclick: close });
 
-  const grows = budget.net >= 0;
-  const verdict = grows
-    ? `${budget.net > 0 ? `запас растёт на ${budget.net}` : 'запас не меняется'}`
-    : budget.lasts === 0 ? 'еды не хватит уже в этот ход' : `запас тает, хватит на ${turns(budget.lasts!)}`;
-  const tile = (label: string, n: string, mood = ''): HTMLElement =>
-    el('div', { className: `ft${mood && ` ${mood}`}` }, el('small', { textContent: label }), el('b', { textContent: n }));
-  const sums = el('div', { className: 'fsum', role: 'group', ariaLabel: `за ход: привезут ${budget.coming}, съедят ${budget.coming - budget.net}; ${verdict}` },
-    tile('привезут', String(budget.coming)),
-    el('span', { className: 'fop', textContent: '−' }),
-    tile('съедят', String(budget.coming - budget.net)),
-    el('span', { className: 'fop', textContent: '=' }),
-    tile('за ход', budget.net > 0 ? `+${budget.net}` : budget.net < 0 ? `−${-budget.net}` : '0', grows ? 'good' : 'bad'));
+  const first = firstFood(budget);
+  const cards = el('div', { className: 'fcards' }, ...budget.rows.map((r) => foodCard(r, r.good === first)));
 
-  const head = el('tr', {}, el('th'), el('th', { textContent: 'склад' }), el('th', { textContent: 'привезут' }), el('th', { textContent: 'съедят' }), el('th', { textContent: 'останется' }));
-  const rows = budget.rows.map((r) => el('tr', { title: `${titled(word('good', r.good))}: на складе ${r.stock}, привезут ${r.coming}, съедят ${r.eaten}, останется ${r.left}` },
-    el('td', {}, figure('goods', r.good)),
-    el('td', { textContent: String(r.stock) }),
-    el('td', { className: r.coming ? 'good' : 'none', textContent: r.coming ? `+${r.coming}` : '0' }),
-    el('td', { className: r.eaten ? '' : 'none', textContent: r.eaten ? `−${r.eaten}` : '0' }),
-    el('td', { className: 'fl', textContent: String(r.left) })));
+  const staff = industry(seen).workers[me]!;
+  const ships = (seen.state.modules[NAVY] as NavyState).ships.filter((s) => s.owner === me);
+  const regiments = (seen.state.modules[ARMY] as ArmyState).regiments.filter((r) => r.owner === me);
+  const need = budget.mouths.workers + budget.mouths.ships + budget.mouths.regiments;
+  const who = el('div', { className: 'fbox fwhos' },
+    el('h4', {}, 'Кто ест', el('small', { textContent: 'каждый — 1 еду за ход' })),
+    el('div', { className: 'fw-row' },
+      eaters('рабочие', WORKER_LEVELS.flatMap((level) => Array.from({ length: staff[level].total }, () => figure('workers', level))), () => figure('workers', 'peasant'), budget.hungry.workers, 'Е1, едят первыми'),
+      eaters('корабли', ships.map((s) => figure('ships', s.kind, 'ship:merchant')), () => icon('ship:merchant'), budget.hungry.ships, 'Щ6, после рабочих'),
+      eaters('полки', regiments.map((r) => figure('regiments', r.kind, 'arm:lineInfantry')), () => icon('arm:lineInfantry'), budget.hungry.regiments, 'Ш7, последними'),
+      el('span', { className: 'fw-sum', title: 'съедят за ход', ariaLabel: `съедят за ход ${need}` }, el('small', { textContent: 'съедят' }), el('b', { textContent: String(need) }))),
+    el('p', { className: `fdead${past.died || past.hungryShips || past.hungryRegiments ? ' bad' : ''}` },
+      el('span', { className: 'cross', textContent: '✝' }), 'умерло от голода в прошлый ход: ', el('b', { textContent: String(past.died) }),
+      past.hungryShips > 0 && ` · голодали корабли: ${past.hungryShips}`,
+      past.hungryRegiments > 0 && ` · голодали полки: ${past.hungryRegiments}`,
+      el('small', { textContent: 'рабочий без еды умирает в тот же ход; корабль и полк — слабеют' })));
 
-  const eater = (who: Eater): HTMLElement => {
-    const n = budget.mouths[who];
-    const hungry = budget.hungry[who];
-    const said = `${WHO[who].name}: ${n}${hungry ? `, не хватит ${hungry}` : ''}`;
-    return el('div', { className: `fe${n ? '' : ' zero'}${hungry ? ' bad' : ''}`, role: 'img', title: said, ariaLabel: said },
-      WHO[who].pic(), el('b', { textContent: String(n) }), el('small', { textContent: WHO[who].name }));
-  };
-  const civil = el('div', { className: 'fe zero', role: 'img', title: 'строители, инженеры и другие гражданские не едят', ariaLabel: 'гражданские не едят' },
-    icon('builder'), el('b', { textContent: '0' }), el('small', { textContent: 'гражданские' }));
+  const fromLands = lands.reduce((n, l) => n + l.goods.reduce((m, g) => m + g.made - g.stuck, 0), 0);
+  const squeezed = Math.max(0, fromLands - budget.coming);
+  const where = el('div', { className: 'fbox fwhere' },
+    el('h4', {}, 'Откуда везут', el('small', { textContent: `за ход +${budget.coming}` })),
+    lands.length ? el('div', { className: 'flands' }, ...lands.map((l) => landChip(l, (x, y) => (close(), go.look(x, y)))))
+      : el('p', { className: 'fnone', textContent: 'Еды не даёт ни одна область: нужна пашня, пастбище или рыба у порта' }),
+    squeezed > 0 && el('p', { className: 'fnone bad', textContent: `не влезет в трюмы: ${squeezed}` }),
+    el('button', { type: 'button', className: 'fgo', onclick: then(go.haul) }, icon('ship:merchant'), 'Перевозка ›'));
 
-  const ate = past.eaten.workers + past.eaten.ships + past.eaten.regiments;
-  const pastLine = ate || past.died || past.hungryShips || past.hungryRegiments
-    ? el('p', { className: 'fpast' }, `Прошлый ход: съели ${ate}`,
-      past.died > 0 && el('b', { className: 'bad', textContent: `, умерло от голода ${past.died}` }),
-      past.hungryShips > 0 && el('b', { className: 'bad', textContent: `, голодали корабли: ${past.hungryShips}` }),
-      past.hungryRegiments > 0 && el('b', { className: 'bad', textContent: `, голодали полки: ${past.hungryRegiments}` }))
-    : null;
+  const trained = luxury.rows.reduce((n, r) => n + r.need, 0);
+  const lux = el('div', { className: 'fbox fluxs' },
+    el('h4', {}, 'Роскошь обученным', el('small', { textContent: 'каждому 1 за ход' })),
+    el('div', { className: 'fx-row' }, ...luxury.rows.map(luxuryRow)),
+    el('p', { className: `fnone${luxury.short ? ' bad' : ''}`, textContent: !trained ? 'Обученных нет — пока не нужна. Без роскоши обученный болен и не работает'
+      : luxury.short ? `Не хватит ${luxury.short}: заболеют и не дадут труда` : 'Хватит всем: своя или любая другая' }));
+
+  const deeds = el('div', { className: 'fdeeds' },
+    el('button', { type: 'button', className: 'fgo', title: 'Строитель поднимет пашню, пастбище или рыбный промысел', onclick: then(() => go.land('builder')) }, figure('units', 'builder'), 'Поднять пашню ›'),
+    el('button', { type: 'button', className: 'fgo', title: 'Инженер проведёт дорогу: еда с клеток без пути доедет', onclick: then(() => go.land('engineer')) }, figure('units', 'engineer'), 'Дорога ›'));
 
   const sheet = el('div', { className: 'sheet food', role: 'dialog', ariaModal: 'true', ariaLabel: 'Еда' },
-    el('h3', { textContent: 'Еда' }),
+    el('div', { className: 'f-head' }, figure('goods', 'grain'), el('h3', { textContent: 'Еда' }), el('small', { textContent: powerName(me) })),
     shut,
-    sums,
-    el('p', { className: `fverdict ${grows ? 'good' : 'bad'}`, textContent: verdict }),
-    el('table', { className: 'ftab' }, el('thead', {}, head), el('tbody', {}, ...rows)),
-    el('h4', { textContent: 'Кто ест — по одной еде за ход' }),
-    el('div', { className: 'featers' }, ...EATERS.map(eater), civil),
-    pastLine);
+    cards,
+    el('div', { className: 'fpair' }, who, hourglass(budget)),
+    el('div', { className: 'fpair' }, where, lux),
+    deeds);
   const root = el('div', { className: 'tree-veil', onclick: (event: MouseEvent) => event.target === root && close() }, sheet);
   root.onkeydown = (event) => event.key === 'Escape' && close();
   queueMicrotask(() => shut.focus());
