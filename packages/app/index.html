@@ -33,7 +33,7 @@ button:disabled{opacity:.7;cursor:default}
 .game::after{content:"";position:absolute;inset:calc(var(--edge)*-1);z-index:1;border:var(--edge) solid transparent;border-image:url(art/frame/screen.svg) 96/calc(var(--edge)*3.2) round;pointer-events:none}
 .game>*{grid-area:1/1;min-width:0;min-height:0}
 .game>.pane,.game>.eco,.game>.countries{z-index:2}
-.game>.dock{grid-area:3/1/4/-1}
+.game>.dock{grid-area:3/1/4/-1}.game>.purse{display:none}
 .dock{--rim:13px;position:relative;z-index:3;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 4px;padding:3px 4px}
 header{display:flex;align-items:center;justify-content:center;gap:18px;flex:1 0 100%;font-size:20px;font-weight:700}
 header>*,.sums>*{display:flex;align-items:center;gap:6px;white-space:nowrap}.owe{color:var(--bad)}small.gain{font-size:.8em;color:#1f6b4c}.land-of small.gain{color:#9fe0bd}
@@ -57,8 +57,11 @@ nav button:hover{background:#f1ecdd}nav button.on{background:#f0e3c0;box-shadow:
   .game>.mapwrap{grid-row:1/-1}
   .game>.pane,.game>.eco,.game>.countries{grid-column:1/-1}
   .game>.dock{--rim:20px;justify-self:center;margin:26px 0 12px;flex-wrap:nowrap;gap:0;padding:0 8px}
-  /* На карте страна и казна — в панели, рамке остаются значки */
-  .mapwrap:not([hidden])~.dock{grid-column:1}.mapwrap:not([hidden])~.dock header{display:none}
+  /* Рамка не прыгает: вне карты она стоит там же, где на карте, — по середине без правой панели. Страна и казна вне карты — табличкой на месте панели. */
+  .game{--side:340px}.game:has(>.side.shut){--side:16px}
+  .mapwrap:not([hidden])~.dock{grid-column:1}.mapwrap[hidden]~.dock{margin-right:var(--side)}
+  .mapwrap[hidden]~.purse{--rim:20px;grid-area:3/1/4/-1;z-index:3;display:flex;align-items:center;justify-self:end;align-self:center;margin:26px 14px 12px 0;padding:0 4px}
+  .purse header{min-height:50px;padding:0;margin:0;border:0}.purse .ico{margin:0}
   .dock::before{content:"";position:absolute;left:50%;bottom:calc(100% - 8px);width:130px;height:39px;translate:-50%;background:url(art/frame/crest.svg) center/contain no-repeat;pointer-events:none}
   header{flex:none;gap:16px;padding-right:14px;margin-right:14px;border-right:1px solid var(--gold)}
   nav{padding-right:14px;margin-right:6px;border-right:1px solid var(--gold)}
@@ -73,9 +76,9 @@ nav button:hover{background:#f1ecdd}nav button.on{background:#f0e3c0;box-shadow:
   .land-of .sums{display:grid;gap:2px;font-weight:700}.land-of .sums>*{font-size:18px}.land-of .ico{width:26px;height:26px;margin:0}.land-of .owe{color:#f0b49a}
   .side>.card{flex:0 1 auto;min-height:0;max-height:none;margin:0;padding:12px 14px 16px;border-top:3px solid var(--gold);border-bottom:3px solid var(--gold);color:var(--ink)}
 }
-@media (min-width:1000px){.game>.side:not(.shut){width:372px}nav button{width:56px;height:56px}.turn{width:60px;height:60px}.turn img{width:42px;height:42px}header{font-size:21px}.tool{width:50px;height:50px}.tool img{width:31px;height:31px}}
+@media (min-width:1000px){.game{--side:372px}.game>.side:not(.shut){width:372px}nav button{width:56px;height:56px}.turn{width:60px;height:60px}.turn img{width:42px;height:42px}header{font-size:21px}.tool{width:50px;height:50px}.tool img{width:31px;height:31px}}
 /* Телефон боком: высоты мало, панель прокручивается целиком */
-@media (min-width:700px) and (max-height:500px){.game{--edge:14px}.game>.dock{--rim:14px;margin:20px 0 6px}.game>.side{width:300px;overflow:hidden auto}.side>.card{overflow:visible;flex:none}.side .mini{margin:0 60px}.pull{display:none}.tools{padding:8px;gap:8px}}
+@media (min-width:700px) and (max-height:500px){.game{--edge:14px;--side:300px}.game>.dock,.mapwrap[hidden]~.purse{--rim:14px;margin-block:20px 6px}.game>.side{width:300px;overflow:hidden auto}.side>.card{overflow:visible;flex:none}.side .mini{margin:0 60px}.pull{display:none}.tools{padding:8px;gap:8px}}
 .mapwrap{flex:1;min-height:0;position:relative}
 .mapwrap{overflow:hidden;background:#112c36}
 .map{position:absolute;inset:0}

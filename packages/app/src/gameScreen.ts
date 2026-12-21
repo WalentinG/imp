@@ -1,4 +1,4 @@
-// Экран партии: открытая вкладка, а под ней рамка со значками — страна и казна, вкладки, конец хода. На широком экране рамка и карточка лежат поверх карты.
+// Экран партии: открытая вкладка, а под ней рамка со значками — вкладки и конец хода; страна и казна — в правой панели карты, вне карты — табличкой справа. На широком экране рамка и карточка лежат поверх карты.
 import { provincesHeld, provincesToWin } from '@imp/rules/modules/politics';
 import { STOCK, type StockState } from '@imp/rules/modules/stock';
 import type { Study } from './autoStudy.ts';
@@ -122,8 +122,10 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
   }
 
   const side = sidePanel({ mini: map.mini, card: card.root, zoom: map.zoom, home: map.home, report: () => result.open(last), menu: () => menu.open(last) });
-  const dock = el('footer', { className: 'dock framed' }, top, tabs, end);
-  const root = el('main', { className: 'game' }, map.root, ...Object.values(panes).map((pane) => pane.root), side.root, strip, dock, result.root, menu.root);
+  // Рамка со вкладками одна и та же на всех вкладках: страна и казна вне карты — отдельной табличкой справа, на месте правой панели карты.
+  const dock = el('footer', { className: 'dock framed' }, tabs, end);
+  const purse = el('aside', { className: 'purse framed' }, top);
+  const root = el('main', { className: 'game' }, map.root, ...Object.values(panes).map((pane) => pane.root), side.root, strip, dock, purse, result.root, menu.root);
   open(0);
   show(party);
   if (endingOf(party)) result.open(party);
