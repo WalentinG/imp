@@ -23,6 +23,8 @@ import { hiddenCells } from './unknown.ts';
 import { barrenFor, sleeping, waiting } from './unitOrders.ts';
 import { unitPanel } from './unitPanel.ts';
 import { yieldRow } from './yieldRow.ts';
+import { waitList, type Waiter } from './waitList.ts';
+import { word } from './words.ts';
 import { aimOf, troopAnswer, troopHints, unitAnswer, unitHints, type Answer, type Hint, type Troops } from './tapActions.ts';
 import type { Source } from './shortage.ts';
 import type { Goal } from './cellYield.ts';
@@ -207,6 +209,32 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     return known.hints;
   }
 
+  /** Полки или корабли остановки с этими именами. */
+  function troopsOf(stop: Stop, names: readonly string[]): { id: string; kind: string }[] {
+    const here = forcesAt(seen, party.me, cellAt(seen.board, stop.at.x, stop.at.y)!);
+    return (stop.key === 'ships' ? here.ships : here.regiments).filter(({ id }) => names.includes(id));
+  }
+  const troopArt = (key: Key, kind: string): HTMLElement =>
+    key === 'ships' ? figure('ships', kind, `ship:${SHIPS[kind as keyof typeof SHIPS].class}`) : figure('regiments', kind, `arm:${REGIMENTS[kind as keyof typeof REGIMENTS].arm}`);
+  const troopName = (key: Key, kind: string): string => word(key === 'ships' ? 'ship' : 'regiment', kind);
+  /** Свободный режим: кто ждёт приказа — фигурами в порядке прошлого хода, кто спит или стоит — строкой. */
+  function waitBlock(call: HTMLElement | null): HTMLElement {
+    const list = ready();
+    const waiters: Waiter[] = everyone().filter(({ id }) => list.includes(id)).map(({ id, go }) => {
+      const unit = unitOf(id);
+      if (unit) return { id, art: figure('units', unit.kind), name: unitName(unit.kind), count: 1, go: () => go('centre') };
+      const stop = stops.find((s) => s.id === id)!;
+      const troops = troopsOf(stop, waitingAt(stop, party.draft, asleep));
+      return { id, art: troopArt(stop.key, troops[0]!.kind), name: troopName(stop.key, troops[0]!.kind), count: troops.length, go: () => go('centre') };
+    });
+    const dozing = [
+      ...sleeping(seen, party.draft, party.me).map((u) => unitName(u.kind)),
+      ...stops.flatMap((s) => troopsOf(s, s.names.filter((name) => asleep.has(name) && !forceOrderOf(party.draft, s.key, name))).map((t) => troopName(s.key, t.kind))),
+    ];
+    const standing = own().filter((u) => resting.has(u.id) && idle(u)).map((u) => unitName(u.kind));
+    return waitList(waiters, dozing, standing, call);
+  }
+
   function body(): (HTMLElement | null)[] {
     const unit = unitOf(chosen);
     if (unit) {
@@ -228,8 +256,8 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     const call = left || still.length ? el('div', { className: 'does' },
       still.length > 0 && brass('stay', 'Спать: не ждать приказа, пока не разбудят', () => stay(stop!, still)),
       left > 0 && brass('next', `Следующий, ждут приказа: ${left}`, next, left)) : null;
-    // Выбирать нечего и никто не ждёт — карточки нет, карта вся видна.
-    if (!picked) return [call];
+    // Клетка не выбрана: кто ждёт приказа и кто спит.
+    if (!picked) return [waitBlock(call)];
     const info = cellInfo(party.game, seen, party.me, picked.x, picked.y, party.draft);
     const faces = info.units.map((u) => {
       const b = button('', () => choose(u), 'tile');
@@ -242,7 +270,7 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     const [title, ...about] = short(info.lines[0]!).split(' · ');
     // Выбраны свои войска — речь о них: сведения о клетке не нужны.
     const head = el('div', { className: 'about' }, el('h3', { textContent: titled(title!) }), ...(here() ? [] : [info.gives && yieldRow(info.gives, actions.goTo), about.length > 0 && line(about.join(' · ')), ...info.lines.slice(1).map((text) => line(short(text)))]));
-    return [el('div', { className: 'place' }, head, call, shut), actions.realm(picked.x, picked.y), faces.length ? el('div', { className: 'tiles' }, ...faces) : null, ...(armed ? troopRows(picked) : [])];
+    return [armed ? null : waitBlock(null), el('div', { className: 'place' }, head, call, shut), actions.realm(picked.x, picked.y), faces.length ? el('div', { className: 'tiles' }, ...faces) : null, ...(armed ? troopRows(picked) : [])];
   }
 
   function render(): void {
