@@ -238,7 +238,7 @@ button.ware.from{cursor:pointer}button.ware.from:hover{background:rgba(255,255,2
 .ware .who{position:absolute;left:calc(50% + 3px);top:13px;display:grid;place-items:center;width:13px;height:13px;border:1.5px solid #d9b35a;border-radius:50%;background:#fffaf0}.ware .who .ico{width:10px;height:10px}
 @media (min-width:1000px){.ware .who{left:21px;top:19px;width:14px;height:14px;border-width:1px}.ware .who .ico{width:11px;height:11px}.ware .came{position:static;font-size:13px}}
 .came,.sl small.came{font:700 14px/1 var(--sc,serif);font-style:normal;color:#9fe0bd}
-.came.none,.sl small.came.none{color:#e8a58c}
+
 @media (min-width:1000px){.came,.sl small.came{color:#1f6b4c}.came.none,.sl small.came.none{color:var(--bad)}button.ware.from:hover{background:#efe6d2}}
 .eco h4.haul-h{padding-top:8px}
 .made b.num{display:grid;align-items:center;justify-items:end}

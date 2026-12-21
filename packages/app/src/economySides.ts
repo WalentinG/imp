@@ -17,7 +17,7 @@ import { word } from './words.ts';
 /** Строка поля: картинка и число; имя — в подсказке. */
 function line(pic: HTMLElement | null, n: number | string, said: string, mood = '', came: number | null = null): HTMLElement {
   const quiet = n === 0 && !came ? ' zero' : '';
-  return el('div', { className: `sl${quiet}${mood && ` ${mood}`}`, role: 'img', title: said, ariaLabel: said }, pic, el('b', {}, String(n), came !== null && el('small', { className: came ? 'came' : 'came none', textContent: ` +${came}` })));
+  return el('div', { className: `sl${quiet}${mood && ` ${mood}`}`, role: 'img', title: said, ariaLabel: said }, pic, el('b', {}, String(n), came ? el('small', { className: 'came', textContent: ` +${came}` }) : null));
 }
 
 /** Слева: рабочие по уровням, больные, умершие от голода в прошлый ход, труд. Труд считается с черновиком, поэтому его отдают отдельно — пока тянут ползунок. */
@@ -50,7 +50,7 @@ export function workforce(): { root: HTMLElement; show(scene: Scene, draft: Draf
   };
 }
 
-/** Справа: еда на складе («+n» — сколько привезли с клеток за прошлый ход) и куда идёт запас в этот ход, роскошь для обученных, перевозка этого хода. Еда и перевозка — кнопки: открывают свои окна. */
+/** Справа: еда на складе («+n» — сколько привезли с клеток за прошлый ход; не привезли — числа нет) и куда идёт запас в этот ход, роскошь для обученных, перевозка этого хода. Еда и перевозка — кнопки: открывают свои окна. */
 export function provisions({ seen, me, draft }: Scene, events: readonly GameEvent[], open: { food(): void; haul(): void }): HTMLElement {
   const came = arrived(events, me);
   const workers = industry(seen).workers[me]!;
