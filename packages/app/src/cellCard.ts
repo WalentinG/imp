@@ -25,6 +25,8 @@ import { aimOf, troopAnswer, troopHints, unitAnswer, unitHints, type Answer, typ
 import { tapMenu, type Menu } from './tapMenu.ts';
 
 export interface CardActions {
+  /** Кнопки разделов «Книги», если клетка — своя столица; иначе `null`. */
+  realm(x: number, y: number): HTMLElement | null;
   /** Записать новый черновик; экран в ответ зовёт `show`. */
   draft(next: Draft): void;
   /** Записать, кто в этот ход стоит без приказа; экран в ответ зовёт `show`. */
@@ -234,7 +236,7 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     const [title, ...about] = short(info.lines[0]!).split(' · ');
     // Выбраны свои войска — речь о них: сведения о клетке не нужны.
     const head = el('div', { className: 'about' }, el('h3', { textContent: titled(title!) }), ...(here() ? [] : [about.length > 0 && line(about.join(' · ')), ...info.lines.slice(1).map((text) => line(short(text)))]));
-    return [el('div', { className: 'place' }, head, call, shut), faces.length ? el('div', { className: 'tiles' }, ...faces) : null, ...(armed ? troopRows(picked) : [])];
+    return [el('div', { className: 'place' }, head, call, shut), actions.realm(picked.x, picked.y), faces.length ? el('div', { className: 'tiles' }, ...faces) : null, ...(armed ? troopRows(picked) : [])];
   }
 
   function render(): void {

@@ -1,4 +1,5 @@
-// Вкладка «Книга»: свои полки, корабли и отряды списком (Army, Navy и Civilian Book оригинала) и разделы, что приносят снаружи.
+// «Книга» столицы: свои полки, корабли и отряды списком (Army, Navy и Civilian Book оригинала) и разделы, что приносят снаружи.
+// Вкладки у неё нет: разделы — кнопки в карточке своей столицы, каждый открывается окном (`bookSheet.ts`).
 // Касание — на карту к выбранному; здесь же приказы, которым нет места на карте: улучшить, переделать, спать, распустить.
 import type { Game, PowerId } from '@imp/rules';
 import { ARMY, type ArmyState } from '@imp/rules/modules/army';
@@ -25,7 +26,7 @@ export interface BookActions {
 }
 
 /** Картинка раздела в медальоне. */
-function picture(sign: string): HTMLElement | null {
+export function picture(sign: string): HTMLElement | null {
   if (!sign.startsWith('fig:')) return icon(sign);
   const [group, kind] = sign.slice(4).split('/') as [ArtGroup, string];
   return figure(group, kind);
@@ -54,7 +55,22 @@ function keep({ world, me }: Party, page: string): void {
   } catch { /* не записалось — на экране всё равно открыто */ }
 }
 
-export function bookScreen(first: Party, actions: BookActions, extra: readonly BookPage[] = []): { root: HTMLElement; show(now: Party): void } {
+/** Раздел для кнопки: имя, знак и число, если оно есть. */
+export interface BookTab {
+  readonly name: string;
+  readonly sign: string;
+  readonly count?: number;
+}
+export interface BookScreen {
+  readonly root: HTMLElement;
+  show(now: Party): void;
+  /** Открыть раздел. */
+  go(name: string): void;
+  /** Разделы с числами для партии. */
+  tabs(now: Party): BookTab[];
+}
+
+export function bookScreen(first: Party, actions: BookActions, extra: readonly BookPage[] = []): BookScreen {
   let party = first;
   const own: readonly Own[] = [
     { name: 'Армия', sign: 'arm:lineInfantry', count: (s, me) => (s.state.modules[ARMY] as ArmyState).regiments.filter((r) => r.owner === me).length, list: armyPage },
@@ -109,5 +125,9 @@ export function bookScreen(first: Party, actions: BookActions, extra: readonly B
     body.classList.toggle('dense', body.querySelectorAll('.bk-tile').length > 24);
   }
 
-  return { root, show };
+  const list = (now: Party): BookTab[] => {
+    const seen = seenOf(now);
+    return [...own.map((p) => ({ name: p.name, sign: p.sign, count: p.count(seen, now.me) })), ...extra.map((p) => ({ name: p.name, sign: p.sign }))];
+  };
+  return { root, show, go, tabs: list };
 }

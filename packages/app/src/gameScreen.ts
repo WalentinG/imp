@@ -1,14 +1,15 @@
 // Экран партии: открытая вкладка, а под ней рамка со значками — вкладки и конец хода; страна и казна — в правой панели карты, вне карты — табличкой справа. На широком экране рамка и карточка лежат поверх карты.
-import { provincesHeld, provincesToWin } from '@imp/rules/modules/politics';
+import { POLITICS, capitalOf, provincesHeld, provincesToWin, type PoliticsState } from '@imp/rules/modules/politics';
 import { STOCK, type StockState } from '@imp/rules/modules/stock';
 import type { Study } from './autoStudy.ts';
 import { cellCard } from './cellCard.ts';
 import { countriesScreen } from './countriesScreen.ts';
 import { countrySpending } from './countryOrders.ts';
-import { bookScreen } from './bookScreen.ts';
+import { bookScreen, picture } from './bookScreen.ts';
+import { bookSheet } from './bookSheet.ts';
 import { landsPage } from './bookLands.ts';
 import { powersPage } from './bookPowers.ts';
-import { button, el } from './dom.ts';
+import { button, el, fill } from './dom.ts';
 import { seenOf, type Draft } from './draft.ts';
 import { spending } from './economyNeeds.ts';
 import { economyScreen } from './economyScreen.ts';
@@ -25,10 +26,8 @@ import { scienceScreen } from './scienceScreen.ts';
 import { sidePanel } from './sidePanel.ts';
 import { turnSheet } from './turnSheet.ts';
 
-/** Вкладки первой версии; первая — карта с карточкой клетки, у остальных своя панель в `panes`. */
-const TABS: readonly string[] = ['Карта', 'Хозяйство', 'Рынок', 'Наука', 'Страны', 'Книга'];
-/** У «Книги» своей иконки на листе нет: она — о своих силах и землях, знак — форт. */
-const TAB_SIGN: Readonly<Record<string, string>> = { Книга: 'fort' };
+/** Вкладки первой версии; первая — карта с карточкой клетки, у остальных своя панель в `panes`. «Книги» среди них нет: её разделы — кнопки в карточке своей столицы. */
+const TABS: readonly string[] = ['Карта', 'Хозяйство', 'Рынок', 'Наука', 'Страны'];
 
 export interface GameActions {
   /** Считает ход и возвращает новую партию. */
@@ -50,15 +49,36 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
   /** То же на узком телефоне: строка наверху. */
   const strip = el('header', { className: 'strip' });
   const map = mapView((...tap) => card.pick(...tap), () => [strip, side.tools, dock]);
-  const card = cellCard(party, { draft: (next) => show(actions.setDraft(next)), rest: (names) => show(actions.setResting(names)), sleep: (names) => show(actions.setAsleep(names)), mark: map.mark, focus: map.focus, menu: map.menu, waiting: (count) => ((idle = count), label()), supply: (where) => (where === 'make' && economy.make(), open(TABS.indexOf(where === 'make' ? 'Хозяйство' : 'Рынок'))) });
+  const card = cellCard(party, { realm: (x, y) => realm(x, y), draft: (next) => show(actions.setDraft(next)), rest: (names) => show(actions.setResting(names)), sleep: (names) => show(actions.setAsleep(names)), mark: map.mark, focus: map.focus, menu: map.menu, waiting: (count) => ((idle = count), label()), supply: (where) => (where === 'make' && economy.make(), open(TABS.indexOf(where === 'make' ? 'Хозяйство' : 'Рынок'))) });
   const economy = economyScreen(party, { draft: (next) => show(actions.setDraft(next)), market: () => open(TABS.indexOf('Рынок')), land: (worker) => (open(0), card.call(worker)) });
   const market = marketScreen(party, { draft: (next) => show(actions.setDraft(next)) });
   const science = scienceScreen(party, { draft: (next) => show(actions.setDraft(next)), study: (next, draft) => show(actions.setStudy(next, draft)) });
   const countries = countriesScreen(party, { draft: (next) => show(actions.setDraft(next)) });
-  const look = (x: number, y: number): void => (open(0), card.look(x, y));
-  const book = bookScreen(party, { draft: (next) => show(actions.setDraft(next)), look }, [landsPage(look), powersPage()]);
+  const tome = bookSheet();
+  const look = (x: number, y: number): void => (tome.close(), open(0), card.look(x, y));
+  const book = bookScreen(party, { draft: (next) => show(actions.setDraft(next)), look }, [landsPage(look)]);
+  /** «Державы» — со счёта областей: это гонка к победе. */
+  const powers = powersPage();
+  const race = { root: el('div', { className: 'bk-body' }), show: (now: Party) => void fill(race.root, powers.render(now)) };
+  const openRace = (): void => tome.open(powers.name, race, last);
+  /** Клетка своей столицы. */
+  const capital = (now: Party): { x: number; y: number } | undefined => {
+    const seen = seenOf(now);
+    return seen.board.cells[capitalOf(seen.state.modules[POLITICS] as PoliticsState, now.me)];
+  };
+  /** Разделы «Книги» кнопками — только в карточке своей столицы. */
+  function realm(x: number, y: number): HTMLElement | null {
+    const home = capital(last);
+    if (!home || home.x !== x || home.y !== y) return null;
+    return el('div', { className: 'realm' }, ...book.tabs(last).map((t) => {
+      const b = button('', () => tome.open(t.name, book, last, () => book.go(t.name)), 'realm-tab');
+      b.title = b.ariaLabel = t.count === undefined ? t.name : `${t.name}: ${t.count}`;
+      b.append(el('span', { className: 'tpic' }, picture(t.sign)), el('span', { textContent: t.name }), t.count !== undefined ? el('small', { className: 'bk-count', textContent: String(t.count) }) : '');
+      return b;
+    }));
+  }
   /** Панели вкладок по имени. */
-  const panes: Readonly<Record<string, { root: HTMLElement; show(now: Party): void }>> = { Хозяйство: economy, Рынок: market, Наука: science, Страны: countries, Книга: book };
+  const panes: Readonly<Record<string, { root: HTMLElement; show(now: Party): void }>> = { Хозяйство: economy, Рынок: market, Наука: science, Страны: countries };
   // Итог хода (часть 10) открывается сам после хода; строка итога ведёт на клетку или вкладку.
   const result = reportScreen({
     go(line) {
@@ -105,7 +125,7 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
   TABS.forEach((name, i) => {
     const item = button('', () => open(i));
     item.title = item.ariaLabel = name;
-    item.append(icon(TAB_SIGN[name] ?? name)!);
+    item.append(icon(name)!);
     tabs.append(item);
   });
 
@@ -124,20 +144,32 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
       return node;
     };
     const sum = (sign: string, text: string, name: string, className = '', gain = 0): HTMLElement => el('span', { className, title: name, role: 'img', ariaLabel: name }, icon(sign), text, gain > 0 && el('small', { className: 'gain', textContent: `+${gain.toLocaleString('ru-RU')}` }));
-    const sums = (): HTMLElement[] => [sum('capital', `${held}/${goal}`, `области: ${held}, для победы нужно ${goal}`), sum('money', String(money), income ? `казна: ${money}, продажи хода дадут ещё +${income}` : `казна: ${money}`, money < 0 ? 'owe' : '', income)];
+    const score = (): HTMLElement => {
+      const b = button('', openRace, 'race');
+      const said = `области: ${held}, для победы нужно ${goal}; счёт держав`;
+      b.title = b.ariaLabel = said;
+      b.append(icon('capital')!, `${held}/${goal}`);
+      return b;
+    };
+    const sums = (): HTMLElement[] => [score(), sum('money', String(money), income ? `казна: ${money}, продажи хода дадут ещё +${income}` : `казна: ${money}`, money < 0 ? 'owe' : '', income)];
     for (const line of [top, strip]) line.replaceChildren(who(), ...sums());
     side.realm(powerName(me), flag, `${game.state.year} год · ход ${game.state.turn}`, sums());
     map.show(game, me, now.draft);
     card.show(now);
+    tome.show(now);
     for (const name of Object.keys(panes)) stale.add(name);
     refresh();
   }
 
-  const side = sidePanel({ mini: map.mini, card: card.root, zoom: map.zoom, home: map.home, report: () => result.open(last), menu: () => menu.open(last) });
+  const side = sidePanel({ mini: map.mini, card: card.root, zoom: map.zoom, home: () => {
+    const at = capital(last);
+    if (at) card.look(at.x, at.y);
+    else map.home();
+  }, report: () => result.open(last), menu: () => menu.open(last) });
   // Рамка со вкладками одна и та же на всех вкладках: страна и казна вне карты — отдельной табличкой справа, на месте правой панели карты.
   const dock = el('footer', { className: 'dock framed' }, tabs, end);
   const purse = el('aside', { className: 'purse framed' }, top);
-  const root = el('main', { className: 'game' }, map.root, ...Object.values(panes).map((pane) => pane.root), side.root, strip, dock, purse, result.root, menu.root, sheet.root);
+  const root = el('main', { className: 'game' }, map.root, ...Object.values(panes).map((pane) => pane.root), side.root, strip, dock, purse, result.root, tome.root, menu.root, sheet.root);
   open(0);
   show(party);
   if (endingOf(party)) result.open(party);

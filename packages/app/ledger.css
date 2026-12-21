@@ -69,3 +69,17 @@
   .bk-body:has(>.bk-units),.bk-body:has(>.bk-empty){display:block}
   .bk-unit{grid-template-areas:"fig who acts" "fig doing acts"}.bk-doing{justify-self:start;font-size:16px}
 }
+
+/* «Книга» без вкладки: разделы — кнопки в карточке своей столицы, раздел — окно поверх экрана (листом «Пути науки» из book.css) */
+.realm{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}
+.realm-tab{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;width:66px;padding:4px 2px 5px;border:1px solid #c9a45a;border-radius:10px;background:#fbf6e9;color:var(--ink);font:700 13px/1 'Alegreya SC',Alegreya,serif;cursor:pointer}
+.realm-tab:hover{background:#efe3c4}
+.realm-tab .tpic{display:grid;place-items:center;width:40px;height:40px}.realm-tab .tpic .ico,.realm-tab .tpic .fig{width:40px;height:40px;object-fit:contain}
+.realm-tab .bk-count{top:2px;right:2px}
+.race{padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer}.race:hover{text-decoration:underline dotted}
+.bk-veil[hidden]{display:none}
+.bk-veil .sheet{width:min(1180px,calc(100vw - 24px));align-content:start}
+.bk-veil .eco.tome{flex:none;padding:0;background:none}
+.bk-veil .tome .etabs{display:none}
+@media (max-width:699px){.game .card>.realm{flex:1 0 100%;margin:2px 0}.realm-tab{width:58px}.realm-tab .tpic,.realm-tab .tpic .ico,.realm-tab .tpic .fig{width:32px;height:32px}}
+@media (max-width:699px){.bk-veil .sheet{--rim:14px;width:calc(100vw - 12px);min-width:0;padding:10px 8px}.bk-veil h3{margin-left:6px}}

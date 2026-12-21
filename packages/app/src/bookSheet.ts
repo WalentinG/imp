@@ -1,0 +1,51 @@
+// Окно «Книги» поверх экрана: открывает раздел из карточки столицы («Армия», «Флот», «Отряды», «Земли») или «Державы» — со счёта областей.
+import { button, el, fill } from './dom.ts';
+import type { Party } from './party.ts';
+
+/** Что показать в окне: раздел книги или отдельная страница. */
+export interface SheetBody {
+  readonly root: HTMLElement;
+  show(now: Party): void;
+}
+
+export interface BookSheet {
+  readonly root: HTMLElement;
+  /** `go` — что сделать с телом до показа: открыть нужный раздел. */
+  open(title: string, body: SheetBody, now: Party, go?: () => void): void;
+  close(): void;
+  /** Партия изменилась: открытое окно перерисовывается. */
+  show(now: Party): void;
+}
+
+/** Лист в багете посреди затемнённого экрана, как «Путь науки». */
+export function bookSheet(): BookSheet {
+  const head = el('h3');
+  const shut = button('×', () => close(), 'tree-close');
+  shut.title = shut.ariaLabel = 'Закрыть';
+  const slot = el('div', { className: 'bk-slot' });
+  const sheet = el('div', { className: 'sheet', role: 'dialog', ariaModal: 'true' }, head, shut, slot);
+  const root = el('div', { className: 'tree-veil bk-veil', hidden: true }, sheet);
+  let body: SheetBody | null = null;
+  root.onclick = (event) => event.target === root && close();
+  root.onkeydown = (event) => event.key === 'Escape' && close();
+  function close(): void {
+    root.hidden = true;
+    body = null;
+  }
+  return {
+    root,
+    close,
+    open(title, next, now, go) {
+      body = next;
+      head.textContent = sheet.ariaLabel = title;
+      go?.();
+      next.show(now);
+      fill(slot, next.root);
+      root.hidden = false;
+      shut.focus();
+    },
+    show(now) {
+      if (body && !root.hidden) body.show(now);
+    },
+  };
+}
