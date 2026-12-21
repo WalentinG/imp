@@ -5,6 +5,8 @@ import { POLITICS, playing, type PoliticsState } from '@imp/rules/modules/politi
 import { makeWorld, type World } from '@imp/worlds';
 import { NO_STUDY, autoPlan, studied, type Study } from './autoStudy.ts';
 import { homeForces, nextAsleep } from './forceSleep.ts';
+import { seenOf } from './draft.ts';
+import { fitted } from './economyLimits.ts';
 import { nextRhythm } from './rhythm.ts';
 
 export interface Party {
@@ -68,7 +70,9 @@ export function endTurn(party: Party, given: readonly Order[] = party.draft): Pa
   const all = [...orders, ...others.flatMap((p) => bot(seenBy(game, p), p, cast[p]))];
   const result = resolveTurn(game, all);
   if (result.status !== 'done') throw new Error(`Ход ${game.state.turn} ждёт ответов, а экрана для вопросов ещё нет`);
-  return studied({ ...party, game: result.game, events: result.events, draft: [], resting: [], asleep: nextAsleep(result.game, me, party.asleep, orders), rhythm: nextRhythm(party, orders) }, party.study);
+  const next: Party = { ...party, game: result.game, events: result.events, draft: [], resting: [], asleep: nextAsleep(result.game, me, party.asleep, orders), rhythm: nextRhythm(party, orders) };
+  // План производства прошлого хода может не влезть в новый склад: шкалы сразу без минуса.
+  return studied({ ...next, draft: fitted(seenOf(next), [], me) }, party.study);
 }
 
 interface SaveRecord {
@@ -97,7 +101,9 @@ export const saveParty = (party: Party): string =>
 export function loadParty(text: string): Party {
   const record = JSON.parse(text) as SaveRecord;
   const game = loadGame(record.game);
-  return { game, me: record.me, world: record.world, events: record.events, draft: record.draft ?? [], resting: record.resting ?? [], asleep: record.asleep ?? homeForces(game, record.me), rhythm: record.rhythm ?? [], study: record.study ?? NO_STUDY, resigned: record.resigned ?? false };
+  const party: Party = { game, me: record.me, world: record.world, events: record.events, draft: record.draft ?? [], resting: record.resting ?? [], asleep: record.asleep ?? homeForces(game, record.me), rhythm: record.rhythm ?? [], study: record.study ?? NO_STUDY, resigned: record.resigned ?? false };
+  // Записи до 21.12.2026: план прошлого хода мог остаться больше склада.
+  return { ...party, draft: fitted(seenOf(party), party.draft, party.me) };
 }
 
 /** «Сдаться»: партия кончается сразу, черновик уходит, ход не считается. */

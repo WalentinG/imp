@@ -59,7 +59,7 @@ span.fig{display:grid;place-items:center}
 .made .in img.fig,.made .out img.fig{object-fit:contain}
 .made .out .fig{width:64px;height:64px}
 .made h3{grid-area:1/4;align-self:end}
-.made .slide,.made .tech{grid-area:2/4}.made .num{grid-column:5}
+.made .slide,.made .tech,.made .mbar{grid-area:2/4}.made .num{grid-column:5}
 .made .acts{grid-area:2/4/3/6;justify-content:flex-start}
 .arrow{position:relative;width:14px;height:2px;background:var(--brass)}
 .arrow::after{content:"";position:absolute;right:0;top:-3px;width:6px;height:6px;border:solid var(--brass);border-width:2px 2px 0 0;transform:rotate(45deg)}
@@ -211,6 +211,18 @@ span.fig{display:grid;place-items:center}
 }
 /* ПК поуже: разделам и складу тесно в одной строке — склад встаёт своей строкой под разделами */
 @media (min-width:1000px) and (max-width:1340px){.eco{grid-template-areas:"tabs tabs tabs" "stock stock stock" "kinds kinds kinds" "left body right";grid-template-rows:auto auto auto minmax(0,1fr)}.stock{justify-self:center;margin-top:2px}}
+/* Шкала рецепта (madeBar.ts): деление — закладка; золото — в плане, светлое — можно, штрих — держит труд или чужие приказы */
+.mbar{display:flex;align-items:center;gap:8px;width:100%;min-width:0}
+.mtrack{position:relative;flex:1 1 auto;width:100%;min-width:40px;height:24px;border-radius:7px;background:#e6dbc0;box-shadow:inset 0 1px 3px #6b533059,0 0 0 1px #c9b383;cursor:pointer;touch-action:pan-y;overflow:hidden;user-select:none}
+.mtrack:focus-visible{outline:2px solid var(--brass);outline-offset:3px}
+.mtrack i{position:absolute;top:0;bottom:0;pointer-events:none}
+.mtrack .room{left:0;width:calc(var(--can) / var(--max) * 100%);background:#fffaf0}
+.mtrack .held{left:calc(var(--can) / var(--max) * 100%);right:0;background:repeating-linear-gradient(135deg,#d9cba6 0 4px,#ebe1c8 4px 9px)}
+.mtrack .fill{left:0;width:calc(var(--n) / var(--max) * 100%);background:linear-gradient(#f3d27a,var(--gold) 55%,#b8862f);box-shadow:inset 0 -2px 0 #8d612055;transition:width .08s}
+.mtrack .cut{top:4px;bottom:4px;left:calc(var(--at) / var(--max) * 100%);width:2px;margin-left:-1px;border-radius:1px;background:#6b53302e}
+.mtrack .none{position:absolute;inset:0;display:grid;place-items:center;font-size:14px;color:#8a7650}
+@media (max-width:999px){.made .mbar{grid-column:4/6;gap:6px}.made>.num{grid-row:1;height:auto}.mbar .step{width:36px;height:36px;font-size:20px}}
+@media (min-width:1000px){.mbar .step{width:clamp(30px,4.2dvh,38px);height:clamp(30px,4.2dvh,38px);font-size:20px}.mtrack{height:clamp(20px,2.8dvh,26px)}}
 /* Невысокое окно ПК: свойства в две колонки, чтобы сцена не обрезалась */
 @media (min-width:1000px) and (max-height:820px){.hbars{grid-template-columns:auto minmax(0,1fr) 1.6em auto minmax(0,1fr) 1.6em;column-gap:10px}.habout{max-width:600px}}
 /* Телефон боком: мастерские не сжимаются, а прокручиваются */
@@ -228,3 +240,4 @@ button.ware.from{cursor:pointer}button.ware.from:hover{background:rgba(255,255,2
 .came.none,.sl small.came.none{color:#e8a58c}
 @media (min-width:1000px){.came,.sl small.came{color:#1f6b4c}.came.none,.sl small.came.none{color:var(--bad)}button.ware.from:hover{background:#efe6d2}}
 .eco h4.haul-h{margin-top:auto;padding-top:8px}
+.made b.num{display:grid;align-items:center;justify-items:end}

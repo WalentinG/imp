@@ -7,7 +7,7 @@ import { GROUPS, type GroupName } from './economyKinds.ts';
 import { figure, type Scene } from './economyParts.ts';
 import { provisions, workforce } from './economySides.ts';
 import { hall, type Chosen } from './economyStage.ts';
-import { workshops, type Opened } from './economyWorkshops.ts';
+import { workshops } from './economyWorkshops.ts';
 import { icon } from './icons.ts';
 import type { Party } from './party.ts';
 import { quickSale } from './quickSale.ts';
@@ -52,7 +52,6 @@ function keepMemory({ world, me }: Party, memory: Memory): void {
 export function economyScreen(first: Party, actions: { draft(next: Draft): void; market(): void; land(worker: Worker): void }): EconomyScreen {
   let party = first;
   const memory = recallMemory(first);
-  const opened: Opened = { row: null };
   const chosen: Chosen = {};
   const mac = matchMedia('(min-width:1000px)');
   const stock = el('div', { className: 'stock' });
@@ -65,7 +64,6 @@ export function economyScreen(first: Party, actions: { draft(next: Draft): void;
 
   function go(section: Section): void {
     memory.section = section;
-    opened.row = null;
     keepMemory(party, memory);
     show(party);
     body.scrollTop = 0;
@@ -96,14 +94,14 @@ export function economyScreen(first: Party, actions: { draft(next: Draft): void;
     fill(tabs, ...(mac.matches ? [tab('Производство', making, 'Мастерские'), tab('Найм', !making, making ? 'Рабочие' : section, 'Найм')] : own(SECTIONS)));
     fill(kinds, ...own(HIRE));
     kinds.hidden = making || !mac.matches;
-    fill(body, section === 'Мастерские' ? workshops(scene, opened, () => show(party)) : section === 'Рабочие' ? workers(scene) : hall(scene, section, chosen, () => show(party)));
+    fill(body, section === 'Мастерские' ? workshops(scene) : section === 'Рабочие' ? workers(scene) : hall(scene, section, chosen, () => show(party)));
     body.className = making ? 'ebody make' : section === 'Рабочие' ? 'ebody' : 'ebody halls';
     if (focus) [...body.querySelectorAll<HTMLElement>('button,input')].find((node) => keyOf(node) === focus)?.focus();
   }
   mac.addEventListener('change', () => root.isConnected && !root.hidden && show(party));
 
   /** Следующий показ — с «Производством»: туда ведёт отряд, которому не хватает материалов. */
-  const make = (): void => ((memory.section = 'Мастерские'), (opened.row = null), keepMemory(party, memory));
+  const make = (): void => ((memory.section = 'Мастерские'), keepMemory(party, memory));
   return { root, show, make };
 }
 

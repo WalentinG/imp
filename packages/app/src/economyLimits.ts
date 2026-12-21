@@ -46,16 +46,31 @@ export function fits(seen: Game, draft: Draft, me: PowerId, line: Line, n: numbe
   return check(seen, orderWith(seen, draft, me, line, n)).ok && codes.every((code) => leftOf(seen, next, me, code) >= 0);
 }
 
-/** Ползунок рецепта: `top` — сколько вышло бы из всего сырья, `can` — сколько можно поставить сейчас, при остальном плане. */
-export function reach(seen: Game, draft: Draft, me: PowerId, id: RecipeId): { top: number; can: number } {
+/** Шкала рецепта: `top` — сколько вышло бы из всего сырья, `can` — сколько можно поставить сейчас, при остальном плане; `by` — что держит выше `can`: труд или сырьё, которое взяли другие приказы. */
+export function reach(seen: Game, draft: Draft, me: PowerId, id: RecipeId): { top: number; can: number; by: 'labor' | 'goods' } {
   const n = countOf(seen, draft, me, { order: 'produce', of: id });
   const work = labor(seen, draft, me);
   const least = (left: (good: Good) => number, hands: number): number =>
     Math.min(Math.floor(hands / RECIPES[id].labor), ...(Object.entries(RECIPES[id].input as Bundle) as [Good, number][]).map(([good, need]) => Math.floor(left(good) / need)));
   const top = least((good) => shelfOf(seen, me)[good], Infinity);
+  const hands = Math.floor((work.have - work.asked) / RECIPES[id].labor);
   const room = least((good) => leftOf(seen, draft, me, good), work.have - work.asked);
-  // План прошлого хода бывает больше склада: тогда можно только убавлять, а лишнее у соседей снимет `withMade`.
-  return { top, can: room < 0 ? Math.min(n, top, Math.floor(work.have / RECIPES[id].labor)) : n + room };
+  const by = hands <= least((good) => leftOf(seen, draft, me, good), Infinity) ? 'labor' : 'goods';
+  // План больше склада (старая запись) — можно только убавлять, а лишнее у соседей снимет `withMade`.
+  return { top, can: room < 0 ? Math.min(n, top, Math.floor(work.have / RECIPES[id].labor)) : n + room, by };
+}
+
+/** Х1: план производства движок помнит с прошлого хода, а склад и труд к новому ходу другие. Лишнее снимается с последних рецептов, пока план не влезет: шкала не уходит в минус. */
+export function fitted(seen: Game, draft: Draft, me: PowerId): Draft {
+  let next = draft;
+  for (;;) {
+    const work = labor(seen, next, me);
+    const over = [...RECIPE_IDS].reverse().find((id) => countOf(seen, next, me, { order: 'produce', of: id }) > 0 &&
+      (work.asked > work.have || Object.keys(RECIPES[id].input).some((good) => leftOf(seen, next, me, good) < 0)));
+    if (!over) return next;
+    const line: Line = { order: 'produce', of: over };
+    next = withCount(seen, next, me, line, countOf(seen, next, me, line) - 1);
+  }
 }
 
 /** Черновик, где рецепту поставлено `n`. Движок отклоняет план целиком, поэтому лишнее у остальных рецептов снимается, с последнего. */

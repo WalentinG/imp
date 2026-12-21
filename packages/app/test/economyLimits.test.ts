@@ -22,10 +22,10 @@ function party(goods: Partial<Shelf>, { known = [], plan = {} }: { known?: reado
 test('Хозяйство: ползунок — предел по сырью, а дальше остатка сырья и труда не идёт', () => {
   const { draft, me, ...rest } = party({ timber: 12, iron: 2 }); // труда 4
   const seen = seenOf({ me, ...rest });
-  assert.deepEqual(reach(seen, draft, me, 'lumber'), { top: 6, can: 2 });
+  assert.deepEqual(reach(seen, draft, me, 'lumber'), { top: 6, can: 2, by: 'labor' });
   const made = withMade(seen, draft, me, 'lumber', 1);
-  assert.deepEqual(reach(seen, made, me, 'paper'), { top: 6, can: 1 });
-  assert.deepEqual(reach(seen, made, me, 'castIron'), { top: 1, can: 1 });
+  assert.deepEqual(reach(seen, made, me, 'paper'), { top: 6, can: 1, by: 'labor' });
+  assert.deepEqual(reach(seen, made, me, 'castIron'), { top: 1, can: 1, by: 'labor' });
   assert.equal(leftOf(seen, made, me, 'timber'), 10);
 });
 
@@ -86,4 +86,23 @@ test('Склад «Хозяйства»: все товары хозяйства 
   assert.equal(of('horses').shut, false);
   assert.equal(of('sugar').shut, false, 'есть на складе — видно числом');
   assert.equal(wares.some((w) => w.good === 'grain'), false, 'еда — в поле справа');
+});
+
+test('Х1: план прошлого хода больше нового склада и труда — к ходу он урезан с последних рецептов, шкалы без минуса', async () => {
+  const { fitted } = await import('../src/economyLimits.ts');
+  const { shelfWares } = await import('../src/stockShelf.ts');
+  const p = party({ timber: 8, iron: 6 }, { plan: { lumber: 3, paper: 3, castIron: 2 } }); // труда 4
+  const seen = seenOf(p);
+  const draft = fitted(seen, p.draft, p.me);
+  assert.deepEqual(planOf(seen, draft, p.me), { lumber: 2 });
+  assert.ok(shelfWares(seen, draft, p.me).every((w) => w.n >= 0));
+  assert.ok(draft.every((order) => check(seen, order).ok));
+  assert.equal(fitted(seen, draft, p.me), draft, 'влезающий план не трогается');
+});
+
+test('Шкала рецепта: дальше `can` держит труд — `by` так и говорит', () => {
+  const p = party({ timber: 12 });
+  const seen = seenOf(p);
+  const made = withMade(seen, p.draft, p.me, 'lumber', 2); // весь труд
+  assert.deepEqual(reach(seen, made, p.me, 'paper'), { top: 6, can: 0, by: 'labor' });
 });
