@@ -19,6 +19,7 @@ import { tally, total, type Coin } from './turnMoney.ts';
 import { PARTS, orderPart, type Section } from './turnParts.ts';
 import { plannedFreight, type Freight } from './freight.ts';
 import { haulPlan } from './holdSplit.ts';
+import { plannedRiches, type RichesSum } from './riches.ts';
 import { orderCell, specOf } from './unitOrders.ts';
 import { powerName, word } from './words.ts';
 
@@ -56,6 +57,8 @@ export interface TurnPlan {
   readonly made: Stuff;
   /** Перевозка хода: груз по портам и что пропадёт. */
   readonly freight: Freight;
+  /** Богатства, что приедут этим ходом, и деньги за них; нет — null. Их деньги — статья `riches` в `got`. */
+  readonly riches: RichesSum | null;
 }
 
 const times = (cost: Stuff, n: number): Stuff => Object.fromEntries(Object.entries(cost).map(([good, k]) => [good, (k ?? 0) * n]));
@@ -116,13 +119,15 @@ export function turnPlan(party: Party): TurnPlan {
   const forces = own.filter((o) => FORCES.has(o.order) && typeof o.unit !== 'string').map((o) => row(o, o.order === 'upgrade' ? 'army' : 'navy'));
 
   const rows: Readonly<Record<Section, readonly PlanRow[]>> = {
-    production: [...making, ...hiring], works, market, science, forces: [...troops, ...forces], countries, haul: [],
+    production: [...making, ...hiring], works, market, science, forces: [...troops, ...forces], countries, haul: [], riches: [],
   };
   const parts: PlanPart[] = PARTS.filter((p) => p.id !== 'summary' && rows[p.id as Section].length)
     .map((p) => ({ id: p.id as Section, title: p.title, sign: p.sign, rows: rows[p.id as Section] }));
   const all = parts.flatMap((part) => part.rows);
   const spent = tally(all.map((r) => [r.item, r.cost.money ?? 0] as const));
-  const got = tally(all.map((r) => [r.item, r.gain?.money ?? 0] as const));
+  const freight = plannedFreight(seen, me, haulPlan(seen, party.draft, me));
+  const riches = plannedRiches(freight);
+  const got = tally([...all.map((r) => [r.item, r.gain?.money ?? 0] as const), ['riches', riches?.money ?? 0] as const]);
   const now = shelfOf(seen, me).money;
   return {
     parts, spent, got, now,
@@ -130,6 +135,7 @@ export function turnPlan(party: Party): TurnPlan {
     about: market.length > 0,
     goods: goodsOnly(all.reduce<Stuff>((sum, r) => add(sum, r.cost), {})),
     made: goodsOnly(all.reduce<Stuff>((sum, r) => add(sum, r.gain ?? {}), {})),
-    freight: plannedFreight(seen, me, haulPlan(seen, party.draft, me)),
+    freight,
+    riches,
   };
 }

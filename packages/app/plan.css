@@ -104,3 +104,18 @@ button.prow{width:100%;border:0;border-bottom:1px dotted #e2d6ba;background:none
 @media (min-width:641px){.tstrip.tight .ttab{min-width:0}.tstrip.tight .ttab[aria-selected=true]{flex:none;gap:5px;padding:0 8px}.tstrip.tight .ttab[aria-selected=true] span{display:inline}.tstrip.tight .ttab[aria-selected=true].bad::after{left:30px;right:auto}}
 .holdsrow{width:100%;border:0;border-bottom:1px dotted #e2d6ba;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}.holdsrow:hover{background:#efe3c4}
 .chip.lostchip b{color:#9a3d1e}
+
+/* Раздел «Богатство» (richesView.ts): строка на богатство — картинка, сколько, по чём, деньги; внизу итог. */
+.riches{display:grid;gap:2px}
+.rrow{display:grid;grid-template-columns:48px minmax(0,1fr) auto auto;align-items:center;gap:4px 12px;min-height:54px;padding:2px 4px;border-bottom:1px dotted #e2d6ba}
+.rrow>.fig,.rrow>.fig .ico{display:grid;place-items:center;width:46px;height:46px;margin:0;object-fit:contain}
+.rname{display:flex;align-items:baseline;gap:10px;min-width:0}.rname b{font:700 26px/1 var(--sc,serif)}.rname small{color:#6f624a;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rlost{color:var(--bad);font:700 15px/1.1 Alegreya,serif;white-space:nowrap}
+.rcash{display:inline-flex;align-items:center;gap:3px;font:700 22px/1 var(--sc,serif);white-space:nowrap}.rcash .ico{width:28px;height:28px;margin:0}.rcash b{color:#1f6b4c}.rcash.minus b{color:var(--bad)}
+.rrow.none .rname b{color:#b3a585}
+.rtotal{display:flex;align-items:center;justify-content:flex-end;gap:16px;padding:8px 4px 0;font:700 18px/1 var(--sc,serif);color:#6f624a}.rtotal>span:first-child{flex:1}
+.tnums .amt.gain b{color:#1f6b4c}
+@media (max-width:640px){
+  .rrow{grid-template-columns:40px minmax(0,1fr) auto;min-height:48px}.rrow>.fig,.rrow>.fig .ico{width:40px;height:40px}
+  .rrow .rlost{grid-column:2;grid-row:2;margin-top:-6px}.rrow .rlost:empty{display:none}.rname b{font-size:22px}.rname small{font-size:14px}.rcash{font-size:20px}
+}

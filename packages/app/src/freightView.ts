@@ -30,7 +30,6 @@ export function freightView(f: Freight, planned: boolean, go: (cell: Cell) => vo
       ? el('div', { className: 'fports' }, ...f.ports.map((p) => port(p, f.capital, go)))
       : el('p', { className: 'calm', textContent: planned ? 'По воде ничего не повезут.' : 'По воде ничего не везли.' }),
     Object.values(f.land).some(Boolean) && el('div', { className: 'fland' }, icon('town'), el('small', { textContent: 'по суше' }), wares(f.land)),
-    f.riches && el('div', { className: 'fland' }, icon('gold'), el('small', { textContent: `богатства → ${f.riches.money}` }), wares(f.riches.goods)),
     f.lost.length > 0 && el('div', { className: 'flosts' }, el('h4', { textContent: planned ? 'Пропадёт' : 'Пропало' }), ...f.lost.map(loss)),
   ];
   return parts.filter((x): x is HTMLElement => !!x);

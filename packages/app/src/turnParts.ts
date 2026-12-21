@@ -3,6 +3,7 @@ import type { Order } from '@imp/rules';
 
 export const PARTS = [
   { id: 'summary', title: 'Сводка', sign: 'frame:log' },
+  { id: 'riches', title: 'Богатство', sign: 'gold' },
   { id: 'production', title: 'Производство', sign: 'Хозяйство' },
   { id: 'works', title: 'Работы на карте', short: 'Работы', sign: 'fig:units/engineer' },
   { id: 'market', title: 'Рынок', sign: 'Рынок' },
@@ -28,7 +29,7 @@ export const orderPart = (order: Order): Section => (typeof order.unit === 'stri
 
 /** Точные виды событий, что не идут за своим модулем. */
 const EVENTS: Readonly<Record<string, Section>> = {
-  'civilians/hired': 'production', 'stock/refused': 'production', 'stock/plundered': 'forces', 'navy/caught': 'haul',
+  'civilians/hired': 'production', 'stock/refused': 'production', 'stock/plundered': 'forces', 'navy/caught': 'haul', 'transport/riches': 'riches',
   'politics/captured': 'forces', 'trade/profit': 'market', 'civilians/bought': 'works',
 };
 const MODULES: Readonly<Record<string, Section>> = {
@@ -42,5 +43,5 @@ export const eventPart = (type: string): Section => EVENTS[type] ?? MODULES[type
 /** Статья денег (`ITEMS` в `turnMoney.ts`) — раздел. */
 export const ITEM_PART: Readonly<Record<string, Section>> = {
   industry: 'production', civilians: 'works', army: 'forces', navy: 'forces', technology: 'science', trade: 'market', sales: 'market',
-  diplomacy: 'countries', profit: 'countries', riches: 'haul', plunder: 'forces', interest: 'production',
+  diplomacy: 'countries', profit: 'countries', riches: 'riches', plunder: 'forces', interest: 'production',
 };

@@ -15,6 +15,7 @@ import { turnPlan, type PlanPart, type PlanRow, type Stuff, type TurnPlan } from
 import { WHY, lostCount, waterCount } from './freight.ts';
 import { freightView, wares } from './freightView.ts';
 import { PARTS, type Section } from './turnParts.ts';
+import { richesNumbers, richesView } from './richesView.ts';
 import { brief, tabBook, type Tab, type TabBook } from './turnTabs.ts';
 
 type Cell = { readonly x: number; readonly y: number };
@@ -108,12 +109,14 @@ export function turnSheet(): TurnSheet {
         idle > 0 ? el('button', { type: 'button', className: 'pidle', onclick: () => (close(), wait()) }, icon('work'), el('span', { textContent: `Ждут приказа: ${idle}` }), el('b', { textContent: 'К ним ›' })) : null,
         ...freight.lost.map((l) => el('button', { type: 'button', className: 'pbad', onclick: jump('haul') }, icon('ship:merchant'), el('span', { textContent: `Пропадёт: ${WHY[l.why]}` }), wares(l.goods, true))),
         el('div', { className: 'tbriefs' },
+          plan.riches ? brief('riches', richesNumbers(plan.riches), plan.riches.lostMoney > 0, jump('riches')) : null,
           ...plan.parts.map((p) => brief(p.id, numbers(p), false, jump(p.id))),
           waterCount(freight) + lost > 0 ? brief('haul', [el('b', { className: 'tcount', textContent: `${freight.used}/${freight.holds}` }), lost ? el('b', { className: 'tlost', textContent: `−${lost}` }) : null], lost > 0, jump('haul')) : null),
         plan.parts.length ? null : el('p', { className: 'calm', textContent: 'Приказов на этот ход нет.' }),
       ];
       const tabs: Tab[] = PARTS.map(({ id }): Tab => {
         if (id === 'summary') return { id, count: 0, bad: false, body: summary };
+        if (id === 'riches') return { id, count: plan.riches?.rows.length ?? 0, bad: (plan.riches?.lostMoney ?? 0) > 0, body: () => (plan.riches ? [richesView(plan.riches, true)] : []) };
         if (id === 'haul') return { id, count: freight.ports.length + freight.lost.length, bad: lost > 0, body: () => freightView(freight, true, toCell, transport(party, () => holds(party, (next) => ((keep = 'haul'), this.open(next, idle, go, wait, look, holds))))) };
         const part = parts.get(id);
         return { id, count: part?.rows.length ?? 0, bad: false, body: () => [el('div', { className: 'prows' }, ...(part?.rows ?? []).map((r) => row(r, toCell))), id === 'production' ? store(plan) : null] };

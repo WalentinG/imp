@@ -21,7 +21,7 @@ export const ITEMS: Readonly<Record<string, { sign: string; text: string }>> = {
   interest: { sign: 'money', text: 'Проценты по долгу' },
   sales: { sign: 'Рынок', text: 'Продажи' },
   profit: { sign: 'deed:colony', text: 'Доход колоний' },
-  riches: { sign: 'ship:merchant', text: 'Богатства' },
+  riches: { sign: 'gold', text: 'Богатства' },
   plunder: { sign: 'money', text: 'Добыча' },
 };
 

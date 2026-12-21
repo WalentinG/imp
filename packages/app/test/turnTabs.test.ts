@@ -14,11 +14,11 @@ const start = (): Party => begin(findWorld(1), 'england');
 const count = (b: Readonly<Record<string, number | undefined>>): number => Object.values(b).reduce<number>((s, n) => s + (n ?? 0), 0);
 
 test('Вкладки: одни на оба экрана, «Сводка» первой', () => {
-  assert.deepEqual(PARTS.map((p) => p.title), ['Сводка', 'Производство', 'Работы на карте', 'Рынок', 'Наука', 'Войска и флот', 'Страны', 'Перевозка']);
+  assert.deepEqual(PARTS.map((p) => p.title), ['Сводка', 'Богатство', 'Производство', 'Работы на карте', 'Рынок', 'Наука', 'Войска и флот', 'Страны', 'Перевозка']);
   assert.equal(orderPart({ power: 'england', order: 'improve', unit: 'u1', x: 1, y: 1 }), 'works');
   assert.equal(orderPart({ power: 'england', order: 'enlist', kind: 'levies', count: 1 }), 'forces');
   assert.equal(orderPart({ power: 'england', order: 'hire', kind: 'engineer' }), 'production');
-  assert.equal(eventPart('transport/riches'), 'haul');
+  assert.equal(eventPart('transport/riches'), 'riches');
   assert.equal(eventPart('navy/caught'), 'haul');
   assert.equal(eventPart('civilians/roadBuilt'), 'works');
   assert.equal(eventPart('industry/cut'), 'production');

@@ -19,6 +19,7 @@ import { knowledge } from './unknown.ts';
 import { orderCell } from './unitOrders.ts';
 import { eventPart, orderPart, type Section } from './turnParts.ts';
 import { shippedFreight, type Freight } from './freight.ts';
+import { shippedRiches, type RichesSum } from './riches.ts';
 import { powerName, word } from './words.ts';
 
 /** Порядок в итоге: важное, построенное, открытое, привезённое, проданное. */
@@ -50,6 +51,8 @@ export interface Report {
   readonly money: { readonly spent: readonly Coin[]; readonly got: readonly Coin[]; readonly now: number };
   /** Перевозка хода по портам; её не было — null. */
   readonly freight: Freight | null;
+  /** Богатства хода: что приехало, сколько денег дало и что пропало; не было — null. */
+  readonly riches: RichesSum | null;
 }
 
 type Data = Record<string, any>; // данные события описаны в api модуля-источника; здесь читаются только названные поля
@@ -181,7 +184,8 @@ export function report(party: Party): Report {
     lines.push({ rank: 4, part: 'market', tab: 'Рынок', sign: good, text: `${key} × ${count} по ${price} — ${side} ${sides.join(', ')}` });
   }
   const money = { ...moneyOf(party.events, me), now: (seen.state.modules[STOCK] as StockState)[me]?.money ?? 0 };
-  return { ending: endingOf(party), money, freight: shippedFreight(seen, me, events), lines: lines.map((line, i) => [line, i] as const).sort(([a, i], [b, j]) => a.rank - b.rank || i - j).map(([line]) => line) };
+  const freight = shippedFreight(seen, me, events);
+  return { ending: endingOf(party), money, freight, riches: shippedRiches(freight), lines: lines.map((line, i) => [line, i] as const).sort(([a, i], [b, j]) => a.rank - b.rank || i - j).map(([line]) => line) };
 }
 
 /** Отказ в приказе: `engine/orderRejected` и `<модуль>/orderDropped` несут приказ и причину. */

@@ -18,6 +18,8 @@ import { freightView } from './freightView.ts';
 import { ITEM_PART, PARTS, type Section } from './turnParts.ts';
 import { brief, tabBook, type Tab, type TabBook } from './turnTabs.ts';
 import type { Coin } from './turnMoney.ts';
+import type { RichesSum } from './riches.ts';
+import { richesNumbers, richesView } from './richesView.ts';
 
 export interface ReportActions {
   /** Строка ведёт на свою клетку или вкладку; экран итога перед этим закрывается. */
@@ -42,6 +44,8 @@ export interface ReportView {
   readonly lines: readonly Line[];
   /** Деньги хода: нет — таблички «Казна» нет. */
   readonly money?: Report['money'];
+  /** Богатства хода: нет — раздела «Богатство» нет. */
+  readonly riches?: RichesSum | null;
 }
 
 /** Товары строки картинками с числом. */
@@ -101,7 +105,8 @@ export function reportView(view: ReportView, go: (line: Line) => void, buttons: 
   const bad = view.lines.filter((line) => line.bad);
   const summary = (): (HTMLElement | null)[] => {
     shown = 0;
-    const briefs = PARTS.flatMap(({ id }) => (id === 'summary' || !of(id).length ? [] : [brief(id, numbers(id, of(id), view.money), of(id).some((l) => l.bad), () => book?.open(id))]));
+    const { riches } = view;
+    const briefs = PARTS.flatMap(({ id }) => (id === 'riches' && riches ? [brief(id, richesNumbers(riches), riches.lostMoney > 0, () => book?.open(id))] : id === 'summary' || !of(id).length ? [] : [brief(id, numbers(id, of(id), view.money), of(id).some((l) => l.bad), () => book?.open(id))]));
     return [
       purse(view.money),
       bad.length ? el('section', { className: 'part first' }, ...bad.map(row)) : null,
@@ -110,6 +115,7 @@ export function reportView(view: ReportView, go: (line: Line) => void, buttons: 
   };
   const tabs = PARTS.map(({ id }): Tab => {
     if (id === 'summary') return { id, count: 0, bad: false, body: summary };
+    if (id === 'riches') return { id, count: view.riches?.rows.length ?? 0, bad: (view.riches?.lostMoney ?? 0) > 0, body: () => (view.riches ? [richesView(view.riches, false)] : []) };
     const own = of(id);
     const body = (): HTMLElement[] => (shown = 0, id === 'haul' && freight ? freightView(freight, false, look) : [el('section', { className: 'part' }, ...own.map(row))]);
     return { id, count: own.length, bad: own.some((l) => l.bad), body };
@@ -130,7 +136,7 @@ export function reportScreen(actions: ReportActions): ReportScreen {
   return {
     root,
     open(party) {
-      const { ending, lines, money, freight } = report(party);
+      const { ending, lines, money, freight, riches } = report(party);
       const { turn, year } = party.game.state;
       const view: ReportView = {
         title: turn > 1 ? `Итог хода ${turn - 1}` : 'Первый ход',
@@ -140,6 +146,7 @@ export function reportScreen(actions: ReportActions): ReportScreen {
         endFlag: ending?.kind === 'lost' || ending?.kind === 'won' ? (politics(party.game).winner ?? party.me) : party.me,
         lines,
         money,
+        riches,
       };
       const buttons = ending
         ? [act('Новая партия', actions.toStart, true), act('Посмотреть карту', close)]
