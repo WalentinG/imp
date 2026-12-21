@@ -11,6 +11,8 @@ import { icon } from './icons.ts';
 import { dealCard, signed } from './marketCard.ts';
 import { lastTrades } from './marketLast.ts';
 import type { Party } from './party.ts';
+import { quickSale, RAW } from './quickSale.ts';
+import { sellButton } from './saleButtons.ts';
 import { checkDeal, dealOf, trade, tradePlanOf } from './tradeOrders.ts';
 import { word } from './words.ts';
 
@@ -20,7 +22,6 @@ export interface MarketScreen {
 }
 
 /** Полка сверху — изделия и лошади, снизу — сырьё: так в ряду по пять. */
-const RAW: readonly TradeGood[] = ['wool', 'cotton', 'timber', 'iron', 'coal', 'copper', 'tin', 'sugarCane', 'tobacco', 'furs'];
 const SHELVES: readonly (readonly TradeGood[])[] = [TRADE_GOODS.filter((good) => !RAW.includes(good)), RAW];
 
 /** Сколько занято из скольких: корабль — трюмы, весы — заявки. */
@@ -55,6 +56,8 @@ export function marketScreen(first: Party, actions: { draft(next: Draft): void }
     chosen ??= TRADE_GOODS.find((good) => dealOf(seen, draft, me, good)) ?? TRADE_GOODS.find((good) => shelf[good] > 0) ?? TRADE_GOODS[0];
     const lots = [...Object.values(bids), ...Object.values(offers)].reduce((sum, n) => sum + n, 0);
     const ties = [gauge('ship:merchant', lots, holdsOf(seen.state.modules[NAVY] as NavyState, me), 'трюмы'), gauge('Рынок', Object.keys(bids).length, bidLimit(seen.state.modules[TECHNOLOGY] as TechnologyState, me), 'заявки на покупку')];
+    const sale = quickSale(seen, draft, me);
+    if (sale.gain > 0) ties.push(sellButton(sale.gain, () => ((chosen = null), actions.draft(sale.draft))));
     fill(root,
       el('div', { className: 'left' },
         el('div', { className: 'topline' }, ...ties),

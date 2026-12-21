@@ -110,3 +110,8 @@ b.buy{background:#1f6b4c}b.sell{background:#9a6410}
   .places .goalbar{color:var(--ink);font-size:18px}.goalbar .goal .art .fig,.goalbar .goal .art .ico{width:46px;height:46px}.places .auto{font-size:19px}.places .left-over{font-size:17px}.places .left-over .ico{width:30px;height:30px}
   .tpath .tech-tile{width:54px;height:54px}.tpath .tech-tile .art .fig,.tpath .tech-tile .art .ico{width:42px;height:42px}.tpath .tech-tile .art>b{font-size:13px}
 }
+
+/* Путь к деньгам: «Продать» в «Рынке» и выручка в складе «Хозяйства» */
+.sale{display:inline-flex;align-items:center;gap:6px;padding:4px 14px 4px 16px;border:2px solid var(--gold);border-radius:20px;background:#fffaf0;color:var(--ink);font:700 18px/1 var(--sc);box-shadow:0 1px 3px #6b533040}
+.sale .ico{width:26px;height:26px}.sale b{font:700 20px/1 Alegreya,sans-serif;color:#1f6b4c}
+.sale:hover{background:#f3e6c6}

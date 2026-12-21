@@ -132,3 +132,7 @@ span.fig{display:grid;place-items:center}
 }
 /* Телефон боком: мастерские не сжимаются, а прокручиваются */
 @media (max-height:500px){.eco .list{flex:none}}
+
+/* Выручка рынка в конце склада, вид кнопки — .sale в book.css */
+.stock .sale.chip{justify-self:start;grid-column:span 2;padding:2px 10px;background:none;color:#fff;font-size:16px}.stock .sale.chip b{color:#9fe0bd}
+@media (min-width:1000px){.stock .sale.chip{color:var(--ink);background:#fffaf0}.stock .sale.chip b{color:#1f6b4c}}

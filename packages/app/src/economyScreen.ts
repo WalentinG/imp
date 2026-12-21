@@ -9,6 +9,8 @@ import { provisions, workforce } from './economySides.ts';
 import { workshops, type Opened } from './economyWorkshops.ts';
 import { icon } from './icons.ts';
 import type { Party } from './party.ts';
+import { quickSale } from './quickSale.ts';
+import { saleChip } from './saleButtons.ts';
 
 export interface EconomyScreen {
   readonly root: HTMLElement;
@@ -43,7 +45,7 @@ function keepMemory({ world, me }: Party, memory: Memory): void {
   } catch { /* не записалось — на экране всё равно открыто */ }
 }
 
-export function economyScreen(first: Party, actions: { draft(next: Draft): void }): EconomyScreen {
+export function economyScreen(first: Party, actions: { draft(next: Draft): void; market(): void }): EconomyScreen {
   let party = first;
   const memory = recallMemory(first);
   const opened: Opened = { row: null };
@@ -76,7 +78,7 @@ export function economyScreen(first: Party, actions: { draft(next: Draft): void 
     const { section } = memory;
     const scene: Scene = {
       seen: seenOf(now), me: now.me, draft: now.draft, set: actions.draft,
-      preview: (next) => (showStock(stock, scene, next), work.show(scene, next)),
+      preview: (next) => (showStock(stock, scene, next, saleChip(quickSale(scene.seen, next, now.me).total, actions.market)), work.show(scene, next)),
     };
     scene.preview(now.draft);
     fill(food, provisions(scene, now.events));

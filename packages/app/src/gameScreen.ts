@@ -15,6 +15,7 @@ import { mapView } from './mapView.ts';
 import { marketScreen } from './marketScreen.ts';
 import { powerName } from './names.ts';
 import { politics, type Party } from './party.ts';
+import { salesIncome } from './quickSale.ts';
 import { reportScreen } from './reportScreen.ts';
 import { scienceScreen } from './scienceScreen.ts';
 import { sidePanel } from './sidePanel.ts';
@@ -40,7 +41,7 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
   const strip = el('header', { className: 'strip' });
   const map = mapView((...tap) => card.pick(...tap), () => [strip, side.tools, dock]);
   const card = cellCard(party, { draft: (next) => show(actions.setDraft(next)), rest: (names) => show(actions.setResting(names)), mark: map.mark, focus: map.focus, menu: map.menu, waiting: (count) => ((idle = count), label()) });
-  const economy = economyScreen(party, { draft: (next) => show(actions.setDraft(next)) });
+  const economy = economyScreen(party, { draft: (next) => show(actions.setDraft(next)), market: () => open(TABS.indexOf('Рынок')) });
   const market = marketScreen(party, { draft: (next) => show(actions.setDraft(next)) });
   const science = scienceScreen(party, { draft: (next) => show(actions.setDraft(next)), study: (next, draft) => show(actions.setStudy(next, draft)) });
   const countries = countriesScreen(party, { draft: (next) => show(actions.setDraft(next)) });
@@ -97,6 +98,7 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
     const seen = seenOf(now);
     // Казна — за вычетом приказов хозяйства и дипломатии этого хода.
     const money = ((seen.state.modules[STOCK] as StockState)[me]?.money ?? 0) - (spending(seen, now.draft, me).money ?? 0) - countrySpending(seen, now.draft, me);
+    const income = salesIncome(seen, now.draft, me);
     const [held, goal] = [provincesHeld(game.state.settings, politics(game), me), provincesToWin(game.board, game.state.settings)];
     const flag = `art/flags/${me}.svg`;
     const who = (): HTMLElement => {
@@ -105,8 +107,8 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
       node.title = node.ariaLabel = `${powerName(me)}, ${game.state.year}: итог хода и выход к началу`;
       return node;
     };
-    const sum = (sign: string, text: string, name: string, className = ''): HTMLElement => el('span', { className, title: name, role: 'img', ariaLabel: name }, icon(sign), text);
-    const sums = (): HTMLElement[] => [sum('capital', `${held}/${goal}`, `области: ${held}, для победы нужно ${goal}`), sum('money', String(money), `казна: ${money}`, money < 0 ? 'owe' : '')];
+    const sum = (sign: string, text: string, name: string, className = '', gain = 0): HTMLElement => el('span', { className, title: name, role: 'img', ariaLabel: name }, icon(sign), text, gain > 0 && el('small', { className: 'gain', textContent: `+${gain.toLocaleString('ru-RU')}` }));
+    const sums = (): HTMLElement[] => [sum('capital', `${held}/${goal}`, `области: ${held}, для победы нужно ${goal}`), sum('money', String(money), income ? `казна: ${money}, продажи хода дадут ещё +${income}` : `казна: ${money}`, money < 0 ? 'owe' : '', income)];
     for (const line of [top, strip]) line.replaceChildren(who(), ...sums());
     side.realm(powerName(me), flag, `${game.state.year} год · ход ${game.state.turn}`, sums());
     map.show(game, me, now.draft);
