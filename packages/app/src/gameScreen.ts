@@ -95,7 +95,7 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
   // «Закончить ход» сперва открывает лист «Конец хода»: что будет и во что обойдётся; ход — его кнопкой.
   const finish = (): void => (open(0), show(actions.endTurn()), result.open(last));
   const sheet = turnSheet();
-  const end = button('', () => sheet.open(last, idle, finish, () => open(0)), 'turn');
+  const end = button('', () => (play('page'), sheet.open(last, idle, finish, () => open(0))), 'turn');
   end.append(el('img', { src: 'art/frame/turn.svg', alt: '' }), badge);
   /** Конец хода; кружок — сколько отрядов, полков и кораблей ждут приказа. */
   function label(): void {

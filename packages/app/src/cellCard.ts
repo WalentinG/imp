@@ -1,6 +1,7 @@
 // Карточка справа на карте, на телефоне под картой: выбранный отряд, очередь ждущих, полки и корабли клетки, сведения о клетке. Приказ дают касанием карты: что оно значит, решает `tapActions.ts`.
 // Панель отряда — `unitPanel.ts`, строки о полках и кораблях — `forceCard.ts`.
 import type { Order } from '@imp/rules';
+import { play } from './soundPlayer.ts';
 import { cellAt } from '@imp/rules/board';
 import { REGIMENTS, SHIPS } from '@imp/rules/content';
 import type { Unit } from '@imp/rules/modules/civilians';
@@ -295,6 +296,9 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
   const order = (what: Order): void => (what.unit ? give(what) : orderForces(putForce(party.draft, what)));
   /** Один приказ — сразу, выбор или отказ — меню у клетки. */
   function reply(answer: Answer, at: Point): void {
+    // Нельзя — тихое «нет»; выбор у клетки — щелчок; приказ звучит сам, когда ляжет в черновик.
+    if (!answer.acts.length || answer.blocked) play('nope');
+    else if (answer.acts.length > 1 || answer.ask) play('tick');
     if (answer.acts.length === 1 && !answer.ask) return order(answer.acts[0]!.order);
     question = { at, answer };
     render();
@@ -317,6 +321,7 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
       // Меню открыто, и той же клетки коснулись снова — закрыть.
       if (asked && asked.at.x === x && asked.at.y === y) return render();
       const select = (key: Key, at: Point): void => {
+        play('tick');
         [troops, picked, armed] = [key, { x: at.x, y: at.y }, true];
         choose(undefined);
       };
@@ -345,14 +350,14 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
         return choose(undefined);
       }
       const touched = body && mine && units.find((u) => u.kind === body.kind);
-      if (touched && unit?.kind !== touched.kind) return choose(touched, null);
+      if (touched && unit?.kind !== touched.kind) return (play('tick'), choose(touched, null));
       const self = free && units.includes(free);
       // Земля клетки с работой — приказ, даже если там стоит свой отряд; его фигура — выбрать его.
       const ground = hinted && !(who && who.x === x && who.y === y);
       if (answer && (self || !units.length || go || ground)) return reply(answer, at);
       // Того же корабля или полка коснулись снова, а сказать нечего: выбор прежний.
       if (ship || (mine?.kind === 'army' && go)) return render();
-      if (units.length) return choose(units[(units.findIndex((u) => u.id === chosen) + 1) % units.length], null);
+      if (units.length) return (play('tick'), choose(units[(units.findIndex((u) => u.id === chosen) + 1) % units.length], null));
       if (answer) return reply(answer, at);
       // Войска выбирает и клетка, где карта их рисует: издали фигур не видно. Прочие клетки области — только сведения.
       const seat = !!cell && stops.some((s) => s.at.x === x && s.at.y === y);

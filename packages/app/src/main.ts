@@ -7,7 +7,7 @@ import { startScreen } from './startScreen.ts';
 import { keep, recall } from './storage.ts';
 import { seenOf } from './draft.ts';
 import { play as sound } from './soundPlayer.ts';
-import { draftSound } from './sounds.ts';
+import { draftSound, turnSounds } from './sounds.ts';
 
 const app = document.querySelector<HTMLElement>('#app')!;
 const shelf = localStorage;
@@ -24,9 +24,7 @@ function play(party: Party, fresh = false): void {
       endTurn() {
         now = endTurn(now);
         keep(shelf, now);
-        // Ход закончен — колокол; открыли новые земли — следом труба.
-        sound('bell');
-        if (now.events.some((e) => e.type === 'civilians/discovered' && (e.data as { power?: string }).power === now.me)) sound('fanfare', 1.2);
+        for (const [name, delay] of turnSounds(now)) sound(name, delay);
         return now;
       },
       setDraft(draft) {
@@ -43,6 +41,7 @@ function play(party: Party, fresh = false): void {
       resign() {
         now = resign(now);
         keep(shelf, now);
+        sound('defeat');
         return now;
       },
       setResting(resting) {

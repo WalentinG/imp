@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { CIVILIANS, type CiviliansState } from '@imp/rules/modules/civilians';
 import { seenOf } from '../src/draft.ts';
 import { begin, findWorld } from '../src/party.ts';
-import { draftSound } from '../src/sounds.ts';
+import { draftSound, turnSounds } from '../src/sounds.ts';
 
 const ME = 'holland';
 const party = begin(findWorld(1), ME);
@@ -27,4 +27,13 @@ test('Звуки: у приказа свой звук, снятый приказ
   assert.equal(draftSound(seen, [], [{ power: ME, order: 'war', target: 'spain' }]), 'horn');
   assert.equal(draftSound(seen, [prospect], [prospect]), null);
   assert.equal(draftSound(seen, [prospect], []), 'cancel');
+});
+
+test('Звуки: конец хода — колокол; свой бой — пушки, открытые земли — труба, сдача — поражение', () => {
+  const battle = { type: 'army/battle', data: { attacker: 'spain', defender: ME } };
+  const found = { type: 'civilians/discovered', data: { power: ME, cells: [] } };
+  const other = { type: 'army/battle', data: { attacker: 'spain', defender: 'france' } };
+  assert.deepEqual(turnSounds({ ...party, events: [other] }).map(([s]) => s), ['bell']);
+  assert.deepEqual(turnSounds({ ...party, events: [battle, found] }).map(([s]) => s), ['bell', 'cannon', 'fanfare']);
+  assert.deepEqual(turnSounds({ ...party, resigned: true }).map(([s]) => s), ['bell', 'defeat']);
 });

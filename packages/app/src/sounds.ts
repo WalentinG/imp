@@ -3,11 +3,13 @@ import type { Game, Order } from '@imp/rules';
 import { cellAt } from '@imp/rules/board';
 import { CIVILIANS, type CiviliansState } from '@imp/rules/modules/civilians';
 import type { Draft } from './draft.ts';
+import { endingOf } from './ending.ts';
+import type { Party } from './party.ts';
 
 export type Sound =
   | 'chop' | 'pick' | 'hoe' | 'hammer' | 'rail' | 'steps' | 'coins' | 'quill' | 'anvil'
   | 'waves' | 'drum' | 'clash' | 'horn' | 'seal' | 'peace' | 'sleep' | 'wake' | 'cancel'
-  | 'bell' | 'fanfare' | 'page';
+  | 'bell' | 'fanfare' | 'page' | 'tick' | 'nope' | 'dawn' | 'cannon' | 'victory' | 'defeat';
 
 /** Строитель на клетке: лес рубят, руду бьют киркой, поле пашут, у скота ставят изгородь. */
 const BY_RESOURCE: Readonly<Record<string, Sound>> = {
@@ -44,4 +46,17 @@ export function draftSound(seen: Game, before: Draft, after: Draft): Sound | nul
   const added = after.filter((o) => !was.has(JSON.stringify(o)));
   if (added.length) return orderSound(seen, added[added.length - 1]!);
   return after.length < before.length ? 'cancel' : null;
+}
+
+/** Звуки конца хода по порядку, с задержкой в секундах: колокол; свой бой — дальние пушки; открытые земли — труба; конец партии — победа или поражение. */
+export function turnSounds(party: Party): [Sound, number][] {
+  const mine = (d: Record<string, unknown>, ...keys: string[]): boolean => keys.some((k) => d[k] === party.me);
+  const events = party.events.map((e) => [e.type, (e.data ?? {}) as Record<string, unknown>] as const);
+  const out: [Sound, number][] = [['bell', 0]];
+  let at = 1.1;
+  if (events.some(([t, d]) => (t === 'army/battle' && mine(d, 'attacker', 'defender')) || (t === 'navy/battle' && mine(d, 'seeker', 'found')))) out.push(['cannon', (at += 0.2) - 0.2]);
+  if (events.some(([t, d]) => t === 'civilians/discovered' && mine(d, 'power'))) out.push(['fanfare', (at += 1) - 1]);
+  const ending = endingOf(party)?.kind;
+  if (ending) out.push([ending === 'won' ? 'victory' : 'defeat', at]);
+  return out;
 }

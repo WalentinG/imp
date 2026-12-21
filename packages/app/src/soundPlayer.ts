@@ -8,7 +8,8 @@ let out: GainNode | null = null;
 let hiss: AudioBuffer | null = null;
 /** Громкость звука, который сейчас собирается: узкий шум тише тона, поэтому звуки выровнены на слух. */
 let level = 1;
-const LEVEL: Partial<Record<Sound, number>> = { hoe: 4, steps: 5, quill: 8, waves: 4, coins: 2, page: 4, fanfare: 3, sleep: 2, wake: 2, peace: 1.5, anvil: 1.3 };
+const last = new Map<Sound, number>();
+const LEVEL: Partial<Record<Sound, number>> = { tick: 3, cannon: 1, dawn: 1.5, victory: 2, hoe: 4, steps: 5, quill: 8, waves: 4, coins: 2, page: 4, fanfare: 3, sleep: 2, wake: 2, peace: 1.5, anvil: 1.3 };
 
 export const soundOn = (): boolean => {
   try { return localStorage.getItem(KEY) !== 'off'; } catch { return true; }
@@ -23,7 +24,7 @@ function audio(): AudioContext | null {
     if (!Ctor) return null;
     ctx = new Ctor();
     out = ctx.createGain();
-    out.gain.value = 0.45;
+    out.gain.value = 0.35;
     out.connect(ctx.destination);
     hiss = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const data = hiss.getChannelData(0);
@@ -110,6 +111,18 @@ const RECIPES: Readonly<Record<Sound, (a: AudioContext, t: number) => void>> = {
   bell: (a, t) => [[0.5, 3, 0.25], [1, 2.4, 0.3], [1.19, 1.6, 0.15], [1.5, 1.4, 0.12], [2, 1.2, 0.12], [2.74, 0.8, 0.06]].forEach(([k, end, peak]) => tone(a, t, 392 * k!, end!, peak!)),
   fanfare: (a, t) => [523, 659, 784, 1047].forEach((f, i) => tone(a, t + i * 0.14, f, i === 3 ? 0.7 : 0.18, 0.12, 'sawtooth', f, 0.02)),
   page: (a, t) => noise(a, t, 0.18, 0.15, 'bandpass', 1800, 0.9, 0.04, 4200),
+  tick: (a, t) => (tone(a, t, 900, 0.035, 0.12, 'triangle', 620), noise(a, t, 0.015, 0.08, 'bandpass', 2600, 2)),
+  nope: (a, t) => (tone(a, t, 233, 0.12, 0.22, 'sine', 196), tone(a, t + 0.11, 175, 0.18, 0.2, 'sine', 165)),
+  dawn: (a, t) => [392, 494, 587, 784].forEach((f, i) => tone(a, t + i * 0.09, f, 1.3 - i * 0.15, 0.1, 'triangle')),
+  cannon: (a, t) => [0, 0.55].forEach((d) => (noise(a, t + d, 0.9, 0.9, 'lowpass', jitter(220), 0.8, 0.01, 90), tone(a, t + d, 62, 0.7, 0.5, 'sine', 34))),
+  victory: (a, t) => {
+    [523, 659, 784].forEach((f, i) => tone(a, t + i * 0.16, f, 0.2, 0.12, 'triangle', f, 0.02));
+    [523, 659, 784, 1047].forEach((f) => (tone(a, t + 0.5, f, 1.6, 0.1, 'triangle', f, 0.03), tone(a, t + 0.5, f, 1.2, 0.025, 'sawtooth', f, 0.05)));
+  },
+  defeat: (a, t) => {
+    [440, 349, 294].forEach((f, i) => tone(a, t + i * 0.5, f, 0.8, 0.13, 'triangle', f, 0.05));
+    tone(a, t, 73, 2.2, 0.25, 'sine', 73, 0.3);
+  },
 };
 
 /** Сыграть звук; выключен, нет Web Audio — тишина. `delay` — через сколько секунд. */
@@ -117,6 +130,10 @@ export function play(sound: Sound | null, delay = 0): void {
   if (!sound || !soundOn()) return;
   const a = audio();
   if (!a) return;
+  // Тот же звук чаще раза в 0,12 с не повторяется: быстрые касания не трещат.
+  const when = a.currentTime + delay;
+  if (when - (last.get(sound) ?? -1) < 0.12) return;
+  last.set(sound, when);
   level = LEVEL[sound] ?? 1;
   RECIPES[sound](a, a.currentTime + 0.01 + delay);
 }

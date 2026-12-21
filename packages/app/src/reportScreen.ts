@@ -1,5 +1,6 @@
 // Экран итога хода: открывается сам после «Закончить ход». Разворот книги: слева — ход, год и власть над Старым Светом,
 // справа — события хода со знаками, сперва важное; в конце партии слева крупно — чем она кончилась. Строка боя открывает лист боя.
+import { play } from './soundPlayer.ts';
 import { battleSheet } from './battleSheet.ts';
 import { battleView } from './battleView.ts';
 import { el, fill } from './dom.ts';
@@ -110,7 +111,7 @@ export function reportScreen(actions: ReportActions): ReportScreen {
       };
       const buttons = ending
         ? [act('Новая партия', actions.toStart, true), act('Посмотреть карту', close)]
-        : [act('К началу', actions.toStart), act('Дальше', close, true)];
+        : [act('К началу', actions.toStart), act('Дальше', () => (close(), play('dawn')), true)];
       const leave = (line: Line): void => (close(), actions.go(line));
       /** Строка боя открывает лист боя поверх итога; с листа — на клетку области. */
       const go = (line: Line): void => {
