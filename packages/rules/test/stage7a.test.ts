@@ -13,7 +13,7 @@ const order = (name: string, fields: object): Order => ({ power: 'portugal', ord
 /** Лес (4,2) с дорогой, ткань из шерсти; наука на форт — на свои деньги, полки — по мере ткани и крестьян. */
 const SCRIPT: Readonly<Record<number, Order[]>> = {
   1: [research({ mineEngineering: 40 }), cmd('road', ENGINEER, 4, 3), cmd('move', BUILDER, 4, 2), order('enlist', { kind: 'pikemen', count: 1 }), order('recruit', { count: 1 })],
-  2: [cmd('improve', BUILDER), cmd('move', ENGINEER, 4, 3), order('march', { regiments: ['portugal-pikemen-1'], to: 2 })],
+  2: [cmd('improve', BUILDER), order('march', { regiments: ['portugal-pikemen-1'], to: 2 })],
   3: [cmd('road', ENGINEER, 4, 2), order('produce', { plan: { clothWool: 1 } })],
   4: [cmd('move', ENGINEER, 4, 4)],
   12: [cmd('fort', ENGINEER), order('enlist', { kind: 'bowmen', count: 1 }), order('enlist', { kind: 'levies', count: 1 })],

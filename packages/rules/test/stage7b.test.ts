@@ -23,9 +23,9 @@ const KNIGHTS = names('portugal', 'knights', 4);
 /** Португалия ведёт дорогу Лиссабон — (5,2) — Порту к лесу (4,1), Испания собирает лучников. */
 const SCRIPT: Readonly<Record<number, Order[]>> = {
   1: [cmd('road', ENGINEER, 4, 3), cmd('move', BUILDER, 4, 1), order('spain', 'recruit', { count: 3 }), order('spain', 'enlist', { kind: 'bowmen', count: 3 })],
-  2: [cmd('move', ENGINEER, 4, 3), cmd('improve', BUILDER), order('spain', 'enlist', { kind: 'bowmen', count: 3 })],
+  2: [cmd('improve', BUILDER), order('spain', 'enlist', { kind: 'bowmen', count: 3 })],
   3: [cmd('road', ENGINEER, 5, 2)],
-  4: [cmd('move', ENGINEER, 5, 2), cmd('move', BUILDER, 4, 4)],
+  4: [cmd('move', BUILDER, 4, 4)], // инженер уже на (5,2): Г20а
   5: [cmd('road', ENGINEER, 5, 1), foe('portugal', 'war', 'spain')],
   6: [cmd('move', ENGINEER, 4, 3), order('portugal', 'enlist', { kind: 'knights', count: 4 })],
   7: [hit(2, ...ARCHERS)],

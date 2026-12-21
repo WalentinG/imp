@@ -9,7 +9,7 @@ const order = (name: string, fields: object): Order => ({ power: 'portugal', ord
 /** Приказы по ходам: лес (4,2) и дорога к нему дают древесину, холмы (4,5) — вторую шерсть. */
 export const SCRIPT: Readonly<Record<number, Order[]>> = {
   1: [cmd('move', BUILDER, 4, 2), cmd('road', ENGINEER, 4, 3), order('hire', { kind: 'builder' }), order('recruit', { count: 1 })],
-  2: [cmd('improve', BUILDER), cmd('move', ENGINEER, 4, 3), cmd('move', BUILDER2, 4, 5)],
+  2: [cmd('improve', BUILDER), cmd('move', BUILDER2, 4, 5)], // инженер уже на (4,3): Г20а
   3: [cmd('road', ENGINEER, 4, 2), cmd('improve', BUILDER2), order('produce', { plan: { clothWool: 1 } })],
   6: [order('produce', { plan: { paper: 1, clothWool: 1 } })],
   10: [order('recruit', { count: 1 })],
