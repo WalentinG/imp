@@ -8,7 +8,7 @@ import { labor, peasantsAsked, shelfOf, spending } from './economyNeeds.ts';
 import { countOf, industry, lessonsOf, orderWith, withCount, type Line } from './economyOrders.ts';
 
 /** Что тратят на «Хозяйстве»: сырьё и товары рецептов, цены найма. Еде и богатствам на его складе не место. */
-const USED: ReadonlySet<string> = new Set(
+export const USED: ReadonlySet<string> = new Set(
   [...Object.values(RECIPES).flatMap(({ input, output }) => [...Object.keys(input), output]), ...[...Object.values(REGIMENTS), ...Object.values(SHIPS)].flatMap(({ cost }) => Object.keys(cost))]);
 
 /** Склад после приказов: что есть или просят, и сырьё открытых мастерских даже при нуле — видно, чего нет; меньше нуля — не хватает. Деньги показывает верх экрана. */

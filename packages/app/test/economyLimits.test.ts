@@ -71,3 +71,19 @@ test('Хозяйство: один вид на род, на верфи — че�
   assert.deepEqual(GROUPS.Флот.kinds(seenOf(wise), wise.me).map(({ of }) => of), ['clipper', 'steamship', 'raider', 'ironclad']);
   assert.deepEqual([...FLEET].sort(), [...SHIP_KINDS].sort());
 });
+
+test('Склад «Хозяйства»: все товары хозяйства — сырьё, потом изделия; закрытое наукой серое с именем науки, а товар на складе не закрыт', async () => {
+  const { shelfWares } = await import('../src/stockShelf.ts');
+  const p = party({ cotton: 0, sugar: 3 });
+  const wares = shelfWares(seenOf(p), p.draft, p.me);
+  const of = (good: string) => wares.find((w) => w.good === good)!;
+  assert.ok(wares.findIndex((w) => !w.raw) > wares.filter((w) => w.raw).length - 1);
+  assert.ok(['timber', 'iron', 'horses', 'cotton', 'furs'].every((g) => of(g)?.raw));
+  assert.ok(['lumber', 'steel', 'hats'].every((g) => of(g) && !of(g).raw));
+  assert.equal(of('cotton').shut, true);
+  assert.ok(of('cotton').tech);
+  assert.equal(of('timber').shut, false);
+  assert.equal(of('horses').shut, false);
+  assert.equal(of('sugar').shut, false, 'есть на складе — видно числом');
+  assert.equal(wares.some((w) => w.good === 'grain'), false, 'еда — в поле справа');
+});
