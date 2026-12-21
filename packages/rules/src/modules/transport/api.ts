@@ -4,10 +4,14 @@ import type { DeepReadonly, GameEvent, PowerId } from '../../core/index.ts';
 import type { Board, CellId } from '../../board/index.ts';
 import { CARRY, type Bundle } from '../../content/index.ts';
 import { lotOf, type CiviliansState } from '../civilians/api.ts';
-import { heldIn } from '../navy/api.ts';
+import { heldIn, holdsOf, type NavyState } from '../navy/api.ts';
 import { capitalOf, cellsOf, type PoliticsState } from '../politics/api.ts';
 import { roadLevel, type TechnologyState } from '../technology/api.ts';
+import type { Settings } from '../../engine/index.ts';
+import { ship, type Load } from './cargo.ts';
 import { network } from './network.ts';
+
+export type { Load } from './cargo.ts';
 
 export const TRANSPORT = 'transport';
 
@@ -74,6 +78,20 @@ export function freeHolds(events: readonly GameEvent[], power: PowerId): number 
   const booked = bookingOf(events, power);
   if (!booked) throw new Error(`transport: трюмы ${power} в этом ходу ещё не посчитаны`);
   return heldIn(events, power) - booked.holds;
+}
+
+/** Прогноз для экрана: что перевозка повезла бы державе, если бы ход начался сейчас, — тот же расчёт, что в фазе 0, с трюмами дома и нынешним делением (П5–П10). */
+export function cargoForecast(
+  board: Board,
+  settings: Settings,
+  politics: DeepReadonly<PoliticsState>,
+  land: DeepReadonly<CiviliansState>,
+  science: DeepReadonly<TechnologyState>,
+  navy: DeepReadonly<NavyState>,
+  transport: DeepReadonly<TransportState>,
+  power: PowerId,
+): Load {
+  return ship(board, settings, politics, land, science, power, holdsOf(navy, power), (transport.split[power] as Bundle | null | undefined) ?? null);
 }
 
 /** П1–П5, П7, П12, Ж6, Ж7: связь клеток державы со столицей. Уровень дорог — у науки (У19). */

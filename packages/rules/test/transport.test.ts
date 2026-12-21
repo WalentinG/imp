@@ -3,8 +3,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { resolveTurn, validate, type Game, type Order } from '../src/index.ts';
-import { links, type Booking, type Shipment, type TransportState } from '../src/modules/transport/api.ts';
-import { ENGINEER, at, built, civ, cmd, fleet, patch, pol, shelf, solo, staff, tec, turn } from './helpers.ts';
+import { cargoForecast, links, type Booking, type Shipment, type TransportState } from '../src/modules/transport/api.ts';
+import { ENGINEER, at, built, civ, cmd, fleet, nav, patch, pol, shelf, solo, staff, tec, turn } from './helpers.ts';
 
 const link = (game: Game, x: number, y: number) => links(game.board, pol(game), civ(game), tec(game), 'portugal').get(at(game, x, y))!;
 const shipped = (game: Game, orders: Order[] = []): Shipment =>
@@ -120,6 +120,15 @@ test('фаза 0: transport/booked называет трюмы, которые �
   assert.deepEqual(booked(game, [order]), { power: 'portugal', holds: 3, shipment: shipped(game, [order]), ports: [{ port: at(game, 1, 4), goods: { wool: 2, timber: 1 } }] });
   assert.equal(shipped(game, [order]).holdsUsed, 3);
   assert.equal(booked(turn(game, [order])).holds, 3); // деление держится
+});
+
+test('П9, П10: прогноз перевозки по состоянию совпадает с бронью хода, с трюмами дома и делением игрока', () => {
+  const forecast = (game: Game) => cargoForecast(game.board, game.state.settings, pol(game), civ(game), tec(game), nav(game), game.state.modules.transport as TransportState, 'portugal');
+  const game = built(solo(fleet(3)), PORT);
+  const { shipment, ports } = booked(game);
+  assert.deepEqual(forecast(game), { shipment, ports });
+  const kept = turn(game, [holds({ wool: 2, timber: 1 })]);
+  assert.deepEqual(forecast(kept).shipment, booked(kept).shipment);
 });
 
 test('П12: связь рвётся, если область на пути к столице захвачена, и возвращается, когда область отбита', () => {
