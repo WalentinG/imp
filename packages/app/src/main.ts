@@ -41,7 +41,6 @@ function play(party: Party, fresh = false): void {
       resign() {
         now = resign(now);
         keep(shelf, now);
-        sound('defeat');
         return now;
       },
       setResting(resting) {

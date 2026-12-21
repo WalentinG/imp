@@ -1,4 +1,5 @@
 // Вкладка «Хозяйство»: склад, разделы с иконками и поля — слева рабочие и труд, справа еда. На телефоне разделов пять, от 1000 точек — два: «Производство» и «Найм», а в «Найме» — свои четыре.
+import { play } from './soundPlayer.ts';
 import { button, el, fill } from './dom.ts';
 import { seenOf, type Draft } from './draft.ts';
 import { showStock, type Land } from './economyBar.ts';
@@ -63,6 +64,9 @@ export function economyScreen(first: Party, actions: { draft(next: Draft): void;
   const root = el('section', { className: 'eco' }, stock, tabs, kinds, work.root, body, food);
 
   function go(section: Section): void {
+    // Раздел звучит своим делом: мастерские — завод, вход в «Найм» и армия — марш, флот — волны, рабочие и отряды — шаги.
+    const from = memory.section;
+    if (section !== from) play(section === 'Мастерские' ? 'factory' : section === 'Армия' || from === 'Мастерские' ? 'army' : section === 'Флот' ? 'waves' : 'steps');
     memory.section = section;
     keepMemory(party, memory);
     show(party);

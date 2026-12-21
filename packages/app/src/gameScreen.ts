@@ -24,11 +24,14 @@ import { reportScreen } from './reportScreen.ts';
 import { scienceScreen } from './scienceScreen.ts';
 import { sidePanel } from './sidePanel.ts';
 import { play } from './soundPlayer.ts';
+import type { Sound } from './sounds.ts';
 import { turnSheet } from './turnSheet.ts';
 import { holdsWindow } from './holdsWindow.ts';
 
 /** Вкладки первой версии; первая — карта с карточкой клетки, у остальных своя панель в `panes`. «Книги» среди них нет: её разделы — кнопки в карточке своей столицы. */
 const TABS: readonly string[] = ['Карта', 'Хозяйство', 'Рынок', 'Наука', 'Страны'];
+/** Звук вкладки: «Хозяйство» — завод, «Рынок» — гул торга, «Страны» — печать; прочие — страница. */
+const TAB_SOUND: Readonly<Record<string, Sound>> = { Хозяйство: 'factory', Рынок: 'market', Страны: 'seal' };
 
 export interface GameActions {
   /** Считает ход и возвращает новую партию. */
@@ -131,7 +134,7 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
     refresh();
   };
   TABS.forEach((name, i) => {
-    const item = button('', () => (tab !== name && play('page'), open(i)));
+    const item = button('', () => (tab !== name && play(TAB_SOUND[name] ?? 'page'), open(i)));
     item.title = item.ariaLabel = name;
     item.append(icon(name)!);
     tabs.append(item);

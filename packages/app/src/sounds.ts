@@ -9,7 +9,7 @@ import type { Party } from './party.ts';
 export type Sound =
   | 'chop' | 'pick' | 'hoe' | 'hammer' | 'rail' | 'steps' | 'coins' | 'quill' | 'anvil'
   | 'waves' | 'drum' | 'clash' | 'horn' | 'seal' | 'peace' | 'sleep' | 'wake' | 'cancel'
-  | 'bell' | 'fanfare' | 'page' | 'tick' | 'nope' | 'dawn' | 'cannon' | 'victory' | 'defeat';
+  | 'fanfare' | 'page' | 'tick' | 'nope' | 'cannon' | 'victory' | 'factory' | 'army' | 'market';
 
 /** Строитель на клетке: лес рубят, руду бьют киркой, поле пашут, у скота ставят изгородь. */
 const BY_RESOURCE: Readonly<Record<string, Sound>> = {
@@ -48,15 +48,15 @@ export function draftSound(seen: Game, before: Draft, after: Draft): Sound | nul
   return after.length < before.length ? 'cancel' : null;
 }
 
-/** Звуки конца хода по порядку, с задержкой в секундах: колокол; свой бой — дальние пушки; открытые земли — труба; конец партии — победа или поражение. */
+/** Звуки конца хода по порядку, с задержкой в секундах: печать под приказами; свой бой — пушки; открытые земли — горн; победа — фанфара. Поражение молчит. */
 export function turnSounds(party: Party): [Sound, number][] {
   const mine = (d: Record<string, unknown>, ...keys: string[]): boolean => keys.some((k) => d[k] === party.me);
   const events = party.events.map((e) => [e.type, (e.data ?? {}) as Record<string, unknown>] as const);
-  const out: [Sound, number][] = [['bell', 0]];
-  let at = 1.1;
-  if (events.some(([t, d]) => (t === 'army/battle' && mine(d, 'attacker', 'defender')) || (t === 'navy/battle' && mine(d, 'seeker', 'found')))) out.push(['cannon', (at += 0.2) - 0.2]);
-  if (events.some(([t, d]) => t === 'civilians/discovered' && mine(d, 'power'))) out.push(['fanfare', (at += 1) - 1]);
+  const out: [Sound, number][] = [['seal', 0]];
+  let at = 0.7;
+  if (events.some(([t, d]) => (t === 'army/battle' && mine(d, 'attacker', 'defender')) || (t === 'navy/battle' && mine(d, 'seeker', 'found')))) out.push(['cannon', (at += 2) - 2]);
+  if (events.some(([t, d]) => t === 'civilians/discovered' && mine(d, 'power'))) out.push(['fanfare', (at += 2.4) - 2.4]);
   const ending = endingOf(party)?.kind;
-  if (ending) out.push([ending === 'won' ? 'victory' : 'defeat', at]);
+  if (ending === 'won') out.push(['victory', at]);
   return out;
 }
