@@ -1,6 +1,8 @@
 // Экран итога хода: открывается сам после «Закончить ход». Разворот книги: слева — ход, год и власть над Старым Светом,
-// справа — события хода со знаками, сперва важное; в конце партии слева крупно — чем она кончилась.
+// справа — события хода со знаками, сперва важное; в конце партии слева крупно — чем она кончилась. Строка боя открывает лист боя.
 import type { TechId } from '@imp/rules/content';
+import { battleSheet } from './battleSheet.ts';
+import { battleView } from './battleView.ts';
 import { FLAGS } from './countryParts.ts';
 import { el, fill } from './dom.ts';
 import type { ArtGroup } from './economyArt.ts';
@@ -77,7 +79,7 @@ function head({ title, year, me, ending, endFlag }: ReportView): HTMLElement {
 export function reportView(view: ReportView, go: (line: Line) => void, buttons: readonly HTMLElement[], aside: HTMLElement | null = null): HTMLElement[] {
   let shown = 0;
   const row = (line: Line): HTMLElement => {
-    const leads = !!(line.cell || line.tab);
+    const leads = !!(line.cell || line.tab || line.battle);
     const item = el(leads ? 'button' : 'div', { className: `line${line.bad ? ' hurt' : ''}${leads ? ' leads' : ''}`, title: line.text },
       el('span', { className: 'sig' }, signOf(line.sign) ?? el('i', { className: 'dot' })), words(line), leads && el('span', { className: 'to', textContent: '›' }));
     if (leads) item.onclick = () => go(line);
@@ -116,7 +118,14 @@ export function reportScreen(actions: ReportActions): ReportScreen {
       const buttons = ending
         ? [act('Новая партия', actions.toStart, true), act('Посмотреть карту', close)]
         : [act('К началу', actions.toStart), act('Дальше', close, true)];
-      fill(root, ...reportView(view, (line) => (close(), actions.go(line)), buttons, standingView(party, seenOf(party))));
+      const leave = (line: Line): void => (close(), actions.go(line));
+      /** Строка боя открывает лист боя поверх итога; с листа — на клетку области. */
+      const go = (line: Line): void => {
+        if (!line.battle) return leave(line);
+        const sheet = battleSheet(battleView(party, line.battle), () => sheet.remove(), line.cell ? () => (sheet.remove(), leave(line)) : null);
+        root.append(sheet);
+      };
+      fill(root, ...reportView(view, go, buttons, standingView(party, seenOf(party))));
       root.hidden = false;
       root.scrollTop = 0;
     },

@@ -1,5 +1,6 @@
 // Итог хода: события, которые игрок вправе видеть, строками по-русски; сперва важное. DOM нет.
 import type { GameEvent, Order } from '@imp/rules';
+import type { Battle } from '@imp/rules/modules/army';
 import type { Discovered } from '@imp/rules/modules/civilians';
 import type { Colonized } from '@imp/rules/modules/politics';
 import { allianceLine } from './allianceReport.ts';
@@ -31,6 +32,8 @@ export interface Line {
   readonly sign?: string;
   /** Товары строки числом: экран рисует их картинками вместо слов. */
   readonly goods?: Readonly<Record<string, number>>;
+  /** Бой за область: касание открывает отчёт о бое (`battleView.ts`), оттуда — на клетку. */
+  readonly battle?: Battle;
 }
 
 export interface Report {
@@ -54,7 +57,7 @@ const captured: Writer = (d, _, land) => ({ sign: `flag:${d.power}`, cell: land(
 const PUBLIC: Readonly<Record<string, Writer>> = {
   'diplomacy/war': (d) => ({ sign: 'deed:war', text: `Война: ${name(d.power)} объявляет войну, противник — ${name(d.to)}`, tab: 'Страны' }),
   'diplomacy/peace': (d) => ({ sign: 'deed:peace', text: `Мир: ${name(d.power)} — ${name(d.to)}`, tab: 'Страны' }),
-  'army/battle': (d, _, land) => ({ sign: 'arm:lineInfantry', cell: land(d.province).cell, text: `Бой за область ${land(d.province).name}: нападает ${name(d.attacker)}, защищается ${name(d.defender)} — ${d.won ? 'нападение удалось' : 'нападение отбито'}` }),
+  'army/battle': (d, _, land) => ({ sign: 'arm:lineInfantry', battle: d as Battle, cell: land(d.province).cell, text: `Бой за область ${land(d.province).name}: нападает ${name(d.attacker)}, защищается ${name(d.defender)} — ${d.won ? 'нападение удалось' : 'нападение отбито'}` }),
   'navy/battle': (d) => ({ sign: 'ship:battle', text: `Морской бой: ${name(d.seeker)} — ${name(d.found)}, победитель — ${name(d.winner)}` }),
   'army/captured': captured,
   'politics/captured': captured,
