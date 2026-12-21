@@ -62,7 +62,7 @@ export function scienceScreen(first: Party, actions: { draft(next: Draft): void;
 
     const places = Array.from({ length: Math.max(placesOf(own.known), projects.length) }, (_, i) => {
       const id = projects[i];
-      return id ? tile(id) : el('span', { className: 'tech-tile empty', title: 'Свободное место', role: 'img', ariaLabel: 'Свободное место' });
+      return id ? tile(id) : el('span', { className: 'tech-tile empty', title: 'Свободное место', role: 'img', ariaLabel: 'Свободное место' }, icon('Наука'));
     });
     // Цель и «Авто»; при «Авто» видно, сколько останется в казне после хозяйства, рынка, дипломатии и науки.
     const toggle = button('', () => actions.study({ goal, auto: !auto }), `auto${auto ? ' on' : ''}`);
@@ -96,7 +96,7 @@ export function scienceScreen(first: Party, actions: { draft(next: Draft): void;
       el('div', { className: 'left' },
         el('div', { className: 'branches' }, ...tabs),
         el('div', { className: 'chains' }, ...chainsOf(branch, overseas).map((ids) => el('div', { className: 'chain' }, ...ids.map(tile))))),
-      el('div', { className: 'right' }, scienceCard({ seen, me, draft, set, goal, auto, aim: (id) => actions.study({ goal: goal === id ? null : id, auto }), tree: () => ((tree = true), show(party)) }, chosen, stateOf(chosen), stateOf, pick)));
+      el('div', { className: 'right' }, scienceCard({ seen, me, draft, set, goal, auto, overseas, aim: (id) => actions.study({ goal: goal === id ? null : id, auto }), tree: () => ((tree = true), show(party)) }, chosen, stateOf(chosen), stateOf, pick)));
     veil?.remove();
     veil = tree ? document.body.appendChild(scienceTree(chosen, own.known, overseas, tile, () => ((tree = false), show(party)))) : null;
   }

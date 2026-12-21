@@ -6,6 +6,7 @@ import { check, type Draft } from './draft.ts';
 import { titled } from './economyParts.ts';
 import { icon } from './icons.ts';
 import { checkResearch, mostOf, researchPlanOf, science, startOf, stepOf, withResearch } from './researchOrders.ts';
+import { pathAround } from './sciencePath.ts';
 import { techPicture } from './techFace.ts';
 import { gives } from './techText.ts';
 import { word } from './words.ts';
@@ -33,9 +34,11 @@ export interface CardScene {
   aim(id: TechId): void;
   /** Открыть окно «Путь» выбранной науки. */
   tree(): void;
+  /** Открыт ли Новый Свет: от этого зависит, что наука откроет. */
+  readonly overseas: boolean;
 }
 
-export function scienceCard({ seen, me, draft, set, goal, auto, aim, tree }: CardScene, id: TechId, state: TechState, stateOf: (id: TechId) => TechState, pick: (id: TechId) => void): HTMLElement {
+export function scienceCard({ seen, me, draft, set, goal, auto, aim, tree, overseas }: CardScene, id: TechId, state: TechState, stateOf: (id: TechId) => TechState, pick: (id: TechId) => void): HTMLElement {
   const own = science(seen, me);
   const saved = own.saved[id] ?? 0;
   const put = (money: number | null): void => set(withResearch(seen, draft, me, id, money));
@@ -48,8 +51,8 @@ export function scienceCard({ seen, me, draft, set, goal, auto, aim, tree }: Car
       const verdict = check(seen, { power: me, order: 'research', plan: { [id]: 0 } });
       if (!missing.length) return [el('p', { className: 'soft', textContent: verdict.ok ? '' : plain(verdict.reason) })];
       return [el('div', { className: 'needs' }, el('span', { textContent: 'Сперва' }), ...missing.map((need) => {
-        const b = el('button', { type: 'button', className: `need ${stateOf(need)}`, onclick: () => pick(need) }, techPicture(need), el('span', { textContent: titled(word('tech', need)) }));
-        return b;
+        const name = titled(word('tech', need));
+        return el('button', { type: 'button', className: `need ${stateOf(need)}`, title: name, onclick: () => pick(need) }, techPicture(need), el('span', { textContent: name }));
       }))];
     }
     if (state === 'open') {
@@ -77,6 +80,16 @@ export function scienceCard({ seen, me, draft, set, goal, auto, aim, tree }: Car
     return [el('div', { className: 'pay' }, icon('money'), bar, shown, brass('undo', 'Снять проект', () => put(null)))];
   }
 
+  /** Ради чего изучать: науки, которым эта нужна, — значками (нажатая становится выбранной), а рядом «Путь» (всё дерево окном) и «Сделать целью». */
+  function opens(): HTMLElement {
+    const { after } = pathAround(id, own.known, overseas);
+    return el('div', { className: 'needs opens' }, after.length > 0 && el('span', { textContent: 'Откроет' }), ...after.map((next) => {
+      const name = titled(word('tech', next));
+      return el('button', { type: 'button', className: `need ${stateOf(next)}`, title: name, ariaLabel: name, onclick: () => pick(next) }, techPicture(next));
+    }), button('Путь', tree, 'aim-flag tree-open'),
+    state !== 'known' && button(id === goal ? '⚑ Цель' : '⚑ Сделать целью', () => aim(id), `aim-flag${id === goal ? ' on' : ''}`));
+  }
+
   return el('article', { className: `pick ${state}` },
     el('div', { className: 'face' }, techPicture(id)),
     el('div', { className: 'say' },
@@ -84,8 +97,6 @@ export function scienceCard({ seen, me, draft, set, goal, auto, aim, tree }: Car
       el('p', { textContent: titled(gives(id)) }),
       (state === 'going' || state === 'open') && el('div', { className: 'saved', title: `накоплено ${saved}; при ${2 * TECHS[id].price} открытие наверняка` }, icon('Наука'), progress(id, saved), el('b', { textContent: `${saved}/${2 * TECHS[id].price}` }))),
     ...control(),
-    el('div', { className: 'pick-acts' },
-      state !== 'known' && button(id === goal ? '⚑ Цель' : '⚑ Сделать целью', () => aim(id), `aim-flag${id === goal ? ' on' : ''}`),
-      button('Путь', tree, 'aim-flag tree-open')),
+    opens(),
     auto && state !== 'known' && el('p', { className: 'soft', textContent: 'Ручной вклад выключит «Авто».' }));
 }
