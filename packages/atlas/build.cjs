@@ -60,10 +60,13 @@ const table=rows.map((row,n)=>{
  return out
 })
 // Layer images are decoded by loadSprites, without reserving world variant IDs.
+// Все слои — PNG одного квадрата, 256 или 512: одна рамка, иначе форт сдвинет ядро.
+let citySide=0
 for(const file of fs.readdirSync('assets/cities').sort()){
  if(!file.endsWith('.png'))continue
- const bytes=fs.readFileSync('assets/cities/'+file)
- if(bytes.subarray(0,4).toString('hex')!==MAGIC.png||bytes.readUInt32BE(16)!==256||bytes.readUInt32BE(20)!==256)fail(file+' — нужен PNG 256×256')
+ const bytes=fs.readFileSync('assets/cities/'+file),side=bytes.readUInt32BE(16)
+ if(bytes.subarray(0,4).toString('hex')!==MAGIC.png||side!==bytes.readUInt32BE(20)||![256,512].includes(side))fail(file+' — нужен PNG 256×256 или 512×512')
+ if((citySide||=side)!==side)fail(file+' — '+side+'×'+side+', а прочие слои '+citySide+'×'+citySide+': у всех один размер')
  table.push({name:'city/'+file.slice(0,-4),url:'data:image/png;base64,'+bytes.toString('base64')})
 }
 fs.writeFileSync('dist/sprite-data.js',BUILT+'const spriteTable='+JSON.stringify(table)+';\n')

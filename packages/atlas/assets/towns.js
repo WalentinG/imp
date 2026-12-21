@@ -104,7 +104,7 @@ const capitals=new Map(Object.entries({
 const POWERS=new Set(['portugal','spain','england','france','holland','sweden'])
 const cityCache=new Map()
 const WALLS={town:.8,'town-up':.92}
-// Только сочетания, что есть на карте. Слои лежат в одной рамке 256×256: уровень форта не двигает ядро.
+// Только сочетания, что есть на карте. Слои лежат в одной квадратной рамке (256 или 512; числа ниже — в точках рамки 256): уровень форта не двигает ядро.
 function city(t,level,base){
  const country=capitals.get(t.id??t.name)
  if(!country&&t.type==='capital')return base
@@ -114,8 +114,9 @@ function city(t,level,base){
  const f=Number.isInteger(level)?Math.max(0,Math.min(3,level)):0
  const cityKey=kind+'/f'+f
  if(cityCache.has(cityKey))return cityCache.get(cityKey)
+ const N=sprite['city/'+kind].image.width,R=N/256
  const image=document.createElement('canvas')
- image.width=image.height=256
+ image.width=image.height=N
  const c=image.getContext('2d')
  // Стены нарисованы под столицу; у города меньше ядро — стены с пушками ужимаются к воротам (низ ядра, 128;203),
  // чтобы кольцо облегало дома, а не оставляло пустой двор. Ядро на месте при любом уровне.
@@ -123,17 +124,17 @@ function city(t,level,base){
  c.imageSmoothingQuality='high'
  for(const name of f?['back-f'+f,kind,'front-f'+f,'guns-f'+f]:[kind]){
   const img=sprite['city/'+name].image
-  if(name===kind)c.drawImage(img,0,0)
-  else c.drawImage(img,128*(1-k),203*(1-k),256*k,256*k)
+  if(name===kind)c.drawImage(img,0,0,N,N)
+  else c.drawImage(img,128*R*(1-k),203*R*(1-k),N*k,N*k)
  }
  const size=kind==='town'?178:kind==='town-up'?202:POWERS.has(country)?256:222
  const s={...sprite[like],image,cityKey,anchor:[.5,.87],cityScale:size/256,fortLevel:f}
  const contact=document.createElement('canvas')
- contact.width=contact.height=256
+ contact.width=contact.height=N
  const shadow=contact.getContext('2d')
  shadow.drawImage(image,0,0)
  shadow.globalCompositeOperation='source-in'
- shadow.fillStyle='#201909';shadow.fillRect(0,0,256,256)
+ shadow.fillStyle='#201909';shadow.fillRect(0,0,N,N)
  silhouettesForTown.set(s,contact)
  cityCache.set(cityKey,s)
  return s
