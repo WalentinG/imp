@@ -10,7 +10,8 @@
     "test": "npm run -s build && node test.cjs && node interaction.cjs && node cities.cjs && node map.cjs",
     "proof": "node proof.cjs",
     "ranges": "node ranges.cjs",
-    "show": "node show.cjs"
+    "show": "node show.cjs",
+    "groups": "node groups.cjs"
   },
   "devDependencies": {"@imp/bots":"*","@imp/rules":"*","@napi-rs/canvas":"0.1.100"}
 }
