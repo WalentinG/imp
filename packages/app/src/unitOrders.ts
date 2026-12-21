@@ -8,6 +8,8 @@ import { check, orderOf, woken, type Draft } from './draft.ts';
 import { offerAt } from './lots.ts';
 import { withTech, type TechRow } from './techText.ts';
 import { hiddenCells } from './unknown.ts';
+import { provinceName } from './places.ts';
+import { word } from './words.ts';
 
 /** Работа касанием клетки: первая, которую движок разрешает. */
 const TOUCH: Readonly<Record<string, readonly string[]>> = { builder: ['improve', 'town'], explorer: ['prospect'], engineer: ['road'], railBuilder: ['rail'], merchant: ['buy'] };
@@ -108,6 +110,24 @@ export function sleeping(seen: Game, draft: Draft, me: PowerId): Unit[] {
   return landOf(seen).units.filter((u) => u.power === me && u.asleep && !draft.some((o) => o.unit === u.id));
 }
 
-export const describe = (order: Order): string => (TEXT[order.order] ?? order.order) + (typeof order.x === 'number' ? ` в (${order.x}, ${order.y})` : '');
+/** Клетка приказа отряда: куда он идёт или где стоит. Строка листа и итога ведёт туда. */
+export function orderCell(seen: Game, order: Order): { x: number; y: number } | undefined {
+  if (typeof order.x === 'number' && typeof order.y === 'number') return { x: order.x, y: order.y };
+  const unit = typeof order.unit === 'string' ? landOf(seen).units.find((u) => u.id === order.unit) : undefined;
+  const cell = unit && seen.board.cells[unit.cell];
+  return cell && { x: cell.x, y: cell.y };
+}
+
+/** Приказ словами с местом: «идти, Кастилия», у улучшения — работа: «пшеница → ур. 2, Кастилия». Координат игрок не видит. */
+export function describe(seen: Game, order: Order): string {
+  const said = TEXT[order.order] ?? order.order;
+  const cell = typeof order.x === 'number' && typeof order.y === 'number' ? cellAt(seen.board, order.x, order.y) : undefined;
+  if (!cell) return said;
+  const place = cell.province ? `, ${provinceName(seen, order.power, cell.province)}` : '';
+  if (order.order !== 'improve') return said + place;
+  const land = landOf(seen);
+  const good = cell.terrain?.needsSurvey ? land.surveys[order.power]?.[cell.id] : cell.terrain?.resource;
+  return good ? `${word('good', good)} → ур. ${levelOf(land, cell.id) + 1}${place}` : said + place;
+}
 /** То же без клетки: на карте её видно. */
 export const shortly = (order: Order): string => TEXT[order.order] ?? order.order;

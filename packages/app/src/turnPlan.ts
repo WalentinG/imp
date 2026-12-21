@@ -16,7 +16,9 @@ import { orderSign } from './reportSigns.ts';
 import { researchPlanOf } from './researchOrders.ts';
 import { trade, tradePlanOf } from './tradeOrders.ts';
 import { tally, total, type Coin } from './turnMoney.ts';
-import { specOf } from './unitOrders.ts';
+import { PARTS, orderPart, type Section } from './turnParts.ts';
+import { plannedFreight, type Freight } from './freight.ts';
+import { orderCell, specOf } from './unitOrders.ts';
 import { powerName, word } from './words.ts';
 
 /** Товары, рабочие и деньги: чего сколько. */
@@ -31,8 +33,11 @@ export interface PlanRow {
   readonly gain?: Stuff;
   /** Статья денег (`ITEMS` в `turnMoney.ts`). */
   readonly item: string;
+  /** Клетка работы на карте: строка ведёт туда. */
+  readonly cell?: { readonly x: number; readonly y: number };
 }
 export interface PlanPart {
+  readonly id: Section;
   readonly title: string;
   readonly sign: string;
   readonly rows: readonly PlanRow[];
@@ -48,6 +53,8 @@ export interface TurnPlan {
   /** Товары со склада и изделия, всё вместе. */
   readonly goods: Stuff;
   readonly made: Stuff;
+  /** Перевозка хода: груз по портам и что пропадёт. */
+  readonly freight: Freight;
 }
 
 const times = (cost: Stuff, n: number): Stuff => Object.fromEntries(Object.entries(cost).map(([good, k]) => [good, (k ?? 0) * n]));
@@ -80,14 +87,19 @@ export function turnPlan(party: Party): TurnPlan {
   const { me } = party;
   const draft = party.study.auto ? autoPlan(party).draft : party.draft;
   const seen = seenOf(party);
-  const row = (o: Order, item: string): PlanRow => ({ sign: orderSign(seen, o) ?? 'work', text: titled(orderText(seen, o)), cost: o.unit ? (specOf(seen, o)?.cost ?? {}) : costOf(seen, o), item });
+  const row = (o: Order, item: string): PlanRow => {
+    const cell = o.unit ? orderCell(seen, o) : undefined;
+    return { sign: orderSign(seen, o) ?? 'work', text: titled(orderText(seen, o)), cost: o.unit ? (specOf(seen, o)?.cost ?? {}) : costOf(seen, o), item, ...(cell ? { cell } : {}) };
+  };
   const own = draft.filter((o) => o.power === me && o.order !== 'wake');
 
   const making = (Object.entries(planOf(seen, draft, me)) as [RecipeId, number][]).filter(([, n]) => n > 0)
     .map(([id, n]): PlanRow => ({ sign: `fig:goods/${RECIPES[id].output}`, text: `${titled(word('recipe', id))} × ${n}`, cost: times(RECIPES[id].input, n), gain: { [RECIPES[id].output]: n }, item: 'industry' }));
   const lessons = (Object.entries(lessonsOf(draft, me)) as [WorkerLevel, number][]).filter(([, n]) => n > 0)
     .map(([level, n]): PlanRow => ({ sign: `fig:workers/${level}`, text: `Обучить: ${word('worker', level)} × ${n}`, cost: times(WORKERS[level].cost, n), item: 'industry' }));
-  const hiring = [...lessons, ...own.filter((o) => HIRES[o.order] && o.order !== 'train').map((o) => row(o, HIRES[o.order]!))];
+  const hires = own.filter((o) => HIRES[o.order] && o.order !== 'train').map((o) => [o, row(o, HIRES[o.order]!)] as const);
+  const hiring = [...lessons, ...hires.filter(([o]) => orderPart(o) === 'production').map(([, r]) => r)];
+  const troops = hires.filter(([o]) => orderPart(o) === 'forces').map(([, r]) => r);
   const works = own.filter((o) => typeof o.unit === 'string').map((o) => row(o, 'civilians'));
   const science = Object.entries(researchPlanOf(seen, draft, me)).filter(([, money]) => money > 0)
     .map(([tech, money]): PlanRow => ({ sign: `tech:${tech}`, text: titled(word('tech', tech)), cost: { money }, item: 'technology' }));
@@ -102,24 +114,21 @@ export function turnPlan(party: Party): TurnPlan {
   const countries = [...own.filter((o) => ['consulate', 'embassy', 'join', 'pact', 'war', 'peace', 'ally', 'leave'].includes(o.order)).map((o) => row(o, 'diplomacy')), ...aid];
   const forces = own.filter((o) => FORCES.has(o.order) && typeof o.unit !== 'string').map((o) => row(o, o.order === 'upgrade' ? 'army' : 'navy'));
 
-  const parts: PlanPart[] = [
-    { title: 'Производство', sign: 'Хозяйство', rows: making },
-    { title: 'Найм', sign: 'fig:workers/peasant', rows: hiring },
-    { title: 'Работы на карте', sign: 'fig:units/engineer', rows: works },
-    { title: 'Наука', sign: 'Наука', rows: science },
-    { title: 'Рынок', sign: 'Рынок', rows: market },
-    { title: 'Страны', sign: 'Страны', rows: countries },
-    { title: 'Войска и флот', sign: 'arm:lineInfantry', rows: forces },
-  ].filter((part) => part.rows.length);
-  const rows = parts.flatMap((part) => part.rows);
-  const spent = tally(rows.map((r) => [r.item, r.cost.money ?? 0] as const));
-  const got = tally(rows.map((r) => [r.item, r.gain?.money ?? 0] as const));
+  const rows: Readonly<Record<Section, readonly PlanRow[]>> = {
+    production: [...making, ...hiring], works, market, science, forces: [...troops, ...forces], countries, haul: [],
+  };
+  const parts: PlanPart[] = PARTS.filter((p) => p.id !== 'summary' && rows[p.id as Section].length)
+    .map((p) => ({ id: p.id as Section, title: p.title, sign: p.sign, rows: rows[p.id as Section] }));
+  const all = parts.flatMap((part) => part.rows);
+  const spent = tally(all.map((r) => [r.item, r.cost.money ?? 0] as const));
+  const got = tally(all.map((r) => [r.item, r.gain?.money ?? 0] as const));
   const now = shelfOf(seen, me).money;
   return {
     parts, spent, got, now,
     after: now - total(spent) + total(got),
     about: market.length > 0,
-    goods: goodsOnly(rows.reduce<Stuff>((sum, r) => add(sum, r.cost), {})),
-    made: goodsOnly(rows.reduce<Stuff>((sum, r) => add(sum, r.gain ?? {}), {})),
+    goods: goodsOnly(all.reduce<Stuff>((sum, r) => add(sum, r.cost), {})),
+    made: goodsOnly(all.reduce<Stuff>((sum, r) => add(sum, r.gain ?? {}), {})),
+    freight: plannedFreight(seen, me),
   };
 }

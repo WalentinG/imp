@@ -1,5 +1,5 @@
 // Экран итога хода: открывается сам после «Закончить ход». Разворот книги: слева — ход, год и власть над Старым Светом,
-// справа — события хода со знаками, сперва важное; в конце партии слева крупно — чем она кончилась. Строка боя открывает лист боя.
+// справа — события хода вкладками (`turnTabs.ts`), «Сводка» первой; в конце партии слева крупно — чем она кончилась. Строка боя открывает лист боя.
 import { play } from './soundPlayer.ts';
 import { battleSheet } from './battleSheet.ts';
 import { battleView } from './battleView.ts';
@@ -14,6 +14,11 @@ import { flagImg, signOf } from './signView.ts';
 import { standingView } from './standingView.ts';
 import { ledger } from './moneyView.ts';
 import { RANKS, report, type Line, type Report } from './turnReport.ts';
+import type { Freight } from './freight.ts';
+import { freightView } from './freightView.ts';
+import { ITEM_PART, PARTS, type Section } from './turnParts.ts';
+import { brief, tabBook, type Tab, type TabBook } from './turnTabs.ts';
+import type { Coin } from './turnMoney.ts';
 
 export interface ReportActions {
   /** Строка ведёт на свою клетку или вкладку; экран итога перед этим закрывается. */
@@ -68,8 +73,21 @@ function head({ title, year, me, ending, endFlag }: ReportView): HTMLElement {
   return el('div', { className: `end ${ending.kind}` }, el('span', { className: 'framed' }, flagImg(endFlag)), el('h2', { textContent: said }), after && el('p', { textContent: after[0]!.toUpperCase() + after.slice(1) }), crest);
 }
 
-/** Левая и правая страницы и кнопки. `aside` — что ещё на левой (власть над Старым Светом). */
-export function reportView(view: ReportView, go: (line: Line) => void, buttons: readonly HTMLElement[], aside: HTMLElement | null = null): HTMLElement[] {
+/** Числа раздела для сводки: строк, деньги статей раздела и до четырёх товаров. */
+function numbers(id: Section, own: readonly Line[], money: ReportView['money']): HTMLElement[] {
+  const coins = (list: readonly Coin[] = []): number => list.filter((c) => ITEM_PART[c.key] === id).reduce((sum, c) => sum + c.n, 0);
+  const net = coins(money?.got) - coins(money?.spent);
+  const goods: Record<string, number> = {};
+  for (const line of own) if (!line.bad) for (const [good, n] of Object.entries(line.goods ?? {})) goods[good] = (goods[good] ?? 0) + n;
+  return [
+    el('b', { className: 'tcount', textContent: String(own.length) }),
+    net ? el('span', { className: `amt${net < 0 ? ' minus' : ''}` }, icon('money'), el('b', { textContent: `${net > 0 ? '+' : '−'}${Math.abs(net)}` })) : null,
+    ...Object.entries(goods).slice(0, 4).map(([good, n]) => el('span', { className: 'amt' }, figure('goods', good), el('b', { textContent: String(n) }))),
+  ].filter((x): x is HTMLElement => !!x);
+}
+
+/** Левая и правая страницы и кнопки. Справа — вкладки: «Сводка» (казна, плохое, строка на раздел) и разделы. `aside` — что ещё на левой. */
+export function reportView(view: ReportView, go: (line: Line) => void, buttons: readonly HTMLElement[], aside: HTMLElement | null = null, freight: Freight | null = null, look: (cell: { x: number; y: number }) => void = () => {}): HTMLElement[] {
   let shown = 0;
   const row = (line: Line): HTMLElement => {
     const leads = !!(line.cell || line.tab || line.battle);
@@ -79,13 +97,28 @@ export function reportView(view: ReportView, go: (line: Line) => void, buttons: 
     item.style.setProperty('--i', String(shown++));
     return item;
   };
-  const parts = RANKS.flatMap((name, rank) => {
-    const own = view.lines.filter((line) => line.rank === rank);
-    return own.length ? [el('section', { className: rank ? 'part' : 'part first' }, el('h3', { textContent: name }), ...own.map(row))] : [];
+  const of = (id: Section): Line[] => view.lines.filter((line) => (line.part ?? 'countries') === id);
+  let book: TabBook | undefined;
+  const bad = view.lines.filter((line) => line.bad);
+  const summary = (): (HTMLElement | null)[] => {
+    shown = 0;
+    const briefs = PARTS.flatMap(({ id }) => (id === 'summary' || !of(id).length ? [] : [brief(id, numbers(id, of(id), view.money), of(id).some((l) => l.bad), () => book?.open(id))]));
+    return [
+      purse(view.money),
+      bad.length ? el('section', { className: 'part first' }, ...bad.map(row)) : null,
+      briefs.length ? el('div', { className: 'tbriefs' }, ...briefs) : el('p', { className: 'calm', textContent: 'Ничего заметного не случилось.' }),
+    ];
+  };
+  const tabs = PARTS.map(({ id }): Tab => {
+    if (id === 'summary') return { id, count: 0, bad: false, body: summary };
+    const own = of(id);
+    const body = (): HTMLElement[] => (shown = 0, id === 'haul' && freight ? freightView(freight, false, look) : [el('section', { className: 'part' }, ...own.map(row))]);
+    return { id, count: own.length, bad: own.some((l) => l.bad), body };
   });
+  book = tabBook(tabs);
   return [
     el('div', { className: 'left' }, head(view), aside),
-    el('div', { className: 'right' }, el('div', { className: 'parts' }, purse(view.money), ...(parts.length ? parts : [el('p', { className: 'calm', textContent: 'Ничего заметного не случилось.' })]))),
+    el('div', { className: 'right' }, book.root),
     el('div', { className: 'leave' }, ...buttons),
   ];
 }
@@ -98,7 +131,7 @@ export function reportScreen(actions: ReportActions): ReportScreen {
   return {
     root,
     open(party) {
-      const { ending, lines, money } = report(party);
+      const { ending, lines, money, freight } = report(party);
       const { turn, year } = party.game.state;
       const view: ReportView = {
         title: turn > 1 ? `Итог хода ${turn - 1}` : 'Первый ход',
@@ -119,7 +152,7 @@ export function reportScreen(actions: ReportActions): ReportScreen {
         const sheet = battleSheet(battleView(party, line.battle), () => sheet.remove(), line.cell ? () => (sheet.remove(), leave(line)) : null);
         root.append(sheet);
       };
-      fill(root, ...reportView(view, go, buttons, standingView(party, seenOf(party))));
+      fill(root, ...reportView(view, go, buttons, standingView(party, seenOf(party)), freight, (cell) => leave({ rank: 3, text: '', cell })));
       root.hidden = false;
       root.scrollTop = 0;
     },

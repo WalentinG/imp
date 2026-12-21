@@ -44,7 +44,7 @@ test('Часть 5: у отряда один приказ, новый замен
   const builder = unit(party, 'builder');
   const draft = put(put([], aimed(builder, 'move', 1, 1)), aimed(builder, 'move', 2, 2));
   assert.equal(draft.length, 1);
-  assert.equal(describe(orderOf(draft, builder.id)!), 'идти в (2, 2)');
+  assert.match(describe(seenOf(party), orderOf(draft, builder.id)!), /^идти(, [^()\d]+)?$/, 'место словами, без координат');
   assert.deepEqual(drop(draft, builder.id), []);
 });
 

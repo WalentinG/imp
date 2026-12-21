@@ -16,6 +16,9 @@ import { allianceSign, orderSign } from './reportSigns.ts';
 import { NEW_WORLD, colonyLine, discoveries } from './newWorldReport.ts';
 import { moneyOf, type Coin } from './turnMoney.ts';
 import { knowledge } from './unknown.ts';
+import { orderCell } from './unitOrders.ts';
+import { eventPart, orderPart, type Section } from './turnParts.ts';
+import { shippedFreight, type Freight } from './freight.ts';
 import { powerName, word } from './words.ts';
 
 /** Порядок в итоге: важное, построенное, открытое, привезённое, проданное. */
@@ -36,6 +39,8 @@ export interface Line {
   readonly goods?: Readonly<Record<string, number>>;
   /** Бой за область: касание открывает отчёт о бое (`battleView.ts`), оттуда — на клетку. */
   readonly battle?: Battle;
+  /** Вкладка строки (`turnParts.ts`); `report` ставит её каждой. */
+  readonly part?: Section;
 }
 
 export interface Report {
@@ -43,6 +48,8 @@ export interface Report {
   readonly lines: readonly Line[];
   /** Деньги хода по статьям и что в казне теперь. */
   readonly money: { readonly spent: readonly Coin[]; readonly got: readonly Coin[]; readonly now: number };
+  /** Перевозка хода по портам; её не было — null. */
+  readonly freight: Freight | null;
 }
 
 type Data = Record<string, any>; // данные события описаны в api модуля-источника; здесь читаются только названные поля
@@ -98,12 +105,16 @@ const OWN: Readonly<Record<string, readonly [rank: number, write: Writer]>> = {
   'industry/produced': [1, (d) => ({ sign: 'Хозяйство', goods: d.goods, text: `Произведено: ${bundleText(d.goods)}`, tab: 'Хозяйство' })],
   'technology/learned': [2, (d) => ({ sign: `tech:${d.tech}`, text: `Открыта наука: ${word('tech', d.tech)}`, tab: 'Наука' })],
   'diplomacy/opened': [2, (d) => ({ sign: `deed:${d.mission}`, text: `Открыто ${word('mission', d.mission)}: ${name(d.minor)}`, tab: 'Страны' })],
+  'navy/caught': [3, (d) => ({ sign: 'ship:battle', bad: true, goods: d.goods, text: `Груз перехвачен: ${bundleText(d.goods)} — ${name(d.hunter)}` })],
   'transport/shipped': [3, (d) => {
     const [came, lost] = [bundleText({ ...d.byLand, ...sum(d.byLand, d.byWater) }), bundleText(d.lost)];
     const goods = { ...d.byLand, ...sum(d.byLand, d.byWater) };
     return came || lost ? { sign: 'ship:merchant', ...(lost ? {} : { goods }), text: [came && `Привезено: ${came}`, lost && `не вывезено: ${lost}`].filter(Boolean).join('; '), tab: 'Хозяйство' } : null;
   }],
 };
+
+/** Поле `cell`, только если клетка есть. */
+const placed = (cell: Line['cell']): Pick<Line, 'cell'> => (cell ? { cell } : {});
 
 const sum = (a: Record<string, number> = {}, b: Record<string, number> = {}): Record<string, number> =>
   Object.fromEntries(Object.entries(b).map(([good, n]) => [good, n + (a[good] ?? 0)]));
@@ -129,9 +140,16 @@ export function report(party: Party): Report {
   for (const event of events) {
     const d = (event.data ?? {}) as Data;
     const refused = refusal(event, d);
+    const before = lines.length;
+    const part = refused ? orderPart(refused.order) : eventPart(event.type);
+    tell(event, d, refused);
+    for (let i = before; i < lines.length; i++) lines[i] = { part, ...lines[i]! };
+  }
+  /** Строки одного события. */
+  function tell(event: GameEvent, d: Data, refused: ReturnType<typeof refusal>): void {
     const alliance = allianceLine(event, me, events);
     if (refused) {
-      if (refused.order.power === me) lines.push({ rank: 0, bad: true, sign: orderSign(seen, refused.order), text: `Отказ: ${orderText(seen, refused.order)} — ${plain(refused.reason)}` });
+      if (refused.order.power === me) lines.push({ rank: 0, bad: true, sign: orderSign(seen, refused.order), ...placed(orderCell(seen, refused.order)), text: `Отказ: ${orderText(seen, refused.order)} — ${plain(refused.reason)}` });
     } else if (event.type === 'stock/refused') {
       if (d.power === me && !REPEATED.test(d.id)) lines.push({ rank: 0, bad: true, tab: 'Хозяйство', sign: 'Хозяйство', text: `Склад отказал: ${claimText(d.id)} — ${d.reason}${bundleText(d.cost) ? ` (нужно: ${bundleText(d.cost)})` : ''}` });
     } else if (event.type === 'diplomacy/peaceOffered' && d.to === me) {
@@ -150,7 +168,7 @@ export function report(party: Party): Report {
     } else if (event.type === 'stock/plundered') {
       lines.push({ rank: 0, sign: 'money', ...(d.from === me ? { bad: true as const } : {}), text: `Казна разграблена: ${name(d.from)} теряет ${d.money}, получает ${name(d.power)}` });
     } else if (PUBLIC[event.type]) {
-      if (event.type === 'army/captured' && retaken.has(d.province)) continue; // то же самое скажет politics/captured
+      if (event.type === 'army/captured' && retaken.has(d.province)) return; // то же самое скажет politics/captured
       lines.push({ rank: 0, ...PUBLIC[event.type]!(d, at, land)! });
     } else if (OWN[event.type] && d.power === me) {
       const [rank, write] = OWN[event.type]!;
@@ -160,10 +178,10 @@ export function report(party: Party): Report {
   }
   for (const [key, { good, sold, price, count, with: sides }] of deals) {
     const side = `${sold ? 'покупател' : 'продав'}${sides.length > 1 ? (sold ? 'и' : 'цы') : sold ? 'ь' : 'ец'}`;
-    lines.push({ rank: 4, tab: 'Рынок', sign: good, text: `${key} × ${count} по ${price} — ${side} ${sides.join(', ')}` });
+    lines.push({ rank: 4, part: 'market', tab: 'Рынок', sign: good, text: `${key} × ${count} по ${price} — ${side} ${sides.join(', ')}` });
   }
   const money = { ...moneyOf(party.events, me), now: (seen.state.modules[STOCK] as StockState)[me]?.money ?? 0 };
-  return { ending: endingOf(party), money, lines: lines.map((line, i) => [line, i] as const).sort(([a, i], [b, j]) => a.rank - b.rank || i - j).map(([line]) => line) };
+  return { ending: endingOf(party), money, freight: shippedFreight(seen, me, events), lines: lines.map((line, i) => [line, i] as const).sort(([a, i], [b, j]) => a.rank - b.rank || i - j).map(([line]) => line) };
 }
 
 /** Отказ в приказе: `engine/orderRejected` и `<модуль>/orderDropped` несут приказ и причину. */

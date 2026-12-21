@@ -11,7 +11,8 @@ import type { Point } from './forceOrders.ts';
 import { offerAt } from './lots.ts';
 import { oreName, powerName, unitName, workName } from './names.ts';
 import { provinceName } from './places.ts';
-import { townName } from './words.ts';
+import { townName, word } from './words.ts';
+import { forecast } from './haul.ts';
 
 export interface CellInfo {
   /** Строки карточки сверху вниз. */
@@ -32,7 +33,7 @@ export function cellInfo(game: Game, seen: Game, me: PowerId, x: number, y: numb
   const view = draftBoard(viewFor(game, me), seen, me, marks);
   const key = `${x},${y}`;
   if (!cell?.terrain) return { lines: ['Здесь ничего нет.'], units: [] };
-  if (view.hidden.includes(key)) return { lines: [`Не открыто · (${x}, ${y})`], units: [] };
+  if (view.hidden.includes(key)) return { lines: ['Не открыто'], units: [] };
   const land = civilians(seen);
   const { terrain } = cell;
   const at = <T extends { x: number; y: number }>(list: readonly T[]): T[] => list.filter((item) => item.x === x && item.y === y);
@@ -65,13 +66,20 @@ export function cellInfo(game: Game, seen: Game, me: PowerId, x: number, y: numb
     ...at(view.armies).map((a) => `полков: ${a.size} (${powerName(a.owner)}${ordered(a)})`),
     ...at(view.fleets).map((f) => `кораблей: ${f.size} (${powerName(f.owner)}${ordered(f)})`),
   ];
+  const ships = shipsOut(seen, me, cell.id);
   const works = land.works.filter((w) => w.cell === cell.id || w.to === cell.id).map((w) => `${workName(w.kind)}, осталось ходов: ${w.turnsLeft}`);
 
   const join = (parts: readonly (string | null)[]): string => parts.filter(Boolean).join(' · ');
   return {
-    lines: [join([...first, `(${x}, ${y})`]), join([whose, `стоит: ${stand.join(', ') || 'никого'}`]), ...(carry ? [carry] : []), ...(sale ? [sale] : []), ...(works.length ? [`строится: ${works.join('; ')}`] : [])],
+    lines: [join(first), join([whose, `стоит: ${stand.join(', ') || 'никого'}`]), ...(carry ? [carry] : []), ...(ships ? [ships] : []), ...(sale ? [sale] : []), ...(works.length ? [`строится: ${works.join('; ')}`] : [])],
     units: land.units.filter((u) => u.power === me && same(placeOf(seen, marks, u))),
   };
+}
+
+/** Свой порт: что он отгрузит в столицу в этот ход (прогноз перевозки); нечего — null. */
+export function shipsOut(seen: Game, me: PowerId, id: CellId): string | null {
+  const load = forecast(seen, me).ports.find((p) => p.port === id);
+  return load ? `отгрузит в этот ход: ${Object.entries(load.goods).map(([good, n]) => `${word('good', good)} ${n}`).join(', ')}` : null;
 }
 
 /** П5, П6: чем товар своей клетки едет на склад и сколько доедет. Уровни 0, 1, 2, 4; по воде — через порт. */

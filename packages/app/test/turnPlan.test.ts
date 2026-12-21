@@ -17,7 +17,7 @@ test('Конец хода: разделы приказов с ценой, тра
   draft = withLot(seen, draft, p.me, 'offers', 'paper', 2);
   draft = [...draft, { power: p.me, order: 'hire', kind: 'engineer' }];
   const plan = turnPlan({ ...p, draft });
-  assert.deepEqual(plan.parts.map((part) => part.title), ['Производство', 'Найм', 'Рынок']);
+  assert.deepEqual(plan.parts.map((part) => part.title), ['Производство', 'Рынок'], 'найм рабочих и отрядов — в «Производстве»');
   const price = (trade(seen).prices as Record<string, number>).paper!;
   assert.equal(plan.now, 2500);
   assert.equal(total(plan.got), 2 * price);

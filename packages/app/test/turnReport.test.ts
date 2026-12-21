@@ -14,6 +14,7 @@ import { readSign } from '../src/reportSigns.ts';
 import { report, type Line } from '../src/turnReport.ts';
 import { TECH_IDS } from '@imp/rules/content';
 import { aimed } from '../src/unitOrders.ts';
+import { provinceName } from '../src/places.ts';
 
 const start = (): Party => {
   const found = findWorld(1);
@@ -65,7 +66,8 @@ test('Часть 10: второй свой отряд, посланный в т�
   const after = endTurn(party, orders);
   const refused = texts(after).filter((text) => text.startsWith('Отказ'));
   assert.equal(refused.length, 1);
-  assert.ok(refused[0]!.endsWith(`, идти в (${cell.x}, ${cell.y}) — клетка занята`), refused[0]);
+  assert.ok(refused[0]!.endsWith(`, идти, ${provinceName(seen, party.me, cell.province)} — клетка занята`), refused[0]);
+  assert.deepEqual(report(after).lines.find((l) => l.text === refused[0])!.cell, { x: cell.x, y: cell.y }, 'отказ ведёт на клетку');
   assert.equal(civilians(seenOf(after)).units.filter((u) => u.cell === cell.id).length, 1);
 });
 

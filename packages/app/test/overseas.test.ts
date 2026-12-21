@@ -65,7 +65,7 @@ test('Новый Свет: купец покупает клетку с карт�
   // Г15: купец покупает издалека, в тот же ход.
   const buy = buying(party, farm);
   assert.equal(buy.verdict.ok, true);
-  assert.match(orderText(seenOf(party), buy.order), /^купец, купить землю в /);
+  assert.match(orderText(seenOf(party), buy.order), /^купец, купить землю, [^()]+$/);
   assert.equal(specOf(seenOf(party), buy.order)?.cost.money, 500);
   party = turn(party, buy.order);
   assert.equal(civilians(seenOf(party)).lots[farm.id], ME);

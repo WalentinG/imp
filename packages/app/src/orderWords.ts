@@ -35,7 +35,7 @@ const TEXT: Readonly<Record<string, (order: Order, seen: Game) => string>> = {
   refit: (o) => `переделать в ${named('ship', o.kind)}: ${Array.isArray(o.ships) ? o.ships.length : 0}`,
   march: (o, seen) => `поход в область ${provinceName(seen, o.power, Number(o.to))}`,
   attack: (o, seen) => `атака на область ${provinceName(seen, o.power, Number(o.to))}`,
-  sail: (o) => (Array.isArray(o.to) ? `плыть в море (${o.to.join(', ')})` : 'плыть домой'),
+  sail: (o) => (Array.isArray(o.to) ? 'плыть в море' : 'плыть домой'),
   mission: (o, seen) => `задание «${named('task', o.kind)}»${typeof o.to === 'number' ? ` у области ${provinceName(seen, o.power, o.to)}` : ''}`,
 };
 
@@ -43,15 +43,17 @@ const TEXT: Readonly<Record<string, (order: Order, seen: Game) => string>> = {
 export function orderText(seen: Game, order: Order): string {
   if (typeof order.unit === 'string') {
     const unit = civilians(seen).units.find((u) => u.id === order.unit);
-    return `${unit ? word('unit', unit.kind) : 'отряд'}, ${describe(order)}`;
+    return `${unit ? word('unit', unit.kind) : 'отряд'}, ${describe(seen, order)}`;
   }
   return TEXT[order.order]?.(order, seen) ?? order.order;
 }
 
 const CODES = new RegExp(`(?<![A-Za-z])(${[...Object.keys(WORDS.country), ...Object.keys(WORDS.tribe)].join('|')})(?![A-Za-z])`, 'g');
 
-/** Причина отказа без кодов стран: «войны с spain нет» → «войны с Испания нет». */
-export const plain = (reason: string): string => reason.replace(CODES, (code) => powerName(code));
+const TECHS = new RegExp(`(?<![A-Za-z])(${Object.keys(WORDS.tech).join('|')})(?![A-Za-z])`, 'g');
+
+/** Причина отказа без кодов стран и наук: «войны с spain нет» → «войны с Испания нет», «на landEnclosure» → «на Огораживание». */
+export const plain = (reason: string): string => reason.replace(CODES, (code) => powerName(code)).replace(TECHS, (code) => word('tech', code));
 
 /** «доски 2, чугун 1». */
 export const bundleText = (goods: Readonly<Record<string, number | undefined>>): string =>
