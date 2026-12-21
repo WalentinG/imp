@@ -2,11 +2,11 @@
 // Армия — все полки игрока, посланные в эту область (Ч3); защита — видимые чужие полки там и форт с его пушками. DOM нет.
 import type { PowerId } from '@imp/rules';
 import { GUNS, REGIMENTS } from '@imp/rules/content';
-import { ARMY, battle, type ArmyState, type Regiment } from '@imp/rules/modules/army';
+import { ARMY, battle, medalsOf, type ArmyState, type Regiment } from '@imp/rules/modules/army';
 import { CIVILIANS, fortOf, type CiviliansState } from '@imp/rules/modules/civilians';
 import { POLITICS, hostOf, rulerOf, type PoliticsState } from '@imp/rules/modules/politics';
 import { TECHNOLOGY, gunsOf, type TechnologyState } from '@imp/rules/modules/technology';
-import type { BattleView, Side } from './battleView.ts';
+import { sideOf, troopOf, verdictFor, type BattleView, type Side } from './battleView.ts';
 import { seenOf, type Draft } from './draft.ts';
 import type { Party } from './party.ts';
 import { provinceCell, provinceName } from './places.ts';
@@ -39,20 +39,26 @@ export function attackForecast(party: Party, to: number, names: readonly string[
   const result = battle(ours, theirs, fort, guns);
   const after = new Map(result.losses.map((l) => [l.regiment, l]));
   const known = knowledge(party);
-  const side = (who: string | null, won: boolean, list: readonly Regiment[]): Side => ({
-    who,
-    name: who ? known.name(who) : 'ничья область',
-    won,
-    troops: list.map((r) => ({ id: r.id, kind: r.kind, from: after.get(r.id)?.from ?? r.losses, to: after.get(r.id)?.to ?? r.losses, lost: false })),
-  });
+  // Как в отчёте о бое: сила до и после, свойства вида; судьба — если бой пойдёт так (Ч19, Ч20).
+  const side = (who: string | null, won: boolean, attacking: boolean, list: readonly Regiment[]): Side => sideOf(who, who ? known.name(who) : 'ничья область', won, list.map((r) => {
+    const loss = after.get(r.id);
+    const [from, to] = [loss?.from ?? r.losses, loss?.to ?? r.losses];
+    const medals = medalsOf(r.points);
+    const gone = to >= 100;
+    return troopOf(r.id, r.kind, from, to, gone, medals, 0, gone ? 'dead' : attacking ? (result.won ? 'entered' : 'fled') : result.won ? 'fled' : 'held');
+  }));
+  const [attacker, defender] = [side(me, result.won, true, ours), side(owner, !result.won, false, theirs)];
   const cell = provinceCell(seen, me, to);
   const view: BattleView = {
     place: provinceName(seen, me, to),
     ...(cell ? { cell } : {}),
     rounds: result.rounds,
     fort: { from: fort, to: result.silenced ? fort - 1 : fort },
-    attacker: side(me, result.won, ours),
-    defender: side(owner, !result.won, theirs),
+    attacker,
+    defender,
+    ...verdictFor(me, attacker, defender, result.won),
+    verdict: result.won ? 'Возьмёте' : 'Не возьмёте',
+    after: [],
   };
   return { view, won: result.won, why: result.won ? null : whyNot(ours, fort, GUNS[guns].range) };
 }

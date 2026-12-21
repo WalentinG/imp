@@ -1,45 +1,76 @@
-// Лист отчёта о бое поверх итога хода: слева нападавший, справа защитник; полки фигурами с полоской потерь, форт, раунды.
+// Лист отчёта о бое поверх итога хода или карты: сверху — что случилось для игрока, ниже нападавший слева и защитник справа
+// с мощью до и после; полк — строкой: фигура, имя, огонь/удар/броня, сила до и после полоской, судьба; внизу — чем кончилось.
 import { FLAGS } from './countryParts.ts';
 import { el } from './dom.ts';
 import { figure, titled } from './economyParts.ts';
 import { icon } from './icons.ts';
-import type { BattleView, Side, Troop } from './battleView.ts';
+import { roundsWord, type BattleView, type Fate, type Side, type Troop } from './battleView.ts';
 import { word } from './words.ts';
 
 const flagOf = (who: string | null): HTMLElement | null =>
   who && (FLAGS as readonly string[]).includes(who) ? el('img', { className: 'flag', src: `art/flags/${who}.svg`, alt: '' }) : icon(who ? 'Страны' : 'terrain:b');
 
-const rounds = (n: number): string => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'раунд' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'раунда' : 'раундов'}`;
+/** Судьба полка: короткое слово и знак. */
+const FATE: Readonly<Record<Fate, readonly [string, string]>> = { dead: ['погиб', '✝'], entered: ['вошёл', '⚑'], fled: ['отступил', '↩'], held: ['устоял', '⛨'] };
 
-/** Полоска потерь: прежние — тёмным, этого боя — красным; 100 — полка нет. */
-function bar(from: number, to: number): HTMLElement {
+/** Сила полоской: была — светлым, стала — цветом; 0 — разбит. */
+function bar(before: number, after: number): HTMLElement {
   const node = el('span', { className: 'toll' }, el('i', { className: 'was' }), el('i', { className: 'now' }));
-  node.style.setProperty('--from', `${Math.min(from, 100)}%`);
-  node.style.setProperty('--to', `${Math.min(to, 100)}%`);
+  node.style.setProperty('--was', `${before}%`);
+  node.style.setProperty('--now', `${after}%`);
   return node;
 }
 
-const troop = ({ kind, from, to, lost }: Troop): HTMLElement => {
-  const say = `${titled(word('regiment', kind))}: ${lost ? 'погиб' : `потери ${from} → ${to}`}`;
-  return el('span', { className: `troop${lost ? ' lost' : ''}`, title: say, ariaLabel: say }, figure('regiments', kind), bar(from, to));
-};
+const stat = (sign: string, n: number, name: string): HTMLElement => el('span', { className: 'st', title: name }, el('i', { textContent: sign }), String(n));
+
+function troop(t: Troop): HTMLElement {
+  const name = titled(word('regiment', t.kind));
+  const [said, sign] = FATE[t.fate];
+  const say = `${name}: сила ${t.before}% → ${t.after}%, ${said}${t.medal ? `, медаль (${t.medal})` : ''}`;
+  return el('div', { className: `troop f-${t.fate}`, title: say, ariaLabel: say },
+    figure('regiments', t.kind),
+    el('span', { className: 'tname' }, el('b', { textContent: name }), el('span', { className: 'stats' }, stat('✦', t.fire, 'огонь'), stat('⚔', t.melee, 'удар'), stat('⛨', t.armor, 'броня'))),
+    el('span', { className: 'tforce' }, bar(t.before, t.after), el('small', { textContent: `${t.before} → ${t.after}%` })),
+    el('span', { className: 'tfate' }, el('i', { textContent: sign }), said, t.medal ? el('em', { title: 'медаль', textContent: '★' }) : null));
+}
 
 function side(s: Side, role: string, fort: BattleView['fort'] | null): HTMLElement {
   const walls = fort && fort.from > 0
-    ? el('span', { className: `b-walls${fort.to < fort.from ? ' hurt' : ''}`, title: `Форт: уровень ${fort.from} → ${fort.to}` }, icon('fort'), el('b', { textContent: fort.to < fort.from ? `${fort.from} → ${fort.to}` : String(fort.from) }))
+    ? el('div', { className: `troop walls${fort.to < fort.from ? ' hurt' : ''}` }, icon('fort'),
+      el('span', { className: 'tname' }, el('b', { textContent: 'Форт' }), el('span', { className: 'stats' }, `уровень ${fort.from}`)),
+      el('span', { className: 'tforce' }, el('small', { textContent: fort.to < fort.from ? `${fort.from} → ${fort.to}` : 'цел' })),
+      el('span', { className: 'tfate' }, fort.to < fort.from ? 'пушки подавлены' : 'пушки бьют'))
     : null;
+  const lost = s.might.before > 0 ? Math.round(((s.might.before - s.might.after) / s.might.before) * 100) : 0;
   return el('div', { className: `b-side${s.won ? ' won' : ''}` },
-    el('div', { className: 'b-who' }, flagOf(s.who), el('span', {}, el('small', { textContent: role }), el('b', { textContent: titled(s.name) }))),
-    el('p', { className: 'b-fate', textContent: s.won ? 'Победа' : 'Поражение' }),
+    el('div', { className: 'b-who' }, flagOf(s.who), el('span', {}, el('small', { textContent: role }), el('b', { textContent: titled(s.name) })),
+      el('span', { className: 'b-fate', textContent: s.won ? 'Победа' : 'Поражение' })),
+    el('p', { className: 'b-might', title: 'Мощь: (огонь + удар) × сила полков' },
+      el('span', {}, 'Мощь ', el('b', { textContent: `${s.might.before} → ${s.might.after}` })),
+      el('span', {}, `полков ${s.troops.length}`, s.dead ? el('b', { className: 'bad', textContent: ` · погибло ${s.dead}` }) : null),
+      lost ? el('span', { className: lost >= 50 ? 'bad' : '' }, `потери ${lost}%`) : null),
     el('div', { className: 'b-troops' }, walls, ...s.troops.map(troop), !s.troops.length && !walls && el('span', { className: 'b-none', textContent: 'полков не было' })));
 }
 
+/** Мощь двух сторон одной полосой: видно, кто был сильнее. */
+function scale(a: Side, d: Side): HTMLElement | null {
+  const all = a.might.before + d.might.before;
+  if (!all) return null;
+  const node = el('div', { className: 'b-scale', title: `Мощь до боя: ${a.might.before} против ${d.might.before}` },
+    el('b', { textContent: String(a.might.before) }), el('span', { className: 'beam' }, el('i')), el('b', { textContent: String(d.might.before) }));
+  node.style.setProperty('--a', `${(a.might.before / all) * 100}%`);
+  return node;
+}
+
 /** Лист боя; `toMap` — перейти на клетку области (нет клетки — кнопки нет), `back` — закрыть лист; `kicker` — строка над именем области. */
-export function battleSheet(view: BattleView, back: () => void, toMap: (() => void) | null, kicker = `Бой за область · ${rounds(view.rounds)}`): HTMLElement {
-  const sheet = el('div', { className: 'sheet', role: 'dialog', ariaLabel: `Бой за область ${view.place}` },
+export function battleSheet(view: BattleView, back: () => void, toMap: (() => void) | null, kicker = `Бой за область · ${view.rounds ? roundsWord(view.rounds) : 'без боя'}`): HTMLElement {
+  const sheet = el('div', { className: `sheet ${view.role}`, role: 'dialog', ariaLabel: `Бой за область ${view.place}` },
     el('div', { className: 'b-top' }, el('small', { textContent: kicker }), el('h3', { textContent: view.place }),
+      el('p', { className: `b-verdict${view.bad ? ' bad' : view.role === 'watched' ? '' : ' good'}`, textContent: view.verdict }),
       el('button', { type: 'button', className: 'b-shut', textContent: '×', title: 'Закрыть', ariaLabel: 'Закрыть', onclick: back })),
+    scale(view.attacker, view.defender),
     el('div', { className: 'b-sides' }, side(view.attacker, 'нападает', null), side(view.defender, 'защищается', view.fort)),
+    view.after.length ? el('ul', { className: 'b-after' }, ...view.after.map((line) => el('li', { textContent: line }))) : null,
     el('div', { className: 'b-go' }, toMap && el('button', { type: 'button', className: 'begin', textContent: 'На карту ›', onclick: toMap }), el('button', { type: 'button', className: 'begin main', textContent: 'Назад', onclick: back })));
   const veil = el('div', { className: 'battle' }, sheet);
   veil.onclick = (e) => void (e.target === veil && back());

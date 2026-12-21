@@ -172,7 +172,10 @@ export function report(party: Party): Report {
       lines.push({ rank: 0, sign: 'money', ...(d.from === me ? { bad: true as const } : {}), text: `Казна разграблена: ${name(d.from)} теряет ${d.money}, получает ${name(d.power)}` });
     } else if (PUBLIC[event.type]) {
       if (event.type === 'army/captured' && retaken.has(d.province)) return; // то же самое скажет politics/captured
-      lines.push({ rank: 0, ...PUBLIC[event.type]!(d, at, land)! });
+      const line = PUBLIC[event.type]!(d, at, land)!;
+      // Свой бой — в «Важном»: напали на игрока (даже отбитое) или его нападение отбито.
+      const hit = event.type === 'army/battle' && (d.defender === me || (d.attacker === me && !d.won));
+      lines.push({ rank: 0, ...line, ...(hit ? { bad: true, text: d.defender === me ? `На вас напала ${name(d.attacker)}: ${land(d.province).name} — ${d.won ? 'область потеряна' : 'нападение отбито'}` : line.text } : {}) });
     } else if (OWN[event.type] && d.power === me) {
       const [rank, write] = OWN[event.type]!;
       const line = write(d, at, land);

@@ -29,6 +29,8 @@ import type { Sound } from './sounds.ts';
 import { turnSheet } from './turnSheet.ts';
 import { holdsWindow } from './holdsWindow.ts';
 import { foodWindow } from './foodWindow.ts';
+import { battleFront } from './battleFront.ts';
+import { turnStart } from './turnStart.ts';
 
 /** Вкладки первой версии; первая — карта с карточкой клетки, у остальных своя панель в `panes`. «Книги» среди них нет: её разделы — кнопки в карточке своей столицы. */
 const TABS: readonly string[] = ['Карта', 'Хозяйство', 'Рынок', 'Наука', 'Страны'];
@@ -68,6 +70,7 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
   const countries = countriesScreen(party, { draft: (next) => show(actions.setDraft(next)) });
   const tome = bookSheet();
   const look = (x: number, y: number): void => (tome.close(), open(0), card.look(x, y));
+  const front = battleFront((sheet) => root.append(sheet));
   const book = bookScreen(party, { draft: (next) => show(actions.setDraft(next)), look }, [landsPage(look)]);
   /** «Державы» — со счёта областей: это гонка к победе. */
   const powers = powersPage();
@@ -81,13 +84,14 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
   /** Разделы «Книги» кнопками — только в карточке своей столицы. */
   function realm(x: number, y: number): HTMLElement | null {
     const home = capital(last);
-    if (!home || home.x !== x || home.y !== y) return null;
-    return el('div', { className: 'realm' }, ...book.tabs(last).map((t) => {
+    const fight = front.button(last, x, y);
+    if (!home || home.x !== x || home.y !== y) return fight;
+    return el('div', {}, fight, el('div', { className: 'realm' }, ...book.tabs(last).map((t) => {
       const b = button('', () => tome.open(t.name, book, last, () => book.go(t.name)), 'realm-tab');
       b.title = b.ariaLabel = t.count === undefined ? t.name : `${t.name}: ${t.count}`;
       b.append(el('span', { className: 'tpic' }, picture(t.sign)), el('span', { textContent: t.name }), t.count !== undefined ? el('small', { className: 'bk-count', textContent: String(t.count) }) : '');
       return b;
-    }));
+    })));
   }
   /** Панели вкладок по имени. */
   const panes: Readonly<Record<string, { root: HTMLElement; show(now: Party): void }>> = { Хозяйство: economy, Рынок: market, Наука: science, Страны: countries };
@@ -98,6 +102,7 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
       if (line.cell) card.look(line.cell.x, line.cell.y);
     },
     toStart: actions.toStart,
+    done: () => turnStart(last, { front, look: card.look, draft: (next) => (show(actions.setDraft(next)), last), append: (node) => root.append(node) }),
   });
   const menu = gameMenu({ toStart: actions.toStart, resign: () => (show(actions.resign()), result.open(last)) });
   let last = party;
@@ -174,6 +179,7 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
     for (const line of [top, strip]) line.replaceChildren(who(), ...sums());
     side.realm(powerName(me), flag, `${game.state.year} год · ход ${game.state.turn}`, sums());
     map.show(game, me, now.draft);
+    map.mark({ battles: front.spots(now) });
     card.show(now);
     tome.show(now);
     for (const name of Object.keys(panes)) stale.add(name);

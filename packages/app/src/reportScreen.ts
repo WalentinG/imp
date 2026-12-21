@@ -25,6 +25,8 @@ export interface ReportActions {
   /** Строка ведёт на свою клетку или вкладку; экран итога перед этим закрывается. */
   go(line: Line): void;
   toStart(): void;
+  /** Игрок прочёл итог и нажал «Дальше»: начинается ход. */
+  done?(): void;
 }
 
 export interface ReportScreen {
@@ -150,7 +152,7 @@ export function reportScreen(actions: ReportActions): ReportScreen {
       };
       const buttons = ending
         ? [act('Новая партия', actions.toStart, true), act('Посмотреть карту', close)]
-        : [act('Дальше', close, true)];
+        : [act('Дальше', () => (close(), actions.done?.()), true)];
       const leave = (line: Line): void => (close(), actions.go(line));
       /** Строка боя открывает лист боя поверх итога; с листа — на клетку области. */
       const go = (line: Line): void => {

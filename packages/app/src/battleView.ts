@@ -1,19 +1,35 @@
-// Отчёт о бое (как «Отчёты о боях» Imperialism II): стороны, полки с потерями до и после, форт и раунды. DOM нет.
-import { isRegiment } from '@imp/rules/content';
-import { ARMY, type ArmyState, type Battle, type Died } from '@imp/rules/modules/army';
+// Отчёт о бое (как «Отчёты о боях» Imperialism II): кто на кого напал, силы сторон, каждый полк — свойства, сила до и после, судьба;
+// форт, раунды, чем кончилось для области. DOM нет.
+import type { PowerId } from '@imp/rules';
+import { REGIMENTS, isRegiment, type RegimentKind } from '@imp/rules/content';
+import { ARMY, medalsOf, strengthOf, type ArmyState, type Battle, type Died, type Marched, type Medal } from '@imp/rules/modules/army';
+import type { Declared } from '@imp/rules/modules/diplomacy';
 import { seenOf } from './draft.ts';
 import type { Party } from './party.ts';
 import { provinceCell, provinceName } from './places.ts';
 import { knowledge } from './unknown.ts';
 
-/** Полк в бою. Потери 0–100: 100 — полка больше нет. */
+/** Что стало с полком после боя: погиб, вошёл в область, бежал домой лечиться (Ч20), устоял. */
+export type Fate = 'dead' | 'entered' | 'fled' | 'held';
+
+/** Полк в бою. Потери 0–100: 100 — полка больше нет; сила — как на карточке полка (Ш14), 0 — разбит. */
 export interface Troop {
   readonly id: string;
   readonly kind: string;
   readonly from: number;
   readonly to: number;
+  /** Сила до боя и после, 0–100. */
+  readonly before: number;
+  readonly after: number;
   /** Погиб в этом ходу. */
   readonly lost: boolean;
+  readonly fate: Fate;
+  /** Огонь, удар и броня вида — из таблицы полков. */
+  readonly fire: number;
+  readonly melee: number;
+  readonly armor: number;
+  /** Медалей стало после боя; не прибавилось — 0. */
+  readonly medal: number;
 }
 
 export interface Side {
@@ -22,7 +38,14 @@ export interface Side {
   readonly name: string;
   readonly won: boolean;
   readonly troops: readonly Troop[];
+  /** Мощь стороны до боя и после: сумма (огонь + удар) × сила полков, как у карты в `mapData.ts`. */
+  readonly might: { readonly before: number; readonly after: number };
+  /** Сколько полков погибло. */
+  readonly dead: number;
 }
+
+/** Кем игрок был в бою: на него напали, напал он, или бой чужой. */
+export type Role = 'defended' | 'attacked' | 'watched';
 
 export interface BattleView {
   /** Имя области — как в итоге хода. */
@@ -33,6 +56,13 @@ export interface BattleView {
   readonly fort: Battle['fort'];
   readonly attacker: Side;
   readonly defender: Side;
+  readonly role: Role;
+  /** Одной строкой, крупно: что случилось для игрока. */
+  readonly verdict: string;
+  /** Плохо для игрока: на него напали и взяли, или он напал и не взял. */
+  readonly bad: boolean;
+  /** Чем кончилось: строки по одной на следствие. */
+  readonly after: readonly string[];
 }
 
 /** `portugal-pikemen-1` → хозяин при найме и вид. Имя полка не меняется, даже если он сменил вид или хозяина (Ш12). */
@@ -41,32 +71,102 @@ export function readRegiment(id: string): { owner: string; kind: string } {
   return { owner: parts.slice(0, -2).join('-'), kind: parts.at(-2) ?? id };
 }
 
+const plural = (n: number, [one, few, many]: readonly [string, string, string]): string =>
+  `${n} ${n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many}`;
+export const regimentsWord = (n: number): string => plural(n, ['полк', 'полка', 'полков']);
+export const roundsWord = (n: number): string => plural(n, ['раунд', 'раунда', 'раундов']);
+
+/** Что сказать игроку одной строкой. */
+function verdictOf(role: Role, won: boolean, attacker: string, defender: string): { verdict: string; bad: boolean } {
+  if (role === 'defended') return won ? { verdict: `${attacker} взяла область`, bad: true } : { verdict: `Вы отбили нападение: ${attacker}`, bad: false };
+  if (role === 'attacked') return won ? { verdict: 'Область взята', bad: false } : { verdict: 'Нападение отбито', bad: true };
+  return { verdict: won ? `${attacker} взяла область у: ${defender}` : `${defender} отбила нападение`, bad: false };
+}
+
+/** Полк для листа: свойства вида, сила до и после по потерям (Ш14). `had` — медалей до боя, `got` — после, если прибавилось. */
+export function troopOf(id: string, kind: RegimentKind, from: number, to: number, lost: boolean, had: number, got: number, fate: Fate): Troop {
+  const spec = REGIMENTS[kind];
+  return { id, kind, from, to: lost ? 100 : to, lost, before: strengthOf(from, had), after: lost ? 0 : strengthOf(to, got || had), fire: spec.fire, melee: spec.melee, armor: spec.armor, medal: got, fate };
+}
+
+/** Сторона боя: мощь до и после — (огонь + удар) × сила, как у карты в `mapData.ts`. */
+export function sideOf(who: string | null, name: string, won: boolean, troops: readonly Troop[]): Side {
+  const might = (pick: (t: Troop) => number): number => Math.round(troops.reduce((sum, t) => sum + ((t.fire + t.melee) * pick(t)) / 100, 0));
+  return { who, name, won, troops, might: { before: might((t) => t.before), after: might((t) => t.after) }, dead: troops.filter((t) => t.lost).length };
+}
+
+/** Что сказать игроку о бое одной строкой и плохо ли это для него. */
+export const verdictFor = (me: string, attacker: Side, defender: Side, won: boolean): { role: Role; verdict: string; bad: boolean } => {
+  const role: Role = attacker.who === me ? 'attacked' : defender.who === me ? 'defended' : 'watched';
+  return { role, ...verdictOf(role, won, attacker.name, defender.name) };
+};
+
 /** Бой из итога хода глазами игрока: вид и хозяин полка — по видимым полкам, у погибших и невидимых — по имени. */
 export function battleView(party: Party, battle: Battle): BattleView {
-  const { me } = party;
+  const { me, events } = party;
   const seen = seenOf(party);
   const known = knowledge(party);
   const alive = new Map(((seen.state.modules[ARMY] as ArmyState | undefined)?.regiments ?? []).map((r) => [r.id, r]));
-  /** Хозяин погибшего: событие о гибели его называет; бой о нём и так знают все. */
-  const dead = new Map(party.events.filter((e) => e.type === 'army/died').map((e) => [(e.data as Died).regiment, (e.data as Died).power]));
-  const troops = battle.losses.map(({ regiment, from, to }) => {
+  /** Хозяин и причина гибели: событие о гибели его называет; бой о нём и так знают все. */
+  const died = new Map(events.filter((e) => e.type === 'army/died').map((e) => [(e.data as Died).regiment, e.data as Died]));
+  const medals = new Map(events.filter((e) => e.type === 'army/medal').map((e) => [(e.data as Medal).regiment, (e.data as Medal).medals]));
+  /** Ч19: защитники, бежавшие из взятой области. */
+  const retreated = new Set(events.filter((e) => e.type === 'army/marched' && (e.data as Marched).from === battle.province).flatMap((e) => (e.data as Marched).regiments));
+  const rows = battle.losses.map(({ regiment, from, to }) => {
     const now = alive.get(regiment);
     const named = readRegiment(regiment);
-    const lost = !now && dead.has(regiment);
-    const kind = now?.kind ?? (isRegiment(named.kind) ? named.kind : 'pikemen');
-    return { troop: { id: regiment, kind, from, to: lost ? 100 : to, lost }, owner: now?.owner ?? dead.get(regiment) ?? named.owner };
+    const dead = died.get(regiment);
+    const lost = !now && !!dead;
+    const kind = (now?.kind ?? (isRegiment(named.kind) ? named.kind : 'pikemen')) as RegimentKind;
+    const owner = now?.owner ?? dead?.power ?? named.owner;
+    // Медали до боя неизвестны у погибших; у живых — нынешние, без полученной в этом бою.
+    const got = medals.get(regiment) ?? 0;
+    const had = now ? (got ? got - 1 : medalsOf(now.points)) : 0;
+    return { owner, regiment, kind, from, to, lost, had, got };
   });
   // Сперва в списке атакующие, потом защитники: сторона — по хозяину у первого же полка не атакующего.
-  const split = troops.findIndex(({ owner }) => owner !== battle.attacker);
-  const cut = split < 0 ? troops.length : split;
-  const side = (who: string | null, won: boolean, list: typeof troops): Side => ({ who, name: who ? known.name(who) : 'ничья область', won, troops: list.map((t) => t.troop) });
+  const split = rows.findIndex(({ owner }) => owner !== battle.attacker);
+  const cut = split < 0 ? rows.length : split;
+  // Ч20: нападавший после неудачи уходит домой; Ч19: защитник взятой области бежит в соседнюю свою.
+  const fateOf = (attacking: boolean, lost: boolean, id: string): Fate => (lost ? 'dead' : attacking ? (battle.won ? 'entered' : 'fled') : retreated.has(id) || battle.won ? 'fled' : 'held');
+  const side = (who: string | null, won: boolean, attacking: boolean, list: typeof rows): Side =>
+    sideOf(who, who ? known.name(who) : 'ничья область', won, list.map((r) => troopOf(r.regiment, r.kind, r.from, r.to, r.lost, r.had, r.got, fateOf(attacking, r.lost, r.regiment))));
+  const attacker = side(battle.attacker, battle.won, true, rows.slice(0, cut));
+  const defender = side(battle.defender, !battle.won, false, rows.slice(cut));
   const cell = provinceCell(seen, me, battle.province);
   return {
     place: provinceName(seen, me, battle.province),
     ...(cell ? { cell } : {}),
     rounds: battle.rounds,
     fort: battle.fort,
-    attacker: side(battle.attacker, battle.won, troops.slice(0, cut)),
-    defender: side(battle.defender, !battle.won, troops.slice(cut)),
+    attacker,
+    defender,
+    ...verdictFor(me, attacker, defender, battle.won),
+    after: aftermath(battle, attacker, defender, events, known.name),
   };
+}
+
+/** Следствия боя для области и полков, по порядку: война, форт, область, полки. */
+function aftermath(battle: Battle, attacker: Side, defender: Side, events: Party['events'], name: (who: string) => string): string[] {
+  const war = events.some((e) => e.type === 'diplomacy/war' && (e.data as Declared).power === battle.attacker && (e.data as Declared).to === battle.defender);
+  const fled = attacker.troops.filter((t) => t.fate === 'fled').length;
+  // Ч20: дом уже чужой — уходят в соседнюю свою область, нет такой — гибнут.
+  const stranded = attacker.troops.filter((t) => t.lost).length;
+  return [
+    war ? `Война объявлена в этот ход: ${attacker.name} → ${defender.name}` : '',
+    battle.fort.to < battle.fort.from ? `Пушки форта подавлены: уровень ${battle.fort.from} → ${battle.fort.to}` : '',
+    battle.won ? `Область теперь у: ${attacker.name}` : `Область осталась у: ${battle.defender ? name(battle.defender) : 'никого'}`,
+    battle.won && defender.dead ? `Защитники погибли: ${regimentsWord(defender.dead)}` : '',
+    battle.won && defender.troops.length > defender.dead ? `Защитники отступили в соседнюю область: ${regimentsWord(defender.troops.length - defender.dead)}` : '',
+    !battle.won && fled ? `Нападавшие отступили лечиться: ${regimentsWord(fled)}` : '',
+    !battle.won && stranded ? `Погибли у нападавших: ${regimentsWord(stranded)}` : '',
+    battle.won && defender.might.before === 0 && !battle.fort.from ? 'Область не защищали' : '',
+  ].filter(Boolean);
+}
+
+/** Бои хода, где игрок — сторона: сперва те, где на него напали. */
+export function myBattles(party: Party): Battle[] {
+  const all = party.events.filter((e) => e.type === 'army/battle').map((e) => e.data as Battle);
+  const mine = (b: Battle, who: PowerId): boolean => b.attacker === who || b.defender === who;
+  return all.filter((b) => mine(b, party.me)).sort((a, b) => Number(b.defender === party.me) - Number(a.defender === party.me));
 }

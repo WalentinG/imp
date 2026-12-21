@@ -1,0 +1,73 @@
+/* Лист боя: над итогом хода или над картой. Сверху — что случилось, полоса мощи, стороны с полками строками, следствия */
+.battle{--thin:#dccfb2;--brass:#8a6a35;--sc:'Alegreya SC',Alegreya,serif;--good:#1f6b4c;position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:16px;background:#2b241670;font-family:Alegreya,serif;color:var(--ink)}
+.battle .sheet{--rim:22px;display:grid;gap:10px;width:min(980px,100%);max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box;padding:12px 18px 14px;border:var(--rim) solid transparent;border-image:url(art/frame/frame.svg) 56/calc(var(--rim)*2.15);background:#f8f2e3 url(art/decor/paper.webp) 0 0/320px padding-box;filter:drop-shadow(0 8px 20px #0008)}
+.battle .b-top{position:relative;display:grid;justify-items:center;padding:0 40px;text-align:center}
+.battle .b-top small{color:#6f624a;font-size:15px}
+.battle .b-top h3{margin:0;font:700 30px/1.1 var(--sc)}
+.battle .b-verdict{margin:4px 0 0;font:700 21px/1.15 var(--sc);color:#5d4f37}
+.battle .b-verdict.bad{color:var(--bad)}.battle .b-verdict.good{color:var(--good)}
+.battle .b-shut{position:absolute;right:-6px;top:-6px;width:44px;height:44px;border:0;background:none;color:#8a7650;font:400 34px/1 var(--sc);cursor:pointer}
+/* Мощь до боя одной полосой: слева нападавший, справа защитник */
+.battle .b-scale{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;font:700 17px/1 Alegreya,serif}
+.battle .b-scale .beam{position:relative;height:10px;border-radius:5px;background:#6c86a3;box-shadow:inset 0 0 0 1px #0003;overflow:hidden}
+.battle .b-scale .beam i{position:absolute;inset:0 auto 0 0;width:var(--a);background:#b0442e;border-right:2px solid #f8f2e3}
+.battle .b-sides{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--thin)}
+.battle .b-side{display:grid;align-content:start;gap:6px;padding:10px 10px 4px;min-width:0}
+.battle .b-side+.b-side{border-left:1px solid var(--thin)}
+.battle .b-who{display:flex;align-items:center;gap:10px;min-width:0}
+.battle .b-who>span{display:grid;min-width:0}.battle .b-who small{color:#6f624a;font-size:14px}.battle .b-who b{font-size:19px;line-height:1.15}
+.battle .b-who .flag{flex:none;width:45px;height:30px;box-shadow:0 0 0 1px #0003}.battle .b-who .ico{flex:none;width:36px;height:36px}
+.battle .b-who .b-fate{margin-left:auto;font:700 22px/1 var(--sc);color:#8a7a5c}
+.battle .won .b-who .b-fate{color:var(--good)}
+.battle .b-might{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0;color:#5d4f37;font-size:15px}
+.battle .b-might .bad,.battle .bad{color:var(--bad)}
+.battle .b-troops{display:grid;gap:2px}
+/* Полк строкой: фигура, имя и свойства, сила до и после, судьба */
+.battle .troop{display:grid;grid-template-columns:56px minmax(0,1fr) 86px 92px;align-items:center;gap:8px;padding:2px 4px;border-radius:8px}
+.battle .troop:nth-child(odd){background:#efe5cd66}
+.battle .troop .fig,.battle .troop>.ico{width:54px;height:54px;margin:0;object-fit:contain}
+.battle .troop.f-dead .fig{filter:grayscale(1);opacity:.45}
+.battle .tname{display:grid;min-width:0}.battle .tname b{overflow:hidden;font-size:16px;line-height:1.15;text-overflow:ellipsis;white-space:nowrap}
+.battle .stats{display:flex;gap:8px;color:#6f624a;font-size:14px;font-variant-numeric:tabular-nums}.battle .st i{margin-right:2px;font-style:normal;color:#8a6a35}
+.battle .tforce{display:grid;gap:3px}.battle .tforce small{color:#5d4f37;font-size:13px;font-variant-numeric:tabular-nums}
+.battle .tfate{display:flex;align-items:center;gap:4px;font-size:14px;color:#5d4f37}
+.battle .tfate i{font-style:normal;font-size:16px}.battle .tfate em{margin-left:2px;font-style:normal;color:var(--gold)}
+.battle .f-dead .tfate{color:var(--bad);font-weight:700}.battle .f-entered .tfate{color:var(--good);font-weight:700}.battle .f-fled .tfate{color:#8a5a1a}
+.battle .walls.hurt .tforce small,.battle .walls.hurt .tfate{color:var(--bad)}
+.toll{position:relative;display:block;width:80px;height:8px;border-radius:4px;background:#e3d9c3;box-shadow:inset 0 0 0 1px #0002;overflow:hidden}
+.toll i{position:absolute;inset:0 auto 0 0}
+.toll .was{width:var(--was);background:#c9a1907a}.toll .now{width:var(--now);background:#4f8a5c;z-index:1}
+.battle .b-none{color:#8a7a5c;font-size:16px;font-style:italic}
+.battle .b-after{display:grid;gap:3px;margin:0;padding:8px 0 0 22px;border-top:1px solid var(--thin);font-size:16px;color:#3f3423}
+.battle .b-go{display:flex;justify-content:center;gap:10px}
+.battle .b-go .begin{flex:1 1 0;max-width:260px;min-height:50px;padding:8px;border:2px solid #c9a45a;border-radius:14px;background:#fbf6e9;font:700 19px/1 var(--sc);cursor:pointer}
+.battle .b-go .begin.main{background:var(--sea);color:#fff}
+@media (max-width:999px){
+  .battle{place-items:end stretch;padding:0}
+  .battle .sheet{--rim:14px;width:100%;max-height:94dvh;padding:8px 8px max(10px,env(safe-area-inset-bottom))}
+  .battle .b-top h3{font-size:24px}.battle .b-verdict{font-size:18px}
+  .battle .b-sides{grid-template-columns:1fr}.battle .b-side+.b-side{border-left:0;border-top:1px solid var(--thin)}
+  .battle .b-side{padding:8px 2px 2px}
+  .battle .b-who{gap:6px}.battle .b-who .flag{width:33px;height:22px}.battle .b-who b{font-size:16px}.battle .b-who .b-fate{font-size:19px}
+  .battle .troop{grid-template-columns:44px minmax(0,1fr) 70px 84px;gap:6px}.battle .troop .fig,.battle .troop>.ico{width:42px;height:42px}.toll{width:66px}
+}
+/* Окно предложений: мир, союз, империя — карточкой на каждое, «Отказать» и «Принять» */
+.offers .sheet{width:min(640px,100%)}
+.offers h3{margin:0;text-align:center;font:700 28px/1.1 var(--sc)}
+.offers .o-list{display:grid;gap:10px}
+.offers .o-card{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;align-items:center;padding:10px 12px;border:1px solid var(--thin);border-radius:12px;background:#fffaf0}
+.offers .o-card.taken{border-color:var(--good);box-shadow:inset 0 0 0 1px var(--good)}
+.offers .o-flag{position:relative;grid-row:span 2}.offers .o-flag .flag{display:block;width:72px;height:48px;box-shadow:0 0 0 1px #0003}
+.offers .o-flag>i{position:absolute;right:-12px;bottom:-12px;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#fff8e4;box-shadow:0 0 0 1px var(--thin)}.offers .o-flag>i>*{width:26px;height:26px}
+.offers .o-say b{font:700 20px/1.15 var(--sc)}.offers .o-say p{margin:2px 0 0;color:#5d4f37;font-size:15px}
+.offers .o-act{display:flex;gap:8px;justify-content:flex-end}
+.offers .o-act .begin{min-width:130px;min-height:44px;padding:6px 12px;border:2px solid #c9a45a;border-radius:12px;background:#fbf6e9;font:700 17px/1 var(--sc);cursor:pointer;opacity:.75}
+.offers .o-act .begin.on{opacity:1;box-shadow:0 0 0 2px #c9a45a}
+.offers .o-act .begin.main{background:var(--sea);color:#fff}.offers .o-act .begin.main.grave{background:var(--bad)}
+.offers .o-act .begin:disabled{opacity:.4;cursor:default}
+.offers .o-note{margin:0;text-align:center;color:#6f624a;font-size:14px}
+/* Кнопка боя в карточке города */
+.card .fight{display:flex;align-items:center;gap:10px;width:100%;margin:6px 0;padding:6px 10px;border:2px solid #c98a1f;border-radius:12px;background:#fff8e6;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.card .fight.bad{border-color:var(--bad);background:#fbe9e2}
+.card .fight svg{flex:none;width:40px;height:40px}.card .fight span{display:grid;flex:1;min-width:0}.card .fight small{color:var(--soft);font-size:13px}.card .fight b{font-size:16px;line-height:1.15}.card .fight>i{font-style:normal;font-size:24px;color:#8a7650}
+@media (max-width:999px){.offers .o-card{grid-template-columns:auto 1fr}.offers .o-act{grid-column:1/-1}.offers .o-act .begin{flex:1}}

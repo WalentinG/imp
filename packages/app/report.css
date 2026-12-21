@@ -106,43 +106,6 @@
 }
 @media (min-width:1000px){.report:has(.end) .held svg{max-height:max(200px,100dvh - 760px)}}
 
-/* Лист боя поверх итога: слева нападавший, справа защитник; полки фигурами с полоской потерь */
-body>.battle{z-index:60;--thin:#dccfb2;--brass:#8a6a35;--sc:'Alegreya SC',Alegreya,serif;font-family:Alegreya,serif;color:var(--ink)}.report>.battle{z-index:5}.report>.battle,body>.battle{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:#2b241670}
-.battle .sheet{display:grid;gap:12px;width:min(760px,100%);max-height:100%;overflow:auto;box-sizing:border-box;padding:16px 20px 14px;border:1px solid var(--brass);border-radius:14px;background:#f8f2e3 url(art/decor/paper.webp) 0 0/320px;box-shadow:0 10px 30px #0006}
-.battle .b-top{position:relative;display:grid;justify-items:center;padding:0 40px;text-align:center}
-.battle .b-top small{color:#6f624a;font-size:15px}
-.battle .b-top h3{margin:0;font:700 30px/1.1 var(--sc)}
-.battle .b-shut{position:absolute;right:-6px;top:-6px;width:44px;height:44px;border:0;background:none;color:#8a7650;font:400 34px/1 var(--sc);cursor:pointer}
-.battle .b-sides{display:grid;grid-template-columns:1fr 1fr;gap:0;border-top:1px solid var(--thin)}
-.battle .b-side{display:grid;align-content:start;gap:6px;padding:12px 10px 4px}
-.battle .b-side+.b-side{border-left:1px solid var(--thin)}
-.battle .b-who{display:flex;align-items:center;gap:10px;min-width:0}
-.battle .b-who>span{display:grid;min-width:0}.battle .b-who small{color:#6f624a;font-size:14px}.battle .b-who b{font-size:19px;line-height:1.15}
-.battle .b-who .flag{flex:none;width:45px;height:30px}.battle .b-who .ico{flex:none;width:36px;height:36px}
-.battle .b-fate{margin:0;font:700 24px/1 var(--sc);color:#8a7a5c}
-.battle .won .b-fate{color:#1f6b4c}
-.battle .b-troops{display:flex;flex-wrap:wrap;gap:8px 10px;padding-top:4px}
-.battle .troop,.battle .b-walls{display:grid;justify-items:center;gap:4px;width:76px}
-.battle .troop .fig,.battle .b-walls .ico{width:72px;height:72px;margin:0;object-fit:contain}
-.battle .troop.lost .fig{filter:grayscale(1);opacity:.45}
-.battle .b-walls b{font:700 15px/1 Alegreya,serif}.battle .b-walls.hurt b{color:var(--bad)}
-.toll{position:relative;display:block;width:62px;height:8px;border-radius:4px;background:#cfe0c2;box-shadow:inset 0 0 0 1px #0002;overflow:hidden}
-.toll i{position:absolute;inset:0 auto 0 0}
-.toll .now{width:var(--to);background:var(--bad)}.toll .was{width:var(--from);background:#6f624a;z-index:1}
-.battle .b-none{color:#8a7a5c;font-size:16px;font-style:italic}
-.battle .b-go{display:flex;justify-content:center;gap:10px}
-.battle .b-go .begin{flex:1 1 0;max-width:260px;min-height:50px;padding:8px;border:2px solid #c9a45a;border-radius:14px;background:#fbf6e9;font:700 19px/1 var(--sc);cursor:pointer}
-.battle .b-go .begin.main{background:var(--sea);color:#fff}
-@media (max-width:999px){
-  .report>.battle{place-items:end stretch;padding:0}
-  .battle .sheet{width:100%;max-height:92dvh;padding:12px 12px max(10px,env(safe-area-inset-bottom));border-radius:14px 14px 0 0}
-  .battle .b-top h3{font-size:24px}
-  .battle .b-side{padding:10px 6px 2px}
-  .battle .b-who{gap:6px}.battle .b-who .flag{width:33px;height:22px}.battle .b-who b{font-size:16px}
-  .battle .b-fate{font-size:20px}
-  .battle .b-troops{gap:6px}.battle .troop,.battle .b-walls{width:48px}.battle .troop .fig,.battle .b-walls .ico{width:44px;height:44px}.toll{width:42px}
-}
-
 /* Вкладки итога: на ПК правая страница — ряд значков и прокрутка вкладки; на телефоне ряд прилипает сверху */
 .report>.right .tbook{height:100%}
 .report .tbody{padding-right:4px}

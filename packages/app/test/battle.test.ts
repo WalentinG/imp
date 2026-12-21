@@ -52,3 +52,51 @@ test('Отчёт о бое: у ничьей области защитника н
   assert.equal(view.defender.name, 'ничья область');
   assert.equal(view.defender.troops.length, 0);
 });
+
+test('Отчёт о бое: сила до и после, судьба полков, мощь сторон и следствия', () => {
+  const party = start();
+  const mine = regiments(party).find((r) => r.owner === party.me)!;
+  const theirs = regiments(party).find((r) => r.owner === 'alba')!;
+  const battle: Battle = {
+    province: mine.province, attacker: 'alba', defender: party.me, won: false, rounds: 2,
+    losses: [{ regiment: theirs.id, from: 0, to: 40 }, { regiment: mine.id, from: 0, to: 20 }],
+    fort: { from: 2, to: 1 },
+  };
+  const view = battleView({ ...party, events: [{ type: 'army/battle', data: battle }] }, battle);
+  assert.equal(view.role, 'defended');
+  assert.equal(view.bad, false);
+  assert.match(view.verdict, /отбили/);
+  const [attacking] = view.attacker.troops;
+  assert.equal(attacking!.fate, 'fled');
+  assert.equal(attacking!.before, 100);
+  assert.equal(attacking!.after, 20); // Ш14: 100 − 40 × 8 / 4
+  assert.equal(view.defender.troops[0]!.fate, 'held');
+  assert.ok(view.attacker.might.before > view.attacker.might.after);
+  assert.ok(view.after.some((l) => /Пушки форта подавлены/.test(l)));
+  assert.ok(view.after.some((l) => /отступили лечиться/.test(l)));
+});
+
+test('Бои на карте: область, где напали на игрока, — первой и красной', async () => {
+  const { battleSpots } = await import('../src/battleMarks.ts');
+  const party = start();
+  const mine = regiments(party).find((r) => r.owner === party.me)!;
+  const theirs = regiments(party).find((r) => r.owner === 'alba')!;
+  const attack: Battle = { province: theirs.province, attacker: party.me, defender: 'alba', won: true, rounds: 1, losses: [], fort: { from: 0, to: 0 } };
+  const defence: Battle = { province: mine.province, attacker: 'alba', defender: party.me, won: true, rounds: 1, losses: [], fort: { from: 0, to: 0 } };
+  const spots = battleSpots({ ...party, events: [{ type: 'army/battle', data: attack }, { type: 'army/battle', data: defence }] });
+  assert.equal(spots.length, 2);
+  assert.equal(spots[0]!.hit, true);
+  assert.ok(spots[0]!.cells.length > 0);
+});
+
+test('Отчёт о бое: Ч19 — защитник взятой области отступил, а не погиб', () => {
+  const party = start();
+  const mine = regiments(party).find((r) => r.owner === party.me)!;
+  const battle: Battle = { province: mine.province, attacker: 'france', defender: party.me, won: true, rounds: 3, losses: [{ regiment: 'france-pikemen-1', from: 0, to: 10 }, { regiment: mine.id, from: 0, to: 30 }], fort: { from: 0, to: 0 } };
+  const events: GameEvent[] = [{ type: 'army/battle', data: battle }, { type: 'army/marched', data: { power: party.me, regiments: [mine.id], from: mine.province, to: 99 } }];
+  const view = battleView({ ...party, events }, battle);
+  assert.equal(view.defender.troops[0]!.fate, 'fled');
+  assert.equal(view.bad, true);
+  assert.ok(view.after.some((l) => /отступили в соседнюю/.test(l)));
+  assert.ok(!view.after.some((l) => /Защитники погибли/.test(l)));
+});
