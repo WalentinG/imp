@@ -1,7 +1,8 @@
 // Сколько ещё можно: остаток склада, труда и рабочих после всех приказов черновика. `check` смотрит приказ отдельно, а склад один на всех. DOM нет.
 import type { Game, PowerId } from '@imp/rules';
-import { GOODS, RECIPES, REGIMENTS, SHIPS, UNIT_COST, WORKERS, WORKER_LEVELS, type Bundle, type Good, type RecipeId, type RegimentKind, type ShipKind, type WorkerLevel } from '@imp/rules/content';
+import { GOODS, RECIPES, REGIMENTS, SHIPS, UNIT_COST, WORKERS, WORKER_LEVELS, RECIPE_IDS, type Bundle, type Good, type RecipeId, type RegimentKind, type ShipKind, type WorkerLevel } from '@imp/rules/content';
 import { available } from '@imp/rules/modules/stock';
+import { TECHNOLOGY, recipeOpen, type TechnologyState } from '@imp/rules/modules/technology';
 import { check, type Draft } from './draft.ts';
 import { labor, peasantsAsked, shelfOf, spending } from './economyNeeds.ts';
 import { countOf, industry, lessonsOf, orderWith, withCount, type Line } from './economyOrders.ts';
@@ -10,10 +11,12 @@ import { countOf, industry, lessonsOf, orderWith, withCount, type Line } from '.
 const USED: ReadonlySet<string> = new Set(
   [...Object.values(RECIPES).flatMap(({ input, output }) => [...Object.keys(input), output]), ...[...Object.values(REGIMENTS), ...Object.values(SHIPS)].flatMap(({ cost }) => Object.keys(cost))]);
 
-/** Склад после приказов: что есть или просят; меньше нуля — не хватает. Деньги показывает верх экрана. */
+/** Склад после приказов: что есть или просят, и сырьё открытых мастерских даже при нуле — видно, чего нет; меньше нуля — не хватает. Деньги показывает верх экрана. */
 export function stockLeft(seen: Game, draft: Draft, me: PowerId): [Good, number][] {
   const [shelf, asked] = [shelfOf(seen, me), spending(seen, draft, me)];
-  return GOODS.filter((good) => USED.has(good) && (shelf[good] > 0 || asked[good])).map((good) => [good, shelf[good] - (asked[good] ?? 0)]);
+  const science = seen.state.modules[TECHNOLOGY] as TechnologyState;
+  const raw = new Set(RECIPE_IDS.filter((id) => recipeOpen(science, me, id)).flatMap((id) => Object.keys(RECIPES[id].input)));
+  return GOODS.filter((good) => USED.has(good) && (shelf[good] > 0 || asked[good] || raw.has(good))).map((good) => [good, shelf[good] - (asked[good] ?? 0)]);
 }
 
 /** Цена одного: товары, у полка и корабля ещё крестьянин. */
