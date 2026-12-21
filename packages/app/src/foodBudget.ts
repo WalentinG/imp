@@ -42,6 +42,10 @@ export interface FoodBudget {
 /** Прошлый ход: сколько съела каждая группа и кто голодал. */
 export interface FoodPast {
   readonly eaten: Readonly<Record<Eater, number>>;
+  /** Чего именно; у рабочих вместе с роскошью. */
+  readonly meals: Readonly<Record<Eater, Tally>>;
+  /** Больные: обученным не хватило роскоши (Е10). */
+  readonly sick: number;
   /** Рабочие, умершие от голода (Е5); полки и корабли без еды получают урон (Ш8, Щ7). */
   readonly died: number;
   readonly hungryShips: number;
@@ -89,12 +93,14 @@ export function foodBudget(seen: Game, draft: Draft, me: PowerId): FoodBudget {
 
 /** Прошлый ход по событиям партии. */
 export function foodPast(events: readonly GameEvent[], me: PowerId): FoodPast {
-  const of = (type: string): { eaten?: Tally; died?: number; hungry?: number } | undefined =>
-    events.find((e) => e.type === type && (e.data as { power: string }).power === me)?.data as { eaten?: Tally; died?: number; hungry?: number } | undefined;
+  const of = (type: string): { eaten?: Tally; died?: number; sick?: number; hungry?: number } | undefined =>
+    events.find((e) => e.type === type && (e.data as { power: string }).power === me)?.data as { eaten?: Tally; died?: number; sick?: number; hungry?: number } | undefined;
   const [workers, ships, regiments] = [of('industry/fed'), of('navy/fed'), of('army/fed')];
   return {
     eaten: { workers: total(workers?.eaten ?? {}), ships: total(ships?.eaten ?? {}), regiments: total(regiments?.eaten ?? {}) },
+    meals: { workers: workers?.eaten ?? {}, ships: ships?.eaten ?? {}, regiments: regiments?.eaten ?? {} },
     died: workers?.died ?? 0,
+    sick: workers?.sick ?? 0,
     hungryShips: ships?.hungry ?? 0,
     hungryRegiments: regiments?.hungry ?? 0,
   };

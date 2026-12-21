@@ -12,6 +12,7 @@ import { icon } from './icons.ts';
 import { politics, type Party } from './party.ts';
 import { flagImg, signOf } from './signView.ts';
 import { standingView } from './standingView.ts';
+import { ledgerCard, mealsCard } from './ledgerView.ts';
 import { battleArt, epochCards, purseCard, scienceCard } from './reportSummary.ts';
 import { autoPlan } from './autoStudy.ts';
 import { researchPlanOf } from './researchOrders.ts';
@@ -52,6 +53,9 @@ export interface ReportView {
   readonly money?: Report['money'];
   /** Богатства хода: нет — раздела «Богатство» нет. */
   readonly riches?: RichesSum | null;
+  /** Склад за ход и кто сколько съел: нет — карточек нет. */
+  readonly ledger?: Report['ledger'];
+  readonly food?: Report['food'];
   /** Номер нового хода: на него держатся планы. */
   readonly turn?: number;
   /** Наука плана с накопленным и сроком (`turnAhead.ts`). */
@@ -67,7 +71,7 @@ function words(line: Line): HTMLElement {
   const cut = line.text.indexOf(': ');
   if (cut < 0) return el('span', { className: 'say' }, el('b', { textContent: line.text }));
   const [head, rest] = [line.text.slice(0, cut), line.text.slice(cut + 2)];
-  return el('span', { className: 'say' }, head !== RANKS[line.rank] && el('small', { textContent: head }), line.goods ? goodsOf(line.goods) : el('b', { textContent: rest[0]!.toUpperCase() + rest.slice(1) }));
+  return el('span', { className: 'say' }, head !== RANKS[line.rank] && el('small', { textContent: head }), line.goods ? (line.from ? el('span', { className: 'craft' }, goodsOf(line.from), el('i', { textContent: '→' }), goodsOf(line.goods)) : goodsOf(line.goods)) : el('b', { textContent: rest[0]!.toUpperCase() + rest.slice(1) }));
 }
 
 /** Шапка листа: флаг, ход и год — или конец партии крупно: «Ваша держава пала» и ниже остальное. */
@@ -93,13 +97,23 @@ function numbers(id: Section, own: readonly Line[], money: ReportView['money']):
   ].filter((x): x is HTMLElement => !!x);
 }
 
+/** Разделы, что в сводке уже сказаны «Складом за ход»: своей строки у них нет. */
+const IN_LEDGER: ReadonlySet<Section> = new Set(['production', 'market', 'haul']);
+
+/** Всё, что выработано, но не доехало. */
+function lostOf(freight: Freight | null): Record<string, number> {
+  const all: Record<string, number> = {};
+  for (const { goods } of freight?.lost ?? []) for (const [good, n] of Object.entries(goods)) all[good] = (all[good] ?? 0) + n;
+  return all;
+}
+
 /** Левая и правая страницы и кнопки. Справа — вкладки: «Сводка» (казна, плохое, строка на раздел) и разделы. `aside` — что ещё на левой. */
 export function reportView(view: ReportView, go: (line: Line) => void, buttons: readonly HTMLElement[], aside: HTMLElement | null = null, freight: Freight | null = null, look: (cell: { x: number; y: number }) => void = () => {}, art: (line: Line) => HTMLElement | null = () => null): HTMLElement[] {
   let shown = 0;
   const row = (line: Line): HTMLElement => {
     const leads = !!(line.cell || line.tab || line.battle);
     const item = el(leads ? 'button' : 'div', { className: `line${line.bad ? ' hurt' : ''}${leads ? ' leads' : ''}`, title: line.text },
-      el('span', { className: 'sig' }, signOf(line.sign) ?? el('i', { className: 'dot' })), words(line), leads && el('span', { className: 'to', textContent: '›' }));
+      el('span', { className: 'sig' }, signOf(line.sign) ?? el('i', { className: 'dot' })), words(line), line.coin ? el('span', { className: `lcoin${line.coin < 0 ? ' minus' : ''}` }, icon('money'), el('b', { textContent: `${line.coin < 0 ? '−' : '+'}${Math.abs(line.coin).toLocaleString('ru-RU')}` })) : null, leads && el('span', { className: 'to', textContent: '›' }));
     if (leads) item.onclick = () => go(line);
     item.style.setProperty('--i', String(shown++));
     return item;
@@ -110,13 +124,15 @@ export function reportView(view: ReportView, go: (line: Line) => void, buttons: 
   const summary = (): (HTMLElement | null)[] => {
     shown = 0;
     const { riches } = view;
-    const briefs = PARTS.flatMap(({ id }) => (id === 'riches' && riches ? [brief(id, richesNumbers(riches), riches.lostMoney > 0, () => book?.open(id))] : id === 'summary' || !of(id).length ? [] : [brief(id, numbers(id, of(id), view.money), of(id).some((l) => l.bad), () => book?.open(id))]));
+    const briefs = PARTS.flatMap(({ id }) => (id === 'riches' && riches ? [brief(id, richesNumbers(riches), riches.lostMoney > 0, () => book?.open(id))] : id === 'summary' || !of(id).length || (view.ledger?.rows.length && IN_LEDGER.has(id)) ? [] : [brief(id, numbers(id, of(id), view.money), of(id).some((l) => l.bad), () => book?.open(id))]));
     const money = view.money && purseCard(view.money, view.turn ?? 0, (key) => (of(ITEM_PART[key] ?? 'production').length ? book?.open(ITEM_PART[key] ?? 'production') : undefined));
     return [
       bad.length ? el('section', { className: 'part first' }, ...bad.map(row)) : null,
       money ?? null,
+      view.ledger ? ledgerCard(view.ledger, (id) => (of(id).length ? () => book?.open(id) : null), lostOf(freight)) : null,
+      view.food ? mealsCard(view.food) : null,
       scienceCard(view.science ?? [], () => go({ rank: 2, text: '', tab: 'Наука' })),
-      briefs.length ? el('div', { className: 'tbriefs' }, ...briefs) : el('p', { className: 'calm', textContent: 'Ничего заметного не случилось.' }),
+      briefs.length ? el('div', { className: 'tbriefs' }, ...briefs) : view.ledger?.rows.length ? null : el('p', { className: 'calm', textContent: 'Ничего заметного не случилось.' }),
       epochCards(view.lines, art, go),
     ];
   };
@@ -143,7 +159,7 @@ export function reportScreen(actions: ReportActions): ReportScreen {
   return {
     root,
     open(party) {
-      const { ending, lines, money, freight, riches } = report(party);
+      const { ending, lines, money, freight, riches, ledger, food } = report(party);
       const { turn, year } = party.game.state;
       const view: ReportView = {
         title: turn > 1 ? `Итог хода ${turn - 1}` : 'Первый ход',
@@ -154,13 +170,15 @@ export function reportScreen(actions: ReportActions): ReportScreen {
         lines,
         money,
         riches,
+        ledger,
+        food,
         turn,
         science: studiesOf(seenOf(party), party.me, researchPlanOf(seenOf(party), party.study.auto ? autoPlan(party).draft : party.draft, party.me)),
       };
-      // «К началу» мелко и в стороне: рядом с «Дальше» из партии легко выйти нечаянно.
+      // Из партии выходят дверью меню на карте, не отсюда.
       const buttons = ending
         ? [act('Новая партия', actions.toStart, true), act('Посмотреть карту', close)]
-        : [el('button', { type: 'button', className: 'begin small', textContent: 'К началу', onclick: actions.toStart }), act('Дальше', () => (close(), actions.done?.()), true)];
+        : [act('Дальше', () => (close(), actions.done?.()), true)];
       const leave = (line: Line): void => (close(), actions.go(line));
       /** Строка боя открывает лист боя поверх итога; с листа — на клетку области. */
       const go = (line: Line): void => {

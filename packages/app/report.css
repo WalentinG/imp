@@ -1,6 +1,6 @@
 /* Итог хода: разворот книги из book.css. Слева — ход и год (в конце партии — крупно, чем кончилась) и власть над Старым Светом,
    справа — события хода со знаками, сперва важное. */
-.game>.report{grid-area:1/1/-1/-1;position:absolute;inset:0;z-index:3}
+.game>.report{grid-area:1/1/-1/-1;position:absolute;inset:0;z-index:4}
 
 /* Шапка: флаг, ход и год, завиток */
 .report .title{display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;gap:0 16px;margin:2px 0 8px}
@@ -155,8 +155,46 @@
 .eflags{position:absolute;top:4px;left:4px;display:flex;gap:3px}.eflags .flag{width:24px;height:16px}
 .etext{display:grid;gap:2px}.etext small{color:#6f624a;font-size:13px}.etext b{font-size:16px;line-height:1.2}
 
-/* Кнопки итога: «К началу» мелко слева, «Дальше» крупно справа */
-.leave:has(.small){justify-content:space-between;align-items:center}
-.leave .begin.small{flex:none;min-height:36px;padding:4px 14px;border-width:1.5px;border-radius:10px;font-size:15px;color:#6f624a}
-@media (min-width:1000px){.leave .begin.small{min-height:38px;font-size:16px}}
+/* Склад за ход (ledgerView.ts): таблица товар × откуда и куда; приход зелёный, расход красный */
+.rledger{gap:6px}
+.rledger h4 .fig,.rmeals h4 .fig,.rledger h4 .fig .ico,.rmeals h4 .fig .ico{width:32px;height:32px}
+.rledger table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.rledger thead th{padding:0 4px 4px;vertical-align:bottom;font:400 14px/1.05 Alegreya,serif;color:#6f624a;text-align:right;hyphens:manual}
+.rledger thead button{padding:0;border:0;background:none;color:inherit;font:inherit;text-align:right;text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer}.rledger thead button:hover{color:var(--ink)}
+.rledger tbody tr{border-top:1px solid #e8d9b5}.rledger tbody tr:hover{background:#f6ecd2}
+.rledger tbody th{display:flex;align-items:center;gap:6px;padding:1px 0;font:500 16px/1.1 Alegreya,serif;text-align:left}
+.rledger tbody .fig,.rledger tbody .fig .ico{width:26px;height:26px;margin:0;object-fit:contain}
+.rledger td{padding:0 4px;font:700 18px/1 Alegreya,serif;text-align:right}
+.rledger td.in{color:#1f6b4c}.rledger td.out{color:var(--bad)}.rledger td.lwas{color:#6f624a;font-weight:400}
+.rledger td.lnow{font-size:20px}.rledger td.lnow::after{content:'';display:inline-block;width:12px;margin-left:3px;font-size:11px;vertical-align:3px}.rledger td.up::after{content:'▲';color:#1f6b4c}.rledger td.down::after{content:'▼';color:var(--bad)}
+.rledger thead th:last-child{padding-right:19px}
+.lstill,.lgone{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;padding:4px 0 0;border:0;border-top:1px solid #e8d9b5;background:none;color:var(--ink);font:inherit;text-align:left}
+.lstill small,.lgone small{color:#6f624a;font-size:14px}.lgone:enabled{cursor:pointer}.lgone:enabled:hover{background:#efe3c4}.lgone em{margin-left:auto;color:#b39a68;font:700 20px/1 var(--sc,serif)}
+/* Кто сколько съел */
+.rmeals h4 small{margin-left:auto;color:#6f624a;font:400 15px/1 Alegreya,serif}
+.lmeals{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:6px 14px}
+.lmeal{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;gap:0 8px;font-size:16px}
+.lmeal>i{grid-row:span 2;display:grid;place-items:center;height:48px}.lmeal>i>.fig,.lmeal>i>.ico{width:44px;height:48px;margin:0;object-fit:contain}
+.lmeal>span b{font-size:21px}.lmeal>em{grid-column:1/-1;font-style:normal;font-size:14px}.lmeal.bad>em{color:var(--bad);font-weight:700}
+/* Строка мастерской «сырьё → изделие» и деньги сделки */
+.craft{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px}.craft>i{font-style:normal;color:#b39a68;font-size:20px}
+.lcoin{flex:none;display:inline-flex;align-items:center;gap:4px;font-size:19px;color:#1f6b4c}.lcoin.minus{color:var(--bad)}.lcoin .ico{width:26px;height:26px;margin:0}
+@media (max-width:640px),(min-width:1000px) and (max-width:1279px){
+  .rledger thead{display:none}.rledger table,.rledger tbody{display:block}
+  .rledger tbody tr{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;padding:4px 0}
+  .rledger tbody th{order:0;flex:1}.rledger td.lwas{order:1;padding:0}.rledger td.lwas::after{content:' →'}.rledger td.lnow{order:2;padding:0}
+  .rledger tbody tr::after{content:'';order:3;flex:0 0 100%}
+  .rledger td.in,.rledger td.out{order:4;padding:0;font-size:16px}
+  .rledger td.nil{display:none}.rledger td[data-l]::before{content:attr(data-l) ' ';color:#6f624a;font-weight:400;font-size:14px}
+  .lmeals{grid-template-columns:1fr}
+}
 @media (max-width:640px){.rpurse{grid-template-columns:1fr}.eart{width:96px;height:84px}.race li,.raxis{grid-template-columns:28px minmax(92px,120px) minmax(0,1fr) 24px;gap:6px}.rname small{font-size:12px}}
+/* Итог на ПК: событиям и складу места больше, чем гонке; корешок книги — между ними */
+@media (min-width:1000px){
+  .report.book{grid-template-columns:minmax(0,.72fr) minmax(0,1fr);gap:0 44px;background-image:url(art/decor/paper.webp)!important;background-size:320px!important}
+  .report .title h2{font-size:36px}.report .title .flag{width:66px;height:44px}
+}
+@media (min-width:1000px) and (max-width:1279px){
+  .report.book{gap:0 28px}.report .tbody{grid-template-columns:minmax(0,1fr)}
+  .rpurse{grid-template-columns:1fr}.race li,.raxis{grid-template-columns:34px minmax(0,1.3fr) minmax(0,1fr) 30px;gap:8px}.plate li{font-size:18px}.rname small{display:block}
+}

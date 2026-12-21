@@ -21,6 +21,8 @@ import { orderCell } from './unitOrders.ts';
 import { eventPart, orderPart, type Section } from './turnParts.ts';
 import { shippedFreight, type Freight } from './freight.ts';
 import { shippedRiches, type RichesSum } from './riches.ts';
+import { foodPast, type FoodPast } from './foodBudget.ts';
+import { craftsOf, ledgerOf, type Ledger } from './turnLedger.ts';
 import { powerName, word } from './words.ts';
 
 /** Порядок в итоге: важное, построенное, открытое, привезённое, проданное. */
@@ -39,6 +41,10 @@ export interface Line {
   readonly sign?: string;
   /** Товары строки числом: экран рисует их картинками вместо слов. */
   readonly goods?: Readonly<Record<string, number>>;
+  /** Что ушло на `goods`: «6 древесины → 3 доски». */
+  readonly from?: Readonly<Record<string, number>>;
+  /** Деньги строки: выручка — больше нуля, трата — меньше. */
+  readonly coin?: number;
   /** Бой за область: касание открывает отчёт о бое (`battleView.ts`), оттуда — на клетку. */
   readonly battle?: Battle;
   /** Вкладка строки (`turnParts.ts`); `report` ставит её каждой. */
@@ -64,6 +70,10 @@ export interface Report {
   readonly freight: Freight | null;
   /** Богатства хода: что приехало, сколько денег дало и что пропало; не было — null. */
   readonly riches: RichesSum | null;
+  /** Склад товар за товаром: было, откуда пришло, куда ушло, стало. */
+  readonly ledger: Ledger;
+  /** Кто сколько съел. */
+  readonly food: FoodPast;
 }
 
 type Data = Record<string, any>; // данные события описаны в api модуля-источника; здесь читаются только названные поля
@@ -71,6 +81,7 @@ type Data = Record<string, any>; // данные события описаны �
 type Land = (province: unknown) => { name: string; cell?: Line['cell'] };
 export type Writer = (d: Data, at: (cell: unknown) => Line['cell'], land: Land) => Omit<Line, 'rank'> | null;
 
+const titled = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 const name = (id: unknown): string => (id ? powerName(String(id)) : 'никто');
 /** Вид полка или корабля из его имени: `england-arquebusiers-1`. Погибшего в состоянии уже нет. */
 const kindOf = (id: unknown): string => String(id).split('-').at(-2) ?? String(id);
@@ -150,6 +161,7 @@ export function report(party: Party): Report {
   /** С кем мир уже заключён этим ходом: звать к согласию поздно. */
   const settled = new Set(events.filter((e) => e.type === 'diplomacy/peace').map((e) => e.data as Data).flatMap(({ power, to }) => (power === me ? [to] : to === me ? [power] : [])));
   const retaken = new Set(events.filter((e) => e.type === 'politics/captured').map((e) => (e.data as Data).province));
+  const crafts = craftsOf(events, me);
   const lines: Line[] = [];
   /** Сделки по товару одной строкой: цена у товара за ход одна. */
   const deals = new Map<string, { good: string; sold: boolean; price: number; count: number; with: string[] }>();
@@ -179,6 +191,8 @@ export function report(party: Party): Report {
       const key = `${sold ? 'Продано' : 'Куплено'}: ${word('good', d.good)}`;
       const deal = deals.get(key) ?? { good: String(d.good), sold, price: d.price, count: 0, with: [] };
       deals.set(key, { ...deal, count: deal.count + d.count, with: [...deal.with, known.name(sold ? d.buyer : d.seller)] });
+    } else if (event.type === 'industry/produced' && d.power === me && crafts.length) {
+      for (const { recipe, from, to } of crafts) lines.push({ rank: 1, tab: 'Хозяйство', sign: Object.keys(to)[0]!, from, goods: to, text: `${titled(word('recipe', recipe))}: ${bundleText(from)} → ${bundleText(to)}` });
     } else if (event.type === 'civilians/discovered') {
       lines.push(...discoveries(seen, d as Discovered));
     } else if (event.type === 'politics/colonized') {
@@ -199,13 +213,14 @@ export function report(party: Party): Report {
   }
   for (const [key, { good, sold, price, count, with: sides }] of deals) {
     const side = `${sold ? 'покупател' : 'продав'}${sides.length > 1 ? (sold ? 'и' : 'цы') : sold ? 'ь' : 'ец'}`;
-    lines.push({ rank: 4, part: 'market', tab: 'Рынок', sign: good, text: `${key} × ${count} по ${price} — ${side} ${sides.join(', ')}` });
+    lines.push({ rank: 4, part: 'market', tab: 'Рынок', sign: good, coin: (sold ? 1 : -1) * count * price, text: `${key} × ${count} по ${price} — ${side} ${sides.join(', ')}` });
   }
   const flows = moneyOf(party.events, me);
-  const now = (seen.state.modules[STOCK] as StockState)[me]?.money ?? 0;
+  const shelf = (seen.state.modules[STOCK] as StockState)[me];
+  const now = shelf?.money ?? 0;
   const money = { ...flows, now, before: now + total(flows.spent) - total(flows.got), map: purseOf(seen, party.draft, me) };
   const freight = shippedFreight(seen, me, events);
-  return { ending: endingOf(party), money, freight, riches: shippedRiches(freight), lines: lines.map((line, i) => [line, i] as const).sort(([a, i], [b, j]) => a.rank - b.rank || i - j).map(([line]) => line) };
+  return { ending: endingOf(party), money, freight, riches: shippedRiches(freight), ledger: ledgerOf(events, me, shelf ?? {}), food: foodPast(events, me), lines: lines.map((line, i) => [line, i] as const).sort(([a, i], [b, j]) => a.rank - b.rank || i - j).map(([line]) => line) };
 }
 
 /** Отказ в приказе: `engine/orderRejected` и `<модуль>/orderDropped` несут приказ и причину. */
