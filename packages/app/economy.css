@@ -213,3 +213,4 @@ span.fig{display:grid;place-items:center}
 .came,.sl small.came{font:700 14px/1 var(--sc,serif);font-style:normal;color:#9fe0bd}
 .came.none,.sl small.came.none{color:#e8a58c}
 @media (min-width:1000px){.came,.sl small.came{color:#1f6b4c}.came.none,.sl small.came.none{color:var(--bad)}.stock button.amt.from:hover{background:#efe6d2}}
+.eco h4.haul-h{margin-top:auto;padding-top:8px}

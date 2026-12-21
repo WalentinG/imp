@@ -62,5 +62,6 @@ export function provisions({ seen, me }: Scene, events: readonly GameEvent[]): H
       ...LUXURIES.map((good) => line(figure('goods', good), shelf[good], `${word('good', good)}: ${shelf[good]}`)),
       line(el('small', { textContent: 'нужно' }), picky, `роскошь обученным: ${picky}; кому не хватит, заболеет`)),
     line(el('span', { className: 'cross', textContent: '✝' }), died, `умерло от голода в прошлый ход: ${died}`, died ? 'bad' : ''),
+    el('h4', { className: 'haul-h', textContent: 'Перевозка' }),
     haulView(haul, 4));
 }
