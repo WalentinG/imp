@@ -21,7 +21,7 @@ export function workforce(): { root: HTMLElement; show(scene: Scene, draft: Draf
   const done = el('i');
   const text = el('b');
   const work = el('div', { className: 'sw', role: 'img' }, icon('work'), text, el('span', {}, done));
-  const root = el('aside', { className: 'side left' }, crew, work);
+  const root = el('aside', { className: 'side left' }, el('h4', { textContent: 'Работники' }), crew, work);
   return {
     root,
     show({ seen, me }, draft) {
@@ -49,6 +49,7 @@ export function provisions({ seen, me }: Scene, events: readonly GameEvent[]): H
   const fed = events.find((e) => e.type === 'industry/fed' && (e.data as { power: string }).power === me);
   const died = (fed?.data as { died?: number } | undefined)?.died ?? 0;
   return el('aside', { className: 'side right' },
+    el('h4', { textContent: 'Еда' }),
     el('div', { className: 'sg' },
       ...FOODS.map((good) => line(figure('goods', good), shelf[good], `${word('good', good)}: ${shelf[good]}`)),
       line(el('small', { textContent: 'едят' }), mouths, `едят за ход: ${mouths}, еды на складе ${food}; кому не хватит, умрёт`, food < mouths ? 'bad' : '')),

@@ -1,10 +1,9 @@
-// «Хозяйство», наём: крупная фигура, под ней имя, польза, цена и «−», число, «+». Закрытое наукой — оттиском на бумаге, с именем науки.
+// «Хозяйство», наём рабочих: крупная фигура, под ней имя, сколько есть, цена и «−», число, «+». Закрытое наукой — оттиском на бумаге, с именем науки. Здесь же сделка, общая со сценой полков и кораблей.
 import { WORKERS, WORKER_LEVELS } from '@imp/rules/content';
 import { TECHNOLOGY, trainingOpen, type TechnologyState } from '@imp/rules/modules/technology';
 import { el } from './dom.ts';
 import { check } from './draft.ts';
 import type { ArtGroup } from './economyArt.ts';
-import { GROUPS, type GroupName } from './economyKinds.ts';
 import { fits, leftOf, priceOf, pupilOf } from './economyLimits.ts';
 import { countOf, industry, orderWith, withCount, type Line } from './economyOrders.ts';
 import { figure, price, science, titled, type Scene } from './economyParts.ts';
@@ -29,20 +28,25 @@ interface Card {
   readonly have?: number;
 }
 
-function card(scene: Scene, { art, of, line, name, deed, tech, use, spare, lack, have }: Card): HTMLElement {
+/** Сделка: цена одного, «−», число, «+» или наука, которая откроет, и почему «+» закрыт. Её берут и карточка, и сцена найма. */
+export function deal(scene: Scene, line: Line, deed: string, tech: string | null, lack: Readonly<Record<string, number>> = {}): HTMLElement[] {
   const { seen, me, draft } = scene;
   const n = countOf(seen, draft, me, line);
   const cost = { ...priceOf(line), ...lack };
   // Товаров хватает, а «+» закрыт — причину цена не покажет, её говорит `check`.
   const verdict = check(seen, orderWith(seen, draft, me, line, n + 1));
   const why = !tech && !verdict.ok && Object.entries(cost).every(([code, need]) => leftOf(seen, draft, me, code) >= need) && verdict.reason;
-  return el('article', { className: ['man', tech && 'shut', n && 'on', have === 0 && 'none'].filter(Boolean).join(' ') },
-    figure(art, of, spare),
-    el('h3', { textContent: titled(name) }),
-    use,
+  return [
     price(scene, cost, !tech),
     tech ? science(tech) : stepper(n, (to) => fits(seen, draft, me, line, to), (to) => scene.set(withCount(seen, draft, me, line, to)), { name: deed }),
-    why && el('p', { className: 'bad', textContent: why }));
+    ...(why ? [el('p', { className: 'bad', textContent: why })] : []),
+  ];
+}
+
+function card(scene: Scene, { art, of, line, name, deed, tech, use, spare, lack, have }: Card): HTMLElement {
+  const n = countOf(scene.seen, scene.draft, scene.me, line);
+  return el('article', { className: ['man', tech && 'shut', n && 'on', have === 0 && 'none'].filter(Boolean).join(' ') },
+    figure(art, of, spare), el('h3', { textContent: titled(name) }), use, ...deal(scene, line, deed, tech, lack));
 }
 
 /** Рабочие: сколько их и труд каждого; крестьян принимают, остальных учат. */
@@ -66,18 +70,9 @@ export function workers(scene: Scene): HTMLElement {
   }));
 }
 
-/** Ряд карточек: на широком экране до семи в одну строку, больше — в две. */
+/** Ряд карточек в одну строку. */
 function row(art: string, cards: HTMLElement[]): HTMLElement {
   const node = el('div', { className: `men ${art}` }, ...cards);
-  node.style.setProperty('--in-row', String(cards.length > 7 ? Math.ceil(cards.length / 2) : cards.length));
+  node.style.setProperty('--in-row', String(cards.length));
   return node;
-}
-
-/** Отряды, полки или корабли. */
-export function recruits(scene: Scene, group: GroupName): HTMLElement {
-  const { art, order, words, kinds } = GROUPS[group];
-  return row(art, kinds(scene.seen, scene.me).map(({ of, tech, use, spare }) => card(scene, {
-    art, of, tech, spare, line: { order, of }, name: word(words, of), deed: `нанять: ${word(words, of)}`,
-    use: typeof use === 'string' ? el('p', { textContent: use }) : el('div', { className: 'three' }, ...use.map(([value, name]) => el('span', {}, el('b', { textContent: String(value) }), name))),
-  })));
 }
