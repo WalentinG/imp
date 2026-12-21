@@ -20,7 +20,9 @@ import { PARTS, orderPart, type Section } from './turnParts.ts';
 import { plannedFreight, type Freight } from './freight.ts';
 import { haulPlan } from './holdSplit.ts';
 import { plannedRiches, type RichesSum } from './riches.ts';
-import { orderCell, specOf } from './unitOrders.ts';
+import { civilians } from './cellInfo.ts';
+import { signOf as workSign } from './tapActions.ts';
+import { describe, orderCell, specOf } from './unitOrders.ts';
 import { powerName, word } from './words.ts';
 
 /** Товары, рабочие и деньги: чего сколько. */
@@ -37,6 +39,8 @@ export interface PlanRow {
   readonly item: string;
   /** Клетка работы на карте: строка ведёт туда. */
   readonly cell?: { readonly x: number; readonly y: number };
+  /** Значок работы отряда (`mapSigns.ts`) поверх его фигуры. */
+  readonly work?: string;
 }
 export interface PlanPart {
   readonly id: Section;
@@ -93,7 +97,9 @@ export function turnPlan(party: Party): TurnPlan {
   const seen = seenOf(party);
   const row = (o: Order, item: string): PlanRow => {
     const cell = o.unit ? orderCell(seen, o) : undefined;
-    return { sign: orderSign(seen, o) ?? 'work', text: titled(orderText(seen, o)), cost: o.unit ? (specOf(seen, o)?.cost ?? {}) : costOf(seen, o), item, ...(cell ? { cell } : {}) };
+    const unit = typeof o.unit === 'string' ? civilians(seen).units.find((u) => u.id === o.unit) : undefined;
+    const text = unit ? `${titled(word('unit', unit.kind))}: ${describe(seen, o)}` : titled(orderText(seen, o));
+    return { sign: orderSign(seen, o) ?? 'work', text, cost: o.unit ? (specOf(seen, o)?.cost ?? {}) : costOf(seen, o), item, ...(cell ? { cell } : {}), ...(unit ? { work: workSign(seen, unit, o) } : {}) };
   };
   const own = draft.filter((o) => o.power === me && o.order !== 'wake');
 

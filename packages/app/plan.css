@@ -119,3 +119,57 @@ button.prow{width:100%;border:0;border-bottom:1px dotted #e2d6ba;background:none
   .rrow{grid-template-columns:40px minmax(0,1fr) auto;min-height:48px}.rrow>.fig,.rrow>.fig .ico{width:40px;height:40px}
   .rrow .rlost{grid-column:2;grid-row:2;margin-top:-6px}.rrow .rlost:empty{display:none}.rname b{font-size:22px}.rname small{font-size:14px}.rcash{font-size:20px}
 }
+
+/* «Сводка» листа «Конец хода» (turnSummary.ts): три карточки — казна, склад, что будет и когда — и ждущие лицами */
+.scards{display:grid;grid-template-columns:1fr 1fr 1.15fr;gap:12px;align-items:stretch}
+.scard{display:flex;flex-direction:column;gap:8px;min-width:0;padding:12px 14px;border:1.5px solid #c9a865;border-radius:12px;background:#fffaf0d9}
+.scard h4{display:flex;align-items:center;gap:8px;margin:0;font:700 20px/1 var(--sc,serif);color:#2b2418}
+.scard h4 i{display:grid;place-items:center;width:32px;height:32px}.scard h4 i>*{width:32px;height:32px;margin:0;object-fit:contain}
+.scard .calm{margin:8px 0;font-size:16px}
+.mnow{display:flex;align-items:baseline;gap:8px;color:#6f624a;font-size:18px}.mnow em{font-style:normal}.mnow b{color:var(--ink);font:700 34px/1 var(--sc,serif)}.mnow.owe b{color:var(--bad)}
+.mrows{display:grid;gap:2px}
+.mrow{display:grid;grid-template-columns:28px 76px minmax(0,1fr) auto;align-items:center;gap:6px;width:100%;min-height:40px;padding:2px 4px;border:0;border-radius:6px;background:none;color:var(--ink);text-align:left;font:inherit;cursor:pointer}
+.mrow:hover{background:#efe3c4}
+.msig{display:grid;place-items:center;width:28px;height:28px}.msig>*{width:26px;height:26px;margin:0;object-fit:contain}.msig .flag{height:18px}
+.mname{font-size:15px;line-height:1.1}
+.mbar{display:grid;gap:1px;min-width:0}.mbar>span{display:block;height:10px}.mbar i{display:block;height:100%;border-radius:3px;opacity:.85}
+.mrow.out .mbar i{background:#b5523b}.mrow.in .mbar i{background:#4f7d45}
+.mbar small{color:#6f624a;font-size:12.5px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mrow>b{font:700 17px/1 var(--sc,serif)}.mrow.out>b{color:var(--bad)}.mrow.in>b{color:#1f6b4c}
+.mabout{display:flex;gap:8px;align-items:flex-start;margin:auto 0 0;padding:6px 10px;border-radius:8px;background:#f4ead2;color:#4a3f2c;font-size:13.5px;line-height:1.25}.mabout b{font-size:20px;line-height:1}
+.shead{color:#6f624a;font-size:13.5px}
+.stiles{display:flex;flex-wrap:wrap;gap:6px}
+.stile{display:grid;justify-items:center;gap:1px;width:82px;padding:6px 2px;border-radius:10px;background:#fbf3df;text-align:center}
+.stile .fig,.stile .ico{width:40px;height:40px;margin:0;object-fit:contain}
+.sname{font-size:13.5px;line-height:1.1}
+.swas{font-size:14px;color:#6f624a}.stile b{font:700 18px/1 var(--sc,serif)}
+.stile.out b{color:var(--bad)}.stile.in b{color:#1f6b4c}
+.stile small{font-size:11.5px;line-height:1.1}.stile.out small{color:#9a3b2a}.stile.in small{color:#3f6b3a}
+.shaul{display:flex;flex-wrap:wrap;align-items:center;gap:6px;width:100%;margin-top:auto;padding:6px 2px 0;border:0;border-top:1px solid #e8d9b5;background:none;color:var(--ink);font:inherit;font-size:15px;text-align:left;cursor:pointer}
+.shaul:hover{background:#efe3c4}.shaul>.ico{width:28px;height:28px;margin:0}.shaul .fw .fig{width:24px;height:24px}.shaul em{margin-left:auto;color:#b39a68;font:700 20px/1 var(--sc,serif);font-style:normal}
+.arows{display:grid}
+.arow{display:grid;grid-template-columns:48px minmax(0,1fr) 14px;align-items:center;gap:8px;width:100%;padding:6px 2px;border:0;border-bottom:1px solid #e8d9b5;background:none;color:var(--ink);text-align:left;font:inherit;cursor:pointer}
+.arow:last-child{border-bottom:0}.arow:hover{background:#efe3c4}
+.asig{position:relative;display:grid;place-items:center;width:48px;height:48px}.asig>*:first-child{width:46px;height:46px;margin:0;object-fit:contain}
+.awork{position:absolute;right:-4px;bottom:-4px;width:22px;height:22px;border-radius:50%;background:#fffaf0;box-shadow:0 0 0 1.5px #c9a865}.awork svg{display:block;width:22px;height:22px}
+.atext{display:grid;gap:3px;min-width:0}.atext>b{font-size:15.5px;line-height:1.15}.atext small{color:#6f624a;font-size:13px;line-height:1.2}
+.arow.idle .atext>b{color:#9a3b2a}
+.abar{display:flex;align-items:center;gap:6px}.abar>span{position:relative;flex:1;height:9px;border-radius:5px;background:#eadcb8;overflow:hidden}
+.abar i{position:absolute;inset:0 auto 0 0}.abar i.will{background:#9fc08f}.abar i.was{z-index:1;background:#3f6b3a}.abar b{font-size:12.5px;white-space:nowrap}
+.arow>em{color:#b39a68;font:700 20px/1 var(--sc,serif);font-style:normal}
+.swait{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px 14px;border:1.5px solid #d9a79a;border-radius:12px;background:#f8e3dc}
+.swho{display:grid}.swho b{font:700 20px/1.1 var(--sc,serif);color:#9a3b2a}.swho small{color:#6f624a;font-size:13.5px}
+.faces{display:flex;flex-wrap:wrap;gap:6px}
+.face{position:relative;display:grid;justify-items:center;gap:1px;min-width:74px;padding:3px 8px;border:1.5px solid #d9a79a;border-radius:10px;background:#fff6ef;color:var(--ink);font:13.5px/1.1 Alegreya,serif;cursor:pointer}
+.face:hover{background:#fbe9dd}.face .fig,.face .ico{width:52px;height:52px;margin:0;object-fit:contain}.face>b{position:absolute;top:2px;right:4px;font:700 14px/1 var(--sc,serif);color:#9a3b2a}
+.face.more{align-content:center;min-height:70px;font-weight:700}
+.swhy{margin-left:auto;max-width:260px;color:#6f624a;font-size:14px}
+@media (max-width:1000px){.scards{grid-template-columns:1fr 1fr}.sahead{grid-column:1/-1}}
+@media (max-width:640px){
+  .scards{grid-template-columns:1fr}
+  .mnow b{font-size:28px}.stile{width:76px}
+  .swait{padding:8px 10px}.swhy{margin-left:0;max-width:none}.face{min-width:64px}.face .fig,.face .ico{width:44px;height:44px}
+}
+.stile.even b{color:var(--ink)}.stile.even small{color:#6f624a}
+.asig .art{position:relative;display:grid;place-items:center;width:46px;height:46px}.asig .art .fig,.asig .art .ico{width:44px;height:44px;margin:0;object-fit:contain}.asig .art>b{position:absolute;right:-2px;bottom:-2px;font-size:12px;-webkit-text-stroke:3px #fffaf0;paint-order:stroke}
+.psig{position:relative}

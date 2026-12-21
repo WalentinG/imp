@@ -9,6 +9,8 @@ export interface Tab {
   /** Сколько строк: 0 — вкладки нет (кроме сводки). */
   readonly count: number;
   readonly bad: boolean;
+  /** Видна и пустой: «Перевозка» до хода идёт всегда. */
+  readonly always?: boolean;
   /** Что на вкладке; строится, когда её открывают. */
   readonly body: () => readonly (HTMLElement | null)[];
 }
@@ -32,7 +34,7 @@ export function partSign(id: PartId): HTMLElement | null {
 }
 
 export function tabBook(tabs: readonly Tab[]): TabBook {
-  const shown = tabs.filter((t) => t.id === 'summary' || t.count > 0);
+  const shown = tabs.filter((t) => t.id === 'summary' || t.always || t.count > 0);
   const body = el('div', { className: 'tbody' });
   const buttons = new Map<PartId, HTMLButtonElement>();
   const strip = el('div', { className: 'tstrip', role: 'tablist' }, ...shown.map((tab) => {

@@ -118,11 +118,16 @@ export function orderCell(seen: Game, order: Order): { x: number; y: number } | 
   return cell && { x: cell.x, y: cell.y };
 }
 
+/** Приказы, у которых место не говорят: отряд не работает. */
+const NO_PLACE = new Set(['sleep', 'disband', 'wake']);
+
 /** Приказ словами с местом: «идти, Кастилия», у улучшения — работа: «пшеница → ур. 2, Кастилия». Координат игрок не видит. */
 export function describe(seen: Game, order: Order): string {
   const said = TEXT[order.order] ?? order.order;
-  const cell = typeof order.x === 'number' && typeof order.y === 'number' ? cellAt(seen.board, order.x, order.y) : undefined;
-  if (!cell) return said;
+  // Без клетки — работа там, где отряд стоит.
+  const unit = typeof order.unit === 'string' ? landOf(seen).units.find((u) => u.id === order.unit) : undefined;
+  const cell = typeof order.x === 'number' && typeof order.y === 'number' ? cellAt(seen.board, order.x, order.y) : unit && seen.board.cells[unit.cell];
+  if (!cell || NO_PLACE.has(order.order)) return said;
   const place = cell.province ? `, ${provinceName(seen, order.power, cell.province)}` : '';
   if (order.order !== 'improve') return said + place;
   const land = landOf(seen);

@@ -65,6 +65,8 @@ export interface CellCard {
   look(x: number, y: number): void;
   /** Выбрать свой отряд этого вида — сперва ждущего приказа — и поставить карту на нём; нет такого — ничего. */
   call(kind: string): void;
+  /** Кто ждёт приказа — лицами, в порядке прошлого хода: касание выбирает его и ставит карту на нём. */
+  waiters(): Waiter[];
   show(party: Party): void;
 }
 
@@ -226,21 +228,23 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     key === 'ships' ? figure('ships', kind, `ship:${SHIPS[kind as keyof typeof SHIPS].class}`) : figure('regiments', kind, `arm:${REGIMENTS[kind as keyof typeof REGIMENTS].arm}`);
   const troopName = (key: Key, kind: string): string => word(key === 'ships' ? 'ship' : 'regiment', kind);
   /** Свободный режим: кто ждёт приказа — фигурами в порядке прошлого хода, кто спит или стоит — строкой. */
-  function waitBlock(call: HTMLElement | null): HTMLElement {
+  function waiters(): Waiter[] {
     const list = ready();
-    const waiters: Waiter[] = everyone().filter(({ id }) => list.includes(id)).map(({ id, go }) => {
+    return everyone().filter(({ id }) => list.includes(id)).map(({ id, go }) => {
       const unit = unitOf(id);
       if (unit) return { id, art: figure('units', unit.kind), name: unitName(unit.kind), count: 1, go: () => go('centre') };
       const stop = stops.find((s) => s.id === id)!;
       const troops = troopsOf(stop, waitingAt(stop, party.draft, asleep));
       return { id, art: troopArt(stop.key, troops[0]!.kind), name: troopName(stop.key, troops[0]!.kind), count: troops.length, go: () => go('centre') };
     });
+  }
+  function waitBlock(call: HTMLElement | null): HTMLElement {
     const dozing = [
       ...sleeping(seen, party.draft, party.me).map((u) => unitName(u.kind)),
       ...stops.flatMap((s) => troopsOf(s, s.names.filter((name) => asleep.has(name) && !forceOrderOf(party.draft, s.key, name))).map((t) => troopName(s.key, t.kind))),
     ];
     const standing = own().filter((u) => resting.has(u.id) && idle(u)).map((u) => unitName(u.kind));
-    return waitList(waiters, dozing, standing, call);
+    return waitList(waiters(), dozing, standing, call);
   }
 
   function body(): (HTMLElement | null)[] {
@@ -435,6 +439,7 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
       choose(undefined);
     },
     call: (kind) => callKind(kind),
+    waiters,
     look(x, y) {
       [picked, armed] = [{ x, y }, false];
       choose(undefined);

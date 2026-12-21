@@ -66,7 +66,9 @@ const goodAt = (seen: Game, unit: Unit, cell: Cell): Good | null =>
 /** Значок работы на карте: у строителя и купца — товар клетки. */
 export function signOf(seen: Game, unit: Unit, order: Order): string {
   if (order.order !== 'improve' && order.order !== 'buy') return order.order;
-  return goodAt(seen, unit, cellAt(seen.board, Number(order.x), Number(order.y))!) ?? order.order;
+  // Приказ без клетки — работа там, где отряд стоит.
+  const cell = typeof order.x === 'number' && typeof order.y === 'number' ? cellAt(seen.board, order.x, order.y) : seen.board.cells[unit.cell];
+  return (cell && goodAt(seen, unit, cell)) || order.order;
 }
 
 const ROMAN = ['', 'I', 'II', 'III', 'IV'];

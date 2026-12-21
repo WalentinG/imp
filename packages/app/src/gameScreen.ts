@@ -1,7 +1,6 @@
 // Экран партии: открытая вкладка, а под ней рамка со значками — вкладки и конец хода; страна и казна — в правой панели карты, вне карты — табличкой справа. На широком экране рамка и карточка лежат поверх карты.
 import { spotlight } from './spotlight.ts';
 import { POLITICS, capitalOf, provincesHeld, provincesToWin, type PoliticsState } from '@imp/rules/modules/politics';
-import { STOCK, type StockState } from '@imp/rules/modules/stock';
 import type { Study } from './autoStudy.ts';
 import { cellCard } from './cellCard.ts';
 import { countriesScreen } from './countriesScreen.ts';
@@ -11,7 +10,6 @@ import { landsPage } from './bookLands.ts';
 import { powersPage } from './bookPowers.ts';
 import { button, el, fill } from './dom.ts';
 import { seenOf, type Draft } from './draft.ts';
-import { spending } from './economyNeeds.ts';
 import { economyScreen } from './economyScreen.ts';
 import { endingOf } from './ending.ts';
 import { gameMenu } from './gameMenu.ts';
@@ -21,6 +19,8 @@ import { marketScreen } from './marketScreen.ts';
 import { powerName } from './names.ts';
 import { politics, type Party } from './party.ts';
 import { salesIncome } from './quickSale.ts';
+import { spending } from './economyNeeds.ts';
+import { STOCK, type StockState } from '@imp/rules/modules/stock';
 import { reportScreen } from './reportScreen.ts';
 import { scienceScreen } from './scienceScreen.ts';
 import { sidePanel } from './sidePanel.ts';
@@ -122,7 +122,7 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
     after?.(changed);
     return changed;
   }));
-  const end = button('', () => (play('page'), sheet.open(last, idle, finish, () => open(0), (cell) => (open(0), card.look(cell.x, cell.y)), openHolds)), 'turn');
+  const end = button('', () => (play('page'), sheet.open(last, { waiters: card.waiters().map((w) => ({ ...w, go: () => (open(0), w.go()) })), go: finish, wait: () => open(0), look: (cell) => (open(0), card.look(cell.x, cell.y)), tab: (name) => open(Math.max(0, TABS.indexOf(name))), holds: openHolds })), 'turn');
   end.append(el('img', { src: 'art/frame/turn.svg', alt: '' }), badge);
   /** Конец хода; кружок — сколько отрядов, полков и кораблей ждут приказа. */
   function label(): void {

@@ -1,4 +1,4 @@
-// Лист «Конец хода»: перед ходом — что будет, вкладками (`turnTabs.ts`). «Сводка» — казна, ждущие приказа, плохое и строка на раздел;
+// Лист «Конец хода»: перед ходом — что будет, вкладками (`turnTabs.ts`). «Сводка» — казна, склад, что будет и когда, ждущие лицами (`turnSummary.ts`) и что пропадёт;
 // во вкладке раздела — приказы с ценой, в «Перевозке» — груз по портам; внизу две кнопки.
 import { el, fill } from './dom.ts';
 import { figure } from './economyParts.ts';
@@ -7,24 +7,39 @@ import { seenOf } from './draft.ts';
 import { holdSplitOf } from './holdSplit.ts';
 import { holdsCaption } from './holdsWindow.ts';
 import { icon } from './icons.ts';
-import { ledger } from './moneyView.ts';
 import { powerName } from './names.ts';
 import type { Party } from './party.ts';
 import { flagImg, signOf } from './signView.ts';
-import { turnPlan, type PlanPart, type PlanRow, type Stuff, type TurnPlan } from './turnPlan.ts';
-import { WHY, lostCount, waterCount } from './freight.ts';
+import { turnPlan, type PlanRow, type Stuff, type TurnPlan } from './turnPlan.ts';
+import { WHY, lostCount } from './freight.ts';
 import { freightView, wares } from './freightView.ts';
 import { PARTS, type Section } from './turnParts.ts';
-import { richesNumbers, richesView } from './richesView.ts';
-import { brief, tabBook, type Tab, type TabBook } from './turnTabs.ts';
+import { richesView } from './richesView.ts';
+import { tabBook, type Tab, type TabBook } from './turnTabs.ts';
+import { autoPlan } from './autoStudy.ts';
+import { signIcon } from './mapSigns.ts';
+import { researchPlanOf } from './researchOrders.ts';
+import { aheadOf } from './turnAhead.ts';
+import { stockFlow } from './turnStock.ts';
+import { summaryCards } from './turnSummary.ts';
+import type { Waiter } from './waitList.ts';
 
 type Cell = { readonly x: number; readonly y: number };
 import { word } from './words.ts';
 
+/** Что умеет лист: `go` — закончить ход, `wait` — к ждущим на карту, `look` — на клетку, `tab` — во вкладку игры, `holds` — окно «Трюмы», после правки зовёт `after` с новой партией. */
+export interface SheetActions {
+  readonly waiters: readonly Waiter[];
+  go(): void;
+  wait(): void;
+  look(cell: Cell): void;
+  tab(name: string): void;
+  holds(now: Party, after: (next: Party) => void): void;
+}
+
 export interface TurnSheet {
   readonly root: HTMLElement;
-  /** `idle` — сколько ждут приказа; `go` — закончить ход, `wait` — к тем, кто ждёт; `holds` — окно «Трюмы», после правки зовёт `after` с новой партией. */
-  open(party: Party, idle: number, go: () => void, wait: () => void, look: (cell: Cell) => void, holds: (now: Party, after: (next: Party) => void) => void): void;
+  open(party: Party, act: SheetActions): void;
   close(): void;
 }
 
@@ -41,8 +56,10 @@ const chips = (stuff: Stuff | undefined, plus: boolean): HTMLElement[] =>
   Object.entries(stuff ?? {}).filter(([, n]) => n).sort(([a], [b]) => Number(b === 'money') - Number(a === 'money')).map(([code, n]) => chip(code, n!, plus));
 
 /** Строка приказа; с клеткой — кнопка, ведёт на карту. */
-function row({ sign, text, cost, gain, cell }: PlanRow, look: (cell: Cell) => void): HTMLElement {
-  const item = el(cell ? 'button' : 'div', { className: `prow${cell ? ' leads' : ''}` }, el('i', { className: 'psig' }, signOf(sign)), el('span', { className: 'ptext', textContent: text }),
+function row({ sign, text, cost, gain, cell, work }: PlanRow, look: (cell: Cell) => void): HTMLElement {
+  const badge = work ? el('span', { className: 'awork' }) : null;
+  if (badge) badge.innerHTML = signIcon(work!);
+  const item = el(cell ? 'button' : 'div', { className: `prow${cell ? ' leads' : ''}` }, el('i', { className: 'psig' }, signOf(sign), badge), el('span', { className: 'ptext', textContent: text }),
     el('span', { className: 'pcost' }, ...chips(cost, false), gain ? el('span', { className: 'arrow', textContent: '→' }) : null, ...chips(gain, true)));
   if (cell) item.onclick = () => look(cell);
   return item;
@@ -55,20 +72,6 @@ const store = (plan: TurnPlan): HTMLElement | null =>
       Object.keys(plan.goods).length > 0 && el('div', {}, el('small', { textContent: 'Со склада уйдёт' }), el('span', { className: 'pcost' }, ...chips(plan.goods, false))),
       Object.keys(plan.made).length > 0 && el('div', {}, el('small', { textContent: 'Появится' }), el('span', { className: 'pcost' }, ...chips(plan.made, true))))
     : null;
-
-/** Деньги со знаком: в сводке видно, ушли они или пришли. */
-const signed = (n: number): HTMLElement =>
-  el('span', { className: `chip cash${n > 0 ? ' plus' : ''}` }, icon('money'), el('b', { textContent: `${n > 0 ? '+' : '−'}${sum(Math.abs(n))}` }));
-
-/** Числа раздела для сводки: строк, деньги и до четырёх изделий. */
-function numbers({ rows }: PlanPart): HTMLElement[] {
-  const money = rows.reduce((sum, r) => sum + (r.gain?.money ?? 0) - (r.cost.money ?? 0), 0);
-  const made = Object.entries(rows.reduce<Record<string, number>>((all, r) => {
-    for (const [code, n] of Object.entries(r.gain ?? {})) if (code !== 'money' && n) all[code] = (all[code] ?? 0) + n;
-    return all;
-  }, {})).slice(0, 4);
-  return [el('b', { className: 'tcount', textContent: String(rows.length) }), money ? signed(money) : null, ...made.map(([code, n]) => chip(code, n, true))].filter((x): x is HTMLElement => !!x);
-}
 
 /** Строка трюмов над грузом «Перевозки»: чем заняты трюмы дома; касание открывает их деление. */
 function transport(party: Party, open: () => void): HTMLElement {
@@ -93,31 +96,30 @@ export function turnSheet(): TurnSheet {
   return {
     root,
     close,
-    open(party, idle, go, wait, look, holds) {
+    open(party, act) {
       const plan = turnPlan(party);
       const { freight } = plan;
       const { year, turn } = party.game.state;
+      const seen = seenOf(party);
       const back = el('button', { type: 'button', className: 'begin', textContent: 'Вернуться', onclick: close });
-      const end = el('button', { type: 'button', className: 'begin main', onclick: () => (close(), go()) }, el('img', { src: 'art/frame/turn.svg', alt: '' }), el('span', { textContent: 'Закончить ход' }));
-      const toCell = (cell: Cell): void => (close(), look(cell));
+      const end = el('button', { type: 'button', className: 'begin main', onclick: () => (close(), act.go()) }, el('img', { src: 'art/frame/turn.svg', alt: '' }), el('span', { textContent: 'Закончить ход' }));
+      const toCell = (cell: Cell): void => (close(), act.look(cell));
       const lost = lostCount(freight);
       let book: TabBook | undefined;
-      const jump = (id: Section) => (): void => book?.open(id);
+      const jump = (id: Section): void => book?.open(id);
       const parts = new Map(plan.parts.map((p) => [p.id, p]));
+      const draft = party.study.auto ? autoPlan(party).draft : party.draft;
+      const waiters = act.waiters.map((w) => ({ ...w, go: () => (close(), w.go()) }));
       const summary = (): (HTMLElement | null)[] => [
-        ledger(plan.spent, plan.got, { text: plan.spent.length || plan.got.length ? 'Останется в казне' : 'В казне, трат нет', n: plan.after, about: plan.about }),
-        idle > 0 ? el('button', { type: 'button', className: 'pidle', onclick: () => (close(), wait()) }, icon('work'), el('span', { textContent: `Ждут приказа: ${idle}` }), el('b', { textContent: 'К ним ›' })) : null,
-        ...freight.lost.map((l) => el('button', { type: 'button', className: 'pbad', onclick: jump('haul') }, icon('ship:merchant'), el('span', { textContent: `Пропадёт: ${WHY[l.why]}` }), wares(l.goods, true))),
-        el('div', { className: 'tbriefs' },
-          plan.riches ? brief('riches', richesNumbers(plan.riches), plan.riches.lostMoney > 0, jump('riches')) : null,
-          ...plan.parts.map((p) => brief(p.id, numbers(p), false, jump(p.id))),
-          waterCount(freight) + lost > 0 ? brief('haul', [el('b', { className: 'tcount', textContent: `${freight.used}/${freight.holds}` }), lost ? el('b', { className: 'tlost', textContent: `−${lost}` }) : null], lost > 0, jump('haul')) : null),
+        ...summaryCards(plan, stockFlow(seen, party.me, plan), aheadOf(seen, party.draft, party.me, researchPlanOf(seen, draft, party.me)), waiters,
+          { jump, look: toCell, tab: (name) => (close(), act.tab(name)), wait: () => (close(), act.wait()) }),
+        ...freight.lost.map((l) => el('button', { type: 'button', className: 'pbad', onclick: () => jump('haul') }, icon('ship:merchant'), el('span', { textContent: `Пропадёт: ${WHY[l.why]}` }), wares(l.goods, true))),
         plan.parts.length ? null : el('p', { className: 'calm', textContent: 'Приказов на этот ход нет.' }),
       ];
       const tabs: Tab[] = PARTS.map(({ id }): Tab => {
         if (id === 'summary') return { id, count: 0, bad: false, body: summary };
         if (id === 'riches') return { id, count: plan.riches?.rows.length ?? 0, bad: (plan.riches?.lostMoney ?? 0) > 0, body: () => (plan.riches ? [richesView(plan.riches, true)] : []) };
-        if (id === 'haul') return { id, count: freight.ports.length + freight.lost.length, bad: lost > 0, body: () => freightView(freight, true, toCell, transport(party, () => holds(party, (next) => ((keep = 'haul'), this.open(next, idle, go, wait, look, holds))))) };
+        if (id === 'haul') return { id, count: freight.ports.length + freight.lost.length + Number(Object.values(freight.land).some(Boolean)), bad: lost > 0, always: true, body: () => freightView(freight, true, toCell, transport(party, () => act.holds(party, (next) => ((keep = 'haul'), this.open(next, act))))) };
         const part = parts.get(id);
         return { id, count: part?.rows.length ?? 0, bad: false, body: () => [el('div', { className: 'prows' }, ...(part?.rows ?? []).map((r) => row(r, toCell))), id === 'production' ? store(plan) : null] };
       });
