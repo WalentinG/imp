@@ -30,9 +30,23 @@ function audio(): AudioContext | null {
     out.gain.value = 0.6;
     out.connect(ctx.destination);
   }
-  if (ctx.state === 'suspended') void ctx.resume();
+  if (ctx.state !== 'running') void ctx.resume().catch(() => {});
   return ctx;
 }
+
+/** Safari открывает звук, только если в самом касании что-то зазвучало: пустой отсчёт на первое касание страницы, и сразу загрузка записей. */
+function unlock(): void {
+  if (!soundOn()) return;
+  const a = audio();
+  if (!a) return;
+  const src = a.createBufferSource();
+  src.buffer = a.createBuffer(1, 1, a.sampleRate);
+  src.connect(a.destination);
+  src.start(0);
+  void load(a);
+  for (const type of ['pointerdown', 'keydown', 'touchend'] as const) removeEventListener(type, unlock, true);
+}
+if (typeof addEventListener === 'function') for (const type of ['pointerdown', 'keydown', 'touchend'] as const) addEventListener(type, unlock, true);
 
 function load(a: AudioContext): Promise<unknown> {
   return (loading ??= Promise.all(RECORDED.map(async (name) => {
@@ -90,5 +104,5 @@ export function play(sound: Sound | null, delay = 0): void {
   last.set(sound, when);
   if (CLICKS[sound] || buffers.has(sound)) return start(a, sound, when + 0.01);
   const asked = a.currentTime;
-  void load(a).then(() => start(a, sound, Math.max(a.currentTime + 0.01, asked + delay)));
+  void load(a).then(() => (a.state !== 'running' && void a.resume().catch(() => {}), start(a, sound, Math.max(a.currentTime + 0.01, asked + delay))));
 }
