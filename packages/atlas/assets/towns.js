@@ -94,30 +94,31 @@ function prepare(){
   finishTown(s)
  }
 }
-// Cache only combinations that occur on the map. Keep the original sprite
-// name for lighting and contact shadows, and a unique key for downsampling.
+// Город узнаётся по исходному имени (`id`; экран подписывает переведённым `name`), а не по типу:
+// пала страна — столица в снимке становится `town`, но картинка, размер и посадка у неё прежние.
+// Поправки посадки (TOWN) и контактная тень берутся по виду картинки; ключ cityKey — для уменьшенных копий.
 const capitals=new Map(Object.entries({
  Lisbon:'portugal',Madrid:'spain',London:'england',Paris:'france',Amsterdam:'holland',Stockholm:'sweden',
  Edinburgh:'alba',Bern:'bern',Bastia:'corsica',Copenhagen:'denmark',Ghent:'flanders',Genoa:'genoa'
 }))
+const POWERS=new Set(['portugal','spain','england','france','holland','sweden'])
 const cityCache=new Map()
+// Только сочетания, что есть на карте. Слои лежат в одной рамке 256×256: уровень форта не двигает ядро.
 function city(t,level,base){
- const country=capitals.get(t.name)
- if(t.type==='capital'&&!country)return base
- const kind=t.type==='capital'?'capital-'+country:(t.improved||t.upgraded?'town-up':'town')
- const core=sprite['city/'+kind]
- if(!core)return base
+ const country=capitals.get(t.id??t.name)
+ if(!country&&t.type==='capital')return base
+ const kind=country?'capital-'+country:t.upgraded?'town-up':'town'
+ const like=country?'capital':'town'
+ if(!sprite['city/'+kind]||!sprite[like])return base
  const f=Number.isInteger(level)?Math.max(0,Math.min(3,level)):0
  const cityKey=kind+'/f'+f
  if(cityCache.has(cityKey))return cityCache.get(cityKey)
  const image=document.createElement('canvas')
  image.width=image.height=256
  const c=image.getContext('2d')
- const layers=f?['back-f'+f,kind,'front-f'+f,'guns-f'+f]:[kind]
- for(const name of layers)c.drawImage(sprite['city/'+name].image,0,0)
- const size=kind==='town'?178:kind==='town-up'?202:
-  ['portugal','spain','england','france','holland','sweden'].includes(country)?256:222
- const s={...base,image,cityKey,anchor:[.5,.87],cityScale:size/256,fortLevel:f}
+ for(const name of f?['back-f'+f,kind,'front-f'+f,'guns-f'+f]:[kind])c.drawImage(sprite['city/'+name].image,0,0)
+ const size=kind==='town'?178:kind==='town-up'?202:POWERS.has(country)?256:222
+ const s={...sprite[like],image,cityKey,anchor:[.5,.87],cityScale:size/256,fortLevel:f}
  const contact=document.createElement('canvas')
  contact.width=contact.height=256
  const shadow=contact.getContext('2d')
