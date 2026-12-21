@@ -35,6 +35,8 @@ export interface CardActions {
   menu(next: Menu | null): void;
   /** Сколько отрядов и остановок с полками и кораблями ещё ждут. */
   waiting(count: number): void;
+  /** Открыть вкладку, где дадут недостающий отряду товар. */
+  supply(where: 'make' | 'buy'): void;
 }
 
 export interface CellCard {
@@ -200,6 +202,7 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
         cancel: (u) => (actions.draft(drop(party.draft, u.id)), choose(u)),
         skip: () => (rest([unit.id]), others() ? next() : choose(undefined)),
         close,
+        supply: (source) => (source === 'make' || source === 'buy' ? actions.supply(source) : callKind(source)),
         troops: here.regiments.length || here.ships.length ? { sign: icon(here.ships.length ? `ship:${SHIPS[here.ships[0]!.kind].class}` : `arm:${REGIMENTS[here.regiments[0]!.kind].arm}`), go: () => ((chosen = null), (armed = true), (picked = { x, y }), (question = null), render()) } : null,
       });
       return [panel];
@@ -285,6 +288,12 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     render();
   }
 
+  function callKind(kind: string): void {
+    const list = own().filter((u) => u.kind === kind);
+    const unit = list.find(idle) ?? list[0];
+    if (unit) choose(unit, 'centre');
+  }
+
   return {
     root,
     pick(x, y, ship, who) {
@@ -334,11 +343,7 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
       picked = at;
       choose(undefined);
     },
-    call(kind) {
-      const list = own().filter((u) => u.kind === kind);
-      const unit = list.find(idle) ?? list[0];
-      if (unit) choose(unit, 'centre');
-    },
+    call: (kind) => callKind(kind),
     look(x, y) {
       [picked, armed] = [{ x, y }, false];
       choose(undefined);

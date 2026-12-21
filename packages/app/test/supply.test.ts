@@ -8,6 +8,10 @@ import { cellAt } from '@imp/rules/board';
 import { arrived, roadAims, roadless, workerFor } from '../src/supply.ts';
 import { FAR, unitAnswer, unitHints } from '../src/tapActions.ts';
 import { waiting } from '../src/unitOrders.ts';
+import { STOCK, type StockState } from '@imp/rules/modules/stock';
+import { withCount } from '../src/economyOrders.ts';
+import { lacks } from '../src/shortage.ts';
+import { withDeal } from '../src/tradeOrders.ts';
 
 const party = begin(findWorld(1), 'england');
 const seen = seenOf(party);
@@ -69,4 +73,32 @@ test('П5, Г20: сразу ничего не свяжет — значок то
   const aims = roadAims(seen, 'england', from.id, tos);
   assert.ok(tos.length > 1);
   assert.deepEqual([...aims], [[cellAt(seen.board, 106, 19)!.id, ['timber']]]);
+});
+
+/** Та же партия, но доски и чугун кончились: ни дороги, ни подъёма клетки; леса на складе `timber`. */
+function emptied(timber = 6): typeof seen {
+  const stock = seen.state.modules[STOCK] as StockState;
+  const shelf = { ...stock.england!, lumber: 0, castIron: 0, timber };
+  return { ...seen, state: { ...seen.state, modules: { ...seen.state.modules, [STOCK]: { ...stock, england: shelf } } } } as typeof seen;
+}
+
+test('Г20, Р1: работа есть — нехватки не показывают', () => {
+  assert.deepEqual(lacks(seen, [], engineer), []);
+});
+
+test('Г20, Р1: у инженера нет досок и чугуна — доски сделать из леса в «Хозяйстве», чугун без руды купить', () => {
+  const list = lacks(emptied(), [], engineer);
+  assert.deepEqual(list.map((l) => [l.good, l.need, l.source, l.coming]), [['lumber', 1, 'make', false], ['castIron', 1, 'buy', false]]);
+});
+
+test('Р1: леса на доски нет — доски тоже купить', () => {
+  assert.deepEqual(lacks(emptied(0), [], engineer).map((l) => l.source), ['buy', 'buy']);
+});
+
+test('Г11, Р1: строителю того же не хватает; заказанное в черновике — «будет через ход»', () => {
+  const dry = emptied();
+  assert.deepEqual(lacks(dry, [], builder).map((l) => l.good), ['lumber', 'castIron']);
+  const draft = withDeal(dry, withCount(dry, [], 'england', { order: 'produce', of: 'lumber' }, 1), 'england', 'castIron', 1);
+  const list = lacks(dry, draft, builder);
+  assert.deepEqual(list.map((l) => [l.source, l.coming]), [['make', true], ['buy', true]]);
 });

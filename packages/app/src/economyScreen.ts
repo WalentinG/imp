@@ -17,6 +17,8 @@ import { arrived, workerFor, type Worker } from './supply.ts';
 export interface EconomyScreen {
   readonly root: HTMLElement;
   show(party: Party): void;
+  /** Следующий показ — с «Производством». */
+  make(): void;
 }
 
 type Hire = 'Рабочие' | GroupName;
@@ -100,7 +102,9 @@ export function economyScreen(first: Party, actions: { draft(next: Draft): void;
   }
   mac.addEventListener('change', () => root.isConnected && !root.hidden && show(party));
 
-  return { root, show };
+  /** Следующий показ — с «Производством»: туда ведёт отряд, которому не хватает материалов. */
+  const make = (): void => ((memory.section = 'Мастерские'), (opened.row = null), keepMemory(party, memory));
+  return { root, show, make };
 }
 
 /** Узнать тот же элемент после перерисовки: имя без числа. */
