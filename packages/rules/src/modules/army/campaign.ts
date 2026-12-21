@@ -98,8 +98,11 @@ export function campaign(ctx: PhaseCtx<ArmyState>, start: readonly Regiment[], a
     for (const { id, owner: power, points } of regiments)
       if (medalsOf(points) > medalsOf(before.get(id)!.points)) events.push({ type: 'army/medal', data: { power, regiment: id, medals: medalsOf(points) } satisfies Medal });
   }
-  // Ч20: возвращаются после всех боёв, и разбитые тоже; дома уже чужие — погибают.
-  bury(regiments.filter((r) => away.has(r.id) && hostOf(politics, owners[r.province] ?? '') !== r.owner), 'некуда вернуться');
+  // Ч20: возвращаются после всех боёв, и разбитые тоже; дом уже чужой — в соседнюю с ним свою область (Ч19), а нет такой — погибают.
+  const homeless = regiments.filter((r) => away.has(r.id) && hostOf(politics, owners[r.province] ?? '') !== r.owner);
+  const refuge = new Map(homeless.map((r) => [r.id, refugeOf(ctx.board, politics, owners, r.province, r.owner)]));
+  bury(homeless.filter((r) => refuge.get(r.id) === null), 'некуда вернуться');
+  regiments = regiments.map((r) => (refuge.get(r.id) != null ? { ...r, province: refuge.get(r.id)! } : r));
   return { regiments, events };
 }
 
