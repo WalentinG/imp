@@ -26,8 +26,8 @@ export interface Marks {
   readonly picked: string | null;
   /** Выбранный отряд или флот: вместо рамки — его фигура с сиянием, размер прежний. */
   readonly chosen: Chosen | null;
-  /** Клетки, куда можно нажать; `sign` — что там произойдёт, `dark` — неоткрытое, под тенью его красят ярче; `far` — работа там ничего не даст без дороги: значок бледный, пятно слабое. */
-  readonly hints: readonly { readonly x: number; readonly y: number; readonly sign?: string; readonly dark?: boolean; readonly far?: boolean }[];
+  /** Клетки, куда можно нажать; `sign` — что там произойдёт, `dark` — неоткрытое, под тенью его красят ярче; `far` — работа там ничего не даст: значок бледный, пятно слабое; `goods` — товары, к которым ведёт дорога: их значки рядом со значком работы. */
+  readonly hints: readonly { readonly x: number; readonly y: number; readonly sign?: string; readonly dark?: boolean; readonly far?: boolean; readonly goods?: readonly string[] }[];
   readonly orders: readonly Mark[];
   /** Где исследователь уже искал и ничего нет; найденную руду карта показывает сама. */
   readonly barren?: readonly Point[];
@@ -135,7 +135,12 @@ export function drawMarks({ picked, chosen, hints, orders, barren = [], sent = [
   // На клетке выбранного значок — поверх фигуры: коснуться можно и её.
   const atChosen = (h: Point): boolean => !!chosen && h.x === chosen.x && h.y === chosen.y;
   // Значок клетки помечен ею: под курсором его прячет `drawHover`, на его месте — крупный.
-  const badge = ({ x, y, sign, far: off }: Marks['hints'][number]): string => (sign ? `<g class="at-${x}-${y}"${off ? ' opacity=".45"' : ''}>${signAt(sign, left(x, y) + s - 11 * k, (y + 1) * s - 11 * k, 0.72 * k)}</g>` : '');
+  const badge = ({ x, y, sign, far: off, goods = [] }: Marks['hints'][number]): string => {
+    if (!sign) return '';
+    const [bx, by] = [left(x, y) + s - 11 * k, (y + 1) * s - 11 * k];
+    const aims = goods.map((good, i) => signAt(good, bx - (15 + 12 * i) * k, by + 2 * k, 0.62 * k)).join('');
+    return `<g class="at-${x}-${y}"${off ? ' opacity=".45"' : ''}>${aims}${signAt(sign, bx, by, 0.72 * k)}</g>`;
+  };
   const signs = hints.filter((h) => !atChosen(h)).map(badge);
   const empty = barren.map(({ x, y }) => `<g class="app-barren" transform="translate(${left(x, y) + s - 11 * k} ${(y + 1) * s - 11 * k}) scale(${0.56 * k})">${BARREN}</g>`);
   const figure = chosen && art.portrait(chosen, { grow: 1 });

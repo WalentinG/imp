@@ -10,7 +10,7 @@ import { civilians } from './cellInfo.ts';
 import { check } from './draft.ts';
 import { apart, attack, attackReach, landingReach, march, marchReach, mission, sail, sailReach, whole, type Point } from './forceOrders.ts';
 import { plain } from './orderWords.ts';
-import { roadless } from './supply.ts';
+import { roadAims, roadless } from './supply.ts';
 import { aimed, choices, specOf, targets, workAt } from './unitOrders.ts';
 import { hiddenCells } from './unknown.ts';
 import { word } from './words.ts';
@@ -32,11 +32,12 @@ export interface Answer {
 /** Выбранные полки или корабли одного места: те, кому пойдёт приказ. */
 export type Troops = { readonly key: 'regiments'; readonly list: readonly Regiment[] } | { readonly key: 'ships'; readonly list: readonly Ship[] };
 
-/** Клетка, куда можно нажать; `sign` — что там будет, `dark` — она не открыта, `far` — её товар не доедет: нет дороги. */
+/** Клетка, куда можно нажать; `sign` — что там будет, `dark` — она не открыта, `far` — работа там ничего не даст: товар не доедет, дорога не ведёт к товару; `goods` — к чему ведёт дорога инженера. */
 export interface Hint extends Point {
   readonly sign?: string;
   readonly dark?: boolean;
   readonly far?: boolean;
+  readonly goods?: readonly Good[];
 }
 
 /** Г11, П5: строитель поднимет клетку и без дороги, но товар с неё не доедет — касание сперва говорит это. */
@@ -142,12 +143,19 @@ export function troopAnswer(seen: Game, me: PowerId, troops: Troops, hints: read
 export function unitHints(seen: Game, unit: Unit): Hint[] {
   const here = choices(seen, unit).find((c) => c.verdict.ok);
   const { x, y } = seen.board.cells[unit.cell]!;
+  const orders = targets(seen, unit);
+  const cellOf = (o: Order): number => cellAt(seen.board, Number(o.x), Number(o.y))!.id;
   const far = unit.kind === 'builder' ? roadless(seen, unit.power) : new Set<number>();
+  // П5: дорога, что свяжет товар или ведёт к нему, — со значком товара; остальные бледные.
+  const aims = unit.kind === 'engineer' ? roadAims(seen, unit.power, unit.cell, orders.filter((o) => o.order === 'road').map(cellOf)) : new Map<number, Good[]>();
   const hint = (o: Order): Hint => {
     const at = { x: Number(o.x), y: Number(o.y), sign: signOf(seen, unit, o) };
-    return o.order === 'improve' && far.has(cellAt(seen.board, at.x, at.y)!.id) ? { ...at, far: true } : at;
+    if (o.order === 'improve' && far.has(cellOf(o))) return { ...at, far: true };
+    if (o.order !== 'road' || !aims.size) return at;
+    const goods = aims.get(cellOf(o));
+    return goods ? { ...at, goods } : { ...at, far: true };
   };
-  return [...targets(seen, unit).map(hint), ...(here ? [{ x, y, sign: here.order.order }] : [])];
+  return [...orders.map(hint), ...(here ? [{ x, y, sign: here.order.order }] : [])];
 }
 
 /** Куда полкам или кораблям можно сейчас: области и зоны моря целиком, по списку на каждую, и значки того, что там будет. */

@@ -99,3 +99,10 @@ test('Отзыв автора: значок приказа — у ног фиг�
   const low = drawMarks({ ...none, orders: [{ from: at, to: at, sign: 'road', key: 'unit', names: ['e'] }] }, 40, art);
   assert.ok(Number(low.match(/translate\([\d.]+ ([\d.]+)\)/)![1]) > 7.5 * 40);
 });
+
+test('П5, Г20: у дороги инженера рядом мелкие значки товаров, к которым она ведёт, в той же метке клетки', () => {
+  const plain = drawMarks({ ...none, hints: [{ x: 1, y: 1, sign: 'road' }] }, 40, art);
+  const aimed = drawMarks({ ...none, hints: [{ x: 1, y: 1, sign: 'road', goods: ['timber', 'wool'] }] }, 40, art);
+  assert.equal((aimed.match(/<circle/g)?.length ?? 0) - (plain.match(/<circle/g)?.length ?? 0), 2);
+  assert.equal(aimed.match(/class="at-1-1"/g)?.length, 1, 'прячутся под курсором вместе');
+});
