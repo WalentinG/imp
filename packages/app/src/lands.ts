@@ -15,6 +15,8 @@ export interface Yield {
   readonly good: Good;
   readonly made: number;
   readonly stuck: number;
+  /** Сколько из `stuck` — нет пути вовсе (П5); остальное упирается в уровень перевозки (П6). */
+  readonly roadless: number;
 }
 
 export interface Land {
@@ -41,7 +43,7 @@ export function landsOf(seen: Game, me: PowerId): Land[] {
     by.set(province, [...(by.get(province) ?? []), cell]);
   }
   const lands = [...by].map(([province, cells]): Land => {
-    const made = new Map<Good, { made: number; stuck: number }>();
+    const made = new Map<Good, { made: number; stuck: number; roadless: number }>();
     let level = 0;
     let most = 0;
     for (const cell of cells) {
@@ -53,9 +55,10 @@ export function landsOf(seen: Game, me: PowerId): Land[] {
       const got = yieldOf(board, land, cell);
       if (!got) continue;
       const link = roads.get(cell);
-      const out = Math.min(got.amount, Math.max(link?.land ?? 0, link?.water ?? 0));
-      const row = made.get(got.good) ?? { made: 0, stuck: 0 };
-      made.set(got.good, { made: row.made + got.amount, stuck: row.stuck + got.amount - out });
+      const way = Math.max(link?.land ?? 0, link?.water ?? 0);
+      const out = Math.min(got.amount, way);
+      const row = made.get(got.good) ?? { made: 0, stuck: 0, roadless: 0 };
+      made.set(got.good, { made: row.made + got.amount, stuck: row.stuck + got.amount - out, roadless: row.roadless + (way ? 0 : got.amount) });
     }
     const goods = GOODS.filter((g) => made.has(g)).map((good) => ({ good, ...made.get(good)! }));
     return { province, name: provinceName(seen, me, province), cell: provinceCell(seen, me, province), capital: province === home, goods, level, most };

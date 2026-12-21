@@ -54,6 +54,9 @@ test('«Книга», Земли: выработка клетки без пут�
   const lost = (p: Party) => haulOf(seenOf(p), p.me).goods.find((f) => f.good === good)?.lost ?? 0;
   assert.equal(stuck(grown) - stuck(party), 1);
   assert.equal(lost(grown) - lost(party), 1);
+  // П5: причина — нет пути, а не уровень перевозки.
+  const roadless = (p: Party) => landsOf(seenOf(p), p.me).find((l) => l.province === province)!.goods.find((g) => g.good === good)?.roadless ?? 0;
+  assert.equal(roadless(grown) - roadless(party), 1);
 });
 
 test('«Книга», Державы: шесть держав, своя отмечена, полки и корабли — сколько видно', () => {

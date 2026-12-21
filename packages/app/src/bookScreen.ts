@@ -1,11 +1,12 @@
 // «Книга» столицы: свои полки, корабли и отряды списком (Army, Navy и Civilian Book оригинала) и разделы, что приносят снаружи.
-// Вкладки у неё нет: разделы — кнопки в карточке своей столицы, каждый открывается окном (`bookSheet.ts`).
+// Вкладки у неё нет: разделы — кнопки в карточке своей столицы; окно «Книга» (`bookSheet.ts`) открывается на разделе, закладки разделов — в нём же.
 // Касание — на карту к выбранному; здесь же приказы, которым нет места на карте: улучшить, переделать, спать, распустить.
 import type { Game, PowerId } from '@imp/rules';
 import { ARMY, type ArmyState } from '@imp/rules/modules/army';
 import { CIVILIANS, type CiviliansState } from '@imp/rules/modules/civilians';
 import { NAVY, type NavyState } from '@imp/rules/modules/navy';
-import { armyPage, fleetPage, unitsPage, type Ledger } from './bookLists.ts';
+import { armyPage, fleetPage, type Ledger } from './bookLists.ts';
+import { unitsPage } from './bookUnits.ts';
 import { button, el, fill } from './dom.ts';
 import { seenOf, type Draft } from './draft.ts';
 import { figure } from './economyParts.ts';
@@ -17,12 +18,20 @@ export interface BookPage {
   readonly name: string;
   /** Имя иконки для `icon()` или 'fig:группа/вид'. */
   readonly sign: string;
+  /** Число на закладке, если есть. */
+  count?(party: Party): number;
   render(party: Party): HTMLElement;
 }
 export interface BookActions {
   draft(next: Draft): void;
   /** Перейти на карту и показать клетку. */
   look(x: number, y: number): void;
+  /** Записать спящих полков и корабли. */
+  sleep(names: readonly string[]): void;
+  /** «Нанять ›» в пустом разделе. */
+  hire(section: 'Армия' | 'Флот' | 'Отряды'): void;
+  /** Выбрать на карте свой отряд этого вида. */
+  call(kind: string): void;
 }
 
 /** Картинка раздела в медальоне. */
@@ -104,14 +113,18 @@ export function bookScreen(first: Party, actions: BookActions, extra: readonly B
       const on = p.name === page;
       const b = button('', () => go(p.name), on ? 'on' : '');
       b.append(el('span', { className: 'tpic' }, picture(p.sign)), el('span', { textContent: p.name }), count !== undefined ? el('small', { className: 'bk-count', textContent: String(count) }) : '');
+      b.title = b.ariaLabel = count === undefined ? p.name : `${p.name}: ${count}`;
       b.ariaPressed = String(on);
       return b;
     };
-    fill(tabs, ...own.map((p) => tab(p, p.count(seen, now.me))), ...extra.map((p) => tab(p)));
+    fill(tabs, ...own.map((p) => tab(p, p.count(seen, now.me))), ...extra.map((p) => tab(p, p.count?.(now))));
     const ledger: Ledger = {
       seen, party: now,
       set: (next) => ((said = ''), (asking = null), actions.draft(next)),
       look: actions.look,
+      sleep: actions.sleep,
+      hire: actions.hire,
+      call: actions.call,
       say: (text) => ((said = text), show(party)),
       asking,
       ask: (unit) => ((asking = unit), show(party)),
@@ -127,7 +140,7 @@ export function bookScreen(first: Party, actions: BookActions, extra: readonly B
 
   const list = (now: Party): BookTab[] => {
     const seen = seenOf(now);
-    return [...own.map((p) => ({ name: p.name, sign: p.sign, count: p.count(seen, now.me) })), ...extra.map((p) => ({ name: p.name, sign: p.sign }))];
+    return [...own.map((p) => ({ name: p.name, sign: p.sign, count: p.count(seen, now.me) })), ...extra.map((p) => ({ name: p.name, sign: p.sign, count: p.count?.(now) }))];
   };
   return { root, show, go, tabs: list };
 }

@@ -74,7 +74,8 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
   const tome = bookSheet();
   const look = (x: number, y: number): void => (tome.close(), open(0), card.look(x, y));
   const front = battleFront((sheet) => root.append(sheet));
-  const book = bookScreen(party, { draft: (next) => show(actions.setDraft(next)), look }, [landsPage(look)]);
+  const call = (kind: string): void => (tome.close(), open(0), card.call(kind));
+  const book = bookScreen(party, { draft: (next) => show(actions.setDraft(next)), look, sleep: (names) => show(actions.setAsleep(names)), hire, call }, [landsPage({ look, call })]);
   /** «Державы» — со счёта областей: это гонка к победе. */
   const powers = powersPage();
   const race = { root: el('div', { className: 'bk-body' }), show: (now: Party) => void fill(race.root, powers.render(now)) };
@@ -90,7 +91,7 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
     const fight = front.button(last, x, y);
     if (!home || home.x !== x || home.y !== y) return fight;
     return el('div', {}, fight, el('div', { className: 'realm' }, ...book.tabs(last).map((t) => {
-      const b = button('', () => tome.open(t.name, book, last, () => book.go(t.name)), 'realm-tab');
+      const b = button('', () => tome.open('Книга', book, last, () => book.go(t.name)), 'realm-tab');
       b.title = b.ariaLabel = t.count === undefined ? t.name : `${t.name}: ${t.count}`;
       b.append(el('span', { className: 'tpic' }, picture(t.sign)), el('span', { textContent: t.name }), t.count !== undefined ? el('small', { className: 'bk-count', textContent: String(t.count) }) : '');
       return b;
