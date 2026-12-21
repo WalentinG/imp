@@ -1,0 +1,38 @@
+/* «Книга», разделы «Земли» и «Державы»: тот же лист, строки без карточек, числа у картинок. */
+.bpage{--thin:#dccfb2;--brass:#8a6a35;--sc:'Alegreya SC',Alegreya,serif;box-sizing:border-box;width:100%;max-width:1100px;margin:0 auto;padding:10px 14px;font-variant-numeric:tabular-nums}
+.bpage ul,.bpage ol{margin:0;padding:0;list-style:none}
+.bpage .bad{color:var(--bad)}
+.bpage .ico{width:28px;height:28px}
+.lv{position:relative;display:block;height:8px;border:1px solid var(--brass);border-radius:5px;background:#ece1c8;box-shadow:inset 0 1px 3px #6b53304d;overflow:hidden}.lv>i{display:block;height:100%;background:linear-gradient(#8fb06a,#4f7a35)}
+
+/* Земли: итог хода, потом области */
+.lg{display:inline-flex;align-items:center;gap:2px;font-size:17px;font-weight:700}.lg .fig,.lg .ico{width:30px;height:30px;object-fit:contain}.lg>i{font-style:normal;font-size:14px;margin-left:1px}
+.lgs{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px}
+.ltotal{display:flex;flex-wrap:wrap;align-items:center;gap:6px 22px;padding:4px 4px 10px;border-bottom:3px double #cdb98c}
+.ltotal .lt{display:flex;align-items:center;gap:8px}.ltotal .lt>.ico{width:34px;height:34px}.ltotal .lt>b{font-size:22px}.ltotal .holds{margin-left:auto;font-size:19px}
+@media (max-width:999px){.ltotal{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start}.ltotal .holds{grid-row:1;grid-column:2}}.ltotal .lg b{color:#3f7a3a}.ltotal .lg.bad b{color:var(--bad)}
+.llist{display:grid;grid-template-columns:1fr}
+.lrow{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"name grow" "goods goods";align-items:center;gap:2px 10px;width:100%;padding:6px 6px;border:0;border-bottom:1px solid var(--thin);border-radius:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.lrow:hover{background:#efe3c4}.lrow:disabled{cursor:default}
+.ln{grid-area:name;display:flex;align-items:center;gap:6px;min-width:0;font:700 19px/1.1 var(--sc)}.ln>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ln .ico{width:24px;height:24px}
+.lrow .lgs{grid-area:goods;min-height:30px}
+.lgrow{grid-area:grow;display:flex;align-items:center;gap:6px}.lgrow .lv{width:56px}.lgrow small{font-size:14px;color:#6f624a}
+
+/* Державы: строки рейтинга */
+.pneed{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 8px;font:600 18px/1.2 var(--sc);color:#4a3d25}
+.prow{display:grid;grid-template-columns:44px minmax(0,1fr) auto;grid-template-areas:"flag name held" "flag stats stats";align-items:center;gap:2px 12px;padding:8px 8px;border-bottom:1px solid var(--thin)}
+.prow .flag{grid-area:flag;width:44px;height:30px;object-fit:cover;border-radius:2px;box-shadow:0 0 0 1px #0003}
+.pn{grid-area:name;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;font:700 20px/1.1 var(--sc)}.pn small{font:italic 15px/1 Alegreya,serif;color:#6f624a}
+.pheld{grid-area:held;display:flex;align-items:center;gap:8px;font-size:18px}.pheld .lv{width:64px}
+.prow .pst{display:inline-flex;align-items:center;gap:3px;font-size:17px;font-weight:700}.prow .pst.zero{opacity:.45}
+.pstats{grid-area:stats;display:flex;gap:4px 22px}
+.prow.me{background:#ecdcb4;box-shadow:inset 3px 0 0 var(--gold)}
+.prow.won .pn small,.prow.first .pn small{color:#1f6b4c}
+.prow.fallen{opacity:.45;filter:grayscale(.8)}
+@media (min-width:1000px){
+  .llist{grid-template-columns:1fr 1fr;column-gap:36px}
+  .lrow{grid-template-columns:minmax(0,11em) minmax(0,1fr) auto;grid-template-areas:"name goods grow";min-height:46px}
+  .prow{grid-template-columns:52px minmax(0,1fr) 230px 300px;grid-template-areas:"flag name held stats";padding:10px 14px}
+  .pstats{display:grid;grid-template-columns:repeat(3,1fr)}
+  .prow .flag{width:52px;height:35px}.pn{font-size:22px}.pheld .lv{width:130px}.pheld{font-size:20px}
+}
