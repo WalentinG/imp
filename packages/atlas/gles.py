@@ -37,7 +37,7 @@ for i in range(3):
  g.glEnableVertexAttribArray(i);g.glVertexAttribPointer(i,[4,3,3][i],5126,0,40,P([0,16,28][i]))
 buf=c_uint();g.glGenBuffers(1,byref(buf));g.glBindBuffer(34962,buf)
 hard=open('hardness','rb').read();g.glBufferData(34962,len(hard),hard,35044)
-g.glEnableVertexAttribArray(3);g.glVertexAttribPointer(3,1,5121,1,0,None)
+g.glEnableVertexAttribArray(3);g.glVertexAttribPointer(3,4,5121,1,0,None)
 g.glDrawElements(4,len(raw)//4,5125,None)
 out=create_string_buffer(w*h*4);g.glReadPixels(0,0,w,h,6408,5121,out)
 assert g.glGetError()==0

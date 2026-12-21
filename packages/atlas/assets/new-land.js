@@ -2,9 +2,9 @@
 // Design catalogue. A theme changes the skin of an existing object, never its position.
 // Province overrides let multiple continents share a single grid.
 const LAND_THEMES={
- north:{peakWidth:.81,mountain:'granite',forest:'woods',forests:{huron:'taiga',sioux:'taiga'}},
- central:{peakWidth:.73,mountain:'red',forest:'jungle',understory:'palm',scrub:'thorn'},
- south:{peakWidth:.79,mountain:'andes',forest:'jungle',understory:'palm'}
+ north:{peakWidth:.81,mountain:'granite',peaks:[1,2,3,4,5,6],autumn:true,forest:'woods',forests:{huron:'taiga',sioux:'taiga'}},
+ central:{peakWidth:.73,mountain:'red',peaks:[1,2,3,4,6],volcano:5,forests:{pueblo:'thorn'},forest:'jungle',understory:'palm',scrub:'thorn'},
+ south:{peakWidth:.79,mountain:'andes',peaks:[1,2,3,4,5],forest:'jungle',understory:'palm'}
 }
 const TRIBE_ART={
  huron:['bark',2],iroquois:['bark',1],cherokee:['bark',2],sioux:['tipi',1],
@@ -16,27 +16,58 @@ const CROPS={u:'cane',t:'tobacco',c:'cotton',i:'spice'}
 const GROUND_ART={d:{sets:['dune','dune','mesa'],tint:'#d9a466'},n:{sets:['tundra'],tint:'#b2b3a1'}}
 
 function createLandscape(grid,sprites,S){
- const art=grid.art||{}, {rand}=randomField(grid.seed)
+ const art=grid.art||{}, {rand,noise}=randomField(grid.seed)
  const province=(x,y)=>provinceNumber(grid.provinces?.[y]?.[x])
- const pick=(set,n)=>set&&sprites['nw-'+set+'-'+(1+(n&1))]
+ const counts={autumn:4,jungle:6,cane:5}
+ const pick=(set,n)=>set&&sprites['nw-'+set+'-'+(1+n%(counts[set]||2))]
+ // Use different profiles on neighbouring peaks, including staggered diagonals.
+ const summits=new Map()
+ function peak(theme,x,y){
+  const index=y*grid.w+x
+  const score=rand(x,y,807)
+  let best=-Infinity,choice
+  for(const variant of theme.peaks){
+   let value=rand(x,y,910+variant)
+   for(let j=y-2;j<=y;j++)for(let i=x-2;i<=x+2;i++){
+    if(i<0||i>=grid.w||summits.get(j*grid.w+i)!==variant)continue
+    const d=Math.hypot(x+shift(y)-i-shift(j),j-y)
+    value-=d<1.2?5:d<2.2?1.1:.2
+   }
+   if(value>best){best=value;choice=variant}
+  }
+  if(theme.volcano){
+   let high=true
+   for(let j=y-4;j<=y+4;j++)for(let i=x-4;i<=x+4;i++)
+    if(grid.cells[j]?.[i]==='M'&&rand(i,j,807)>score)high=false
+   if(high)choice=theme.volcano
+  }
+  summits.set(index,choice)
+  return sprites['nw-'+theme.mountain+'-'+choice]
+ }
  function nature(o,original){
   const [x,y]=o.cell,id=province(x,y)
   const theme=LAND_THEMES[art.themes?.[id]??art.theme]
   if(!theme)return {sprite:original}
   const tribe=art.tribes?.[id]
-  const n=Math.round(o.x*13+o.y*7)+o.variant
+  const n=Math.floor(rand(Math.round(o.x),Math.round(o.y),o.variant)*65536)
   let set
   switch(o.kind){
    case 'peak':set=theme.mountain;break
    case 'rock':case 'spur':case 'saddle':case 'ridge':set=theme.mountain+'-hill';break
    case 'tree':
     set=theme.forests?.[tribe]||theme.forest
-    if(theme.understory&&o.scale<.6)set=theme.understory
+    if(theme.autumn&&set==='woods'&&noise(x,y,2.3,32)+n%17/17>.41)set='autumn'
+    if(set===theme.forest&&theme.understory&&o.scale<.6&&n%4!==0)set=theme.understory
     break
    case 'shrub':case 'scrub':set=theme.scrub;break
   }
-  const sprite=pick(set,n)||original
-  if(o.kind==='peak'&&sprite!==original)return {sprite,w:o.scale*S*(theme.peakWidth??1),h:o.ratio/(theme.peakWidth??1)}
+  const sprite=(o.kind==='peak'&&theme.peaks?peak(theme,x,y):pick(set,n))||original
+  if(set==='thorn'&&o.kind==='tree')return {sprite,w:o.scale*S*.77}
+  if(o.kind==='peak'&&sprite!==original){
+   const width=theme.peakWidth??1
+   const height=clamp(.79*sprite.image.width/sprite.image.height,.74,1.17)
+   return {sprite,w:o.scale*S*width,h:o.ratio*height/width}
+  }
   return {sprite}
  }
  function site(o,original){
@@ -63,5 +94,38 @@ function createLandscape(grid,sprites,S){
     light:lightAt(mesh,x+shift(y)+.5,y+.5),variant:n%4,layer:0})
   }
  }
- return {nature,site,addGround,crop:(kind,n)=>pick(CROPS[kind],n)}
+ // Lake edges are decorative, like the canals on the city sprite. They follow
+ // the live settlement and do not contribute to road obstacles or navigable sea.
+ function lake(site,K){
+  if(!LAKE_TOWNS.has(site.sprite.name))return null
+  const a=site.w*.65,b=site.w*.52*K
+  return {id:-2,kind:'lake',cell:site.cell,u:site.u,v:site.v-site.w*.32*K,
+   A:a,D:a,B:-b,E:b,material:sprites['tex-shoal'],variant:0,light:site.light,layer:.1}
+ }
+ // Bake soft habitat weights once per installation, in unprojected mesh space.
+ // Channel zero is the original coastline hardness. The other three are cosmetic.
+ function surface(mesh){
+  const {hardnessMap,cols}=mesh
+  const buffer=new Uint8Array(hardnessMap.length*4)
+  for(let k=0;k<hardnessMap.length;k++)buffer[4*k]=hardnessMap[k]
+  const rows=hardnessMap.length/cols
+  const step=1/(mesh.verts[10]-mesh.verts[0])
+  for(let y=0;y<grid.h;y++)for(let x=0;x<grid.w;x++){
+   const kind=grid.cells[y][x],id=province(x,y)
+   const theme=art.themes?.[id]??art.theme
+   const channel=kind==='d'?1:kind==='n'?2:theme==='north'&&kind==='r'?3:0
+   if(!channel)continue
+   const u=(x+shift(y)+2.5)*step,v=(y+2.5)*step
+   const reach=step*(channel===1?1.55:1.17)
+   for(let j=Math.max(0,Math.floor(v-reach));j<rows&&j<=v+reach;j++){
+    for(let i=Math.max(0,Math.floor(u-reach));i<cols&&i<=u+reach;i++){
+     const k=(j*cols+i)*4+channel
+     const weight=smooth(clamp((1-Math.hypot(i-u,j-v)/reach)*1.52))
+     buffer[k]+=Math.round((255-buffer[k])*weight)
+    }
+   }
+  }
+  return buffer
+ }
+ return {nature,site,lake,addGround,surface,crop:(kind,n)=>pick(CROPS[kind],n)}
 }

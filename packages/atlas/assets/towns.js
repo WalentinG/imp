@@ -43,7 +43,11 @@ function finishTown(s){
  if(LAKE_TOWNS.has(s.name)){
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
    const r=Math.hypot(x/w-.5,y/h-.5)
-   d[4*(y*w+x)+3]*=smooth(clamp((.52-r)/.12))
+   const k=4*(y*w+x)
+   if(d[k+1]>d[k]*1.14&&d[k+2]>d[k]*1.09){
+    d[k]*=.43;d[k+1]*=1.06;d[k+2]*=1.17
+   }
+   d[k+3]*=smooth(clamp((.52-r)/.12))
   }
  }
  c.putImageData(frame,0,0)

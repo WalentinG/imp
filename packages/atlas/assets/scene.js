@@ -185,6 +185,12 @@ function layRoads(g){
   }
  }
  clearPastures(g)
+ for(const site of sites){
+  const lake=landscape.lake(site,K)
+  if(!lake)continue
+  lake.roads=pavement.fields(lake.u,lake.v)
+  objects.push(lake)
+ }
  objects.push(...sites)
  objects.sort((a,b)=>a.layer-b.layer||a.v-b.v)
 }

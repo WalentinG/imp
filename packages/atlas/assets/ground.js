@@ -13,7 +13,8 @@ shader(gl.VERTEX_SHADER,`
 layout(location=0) in vec4 vertex;
 layout(location=1) in vec3 slope;
 layout(location=2) in vec3 habitat;
-layout(location=3) in float hardness;
+layout(location=3) in vec4 groundData;
+out vec3 regional;
 out vec3 current;
 // Low-frequency wind field evaluated once per vertex, in world units.
 float lattice(vec2 p){
@@ -33,7 +34,7 @@ out vec2 uv;
 out vec2 relief;
 out vec3 normal;
 void main(){
- bedrock=hardness;
+ bedrock=groundData.r;regional=groundData.gba;
  uv=vertex.xy;
  vec2 p=mat2(.91,.415,-.415,.91)*uv;
  float turn=noiseAt(p*.126+12.6)-.5;
@@ -47,6 +48,7 @@ void main(){
 }`);
 shader(gl.FRAGMENT_SHADER,`
 in vec2 uv;
+in vec3 regional;
 in vec2 relief;
 in vec3 normal;
 uniform int diagnostic;
@@ -167,6 +169,17 @@ void main(){
  float ridgeRock=smoothstep(.56,.96,cover.x)*smoothstep(6.,14.,relief.x);
  soil=mix(soil,slate*vec3(.94,.93,.92),.72*ridgeRock);
  soil=mix(soil,soil*vec3(.49,.60,.46)+vec3(.011,.014,.005),canopy);
+ // Continuous substrate under the separate dunes, snow patches and grass tufts.
+ if(max(regional.x,max(regional.y,regional.z))>0.){
+  float breakup=clamp(.42*detail+.29*grit+.24*(folds-.37),-.18,.18);
+  vec3 weights=smoothstep(vec3(.18),vec3(.87),regional+breakup);
+  float streak=sin(uv.x*9.+uv.y*6.+2.2*folds+drift.x*3.);
+  vec3 dust=vec3(.59,.39,.24)+vec3(.34,.29,.22)*(folds-.37)+.32*detail+.19*grit+.026*streak;
+  soil=mix(soil,dust,weights.x*(1.-.55*stone));
+  vec3 frost=mix(vec3(.39,.35,.23),vec3(.85,.87,.89),smoothstep(.38,.59,folds+detail*.54+.18*grit));
+  soil=mix(soil,frost+grain*.4,.89*weights.y);
+  soil=mix(soil,vec3(.59,.405,.159)+.48*(folds-.37)+.31*detail+.18*grit,.8*weights.z);
+ }
  float puddle=smoothstep(.51,.68,wet*.62+grain*.82+detail*.9-drift.g*.28);
  soil=mix(soil,vec3(.197,.239,.115)+detail*.28,wet*.62);
  soil=mix(soil,vec3(.085,.173,.151)+wave*.28,puddle*.76);
@@ -228,7 +241,7 @@ const debugUniform=gl.getUniformLocation(program,'diagnostic')
 const view=gl.getUniformLocation(program,'view'),seamUniform=gl.getUniformLocation(program,'seam');
 gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
 const buffer=gl.createBuffer(),indices=gl.createBuffer(),coastBuffer=gl.createBuffer();
-function upload(mesh,K){
+function upload(mesh,K,groundData){
  const {verts:base,ids}=mesh,verts=K===1?base:base.slice();
  if(K!==1)for(let i=0;i<verts.length;i+=10){verts[i+1]*=K;verts[i+2]*=K}
  gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
@@ -239,8 +252,8 @@ function upload(mesh,K){
  gl.enableVertexAttribArray(2);gl.vertexAttribPointer(2,3,gl.FLOAT,false,40,28);
 
  gl.bindBuffer(gl.ARRAY_BUFFER,coastBuffer);
- gl.bufferData(gl.ARRAY_BUFFER,mesh.hardnessMap,gl.STATIC_DRAW);
- gl.enableVertexAttribArray(3);gl.vertexAttribPointer(3,1,gl.UNSIGNED_BYTE,true,0,0);
+ gl.bufferData(gl.ARRAY_BUFFER,groundData,gl.STATIC_DRAW);
+ gl.enableVertexAttribArray(3);gl.vertexAttribPointer(3,4,gl.UNSIGNED_BYTE,true,0,0);
  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,indices);
  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,ids,gl.STATIC_DRAW);
  count=ids.length;

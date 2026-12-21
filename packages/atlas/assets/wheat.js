@@ -88,20 +88,46 @@ function paintMaterial(pen,o,w,h){
  const {A,B,D,E,material}=o
  pen.save()
  pen.translate(w/2+5,h/2+6)
- if(o.groundPatch){
+ if(o.kind==='lake'){
+  const {noise}=randomField(813)
+  // The texture and irregular shoreline are rasterized once in the plot cache.
+  const shore=new Path2D()
+  for(let k=0;k<128;k++){
+   const a=k*Math.PI/64,x=Math.cos(a),y=Math.sin(a)
+   const radius=.437+.043*noise(x*4,y*4)+.023*noise(x*15,y*15)+.012*noise(x*31,y*31)
+   shore.lineTo(w*x*radius,h*y*radius)
+  }
+  shore.closePath()
+  pen.lineWidth=3.2;pen.strokeStyle='#413d1ecc';pen.stroke(shore)
+  pen.lineWidth=1.5;pen.strokeStyle='#ab945b';pen.stroke(shore)
+  pen.save();pen.clip(shore)
+  pen.drawImage(material.image,-w/2,-h/2,w,h)
+  const depth=pen.createRadialGradient(0,0,0,0,0,h*.53)
+  depth.addColorStop(.48,'#064b51aa');depth.addColorStop(.8,'#007f7e88');depth.addColorStop(1,'#84ad7955')
+  pen.fillStyle=depth;pen.fillRect(-w/2,-h/2,w,h)
+  pen.lineWidth=3;pen.strokeStyle='#9bc78966';pen.stroke(shore)
+  pen.restore()
+  // Continue the two stone causeways on the artwork until they meet land.
+  for(const [x,y,dx,dy] of [[-.23,.145,-.405,.365],[.253,.099,.438,.225]]){
+   for(const [width,color,offset] of [[4.6,'#24251b98',.85],[3.8,'#59432e',0],[2.5,'#b39b78',0],[.55,'#efd5a1',-1]]){
+    pen.beginPath();pen.moveTo(w*x,h*y+offset);pen.lineTo(w*dx,h*dy+offset)
+    pen.lineWidth=width;pen.strokeStyle=color;pen.stroke()
+   }
+  }
+ }else if(o.groundPatch){
   const glow=pen.createRadialGradient(0,0,0,0,0,w/2)
-  glow.addColorStop(0,o.tint);glow.addColorStop(.58,o.tint+'dc');glow.addColorStop(1,o.tint+'00')
+  glow.addColorStop(0,o.tint);glow.addColorStop(.58,o.tint+'55');glow.addColorStop(1,o.tint+'00')
   pen.fillStyle=glow;pen.fillRect(-w/2,-h/2,w,h)
-  const scale=.87+.035*o.variant
+  const scale=.82+.046*o.variant
   pen.drawImage(material.image,-w*scale/2,-h*scale/2,w*scale,h*scale)
   // Feather the edge of the whole patch, keeping the centre opaque.
   const fade=pen.createRadialGradient(0,0,0,0,0,w/2)
-  fade.addColorStop(.51,'#fff');fade.addColorStop(1,'#fff0')
+  fade.addColorStop(.34,'#fff');fade.addColorStop(1,'#fff0')
   pen.globalCompositeOperation='destination-in'
   pen.fillStyle=fade;pen.fillRect(-w/2,-h/2,w,h)
  }else{
   pen.transform(A+D,B+E,D-A,E-B,0,0)
-  pen.drawImage(material.image,-.51,-.56,1.02,1.08)
+  pen.drawImage(material.image,-.49,-.54,.98,1.04)
  }
  pen.restore()
 }

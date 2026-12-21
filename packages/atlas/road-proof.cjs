@@ -169,7 +169,18 @@ initialize().then(()=>{
    for(const lane of accessTracks)if(o!==lane.site)assert(!overlapsRoad([lane],o),'access under '+o.sprite.name)
   }
   for(const o of fixed.filter(o=>o.layer===3))assert(lanes.some(p=>p.site===o),'unserved farm '+o.cell)
-  if(scenario==='Portugal')assert.equal(new Set(tracks.entrances.filter(e=>e.town.sprite.name==='capital').map(e=>e.side)).size,2)
+  if(scenario==='Portugal'){
+   // The layered capital has one painted front gate. The legacy sprite still has two side entries.
+   const capital=sites.find(o=>o.sprite.name==='capital')
+   assert(capital.sprite.cityKey)
+   const entries=tracks.entrances.filter(e=>e.town===capital)
+   assert.deepEqual(entries.map(e=>e.side),[0])
+   const box=roadSpriteBox(capital)
+   assert.deepEqual(entries[0].gate,[box.x+box.w*.5,box.y+box.h*.78])
+   const legacy={...capital,sprite:sprite.capital,w:1.91*S}
+   const routes=planTracks(active.grid,sites.map(o=>o===capital?legacy:o))
+   assert.deepEqual(new Set(routes.entrances.filter(e=>e.town===legacy).map(e=>e.side)),new Set([-1,1]))
+  }
   console.log('gates',tracks.entrances.map(e=>e.side),'farms',lanes.map(p=>p.site.cell.join(',')))
   console.log('access:',accessTracks.length,'remaining animal overlaps:',animalOverlaps)
   for(const edge of active.grid.roads.slice())setRoad(active,...edge,false)

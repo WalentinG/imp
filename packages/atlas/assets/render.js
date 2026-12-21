@@ -26,7 +26,7 @@ const realm=createRealm({ctx,S,shift,live,provinceNumber});
 const names=createNames({ctx,S,shift,live,placeNames,provinceNumber});
 
 let drawPlot;
-function terrain(){terrainLayer.upload(active.mesh,K)}
+function terrain(){terrainLayer.upload(active.mesh,K,landscape.surface(active.mesh))}
 function stroke(paths,color,width){
  ctx.strokeStyle=color;ctx.lineWidth=width;
  for(const path of paths)if(!path.center||Math.abs(path.center[0]-cx)<viewW/zoom/2+margin/zoom+90&&Math.abs(path.center[1]-cy)<viewH/zoom/2+margin/zoom+90)ctx.stroke(path);
