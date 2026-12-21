@@ -24,14 +24,12 @@ export function advance(state: CiviliansState, board: Board, politics: DeepReado
     if (work.kind === 'level') {
       state.levels[cell] = levelOf(state, cell) + 1;
       events.push({ type: 'civilians/improved', data: { power, cell, level: state.levels[cell] } });
-    } else if (work.kind === 'road') {
-      lay(state.roads, cell, work.to!);
-      events.push({ type: 'civilians/roadBuilt', data: { power, from: cell, to: work.to } });
-    } else if (work.kind === 'rail') {
+    } else if (work.kind === 'road' || work.kind === 'rail') {
       const to = work.to!;
-      lay(state.rails, cell, to);
-      events.push({ type: 'civilians/railBuilt', data: { power, from: cell, to } });
-      // Ж5: путеец идёт на дальний конец участка, если там никого нет; на захваченную землю не идёт (Э2).
+      const road = work.kind === 'road';
+      lay(road ? state.roads : state.rails, cell, to);
+      events.push({ type: road ? 'civilians/roadBuilt' : 'civilians/railBuilt', data: { power, from: cell, to } });
+      // Г20а, Ж5: инженер и путеец идут на дальний конец участка, если там никого нет; на захваченную землю не идут (Э2).
       if (!unitAt(state, to, power) && ownerOf(board, politics, to) === ownerOf(board, politics, cell)) {
         state.units.find((u) => u.id === work.unit)!.cell = to;
         events.push({ type: 'civilians/moved', data: { unit: work.unit, power, from: cell, to } });

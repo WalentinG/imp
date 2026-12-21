@@ -12,8 +12,8 @@ const improve = [BUILDER, BUILDER2, BUILDER3].map((id) => cmd('improve', id));
 /** Приказы по ходам. Лес: (4,2), (4,1) и (5,2); город — Порту (5,1). */
 export const SCRIPT: Readonly<Record<number, Order[]>> = {
   1: [cmd('move', ENGINEER, 4, 3), cmd('move', BUILDER, 4, 2), hire('builder'), hire('builder'), hire('railBuilder')],
-  2: [cmd('road', ENGINEER, 4, 4), cmd('improve', BUILDER), cmd('move', BUILDER2, 4, 1), cmd('move', BUILDER3, 5, 2)],
-  3: [cmd('road', ENGINEER, 5, 2), cmd('improve', BUILDER2), cmd('improve', BUILDER3)],
+  2: [cmd('road', ENGINEER, 5, 2), cmd('improve', BUILDER), cmd('move', BUILDER2, 4, 1), cmd('move', BUILDER3, 5, 2)], // (5,2) занята: инженер остаётся
+  3: [cmd('road', ENGINEER, 4, 4), cmd('improve', BUILDER2), cmd('improve', BUILDER3)], // и переходит в столицу (Г20а)
   4: [cmd('move', ENGINEER, 5, 1)],
   5: [cmd('road', ENGINEER, 5, 2)],
   6: [cmd('move', ENGINEER, 4, 4)],

@@ -244,8 +244,8 @@ test('Г20: инженер строит дорогу из своей клетк�
   assert.deepEqual(civ(game).roads, [[at(game, 4, 3), at(game, 4, 4)]]);
   assert.deepEqual([shelf(game).lumber, shelf(game).castIron], [9, 9]);
   assert.equal(civ(game).works.length, 0);
-  assert.equal(reason(game, cmd('road', ENGINEER, 4, 3)), 'дорога уже есть');
-  assert.equal(reason(game, cmd('road', ENGINEER, 4, 2)), 'не соседняя клетка');
+  assert.equal(reason(game, cmd('road', ENGINEER, 4, 4)), 'дорога уже есть'); // инженер уже на (4,3), Г20а
+  assert.equal(reason(game, cmd('road', ENGINEER, 4, 1)), 'не соседняя клетка');
   assert.equal(reason(game, cmd('road', BUILDER, 4, 3)), 'это делает инженер');
   // Откуда, куда и за сколько ходов: срок по более трудной из двух клеток, в обе стороны одинаково.
   const cases = [[5, 3, 4, 3, 1], [4, 4, 4, 5, 2], [4, 5, 4, 4, 2], [3, 3, 4, 3, 2], [5, 3, 6, 4, 3], [6, 4, 5, 3, 3], [4, 5, 5, 5, 3]] as const;
@@ -259,6 +259,21 @@ test('Г20: инженер строит дорогу из своей клетк�
     }
     assert.deepEqual([civ(hard).roads.length, civ(hard).works.length], [1, 0], `(${x},${y}) — (${u},${v})`);
   }
+});
+
+test('Г20а: достроив дорогу, инженер переходит на её дальний конец, если там нет своего отряда', () => {
+  const game = solo();
+  const done = turn(game, [cmd('road', ENGINEER, 4, 3)]);
+  assert.equal(unit(done, ENGINEER)!.cell, at(game, 4, 3));
+  // Строитель в тот же ход встал на дальний конец: дорога лежит, инженер остался.
+  const met = turn(game, [cmd('road', ENGINEER, 4, 3), cmd('move', BUILDER, 4, 3)]);
+  assert.deepEqual([civ(met).roads.length, unit(met, ENGINEER)!.cell], [1, at(game, 4, 4)]);
+  // Через горы стройка идёт три хода, и всё это время инженер стоит на своей клетке.
+  let hard = turn(game, [cmd('move', ENGINEER, 5, 3)]);
+  hard = turn(hard, [cmd('road', ENGINEER, 6, 4)]);
+  assert.equal(unit(hard, ENGINEER)!.cell, at(game, 5, 3));
+  hard = turn(turn(hard));
+  assert.equal(unit(hard, ENGINEER)!.cell, at(game, 6, 4));
 });
 
 test('Г21: порт ставится у моря или реки, кроме холмов и гор, за 5 досок и 5 чугуна, срок 2 хода', () => {
