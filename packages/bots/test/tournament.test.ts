@@ -117,10 +117,11 @@ test('баланс стран: шесть расстановок по кругу
 
 test('приёмка 10а: против себя самой версия 1 берёт ровно половину побед', () => {
   // Одинаковые боты играют 20 раз одну партию, и победитель ровно в 10 раздачах у «нового». Раздачи по одной на сторону: остальные — та же партия.
-  const { winner } = play(seated('border', 2), () => first);
+  // Номер карты 5: с Г20а (21.12.2026) на прежней второй партия кончается без победителя.
+  const { winner } = play(seated('border', 5), () => first);
   assert.ok(winner);
   const copy: Bot = (game, power) => first(game, power);
   const half = [DEALS.find((d) => d.includes(winner))!, DEALS.find((d) => !d.includes(winner))!];
-  for (const mine of half) assert.equal(play(seated('border', 2), (p) => (mine.includes(p) ? first : copy)).winner, winner);
+  for (const mine of half) assert.equal(play(seated('border', 5), (p) => (mine.includes(p) ? first : copy)).winner, winner);
   assert.equal(DEALS.filter((d) => d.includes(winner)).length, DEALS.length / 2);
 });
