@@ -1,0 +1,52 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { RegimentKind } from '@imp/rules/content';
+import { ARMY, type ArmyState, type Regiment } from '@imp/rules/modules/army';
+import { CIVILIANS, type CiviliansState } from '@imp/rules/modules/civilians';
+import { POLITICS, type PoliticsState } from '@imp/rules/modules/politics';
+import { attackersOf, attackForecast } from '../src/attackForecast.ts';
+import { attack } from '../src/forceOrders.ts';
+import { begin, findWorld, type Party } from '../src/party.ts';
+
+/** За Испанию; столица Альбы рядом, в ней форт уровня 1. Свои полки — вместо стартовых, в столице Испании; у Альбы полки убраны, если `bare`. */
+function scene(kinds: readonly RegimentKind[], bare = true): { party: Party; to: number; names: string[] } {
+  const party = begin(findWorld(1), 'spain');
+  const { game } = party;
+  const politics = game.state.modules[POLITICS] as PoliticsState;
+  const army = game.state.modules[ARMY] as ArmyState;
+  const home = game.board.cells[politics.capitals.spain!]!.province;
+  const to = game.board.cells[politics.capitals.alba!]!.province;
+  const ours: Regiment[] = kinds.map((kind, i) => ({ id: `spain-${kind}-${90 + i}`, owner: 'spain', kind, province: home, losses: 0, points: 0 }));
+  const regiments = [...army.regiments.filter((r) => r.owner !== 'spain' && !(bare && r.province === to)), ...ours];
+  const civ = game.state.modules[CIVILIANS] as CiviliansState;
+  const town = game.board.provinces.get(to)!.town!;
+  const modules = { ...game.state.modules, [ARMY]: { ...army, regiments }, [CIVILIANS]: { ...civ, forts: { ...civ.forts, [town]: 1 } } };
+  return { party: { ...party, game: { ...game, state: { ...game.state, modules } } }, to, names: ours.map((r) => r.id) };
+}
+
+test('Ч3, Ч17: расчёт атаки — все посланные в область полки одна армия; итог тот же, что даст движок', () => {
+  const { party, to, names } = scene(['culverin', 'culverin']);
+  const draft = [attack('spain', [names[0]!], to), attack('spain', [names[1]!], to)];
+  assert.deepEqual(attackersOf(draft, 'spain', to), names);
+  const plan = attackForecast({ ...party, draft }, to)!;
+  assert.equal(plan.view.attacker.troops.length, 2);
+  assert.deepEqual(plan.view.fort, { from: 1, to: 1 });
+  assert.equal(plan.won, false);
+  assert.equal(plan.why, 'пушка форта бьёт с 9, ваши — с 5');
+});
+
+test('Ч10: без ружей, луков и пушек форт не взять; Г28: 2 конные артиллерии и каливермен берут пустой форт', () => {
+  const blunt = scene(['pikemen', 'knights']);
+  assert.equal(attackForecast(blunt.party, blunt.to, blunt.names)?.why, 'без ружей, луков и пушек форт не взять');
+  const guns = scene(['horseArtillery', 'horseArtillery', 'calivermen']);
+  const plan = attackForecast(guns.party, guns.to, guns.names)!;
+  assert.ok(plan.won);
+  assert.deepEqual(plan.view.fort, { from: 1, to: 0 });
+});
+
+test('Расчёт атаки показывает гарнизон области', () => {
+  const { party, to, names } = scene(['bowmen'], false);
+  const plan = attackForecast(party, to, names)!;
+  assert.ok(plan.view.defender.troops.length > 0);
+  assert.equal(plan.view.defender.who, 'alba');
+});

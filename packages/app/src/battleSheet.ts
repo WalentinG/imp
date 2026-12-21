@@ -34,10 +34,10 @@ function side(s: Side, role: string, fort: BattleView['fort'] | null): HTMLEleme
     el('div', { className: 'b-troops' }, walls, ...s.troops.map(troop), !s.troops.length && !walls && el('span', { className: 'b-none', textContent: 'полков не было' })));
 }
 
-/** Лист боя; `toMap` — перейти на клетку области (нет клетки — кнопки нет), `back` — закрыть лист. */
-export function battleSheet(view: BattleView, back: () => void, toMap: (() => void) | null): HTMLElement {
+/** Лист боя; `toMap` — перейти на клетку области (нет клетки — кнопки нет), `back` — закрыть лист; `kicker` — строка над именем области. */
+export function battleSheet(view: BattleView, back: () => void, toMap: (() => void) | null, kicker = `Бой за область · ${rounds(view.rounds)}`): HTMLElement {
   const sheet = el('div', { className: 'sheet', role: 'dialog', ariaLabel: `Бой за область ${view.place}` },
-    el('div', { className: 'b-top' }, el('small', { textContent: `Бой за область · ${rounds(view.rounds)}` }), el('h3', { textContent: view.place }),
+    el('div', { className: 'b-top' }, el('small', { textContent: kicker }), el('h3', { textContent: view.place }),
       el('button', { type: 'button', className: 'b-shut', textContent: '×', title: 'Закрыть', ariaLabel: 'Закрыть', onclick: back })),
     el('div', { className: 'b-sides' }, side(view.attacker, 'нападает', null), side(view.defender, 'защищается', view.fort)),
     el('div', { className: 'b-go' }, toMap && el('button', { type: 'button', className: 'begin', textContent: 'На карту ›', onclick: toMap }), el('button', { type: 'button', className: 'begin main', textContent: 'Назад', onclick: back })));

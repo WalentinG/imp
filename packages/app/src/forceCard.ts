@@ -4,10 +4,13 @@ import { cellAt } from '@imp/rules/board';
 import { SHIPS } from '@imp/rules/content';
 import { isBroken, type Regiment } from '@imp/rules/modules/army';
 import type { Ship } from '@imp/rules/modules/navy';
+import { attackForecast } from './attackForecast.ts';
+import { battleSheet } from './battleSheet.ts';
 import { brass, button, el } from './dom.ts';
 import { seenOf, type Draft } from './draft.ts';
 import { dropForce, forceOrderOf, forcesAt, type Key } from './forceOrders.ts';
 import { figure } from './economyParts.ts';
+import { icon } from './icons.ts';
 import { healthTone, regimentHealth, shipHealth, type Health } from './forceHealth.ts';
 import { orderText } from './orderWords.ts';
 import type { Party } from './party.ts';
@@ -70,8 +73,9 @@ export function forceCard(actions: ForceActions): ForceCard {
       const given = [...new Set(all.map((item) => forceOrderOf(draft, key, item.id)).filter((o): o is Order => !!o))];
       const ordered = given.map((order) => {
         const who = tally(all.filter((item) => (order[key] as string[]).includes(item.id)).map(label));
-        return el('div', { className: 'acts' }, el('b', { textContent: `${who}: ${orderText(seen, order)}` }), brass('undo', 'Отменить приказ', () => actions.draft(dropForce(draft, order))));
-      });
+        const act = el('div', { className: 'acts' }, el('b', { textContent: `${who}: ${orderText(seen, order)}` }), brass('undo', 'Отменить приказ', () => actions.draft(dropForce(draft, order))));
+        return order.order === 'attack' ? [act, ...forecastRow(party, Number(order.to))] : [act];
+      }).flat();
       const free = all.filter((item) => !forceOrderOf(draft, key, item.id));
       if (!free.length) return ordered;
       const going = marked(party, free.map(({ id }) => id));
@@ -119,4 +123,23 @@ function tally(labels: readonly string[]): string {
   const count = new Map<string, number>();
   for (const label of labels) count.set(label, (count.get(label) ?? 0) + 1);
   return [...count].map(([label, n]) => (n > 1 ? `${label} × ${n}` : label)).join(', ');
+}
+
+/** Ч3, Ч17: под приказом атаки — чем кончится бой, если все посланные туда полки пойдут, а защита останется как сейчас. Касание — лист с обеими сторонами. */
+function forecastRow(party: Party, to: number): HTMLElement[] {
+  const plan = attackForecast(party, to);
+  if (!plan) return [];
+  const { view, won, why } = plan;
+  const army = view.attacker.troops.length;
+  const say = won ? 'Возьмёте' : why ? `Не возьмёте: ${why}` : 'Не возьмёте';
+  const open = (): void => {
+    const sheet = battleSheet(view, () => sheet.remove(), null, `Расчёт боя: идут все ${army} посланных сюда · по тому, что видно сейчас`);
+    document.body.append(sheet);
+  };
+  const row = button('', open, `forecast ${won ? 'good' : 'bad'}`);
+  row.title = row.ariaLabel = `${say}. В бою полков ${army}; защита: ${view.fort.from ? `форт уровня ${view.fort.from}, ` : ''}полков ${view.defender.troops.length}. Расчёт боя`;
+  const count = (sign: string, n: number): HTMLElement => el('span', {}, icon(sign), el('b', { textContent: String(n) }));
+  row.append(el('b', { textContent: won ? 'Возьмёте' : 'Не возьмёте' }), ...(why ? [el('small', { textContent: why })] : []),
+    el('span', { className: 'fc-sides' }, count('arm:lineInfantry', army), el('i', { textContent: 'против' }), view.fort.from > 0 && count('fort', view.fort.from), count('arm:lineInfantry', view.defender.troops.length), el('i', { textContent: '›' })));
+  return [row];
 }
