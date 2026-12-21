@@ -10,6 +10,7 @@ import { bundleText, orderText, plain } from './orderWords.ts';
 import type { Party } from './party.ts';
 import { provinceCell, provinceName } from './places.ts';
 import { claimText, REPEATED } from './refusals.ts';
+import { allianceSign, orderSign } from './reportSigns.ts';
 import { NEW_WORLD, colonyLine, discoveries } from './newWorldReport.ts';
 import { knowledge } from './unknown.ts';
 import { powerName, word } from './words.ts';
@@ -26,6 +27,10 @@ export interface Line {
   /** Куда ведёт строка: на клетку или на вкладку. */
   readonly cell?: { readonly x: number; readonly y: number };
   readonly tab?: string;
+  /** Знак строки: имя с листа иконок, `flag:страна`, `deed:действие` (`art/countries`), `tech:наука` или `fig:раздел/вид` (`art/economy`). */
+  readonly sign?: string;
+  /** Товары строки числом: экран рисует их картинками вместо слов. */
+  readonly goods?: Readonly<Record<string, number>>;
 }
 
 export interface Report {
@@ -43,52 +48,53 @@ const name = (id: unknown): string => (id ? powerName(String(id)) : 'никто'
 const kindOf = (id: unknown): string => String(id).split('-').at(-2) ?? String(id);
 const CUT: Readonly<Record<string, string>> = { stock: 'нет товара на складе', holds: 'не хватило трюмов', money: 'не хватило денег', market: 'не нашлось встречной заявки' };
 
-const captured: Writer = (d, _, land) => ({ cell: land(d.province).cell, text: `Область ${land(d.province).name} взята: ${name(d.power)}${d.from ? `; прежний владелец — ${name(d.from)}` : ''}` });
+const captured: Writer = (d, _, land) => ({ sign: `flag:${d.power}`, cell: land(d.province).cell, text: `Область ${land(d.province).name} взята: ${name(d.power)}${d.from ? `; прежний владелец — ${name(d.from)}` : ''}` });
 
 /** События, которые видят все. */
 const PUBLIC: Readonly<Record<string, Writer>> = {
-  'diplomacy/war': (d) => ({ text: `Война: ${name(d.power)} объявляет войну, противник — ${name(d.to)}`, tab: 'Страны' }),
-  'diplomacy/peace': (d) => ({ text: `Мир: ${name(d.power)} — ${name(d.to)}`, tab: 'Страны' }),
-  'army/battle': (d, _, land) => ({ cell: land(d.province).cell, text: `Бой за область ${land(d.province).name}: нападает ${name(d.attacker)}, защищается ${name(d.defender)} — ${d.won ? 'нападение удалось' : 'нападение отбито'}` }),
-  'navy/battle': (d) => ({ text: `Морской бой: ${name(d.seeker)} — ${name(d.found)}, победитель — ${name(d.winner)}` }),
+  'diplomacy/war': (d) => ({ sign: 'deed:war', text: `Война: ${name(d.power)} объявляет войну, противник — ${name(d.to)}`, tab: 'Страны' }),
+  'diplomacy/peace': (d) => ({ sign: 'deed:peace', text: `Мир: ${name(d.power)} — ${name(d.to)}`, tab: 'Страны' }),
+  'army/battle': (d, _, land) => ({ sign: 'arm:lineInfantry', cell: land(d.province).cell, text: `Бой за область ${land(d.province).name}: нападает ${name(d.attacker)}, защищается ${name(d.defender)} — ${d.won ? 'нападение удалось' : 'нападение отбито'}` }),
+  'navy/battle': (d) => ({ sign: 'ship:battle', text: `Морской бой: ${name(d.seeker)} — ${name(d.found)}, победитель — ${name(d.winner)}` }),
   'army/captured': captured,
   'politics/captured': captured,
-  'politics/fallen': (d) => ({ text: `Пала страна: ${name(d.country)}; столицу взяла ${name(d.power)}`, tab: 'Страны' }),
-  'politics/won': (d) => ({ text: `Победа: ${name(d.power)}, областей ${d.provinces} из ${d.needed} нужных` }),
-  'politics/freed': (d) => ({ text: `Племя ${name(d.tribe)} больше не колония: хозяин пал`, tab: 'Страны' }),
+  'politics/fallen': (d) => ({ sign: `flag:${d.country}`, text: `Пала страна: ${name(d.country)}; столицу взяла ${name(d.power)}`, tab: 'Страны' }),
+  'politics/won': (d) => ({ sign: `flag:${d.power}`, text: `Победа: ${name(d.power)}, областей ${d.provinces} из ${d.needed} нужных` }),
+  'politics/freed': (d) => ({ sign: 'deed:colony', text: `Племя ${name(d.tribe)} больше не колония: хозяин пал`, tab: 'Страны' }),
 };
 
 /** Свои события: писатель зовётся, только если `power` события — игрок (у сделки — продавец или покупатель). */
 const OWN: Readonly<Record<string, readonly [rank: number, write: Writer]>> = {
   ...NEW_WORLD,
-  'diplomacy/peaceOffered': [0, (d) => ({ text: `Мир предложен: ${name(d.to)}`, tab: 'Страны' })],
-  'politics/annexed': [0, (d) => ({ text: `Присоединена страна: ${name(d.minor)}`, tab: 'Страны' })],
-  'army/died': [0, (d) => ({ text: `Полк погиб: ${word('regiment', kindOf(d.regiment))} — ${d.reason}`, bad: true })],
-  'navy/lost': [0, (d) => ({ text: `Корабль потерян: ${word('ship', kindOf(d.ship))} — ${d.reason}`, bad: true })],
-  'civilians/died': [0, (d, at) => ({ text: 'Отряд погиб', bad: true, cell: at(d.cell) })],
-  'credit/warning': [0, (d) => ({ text: `Долг ${d.debt} больше предела ${d.limit}`, bad: true, tab: 'Хозяйство' })],
-  'credit/bankrupt': [0, (d) => ({ text: `Банкротство: долг ${d.debt}`, bad: true, tab: 'Хозяйство' })],
-  'industry/cut': [0, (d) => ({ text: `Производство урезано: ${word('recipe', d.recipe)} — ${d.count} из ${d.planned}`, bad: true, tab: 'Хозяйство' })],
-  'trade/cut': [4, (d) => ({ text: `${d.side === 'bid' ? 'Покупка' : 'Продажа'} урезана: ${word('good', d.good)} — ${d.count} из ${d.planned}, ${CUT[d.reason] ?? d.reason}`, bad: true, tab: 'Рынок' })],
-  'industry/fed': [0, (d) => (d.died ? { text: `Рабочие умерли от голода: ${d.died}`, bad: true, tab: 'Хозяйство' } : null)],
-  'army/fed': [0, (d) => (d.hungry ? { text: `Полки голодают: ${d.hungry}`, bad: true, tab: 'Хозяйство' } : null)],
-  'navy/fed': [0, (d) => (d.hungry ? { text: `Корабли без еды: ${d.hungry}`, bad: true, tab: 'Хозяйство' } : null)],
-  'civilians/improved': [1, (d, at) => ({ text: `Клетка улучшена до уровня ${d.level}`, cell: at(d.cell) })],
-  'civilians/roadBuilt': [1, (d, at) => ({ text: 'Дорога построена', cell: at(d.from) })],
-  'civilians/portBuilt': [1, (d, at) => ({ text: 'Порт построен', cell: at(d.cell) })],
-  'civilians/fortBuilt': [1, (d, at) => ({ text: `Форт построен, уровень ${d.level}`, cell: at(d.cell) })],
-  'civilians/surveyed': [1, (d, at) => ({ text: `Разведка: ${d.found ? `найдено месторождение — ${word('good', d.found)}` : 'месторождения нет'}`, cell: at(d.cell) })],
-  'civilians/hired': [1, (d, at) => ({ text: `Нанят отряд: ${word('unit', d.kind)}`, cell: at(d.cell) })],
-  'army/enlisted': [1, (d) => ({ text: `Нанят полк: ${word('regiment', d.kind)}` })],
-  'navy/built': [1, (d) => ({ text: `Построен корабль: ${word('ship', d.kind)}` })],
-  'industry/recruited': [1, (d) => ({ text: `Принято рабочих: ${d.count}`, tab: 'Хозяйство' })],
-  'industry/trained': [1, (d) => ({ text: `Обучено: ${word('worker', d.level)} × ${d.count}`, tab: 'Хозяйство' })],
-  'industry/produced': [1, (d) => ({ text: `Произведено: ${bundleText(d.goods)}`, tab: 'Хозяйство' })],
-  'technology/learned': [2, (d) => ({ text: `Открыта наука: ${word('tech', d.tech)}`, tab: 'Наука' })],
-  'diplomacy/opened': [2, (d) => ({ text: `Открыто ${word('mission', d.mission)}: ${name(d.minor)}`, tab: 'Страны' })],
+  'diplomacy/peaceOffered': [0, (d) => ({ sign: 'deed:peace', text: `Мир предложен: ${name(d.to)}`, tab: 'Страны' })],
+  'politics/annexed': [0, (d) => ({ sign: 'deed:join', text: `Присоединена страна: ${name(d.minor)}`, tab: 'Страны' })],
+  'army/died': [0, (d) => ({ sign: `fig:regiments/${kindOf(d.regiment)}`, text: `Полк погиб: ${word('regiment', kindOf(d.regiment))} — ${d.reason}`, bad: true })],
+  'navy/lost': [0, (d) => ({ sign: `fig:ships/${kindOf(d.ship)}`, text: `Корабль потерян: ${word('ship', kindOf(d.ship))} — ${d.reason}`, bad: true })],
+  'civilians/died': [0, (d, at) => ({ sign: 'work', text: 'Отряд погиб', bad: true, cell: at(d.cell) })],
+  'credit/warning': [0, (d) => ({ sign: 'money', text: `Долг ${d.debt} больше предела ${d.limit}`, bad: true, tab: 'Хозяйство' })],
+  'credit/bankrupt': [0, (d) => ({ sign: 'money', text: `Банкротство: долг ${d.debt}`, bad: true, tab: 'Хозяйство' })],
+  'industry/cut': [0, (d) => ({ sign: 'Хозяйство', text: `Производство урезано: ${word('recipe', d.recipe)} — ${d.count} из ${d.planned}`, bad: true, tab: 'Хозяйство' })],
+  'trade/cut': [4, (d) => ({ sign: d.good, text: `${d.side === 'bid' ? 'Покупка' : 'Продажа'} урезана: ${word('good', d.good)} — ${d.count} из ${d.planned}, ${CUT[d.reason] ?? d.reason}`, bad: true, tab: 'Рынок' })],
+  'industry/fed': [0, (d) => (d.died ? { sign: 'fig:workers/sick', text: `Рабочие умерли от голода: ${d.died}`, bad: true, tab: 'Хозяйство' } : null)],
+  'army/fed': [0, (d) => (d.hungry ? { sign: 'arm:lineInfantry', text: `Полки голодают: ${d.hungry}`, bad: true, tab: 'Хозяйство' } : null)],
+  'navy/fed': [0, (d) => (d.hungry ? { sign: 'ship:battle', text: `Корабли без еды: ${d.hungry}`, bad: true, tab: 'Хозяйство' } : null)],
+  'civilians/improved': [1, (d, at) => ({ sign: 'fig:units/builder', text: `Клетка улучшена до уровня ${d.level}`, cell: at(d.cell) })],
+  'civilians/roadBuilt': [1, (d, at) => ({ sign: 'fig:units/engineer', text: 'Дорога построена', cell: at(d.from) })],
+  'civilians/portBuilt': [1, (d, at) => ({ sign: 'port', text: 'Порт построен', cell: at(d.cell) })],
+  'civilians/fortBuilt': [1, (d, at) => ({ sign: 'fort', text: `Форт построен, уровень ${d.level}`, cell: at(d.cell) })],
+  'civilians/surveyed': [1, (d, at) => ({ sign: d.found || 'terrain:M', text: `Разведка: ${d.found ? `найдено месторождение — ${word('good', d.found)}` : 'месторождения нет'}`, cell: at(d.cell) })],
+  'civilians/hired': [1, (d, at) => ({ sign: `fig:units/${d.kind}`, text: `Нанят отряд: ${word('unit', d.kind)}`, cell: at(d.cell) })],
+  'army/enlisted': [1, (d) => ({ sign: `fig:regiments/${d.kind}`, text: `Нанят полк: ${word('regiment', d.kind)}` })],
+  'navy/built': [1, (d) => ({ sign: `fig:ships/${d.kind}`, text: `Построен корабль: ${word('ship', d.kind)}` })],
+  'industry/recruited': [1, (d) => ({ sign: 'fig:workers/peasant', text: `Принято рабочих: ${d.count}`, tab: 'Хозяйство' })],
+  'industry/trained': [1, (d) => ({ sign: `fig:workers/${d.level}`, text: `Обучено: ${word('worker', d.level)} × ${d.count}`, tab: 'Хозяйство' })],
+  'industry/produced': [1, (d) => ({ sign: 'Хозяйство', goods: d.goods, text: `Произведено: ${bundleText(d.goods)}`, tab: 'Хозяйство' })],
+  'technology/learned': [2, (d) => ({ sign: `tech:${d.tech}`, text: `Открыта наука: ${word('tech', d.tech)}`, tab: 'Наука' })],
+  'diplomacy/opened': [2, (d) => ({ sign: `deed:${d.mission}`, text: `Открыто ${word('mission', d.mission)}: ${name(d.minor)}`, tab: 'Страны' })],
   'transport/shipped': [3, (d) => {
     const [came, lost] = [bundleText({ ...d.byLand, ...sum(d.byLand, d.byWater) }), bundleText(d.lost)];
-    return came || lost ? { text: [came && `Привезено: ${came}`, lost && `не вывезено: ${lost}`].filter(Boolean).join('; '), tab: 'Хозяйство' } : null;
+    const goods = { ...d.byLand, ...sum(d.byLand, d.byWater) };
+    return came || lost ? { sign: 'ship:merchant', ...(lost ? {} : { goods }), text: [came && `Привезено: ${came}`, lost && `не вывезено: ${lost}`].filter(Boolean).join('; '), tab: 'Хозяйство' } : null;
   }],
 };
 
@@ -111,31 +117,31 @@ export function report(party: Party): Report {
   const retaken = new Set(events.filter((e) => e.type === 'politics/captured').map((e) => (e.data as Data).province));
   const lines: Line[] = [];
   /** Сделки по товару одной строкой: цена у товара за ход одна. */
-  const deals = new Map<string, { sold: boolean; price: number; count: number; with: string[] }>();
+  const deals = new Map<string, { good: string; sold: boolean; price: number; count: number; with: string[] }>();
 
   for (const event of events) {
     const d = (event.data ?? {}) as Data;
     const refused = refusal(event, d);
     const alliance = allianceLine(event, me, events);
     if (refused) {
-      if (refused.order.power === me) lines.push({ rank: 0, bad: true, text: `Отказ: ${orderText(seen, refused.order)} — ${plain(refused.reason)}` });
+      if (refused.order.power === me) lines.push({ rank: 0, bad: true, sign: orderSign(seen, refused.order), text: `Отказ: ${orderText(seen, refused.order)} — ${plain(refused.reason)}` });
     } else if (event.type === 'stock/refused') {
-      if (d.power === me && !REPEATED.test(d.id)) lines.push({ rank: 0, bad: true, tab: 'Хозяйство', text: `Склад отказал: ${claimText(d.id)} — ${d.reason}${bundleText(d.cost) ? ` (нужно: ${bundleText(d.cost)})` : ''}` });
+      if (d.power === me && !REPEATED.test(d.id)) lines.push({ rank: 0, bad: true, tab: 'Хозяйство', sign: 'Хозяйство', text: `Склад отказал: ${claimText(d.id)} — ${d.reason}${bundleText(d.cost) ? ` (нужно: ${bundleText(d.cost)})` : ''}` });
     } else if (event.type === 'diplomacy/peaceOffered' && d.to === me) {
-      if (!settled.has(d.power)) lines.push({ rank: 0, tab: 'Страны', text: `${name(d.power)} предлагает мир. Согласие — ваш приказ «мир» на экране «Страны»` });
+      if (!settled.has(d.power)) lines.push({ rank: 0, tab: 'Страны', sign: 'deed:peace', text: `${name(d.power)} предлагает мир. Согласие — ваш приказ «мир» на экране «Страны»` });
     } else if (alliance) {
-      lines.push({ rank: 0, tab: 'Страны', ...alliance });
+      lines.push({ rank: 0, tab: 'Страны', sign: allianceSign(alliance.text), ...alliance });
     } else if (event.type === 'trade/deal') {
       const sold = d.seller === me;
       const key = `${sold ? 'Продано' : 'Куплено'}: ${word('good', d.good)}`;
-      const deal = deals.get(key) ?? { sold, price: d.price, count: 0, with: [] };
+      const deal = deals.get(key) ?? { good: String(d.good), sold, price: d.price, count: 0, with: [] };
       deals.set(key, { ...deal, count: deal.count + d.count, with: [...deal.with, known.name(sold ? d.buyer : d.seller)] });
     } else if (event.type === 'civilians/discovered') {
       lines.push(...discoveries(seen, d as Discovered));
     } else if (event.type === 'politics/colonized') {
-      lines.push({ rank: 0, ...colonyLine(me, d as Colonized) });
+      lines.push({ rank: 0, sign: 'deed:colony', ...colonyLine(me, d as Colonized) });
     } else if (event.type === 'stock/plundered') {
-      lines.push({ rank: 0, ...(d.from === me ? { bad: true as const } : {}), text: `Казна разграблена: ${name(d.from)} теряет ${d.money}, получает ${name(d.power)}` });
+      lines.push({ rank: 0, sign: 'money', ...(d.from === me ? { bad: true as const } : {}), text: `Казна разграблена: ${name(d.from)} теряет ${d.money}, получает ${name(d.power)}` });
     } else if (PUBLIC[event.type]) {
       if (event.type === 'army/captured' && retaken.has(d.province)) continue; // то же самое скажет politics/captured
       lines.push({ rank: 0, ...PUBLIC[event.type]!(d, at, land)! });
@@ -145,9 +151,9 @@ export function report(party: Party): Report {
       if (line) lines.push({ rank, ...line });
     }
   }
-  for (const [key, { sold, price, count, with: sides }] of deals) {
+  for (const [key, { good, sold, price, count, with: sides }] of deals) {
     const side = `${sold ? 'покупател' : 'продав'}${sides.length > 1 ? (sold ? 'и' : 'цы') : sold ? 'ь' : 'ец'}`;
-    lines.push({ rank: 4, tab: 'Рынок', text: `${key} × ${count} по ${price} — ${side} ${sides.join(', ')}` });
+    lines.push({ rank: 4, tab: 'Рынок', sign: good, text: `${key} × ${count} по ${price} — ${side} ${sides.join(', ')}` });
   }
   return { ending: endingOf(party), lines: lines.map((line, i) => [line, i] as const).sort(([a, i], [b, j]) => a.rank - b.rank || i - j).map(([line]) => line) };
 }

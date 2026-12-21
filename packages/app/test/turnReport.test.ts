@@ -7,12 +7,27 @@ import { check, seenOf } from '../src/draft.ts';
 import { endingOf } from '../src/ending.ts';
 import { orderText } from '../src/orderWords.ts';
 import { begin, endTurn, findWorld, loadParty, politics, saveParty, type Party } from '../src/party.ts';
-import { report } from '../src/turnReport.ts';
+import { SIGNS } from '../src/countryParts.ts';
+import { ART } from '../src/economyArt.ts';
+import { ICONS } from '../src/icons.ts';
+import { readSign } from '../src/reportSigns.ts';
+import { report, type Line } from '../src/turnReport.ts';
+import { TECH_IDS } from '@imp/rules/content';
 import { aimed } from '../src/unitOrders.ts';
 
 const start = (): Party => {
   const found = findWorld(1);
   return begin(found, found.made.options.powers[0]!);
+};
+/** Знак строки есть и рисуется: иконка с листа, действие «Стран», наука, раздел картинок или флаг. */
+const drawn = ({ sign }: Line): boolean => {
+  if (!sign) return false;
+  const { kind, name, group } = readSign(sign);
+  if (kind === 'icon') return (ICONS as readonly string[]).includes(name);
+  if (kind === 'deed') return (SIGNS as readonly string[]).includes(name);
+  if (kind === 'tech') return (TECH_IDS as readonly string[]).includes(name);
+  if (kind === 'fig') return !!group && group in ART && !!name;
+  return !!name;
 };
 const texts = (party: Party): string[] => report(party).lines.map((line) => line.text);
 const withEvents = (party: Party, ...events: GameEvent[]): Party => ({ ...party, events });
@@ -99,10 +114,25 @@ test('Часть 10: сперва важное, потом построенно�
     [3, 'Привезено: зерно 3, рыба 1; не вывезено: древесина 1'],
     [4, 'Продано: ткань × 2 по 250 — покупатель Испания'],
   ]);
+  assert.ok(lines.every(drawn), 'у каждой строки свой знак');
+  assert.deepEqual(lines.map((l) => l.sign), ['flag:france', 'deed:war', 'deed:peace', 'fig:units/builder', 'tech:bayonet', 'ship:merchant', 'cloth']);
   assert.deepEqual(lines[3]!.cell, { x: party.game.board.cells[0]!.x, y: party.game.board.cells[0]!.y });
   assert.equal(lines[4]!.tab, 'Наука');
   const town = party.game.board.towns.find((t) => t.province === 7)!;
   assert.deepEqual(lines[0]!.cell, { x: party.game.board.cells[town.cell]!.x, y: party.game.board.cells[town.cell]!.y });
+});
+
+test('Часть 10: привезённое и произведённое — товарами числом; с потерей — словами', () => {
+  const party = start();
+  const { me } = party;
+  const lines = report(withEvents(party,
+    { type: 'transport/shipped', data: { power: me, byLand: { grain: 2 }, byWater: { grain: 1, fish: 1 }, lost: {}, holdsUsed: 1 } },
+    { type: 'industry/produced', data: { power: me, goods: { cloth: 4, lumber: 2 } } },
+  )).lines;
+  assert.deepEqual(lines.map((l) => [l.text, l.goods]), [
+    ['Произведено: ткань 4, доски 2', { cloth: 4, lumber: 2 }],
+    ['Привезено: зерно 3, рыба 1', { grain: 3, fish: 1 }],
+  ]);
 });
 
 test('Часть 11: сделки по товару — одной строкой, урезанный план — на рынке, а не в важном', () => {
@@ -173,5 +203,6 @@ test('Часть 10: партия идёт — конца нет; за 30 ход
     const mine = party.events.filter((e) => /\/order(Rejected|Dropped)$/.test(e.type) && (e.data as { order: Order }).order.power === party.me);
     assert.equal(lines.filter((text) => text.startsWith('Отказ')).length, mine.length);
     for (const text of lines) assert.doesNotMatch(text, /undefined|NaN|\[object/);
+    for (const line of report(party).lines) assert.ok(drawn(line), `${line.sign} — ${line.text}`);
   }
 });
