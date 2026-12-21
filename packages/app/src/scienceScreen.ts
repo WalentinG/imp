@@ -87,12 +87,12 @@ export function scienceScreen(first: Party, actions: { draft(next: Draft): void;
       }, name === branch ? 'on' : '');
       b.title = b.ariaLabel = ready ? `${name}, можно изучать: ${ready}` : name;
       b.ariaPressed = String(name === branch);
-      b.append(icon(BRANCH_SIGN[name])!, el('span', { textContent: name }));
+      b.append(el('span', { className: 'tpic' }, icon(BRANCH_SIGN[name])!), el('span', { textContent: name }));
       if (ready) b.append(el('b', { textContent: String(ready) }));
       return b;
     });
     fill(root,
-      el('div', { className: 'topline places' }, el('div', { className: 'slots' }, ...places), aim),
+      el('div', { className: 'topline places' }, el('h4', { textContent: 'Изучаются' }), el('div', { className: 'slots' }, ...places), aim),
       el('div', { className: 'left' },
         el('div', { className: 'branches' }, ...tabs),
         el('div', { className: 'chains' }, ...chainsOf(branch, overseas).map((ids) => el('div', { className: 'chain' }, ...ids.map(tile))))),
