@@ -49,7 +49,7 @@ function workerOf(seen: Game, draft: Draft, me: PowerId, good: Good): Worker | n
 }
 
 /** У отряда рынка нет: купить можно — кнопкой тот, кто даст сырьё, а рынок словами (`market`). */
-function ownWay(seen: Game, draft: Draft, me: PowerId, good: Good): Pick<Stuff, 'source' | 'coming' | 'market'> {
+export function ownWay(seen: Game, draft: Draft, me: PowerId, good: Good): Pick<Stuff, 'source' | 'coming' | 'market'> {
   const from = sourceOf(seen, draft, me, good);
   if (from.source !== 'buy' || from.coming) return from;
   return { source: workerOf(seen, draft, me, good) ?? 'buy', coming: false, market: true };
@@ -89,6 +89,8 @@ export interface Price {
   readonly sign: string;
   readonly label: string;
   readonly cost: Bundle;
+  /** Срок в ходах; у дороги — по лёгкой местности (Г20). */
+  readonly turns: number;
   /** Ещё не открыто наукой: столбец бесцветный, но цена видна. */
   readonly off?: boolean;
 }
@@ -100,12 +102,12 @@ export function pricesOf(seen: Game, unit: Unit): Price[] {
   const tech = seen.state.modules[TECHNOLOGY] as TechnologyState;
   switch (unit.kind) {
     case 'engineer': return [
-      { sign: 'road', label: '', cost: roadWork(seen.board.cells[unit.cell]!.code, seen.board.cells[unit.cell]!.code).cost },
-      { sign: 'port', label: '', cost: PORT_WORK.cost },
-      ...[1, 2, 3].map((n) => ({ sign: 'fort', label: ROMAN[n]!, cost: FORT_WORK[n]!.cost, off: n > fortCap(tech, unit.power) })),
+      { sign: 'road', label: '', ...roadWork('.', '.') },
+      { sign: 'port', label: '', ...PORT_WORK },
+      ...[1, 2, 3].map((n) => ({ sign: 'fort', label: ROMAN[n]!, ...FORT_WORK[n]!, off: n > fortCap(tech, unit.power) })),
     ];
-    case 'builder': return [...[1, 2, 3, 4].map((n) => ({ sign: 'improve', label: ROMAN[n]!, cost: LEVEL_WORK[n]!.cost })), { sign: 'town', label: '', cost: TOWN_WORK.cost, off: !townsOpen(tech, unit.power) }];
-    case 'railBuilder': return [{ sign: 'rail', label: '', cost: RAIL_WORK.cost }];
+    case 'builder': return [...[1, 2, 3, 4].map((n) => ({ sign: 'improve', label: ROMAN[n]!, ...LEVEL_WORK[n]! })), { sign: 'town', label: '', ...TOWN_WORK, off: !townsOpen(tech, unit.power) }];
+    case 'railBuilder': return [{ sign: 'rail', label: '', ...RAIL_WORK }];
     default: return [];
   }
 }
