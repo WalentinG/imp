@@ -11,14 +11,17 @@ import { workName } from './names.ts';
 import { word } from './words.ts';
 
 /** Значок того, кто даст товар, — как в складе «Хозяйства». */
-const SIGN: Record<Source, string> = { make: 'Хозяйство', buy: 'Рынок', builder: 'builder', engineer: 'engineer', explorer: 'explorer' };
-const HOW: Record<Source, string> = { make: 'сделать в «Хозяйстве»', buy: 'купить на «Рынке»', builder: 'строитель поднимет клетку с сырьём', engineer: 'инженер проведёт дорогу к сырью', explorer: 'исследователь найдёт руду' };
+const SIGN: Record<Exclude<Source, 'buy'>, string> = { make: 'Хозяйство', builder: 'builder', engineer: 'engineer', explorer: 'explorer' };
+const HOW: Record<Exclude<Source, 'buy'>, string> = { make: 'сделать в «Хозяйстве»', builder: 'строитель поднимет клетку с сырьём', engineer: 'инженер проведёт дорогу к сырью', explorer: 'исследователь найдёт руду' };
 
-/** Товар на складе; не хватает — кнопка к тому, кто даст. */
-function stuff({ good, have, source, coming }: Stuff, supply: (source: Source) => void): HTMLElement {
+/** Товар на складе; не хватает — кнопка к тому, кто даст, кроме рынка. */
+function stuff({ good, have, source: from, coming }: Stuff, supply: (source: Source) => void): HTMLElement {
+  // Торговли в панели отряда нет: рынок — свой экран. Не хватает товара — число красное, и всё.
+  const source = from === 'buy' ? null : from;
+  const short = !!from && !coming;
   const name = word('good', good);
   const said = `${titled(name)}: есть ${have}` + (source ? `. ${coming ? 'Будет к следующему ходу' : titled(HOW[source])}` : '');
-  const parts = amount(good, have, !!source && !coming).childNodes;
+  const parts = amount(good, have, short).childNodes;
   if (!source) return el('span', { className: 'have', title: said, role: 'img', ariaLabel: said }, ...parts);
   return el('button', { type: 'button', className: coming ? 'have need coming' : 'have need', title: said, ariaLabel: said, onclick: () => supply(source) }, ...parts, el('span', { className: 'who' }, icon(SIGN[source])));
 }
