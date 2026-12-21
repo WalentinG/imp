@@ -1,5 +1,5 @@
 // «Страны»: мелкие части — картинка действия, флаг, число областей в башне, кнопка действия.
-import type { Game, PowerId } from '@imp/rules';
+import type { Game, GameEvent, PowerId } from '@imp/rules';
 import { provincesHeld, type PoliticsState } from '@imp/rules/modules/politics';
 import type { DiplomacyState } from '@imp/rules/modules/diplomacy';
 import { el } from './dom.ts';
@@ -19,6 +19,8 @@ export interface Scene {
   readonly state: DiplomacyState;
   readonly politics: PoliticsState;
   readonly ties: readonly Tie[];
+  /** События прошлого хода: из них торговля с игроком. */
+  readonly events?: readonly GameEvent[];
   color(id: string): string;
   /** Открыть страну. */
   go(id: string): void;

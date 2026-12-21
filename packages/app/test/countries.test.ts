@@ -6,6 +6,7 @@ import { atWar, missionOf } from '@imp/rules/modules/diplomacy';
 import { POLITICS, minorsLeft, type PoliticsState } from '@imp/rules/modules/politics';
 import { aidPlanOf, checkAid, countryOrder, countrySpending, diplomacy, joinGaps, ordered, toggled, withAid } from '../src/countryOrders.ts';
 import { greys } from '../src/countryColors.ts';
+import { forcesSeen, many, tradeWith } from '../src/countryFacts.ts';
 import { FLAGS, SIGNS } from '../src/countryParts.ts';
 import { badgeOf, tiedWith, tiesOf } from '../src/countryTies.ts';
 import { check, seenOf } from '../src/draft.ts';
@@ -174,3 +175,11 @@ test('Ы29–Ы33: позвать державу в империю и согла
   assert.match(said[0]!, /^Франция зовёт вас в империю/);
 });
 
+test('Страны: о стране видно только своё — торговля с нами за ход, полки и корабли на виду', () => {
+  const party = start();
+  const deal = (seller: string, buyer: string, count: number): GameEvent => ({ type: 'trade/deal', data: { seller, buyer, good: 'grain', count, price: 1 } });
+  assert.deepEqual(tradeWith([deal('alba', party.me, 3), deal(party.me, 'alba', 2), deal('alba', 'france', 9)], party.me, 'alba'), { bought: 3, sold: 2 });
+  assert.deepEqual([1, 3, 5, 11, 22].map((n) => many(n, ['полк', 'полка', 'полков'])), ['1 полк', '3 полка', '5 полков', '11 полков', '22 полка']);
+  const seen = seenOf(party);
+  assert.ok(forcesSeen({ seen }, party.me).ships > 0);
+});
