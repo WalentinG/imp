@@ -1,7 +1,7 @@
 // Чего отряду не хватает на его работу и кто это даст (Г11, Г20, Р1): отряд стоит без дела — игрок видит почему и что сделать. DOM нет.
 import type { Game, Order, PowerId } from '@imp/rules';
 import { FORT_WORK, LEVEL_WORK, PORT_WORK, RAIL_WORK, TOWN_WORK, RECIPES, RECIPE_IDS, roadWork, type Bundle, type Good, type RecipeId } from '@imp/rules/content';
-import type { Unit } from '@imp/rules/modules/civilians';
+import { CIVILIANS, type CiviliansState, type Unit } from '@imp/rules/modules/civilians';
 import { POLITICS, ownerOf, type PoliticsState } from '@imp/rules/modules/politics';
 import { STOCK, type StockState } from '@imp/rules/modules/stock';
 import { TECHNOLOGY, fortCap, recipeOpen, townsOpen, type TechnologyState } from '@imp/rules/modules/technology';
@@ -38,8 +38,21 @@ export function sourceOf(seen: Game, draft: Draft, me: PowerId, good: Good): Pic
   const input = recipe ? (Object.entries(RECIPES[recipe].input) as [Good, number][]) : [];
   if (recipe && input.every(([raw, n]) => leftOf(seen, draft, me, raw) >= n)) return { source: 'make', coming: false };
   if (checkDeal(seen, draft, me, good, 1).ok) return { source: 'buy', coming: false };
-  const raw = input.find(([g, n]) => leftOf(seen, draft, me, g) < n)?.[0];
-  return { source: raw ? workerFor(seen, me, raw) : null, coming: false };
+  return { source: workerOf(seen, draft, me, good), coming: false };
+}
+
+/** Кто на карте даст сырьё для товара, которого не сделать из склада: строитель, инженер или исследователь. */
+function workerOf(seen: Game, draft: Draft, me: PowerId, good: Good): Worker | null {
+  const recipe = recipeFor(seen, me, good);
+  const raw = recipe && (Object.entries(RECIPES[recipe].input) as [Good, number][]).find(([g, n]) => leftOf(seen, draft, me, g) < n)?.[0];
+  return raw ? workerFor(seen, me, raw) : null;
+}
+
+/** У отряда рынка нет: купить можно — кнопкой тот, кто даст сырьё, а рынок словами (`market`). */
+function ownWay(seen: Game, draft: Draft, me: PowerId, good: Good): Pick<Stuff, 'source' | 'coming' | 'market'> {
+  const from = sourceOf(seen, draft, me, good);
+  if (from.source !== 'buy' || from.coming) return from;
+  return { source: workerOf(seen, draft, me, good) ?? 'buy', coming: false, market: true };
 }
 
 /** Чего не хватит приказу отряда после прочих приказов хода и кто это даст. Пусто — хватает (Г11, Г20). */
@@ -103,6 +116,22 @@ export interface Stuff {
   readonly have: number;
   readonly source: Source | null;
   readonly coming: boolean;
+  /** Товар есть, но кончится: хватит на столько ходов работы, а своего не прибудет. */
+  readonly turns?: number;
+  /** Его можно купить на «Рынке» — сказать словами. */
+  readonly market?: boolean;
+}
+
+/** За сколько ходов до конца товара предупреждать: успеть поставить производство, строителя или исследователя. */
+export const SOON = 3;
+
+/** Сколько товара уходит за ход: приказы хода или, если их меньше, по самой дешёвой работе каждого своего отряда. */
+function burnOf(seen: Game, draft: Draft, me: PowerId, good: Good): number {
+  const crew = (seen.state.modules[CIVILIANS] as CiviliansState).units.filter((u) => u.power === me)
+    .map((u) => Math.min(...pricesOf(seen, u).filter(({ off }) => !off).map(({ cost }) => cost[good] ?? Infinity)))
+    .filter((n) => n < Infinity);
+  const spent = (seen.state.modules[STOCK] as StockState)[me]![good] - leftOf(seen, draft, me, good);
+  return Math.max(spent, crew.reduce((a, n) => a + n, 0));
 }
 
 export function stuffOf(seen: Game, draft: Draft, me: PowerId, prices: readonly Price[]): Stuff[] {
@@ -111,6 +140,12 @@ export function stuffOf(seen: Game, draft: Draft, me: PowerId, prices: readonly 
     const have = leftOf(seen, draft, me, good);
     // Кто даст товар — только для открытых работ: под закрытую наукой зазывать на рынок незачем.
     const least = Math.min(...prices.filter(({ off }) => !off).map(({ cost }) => cost[good] ?? Infinity));
-    return { good, have, ...(least < Infinity && have < least ? sourceOf(seen, draft, me, good) : { source: null, coming: false }) };
+    if (least === Infinity) return { good, have, source: null, coming: false };
+    if (have < least) return { good, have, ...ownWay(seen, draft, me, good) };
+    // Хватает, но ненадолго: кто даст — заранее, пока отряды не встали (Г11, Г20, Г21).
+    const burn = burnOf(seen, draft, me, good);
+    const turns = burn > 0 ? Math.floor(have / burn) : Infinity;
+    const from = turns <= SOON ? ownWay(seen, draft, me, good) : null;
+    return from && !from.coming ? { good, have, ...from, turns } : { good, have, source: null, coming: false };
   });
 }

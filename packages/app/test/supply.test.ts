@@ -10,7 +10,7 @@ import { FAR, unitAnswer, unitHints } from '../src/tapActions.ts';
 import { waiting } from '../src/unitOrders.ts';
 import { STOCK, type StockState } from '@imp/rules/modules/stock';
 import { withCount } from '../src/economyOrders.ts';
-import { lacks, pricesOf, stuffOf } from '../src/shortage.ts';
+import { SOON, lacks, pricesOf, stuffOf } from '../src/shortage.ts';
 import { withDeal } from '../src/tradeOrders.ts';
 
 const party = begin(findWorld(1), 'england');
@@ -76,9 +76,9 @@ test('П5, Г20: сразу ничего не свяжет — значок то
 });
 
 /** Та же партия, но доски и чугун кончились: ни дороги, ни подъёма клетки; леса на складе `timber`. */
-function emptied(timber = 6): typeof seen {
+function emptied(timber = 6, left = 0): typeof seen {
   const stock = seen.state.modules[STOCK] as StockState;
-  const shelf = { ...stock.england!, lumber: 0, castIron: 0, timber };
+  const shelf = { ...stock.england!, lumber: left, castIron: left, timber };
   return { ...seen, state: { ...seen.state, modules: { ...seen.state.modules, [STOCK]: { ...stock, england: shelf } } } } as typeof seen;
 }
 
@@ -111,11 +111,35 @@ test('Г11, Г20, Г21, Г26: цены работ в панели — у инж�
   assert.deepEqual(pricesOf(seen, explorer), []);
 });
 
-test('Р1: склад у цен — сколько есть после приказов хода; кто даст — только когда не хватает и на самую дешёвую работу', () => {
+test('Р1: склад у цен — сколько есть после приказов хода; кто даст — когда не хватает на самую дешёвую работу; рынок — словами, кнопкой тот, кто даст сырьё', () => {
   const full = stuffOf(seen, [], 'england', pricesOf(seen, builder));
   assert.deepEqual(full.map((s) => [s.good, s.have, s.source]), [['lumber', 10, null], ['castIron', 10, null]]);
   const dry = stuffOf(emptied(), [], 'england', pricesOf(emptied(), builder));
-  assert.deepEqual(dry.map((s) => [s.good, s.have, s.source]), [['lumber', 0, 'make'], ['castIron', 0, 'buy']]);
+  assert.deepEqual(dry.map((s) => [s.good, s.have, s.source, !!s.market]), [['lumber', 0, 'make', false], ['castIron', 0, 'explorer', true]]);
+});
+
+test('Г11, Г20, Р1: доски и чугун на исходе, своих не прибудет — заранее, на сколько ходов хватит и кто даст', () => {
+  // Строитель и инженер берут по доске и чугуну за ход: шести хватит на три хода, десяти — нет.
+  const low = emptied(0, 6);
+  const list = stuffOf(low, [], 'england', pricesOf(low, engineer)).filter((s) => s.turns !== undefined);
+  assert.deepEqual(list.map((s) => [s.good, s.turns, s.source, !!s.market]), [['lumber', SOON, 'engineer', true], ['castIron', SOON, 'explorer', true]]);
+  assert.ok(stuffOf(seen, [], 'england', pricesOf(seen, engineer)).every((s) => s.turns === undefined));
+  // Доски уже делаются в «Хозяйстве» — о них не предупреждать.
+  const made = withCount(emptied(6, 6), [], 'england', { order: 'produce', of: 'lumber' }, 2);
+  assert.equal(stuffOf(emptied(6, 6), made, 'england', pricesOf(seen, engineer)).find((s) => s.good === 'lumber')!.turns, undefined);
+});
+
+test('Г21: на порт нет материалов — якоря не пропадают, а бледные перечёркнутые; касание даёт идти и говорит, чего нет', () => {
+  const low = emptied(6, 4);
+  assert.ok(unitHints(seen, engineer).some((h) => h.sign === 'port'));
+  const shores = unitHints(low, engineer).filter((h) => h.sign === 'no:port');
+  assert.ok(shores.length > 0 && shores.every((h) => h.far));
+  assert.ok(!unitHints(low, engineer).some((h) => h.sign === 'port'));
+  const answer = unitAnswer(low, engineer, shores[0]!.x, shores[0]!.y)!;
+  assert.deepEqual(answer.acts.map((a) => a.sign), ['sign:move']);
+  assert.equal(answer.blocked, 'port');
+  assert.match(answer.why!, /^порт: не хватает: доски 5, чугун 5/);
+  assert.deepEqual(answer.need!.map((l) => l.good), ['lumber', 'castIron']);
 });
 
 test('Г20, Р1: досок и чугуна нет — у инженера соседние клетки с перечёркнутой дорогой; касание не ведёт его, а говорит, чего нет и кто даст', () => {
