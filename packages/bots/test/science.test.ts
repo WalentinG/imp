@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Game, Order } from '@imp/rules';
-import { PLAIN, bot } from '../src/index.ts';
+import type { TechId } from '@imp/rules/content';
+import { PLAIN, bot, study } from '../src/index.ts';
 import { regimentGoal, ship } from '../src/bot/muster.ts';
 import { MAPS, MAP_NAMES, SIX } from '../tournament/maps.ts';
 import { play } from '../tournament/play.ts';
@@ -59,4 +60,12 @@ test('Ъ17: за сырьё и науку держава платит из ка�
         assert.ok(spent <= Math.max(0, stock[power]!.money), `${map}, ход ${before.state.turn}, ${power}: $${spent} из $${stock[power]!.money}`);
       }
     });
+});
+
+test('цель игрока: путь к ней идёт впереди целей бота, без цели план прежний', () => {
+  const game = MAPS.border(1);
+  const plan = (goal?: TechId): string[] => Object.keys((study(game, US, PLAIN, goal).orders[0] as { plan?: object } | undefined)?.plan ?? {});
+  assert.deepEqual(plan(), Object.keys((bot(game, US).find((o) => o.order === 'research') as Order & { plan: object }).plan));
+  assert.ok(plan('superiorHullDesign').includes('superiorHullDesign'));
+  assert.ok(!plan().includes('superiorHullDesign'));
 });
