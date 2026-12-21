@@ -7,6 +7,8 @@ import { el, fill } from './dom.ts';
 import { seenOf, type Draft } from './draft.ts';
 import { shelfOf } from './economyNeeds.ts';
 import { titled } from './economyParts.ts';
+import { holdSplitOf } from './holdSplit.ts';
+import { holdsCaption } from './holdsWindow.ts';
 import { icon } from './icons.ts';
 import { lastTrades } from './marketLast.ts';
 import { marketRow, signed } from './marketRow.ts';
@@ -30,6 +32,10 @@ const gauge = (sign: string, n: number, of: number, label: string): HTMLElement 
   return el('span', { className: n >= of ? 'amt full' : 'amt', title: said, role: 'img', ariaLabel: said }, icon(sign), el('b', { textContent: `${n}/${of}` }));
 };
 
+/** Трюмы рынка кнопкой: под числом — чем заняты остальные; касание открывает деление трюмов. */
+const holdsButton = (amount: HTMLElement, caption: string, busy: boolean, onclick: () => void): HTMLElement =>
+  el('button', { type: 'button', className: busy ? 'holds-btn busy' : 'holds-btn', title: `${caption}. Коснитесь, чтобы поделить трюмы`, onclick }, amount, el('small', { textContent: caption }));
+
 /** Деньги плана по нынешним ценам: выручка продаж минус покупки целиком. */
 function balance(seen: Game, draft: Draft, me: string): HTMLElement | null {
   const prices = trade(seen).prices as Readonly<Record<string, number>>;
@@ -41,7 +47,8 @@ function balance(seen: Game, draft: Draft, me: string): HTMLElement | null {
   return el('span', { className: `amt ${total < 0 ? 'bad' : 'gain'}`, title: said, role: 'img', ariaLabel: said }, icon('money'), el('b', { textContent: signed(total) }));
 }
 
-export function marketScreen(first: Party, actions: { draft(next: Draft): void }): MarketScreen {
+/** `holds` — открыть окно «Трюмы». */
+export function marketScreen(first: Party, actions: { draft(next: Draft): void; holds(): void }): MarketScreen {
   const root = el('section', { className: 'eco book market' });
   /** Товар, который трогали последним: если сделка в нём упёрлась, внизу сказано во что. */
   let touched: TradeGood | null = null;
@@ -53,9 +60,9 @@ export function marketScreen(first: Party, actions: { draft(next: Draft): void }
     const was = new Map(now.events.filter((e) => e.type === 'trade/priced').map((e) => [(e.data as Priced).good, (e.data as Priced).from]));
     const shelf = shelfOf(seen, me);
     const set = (next: Draft, good: TradeGood): void => ((touched = good), actions.draft(next));
-    const [busy, free] = [lotsOf(tradePlanOf(seen, draft, me)), freeHolds(seen, me)];
+    const [busy, free] = [lotsOf(tradePlanOf(seen, draft, me)), freeHolds(seen, draft, me)];
     const ties = [
-      gauge('ship:merchant', busy, free, 'трюмы'),
+      holdsButton(gauge('ship:merchant', busy, free, 'трюмы для рынка'), holdsCaption(holdSplitOf(seen, draft, me)), free === 0, actions.holds),
       gauge('Рынок', Object.keys(tradePlanOf(seen, draft, me).bids).length, bidLimit(seen.state.modules[TECHNOLOGY] as TechnologyState, me), 'заявки на покупку'),
       balance(seen, draft, me),
     ];

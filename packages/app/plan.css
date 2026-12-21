@@ -102,3 +102,5 @@ button.prow{width:100%;border:0;border-bottom:1px dotted #e2d6ba;background:none
 }
 .tstrip.tight .ttab{flex:1 1 0;justify-content:center;padding:0 2px;gap:0}.tstrip.tight .ttab span{display:none}.tstrip.tight .ttab.bad::after{left:auto;right:calc(50% - 20px)}
 @media (min-width:641px){.tstrip.tight .ttab{min-width:0}.tstrip.tight .ttab[aria-selected=true]{flex:none;gap:5px;padding:0 8px}.tstrip.tight .ttab[aria-selected=true] span{display:inline}.tstrip.tight .ttab[aria-selected=true].bad::after{left:30px;right:auto}}
+.holdsrow{width:100%;border:0;border-bottom:1px dotted #e2d6ba;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}.holdsrow:hover{background:#efe3c4}
+.chip.lostchip b{color:#9a3d1e}

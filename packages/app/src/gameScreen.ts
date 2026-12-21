@@ -25,6 +25,7 @@ import { scienceScreen } from './scienceScreen.ts';
 import { sidePanel } from './sidePanel.ts';
 import { play } from './soundPlayer.ts';
 import { turnSheet } from './turnSheet.ts';
+import { holdsWindow } from './holdsWindow.ts';
 
 /** Вкладки первой версии; первая — карта с карточкой клетки, у остальных своя панель в `panes`. «Книги» среди них нет: её разделы — кнопки в карточке своей столицы. */
 const TABS: readonly string[] = ['Карта', 'Хозяйство', 'Рынок', 'Наука', 'Страны'];
@@ -51,7 +52,7 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
   const map = mapView((...tap) => card.pick(...tap), () => [strip, side.tools, dock, card.root]);
   const card = cellCard(party, { realm: (x, y) => realm(x, y), draft: (next) => show(actions.setDraft(next)), rest: (names) => show(actions.setResting(names)), sleep: (names) => show(actions.setAsleep(names)), mark: map.mark, focus: map.focus, menu: map.menu, waiting: (count) => ((idle = count), label()), supply: (where) => (where === 'make' && economy.make(), open(TABS.indexOf(where === 'make' ? 'Хозяйство' : 'Рынок'))) });
   const economy = economyScreen(party, { draft: (next) => show(actions.setDraft(next)), market: () => open(TABS.indexOf('Рынок')), land: (worker) => (open(0), card.call(worker)) });
-  const market = marketScreen(party, { draft: (next) => show(actions.setDraft(next)) });
+  const market = marketScreen(party, { draft: (next) => show(actions.setDraft(next)), holds: () => openHolds(last) });
   const science = scienceScreen(party, { draft: (next) => show(actions.setDraft(next)), study: (next, draft) => show(actions.setStudy(next, draft)) });
   const countries = countriesScreen(party, { draft: (next) => show(actions.setDraft(next)) });
   const tome = bookSheet();
@@ -94,7 +95,14 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
   // «Закончить ход» сперва открывает лист «Конец хода»: что будет и во что обойдётся; ход — его кнопкой.
   const finish = (): void => (open(0), show(actions.endTurn()), result.open(last));
   const sheet = turnSheet();
-  const end = button('', () => (play('page'), sheet.open(last, idle, finish, () => open(0), (cell) => (open(0), card.look(cell.x, cell.y)))), 'turn');
+  /** Окно «Трюмы» поверх экрана; `after` — кто ещё перерисуется с новой партией. */
+  const openHolds = (now: Party, after?: (next: Party) => void): void => void root.append(holdsWindow(now, (next) => {
+    const changed = actions.setDraft(next);
+    show(changed);
+    after?.(changed);
+    return changed;
+  }));
+  const end = button('', () => (play('page'), sheet.open(last, idle, finish, () => open(0), (cell) => (open(0), card.look(cell.x, cell.y)), openHolds)), 'turn');
   end.append(el('img', { src: 'art/frame/turn.svg', alt: '' }), badge);
   /** Конец хода; кружок — сколько отрядов, полков и кораблей ждут приказа. */
   function label(): void {

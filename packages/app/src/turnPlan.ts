@@ -18,6 +18,7 @@ import { trade, tradePlanOf } from './tradeOrders.ts';
 import { tally, total, type Coin } from './turnMoney.ts';
 import { PARTS, orderPart, type Section } from './turnParts.ts';
 import { plannedFreight, type Freight } from './freight.ts';
+import { haulPlan } from './holdSplit.ts';
 import { orderCell, specOf } from './unitOrders.ts';
 import { powerName, word } from './words.ts';
 
@@ -129,6 +130,6 @@ export function turnPlan(party: Party): TurnPlan {
     about: market.length > 0,
     goods: goodsOnly(all.reduce<Stuff>((sum, r) => add(sum, r.cost), {})),
     made: goodsOnly(all.reduce<Stuff>((sum, r) => add(sum, r.gain ?? {}), {})),
-    freight: plannedFreight(seen, me),
+    freight: plannedFreight(seen, me, haulPlan(seen, party.draft, me)),
   };
 }

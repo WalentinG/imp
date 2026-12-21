@@ -25,7 +25,7 @@ export interface Sale {
 export function quickSale(seen: Game, draft: Draft, me: PowerId): Sale {
   const { prices } = trade(seen);
   const left = new Map<string, number>(stockLeft(seen, draft, me));
-  let free = freeHolds(seen, me) - lotsOf(tradePlanOf(seen, draft, me));
+  let free = freeHolds(seen, draft, me) - lotsOf(tradePlanOf(seen, draft, me));
   let next = draft;
   let gain = 0;
   for (const good of [...WARES].sort((a, b) => prices[b] - prices[a])) {

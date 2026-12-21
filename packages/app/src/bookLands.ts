@@ -4,6 +4,7 @@ import { el } from './dom.ts';
 import { seenOf } from './draft.ts';
 import { figure } from './economyParts.ts';
 import { haulOf, type Haul } from './haul.ts';
+import { haulPlan } from './holdSplit.ts';
 import { icon } from './icons.ts';
 import { landsOf, type Land, type Yield } from './lands.ts';
 import type { Party } from './party.ts';
@@ -61,7 +62,7 @@ export function landsPage(look: (x: number, y: number) => void): BookPage {
     render(party) {
       const seen = seenOf(party);
       const lands = landsOf(seen, party.me);
-      return el('div', { className: 'bpage lands' }, total(haulOf(seen, party.me)), el('ul', { className: 'llist' }, ...lands.map((l) => row(l, look))));
+      return el('div', { className: 'bpage lands' }, total(haulOf(seen, party.me, haulPlan(seen, party.draft, party.me))), el('ul', { className: 'llist' }, ...lands.map((l) => row(l, look))));
     },
   };
 }

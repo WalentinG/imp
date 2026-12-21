@@ -114,7 +114,7 @@ test('Часть 7, Ф1: сделки вместе не больше свобо�
   const party = start();
   const { me } = party;
   const seen = seenOf(party);
-  const free = freeHolds(seen, me);
+  const free = freeHolds(seen, [], me);
   assert.ok(free > 0, 'у державы на старте есть трюмы');
   const full: Party['draft'] = [{ power: me, order: 'trade', bids: { coal: free }, offers: {} }];
   assert.equal(lotsOf(tradePlanOf(seen, full, me)), free);

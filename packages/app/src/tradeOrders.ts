@@ -3,9 +3,9 @@
 import type { Game, Order, PowerId, Verdict } from '@imp/rules';
 import { NAVY, holdsOf, type NavyState } from '@imp/rules/modules/navy';
 import { TRADE, type Lots, type TradePlan, type TradeState } from '@imp/rules/modules/trade';
-import { TRANSPORT, type TransportState } from '@imp/rules/modules/transport';
 import { check, type Draft } from './draft.ts';
 import { shelfOf } from './economyNeeds.ts';
+import { holdSplitOf } from './holdSplit.ts';
 
 /** Сторона плана: купить до скольких или продать сколько. */
 export type Side = 'bids' | 'offers';
@@ -27,11 +27,8 @@ export function tradePlanOf(seen: Game, draft: Draft, me: PowerId): TradePlan {
 export const bidsCost = (seen: Game, draft: Draft, me: PowerId): number =>
   Object.entries(tradePlanOf(seen, draft, me).bids).reduce((sum, [good, n]) => sum + (n ?? 0) * ((trade(seen).prices as Table)[good] ?? 0), 0);
 
-/** Ф1, П10: трюмы для торговли — корабли дома без тех, что перевозка заняла в прошлом ходу. */
-export function freeHolds(seen: Game, me: PowerId): number {
-  const used = (seen.state.modules[TRANSPORT] as TransportState).used[me] ?? 0;
-  return Math.max(0, holdsOf(seen.state.modules[NAVY] as NavyState, me) - used);
-}
+/** Ф1, П10: трюмы для торговли — корабли дома без уходящих в море, без тех, что займёт перевозка этого хода (`holdSplit.ts`). */
+export const freeHolds = (seen: Game, draft: Draft, me: PowerId): number => holdSplitOf(seen, draft, me).market;
 
 /** Сколько трюмов просит план: каждая единица покупки и продажи — трюм (Ф2). */
 export const lotsOf = (plan: TradePlan): number => [...Object.values(plan.bids), ...Object.values(plan.offers)].reduce((sum, n) => sum + n, 0);
@@ -83,7 +80,7 @@ export function checkDeal(seen: Game, draft: Draft, me: PowerId, good: string, n
   const next = withDeal(seen, draft, me, good, n);
   const order = given(next, me);
   if (!order || smaller(n, now)) return { ok: true };
-  const free = freeHolds(seen, me);
+  const free = freeHolds(seen, draft, me);
   if (Math.abs(n) > Math.abs(now) && (lotsOf(tradePlanOf(seen, next, me)) > free || dealOf(seen, next, me, good) !== n)) return { ok: false, reason: `заняты все свободные трюмы: ${free}` };
   return check(seen, order);
 }

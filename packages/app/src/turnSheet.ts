@@ -3,6 +3,9 @@
 import { el, fill } from './dom.ts';
 import { figure } from './economyParts.ts';
 import { artUrl } from './economyArt.ts';
+import { seenOf } from './draft.ts';
+import { holdSplitOf } from './holdSplit.ts';
+import { holdsCaption } from './holdsWindow.ts';
 import { icon } from './icons.ts';
 import { ledger } from './moneyView.ts';
 import { powerName } from './names.ts';
@@ -19,8 +22,8 @@ import { word } from './words.ts';
 
 export interface TurnSheet {
   readonly root: HTMLElement;
-  /** `idle` — сколько ждут приказа; `go` — закончить ход, `wait` — к тем, кто ждёт. */
-  open(party: Party, idle: number, go: () => void, wait: () => void, look: (cell: Cell) => void): void;
+  /** `idle` — сколько ждут приказа; `go` — закончить ход, `wait` — к тем, кто ждёт; `holds` — окно «Трюмы», после правки зовёт `after` с новой партией. */
+  open(party: Party, idle: number, go: () => void, wait: () => void, look: (cell: Cell) => void, holds: (now: Party, after: (next: Party) => void) => void): void;
   close(): void;
 }
 
@@ -66,17 +69,30 @@ function numbers({ rows }: PlanPart): HTMLElement[] {
   return [el('b', { className: 'tcount', textContent: String(rows.length) }), money ? signed(money) : null, ...made.map(([code, n]) => chip(code, n, true))].filter((x): x is HTMLElement => !!x);
 }
 
+/** Строка трюмов над грузом «Перевозки»: чем заняты трюмы дома; касание открывает их деление. */
+function transport(party: Party, open: () => void): HTMLElement {
+  const split = holdSplitOf(seenOf(party), party.draft, party.me);
+  const lost = split.rows.reduce((sum, r) => sum + r.waiting - r.loaded, 0);
+  const said = `${holdsCaption(split)}; рынку ${split.market}${lost ? `; не вывезут ${lost}` : ''}`;
+  return el('button', { type: 'button', className: 'prow holdsrow', title: `${said}. Коснитесь, чтобы поделить трюмы`, onclick: open },
+    el('i', { className: 'psig' }, icon('ship:merchant')), el('span', { className: 'ptext', textContent: `Трюмы: ${holdsCaption(split)}` }),
+    el('span', { className: 'pcost' }, el('span', { className: 'chip', title: `рынку: ${split.market}` }, icon('Рынок'), el('b', { textContent: String(split.market) })),
+      lost > 0 && el('span', { className: 'chip lostchip', title: `не вывезут: ${lost}` }, el('b', { textContent: `−${lost}` }))));
+}
+
 export function turnSheet(): TurnSheet {
   const sheet = el('div', { className: 'sheet', role: 'dialog', ariaModal: 'true', ariaLabel: 'Конец хода' });
   const root = el('section', { className: 'endturn', hidden: true }, sheet);
   const close = (): void => void (root.hidden = true);
   root.onclick = (event) => event.target === root && close();
   root.onkeydown = (event) => event.key === 'Escape' && close();
+  /** Вкладка, на которую вернуться после окна «Трюмы». */
+  let keep: Section | null = null;
 
   return {
     root,
     close,
-    open(party, idle, go, wait, look) {
+    open(party, idle, go, wait, look, holds) {
       const plan = turnPlan(party);
       const { freight } = plan;
       const { year, turn } = party.game.state;
@@ -98,11 +114,13 @@ export function turnSheet(): TurnSheet {
       ];
       const tabs: Tab[] = PARTS.map(({ id }): Tab => {
         if (id === 'summary') return { id, count: 0, bad: false, body: summary };
-        if (id === 'haul') return { id, count: freight.ports.length + freight.lost.length, bad: lost > 0, body: () => freightView(freight, true, toCell) };
+        if (id === 'haul') return { id, count: freight.ports.length + freight.lost.length, bad: lost > 0, body: () => freightView(freight, true, toCell, transport(party, () => holds(party, (next) => ((keep = 'haul'), this.open(next, idle, go, wait, look, holds))))) };
         const part = parts.get(id);
         return { id, count: part?.rows.length ?? 0, bad: false, body: () => [el('div', { className: 'prows' }, ...(part?.rows ?? []).map((r) => row(r, toCell))), id === 'production' ? store(plan) : null] };
       });
       book = tabBook(tabs);
+      if (keep) book.open(keep);
+      keep = null;
       fill(sheet,
         el('div', { className: 'phead' }, flagImg(party.me), el('h2', {}, el('span', { textContent: 'Конец хода' }), el('small', { textContent: `${powerName(party.me)} · ${year} год · ход ${turn}` }))),
         book.root,

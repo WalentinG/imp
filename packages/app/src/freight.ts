@@ -80,7 +80,8 @@ function capitalName(seen: Game, me: PowerId): string {
 }
 
 /** П5, П6: пропадающее своих клеток — нет пути или мал уровень; остаток при полных трюмах — трюмы. */
-function causes(seen: Game, me: PowerId, lost: Bundle, holds: number, used: number): Lost[] {
+/** `own` — трюмы делит игрок: что в порту не влезло в его деление, пропало из-за трюмов, даже если трюм свободен. */
+function causes(seen: Game, me: PowerId, lost: Bundle, holds: number, used: number, own = false): Lost[] {
   const m = seen.state.modules;
   const land = m[CIVILIANS] as CiviliansState;
   const roads = ways(seen.board, m[POLITICS] as PoliticsState, land, m[TECHNOLOGY] as TechnologyState, me);
@@ -96,16 +97,16 @@ function causes(seen: Game, me: PowerId, lost: Bundle, holds: number, used: numb
   const byRoad = fit(road);
   const byLevel = fit(level);
   const rest = minus(minus(lost, byRoad), byLevel);
-  const full = holds > 0 && used >= holds;
+  const full = own || (holds > 0 && used >= holds);
   const out: Lost[] = [{ why: 'road', goods: byRoad }, { why: 'level', goods: full ? byLevel : { ...byLevel, ...addUp(byLevel, rest) } }, { why: 'holds', goods: full ? rest : {} }];
   return out.filter((l) => !empty(l.goods));
 }
 
 /** До хода: что повезут, если ход кончится сейчас. */
-export function plannedFreight(seen: Game, me: PowerId): Freight {
-  const { shipment, ports } = forecast(seen, me);
-  const holds = holdsOf(seen.state.modules[NAVY] as NavyState, me);
-  return { holds, used: shipment.holdsUsed, capital: capitalName(seen, me), ports: portsOf(seen, me, ports), land: shipment.byLand, lost: causes(seen, me, shipment.lost, holds, shipment.holdsUsed) };
+export function plannedFreight(seen: Game, me: PowerId, plan?: { readonly split: Bundle | null; readonly holds: number }): Freight {
+  const { shipment, ports } = plan ? forecast(seen, me, plan.split, plan.holds) : forecast(seen, me);
+  const holds = plan?.holds ?? holdsOf(seen.state.modules[NAVY] as NavyState, me);
+  return { holds, used: shipment.holdsUsed, capital: capitalName(seen, me), ports: portsOf(seen, me, ports), land: shipment.byLand, lost: causes(seen, me, shipment.lost, holds, shipment.holdsUsed, (plan?.split ?? null) !== null) };
 }
 
 /** После хода: что отгрузили порты (`transport/booked`), что приехало, что перехватили и что пропало. Не было перевозки — null. */

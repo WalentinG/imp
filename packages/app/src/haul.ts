@@ -25,19 +25,21 @@ export interface Haul {
   readonly lost: number;
 }
 
-/** Груз державы, если ход начнётся сейчас: тот же расчёт, что в фазе 0. */
-export function forecast(seen: Game, me: PowerId): Load {
+/** Груз державы, если ход начнётся сейчас: тот же расчёт, что в фазе 0. `split` и `holds` — деление и трюмы черновика (`holdSplit.ts`), без них — по партии. */
+export function forecast(seen: Game, me: PowerId, split?: Bundle | null, holds?: number): Load {
   const { modules, settings } = seen.state;
+  const transport = modules[TRANSPORT] as TransportState;
   return cargoForecast(seen.board, settings, modules[POLITICS] as PoliticsState, modules[CIVILIANS] as CiviliansState,
-    modules[TECHNOLOGY] as TechnologyState, modules[NAVY] as NavyState, modules[TRANSPORT] as TransportState, me);
+    modules[TECHNOLOGY] as TechnologyState, modules[NAVY] as NavyState, split === undefined ? transport : { ...transport, split: { ...transport.split, [me]: split } }, me, holds);
 }
 
 const n = (bundle: Bundle, good: Good): number => bundle[good] ?? 0;
 
-export function haulOf(seen: Game, me: PowerId): Haul {
-  const { byLand, byWater, lost, holdsUsed } = forecast(seen, me).shipment;
+/** `plan` — деление и трюмы черновика (`haulPlan` в holdSplit.ts); без него — по партии. */
+export function haulOf(seen: Game, me: PowerId, plan?: { readonly split: Bundle | null; readonly holds: number }): Haul {
+  const { byLand, byWater, lost, holdsUsed } = (plan ? forecast(seen, me, plan.split, plan.holds) : forecast(seen, me)).shipment;
   const goods = GOODS.map((good) => ({ good, land: n(byLand, good), water: n(byWater, good), lost: n(lost, good) })).filter((f) => f.land + f.water + f.lost > 0);
-  return { goods, holds: holdsOf(seen.state.modules[NAVY] as NavyState, me), used: holdsUsed, lost: goods.reduce((sum, f) => sum + f.lost, 0) };
+  return { goods, holds: plan?.holds ?? holdsOf(seen.state.modules[NAVY] as NavyState, me), used: holdsUsed, lost: goods.reduce((sum, f) => sum + f.lost, 0) };
 }
 
 /** Сколько приедет товара за ход. */

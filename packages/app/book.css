@@ -185,3 +185,24 @@
   .science .pick .face{min-height:60px}.science .opens .need .art .fig,.science .opens .need .art .ico,.science .pick .needs .need .art .fig,.science .pick .needs .need .art .ico{width:34px;height:34px}
   .science .aim-flag{padding:4px 14px;font-size:16px}.science .pick .go{min-height:44px}
 }
+
+/* Окно «Трюмы»: корабли дома, деление трюмов между товарами портов, что рынку */
+.market .holds-btn{display:grid;justify-items:center;gap:1px;padding:2px 8px;border:0;border-radius:8px;background:none;color:inherit;cursor:pointer}
+.market .holds-btn:hover{background:#efe3c4}.market .holds-btn small{font-size:14px;color:#6f624a;white-space:nowrap}.market .holds-btn.busy small{color:#9a3d1e}
+.tree-veil .holds{width:min(460px,calc(100vw - 24px));min-width:0;gap:6px}
+.holds .fleet{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:0;font-size:18px}.holds .fleet .ico{width:34px;height:34px}
+.holds .fleet small{flex-basis:100%;padding-left:44px;font-size:14px;color:#6f624a}.holds .fleet.empty span{color:#9a3d1e}
+.holds .hhead{display:grid;grid-template-columns:40px 52px auto minmax(44px,1fr);gap:6px;align-items:end;padding:2px 2px 4px;border-bottom:1px solid #dccfb2;font:700 16px/1 var(--sc);color:#6f624a}
+.holds .hhead small{font:500 12px/1.1 Alegreya,serif;color:#8a7c60;text-align:center}.holds .hhead small:last-child{text-align:right}
+.holds .hhead>span{grid-column:1/3}
+.holds .even{padding:4px 10px;border:1px solid #c9b383;border-radius:14px;background:#fffaf0;font:600 14px/1 Alegreya,serif;color:inherit;cursor:pointer}
+.holds .hrow{display:grid;grid-template-columns:40px 52px auto minmax(44px,1fr);align-items:center;gap:6px;min-height:44px;border-bottom:1px dotted #e2d6ba}
+.holds .hrow .art .fig{width:38px;height:38px;object-fit:contain}.holds .hrow .art .ico,.holds .hhead .ico{width:100%;height:100%}
+.holds .wait{display:grid;justify-items:center;line-height:1}.holds .wait small{font-size:11px;color:#8a7c60}.holds .wait b{font-size:17px}
+.holds .step{width:32px;height:32px;font-size:20px}.holds .acts b{display:inline-block;min-width:28px;text-align:center;font:700 18px/1 Alegreya,serif}
+.holds .lost{display:flex;justify-content:flex-end;gap:6px;font-size:17px}.holds .lost s{color:#8a7c60}.holds .bad{color:#9a3d1e}
+.holds .cut{margin:0;font-size:14px;color:#9a6410}
+.holds .tomarket{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:4px 0 0;font-size:19px}.holds .tomarket .ico{width:30px;height:30px}
+.holds .tomarket small{flex-basis:100%;font-size:14px}.holds .tomarket.bad small{color:#9a3d1e}
+.holds .calm{margin:4px 0;color:#6f624a}.holds .why{min-height:1.2em;margin:0;font-size:14px}
+.holds .tomarket .even{margin-left:auto}

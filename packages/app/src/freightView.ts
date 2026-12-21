@@ -21,11 +21,11 @@ const port = (load: PortLoad, capital: string, go: (cell: Cell) => void): HTMLEl
 const loss = (lost: Lost): HTMLElement =>
   el('div', { className: 'flost' }, wares(lost.goods, true), el('small', { textContent: lost.by ? `${WHY.caught}: ${lost.by}` : WHY[lost.why] }));
 
-/** `planned` — до хода («пропадёт»), иначе после («пропало»). Касание порта ведёт на его клетку. */
-export function freightView(f: Freight, planned: boolean, go: (cell: Cell) => void): HTMLElement[] {
+/** `planned` — до хода («пропадёт»), иначе после («пропало»). Касание порта ведёт на его клетку. `head` — своя строка трюмов вместо «трюмы X из Y». */
+export function freightView(f: Freight, planned: boolean, go: (cell: Cell) => void, head?: HTMLElement): HTMLElement[] {
   const full = f.holds > 0 && f.used >= f.holds;
   const parts: (HTMLElement | false | undefined)[] = [
-    el('div', { className: `fholds${full ? ' full' : ''}` }, icon('ship:merchant'), el('span', { textContent: 'трюмы' }), el('b', { textContent: `${f.used} из ${f.holds}` })),
+    head ?? el('div', { className: `fholds${full ? ' full' : ''}` }, icon('ship:merchant'), el('span', { textContent: 'трюмы' }), el('b', { textContent: `${f.used} из ${f.holds}` })),
     f.ports.length
       ? el('div', { className: 'fports' }, ...f.ports.map((p) => port(p, f.capital, go)))
       : el('p', { className: 'calm', textContent: planned ? 'По воде ничего не повезут.' : 'По воде ничего не везли.' }),
