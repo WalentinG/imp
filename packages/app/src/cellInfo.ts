@@ -1,8 +1,10 @@
 // Что карточка говорит о клетке: вид земли, уровень, чья область, кто стоит, что строится. DOM здесь нет.
 import { viewFor, type Game, type PowerId } from '@imp/rules';
-import { cellAt } from '@imp/rules/board';
+import { cellAt, type CellId } from '@imp/rules/board';
 import { hostOf, POLITICS, type PoliticsState } from '@imp/rules/modules/politics';
 import { CIVILIANS, type CiviliansState, type Unit } from '@imp/rules/modules/civilians';
+import { TECHNOLOGY, type TechnologyState } from '@imp/rules/modules/technology';
+import { links } from '@imp/rules/modules/transport';
 import type { Draft } from './draft.ts';
 import { draftBoard, draftMarks, type Mark } from './draftMarks.ts';
 import type { Point } from './forceOrders.ts';
@@ -52,6 +54,7 @@ export function cellInfo(game: Game, seen: Game, me: PowerId, x: number, y: numb
   const owner = view.owners[cell.province];
   const host = owner && hostOf(seen.state.modules[POLITICS] as PoliticsState, owner);
   const whose = !cell.province ? null : `область ${provinceName(seen, me, cell.province)} — ${owner ? powerName(owner) : 'ничья'}${host && host !== owner ? `, колония: ${powerName(host)}` : ''}`;
+  const carry = owner === me && !town && (terrain.maxLevel || terrain.resource) ? carryLine(seen, me, cell.id, view.levels[key] ?? 0) : null;
   const lot = at(view.lots)[0];
   const offer = offerAt(seen, me, cell);
   const sale = lot ? `землю купила держава: ${powerName(lot.owner)}` : offer ? `земля продаётся за ${offer.price}, даёт ${oreName(offer.good)}` : null;
@@ -66,7 +69,17 @@ export function cellInfo(game: Game, seen: Game, me: PowerId, x: number, y: numb
 
   const join = (parts: readonly (string | null)[]): string => parts.filter(Boolean).join(' · ');
   return {
-    lines: [join([...first, `(${x}, ${y})`]), join([whose, `стоит: ${stand.join(', ') || 'никого'}`]), ...(sale ? [sale] : []), ...(works.length ? [`строится: ${works.join('; ')}`] : [])],
+    lines: [join([...first, `(${x}, ${y})`]), join([whose, `стоит: ${stand.join(', ') || 'никого'}`]), ...(carry ? [carry] : []), ...(sale ? [sale] : []), ...(works.length ? [`строится: ${works.join('; ')}`] : [])],
     units: land.units.filter((u) => u.power === me && same(placeOf(seen, marks, u))),
   };
+}
+
+/** П5, П6: чем товар своей клетки едет на склад и сколько доедет. Уровни 0, 1, 2, 4; по воде — через порт. */
+export function carryLine(seen: Game, me: PowerId, id: CellId, level: number): string {
+  const m = seen.state.modules;
+  const way = links(seen.board, m[POLITICS] as PoliticsState, civilians(seen), m[TECHNOLOGY] as TechnologyState, me).get(id);
+  const best = Math.max(way?.land ?? 0, way?.water ?? 0);
+  if (!best) return 'перевозка: нет пути — товар не доедет';
+  const by = (way!.water > way!.land ? 'через порт' : 'по суше');
+  return `перевозка ${best} из 4, ${by}${level > best ? ` · доедет не больше ${best} из ${level}` : ''}`;
 }

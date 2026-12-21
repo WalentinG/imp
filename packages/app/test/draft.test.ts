@@ -112,6 +112,8 @@ test('Часть 5: построены дорога, порт и уровень,
   assert.notEqual(land.surveys[party.me]?.[mountain.id], undefined, 'разведка');
   assert.match(cellInfo(party.game, seenOf(party), party.me, field.x, field.y).lines[0]!, /уровень 1 из/);
   assert.match(cellInfo(party.game, seenOf(party), party.me, mountain.x, mountain.y).lines[0]!, /месторождени/);
+  // П5, П6: своя клетка говорит, чем её товар едет на склад.
+  assert.match(cellInfo(party.game, seenOf(party), party.me, field.x, field.y).lines.join('\n'), /перевозка(:? \d из 4|: нет пути)/);
 
   const coast = spot(party, (c, seen) => !['b', 'M', 'h'].includes(c.code) && c.neighbors.some((n) => seen.board.cells[n]!.terrain?.water) && !civilians(seen).ports.includes(c.id) && c.id !== from.id);
   party = endTurn(give(party, aimed(now(engineer), 'move', coast.x, coast.y)));
