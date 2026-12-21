@@ -27,7 +27,7 @@ export function workforce(): { root: HTMLElement; show(scene: Scene, draft: Draf
   const done = el('i');
   const text = el('b');
   const work = el('div', { className: 'sw', role: 'img' }, icon('work'), text, el('span', {}, done));
-  const root = el('aside', { className: 'side left' }, el('h4', { textContent: 'Работники' }), crew, work);
+  const root = el('aside', { className: 'eside left' }, el('h4', { textContent: 'Работники' }), crew, work);
   return {
     root,
     show({ seen, me }, draft) {
@@ -36,7 +36,7 @@ export function workforce(): { root: HTMLElement; show(scene: Scene, draft: Draf
       crew.replaceChildren(
         ...WORKER_LEVELS.map((level) => line(figure('workers', level), workers[level].total, `${word('worker', level)}: ${workers[level].total}, труд каждого ${WORKERS[level].labor}`)),
         line(figure('workers', 'sick'), sick, `больны и не работают: ${sick}`, sick ? 'bad' : ''),
-        line(el('span', { className: 'cross', textContent: '✝' }), died, `умерло от голода в прошлый ход: ${died}`, died ? 'bad' : ''));
+        line(el('span', { className: 'cross', textContent: '†' }), died, `умерло от голода в прошлый ход: ${died}`, died ? 'bad' : ''));
       const { asked, have } = labor(seen, draft, me);
       work.classList.toggle('bad', asked > have);
       work.title = work.ariaLabel = `труд: занято ${asked}, есть ${have}`;
@@ -74,10 +74,11 @@ export function provisions({ seen, me, draft }: Scene, events: readonly GameEven
     el('h4', { className: 'haul-h', textContent: 'Перевозка' }),
     el('span', { className: `hh${full ? ' bad' : ''}` }, icon('ship:merchant'), el('b', { textContent: `${haul.used}/${haul.holds}` })),
     top.length > 0 && el('span', { className: 'hg' }, ...top.map((f) => el('span', { className: 'hi' }, figure('goods', f.good), el('b', { textContent: `+${f.land + f.water}` })))),
+    !top.length && !haul.lost && el('small', { className: 'hnone', textContent: 'в этот ход пусто' }),
     haul.lost > 0 && el('span', { className: 'hl bad' }, el('b', { textContent: `−${haul.lost}` })));
   food.onclick = open.food;
   carry.onclick = open.haul;
-  return el('aside', { className: 'side right' },
+  return el('aside', { className: 'eside right' },
     food,
     picky > 0 && el('div', { className: 'sg' },
       ...LUXURIES.map((good) => line(figure('goods', good), shelf[good], `${word('good', good)}: ${shelf[good]}`)),

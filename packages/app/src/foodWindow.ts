@@ -51,7 +51,7 @@ export function foodWindow(party: Party, go: FoodGo): HTMLElement {
       eaters('полки', regiments.map((r) => figure('regiments', r.kind, 'arm:lineInfantry')), () => icon('arm:lineInfantry'), budget.hungry.regiments, 'Ш7, последними'),
       el('span', { className: 'fw-sum', title: 'съедят за ход', ariaLabel: `съедят за ход ${need}` }, el('small', { textContent: 'съедят' }), el('b', { textContent: String(need) }))),
     el('p', { className: `fdead${past.died || past.hungryShips || past.hungryRegiments ? ' bad' : ''}` },
-      el('span', { className: 'cross', textContent: '✝' }), 'умерло от голода в прошлый ход: ', el('b', { textContent: String(past.died) }),
+      el('span', { className: 'cross', textContent: '†' }), 'умерло от голода в прошлый ход: ', el('b', { textContent: String(past.died) }),
       past.hungryShips > 0 && ` · голодали корабли: ${past.hungryShips}`,
       past.hungryRegiments > 0 && ` · голодали полки: ${past.hungryRegiments}`,
       el('small', { textContent: 'рабочий без еды умирает в тот же ход; корабль и полк — слабеют' })));

@@ -6,7 +6,7 @@ import type { Unit } from '@imp/rules/modules/civilians';
 import { TECHNOLOGY, type TechnologyState } from '@imp/rules/modules/technology';
 import { el } from './dom.ts';
 import type { Draft } from './draft.ts';
-import { figure, titled } from './economyParts.ts';
+import { amount, figure, titled } from './economyParts.ts';
 import { workName } from './names.ts';
 import { lacks, pricesOf, stuffOf, type Source } from './shortage.ts';
 import { closedGood, opensGood } from './stockShelf.ts';
@@ -60,6 +60,13 @@ function search(seen: Game, unit: Unit): HTMLElement {
     head('Где искать', 'клетки с кайлом'), ...where);
 }
 
+/** Склад одной строкой для низкой карточки телефона: только открытые наукой товары, нехватка — красным. */
+export function unitStock(seen: Game, draft: Draft, unit: Unit): HTMLElement {
+  const science = seen.state.modules[TECHNOLOGY] as TechnologyState;
+  const list = unit.kind === 'explorer' ? [] : stuffOf(seen, draft, unit.power, pricesOf(seen, unit)).filter((s) => !closedGood(science, unit.power, s.good));
+  return el('span', { className: 'ustock' }, ...list.map((s) => amount(s.good, s.have, !!s.source && !s.coming && s.turns === undefined)));
+}
+
 /** Пусто — у отряда нет работ (купец). */
 export function unitCosts(seen: Game, draft: Draft, unit: Unit, supply: (source: Source) => void): HTMLElement | null {
   if (unit.kind === 'explorer') return search(seen, unit);
@@ -85,7 +92,7 @@ export function unitCosts(seen: Game, draft: Draft, unit: Unit, supply: (source:
   const cls = stuck.length ? ' stuck' : ends < Infinity ? ' ending' : '';
   return el('div', { className: `costs jobs${cls}` },
     head('Склад', say, stuck.length ? ' bad' : ends < Infinity ? ' soon' : ''),
-    el('div', { className: 'stuffs shelf', role: 'group', ariaLabel: 'Склад' }, ...shelf), market,
+    el('div', { className: 'stuffs', role: 'group', ariaLabel: 'Склад' }, ...shelf), market,
     head('Работы', 'нужно / есть · ходов'),
     ...jobsOf(seen, draft, unit.power, prices).map(row));
 }

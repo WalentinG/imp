@@ -1,0 +1,20 @@
+// Окно «Детали» на узком телефоне: у отряда — склад и работы, у полков и кораблей — плитки. На широком экране всё это в панели.
+import { el, fill } from './dom.ts';
+
+export interface UnitWindow {
+  readonly root: HTMLElement;
+  /** Заменить содержимое: войска перерисовывают его после каждого касания. */
+  show(...body: (HTMLElement | null)[]): void;
+  close(): void;
+}
+
+export function unitWindow(name: string, art: HTMLElement): UnitWindow {
+  const close = (): void => root.remove();
+  const shut = el('button', { type: 'button', className: 'tree-close', title: 'Закрыть', ariaLabel: 'Закрыть', textContent: '×', onclick: close });
+  const body = el('div', { className: 'card ubody' });
+  const root = el('div', { className: 'tree-veil', onclick: (event: MouseEvent) => event.target === root && close() },
+    el('div', { className: 'sheet uwin', role: 'dialog', ariaModal: 'true', ariaLabel: name }, el('div', { className: 'uhead' }, art, el('h3', { textContent: name })), shut, body));
+  root.onkeydown = (event) => event.key === 'Escape' && close();
+  queueMicrotask(() => shut.focus());
+  return { root, show: (...nodes) => void fill(body, ...nodes), close };
+}

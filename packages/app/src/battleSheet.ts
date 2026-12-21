@@ -11,7 +11,7 @@ const flagOf = (who: string | null): HTMLElement | null =>
   who && (FLAGS as readonly string[]).includes(who) ? el('img', { className: 'flag', src: `art/flags/${who}.svg`, alt: '' }) : icon(who ? 'Страны' : 'terrain:b');
 
 /** Судьба полка: короткое слово и знак. */
-const FATE: Readonly<Record<Fate, readonly [string, string]>> = { dead: ['погиб', '✝'], entered: ['вошёл', '⚑'], fled: ['отступил', '↩'], held: ['устоял', '⛨'] };
+const FATE: Readonly<Record<Fate, readonly [string, string]>> = { dead: ['погиб', '†'], entered: ['вошёл', '⚑'], fled: ['отступил', '↩'], held: ['устоял', '⛨'] };
 
 /** Сила полоской: была — светлым, стала — цветом; 0 — разбит. */
 function bar(before: number, after: number): HTMLElement {
