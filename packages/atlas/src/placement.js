@@ -198,6 +198,17 @@ function placeNature(world,{w,h,at,cropAt,extendY,rand,noise,flowMap,farmland,S,
    }
   }
 
+  // A few small copses in open meadows between wheat plots. These go
+  // through the normal nature pass so roads can clear them.
+  if(c==='.'&&count('g')&&r(9)>=.17&&r(1750)<.46){
+   const u=x+(r(1751)-.5)*.42,v=y+(r(1752)-.5)*.32
+   if(flowMap.distance(u,v)>.32&&terrain.coast(u,v)>.22){
+    const size=.39+.19*r(1753)
+    add('tree',r(1755)<.48?6:5,u,v+size*.32,size,.98)
+    add('shrub',7,u+.19,v+.19,.28,.78)
+    if(r(1754)>.5)add('tree',5,u-.2,v+.18,.29,.93)
+   }
+  }
   if(isCrop(crop)){
    // Keep decorative fields separate so the base land is identical to landLook.
    farmland.plan({i,j,x,y,r,crop,near:adj.map(a=>cropAt(...a)),add})

@@ -113,7 +113,7 @@ function layers(w,h){
    ctx.restore()
   }
   const farm=s.type==='g'
-  if(farm)farmGround(s.level,u,v,width)
+  if(farm)farmGround(s.level,o.cell,u,v,width,sprite.shrubs)
   if(!o.farmEdge)castShadow(s,u,v,width,height,ax,ay,o.light);
   if(s.ground==='wide'){
    ctx.globalAlpha=town?.54:o.farmEdge?.32:.84;

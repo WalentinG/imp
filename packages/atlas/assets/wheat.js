@@ -1,7 +1,7 @@
 'use strict';
 // All parcel materials share caching, lighting and road cuts. Grain keeps its own texture and fences.
 function createPlotPainter({source,makeCanvas,randomField,mix,clamp}){
- const gold={straw:[242,164,39],glint:[255,226,135],furrow:[141,86,24]};
+ const gold={straw:[241,171,52],glint:[255,226,135],furrow:[141,86,24]};
  let pixels;
 // Sample only the crop inside the atlas fence. Row spacing is fixed in world units.
 const grainCache=new Map();
@@ -19,16 +19,16 @@ function wheatTile(variant,rows){
   const u=i/tile.width,v=j/tile.height;
   const wave=noise(u*2.3,v,1,2);
   const f=(1+v*(rows/5)+.012*wave)%1;
-  const band=v*rows+.08*wave+.025*noise(6*u,3*v,1,18);
+  const band=v*rows+.09*wave+.066*noise(8*u,3*v,1,18);
   const crest=Math.sin(band*Math.PI*2);
-  const rowShade=24*crest-32*Math.pow(Math.max(0,-crest),4);
+  const rowShade=27*crest-38*Math.pow(Math.max(0,-crest),4);
   const a=Math.floor(16+159*u+88*f),b=Math.floor(124-99*u+56*f);
   const k=(b*src.width+a)*4,t=(i+j*tile.width)*4;
   const chaff=rand(i,j,13)-.5;
   const rowLight=clamp((pixels[k+1]-164)/85);
   const gleam=rowLight*rowLight*clamp(.68+.53*wave+chaff);
   const gap=clamp((143-pixels[k+1])/105)*.24;
-  const tone=(pixels[k+1]-166)*.39+wave*13+noise(u*12,v*9,1,11)*15+chaff*17+9*(variant%4-1.5)+rowShade;
+  const tone=(pixels[k+1]-166)*.28+wave*13+noise(u*12,v*9,1,11)*15+chaff*32+9*(variant%4-1.5)+rowShade;
   const edge=Math.min(u*21,(1-u)*21,v*rows*4,(1-v)*rows*4);
   // Raking light over the standing grain. Bleached tips on the lit
   // side, intermittent darker stubble at the foot of the hedge.
@@ -168,26 +168,40 @@ function paintWheat(ctx,o){
  ctx.save();
  ctx.beginPath();for(const pt of corners)ctx.lineTo(pt[0]+2,pt[1]+2);ctx.closePath();
  ctx.fillStyle='#231808ad';ctx.fill();ctx.lineWidth=3.6;ctx.strokeStyle='#261c107b';ctx.stroke();
- const rows=clamp(Math.round(Math.hypot(D,E)*.205),3,11);
+ const rows=clamp(Math.round(Math.hypot(D,E)*.176),3,11);
  ctx.save();ctx.transform(A,B,D,E,x,y);
+ // Lift the crop above a darker band of standing stems along the two front edges.
+ ctx.fillStyle='#78431a';ctx.fillRect(0,0,1,1)
+ ctx.restore()
+ for(const j of [2,3]){
+  const [a,b]=corners[j],[c,d]=corners[(j+1)%4]
+  const n=Math.ceil(Math.hypot(c-a,d-b)*2)
+  for(let k=0;k<n;k++){
+   const t=k/n,px=mix(a,c,t),py=mix(b,d,t)
+   ctx.fillStyle=['#9a551c','#eaa135','#b16a22','#fac452'][k%4]
+   ctx.fillRect(px,py-2.8,.58,2.7)
+  }
+ }
+ ctx.save();ctx.transform(A,B,D,E,x,y-2.1)
  ctx.drawImage(wheatTile(variant,rows),0,0,1,1);ctx.restore();
  const hue=variant*31;
  // Plant heads in loose, sunlit ridges. Draw back rows first so the
  // foreground stalks hide the base of the row behind them.
- const {rand}=randomField(701+variant)
+ const {rand,noise}=randomField(701+variant)
  const count=Math.ceil(Math.hypot(A,B)*1.65)
  for(let row=0;row<rows;row++)for(let i=0;i<count;i++){
   const a=.015+.97*(i+rand(i,row,1))/count
-  const b=(row+.32+.58*(rand(i,row,2)-.5)+.058*Math.sin(9*a+variant))/rows
+  const tuft=noise(a*count*.19,row,1,6)
+  const b=(row+.4+.54*(rand(i,row,2)-.5)+.09*tuft)/rows
   const px=x+A*a+D*b,py=y+B*a+E*b
-  const tip=py-1.15-1.55*rand(i,row,3),lean=.68*rand(i,row,4)-.12
+  const tip=py-2.45-1.48*rand(i,row,3)-.62*tuft,lean=.68*rand(i,row,4)-.12
   const sun=rand(i,row,5)
-  ctx.strokeStyle=sun<.3?'#8f4816af':'#c2731ac9'
+  ctx.strokeStyle=sun<.3?'#93420d94':'#d88a16a8'
   ctx.lineWidth=.64
-  ctx.beginPath();ctx.moveTo(px,py+.65);ctx.lineTo(px+lean,tip);ctx.stroke()
-  ctx.strokeStyle=sun<.3?'#f4a62fce':sun<.78?'#ffd567e6':'#fff1a3ed'
-  ctx.lineWidth=.76
-  ctx.beginPath();ctx.moveTo(px+lean,tip+.7);ctx.lineTo(px+lean+.15,tip);ctx.stroke()
+  ctx.beginPath();ctx.moveTo(px,py-.86);ctx.lineTo(px+lean,tip);ctx.stroke()
+  ctx.strokeStyle=sun<.3?'#f4a62fce':sun<.78?'#ffda68e0':'#ffeda9ed'
+  ctx.lineWidth=.85
+  ctx.beginPath();ctx.moveTo(px+lean,tip+1.04);ctx.lineTo(px+lean+.15,tip);ctx.stroke()
  }
  for(let j=0;j<4;j++){
   const [a,b]=corners[j],[c,d]=corners[(j+1)%4];
@@ -212,13 +226,13 @@ function paintWheat(ctx,o){
   line(a+1.4,b+.82,c+1.4,d+.82,'#35210675',1.15);
   // A second rail sits below the sunlit cap, with gaps between posts.
   line(a,b-.45,c,d-.45,'#503518ad',.51);
-  line(a,b-1.35,c,d-1.35,'#39250f',.91);
-  line(a,b-1.7,c,d-1.7,'#d4aa64',.31);
+  line(a,b-1.95,c,d-1.95,'#39250f',.91);
+  line(a,b-2.3,c,d-2.3,'#d4aa64',.31);
   for(let i=0;i<steps;i++){
    const p=mix(a,c,i/steps),q=mix(b,d,i/steps);
    line(p,q,p+3.8,q+2.44,'#37251399',.71);
-   line(p,q,p+.22*Math.sin(i*38+variant),q-2.66-.38*Math.sin(i+hue),'#36220d',.81);
-   line(p-.27,q-.25,p-.27,q-2.81,'#dab671',.32)
+   line(p,q,p+.22*Math.sin(i*38+variant),q-3.46-.38*Math.sin(i+hue),'#36220d',.81);
+   line(p-.27,q-.25,p-.27,q-3.61,'#dab671',.32)
   }
  }
  ctx.restore()
