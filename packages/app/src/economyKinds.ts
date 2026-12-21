@@ -36,14 +36,23 @@ const units: Group = {
   })),
 };
 
-/** Сперва новейший открытый полк каждого рода войск (устаревший движок не нанимает), потом по одному следующему. */
+/** Один вид на род: новейший открытый (устаревший движок не нанимает), а не открыт ни один — самый старый, оттиском. Следующие виды не видны, пока их не откроют. */
+function onePer<T>(types: readonly (readonly T[])[], open: (kind: T) => boolean): T[] {
+  return types.filter((own) => own.length).map((own) => own.filter(open).at(-1) ?? own[0]!);
+}
+
+type Regiment = (typeof REGIMENT_KINDS)[number];
+/** Эпоха полка: в каждой эпохе один полк лёгкой пехоты, и он в `content` стоит её первым. */
+const eraOf = (kind: Regiment): number => REGIMENT_KINDS.slice(0, REGIMENT_KINDS.indexOf(kind) + 1).filter((k) => REGIMENTS[k].arm === 'lightInfantry').length;
+
 const army: Group = {
   order: 'enlist', art: 'regiments', words: 'regiment',
   kinds(seen, me) {
-    const arms = LINE.map((arm) => REGIMENT_KINDS.filter((kind) => REGIMENTS[kind].arm === arm));
-    const open = (kind: (typeof REGIMENT_KINDS)[number]): boolean => regimentOpen(science(seen), me, kind);
-    const kinds = [...arms.map((own) => own.filter(open).at(-1)), ...arms.map((own) => own[own.map(open).lastIndexOf(true) + 1])];
-    return kinds.filter((of) => of !== undefined).map((of) => {
+    const open = (kind: Regiment): boolean => regimentOpen(science(seen), me, kind);
+    // Род, где не открыто ничего, виден, только если его первый полк не из будущей эпохи.
+    const now = Math.max(0, ...REGIMENT_KINDS.filter(open).map(eraOf));
+    const arms = LINE.map((arm) => REGIMENT_KINDS.filter((kind) => REGIMENTS[kind].arm === arm)).filter((own) => own.some(open) || eraOf(own[0]!) <= now);
+    return onePer(arms, open).map((of) => {
       const { fire, melee, speed, arm } = REGIMENTS[of];
       return { of, spare: `arm:${arm}`, tech: shut(open(of), (t) => t.regiment === of), use: [[fire, 'огонь'], [melee, 'удар'], [speed, 'ход']] as const };
     });
@@ -52,12 +61,16 @@ const army: Group = {
 
 /** По времени, а не по роду, как в `content`. */
 export const FLEET = ['carrack', 'fluyte', 'sloop', 'galleon', 'trader', 'indiaman', 'frigate', 'shipOfTheLine', 'clipper', 'raider', 'steamship', 'ironclad'] as const satisfies readonly ShipKind[];
+const CLASSES = ['merchant', 'fast', 'battle'] as const;
 const fleet: Group = {
   order: 'build', art: 'ships', words: 'ship',
-  kinds: (seen, me) => FLEET.map((of) => {
-    const { fire, holds, speed } = SHIPS[of];
-    return { of, spare: `ship:${SHIPS[of].class}`, tech: shut(shipOpen(science(seen), me, of), (t) => t.ship === of), use: [[fire, 'огонь'], [holds, 'трюмы'], [speed, 'ход']] as const };
-  }),
+  kinds(seen, me) {
+    const open = (of: ShipKind): boolean => shipOpen(science(seen), me, of);
+    return onePer(CLASSES.map((type) => FLEET.filter((of) => SHIPS[of].class === type)), open).map((of) => {
+      const { fire, holds, speed } = SHIPS[of];
+      return { of, spare: `ship:${SHIPS[of].class}`, tech: shut(open(of), (t) => t.ship === of), use: [[fire, 'огонь'], [holds, 'трюмы'], [speed, 'ход']] as const };
+    });
+  },
 };
 
 export const GROUPS = { Отряды: units, Армия: army, Флот: fleet } as const;

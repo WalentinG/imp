@@ -54,13 +54,20 @@ test('Хозяйство: «+» считает все приказы вмест�
   assert.equal(fits(seenOf(many), taught, many.me, levies, 2), false);
 });
 
-test('Хозяйство: в армии — новейший открытый полк рода и один следующий; известны все науки — закрытых нет', () => {
+test('Хозяйство: один вид на род — новейший открытый, иначе самый старый оттиском, если он не из будущей эпохи; следующих не видно; известны все науки — закрытых нет', () => {
   const p = party({});
   const kinds = GROUPS.Армия.kinds(seenOf(p), p.me);
-  const arms = (shut: boolean): string[] => kinds.filter(({ tech }) => !!tech === shut).map(({ of }) => REGIMENTS[of as keyof typeof REGIMENTS].arm);
-  for (const shut of [true, false]) assert.equal(new Set(arms(shut)).size, arms(shut).length);
-  assert.ok(kinds.some(({ of, tech }) => of === 'levies' && !tech) && kinds.some(({ of, tech }) => of === 'calivermen' && tech));
+  const arms = kinds.map(({ of }) => REGIMENTS[of as keyof typeof REGIMENTS].arm);
+  assert.equal(new Set(arms).size, arms.length);
+  assert.ok(kinds.some(({ of, tech }) => of === 'levies' && !tech) && !kinds.some(({ of }) => of === 'calivermen'));
+  assert.equal(kinds.length, 7);
+  assert.ok(!kinds.some(({ of }) => of === 'harquebusiers'));
+  const lancer = party({}, { known: ['organisedRegiments'] });
+  assert.ok(GROUPS.Армия.kinds(seenOf(lancer), lancer.me).some(({ of, tech }) => of === 'harquebusiers' && tech));
+  const ships = GROUPS.Флот.kinds(seenOf(p), p.me).map(({ of, tech }) => `${of}${tech ? '?' : ''}`);
+  assert.deepEqual(ships, ['carrack', 'sloop?', 'galleon?']);
   const wise = party({}, { known: Object.keys(TECHS) });
   for (const group of Object.values(GROUPS)) assert.ok(group.kinds(seenOf(wise), wise.me).every(({ tech }) => !tech));
+  assert.deepEqual(GROUPS.Флот.kinds(seenOf(wise), wise.me).map(({ of }) => of), ['steamship', 'raider', 'ironclad']);
   assert.deepEqual([...FLEET].sort(), [...SHIP_KINDS].sort());
 });
