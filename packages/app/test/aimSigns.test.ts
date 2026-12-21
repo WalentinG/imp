@@ -6,7 +6,8 @@ import { NAVY, type NavyState } from '@imp/rules/modules/navy';
 import { civilians } from '../src/cellInfo.ts';
 import { seenOf } from '../src/draft.ts';
 import { sailReach } from '../src/forceOrders.ts';
-import { aimSigns, inside } from '../src/mapSigns.ts';
+import { aimCursor } from '../src/aimCursor.ts';
+import { inside } from '../src/mapSigns.ts';
 import { drawHover, drawMarks, type Art } from '../src/mapMarks.ts';
 import { begin, endTurn, findWorld, politics, type Party } from '../src/party.ts';
 import { aimOf, troopAnswer, unitAnswer, unitHints, type Troops } from '../src/tapActions.ts';
@@ -22,19 +23,22 @@ const art: Art = {
 };
 const fleet = (on: Party): Troops => ({ key: 'ships', list: (seenOf(on).state.modules[NAVY] as NavyState).ships.filter((s) => s.owner === me) });
 
-test('Отзыв автора: у каждого приказа свой значок, разный рисунок', () => {
+test('Отзыв автора: курсор — значок приказа, у каждого приказа свой, точка нажатия — середина', () => {
   const orders = ['move', 'march', 'attack', 'sail', 'landing', 'anchor', 'home', 'road', 'rail', 'prospect', 'improve', 'fort', 'buy'];
-  for (const sign of orders) assert.ok(aimSigns([sign]).includes('<circle'), sign);
+  const cursors = orders.map((sign) => aimCursor([sign], () => {})!);
+  for (const cursor of cursors) assert.match(cursor, /^url\("data:image\/svg\+xml,.+"\) 16 16, pointer$/);
+  assert.equal(new Set(cursors).size, orders.length);
+  assert.ok(!decodeURIComponent(cursors[0]!).includes('<path d="M1 1'), 'стрелки нет');
   const drawn = ['move', 'march', 'attack', 'sail', 'landing', 'anchor', 'home'].map(inside);
   assert.equal(new Set(drawn).size, drawn.length);
-  assert.equal(aimSigns([]), '');
+  assert.equal(aimCursor([], () => {}), null);
 });
 
-test('Отзыв автора: под курсором значок приказа встаёт в его область, мелкие значки области прячутся', () => {
+test('Отзыв автора: под курсором мелкие значки области приказа прячутся — значок теперь курсор', () => {
   const cells = [{ x: 3, y: 3 }, { x: 4, y: 3 }];
   const lit = drawHover({ cell: { x: 4, y: 3 }, figure: null, signs: ['sail'] }, { hints: cells, zones: [{ cells }] }, 40, art);
-  assert.ok(lit.includes('app-aim') && lit.includes('.at-3-3,.at-4-3{display:none}'));
-  assert.ok(!drawHover({ cell: { x: 4, y: 3 }, figure: null }, { hints: cells, zones: [{ cells }] }, 40, art).includes('app-aim'));
+  assert.ok(lit.includes('.at-3-3,.at-4-3{display:none}'));
+  assert.ok(!drawHover({ cell: { x: 4, y: 3 }, figure: null }, { hints: cells, zones: [{ cells }] }, 40, art).includes('display:none'));
   assert.ok(drawMarks({ picked: null, chosen: null, orders: [], hints: [{ x: 3, y: 3, sign: 'road' }] }, 40, art).includes('class="at-3-3"'));
 });
 

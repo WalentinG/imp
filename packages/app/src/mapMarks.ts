@@ -2,7 +2,7 @@
 import type { Chosen, Foot, Portrait, Spot } from './atlas.ts';
 import type { Mark } from './draftMarks.ts';
 import { around, type Point } from './forceOrders.ts';
-import { SIGNS, aimSigns, inside } from './mapSigns.ts';
+import { SIGNS, inside } from './mapSigns.ts';
 
 const stroke = (d: string, color: string, width: number): string => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
 /** У перехода и похода значка на карте нет: фигура и так видна на новом месте. Он есть только у курсора. */
@@ -148,7 +148,7 @@ export interface Hover {
   readonly figure: Chosen | null;
   /** Курсор на самом выбранном: он чуть крупнее и светится ярче — его тоже можно коснуться. */
   readonly self?: Chosen | null;
-  /** Что сделает касание: значки приказа встают в его область, мелкие значки этой области на время прячутся. */
+  /** Что сделает касание: курсор становится его значком, мелкие значки этой области на время прячутся. */
   readonly signs?: readonly string[];
 }
 
@@ -161,11 +161,9 @@ export function drawHover({ cell, figure, self = null, signs = [] }: Hover, { hi
     // Куда пойдёт приказ — синим, как и зона, куда корабль уже плывёт: область или зона целиком, у работы — клетка.
     const area = zones.find((z) => !z.goal && z.cells.some(here))?.cells ?? (hints.some(here) || signs.length ? [cell] : null);
     const lit = area ? glow(art.outline(area), 'app-hover', s, 1, 0.28, '#8fdcff') : '';
-    if (!signs.length || !area) return lit + me;
-    // Крупный значок — в клетке под курсором, чуть выше середины: рука курсора его не закрывает.
-    const hide = `<style>${area.map(({ x, y }) => `.at-${x}-${y}`).join(',')}{display:none}</style>`;
-    const [x, y] = [(cell.x + (cell.y & 1) / 2 + 0.5) * s, (cell.y + 0.3) * s];
-    return lit + me + hide + `<g class="app-aim" transform="translate(${x} ${y}) scale(${(s / 40) * 0.95})">${aimSigns(signs)}</g>`;
+    // Значок приказа — сам курсор (`aimCursor.ts`): мелкие значки области на это время прячутся.
+    const hide = signs.length && area ? `<style>${area.map(({ x, y }) => `.at-${x}-${y}`).join(',')}{display:none}</style>` : '';
+    return lit + me + hide;
   }
   if (lifted) return me;
   const town = figure?.kind === 'fleet' ? null : art.townGlow(cell.x, cell.y);

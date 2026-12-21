@@ -6,6 +6,7 @@ import { seenOf, type Draft } from './draft.ts';
 import { around } from './forceOrders.ts';
 import { draftBoard, draftMarks, type DraftBoard, type Mark } from './draftMarks.ts';
 import { mapData, middleOf, type MapBoard } from './mapData.ts';
+import { aimCursor } from './aimCursor.ts';
 import { drawHover, drawMarks, drawWaiting, veilPath, type Marks } from './mapMarks.ts';
 import { miniMap } from './miniMap.ts';
 import type { Menu } from './tapMenu.ts';
@@ -208,7 +209,8 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
     glass.innerHTML = quiet || !map || !spot ? '' : drawHover({ cell: { x: spot.x, y: spot.y }, figure, self, signs }, idle ? { hints: [] } : marks, CELL, map);
     const town = spot && shown?.towns.some((t) => t.x === spot.x && t.y === spot.y);
     const work = spot && marks.hints.some((h) => h.x === spot.x && h.y === spot.y);
-    canvases.style.cursor = work || signs.length || self || (!marks.hints.length && (figure || town)) ? 'pointer' : '';
+    // Курсор — значок того, что сделает нажатие; иначе рука там, где нажать есть смысл.
+    canvases.style.cursor = aimCursor(signs, () => hover(over)) ?? (work || self || (!marks.hints.length && (figure || town)) ? 'pointer' : '');
   };
   /** Значки у курсора: ответ клетки считается один раз, пока не сменились клетка и отметки. */
   let aimed: { key: string; signs: readonly string[] } | null = null;
