@@ -31,8 +31,9 @@ export function startScreen(actions: StartActions, number = 1): HTMLElement {
   const flagOf = (id: string): HTMLElement => el('img', { className: 'flag', src: `art/flags/${id}.svg`, alt: '' });
   const head = el('div', { className: 'opening' },
     el('h1', { textContent: 'Империализм' }),
-    old && el('button', { type: 'button', className: 'resume', onclick: () => actions.resume(old) },
-      flagOf(old.me), el('span', {}, el('b', { textContent: 'Продолжить' }), el('small', { textContent: `${powerName(old.me)}, ${old.game.state.year} год` }))),
+    // Оконченная партия открывается на итоге, но главной кнопкой уже не стоит.
+    old && el('button', { type: 'button', className: guarded ? 'resume' : 'resume over', onclick: () => actions.resume(old) },
+      flagOf(old.me), el('span', {}, el('b', { textContent: 'Продолжить' }), el('small', { textContent: `${powerName(old.me)}, ${guarded ? `${old.game.state.year} год` : 'партия окончена'}` }))),
     saved && 'error' in saved && el('p', { className: 'bad', textContent: `Сохранённая партия не открывается: ${saved.error}. Начните новую.` }));
 
   const steps = (n: number, less: () => void, more: () => void, idle = false): HTMLElement => {
@@ -78,7 +79,7 @@ export function startScreen(actions: StartActions, number = 1): HTMLElement {
           countriesMap(scene, map, me),
           el('div', { className: 'flags' }, ...powers.map(item))),
         el('div', { className: 'right' }, ...startCountry(scene, found, me),
-          sure ? button('Стереть запись и начать?', () => actions.start(found, me), 'begin danger') : button('Новая партия', () => (guarded ? draw(true) : actions.start(found, me)), old ? 'begin' : 'begin main')));
+          sure ? button('Стереть запись и начать?', () => actions.start(found, me), 'begin danger') : button('Новая партия', () => (guarded ? draw(true) : actions.start(found, me)), guarded ? 'begin' : 'begin main')));
     };
     draw();
   };
