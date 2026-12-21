@@ -61,7 +61,11 @@ test('Ъ14: форт 1 — в каждой области с городом, ф�
   const towns = border.board.towns.filter((t) => t.province <= 3);
   const town = (province: number): number => towns.find((t) => t.province === province)!.cell;
   const forts = (border.state.modules.civilians as { forts: Record<number, number> }).forts;
-  const rich = withStock(border, US, { lumber: 20, castIron: 0, bronze: 8 });
+  // Ъ57: форты — когда держава уже не мала.
+  const { workers } = border.state.modules.industry as { workers: Record<string, { peasant: object }> };
+  const grown = patch(border, 'industry', { workers: { ...workers, [US]: { ...workers[US], peasant: { total: 9, sick: 0 } } } });
+  const rich = withStock(grown, US, { lumber: 20, castIron: 0, bronze: 10 }); // две бронзы — на полк
+  const young = withScience(withStock(border, US, { lumber: 20, castIron: 0, bronze: 8 }), US, 'mineEngineering');
   const engineer = (game: Game): Order | undefined => bot(game, US).find((o) => o.unit === `${US}-engineer-1`);
   const spot = (cell: number): object => ({ x: border.board.cells[cell]!.x, y: border.board.cells[cell]!.y });
   // Разбитый форт области 2 — раньше второго уровня у столицы.
@@ -70,6 +74,7 @@ test('Ъ14: форт 1 — в каждой области с городом, ф�
   assert.deepEqual({ order: move?.order, x: move?.x, y: move?.y }, { order: 'move', ...spot(town(2)) });
   // Все форты целы: второй уровень, начиная со столицы; инженер уже в ней.
   assert.equal(engineer(withScience(rich, US, 'mineEngineering'))?.order, 'fort');
+  assert.notEqual(engineer(young)?.order, 'fort', 'мала');
   assert.notEqual(engineer(rich)?.order, 'fort', 'без науки');
   assert.notEqual(engineer(withStock(withScience(rich, US, 'mineEngineering'), US, { bronze: 3 }))?.order, 'fort', 'без бронзы');
 });

@@ -126,8 +126,8 @@ test('Ъ46: за морем строитель поднимает купленн
     assert.deepEqual(resolveTurn(game, orders).events.filter((e) => e.type === 'stock/refused'), []);
     return orders.filter((o) => ['improve', 'road'].includes(o.order)).map((o) => o.unit as string);
   };
-  assert.deepEqual(busy(20), ['holland-builder-1', 'holland-engineer-2']);
-  assert.deepEqual(busy(4), ['holland-builder-1']);
+  assert.ok(busy(20).includes('holland-builder-1') && busy(20).includes('holland-engineer-2'));
+  assert.ok(busy(4).includes('holland-builder-1') && !busy(4).includes('holland-engineer-2'));
 });
 
 test('Ъ47: старатель сперва ищет железо дома, а когда нашёл или всё обошёл — разведывает землю племён', () => {

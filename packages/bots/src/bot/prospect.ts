@@ -13,7 +13,7 @@ export function goodAt(game: Game, power: PowerId, cell: number): Good | null {
   return needsSurvey ? (civ(game).surveys[power]?.[cell] ?? null) : (resource as Good);
 }
 
-/** Старатель идёт к ближайшей к столице неразведанной клетке. */
+/** Старатель разведывает, не тратя хода на дорогу (Г15), ближайшую к столице неразведанную клетку. */
 export function prospect(game: Game, power: PowerId, explorer: Unit): Order[] {
   const { cells } = game.board;
   const unknown = (c: number): boolean => cells[c]!.terrain!.needsSurvey && civ(game).surveys[power]?.[c] === undefined;
@@ -21,5 +21,5 @@ export function prospect(game: Game, power: PowerId, explorer: Unit): Order[] {
   const capital = cells[capitalOf(pol(game), power)]!;
   const far = (c: number): number => distance(game.board, cells[c]!, capital);
   const next = cellsOf(game.board, pol(game), power).filter((c) => unknown(c) && !unitAt(civ(game), c)).sort((a, b) => far(a) - far(b) || a - b)[0];
-  return next === undefined ? [] : [{ power, order: 'move', unit: explorer.id, x: cells[next]!.x, y: cells[next]!.y }];
+  return next === undefined ? [] : [{ power, order: 'prospect', unit: explorer.id, x: cells[next]!.x, y: cells[next]!.y }];
 }

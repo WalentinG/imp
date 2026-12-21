@@ -21,15 +21,18 @@ const bought: Bought[] = [];
 /** Каждый десятый ход партии: на них сверяются решения по увиденному и по полной партии. */
 const turns: Game[] = [];
 let early: Game | undefined;
-/** Одна партия на 200 ходов на все тесты: шесть ботов «по стране» на карте с Новым Светом. */
-const played = play(newWorld(3), (power) => (game, p) => bot(game, p, cast[power]), 200, (events, before) => {
-  if (before.state.turn === 40) early = before;
+/** Три партии по 200 ходов на все тесты: шесть ботов «по стране» на карте с Новым Светом. С Ъ55 победа часто раньше, чем первая колония, поэтому партия не одна. */
+const parties = [5, 6, 1].map((seed) => play(newWorld(seed), (power) => (game, p) => bot(game, p, cast[power]), 200, (events, before) => {
+  if (before.state.turn === 40) early ??= before;
   if (before.state.turn % 10 === 0) turns.push(before);
   bought.push(...events.filter((e) => e.type === 'civilians/bought').map((e) => e.data as Bought));
-  colonies.push(...events.filter((e) => e.type === 'politics/colonized').map((e) => e.data as Colonized));
+  // Й44: колония, перешедшая с присоединённым хозяином, — не своя.
+  const held = (before.state.modules.politics as { colonies: object }).colonies;
+  colonies.push(...events.filter((e) => e.type === 'politics/colonized').map((e) => e.data as Colonized).filter(({ tribe }) => !(tribe in held)));
   taken.push(...raids(events, before));
   refused.push(...events.filter((e) => e.type === 'engine/orderRejected' || e.type === 'stock/refused'));
-});
+}));
+const played = parties[0]!;
 
 test('Ъ40: на карте без Нового Света числа о племенах ничего не меняют', () => {
   let game = MAPS.islands(1);

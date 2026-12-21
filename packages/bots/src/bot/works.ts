@@ -5,8 +5,9 @@ import { fortOf, levelOf, unitAt, yieldOf, type Unit } from '@imp/rules/modules/
 import { capitalOf, cellsOf } from '@imp/rules/modules/politics';
 import { levelCap, recipeOpen } from '@imp/rules/modules/technology';
 import { fortify } from './forts.ts';
-import { affords, civ, linksOf, pol, shelf, tec } from './parts.ts';
+import { affords, civ, linksOf, pol, shelf, spend, tec } from './parts.ts';
 import { foodAfloat } from './haul.ts';
+import { young } from './growth.ts';
 import { goodAt, prospect } from './prospect.ts';
 
 const isFood = (good: Good): boolean => (FOODS as readonly Good[]).includes(good);
@@ -25,7 +26,7 @@ export function foodIncome(game: Game, power: PowerId): number {
 }
 
 /** Сколько чугуна держать на железо, пока своего нет: без чугуна не построить ничего, и купить его почти не у кого. */
-const IRON = 4;
+const IRON = 1;
 /** Столько своего железа и леса за ход — раньше всего остального. */
 const BASE = 2;
 /** Сырья на складе столько, что больше пока не нужно. */
@@ -48,23 +49,19 @@ function ranks(game: Game, power: PowerId, hungry: boolean): (good: Good) => num
 export const spares = (game: Game, power: PowerId, good: Good | null, cost: Bundle): boolean =>
   affords(game, power, cost) && (good === 'iron' || income(game, power, 'iron') > 0 || shelf(game, power).castIron - (cost.castIron ?? 0) >= IRON);
 
-/** Строитель поднимает самую нужную клетку, из таких — самую низкую; только то, что перевозка вывезет. */
-function build(game: Game, power: PowerId, rank: (good: Good) => number): Order[] {
-  const id = `${power}-builder-1`;
-  const here = idle(game, id);
-  if (!here) return [];
+/** Строитель поднимает самую нужную клетку, на которую есть материалы, из таких — самую низкую; только то, что перевозка вывезет. Берётся сразу, где бы она ни была (Г15, Ъ56). */
+function build(game: Game, power: PowerId, rank: (good: Good) => number, here: Unit, taken: ReadonlySet<number>): Order[] {
   const wish = [...linksOf(game, power)]
     .flatMap(([cell, { land }]) => {
       const good = goodAt(game, power, cell);
       const level = levelOf(civ(game), cell);
-      if (!good || level >= Math.min(land, game.board.cells[cell]!.terrain!.maxLevel, levelCap(tec(game), power, good))) return [];
+      if (!good || taken.has(cell) || level >= Math.min(land, game.board.cells[cell]!.terrain!.maxLevel, levelCap(tec(game), power, good))) return [];
       const other = unitAt(civ(game), cell);
-      return other && other.id !== id ? [] : [{ cell, level, good }];
+      return (other && other.id !== here.id) || !spares(game, power, good, LEVEL_WORK[level + 1]!.cost) ? [] : [{ cell, level, good }];
     })
     .sort((a, b) => rank(a.good) - rank(b.good) || a.level - b.level)[0];
   if (!wish) return [];
-  if (wish.cell !== here.cell) return [{ power, order: 'move', unit: id, ...spot(game, wish.cell) }];
-  return spares(game, power, wish.good, LEVEL_WORK[wish.level + 1]!.cost) ? [{ power, order: 'improve', unit: id }] : [];
+  return [{ power, order: 'improve', unit: here.id, ...spot(game, wish.cell) }];
 }
 
 /** Дороги состояния как множество: список один на состояние, поэтому множество строится один раз. */
@@ -82,7 +79,7 @@ function pave(game: Game, power: PowerId, rank: (good: Good) => number): Order[]
   const id = `${power}-engineer-1`;
   const here = idle(game, id);
   if (!here) return [];
-  const forts = fortify(game, power, here, civ(game).units.some((u) => u.power === power && u.kind === 'engineer' && u.id !== id) ? 'home' : 'all');
+  const forts = young(game, power) ? [] : fortify(game, power, here, civ(game).units.some((u) => u.power === power && u.kind === 'engineer' && u.id !== id) ? 'home' : 'all');
   if (forts.length) return forts;
   const own = new Set(cellsOf(board, pol(game), power).filter((c) => !board.cells[c]!.terrain!.water));
   const link = linksOf(game, power);
@@ -118,9 +115,10 @@ function pave(game: Game, power: PowerId, rank: (good: Good) => number): Order[]
 export function worksCost(game: Game, orders: readonly Order[]): Bundle {
   const total: Record<string, number> = {};
   for (const { order, unit, x, y } of orders) {
-    const cell = civ(game).units.find((u) => u.id === unit)?.cell;
-    if (cell === undefined) continue;
     const { cells } = game.board;
+    const at = civ(game).units.find((u) => u.id === unit)?.cell;
+    if (at === undefined) continue;
+    const cell = order === 'improve' && x !== undefined ? cells.find((c) => c.x === x && c.y === y)!.id : at;
     const spec = order === 'improve' ? LEVEL_WORK[levelOf(civ(game), cell) + 1] : order === 'fort' ? FORT_WORK[fortOf(civ(game), cell) + 1] : order === 'road' ? roadWork(cells[cell]!.code, cells.find((c) => c.x === x && c.y === y)!.code) : undefined;
     for (const [good, n] of Object.entries(spec?.cost ?? {})) total[good] = (total[good] ?? 0) + n!;
   }
@@ -130,7 +128,16 @@ export function worksCost(game: Game, orders: readonly Order[]): Bundle {
 /** Приказы обоим. Материалов на двоих может не хватить, а клетка нужна одному: инженер уступает строителю. */
 export function works(game: Game, power: PowerId, hungry: boolean): Order[] {
   const rank = ranks(game, power, hungry);
-  const builder = build(game, power, rank);
+  // Строителей может быть двое: второму — то, что осталось от первого.
+  const builder: Order[] = [];
+  const taken = new Set<number>();
+  let left = game;
+  for (const unit of civ(game).units.filter((u) => u.power === power && u.kind === 'builder' && idle(game, u.id))) {
+    const orders = build(left, power, rank, unit, taken);
+    builder.push(...orders);
+    for (const o of orders) taken.add(game.board.cells.find((c) => c.x === o.x && c.y === o.y)!.id);
+    left = spend(left, power, worksCost(game, orders));
+  }
   const explorer = idle(game, `${power}-explorer-1`);
-  return [...builder, ...(explorer ? prospect(game, power, explorer) : []), ...pave(game, power, rank).filter((o) => !builder.some((b) => (b.order === 'improve' && o.order !== 'move') || (b.order === 'move' && o.order === 'move' && b.x === o.x && b.y === o.y)))];
+  return [...builder, ...(explorer ? prospect(game, power, explorer) : []), ...pave(left, power, rank).filter((o) => !builder.some((b) => o.order === 'move' && b.x === o.x && b.y === o.y))];
 }

@@ -8,6 +8,7 @@ import { deals } from './market.ts';
 import { atLeast } from './muster.ts';
 import { FLOOR, RESERVE } from './purse.ts';
 import { eatersOf, rich, shelf, tec, trd } from './parts.ts';
+import { foodRoom } from './growth.ts';
 import { foodIncome, works } from './works.ts';
 
 /** Что бот не продаёт и пополняет всегда: материалы на стройку и ткань на одного крестьянина. */
@@ -27,7 +28,7 @@ export function economy(game: Game, power: PowerId, recruits: number, goal: Lots
   const own = shelf(game, power);
   const { prices } = trd(game);
   // Нанятые уже не крестьяне, но едят: каждый сменил место за столом.
-  const spare = foodIncome(game, power) - eatersOf(game, power) - recruits;
+  const spare = foodRoom(game, power) - recruits;
   // Чего не хватает: ткани на новых рабочих, потом на полк, корабль и форт, потом запаса.
   // Богатому выручка не нужна: трюмы — под то, из чего он строит, и ничего на продажу.
   const wealthy = rich(game, power);
@@ -72,7 +73,7 @@ export function economy(game: Game, power: PowerId, recruits: number, goal: Lots
     { power, order: 'produce', plan },
     { power, order: 'trade', bids, offers: Object.fromEntries(offers) },
     ...haul(game, power),
-    ...works(game, power, spare <= 2),
+    ...works(game, power, foodIncome(game, power) - eatersOf(game, power) - recruits <= 2),
     ...(spare > 0 && own.cloth >= 2 ? [{ power, order: 'recruit', count: Math.min(spare, Math.floor(own.cloth / 2)) }] : []),
   ];
 }

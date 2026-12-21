@@ -6,9 +6,10 @@ import type { Lots } from '@imp/rules/modules/trade';
 import { regimentOpen, shipOpen } from '@imp/rules/modules/technology';
 import type { Character } from '../character.ts';
 import { freighters } from './haul.ts';
-import { affords, eatersOf, ind, isMerchant, regimentsOf, rich, shelf, shipsOf, tec, workersOf } from './parts.ts';
+import { affords, eatersOf, ind, islander, isMerchant, regimentsOf, rich, shelf, shipsOf, tec, workersOf } from './parts.ts';
 import { sails } from './overseas.ts';
 import { RESERVE, seaward } from './science.ts';
+import { foodRoom, young } from './growth.ts';
 import { foodIncome } from './works.ts';
 
 /** Крестьян, которых бот не отдаёт ни в полки, ни на корабли. */
@@ -40,7 +41,9 @@ function surplus(game: Game, power: PowerId): boolean {
 export function regiment(game: Game, power: PowerId): RegimentKind | null {
   const peasants = ind(game).workers[power]!.peasant.total;
   const hungry = peasants > 0 && surplus(game, power);
-  if (!hungry && (peasants <= HANDS || eatersOf(game, power) > foodIncome(game, power) || (regimentsOf(game, power).length >= workersOf(game, power) && !(rich(game, power) && workersOf(game, power) > CREW)))) return null;
+  // Ъ57: пока держава мала, на двух рабочих — один полк: крестьянин и ткань нужнее труду.
+  if (!hungry && regimentsOf(game, power).length >= 1 + workersOf(game, power) / 2 && young(game, power)) return null;
+  if (!hungry && (peasants <= HANDS || foodRoom(game, power) < 0 || (regimentsOf(game, power).length >= workersOf(game, power) && !(rich(game, power) && workersOf(game, power) > CREW)))) return null;
   return choice(game, power).find((kind) => affords(game, power, REGIMENTS[kind].cost)) ?? null;
 }
 
@@ -88,7 +91,7 @@ export function ship(game: Game, power: PowerId, recruits: number, character: Ch
   const kind = wantedShip(game, power, character);
   if (!kind) return { build: null, goal: {} };
   const { cost } = SHIPS[kind];
-  const fed = ind(game).workers[power]!.peasant.total > HANDS - 1 && eatersOf(game, power) + recruits < foodIncome(game, power);
+  const fed = ind(game).workers[power]!.peasant.total > HANDS - 1 && foodRoom(game, power) > recruits && (islander(game, power) || workersOf(game, power) >= CREW);
   const build = fed && affords(game, power, cost);
   return { build: build ? kind : null, goal: build ? {} : (cost as Bundle) };
 }

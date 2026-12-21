@@ -79,13 +79,18 @@ test('приёмка 10в: вперемешку характер держитс�
   assert.ok(SIX[late] !== 'portugal' && SIX[early] !== 'sweden');
   const { wars: first } = cast('islands', 1, ROUND[0]!, bot, 120, mixed);
   SIX.forEach((p, i) => assert.ok(first[i] === null || first[i]! >= mixed[p]!.since, `${p}: ${first[i]}`));
-  assert.ok(first[early]! < (first[late] ?? Infinity), `${first}`);
   // Боевых кораблей на партию один-два, поэтому любитель флота сравнивается с прочими в среднем по четырём раздачам (на трёх с Ъ51 вышла ничья 3 : 3).
   let [own, others] = [0, 0];
+  // Кто воюет раньше, видно тоже по нескольким раздачам: в одной партии ход первой войны решает и место.
+  const wait = { late: 0, early: 0 };
   for (const n of [2, 3, 4, 5]) {
     const deal = shuffled(SIX, n);
-    const { raiders } = cast('islands', 1, ROUND[0]!, bot, 120, deal);
+    const { raiders, wars } = cast('islands', 1, ROUND[0]!, bot, 120, deal);
+    const turn = (since: number): number => wars[SIX.findIndex((p) => deal[p]!.since === since)] ?? 120;
+    wait.late += turn(CHARACTERS.portugal.since);
+    wait.early += turn(CHARACTERS.sweden.since);
     SIX.forEach((p, i) => (deal[p]!.raiders === CHARACTERS.england.raiders ? (own += raiders[i]!) : (others += raiders[i]! / 5)));
   }
+  assert.ok(wait.early < wait.late, JSON.stringify(wait));
   assert.ok(own > others, `${own} против ${others}`);
 });

@@ -2,6 +2,7 @@
 //   --rival previous|first|seats|characters|levels|activity   с кем играть; seats — замер мест шестью одинаковыми ботами, characters — шестью с характерами,
 //                                  levels — бот на месте человека на пяти уровнях сложности; без ключа — обе версии;
 //                                  activity — что видит человек: миры @imp/worlds по номерам --games, игрок --me стоит, 30 ходов
+//                                  course — ход партии на мирах --games, 250 ходов: ямы и выход, рост к ходам 30, 60, 100, победа
 //   --map border,islands           карты; без ключа — все три
 //                                  newWorld — карта с Новым Светом, только по имени и не для версий бота
 //   --games 1-25                   номера партий
@@ -20,6 +21,7 @@ import { castReport, levelsReport, matchReport, seatsReport } from './report.ts'
 import { TURNS } from './play.ts';
 import { accepted } from './score.ts';
 import { activity, activityReport } from './activity.ts';
+import { course, courseReport, type Course } from './course.ts';
 import { tryOut, type Trial } from './trial.ts';
 
 const RIVALS = { previous, first } as const;
@@ -34,6 +36,18 @@ if (tasks.includes('activity' as Task)) {
   const [a, b = a] = values.games!.split('-').map(Number) as [number, number?];
   const worlds = Array.from({ length: b! - a + 1 }, (_, i) => activity(a + i, values.me!, bot, Number(values.turns ?? 30)));
   console.log(activityReport(worlds));
+  process.exit(0);
+}
+if (tasks.includes('course' as Task)) {
+  const [a, b = a] = values.games!.split('-').map(Number) as [number, number?];
+  const done = values.save && existsSync(values.save) ? readFileSync(values.save, 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line) as Course) : [];
+  for (let world = a; world <= b!; world++) {
+    if (done.some((c) => c.world === world)) continue;
+    const one = course(world, () => bot, Number(values.turns ?? 250));
+    done.push(one);
+    if (values.save) appendFileSync(values.save, `${JSON.stringify(one)}\n`);
+  }
+  console.log(courseReport(done));
   process.exit(0);
 }
 const maps = (values.map?.split(',') ?? MAP_NAMES) as MapName[];
