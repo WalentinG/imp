@@ -3,6 +3,7 @@
 import type { Order } from '@imp/rules';
 import { play } from './soundPlayer.ts';
 import { cellAt } from '@imp/rules/board';
+import { POLITICS, type PoliticsState } from '@imp/rules/modules/politics';
 import { REGIMENTS, SHIPS } from '@imp/rules/content';
 import type { Unit } from '@imp/rules/modules/civilians';
 import type { Chosen, Spot } from './atlas.ts';
@@ -27,6 +28,7 @@ import { waitList, type Waiter } from './waitList.ts';
 import { carryRows, growthRows, levelTail, type FactActions } from './cellFacts.ts';
 import { leftOf } from './economyLimits.ts';
 import { word } from './words.ts';
+import { townHead } from './townHead.ts';
 import { aimOf, troopAnswer, troopHints, unitAnswer, unitHints, type Answer, type Hint, type Troops } from './tapActions.ts';
 import type { Source } from './shortage.ts';
 import type { Goal } from './cellYield.ts';
@@ -51,6 +53,8 @@ export interface CardActions {
   supply(where: 'make' | 'buy'): void;
   /** Значок «куда идёт» в карточке клетки: вкладка и подсвеченное место товара на ней. */
   goTo(goal: Goal): void;
+  /** «Нанять ›» в своём городе: «Найм», раздел армии или флота. */
+  hire(key: Key): void;
 }
 
 export interface CellCard {
@@ -84,6 +88,8 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
   /** Ответ клетки, ждущий выбора игрока. */
   let question: { at: Point; answer: Answer } | null = null;
   let started = false;
+  /** Причина бледной кнопки в карточке плитки: на телефоне подсказки нет. */
+  let said = '';
 
   const line = (text: string, className = ''): HTMLElement => el('p', { textContent: text, className });
   const own = (): Unit[] => civilians(seen).units.filter((u) => u.power === party.me);
@@ -95,7 +101,7 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
 
   /** `move`: 'near' — сдвинуть карту, если отряда не видно, 'centre' — поставить его посередине. */
   function choose(unit: Unit | undefined, move: 'near' | 'centre' | null = 'near'): void {
-    [chosen, question] = [unit?.id ?? null, null];
+    [chosen, question, said] = [unit?.id ?? null, null, ''];
     if (unit) armed = false;
     if (unit) picked = { x: cellOf(unit).x, y: cellOf(unit).y };
     // Г6: выбрали спящего — он проснулся и ждёт приказа; новый черновик сам перерисует карточку.
@@ -121,6 +127,8 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     choose(undefined);
     actions.focus(at.x, at.y, move === 'near');
   }
+  /** Своя столица или свой город: у них карточка с плитками войск. */
+  const ownTown = (id: number): boolean => seen.board.towns.some((t) => t.cell === id) && (seen.state.modules[POLITICS] as PoliticsState).owners[seen.board.cells[id]!.province] === party.me;
   const current = (): string | undefined => chosen ?? stopHere()?.id;
   type Move = Parameters<typeof visit>[1];
   /** Все, кому можно дать приказ, в порядке прошлого хода игрока; новые — в конце: отряды, полки, корабли. */
@@ -161,7 +169,16 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     if (given && stop && !waits(stop) && others()) return nextAfter(stop.id);
     if (picked) actions.focus(picked.x, picked.y, true);
   }
-  const force = forceCard({ draft: orderForces, wake: (name) => actions.sleep(party.asleep.filter((id) => id !== name)), redraw: () => ((question = null), render()) });
+  const force = forceCard({
+    draft: orderForces,
+    wake: (name) => actions.sleep(party.asleep.filter((id) => id !== name)),
+    sleep: (name) => actions.sleep([...party.asleep, name]),
+    // Плитка своего города: войска выбраны, касание карты — приказ им.
+    choose: (key) => (([troops, armed, question, said] = [key, true, null, '']), render()),
+    hire: actions.hire,
+    say: (text) => ((said = text), render()),
+    redraw: () => ((question = null), render()),
+  });
   const rest = (names: readonly string[]): void => actions.rest([...party.resting, ...names]);
   /** Отмеченные спят, пока их не разбудят. Кто ещё ждёт на этой остановке, отмечен заново; никого — очередь идёт дальше. */
   function stay(stop: Stop, names: readonly string[]): void {
@@ -170,14 +187,9 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     if (!waits(stop) && others()) next();
   }
 
-  /** Войска клетки: если там и полки, и корабли — сперва выбор, о ком речь. */
-  function troopRows({ x, y }: Point): HTMLElement[] {
-    const cell = cellAt(seen.board, x, y);
-    if (!cell) return [];
-    const { regiments, ships } = forcesAt(seen, party.me, cell, party.draft);
-    if (!regiments.length || !ships.length) return force.rows(party, x, y);
-    const tab = (key: Key, label: string): HTMLButtonElement => button(label, () => ((troops = key), render()), troops === key ? 'chip on' : 'chip');
-    return [el('div', { className: 'acts' }, tab('regiments', `Полки: ${regiments.length}`), tab('ships', `Корабли: ${ships.length}`)), ...force.rows(party, x, y, troops)];
+  /** Войска клетки разделами: корабли, потом полки; свой город — и пустые разделы с «Нанять ›». */
+  function troopRows({ x, y }: Point, town: { port: boolean } | undefined): HTMLElement[] {
+    return [...force.rows(party, x, y, { armed, key: troops, town }), said ? line(said, 'note') : null].filter((n): n is HTMLElement => !!n);
   }
 
   /** Чьи войска в карточке: если на клетке и полки, и корабли — выбранный род. */
@@ -257,8 +269,9 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     const info = cellInfo(party.game, seen, party.me, picked.x, picked.y, party.draft);
     const faces = info.units.map((u) => {
       const b = button('', () => choose(u), 'tile');
-      b.title = b.ariaLabel = unitName(u.kind);
-      b.append(figure('units', u.kind));
+      const state = sleeping(seen, party.draft, party.me).some((d) => d.id === u.id) ? 'спит' : idle(u) ? 'ждёт' : '';
+      b.title = b.ariaLabel = `${unitName(u.kind)}${state ? `, ${state}` : ''}`;
+      b.append(figure('units', u.kind), info.home && state ? el('small', { className: 'tstate', textContent: state }) : '');
       return b;
     });
     const shut = button('✕', close, 'x');
@@ -267,14 +280,22 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     const act: FactActions = { has: (kind) => own().some((u) => u.kind === kind), call: callKind, left: (good) => leftOf(seen, party.draft, party.me, good) };
     const { growth, carry } = info;
     // Выбраны свои войска — речь о них: сведения о клетке не нужны.
-    const head = el('div', { className: 'about' }, el('h3', { textContent: titled(title!) }), info.where && line(info.where, 'where'), !here() && info.gives && yieldRow(info.gives, actions.goTo, levelTail(growth)));
+    const { home } = info;
+    // В шапке города форт и порт уже есть, местность — в подписи.
+    const plain = home ? [] : about;
+    const head = home
+      ? el('div', { className: 'about town' }, ...townHead(seen, party.me, party.draft, home, about.filter((part) => part !== 'порт' && !part.startsWith('форт'))))
+      : el('div', { className: 'about' }, el('h3', { textContent: titled(title!) }), info.where && line(info.where, 'where'), !here() && info.gives && yieldRow(info.gives, actions.goTo, levelTail(growth)));
     // Под шапкой во всю ширину: что делать с клеткой и прочие сведения.
-    const facts = here() ? null : el('div', { className: 'cellfacts' },
+    const facts = here() && !home ? null : el('div', { className: 'cellfacts' },
       ...(growth ? growthRows(growth, act) : []),
       ...(carry ? carryRows(carry, growth?.good ?? null, growth ? growth.now : null, act) : []),
-      about.length > 0 && line(about.join(' · ')),
+      plain.length > 0 && line(plain.join(' · ')),
       ...info.notes.slice(1).map((text) => line(text)));
-    return [armed ? null : waitBlock(null), el('div', { className: 'place' }, head, call, shut), facts, actions.realm(picked.x, picked.y), faces.length ? el('div', { className: 'tiles' }, ...faces) : null, ...(armed ? troopRows(picked) : [])];
+    // Свой город: войска плитками всегда, отряды — подписью «ждёт» или «спит».
+    const units = faces.length ? el('div', { className: 'tiles' }, ...faces) : null;
+    const crew = home && units ? [el('div', { className: 'fsec' }, el('span', { textContent: 'Отряды в городе' }), el('small', { textContent: String(faces.length) })), units] : [units];
+    return [armed ? null : waitBlock(null), el('div', { className: 'place' }, head, call, shut), facts, actions.realm(picked.x, picked.y), ...(home ? [...troopRows(picked, { port: home.capital }), ...crew] : [...crew, ...(armed ? troopRows(picked, undefined) : [])])];
   }
 
   function render(): void {
@@ -391,7 +412,8 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
       const garrison = !go && !answer?.acts.length && !!cell && stops.some((s) => s.at.x === x && s.at.y === y);
       if (garrison) {
         const { regiments } = forcesAt(seen, party.me, cell, party.draft);
-        [troops, picked, armed] = [regiments.length ? 'regiments' : 'ships', at, true];
+        // Свой город: карточка с плитками, войска выбирает касание плитки — корабли в порту спят, пока их не тронут.
+        [troops, picked, armed] = [regiments.length ? 'regiments' : 'ships', at, !ownTown(cell.id)];
         return choose(undefined);
       }
       const touched = body && mine && units.find((u) => u.kind === body.kind);
@@ -405,7 +427,7 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
       if (units.length) return (play('tick'), choose(units[(units.findIndex((u) => u.id === chosen) + 1) % units.length], null));
       if (answer) return reply(answer, at);
       // Войска выбирает и клетка, где карта их рисует: издали фигур не видно. Прочие клетки области — только сведения.
-      const seat = !!cell && stops.some((s) => s.at.x === x && s.at.y === y);
+      const seat = !!cell && stops.some((s) => s.at.x === x && s.at.y === y) && !ownTown(cell.id);
       const sea = !!cell?.terrain?.water || !cell?.terrain;
       armed = seat || (sea && !!cell && forcesAt(seen, party.me, cell, party.draft).ships.length > 0) || draftMarks(seen, party.me, party.draft).some((m) => m.key !== 'unit' && m.to.x === x && m.to.y === y) || body?.kind === 'army';
       if (body?.kind === 'army') troops = 'regiments';

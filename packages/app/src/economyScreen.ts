@@ -20,6 +20,8 @@ export interface EconomyScreen {
   show(party: Party): void;
   /** Следующий показ — с «Производством». */
   make(): void;
+  /** Следующий показ — с разделом «Найма»: армия, флот или отряды. */
+  hire(section: 'Армия' | 'Флот' | 'Отряды'): void;
 }
 
 type Hire = 'Рабочие' | GroupName;
@@ -107,7 +109,8 @@ export function economyScreen(first: Party, actions: { draft(next: Draft): void;
 
   /** Следующий показ — с «Производством»: туда ведёт отряд, которому не хватает материалов. */
   const make = (): void => ((memory.section = 'Мастерские'), keepMemory(party, memory));
-  return { root, show, make };
+  const hire = (section: 'Армия' | 'Флот' | 'Отряды'): void => ((memory.section = section), keepMemory(party, memory));
+  return { root, show, make, hire };
 }
 
 /** Узнать тот же элемент после перерисовки: имя без числа. */

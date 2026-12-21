@@ -31,6 +31,8 @@ export interface CellInfo {
   readonly carry: Carry | null;
   /** Строки карточки без области и перевозки: их карточка рисует сама. */
   readonly notes: readonly string[];
+  /** Свой город на клетке: карточка рисует его шапкой с фортом и портом; иначе `null`. */
+  readonly home: { readonly capital: boolean; readonly name: string; readonly province: number; readonly fort: number; readonly port: boolean } | null;
 }
 
 /** Где отряд на карте: с приказом — на новом месте. */
@@ -44,7 +46,7 @@ export function cellInfo(game: Game, seen: Game, me: PowerId, x: number, y: numb
   const marks = draftMarks(seen, me, draft);
   const view = draftBoard(viewFor(game, me), seen, me, marks);
   const key = `${x},${y}`;
-  const none = { units: [], gives: null, where: null, growth: null, carry: null };
+  const none = { units: [], gives: null, where: null, growth: null, carry: null, home: null };
   if (!cell?.terrain) return { ...none, lines: ['Здесь ничего нет.'], notes: [] };
   if (view.hidden.includes(key)) return { ...none, lines: ['Не открыто'], notes: [] };
   const land = civilians(seen);
@@ -97,6 +99,7 @@ export function cellInfo(game: Game, seen: Game, me: PowerId, x: number, y: numb
     where,
     growth,
     carry: carrying ? carryOf(seen, me, cell, growth ? growth.now : null) : null,
+    home: town && owner === me ? { capital: town.type === 'capital', name: townName(town.name), province: cell.province, fort: fort?.level ?? 0, port: at(view.ports).length > 0 } : null,
     // Свои на клетке видны фигурами; чужие — словами.
     notes: [join(first), ...(strangers ? [`стоит: ${stand.join(', ')}`] : []), ...rest],
   };

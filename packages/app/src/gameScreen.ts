@@ -58,6 +58,7 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
   const strip = el('header', { className: 'strip' });
   const map = mapView((...tap) => card.pick(...tap), () => [strip, side.tools, dock, card.root]);
   const card = cellCard(party, { realm: (x, y) => realm(x, y), draft: (next) => show(actions.setDraft(next)), rest: (names) => show(actions.setResting(names)), sleep: (names) => show(actions.setAsleep(names)), mark: map.mark, focus: map.focus, menu: map.menu, waiting: (count) => ((idle = count), label()), supply: (where) => (where === 'make' && economy.make(), open(TABS.indexOf(where === 'make' ? 'Хозяйство' : 'Рынок'))),
+    hire: (key) => hire(key === 'ships' ? 'Флот' : 'Армия'),
     goTo: ({ where, good }) => {
       const name = where === 'make' ? 'Хозяйство' : 'Рынок';
       if (where === 'make') economy.make();
@@ -68,6 +69,8 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
   const market = marketScreen(party, { draft: (next) => show(actions.setDraft(next)), holds: () => openHolds(last) });
   const science = scienceScreen(party, { draft: (next) => show(actions.setDraft(next)), study: (next, draft) => show(actions.setStudy(next, draft)) });
   const countries = countriesScreen(party, { draft: (next) => show(actions.setDraft(next)) });
+  /** «Нанять ›»: «Хозяйство», раздел «Найма». */
+  const hire = (section: 'Армия' | 'Флот' | 'Отряды'): void => (tome.close(), economy.hire(section), open(TABS.indexOf('Хозяйство')));
   const tome = bookSheet();
   const look = (x: number, y: number): void => (tome.close(), open(0), card.look(x, y));
   const front = battleFront((sheet) => root.append(sheet));

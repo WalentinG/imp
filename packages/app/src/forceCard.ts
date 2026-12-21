@@ -1,7 +1,7 @@
 // Строки карточки клетки о своих полках и кораблях: кого послать и отмена. Куда — касанием карты (`tapActions.ts`).
 import type { Game, Order } from '@imp/rules';
 import { cellAt } from '@imp/rules/board';
-import { SHIPS } from '@imp/rules/content';
+import { REGIMENTS, SHIPS } from '@imp/rules/content';
 import { isBroken, type Regiment } from '@imp/rules/modules/army';
 import type { Ship } from '@imp/rules/modules/navy';
 import { attackForecast } from './attackForecast.ts';
@@ -11,7 +11,8 @@ import { seenOf, type Draft } from './draft.ts';
 import { dropForce, forceOrderOf, forcesAt, type Key } from './forceOrders.ts';
 import { figure } from './economyParts.ts';
 import { icon } from './icons.ts';
-import { healthTone, regimentHealth, shipHealth, type Health } from './forceHealth.ts';
+import { regimentHealth, shipHealth } from './forceHealth.ts';
+import { forceTile, regimentDetail, shipDetail, type DetailActions, type TileFace } from './forceTiles.ts';
 import { orderText } from './orderWords.ts';
 import type { Party } from './party.ts';
 import { provinceName } from './places.ts';
@@ -21,6 +22,13 @@ export interface ForceActions {
   draft(next: Draft): void;
   /** Разбудить спящего: он снова ждёт приказа. */
   wake(name: string): void;
+  /** Уложить спать: не ждать приказа, пока не разбудят. */
+  sleep(name: string): void;
+  /** Коснулись плитки: полки или корабли клетки выбраны, касание карты — приказ им. */
+  choose(key: Key): void;
+  /** «Нанять ›»: полков или кораблей нет — в «Найм». */
+  hire(key: Key): void;
+  say(text: string): void;
   redraw(): void;
 }
 
@@ -32,8 +40,16 @@ const regimentLabel = (r: Regiment): string => `${word('regiment', r.kind)}${isB
 const shipLabel = (s: Ship): string => `${word('ship', s.kind)}, корпус ${shipHealth(s).strength}%${medals(shipHealth(s).medals)}`;
 const duty = (seen: Game, s: Ship): string => (s.mission ? `${word('task', s.mission.kind)}${s.mission.to ? ` у области ${provinceName(seen, s.owner, s.mission.to)}` : ''}` : 'в порту столицы');
 
+/** Что показать: выбраны ли войска клетки и чьи; город — с пустыми разделами и «Нанять ›». */
+export interface RowsView {
+  readonly armed: boolean;
+  readonly key: Key;
+  /** Свой город: раздел «Войско» виден и пустым; `port` — и «В порту». */
+  readonly town?: { readonly port: boolean };
+}
+
 export interface ForceCard {
-  rows(party: Party, x: number, y: number, only?: Key): HTMLElement[];
+  rows(party: Party, x: number, y: number, view: RowsView): HTMLElement[];
   /** Кто из названных отмечен: им и приказ, и «Пусть стоят». */
   marked(party: Party, names: readonly string[]): string[];
   /** Отметить названных снова. */
@@ -43,11 +59,13 @@ export interface ForceCard {
 export function forceCard(actions: ForceActions): ForceCard {
   /** С кого игрок снял отметку: по умолчанию отмечены все свободные, кроме спящих. С новым ходом отметки сбрасываются. */
   const off = new Set<string>();
+  /** Чья карточка открыта под плитками. */
+  let focus: string | null = null;
   let turn: Party['game'] | null = null;
 
   /** Совсем без отмеченных не бывает: после раздела оставшиеся снова отмечены все — свободные, а если свободных нет, то и спящие. */
   function marked(party: Party, names: readonly string[]): string[] {
-    if (party.game !== turn) off.clear();
+    if (party.game !== turn) (off.clear(), (focus = null));
     turn = party.game;
     const going = names.filter((name) => !off.has(name) && !party.asleep.includes(name));
     if (going.length || !names.length) return going;
@@ -61,61 +79,73 @@ export function forceCard(actions: ForceActions): ForceCard {
     return back;
   }
 
-  function rows(party: Party, x: number, y: number, only?: Key): HTMLElement[] {
+  function rows(party: Party, x: number, y: number, view: RowsView): HTMLElement[] {
     const seen = seenOf(party);
     const { me, draft } = party;
     const cell = cellAt(seen.board, x, y);
     if (!cell) return [];
+    if (party.game !== turn) marked(party, []);
     const here = forcesAt(seen, me, cell, draft);
-    /** Строки одного рода войск: приказы из черновика с отменой, потом свободные. Куда им — решает касание карты (`tapActions.ts`). */
-    function group<T extends { id: string; kind: string }>(key: Key, all: readonly T[], picture: (item: T) => Node, label: (item: T) => string, health: (item: T) => Health): HTMLElement[] {
-      if (!all.length) return [];
+    /** Раздел одного рода войск: приказы из черновика с отменой, потом плитки свободных и карточка выбранной. */
+    function group<T extends { id: string; kind: string }>(key: Key, title: string, all: readonly T[], face: (item: T) => Omit<TileFace, 'on' | 'focus' | 'asleep' | 'label'>, label: (item: T) => string, detail: (item: T, act: DetailActions) => HTMLElement, show: boolean): HTMLElement[] {
+      if (!all.length && !show) return [];
+      const free = all.filter((item) => !forceOrderOf(draft, key, item.id));
+      const dozing = free.filter((item) => party.asleep.includes(item.id)).length;
+      const head = el('div', { className: 'fsec' }, el('span', { textContent: title }), el('small', { textContent: `${all.length}${dozing ? ` · ${dozing} спят` : ''}` }));
+      if (!all.length) {
+        const hire = button(key === 'ships' ? 'Заложить ›' : 'Нанять ›', () => actions.hire(key), 'link');
+        return [head, el('div', { className: 'fnone' }, el('span', { textContent: key === 'ships' ? 'Кораблей нет' : 'Полков нет' }), hire)];
+      }
       const given = [...new Set(all.map((item) => forceOrderOf(draft, key, item.id)).filter((o): o is Order => !!o))];
       const ordered = given.map((order) => {
         const who = tally(all.filter((item) => (order[key] as string[]).includes(item.id)).map(label));
         const act = el('div', { className: 'acts' }, el('b', { textContent: `${who}: ${orderText(seen, order)}` }), brass('undo', 'Отменить приказ', () => actions.draft(dropForce(draft, order))));
         return order.order === 'attack' ? [act, ...forecastRow(party, Number(order.to))] : [act];
       }).flat();
-      const free = all.filter((item) => !forceOrderOf(draft, key, item.id));
-      if (!free.length) return ordered;
-      const going = marked(party, free.map(({ id }) => id));
-      const chips = free.map((item) => {
+      if (!free.length) return [head, ...ordered];
+      const names = free.map(({ id }) => id);
+      const chosen = view.armed && view.key === key;
+      const going = chosen ? marked(party, names) : [];
+      const tiles = free.map((item) => {
         const on = going.includes(item.id);
         const stands = party.asleep.includes(item.id);
-        const toggle = (): void => {
-          // Последнего отмеченного не снять: приказ всегда кому-то идёт.
-          if (on && going.length === 1) return;
-          if (on) off.add(item.id);
-          else off.delete(item.id);
-          if (stands && !on) actions.wake(item.id);
+        // Касание: не выбраны — выбран один этот; выбран и не открыт — открыть; открыт — снять (последнего не снять).
+        const tap = (): void => {
+          if (!chosen) {
+            names.forEach((name) => off.add(name));
+            off.delete(item.id);
+            focus = item.id;
+            if (stands) actions.wake(item.id);
+            return actions.choose(key);
+          }
+          if (on && focus === item.id) {
+            if (going.length === 1) return;
+            off.add(item.id);
+            focus = null;
+            return actions.redraw();
+          }
+          off.delete(item.id);
+          focus = item.id;
+          if (stands) actions.wake(item.id);
           else actions.redraw();
         };
-        // Строка: фигура, имя, сила полоской и числом, медали. Золотой ободок — кому пойдёт приказ.
-        const chip = button('', toggle, on ? 'troop on' : 'troop off');
-        chip.title = chip.ariaLabel = `${label(item)}${stands ? ', спит' : ''}`;
-        chip.ariaPressed = String(on);
-        const name = el('span', { className: 'tn', textContent: word(key === 'ships' ? 'ship' : 'regiment', item.kind) }, stands && el('i', { className: 'zz', textContent: 'z' }));
-        chip.append(picture(item), name, ...gauge(health(item)));
-        return chip;
+        return forceTile({ ...face(item), on, focus: chosen && focus === item.id, asleep: stands, label: label(item) }, tap);
       });
-      return [...ordered, el('div', { className: 'troops' }, ...chips)];
+      const open = chosen ? free.find((item) => item.id === focus && going.includes(item.id)) : undefined;
+      const act = (item: T): DetailActions => ({ draft: actions.draft, sleep: () => actions.sleep(item.id), wake: () => actions.wake(item.id), say: actions.say });
+      return [head, ...ordered, el('div', { className: 'ftiles' }, ...tiles), open ? detail(open, act(open)) : null].filter((n): n is HTMLElement => !!n);
     }
 
-    const regiments = group('regiments', only === 'ships' ? [] : here.regiments, (r) => figure('regiments', r.kind), regimentLabel, regimentHealth);
-    const ships = group('ships', only === 'regiments' ? [] : here.ships, (s) => figure('ships', s.kind, `ship:${SHIPS[s.kind].class}`), (s) => `${shipLabel(s)} (${duty(seen, s)})`, shipHealth);
+    const ships = group('ships', view.town ? 'В порту' : 'Корабли', here.ships, (s) => ({ art: figure('ships', s.kind, `ship:${SHIPS[s.kind].class}`), name: word('ship', s.kind), ...shipHealth(s), sub: `огонь ${SHIPS[s.kind].fire} · трюм ${SHIPS[s.kind].holds}` }),
+      (s) => `${shipLabel(s)} (${duty(seen, s)})`, (s, act) => shipDetail(seen, me, draft, s, duty(seen, s), party.asleep.includes(s.id), act), !!view.town?.port);
+    const regiments = group('regiments', view.town ? 'Войско' : 'Полки', here.regiments, (r) => ({ art: figure('regiments', r.kind, `arm:${REGIMENTS[r.kind].arm}`), name: word('regiment', r.kind), ...regimentHealth(r), broken: isBroken(r), sub: isBroken(r) ? 'разбит' : `сила ${regimentHealth(r).strength}` }),
+      regimentLabel, (r, act) => regimentDetail(seen, me, draft, r, party.asleep.includes(r.id), act), !!view.town);
     const landing = here.ships.some((s) => s.mission?.kind === 'landing' || forceOrderOf(draft, 'ships', s.id)?.kind === 'landing');
-    return [...regiments, ...ships, ...(landing ? [el('p', { className: 'note', textContent: LANDING_NOTE })] : [])];
+    return [...ships, ...regiments, ...(landing ? [el('p', { className: 'note', textContent: LANDING_NOTE })] : [])];
   }
 
   const mark = (names: readonly string[]): void => names.forEach((name) => off.delete(name));
   return { rows, marked, mark };
-}
-
-/** Сила полоской и числом, медали — точками. */
-function gauge({ strength, medals }: Health): HTMLElement[] {
-  const bar = el('i', { className: `hp ${healthTone(strength)}` }, el('span'));
-  bar.style.setProperty('--hp', `${strength}%`);
-  return [el('span', { className: 'hpw' }, bar, el('b', { textContent: `${strength}%` })), el('i', { className: 'medals' }, ...Array.from({ length: medals }, () => el('em')))];
 }
 
 /** «мушкетёры × 3, пикинёры». */
