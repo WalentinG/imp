@@ -74,7 +74,7 @@ function createLandscape(grid,sprites,S){
   }
   const sprite=(o.kind==='peak'&&theme.peaks?peak(theme,x,y):pick(set,n))||original
   if(theme.foothills&&o.kind==='tree'&&sprite!==original){
-   const scale=set==='palm'?1.42:1.23
+   const scale=set==='palm'?1.58:1.27
    return {sprite,w:o.scale*S*scale}
   }
   if(set==='thorn'&&o.kind==='tree')return {sprite,w:o.scale*S*.77}

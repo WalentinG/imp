@@ -3,7 +3,7 @@
 let waterTiles
 function bakeWater(){
  waterTiles=new Map()
- const pad=channels.some(s=>s.valley)?68:16
+ const pad=channels.some(s=>s.valley)?96:16
  for(const s of channels){
   for(let i=Math.floor((s.u-pad)/256);i<=Math.floor((s.u+pad)/256);i++)
    for(let j=Math.floor((s.v-pad)/256);j<=Math.floor((s.v+pad)/256);j++){
@@ -26,17 +26,24 @@ function drawChannels(ctx,visible){
   if(!s.shelf||s.fade<.98)continue
   for(const side of [-1,1]){
    const k=Math.floor(Math.abs(s.u*31+s.v*13))
-   const w=side<0?52+11*s.glint:38-8*s.glint
-   const h=w*(1.07+.28*Math.sin(k))
-   const x=s.u+side*(.29*w+.37*s.width)
+   // The bank on the outside of a bend rises above its neighbours.
+   const bend=Math.sin(s.u*.083+s.v*.052)
+   const w=side<0?63+10*bend:42-9*bend
+   const h=w*(.81+.18*Math.sin(k)+.19*Math.abs(Math.sin(s.angle)))
+   const x=s.u+side*(.32*w+.42*s.width)
    const img=sprite['nw-scarp-'+(1+k%4)].image
    ctx.save()
    ctx.translate(x,s.v)
-   ctx.rotate(.37*Math.cos(s.angle)+.22*s.glint)
+   ctx.rotate(.51*Math.cos(s.angle)+.32*s.glint)
+   if(side>0)ctx.scale(-1,1)
    ctx.drawImage(img,-w*.5,-h*.84,w,h)
+   if(bend*side<.3){
+    const grove=sprite['nw-yunga-'+(1+k%4)].image
+    ctx.drawImage(grove,-w*.38,-h*.91,w*.66,h*.46)
+   }
    const shade=ctx.createRadialGradient(0,-h*.08,0,0,-h*.08,w*.47)
    shade.addColorStop(0,'#0c121ac4')
-   shade.addColorStop(.6,'#10181887')
+   shade.addColorStop(.6,'#0d1618ac')
    shade.addColorStop(1,'#11181600')
    ctx.fillStyle=shade
    ctx.fillRect(-w*.5,-h*.6,w,h*.85)
@@ -51,10 +58,10 @@ function drawChannels(ctx,visible){
    const seed=Math.sin(s.u*17+s.v*43+side*3)
    const r=side*(s.width*.5+1.3+seed*1.4)
    const u=s.u+r*Math.cos(a),v=s.v+r*Math.sin(a)
-   const size=7+4*s.glint+seed
+   const size=10+5*s.glint+seed
    const stone=sprite['nw-andes-hill-'+(seed>0?1:2)].image
    ctx.drawImage(stone,u-size*.55,v-size*.41,size*1.1,size*.81)
-   if(seed>.74&&s.width<13){
+   if(seed>.62&&s.width<14){
     const w=10+7*seed
     const x=u+side*7*Math.cos(a),y=v+side*7*Math.sin(a)
     ctx.drawImage(sprite['nw-jungle-'+(s.glint>0?4:5)].image,x-w*.5,y-w*.74,w,w*.85)

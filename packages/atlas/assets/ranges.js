@@ -28,7 +28,7 @@ function rockTile(o){
   const face=clamp(tx*2*SUN.x+.52*SUN.y*(ty-.45),-.48,.48)
   const top=clamp((.56-ty)*2.7)
   const exposure=o.foothills
-   ? mix(direct,1.28,top*.72)+face*1.07-.15*ty
+   ? mix(direct,1.38,top*.76)+face*1.21-.21*ty
    : mix(direct,1.25,top*.8)+face*.77
   const k=(j*32+i)*4,lit=exposure>1
   pixels.data.set(lit?[255,207,129,Math.min(29,(exposure-1)*44)]:[16,24,33,Math.min(123,(1-exposure)*170)],k)

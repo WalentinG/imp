@@ -79,7 +79,7 @@ function install(data){
 
    // Place shelves by distance, independent of river sampling and tile edges.
    const shelf=valley&&length>=nextShelf
-   if(shelf)nextShelf=length+16+glint*6
+   if(shelf)nextShelf=length+19+glint*8
    length+=Math.hypot(x-u,y-v)
    channels.push({path,u,v,valley,shelf,fade,width:span,glint,angle,x:u+Math.cos(a)*span*.48,y:v+Math.sin(a)*span*.48})
   }

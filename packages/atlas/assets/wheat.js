@@ -127,9 +127,9 @@ function paintMaterial(pen,o,w,h){
   pen.fillStyle=fade;pen.fillRect(-w/2,-h/2,w,h)
  }else if(o.stand){
   const cane=o.stand==='reed'
-  const rise=Math.min(5,h*(cane?.36:.24))
+  const rise=Math.min(6,h*(cane?.52:.32))
   pen.shadowColor='#151707b0';pen.shadowBlur=3;pen.shadowOffsetY=2
-  pen.drawImage(material.image,-w*.52,-h*.5-rise,w*1.04,h+rise)
+  pen.drawImage(material.image,-w*.54,-h*.5-rise,w*1.08,h+rise)
  }else if(o.slopes){
   // Preserve the plants' silhouettes on long joined plots. Only the plot
   // bearing follows the furrows. Cache the edge fade before road cutting.
@@ -137,8 +137,17 @@ function paintMaterial(pen,o,w,h){
   pen.transform(1,.52*(B+E)/w,.52*(D-A)/h,1,0,0)
   // A warm earth rim keeps adjacent cotton beds visually distinct.
   pen.shadowColor='#462b14';pen.shadowBlur=2;pen.shadowOffsetY=3
-  const inset=.91+.04*(o.variant%3)
-  pen.drawImage(material.image,-w*.5*inset,-h*.6,w*inset,h*1.16)
+  // Fit the beds to the slope. Move away from the nearest uphill edge
+  // before cutting the road corridor through this cached plot.
+  const near=o.slopes.reduce((a,b)=>!a||Math.hypot(b[0],b[1])<Math.hypot(a[0],a[1])?b:a,null)
+  const phase=o.variant*2.41+A*.29+B*.17
+  const inset=.94+.07*Math.cos(phase)
+  if(near){
+   const d=Math.max(1,Math.hypot(near[0],near[1]))
+   pen.translate(-near[0]*w*.07/d,-near[1]*h*.06/d)
+  }
+  pen.rotate(.17*Math.sin(phase))
+  pen.drawImage(material.image,-w*.5*inset,-h*.59,w*inset,h*1.15)
   pen.restore()
   pen.globalCompositeOperation='destination-out'
   for(const [x,y,r] of o.slopes){

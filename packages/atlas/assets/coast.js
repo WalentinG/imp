@@ -99,6 +99,17 @@ function drawHeadlands(visible){
   const washId=j%4
   wash[washId]??=foam(washId+1)
   ctx.drawImage(wash[washId],x-w*1.12,y-w*.62,w*2.22,w*1.31)
+  // Breakers fan out on the seaward side, with quieter gaps in the lee.
+  if(b>-.68){
+   const surf=wash[washId]
+   ctx.save()
+   ctx.translate(x-w*.63,y+w*.05)
+   ctx.rotate(.46*t)
+   ctx.drawImage(surf,-w*.73,-w*.62,w*1.52,w*1.31)
+   ctx.globalAlpha=.5+.24*b
+   ctx.drawImage(surf,-w*(1.02+.18*t),-w*.61,w*1.18,w*1.12)
+   ctx.restore()
+  }
   if(t>-.25)place(x+w*.82,y-w*.11,8+j%4,w*1.72,w*(1.18+.52*b))
   if(t>-.16)skerry(x-w*.61,y+w*.16,12+j%4,w*.51,w*.42)
   place(x+w*.3,y,4+j%4,w*1.4,w*(1.12+.26*t))
