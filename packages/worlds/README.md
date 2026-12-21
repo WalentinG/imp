@@ -13,6 +13,7 @@ const { grid, options, seed, report } = makeWorld(17);   // первые три 
 report.world;           // какой номер мира взят
 report.powers.france;   // цена старта по частям: { land, sea, rivals, minors, provinces, tribes, total }
 report.spread;          // разброс мира: (самая дорогая − самая дешёвая) / самая дорогая, не больше 0,1
+SHARES; TILT;           // Ь17 доли местности и Ь18 «много / мало» державы — для экрана «Начало»
 ```
 
 - Тот же номер даёт тот же мир до знака. Номер — целое число.
