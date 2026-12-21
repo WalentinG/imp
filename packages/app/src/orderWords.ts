@@ -31,6 +31,8 @@ const TEXT: Readonly<Record<string, (order: Order, seen: Game) => string>> = {
   ally: (o) => `союз: ${powerName(str(o.to))}`,
   leave: (o) => `выйти из союза: ${powerName(str(o.to))}`,
   pact: (o) => `пакт: ${powerName(str(o.minor))}`,
+  upgrade: (o) => `улучшить полки: ${Array.isArray(o.regiments) ? o.regiments.length : 0}`,
+  refit: (o) => `переделать в ${named('ship', o.kind)}: ${Array.isArray(o.ships) ? o.ships.length : 0}`,
   march: (o, seen) => `поход в область ${provinceName(seen, o.power, Number(o.to))}`,
   attack: (o, seen) => `атака на область ${provinceName(seen, o.power, Number(o.to))}`,
   sail: (o) => (Array.isArray(o.to) ? `плыть в море (${o.to.join(', ')})` : 'плыть домой'),

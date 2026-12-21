@@ -13,7 +13,7 @@ import { hiddenCells } from './unknown.ts';
 const TOUCH: Readonly<Record<string, readonly string[]>> = { builder: ['improve', 'town'], explorer: ['prospect'], engineer: ['road'], railBuilder: ['rail'], merchant: ['buy'] };
 /** Работа там, где отряд стоит, — кнопкой (Г21, Г22). */
 const HERE: Readonly<Record<string, readonly (readonly [order: string, label: string])[]>> = { engineer: [['port', 'Порт'], ['fort', 'Форт']] };
-const TEXT: Readonly<Record<string, string>> = { move: 'идти', road: 'дорога', rail: 'рельсы', improve: 'улучшить', town: 'улучшить город', port: 'порт', fort: 'форт', prospect: 'разведать', buy: 'купить землю' };
+const TEXT: Readonly<Record<string, string>> = { move: 'идти', road: 'дорога', rail: 'рельсы', improve: 'улучшить', town: 'улучшить город', port: 'порт', fort: 'форт', prospect: 'разведать', buy: 'купить землю', sleep: 'спать', disband: 'распустить' };
 
 export interface Choice {
   readonly label: string;
@@ -99,7 +99,8 @@ export function specOf(seen: Game, order: Order): Spec | null {
 /** Свои отряды, которым ещё можно дать приказ на этот ход: не заняты стройкой и без приказа в черновике. */
 export function waiting(seen: Game, draft: Draft, me: PowerId): Unit[] {
   const { units, works } = landOf(seen);
-  return units.filter((u) => u.power === me && !orderOf(draft, u.id) && !works.some((w) => w.unit === u.id));
+  // Г6: спящий ждёт не приказа, а побудки — любой приказ его будит.
+  return units.filter((u) => u.power === me && !u.asleep && !orderOf(draft, u.id) && !works.some((w) => w.unit === u.id));
 }
 
 export const describe = (order: Order): string => (TEXT[order.order] ?? order.order) + (typeof order.x === 'number' ? ` в (${order.x}, ${order.y})` : '');

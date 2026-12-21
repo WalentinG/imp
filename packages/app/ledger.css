@@ -1,0 +1,68 @@
+/* «Книга»: полки, корабли и отряды поверх листа из economy.css (.eco). Плитки без рамок, области — строкой с капителью. */
+.ledger .etabs{justify-content:flex-start;gap:4px 18px;flex-wrap:wrap}
+.eco.ledger .etabs button{position:relative;min-width:64px}
+.bk-count{position:absolute;top:4px;right:calc(50% - 30px);min-width:20px;padding:0 4px;border-radius:10px;background:var(--sea);color:#fff;font:700 13px/18px Alegreya,serif;box-sizing:border-box}
+.bk-say{flex:none;margin:6px 14px 0;padding:6px 10px;border-radius:6px;background:#6b533014;color:#6b3a1c;font-size:16px}
+.bk-say[hidden]{display:none}
+.bk-body{display:flex;flex-direction:column;gap:10px}
+.bk-empty{display:flex;align-items:center;gap:12px;margin:30px auto;color:#6f624a;font-size:19px}.bk-empty .ico{width:64px;height:64px;opacity:.5}
+
+/* Область или место: имя слева, «▲ все» с ценой справа, ниже плитки */
+.bk-group{break-inside:avoid;padding-bottom:6px;border-bottom:1px solid var(--thin)}
+.bk-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px}
+.bk-place{display:flex;align-items:center;gap:6px;padding:2px 6px 2px 0;border:0;background:none;color:var(--ink);font:700 20px/1 var(--sc);cursor:pointer}
+.bk-place .ico{width:32px;height:32px}.bk-place small{color:#8a7c60;font:400 16px/1 Alegreya,serif}
+.bk-place:hover span{text-decoration:underline;text-decoration-color:var(--gold)}
+.bk-all{display:flex;align-items:center;gap:8px}
+.bk-cost{display:flex;align-items:center;gap:6px;font-size:16px}.bk-cost .ico,.bk-cost img.fig{width:24px;height:24px}
+
+.bk-tiles{display:flex;flex-wrap:wrap;gap:4px}
+.bk-tile{position:relative;width:76px}
+.bk-look{display:flex;flex-direction:column;align-items:center;gap:3px;width:100%;padding:4px 4px 6px;border:0;border-radius:10px;background:none;cursor:pointer}
+.bk-look:hover{background:#efe3c4}
+.bk-look .fig{width:64px;height:64px;object-fit:contain;object-position:bottom}.bk-look span.fig .ico{width:56px;height:56px}
+.bk-bar{display:block;width:52px;height:5px;border-radius:3px;background:#e4d9bf;box-shadow:inset 0 1px 2px #6b533059;overflow:hidden}
+.bk-bar>i{display:block;height:100%;background:linear-gradient(#5fa27f,#2f7354)}
+.bk-tile.broken .fig{filter:grayscale(1) sepia(.3);opacity:.5}.bk-tile.broken .bk-bar>i{background:var(--bad)}
+.bk-medals{position:absolute;top:2px;left:4px;color:#b8860b;font:700 12px/1 Alegreya,serif;letter-spacing:-1px;-webkit-text-stroke:3px #f8f2e3;paint-order:stroke fill;pointer-events:none}
+.bk-marks{position:absolute;inset:0;pointer-events:none}
+.bk-sign{display:inline-grid;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px #2a2118}
+.bk-sign svg{width:100%;height:100%}
+.bk-tile>.bk-sign,.bk-marks>.bk-sign{position:absolute;top:2px;right:2px;pointer-events:auto}
+.bk-tile.busy .bk-look{background:#ecdcb44d}
+
+/* Кнопки приказов книги: латунь; включённая — золотая, нельзя — бледная */
+.bk-act{min-width:0;min-height:0;padding:4px 10px;border:1.5px solid #b8924c;border-radius:16px;background:#fbf6e9;color:var(--ink);font:700 15px/1.2 var(--sc);cursor:pointer;white-space:nowrap}
+.bk-act:hover{background:#f3e6c6}
+.bk-act.on{border-color:#7d4f14;background:radial-gradient(circle at 35% 30%,#f7dfa0,var(--gold) 75%);box-shadow:0 1px 2px #0004}
+.bk-act.pale{opacity:.6;filter:saturate(.2);color:#8a7c60}
+.bk-act.danger{border-color:var(--bad);background:var(--bad);color:#fff}
+.bk-tile>.bk-act.up{position:absolute;right:2px;bottom:12px;width:26px;height:26px;padding:0;border-radius:50%;font-size:12px;line-height:1}
+
+/* Отряды: строка — фигура, кто и где, чем занят, кнопки */
+.bk-units{display:grid;grid-template-columns:minmax(0,1fr);gap:0 28px}
+.bk-unit{display:grid;grid-template-columns:64px minmax(0,1fr) auto;grid-template-areas:"fig who doing" "fig acts acts";align-items:center;gap:2px 10px;padding:4px 0;border-bottom:1px solid var(--thin)}
+.bk-unit>.bk-look{grid-area:fig;padding:2px}.bk-unit .bk-look .fig{width:56px;height:64px}
+.bk-who{grid-area:who;display:flex;flex-direction:column;min-width:0}.bk-who b{font:700 19px/1.1 var(--sc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bk-who small{color:#6f624a;font-size:15px}
+.bk-doing{grid-area:doing;display:flex;align-items:center;gap:4px;font-size:18px}.bk-doing.soft{color:#6f624a;font-style:italic}
+.bk-acts{grid-area:acts;display:flex;gap:8px}
+.bk-unit.gone>.bk-look,.bk-unit.gone .bk-who{opacity:.45}
+
+@media (min-width:1000px){
+  .eco.ledger{display:flex;padding:4px max(18px,50% - 700px) 10px}
+  .ledger .etabs{gap:30px;border-bottom:3px double #cdb98c;padding:0 6px}
+  .bk-say{margin:6px 6px 0}
+  /* Области сеткой; большая — на две или три колонки, чтобы не тянуться вниз */
+  .bk-body{display:flex;flex-direction:row;flex-wrap:wrap;align-content:flex-start;align-items:flex-start;gap:10px 36px;padding:10px 4px}
+  .bk-group{width:calc((100% - 72px) / 3)}
+  /* Поздняя партия: больше 24 плиток — мельче, чтобы всё легло в один экран */
+  .bk-body.dense .bk-tile{width:80px}.bk-body.dense .bk-look .fig{width:68px;height:68px}.bk-body.dense .bk-bar{width:56px}.bk-body.dense .bk-tile>.bk-act.up{width:26px;height:26px;font-size:12px}
+  .bk-body.dense .bk-group.wider{width:calc((100% - 72px) / 3 * 2 + 36px)}
+  .bk-group.wide{width:calc((100% - 72px) / 3 * 2 + 36px)}.bk-group.wider{width:100%}
+  .bk-tile{width:100px}.bk-look .fig{width:88px;height:88px}.bk-look span.fig .ico{width:80px;height:80px}.bk-bar{width:68px;height:6px}
+  .bk-medals{font-size:15px}.bk-tile>.bk-act.up{width:30px;height:30px;font-size:14px;bottom:14px}
+  .bk-place{font-size:23px}.bk-place .ico{width:38px;height:38px}
+  .bk-units{grid-template-columns:repeat(auto-fill,minmax(400px,1fr))}
+  .bk-body:has(>.bk-units),.bk-body:has(>.bk-empty){display:block}
+  .bk-unit{grid-template-areas:"fig who acts" "fig doing acts"}.bk-doing{justify-self:start;font-size:16px}
+}
