@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { REGIMENTS, SHIP_KINDS, TECHS } from '@imp/rules/content';
+import { LINE, REGIMENTS, SHIP_KINDS, TECHS } from '@imp/rules/content';
 import type { Shelf } from '@imp/rules/modules/stock';
 import { check, seenOf } from '../src/draft.ts';
 import { FLEET, GROUPS } from '../src/economyKinds.ts';
@@ -54,16 +54,14 @@ test('Хозяйство: «+» считает все приказы вмест�
   assert.equal(fits(seenOf(many), taught, many.me, levies, 2), false);
 });
 
-test('Хозяйство: один вид на род, на верфи — четыре линии, по кораблю в эпоху, — новейший открытый, иначе самый старый оттиском, если он не из будущей эпохи; следующих не видно; известны все науки — закрытых нет', () => {
+test('Хозяйство: один вид на род, на верфи — четыре линии, по кораблю в эпоху, — новейший открытый, иначе самый старый бледным, с наукой; следующих не видно; известны все науки — закрытых нет', () => {
   const p = party({});
   const kinds = GROUPS.Армия.kinds(seenOf(p), p.me);
   const arms = kinds.map(({ of }) => REGIMENTS[of as keyof typeof REGIMENTS].arm);
   assert.equal(new Set(arms).size, arms.length);
   assert.ok(kinds.some(({ of, tech }) => of === 'levies' && !tech) && !kinds.some(({ of }) => of === 'calivermen'));
-  assert.equal(kinds.length, 7);
-  assert.ok(!kinds.some(({ of }) => of === 'harquebusiers'));
-  const lancer = party({}, { known: ['organisedRegiments'] });
-  assert.ok(GROUPS.Армия.kinds(seenOf(lancer), lancer.me).some(({ of, tech }) => of === 'harquebusiers' && tech));
+  assert.deepEqual(arms, [...LINE]);
+  assert.deepEqual(kinds.filter(({ tech }) => tech).map(({ of }) => of), ['harquebusiers', 'horseArtillery']);
   const ships = GROUPS.Флот.kinds(seenOf(p), p.me).map(({ of, tech }) => `${of}${tech ? '?' : ''}`);
   assert.deepEqual(ships, ['carrack', 'fluyte?', 'sloop?', 'galleon?']);
   const wise = party({}, { known: Object.keys(TECHS) });

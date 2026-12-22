@@ -14,7 +14,7 @@
 | Полки и корабли: плитки, приказы, сон, смелость | [forces](docs/forces.md) | `forceOrders.ts`, `forceCard.ts`, `troopPanel.ts`, `forceSleep.ts` |
 | «Книга»: армия, флот, отряды, земли, державы | [book](docs/book.md) | `bookScreen.ts`, `bookRows.ts`, `lands.ts`, `powers.ts` |
 | «Хозяйство»: завод, склад, труд | [economy](docs/economy.md) | `economyScreen.ts`, `plantPage.ts`, `economyOrders.ts`, `economyLimits.ts` |
-| Найм: казарма, верфь, рабочие, отряды | [hire](docs/hire.md) | `hirePage.ts`, `economyKinds.ts`, `economyStage.ts` |
+| Найм: казарма, верфь, рабочие, отряды | [hire](docs/hire.md) | `hirePage.ts`, `hireRoster.ts`, `hireDuels.ts`, `economyKinds.ts` |
 | Еда | [food](docs/food.md) | `foodBudget.ts`, `foodWindow.ts` |
 | «Перевозка», трюмы | [haul](docs/haul.md) | `haulScreen.ts`, `haul.ts`, `holdSplit.ts`, `freight.ts` |
 | «Рынок», быстрая продажа | [market](docs/market.md) | `marketScreen.ts`, `tradeOrders.ts`, `quickSale.ts` |

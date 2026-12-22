@@ -52,9 +52,10 @@ export function economyScreen(first: Party, actions: EconomyActions, exits: Shel
 
   function show(now: Party): void {
     party = now;
-    const parts = section === 'Мастерские' ? plantPage(now, frame) : hiring.parts(now, section, frame, () => show(party));
+    const title = SECTIONS.find(([id]) => id === section)![1];
+    const parts = section === 'Мастерские' ? plantPage(now, frame) : hiring.parts(now, section, title, frame, () => show(party), { make: () => go('Мастерские'), recruit: () => go('Рабочие') });
     view.show(now, {
-      title: SECTIONS.find(([id]) => id === section)![1],
+      title,
       sections: SECTIONS.map(([id, name, sign]) => ({ name, sign, on: id === section, go: () => go(id) })),
       ...parts,
     });

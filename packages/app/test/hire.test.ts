@@ -1,0 +1,114 @@
+// Найм: «силён» и «слаб» — из боя движка, тексты — по правилам.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { FORT_WORK, LEVEL_WORK, LINE, PORT_WORK, RAIL_WORK, REGIMENTS, REGIMENT_KINDS, SHIPS, SHIP_KINDS, TECHS, WORKERS, WORKER_LEVELS, CARRY, roadWork, type ShipKind } from '@imp/rules/content';
+import { battle } from '../../rules/src/modules/navy/battle.ts';
+import { seenOf } from '../src/draft.ts';
+import { HULLS, HULL_IDS, eraNow, eraOf, hullOf } from '../src/economyKinds.ts';
+import { withCount } from '../src/economyOrders.ts';
+import type { Scene } from '../src/economyParts.ts';
+import { costOf, lackOf, roomFor } from '../src/hireDeal.ts';
+import { SEA, SEA_EDGE, duel, edge, eraFor, kindIn } from '../src/hireDuels.ts';
+import { roster, type HireSection } from '../src/hireRoster.ts';
+import { ARM_WHY, HULL_TEXT, UNIT_TEXT, WORKER_TEXT } from '../src/hireTexts.ts';
+import { begin, findWorld, type Party } from '../src/party.ts';
+
+/** Партия, где у игрока известны науки `known`, а на складе всего по `stock`. */
+function party(known: readonly string[] = [], stock?: number): Party {
+  const found = findWorld(1);
+  const p = begin(found, found.made.options.powers[0]!);
+  const { modules } = p.game.state as unknown as { modules: Record<string, Record<string, Record<string, unknown>>> };
+  const shelf = modules.stock![p.me]!;
+  const next = { ...modules, technology: { ...modules.technology, [p.me]: { ...modules.technology![p.me], known } }, stock: { ...modules.stock, [p.me]: stock === undefined ? shelf : Object.fromEntries(Object.keys(shelf).map((good) => [good, stock])) } };
+  return { ...p, game: { ...p.game, state: { ...p.game.state, modules: next as unknown as Party['game']['state']['modules'] } } };
+}
+const scene = (p: Party): Scene => ({ seen: seenOf(p), me: p.me, draft: p.draft, set: () => {}, preview: () => {} });
+
+test('Найм: таблица морских боёв совпадает с движком — 1–3 на 1–3 между кораблями одной эпохи', () => {
+  const fleet = (kind: ShipKind, n: number, id: string) => Array.from({ length: n }, (_, i) => ({ id: id + i, kind, damage: 0, medals: 0 }));
+  const sum = (all: readonly number[]): number => all.reduce((a, b) => a + b, 0);
+  const won = (x: ShipKind, y: ShipKind): number => [1, 2, 3].reduce((all, n) => {
+    const { a, b } = battle(fleet(x, n, 'a'), fleet(y, n, 'b'));
+    return all + (sum(b) - sum(a)) / n / 3;
+  }, 0);
+  for (const kind of SHIP_KINDS) {
+    const era = (HULLS[hullOf(kind)] as readonly ShipKind[]).indexOf(kind);
+    const rows = HULL_IDS.map((id) => HULLS[id][era]!).filter((foe) => foe !== kind).map((foe) => ({ foe, by: won(kind, foe) }));
+    assert.deepEqual([...SEA[kind].beats].sort(), rows.filter((r) => r.by >= SEA_EDGE).map((r) => r.foe).sort(), kind);
+    assert.deepEqual([...SEA[kind].fears].sort(), rows.filter((r) => r.by <= -SEA_EDGE).map((r) => r.foe).sort(), kind);
+  }
+});
+
+test('Найм: полк сравнивают с полками той же эпохи; кто силён, того другой боится; считается один раз', () => {
+  assert.equal(eraFor('pikemen', 4), 1);
+  assert.equal(eraFor('bowmen', 3), 3);
+  assert.equal(eraFor('lancers', 1), 2);
+  assert.equal(kindIn('lightArtillery', 1), undefined);
+  assert.equal(duel('guards', 4), duel('guards', 4));
+  for (const kind of REGIMENT_KINDS) {
+    const era = eraFor(kind, eraOf(kind));
+    const { beats, fears } = duel(kind, era);
+    for (const foe of beats) assert.ok(-edge(foe, kind) > 0 || edge(kind, foe) > 0, `${kind} и ${foe}`);
+    assert.ok(![...beats, ...fears].includes(kind));
+    // Прочие роды эпохи: у обычных полков ответы двух сторон зеркальны; тяжёлая пушка — своим счётом (Ч15).
+    if (REGIMENTS[kind].arm !== 'heavyArtillery') for (const foe of beats) if (REGIMENTS[foe].arm !== 'heavyArtillery') assert.ok(duel(foe, era).fears.includes(kind), `${foe} боится ${kind}`);
+  }
+});
+
+test('Найм: слова «равных нет», «всех слабее», «не бьёт никого» верны бою', () => {
+  const at = (arm: (typeof LINE)[number], era: number) => duel(kindIn(arm, era)!, era);
+  for (const arm of LINE)
+    ARM_WHY[arm].forEach((why, i) => {
+      const kind = kindIn(arm, i + 1);
+      assert.equal(!!why, !!kind, `${arm} ${i + 1}`);
+      if (!why) return;
+      const { beats, fears } = at(arm, i + 1);
+      assert.equal(/не бьют никого|слабее всех/.test(why[0]), !beats.length, `силён: ${kind}`);
+      assert.equal(/Равных|не уступает никому/.test(why[1]), !fears.length, `слаб: ${kind}`);
+      const said = /Удар (\d+)/.exec(why[0])?.[1];
+      if (said) assert.equal(REGIMENTS[kind!].melee, Number(said), kind);
+    });
+  assert.equal(Math.max(...REGIMENT_KINDS.map((k) => REGIMENTS[k].melee)), REGIMENTS.carbineers.melee);
+  // Тяжёлая пушка сильна стоя и слаба в атаке; пехоту последней эпохи она не держит и в обороне.
+  assert.deepEqual(duel('siegeArtillery', 4).beats.filter((k) => /Infantry/.test(REGIMENTS[k].arm)), []);
+  assert.equal(duel('royalArtillery', 2).beats.length, LINE.length - 1);
+  for (const [big, light] of [['fluyte', 'carrack'], ['indiaman', 'trader'], ['steamship', 'clipper']] as const) assert.ok(SHIPS[big].hull > SHIPS[light].hull && SHIPS[big].holds > SHIPS[light].holds, HULL_TEXT.bigTrader.why[0]);
+});
+
+test('Найм: числа в словах об отрядах и рабочих — из правил', () => {
+  assert.deepEqual([LEVEL_WORK[1]!.cost, roadWork('g', 'g').cost, PORT_WORK.cost], [{ lumber: 1, castIron: 1 }, { lumber: 1, castIron: 1 }, { lumber: 5, castIron: 5 }], UNIT_TEXT.engineer.needs[1]);
+  assert.deepEqual([RAIL_WORK.cost, CARRY.rail], [{ lumber: 1, steel: 1 }, 4], UNIT_TEXT.railBuilder.needs[1]);
+  assert.ok(FORT_WORK[2]!.cost.bronze);
+  assert.deepEqual(WORKER_LEVELS.map((level) => WORKERS[level].labor), [1, 4, 6, 8], WORKER_TEXT.master.gives[1]);
+  assert.deepEqual(WORKERS.apprentice.cost, { paper: 1, money: 100 });
+  for (const level of WORKER_LEVELS.slice(1)) assert.deepEqual([WORKERS[level].luxury], WORKER_TEXT[level].needs[0]);
+});
+
+test('Найм: ряд раздела держит род, а вид в нём меняет наука; закрытый назван наукой', () => {
+  const names = (section: HireSection, p: Party) => roster(section, seenOf(p), p.me);
+  const [young, wise] = [party(), party(Object.keys(TECHS))];
+  assert.deepEqual(names('Армия', young).map((r) => r.id), [...LINE]);
+  assert.deepEqual(names('Армия', wise).map((r) => r.id), [...LINE]);
+  assert.deepEqual([eraNow(seenOf(young), young.me), eraNow(seenOf(wise), wise.me)], [1, 4]);
+  const heavy = names('Армия', wise).find((r) => r.id === 'heavyInfantry')!;
+  assert.deepEqual([heavy.name, heavy.kind], ['тяжёлая пехота', 'гвардия']);
+  assert.deepEqual(names('Рабочие', young).map((r) => !!r.tech), [false, true, true, true]);
+  for (const section of ['Армия', 'Флот', 'Рабочие', 'Отряды'] as const)
+    for (const p of [young, wise]) {
+      const all = names(section, p);
+      for (const one of all) for (const id of [...one.pals.ids, ...one.up.faces.map((f) => f.id), ...one.down.faces.map((f) => f.id)]) assert.ok(all.some((r) => r.id === id), `${one.id} → ${id}`);
+    }
+});
+
+test('Найм: «можно ещё» считает все приказы хода вместе, а нехватка называет товар и число', () => {
+  const p = party(['apprenticeWorkers'], 3);
+  const [levies, pupil] = [{ order: 'enlist', of: 'levies' }, { order: 'train', of: 'apprentice' }] as const;
+  assert.deepEqual(costOf(levies), { peasant: 1, cloth: 1 });
+  assert.deepEqual(costOf(pupil), { peasant: 1, paper: 1, money: 100 });
+  assert.equal(roomFor(scene(p), levies), 3);
+  const after = { ...p, draft: withCount(seenOf(p), p.draft, p.me, levies, 3) };
+  assert.equal(roomFor(scene(after), levies), 0);
+  assert.deepEqual(lackOf(scene(after), levies), { code: 'cloth', n: 1 });
+  assert.deepEqual(lackOf(scene(p), { order: 'build', of: 'carrack' }), { code: 'lumber', n: SHIPS.carrack.cost.lumber - 3 });
+  assert.equal(lackOf(scene(p), levies), null);
+});
