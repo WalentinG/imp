@@ -64,7 +64,7 @@
 .hl-uses{display:grid;gap:14px;width:100%;padding:0 4px}
 
 /* Таблички */
-.hl-lost{display:grid;justify-items:center;gap:1px;padding:3px 5px;border-radius:6px;line-height:1}.hl-lost:hover{background:#fff}
+.hl-lost{display:grid;justify-items:center;gap:1px;padding:3px 2px;border-radius:6px;line-height:1}.hl-lost:hover{background:#fff}
 .hl-lost>span{display:flex;align-items:center}.hl-lost .fig{width:30px;height:30px}.hl-lost b{margin-left:3px;color:var(--loss);font-size:19px}
 .hl-lost>small{color:var(--soft);font-size:14px;white-space:nowrap}
 .hl-auto{margin-left:auto}.hl-auto.on{box-shadow:inset 0 0 0 3px #7a1f12,0 0 0 2px #fff0bd}

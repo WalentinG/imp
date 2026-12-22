@@ -6,6 +6,7 @@ import { CIVILIANS, type CiviliansState } from '@imp/rules/modules/civilians';
 import { POLITICS, capitalOf, cellsOf, type PoliticsState } from '@imp/rules/modules/politics';
 import type { Booking } from '@imp/rules/modules/transport';
 import { seenOf } from '../src/draft.ts';
+import { plannedFreight } from '../src/freight.ts';
 import { HAUL_COLUMNS, haulRows, holdUse, moves } from '../src/haulRows.ts';
 import { withHold } from '../src/holdSplit.ts';
 import { begin, findWorld, type Party } from '../src/party.ts';
@@ -65,4 +66,14 @@ test('«Перевозка»: у того, чего нет, сказано, чт
   const rows = haulRows(seenOf(party), [], party.me);
   assert.equal(rows.get('gold')!.opens, 'Новый Свет');
   for (const good of ['sugar', 'lumber', 'steel'] as const) assert.ok(rows.get(good)!.opens.length > 3, good);
+});
+
+test('П9, Щ12: «не хватило трюмов» — ровно то, что осталось в портах, и когда все корабли в море', () => {
+  const party = busy();
+  const seen = seenOf(party);
+  for (const holds of [0, 2]) {
+    const left = plannedFreight(seen, party.me, { split: null, holds }).lost.find((l) => l.why === 'holds')!;
+    const waiting = [...haulRows(seen, [], party.me).values()].reduce((sum, r) => sum + r.waiting, 0);
+    assert.equal(Object.values(left.goods).reduce((sum, n) => sum + n, 0), waiting - holds);
+  }
 });

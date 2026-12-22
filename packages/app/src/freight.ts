@@ -2,12 +2,12 @@
 // Перевозка в движке без кораблей на карте: здесь только порт, откуда, и столица, куда. DOM нет.
 import type { Game, GameEvent, PowerId } from '@imp/rules';
 import type { CellId } from '@imp/rules/board';
-import { GOODS, type Bundle, type Good } from '@imp/rules/content';
+import { GOODS, isRich, type Bundle, type Good } from '@imp/rules/content';
 import { CIVILIANS, yieldOf, type CiviliansState } from '@imp/rules/modules/civilians';
 import { NAVY, holdsOf, type Caught, type NavyState } from '@imp/rules/modules/navy';
-import { POLITICS, capitalOf, type PoliticsState } from '@imp/rules/modules/politics';
+import { POLITICS, capitalOf, minorsLeft, type PoliticsState } from '@imp/rules/modules/politics';
 import { TECHNOLOGY, type TechnologyState } from '@imp/rules/modules/technology';
-import { ways, type Booking, type PortCargo, type Riches, type Shipment } from '@imp/rules/modules/transport';
+import { ways, waysIn, type Booking, type PortCargo, type Riches, type Shipment } from '@imp/rules/modules/transport';
 import { forecast } from './haul.ts';
 import { provinceName } from './places.ts';
 import { powerName } from './words.ts';
@@ -79,26 +79,29 @@ function capitalName(seen: Game, me: PowerId): string {
   return capital === undefined ? powerName(me) : placeOf(seen, me, capital).name;
 }
 
-/** П5, П6: пропадающее своих клеток — нет пути или мал уровень; остаток при полных трюмах — трюмы. */
-/** `own` — трюмы делит игрок: что в порту не влезло в его деление, пропало из-за трюмов, даже если трюм свободен. */
-function causes(seen: Game, me: PowerId, lost: Bundle, holds: number, used: number, own = false): Lost[] {
+/** П5, П6: `left` осталось в портах без трюма; прочее пропадающее — нет пути или мал уровень. */
+function causes(seen: Game, me: PowerId, lost: Bundle, left: Bundle): Lost[] {
   const m = seen.state.modules;
   const land = m[CIVILIANS] as CiviliansState;
   const roads = ways(seen.board, m[POLITICS] as PoliticsState, land, m[TECHNOLOGY] as TechnologyState, me);
   const road: Tally = {};
-  const level: Tally = {};
   for (const [cell, link] of roads) {
     const made = yieldOf(seen.board, land, cell);
     if (!made) continue;
     const best = Math.max(link.land, link.water);
-    put(best ? level : road, made.good, made.amount - Math.min(made.amount, best));
+    if (!best) put(road, made.good, made.amount);
   }
-  const fit = (t: Tally): Tally => Object.fromEntries(Object.entries(t).map(([g, n]) => [g, Math.min(n!, lost[g as Good] ?? 0)]).filter(([, n]) => n)) as Tally;
+  // Й32: богатства своей земли в чужой стране — до порта этой страны.
+  if (Object.values(land.lots).includes(me))
+    for (const country of minorsLeft(seen.state.settings, m[POLITICS] as PoliticsState))
+      for (const [cell, way] of waysIn(seen.board, m[POLITICS] as PoliticsState, land, m[TECHNOLOGY] as TechnologyState, country)) {
+        const made = land.lots[cell] === me && !way.water ? yieldOf(seen.board, land, cell) : null;
+        if (made && isRich(made.good)) put(road, made.good, made.amount);
+      }
+  const stuck = minus(lost, left);
+  const fit = (t: Tally): Tally => Object.fromEntries(Object.entries(t).map(([g, n]) => [g, Math.min(n!, stuck[g as Good] ?? 0)]).filter(([, n]) => n)) as Tally;
   const byRoad = fit(road);
-  const byLevel = fit(level);
-  const rest = minus(minus(lost, byRoad), byLevel);
-  const full = own || (holds > 0 && used >= holds);
-  const out: Lost[] = [{ why: 'road', goods: byRoad }, { why: 'level', goods: full ? byLevel : { ...byLevel, ...addUp(byLevel, rest) } }, { why: 'holds', goods: full ? rest : {} }];
+  const out: Lost[] = [{ why: 'road', goods: byRoad }, { why: 'level', goods: minus(stuck, byRoad) }, { why: 'holds', goods: left }];
   return out.filter((l) => !empty(l.goods));
 }
 
@@ -106,7 +109,9 @@ function causes(seen: Game, me: PowerId, lost: Bundle, holds: number, used: numb
 export function plannedFreight(seen: Game, me: PowerId, plan?: { readonly split: Bundle | null; readonly holds: number }): Freight {
   const { shipment, ports } = plan ? forecast(seen, me, plan.split, plan.holds) : forecast(seen, me);
   const holds = plan?.holds ?? holdsOf(seen.state.modules[NAVY] as NavyState, me);
-  return { holds, used: shipment.holdsUsed, capital: capitalName(seen, me), ports: portsOf(seen, me, ports), land: shipment.byLand, lost: causes(seen, me, shipment.lost, holds, shipment.holdsUsed, (plan?.split ?? null) !== null) };
+  // Весь груз портов: трюмов хватило бы на всё.
+  const left = minus(forecast(seen, me, null, Number.MAX_SAFE_INTEGER).shipment.byWater, shipment.byWater);
+  return { holds, used: shipment.holdsUsed, capital: capitalName(seen, me), ports: portsOf(seen, me, ports), land: shipment.byLand, lost: causes(seen, me, shipment.lost, left) };
 }
 
 /** После хода: что отгрузили порты (`transport/booked`), что приехало, что перехватили и что пропало. Не было перевозки — null. */

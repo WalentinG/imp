@@ -102,7 +102,7 @@ export function haulScreen(actions: HaulActions, exits: ShellExits): HaulScreen 
       view.show(party, {
         ...common, left: needRoll(seen, draft, me, actions.food), right: shipRoll(use, split),
         page: el('div', { className: 'hl-sheet' }, ...HAUL_COLUMNS.map((goods) => el('div', {}, ...goods.map((good) => line(rows.get(good)!))))),
-        leftTag: [el('h3', { textContent: 'Пропадёт' }), ...(lost.length ? losses(2) : [el('span', { className: 'hl-calm', textContent: 'ничего — всё доедет' })])],
+        leftTag: [el('h3', { textContent: 'Пропадёт' }), ...(lost.length ? losses(lost.length > 2 ? 1 : 2) : [el('span', { className: 'hl-calm', textContent: 'ничего — всё доедет' })])],
         rightTag: [el('h3', { textContent: 'Трюмы' }), el('span', { className: 'hl-calm', textContent: split.own ? 'делите вы' : 'поровну, сами' }), auto],
       });
       return;

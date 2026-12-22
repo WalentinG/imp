@@ -69,7 +69,7 @@ export function lostRows(lost: readonly Lost[], fix: (why: Why) => void, holdsFi
     const all = Object.entries(goods).filter(([, n]) => n).sort(([, a], [, b]) => b! - a!);
     const said = `${titled(WHY[why])}: ${all.map(([good, n]) => `${word('good', good)} ${n}`).join(', ')}`;
     const b = named(button('', () => fix(why), 'sh-bare hl-lost'), `${said} — ${LEADS[why] ?? holdsFix}`);
-    b.append(el('span', {}, ...all.slice(0, limit).map(([good]) => figure('goods', good)), el('b', { textContent: `−${all.reduce((sum, [, n]) => sum + n!, 0)}` })), el('small', { textContent: `${SHORT[why]} ›` }));
+    b.append(el('span', {}, ...all.slice(0, limit).map(([good]) => figure('goods', good)), el('b', { textContent: `−${all.reduce((sum, [, n]) => sum + n!, 0)}` })), el('small', { textContent: `${SHORT[why]}${lost.length > 2 && limit < 2 ? '' : ' ›'}` }));
     return b;
   });
 }
