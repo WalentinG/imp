@@ -54,6 +54,7 @@
 .food .fdeeds{display:flex;flex-wrap:wrap;gap:10px}
 @media (max-width:899px){.food .fcards,.food .fpair{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:499px){.tree-veil .food{--rim:14px;padding:10px 10px 12px;gap:8px}
+  .food .fc-first{padding:1px 6px;font-size:11px;letter-spacing:-.02em}
   .food .fcard{padding:6px 10px;gap:8px}.food .fcard>.fig,.food .fcard>.fig .ico{width:52px;height:52px}.food .fc-stock{font-size:32px}.food .fc-side{grid-auto-flow:column;gap:10px}
   .food .fbox{padding:8px 10px}.food .fw-pics img.fig{height:44px}.food .fw-row{gap:10px}.food .fw-sum b{font-size:32px}
   .food .fx-row{gap:4px}.food .flux{padding:4px 2px}.food .flux img.fig{height:38px}.food .flux .fig .ico{width:28px;height:28px}.food .flux small,.food .flux b{font-size:11px}.food .fdead small{margin-left:0}}
