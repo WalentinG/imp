@@ -34,9 +34,13 @@
 ## Команды
 
 ```
-cd packages/app && node --test test/<имя>.test.ts   # в работе: тесты своего экрана, имена — в его документе
-npm run typecheck -w @imp/app
-npm test -w @imp/app        # типы и все тесты пакета
+cd packages/app
+npm run test:screen -- market # в работе: типы и тесты одного экрана
+npm test                      # типы и все тесты пакета
+
+# сборка — из корня
 npm run build -w @imp/atlas # сперва она: dist/map.js, карта, 11 МБ
 npm run build -w @imp/app   # dist/: index.html, *.css, app.js, icons.webp, art/, fonts/, sounds/, map.js; на Pages — /play/
 ```
+
+Тема для `test:screen` — начало имени файла в `test/`, можно несколько: `-- market quickSale offers`; незнакомая — ошибка со списком. Имена тестов — в документе экрана. Мир в тестах бери из `test/world.ts`, а не `findWorld` из `src/party.ts`.
