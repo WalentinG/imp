@@ -50,8 +50,8 @@ const PAINT={
  lot(s){things.stake(s.color)},
  fort(s){plate(SHAPES.tower,'#75695d');text(s.count,0,5.5)},
  deposit(s,k){things.ore(s.ore,k)},
- plan(s){things.work(s.work)},
- work(s){things.work(s.work)}
+ plan(s,k){things.work(s.work,k)},
+ work(s,k){things.work(s.work,k)}
 };
 let board,signs=[],bands=[],tints=[];
 // Заливка страны по четвертям клеток: видна издали, где флаги и полосы уже мелкие.

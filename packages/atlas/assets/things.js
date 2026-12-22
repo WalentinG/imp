@@ -1,5 +1,5 @@
 'use strict';
-// Предметы партии на карте вместо значков: флаг, вымпел с числом, руда, межевой столб, начатая стройка. Кроме руды рисуются кодом, пока нет картинок («Предметы на карте» в PROMPTS.md).
+// Предметы партии на карте вместо значков: флаг, вымпел с числом, руда, межевой столб, начатая стройка. Руда и стройка используют спрайты.
 // Точка 0,0 — середина предмета, рост около 20–30 точек при клетке 64. Свет сверху слева, тень — справа внизу.
 function createThings({ctx,sprite,spriteAt,live}){
 const INK='#23170c';
@@ -56,23 +56,22 @@ function stake(color){
  shade(1,9,6,1.8);path('M-2.500 9V-7L0 -10L2.500 -7V9Z','#a5743f');path('M-2 8.500V-6.800L-.3 -9V8.500Z','#cb9a5e',0);
  cloth('M-3.300 -4.800H3.300L10.500 -3.500L8 -1.500L10.500 .8L3.300 -.6H-3.300Z',color)
 }
-const plank=(x,y,w,tone='#c8924f')=>{ctx.fillStyle=INK;ctx.fillRect(x-.6,y-.6,w+1.2,3.2);ctx.fillStyle=tone;ctx.fillRect(x,y,w,2);ctx.fillStyle='#ecc68a';ctx.fillRect(x,y,w,.6)};
-const log=(x,y,w)=>{path(`M${x} ${y-2}H${x+w}V${y+2}H${x}Z`,'#8a5a2e',.7);line(`M${x+1.500} ${y-1}H${x+w}`,'#b98246',.7);ctx.beginPath();ctx.ellipse(x,y,1.300,2,0,0,7);ctx.fillStyle='#e6c08a';ctx.fill();ctx.lineWidth=.6;ctx.strokeStyle=INK;ctx.stroke()};
-const beam=d=>{line(d,'#2b1a0c',3.4);line(d,'#b98246',2);line(d,'#e8bd7c',.7)};
-const WORKS={
- // Дорога и рельсы: брёвна и колышки разметки.
- road(){shade(0,8,13,3);log(-10,6,14);log(-7,2.500,14);log(-8.500,-1,13);pole('M9 8V-3');cloth('M9.500 -3L15 -1L9.500 1Z','#c0392b')},
- // Порт: сваи в воде и настил.
- port(){shade(0,8,13,3);for(const x of [-9,0,9])beam(`M${x} 9V-9`);plank(-13,-4,26);plank(-11,-.500,24,'#b57f42')},
- // Разведка: палатка.
- prospect(){shade(1,8.500,13,3);path('M-11 8L-1 -9L9 8Z','#d9c9a0');path('M-1 -9L4.500 -10.500L13 5.500L9 8Z','#b3a175');path('M-4 8L-1 -4L2 8Z','#3a2b1b',.6);line('M-11 8L-13.500 9.500M9 8L11 10','#e8dcc0',.8)}
-};
-// Стройка: леса, доски под ними.
-function scaffold(){
- shade(0,12,15,3.500);
- beam('M-10 11V-15M0 11V-17M10 11V-15M-12.500 -10.500H12.500M-12.500 -2H12.500M-10 -2L0 -10.500M10 -2L0 -10.500M-10 7L0 -2L10 7');
- plank(-13,11.500,15);plank(-11,9,13);plank(-12,6.500,11)
+// Размер ограничен прежним рисунком, низ остаётся на прежней высоте.
+function drawWork(name,width,height,bottom,k){
+ const item=sprite['thing-'+name],img=item.image;
+ const scale=Math.min(width/img.width,height/img.height);
+ const w=img.width*scale,h=img.height*scale;
+ ctx.drawImage(spriteAt(item,w*k*live.zoom*live.dpr),-w/2,bottom-h,w,h)
 }
-const work=kind=>(WORKS[kind==='rail'?'road':kind]||scaffold)();
+const WORKS={
+ road(k){shade(0,8,13,3);drawWork('roadwork',28,20,8,k)},
+ port(k){shade(0,8,13,3);drawWork('portwork',27,21,10,k)},
+ prospect(k){shade(1,8.500,13,3);drawWork('camp',27,21,10,k)}
+};
+function scaffold(k){
+ shade(0,12,15,3.500);
+ drawWork('scaffold',28,32,14,k)
+}
+const work=(kind,k=1)=>(WORKS[kind==='rail'?'road':kind]||scaffold)(k);
 return {flag,pennant,ore,stake,work};
 }
