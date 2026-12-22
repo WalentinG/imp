@@ -22,8 +22,8 @@ span.fig{display:grid;place-items:center}
 .ebody{flex:1;min-height:0;padding:10px 14px 20px;overflow:auto}
 /* Закрыто наукой: вдавленный оттиск без краски */
 .eco .shut h3{color:#7d6f55}
-.tech{display:flex;align-items:center;gap:6px;color:#6f624a;line-height:1.05}
-.tech .ico{width:28px;height:28px}
+:where(.eco) .tech{display:flex;align-items:center;gap:6px;color:#6f624a;line-height:1.05}
+:where(.eco) .tech .ico{width:28px;height:28px}
 /* «−», число, «+» */
 .eco .acts{display:flex;flex-wrap:nowrap;align-items:center;justify-content:center;gap:6px;margin:0}
 .eco .step{display:grid;flex:none;place-items:center;width:44px;min-width:0;height:44px;min-height:0;padding:0;border:0;border-radius:50%;background:url(art/shell/btn.webp) 50%/104%;box-shadow:0 2px 5px #0005;color:#2c1804;font-size:26px;font-weight:700;line-height:1}

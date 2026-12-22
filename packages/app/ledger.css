@@ -21,12 +21,12 @@
 /* Строка полка, корабля или отряда */
 .bk-row{display:grid;grid-template-columns:64px minmax(0,1fr) auto;grid-template-areas:"fig who acts" "fig hp hp" "scales scales scales";align-items:center;gap:6px 12px;padding:8px 12px;border:1px solid #e2d4b0;border-radius:10px;background:#fffdf6}
 .bk-row.ship{grid-template-areas:"fig who acts" "nums nums nums" "duty duty duty"}
-.bk-row.unit{grid-template-areas:"fig who acts" "fig doing doing"}
+.bk-row.crew{grid-template-areas:"fig who acts" "fig doing doing"}
 .bk-row>.bk-look{grid-area:fig;padding:0;border:0;background:none;cursor:pointer}.bk-row .bk-look .fig{width:64px;height:64px;object-fit:contain}
 .bk-who{grid-area:who;display:grid;justify-items:start;gap:2px;min-width:0}.bk-who>b{font:700 19px/1.1 Alegreya,serif}.bk-who>small{color:#6f624a;font-size:14px}
 .bk-state{display:inline-flex;align-items:center;gap:6px;padding:1px 10px;border-radius:12px;background:#f3e6c4;color:#6b4a12;font-size:14px}.bk-state.zz{background:#e2e8ef;color:#3e566d}.bk-state.busy{background:#e4ecdc;color:#2f5a2a}.bk-state.bad{background:#f4dcd6;color:var(--bad)}
 .bk-state .bk-sign{width:20px;height:20px}
-.bk-row.unit>.bk-state{grid-area:doing;justify-self:start}
+.bk-row.crew>.bk-state{grid-area:doing;justify-self:start}
 .bk-hp{grid-area:hp;display:grid;gap:2px;font-size:13px;color:#6f624a}.bk-hp>span{display:flex;align-items:center;gap:6px}.bk-hp .hp{flex:none;width:90px;height:8px}.bk-hp b{color:var(--ink);font-size:15px}
 .bk-hull{display:flex;align-items:center;gap:6px;font-size:13px;color:#6f624a}.bk-hull .hp{flex:none;width:90px;height:8px}.bk-hull b{color:var(--ink);font-size:15px}
 .bk-stars{color:#b8860b;font-style:normal;letter-spacing:1px}.bk-stars i{font-style:normal;color:#d8cba8}
@@ -56,7 +56,7 @@
   .bk-body{padding:10px 4px}
   .bk-row{grid-template-columns:64px 210px 190px minmax(0,1fr) 260px;grid-template-areas:"fig who hp scales acts"}
   .bk-row.ship{grid-template-columns:64px 200px 270px minmax(0,1fr) 260px;grid-template-areas:"fig who nums duty acts"}
-  .bk-row.unit{grid-template-columns:64px 240px minmax(0,1fr) 260px;grid-template-areas:"fig who doing acts"}
+  .bk-row.crew{grid-template-columns:64px 240px minmax(0,1fr) 260px;grid-template-areas:"fig who doing acts"}
   .bk-scales{grid-template-columns:repeat(3,1fr)}
 }
 
@@ -74,6 +74,6 @@
 .bk-veil .sheet{height:min(760px,calc(100dvh - 48px))}
 @media (max-width:699px){.game .card>.realm{flex:1 0 100%;margin:2px 0}.realm-tab{width:58px}.realm-tab .tpic,.realm-tab .tpic .ico,.realm-tab .tpic .fig{width:32px;height:32px}}
 @media (max-width:699px){.bk-veil .sheet{--rim:14px;width:calc(100vw - 12px);min-width:0;padding:10px 8px}.bk-veil h3{margin-left:6px}}
-@media (max-width:699px){.bk-veil .tome .etabs{gap:0;justify-content:space-between;flex-wrap:nowrap}.bk-veil .tome .etabs button{flex-direction:column;gap:1px;font-size:13px}.bk-veil .tome .etabs .tpic{width:28px;height:28px}.bk-veil .tome .etabs .bk-count{position:absolute;top:0;right:0}.bk-row{padding:6px 8px}.bk-acts{grid-area:auto;grid-column:1/-1;justify-content:flex-start}.bk-row .bk-look .fig{width:52px;height:52px}.bk-row{grid-template-columns:52px minmax(0,1fr)}.bk-row{grid-template-areas:"fig who" "hp hp" "scales scales"}.bk-row.ship{grid-template-areas:"fig who" "nums nums" "duty duty"}.bk-row.unit{grid-template-areas:"fig who" "doing doing"}}
+@media (max-width:699px){.bk-veil .tome .etabs{gap:0;justify-content:space-between;flex-wrap:nowrap}.bk-veil .tome .etabs button{flex-direction:column;gap:1px;font-size:13px}.bk-veil .tome .etabs .tpic{width:28px;height:28px}.bk-veil .tome .etabs .bk-count{position:absolute;top:0;right:0}.bk-row{padding:6px 8px}.bk-acts{grid-area:auto;grid-column:1/-1;justify-content:flex-start}.bk-row .bk-look .fig{width:52px;height:52px}.bk-row{grid-template-columns:52px minmax(0,1fr)}.bk-row{grid-template-areas:"fig who" "hp hp" "scales scales"}.bk-row.ship{grid-template-areas:"fig who" "nums nums" "duty duty"}.bk-row.crew{grid-template-areas:"fig who" "doing doing"}}
 .bk-veil .sheet{max-width:none}.bk-veil .eco .etabs{border-bottom:0}
 .bk-veil .sheet{grid-template-columns:minmax(0,1fr)}.bk-slot{min-width:0}

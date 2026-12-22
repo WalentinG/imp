@@ -35,8 +35,8 @@
 .rsay b{font-size:18px;font-weight:500;line-height:1.2;text-wrap:pretty}
 .line .to{flex:none;color:#b39a68;font:700 26px/1 var(--sc)}.line.leads:hover .to{color:var(--brass)}
 .line.hurt .rsay small{color:var(--bad);font-weight:700}
-.goods{display:flex;flex-wrap:wrap;gap:2px 14px}
-.goods .amt{display:flex;align-items:center;gap:2px;font-size:19px}.goods .fig,.goods .ico{width:30px;height:30px;margin:0;object-fit:contain}
+:where(.report) .goods{display:flex;flex-wrap:wrap;gap:2px 14px;margin:0 0 4px}
+:where(.report) .goods .amt{display:flex;align-items:center;gap:2px;font-size:19px}:where(.report) .goods .fig,:where(.report) .goods .ico{width:30px;height:30px;margin:0;object-fit:contain}
 .part.first .line{min-height:60px}
 .part.first .line .sig{width:58px;height:58px}
 .part.first .line .sig .ico,.part.first .line .sig .fig,.part.first .line .sig .sign,.part.first .line .sig .art .fig{width:54px;height:54px}
@@ -44,7 +44,7 @@
 .part.against{padding:8px 10px;border:1.5px solid #d9a79a;border-radius:12px;background:#f8e3dc}.part.against h3{border-color:#d9a79a;color:#9a3b2a;text-align:left}
 .sig .foe{position:absolute;right:-6px;bottom:-2px;padding:2px;border-radius:3px;background:#fff8e4;line-height:0}.part .line .sig .foe .flag{width:27px;height:18px}
 .part.first .rsay b{font-size:18px;font-weight:700}
-.calm{margin:24px 0;text-align:center;color:#6f624a;font-size:20px}
+:where(.report) .calm{margin:24px 0;text-align:center;color:#6f624a;font-size:20px}
 
 /* Кнопки: всегда видны внизу */
 .leave{display:flex;justify-content:center;gap:10px;padding-top:12px;z-index:1}

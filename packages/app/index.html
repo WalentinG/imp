@@ -23,7 +23,6 @@ button:disabled{opacity:.7;cursor:default}
 .danger{background:var(--bad);border-color:var(--bad);color:#fff;font-weight:600}
 .wide{display:block;width:100%;margin:8px 0;min-height:48px}
 .main{background:var(--sea);border-color:var(--sea);color:#fff;font-weight:600}
-.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .note{color:#666;margin:8px 0}.warn{color:var(--bad)}
 .game{display:flex;flex-direction:column}
 /* Золочёный багет со значками: `--rim` — толщина. Внутри бумага. */
@@ -81,12 +80,12 @@ header .who{min-height:40px;padding:0 6px;border:0;background:none;font-weight:7
 .place{display:flex;align-items:flex-start;gap:8px}.about{flex:1;min-width:0}.place h3{margin:4px 0;font:700 24px/1 'Alegreya SC',Alegreya,serif}.place p{color:var(--soft)}.place .does{margin-top:8px}.card .x{flex:none;width:40px;height:40px;padding:0}
 .card p{margin:0 0 4px}
 .gives{display:flex;align-items:center;gap:6px;margin:2px 0 6px}.gives .ico,.gives .fig{width:40px;height:40px;object-fit:contain}.gives .use .ico,.gives .use .fig{width:32px;height:32px}.gives .gv{display:inline-flex;flex-direction:column;align-items:center;gap:2px}.gives .to{color:var(--soft);font-size:20px}.pips{display:flex;gap:3px}.pips i{width:8px;height:8px;border-radius:50%;border:1px solid var(--soft)}.pips i.on{background:var(--ink,#3a2a1a);border-color:var(--ink,#3a2a1a)}.gives.maybe .ico{opacity:.45;width:32px;height:32px}.gives.maybe b{font-size:22px;color:var(--soft)}.gives button.use{padding:2px;border:1px solid transparent;border-radius:8px;background:none;line-height:0}.gives button.use:hover{border-color:var(--gold);background:#fff8e6}.lit{animation:lit 1.8s ease-out}@keyframes lit{0%,40%{box-shadow:0 0 0 3px var(--gold),0 0 18px var(--gold)}100%{box-shadow:0 0 0 0 transparent}}
-.card .main{background:var(--sea);border-color:var(--sea);color:#fff}.card .no{color:#777}.card .chip{display:inline-flex;align-items:center;gap:4px}.card .chip.on{border-color:var(--sea);box-shadow:inset 0 0 0 1px var(--sea)}
+.card .main{background:var(--sea);border-color:var(--sea);color:#fff}.card .no{color:#777}
 /* Отряд: фигура, имя, кнопки-значки; под ними работы плитками и строка выбранной */
 .unit{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 10px}
 .card .x{border:0;background:none;color:var(--soft);font-size:18px}
-.face{display:grid;place-items:end center;min-width:84px}.face .fig{height:96px;max-width:104px;object-fit:contain;object-position:bottom}
-.say{display:grid;align-content:center;gap:9px}.say h3{margin:0;font:700 24px/1 'Alegreya SC',Alegreya,serif}
+:where(.unit) .face{display:grid;place-items:end center;min-width:84px}:where(.unit) .face .fig{height:96px;max-width:104px;object-fit:contain;object-position:bottom}
+:where(.unit) .say{display:grid;align-content:center;gap:9px}:where(.unit) .say h3{margin:0;font:700 24px/1 'Alegreya SC',Alegreya,serif}
 .doing{display:flex;align-items:center;gap:12px;color:var(--soft)}.doing img{width:22px;height:22px}.doing b{color:var(--ink)}
 .costs{grid-column:1/-1;display:grid;align-content:start;gap:3px;color:var(--soft)}.costs .amt .fig,.costs .amt .ico,.costs .ico.drawn{width:26px;height:26px;object-fit:contain}.costs .amt b{color:var(--ink);font-size:16px}.costs .bad b{color:var(--bad)}.costs .off{filter:grayscale(1);opacity:.45}
 .sect{display:flex;align-items:baseline;gap:8px;margin-top:1px;font:600 16px 'Alegreya SC',Alegreya,serif;color:#173a46}.sect i{flex:1;border-bottom:1px solid #e3d3ae}.sect .right{font:13px Alegreya Sans,sans-serif;color:var(--soft)}
@@ -112,7 +111,7 @@ header .who{min-height:40px;padding:0 6px;border:0;background:none;font-weight:7
 .does{display:flex;gap:12px}.tool{position:relative}.tool b{position:absolute;top:-5px;right:-7px;min-width:20px;box-sizing:border-box;padding:0 5px;border-radius:10px;background:var(--bad);color:#fff;font-size:14px;line-height:20px}
 /* Карточка клетки: уровень, выработка, кто поднимет, перевозка */
 .about .where{margin:0 0 6px;font-size:15px}.cellfacts p{margin:4px 0 0;color:var(--soft)}.fact{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:4px 0;font-size:15px}.fact .pips i{width:10px;height:10px}.fact .amt{display:inline-flex;align-items:center;gap:2px}.fact .amt .fig{display:inline-grid;place-items:center;width:26px;height:26px;object-fit:contain}.fact .amt .fig .ico{width:24px;height:24px;margin:0}.fact .bill{gap:10px}.fact .amt b{font-size:16px}.fact .amt.bad b{color:var(--bad)}
-.fact .soft,.fact.soft{color:var(--soft)}.fact .then{display:inline-flex;align-items:center;gap:4px}.fact .then.off{filter:grayscale(1);opacity:.5}.fact .tech{display:inline-flex;align-items:center;gap:2px;font-weight:600;color:#4a3a1f}.fact .tech .ico{width:22px;height:22px;margin:0}
+.fact .soft,.fact.soft{color:var(--soft)}.fact .then{display:inline-flex;align-items:center;gap:4px}.fact .then.off{filter:grayscale(1);opacity:.5}.fact .tech{line-height:1.05;display:inline-flex;align-items:center;gap:2px;font-weight:600;color:#4a3a1f}.fact .tech .ico{width:22px;height:22px;margin:0}
 .fact .sign svg{display:block;width:24px;height:24px}.fact.bad>span:not(.sign){flex:1 1 100%}.fact.bad{padding:6px 8px;border-radius:8px;background:#f3d9cf;color:#9a3b2a}.fact.warn{color:#a8650f}.fact.work{justify-content:space-between}.gives .lvtext{margin-left:auto;font-weight:700;font-size:15px}
 .fact .go{display:inline-flex;white-space:nowrap;align-items:center;gap:4px;margin-left:auto;padding:2px 10px 2px 4px;border:1.5px solid #c9a865;border-radius:18px;background:#fffaf0;color:var(--ink);font:inherit;font-weight:700;cursor:pointer}.fact .go:hover{background:#efe3c4}.fact .go .fig{height:32px;max-width:34px;object-fit:contain}.fact .who{color:var(--soft)}
 /* Свободный режим: ждущие приказа фигурами, спящие строкой */
@@ -125,15 +124,13 @@ header .who{min-height:40px;padding:0 6px;border:0;background:none;font-weight:7
 .tile:hover{background:#efe3c4}.tile.on{background:#ecdcb4;box-shadow:inset 0 0 0 2px var(--gold)}.tile.shut .ico{filter:grayscale(1);opacity:.38}
 .troops{display:grid;gap:4px;margin-top:10px}.does>.tool.troops{margin:0}.hp{flex:1;height:8px;border-radius:4px;background:#ddd0b3;overflow:hidden;box-shadow:inset 0 0 0 1px #c7b48a}.hp span{display:block;width:var(--hp);height:100%;background:#5e8a3a}.hp.worn span{background:#c08a2a}.hp.low span{background:#b0381e}.medals{display:flex;gap:3px}.medals em{width:7px;height:7px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 1px #6b4a12}
 .ico.drawn{background:none}.drawn svg{display:block;width:100%;height:100%}
-@media (min-width:700px) and (max-height:500px){.unit{gap:8px 10px}.face{min-width:0}.face .fig{height:84px;max-width:88px}.say h3{font-size:20px}.does{gap:8px}.side .tool{width:40px;height:40px}}
+@media (min-width:700px) and (max-height:500px){.unit{gap:8px 10px}:where(.unit) .face{min-width:0}:where(.unit) .face .fig{height:84px;max-width:88px}:where(.unit) .say h3{font-size:20px}.does{gap:8px}.side .tool{width:40px;height:40px}}
 .mini{position:relative;box-sizing:border-box;border:3px solid #c98a1f;outline:1px solid #2a1707;box-shadow:0 1px 5px #0007;overflow:hidden}.mini{aspect-ratio:var(--r,2)}.mini svg{display:block;width:100%;height:100%}.mini i{position:absolute;box-sizing:border-box;border:2px solid #111;outline:1px solid #fff;pointer-events:none}
 .acts{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}
-.acts button{padding:8px 10px;min-height:40px}.acts .chip{padding:4px 8px;min-height:34px}
+.acts button{padding:8px 10px;min-height:40px}
 /* Лист иконок 7 × 9: какую показать, говорит icons.ts. */
 .ico{display:inline-block;width:26px;height:26px;margin-right:6px;vertical-align:middle;flex:none;background:url(icons.webp) 0 0/700% 900% no-repeat}
 .step{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.step+b{min-width:2ch;text-align:center}
-.goods{display:flex;flex-wrap:wrap;gap:4px 12px;margin:0 0 4px}.chip .ico{width:24px;height:24px;margin:0 2px 0 4px}.goods .ico{margin-right:3px}
-.chip .fig{display:inline-block;height:48px;margin:0 4px 0 6px;vertical-align:middle}
 /* Выбор у клетки: картинки приказов там, где коснулись */
 .tapmenu{position:absolute;z-index:3;box-sizing:border-box;max-width:min(300px,calc(100% - 16px));padding:8px;border:2px solid var(--gold);border-radius:14px;background:#fbf6e8;box-shadow:0 0 0 1px #2a1707,0 4px 14px #0009}
 .tapmenu>div{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}.tapmenu p{margin:2px 6px 4px;font-size:16px;text-align:center}.tapmenu p:last-child{margin-bottom:2px}
@@ -171,7 +168,7 @@ header .who{min-height:40px;padding:0 6px;border:0;background:none;font-weight:7
   .unit .say{display:flex;align-items:center;justify-content:space-between;gap:4px}.unit .does{gap:5px}.unit .tool{width:36px;height:36px}.unit .x{width:26px}.unit .doing{flex:1;gap:8px}
   .card:not(.lone) .waits,.lone .waits.done,.lone .waits h4,.lone .waits p,.waiter span{display:none}
   .lone .waits{display:flex;flex-direction:row-reverse;align-items:center;gap:6px;max-width:calc(100vw - 24px);padding:3px 4px 3px 8px;border:1px solid #7d4f14;border-radius:26px;background:#fbfaf5e6;box-shadow:0 1px 4px #0007}.lone .waiters{flex-wrap:nowrap;overflow-x:auto;gap:4px;margin:0}.lone .waiter{min-width:0;padding:0 2px;border:0;background:none}.lone .waiter .fig{height:44px;max-width:44px}
-  .card .tiles{display:flex;flex-wrap:wrap;gap:4px;margin:0}.card .tile{width:50px;height:48px}.card .tile .ico{width:40px;height:40px}.card .tile .fig{height:44px}.card .tile b{right:1px}.troop{grid-template-columns:44px minmax(0,1fr) 92px 26px;min-height:44px;gap:6px}.troop .fig{width:44px;height:40px}.troops{margin-top:6px}
+  .card .tiles{display:flex;flex-wrap:wrap;gap:4px;margin:0}.card .tile{width:50px;height:48px}.card .tile .ico{width:40px;height:40px}.card .tile .fig{height:44px}.card .tile b{right:1px}.troops{margin-top:6px}
 }
 @media (max-width:380px){.game>.strip{gap:5px;margin-left:6px;font-size:15px}.tools{gap:6px;margin-right:6px}.tools .tool{width:38px;height:38px}.mini{width:calc(100% - 104px);margin-right:96px}.card .tool{width:36px;height:36px}.card .x{width:24px}.unit .say h3{font-size:16px}.unit .say,.card .does{gap:6px}.unit{grid-template-columns:54px minmax(0,1fr) auto}.unit .face .fig{max-width:58px}}
 [hidden]{display:none!important}

@@ -64,7 +64,7 @@ button.plrow{width:100%;border:0;border-bottom:1px dotted #e2d6ba;background:non
 .froute{display:flex;align-items:center;gap:6px;font-size:18px}.froute .ico{width:32px;height:32px;margin:0}.froute i{color:#b39a68;font-style:normal;font-weight:700}.froute small{color:#6f624a;font-size:16px}
 .fgoods{display:flex;flex-wrap:wrap;gap:2px 12px}.fw{display:inline-flex;align-items:center;gap:2px;font:700 17px/1 var(--sc,serif)}.fw .fig,.fw .ico{width:30px;height:30px;margin:0;object-fit:contain}
 .fgoods.lost b{color:var(--bad)}
-.fland{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;color:#6f624a}.fland .ico{width:28px;height:28px;margin:0}.fland .fw .fig{width:24px;height:24px}
+:where(.tbook) .fland{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;color:#6f624a}:where(.tbook) .fland .ico{width:28px;height:28px;margin:0}:where(.tbook) .fland .fw .fig{width:24px;height:24px}
 .flosts{display:grid;gap:6px;padding:8px 12px;border-radius:6px;background:#a3341a0d;box-shadow:inset 0 0 0 1px #a3341a26}
 .flosts h4{margin:0;text-align:left;font:700 17px/1 var(--sc,serif);color:var(--bad)}
 .flost{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px}.flost small{color:#7c2b16;font-size:15px}

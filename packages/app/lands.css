@@ -6,7 +6,7 @@
 .lv{position:relative;display:block;height:8px;border:1px solid var(--brass);border-radius:5px;background:#ece1c8;box-shadow:inset 0 1px 3px #6b53304d;overflow:hidden}.lv>i{display:block;height:100%;background:linear-gradient(#8fb06a,#4f7a35)}
 
 /* Земли: итог хода, потом таблица областей */
-.lg{display:inline-flex;align-items:center;gap:2px;font-size:17px;font-weight:700}.lg .fig,.lg .ico{width:28px;height:28px;object-fit:contain}
+:where(.bpage) .lg{display:inline-flex;align-items:center;gap:2px;font-size:17px;font-weight:700}:where(.bpage) .lg .fig,:where(.bpage) .lg .ico{width:28px;height:28px;object-fit:contain}
 .lgs{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px}
 .ltotal{display:flex;flex-wrap:wrap;align-items:center;gap:6px 22px}
 .ltotal .lt{display:flex;align-items:center;gap:8px}.ltotal .lt>.ico{width:30px;height:30px}.ltotal .holds{margin-left:auto}

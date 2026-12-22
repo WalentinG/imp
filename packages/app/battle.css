@@ -24,6 +24,7 @@
 .battle .b-troops{display:grid;gap:2px}
 /* Полк строкой: фигура, имя и свойства, сила до и после, судьба */
 .battle .troop{display:grid;grid-template-columns:56px minmax(0,1fr) 86px 92px;align-items:center;gap:8px;padding:2px 4px;border-radius:8px}
+@media (max-width:699px){.battle .troop{min-height:44px}}
 .battle .troop:nth-child(odd){background:#efe5cd66}
 .battle .troop .fig,.battle .troop>.ico{width:54px;height:54px;margin:0;object-fit:contain}
 .battle .troop.f-dead .fig{filter:grayscale(1);opacity:.45}
@@ -66,8 +67,4 @@
 .offers .o-act .begin.main{background:var(--sea);color:#fff}.offers .o-act .begin.main.grave{background:var(--bad)}
 .offers .o-act .begin:disabled{opacity:.4;cursor:default}
 .offers .o-note{margin:0;text-align:center;color:#6f624a;font-size:14px}
-/* Кнопка боя в карточке города */
-.card .fight{display:flex;align-items:center;gap:10px;width:100%;margin:6px 0;padding:6px 10px;border:2px solid #c98a1f;border-radius:12px;background:#fff8e6;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
-.card .fight.bad{border-color:var(--bad);background:#fbe9e2}
-.card .fight svg{flex:none;width:40px;height:40px}.card .fight span{display:grid;flex:1;min-width:0}.card .fight small{color:var(--soft);font-size:13px}.card .fight b{font-size:16px;line-height:1.15}.card .fight>i{font-style:normal;font-size:24px;color:#8a7650}
 @media (max-width:999px){.offers .o-card{grid-template-columns:auto 1fr}.offers .o-act{grid-column:1/-1}.offers .o-act .begin{flex:1}}

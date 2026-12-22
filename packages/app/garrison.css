@@ -1,15 +1,15 @@
 /* Карточка своего города и войска клетки плитками (`townHead.ts`, `forceTiles.ts`, `forceCard.ts`). */
-.fcard,.fnone,.ftiles,.fsec,.about.town{box-sizing:border-box;min-width:0}
+:where(.card) :is(.fcard,.fnone,.ftiles,.fsec),.about.town{box-sizing:border-box;min-width:0}
 .about.town{display:grid;gap:4px;flex:1}
 .thead{display:flex;align-items:center;gap:8px}.thead>.ico{width:40px;height:40px}.thead h3{margin:0;font:700 22px/1.05 'Alegreya SC',Alegreya,serif}.thead small{color:var(--soft);font-size:14px}
 .tchips{display:flex;flex-wrap:wrap;gap:6px}.tchips:empty{display:none}
 .tchip{display:inline-flex;align-items:center;gap:4px;padding:1px 10px 1px 4px;border:1px solid #d8c595;border-radius:14px;background:#efe3c4;font-size:14px}.tchip .ico{width:20px;height:20px}
-.tcarry{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:14px}.tcarry>small{color:var(--soft)}.tcarry .lg{display:inline-flex;align-items:center;gap:2px}.tcarry .lg .fig,.tcarry .lg .ico{width:24px;height:24px;object-fit:contain}
+.tcarry{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:14px}.tcarry>small{color:var(--soft)}.tcarry .lg{display:inline-flex;align-items:center;gap:2px;font-size:17px;font-weight:700}.tcarry .lg .fig,.tcarry .lg .ico{width:24px;height:24px;object-fit:contain}
 .tcarry .tgrow{margin-left:auto}
 .fsec{display:flex;align-items:baseline;gap:8px;margin:10px 0 4px;font:600 17px/1.1 'Alegreya SC',Alegreya,serif;color:#5b4a2c}
 .fsec::after{content:'';order:1;flex:1;border-bottom:1px solid #d8c9a4}.fsec small{order:2;font:400 13px Alegreya,serif;color:var(--soft)}
-.fnone{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-radius:10px;background:#efe3c48c;color:var(--soft);font-size:15px}
-.fnone .link{padding:2px 4px;border:0;background:none;color:var(--ink);font-weight:700;text-decoration:underline;text-decoration-color:var(--gold)}
+:where(.card) .fnone{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-radius:10px;background:#efe3c48c;color:var(--soft);font-size:15px}
+:where(.card) .fnone .link{padding:2px 4px;border:0;background:none;color:var(--ink);font-weight:700;text-decoration:underline;text-decoration-color:var(--gold)}
 .ftiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px}
 .ftile{position:relative;display:grid;justify-items:center;gap:2px;min-width:0;padding:4px 4px 5px;border:1px solid #d8c595;border-radius:10px;background:#fffaf0;color:var(--ink);font:inherit;line-height:1.1;cursor:pointer}
 .ftile:hover{background:#f6ecd3}
@@ -21,7 +21,7 @@
 .ftile.on{border-color:var(--gold);box-shadow:inset 0 0 0 2px var(--gold);background:#fbf0d3}
 .ftile.focus{box-shadow:inset 0 0 0 3px var(--gold),0 2px 6px #6b53304d}
 .ftile.broken .fig{filter:grayscale(1) sepia(.3);opacity:.5}
-.fcard{display:grid;gap:6px;margin-top:6px;padding:8px 10px;border:1px solid #d8c595;border-radius:10px;background:#fffaf0}
+:where(.card) .fcard{display:grid;gap:6px;margin-top:6px;padding:8px 10px;border:1px solid #d8c595;border-radius:10px;background:#fffaf0}
 .fhead{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 8px}.fhead b{font:700 18px/1 'Alegreya SC',Alegreya,serif}.fhead small{color:var(--soft);font-size:13px}.fhead .fhp{margin-left:auto;font-size:14px}
 .fstats{display:grid;grid-template-columns:repeat(5,1fr);text-align:center}.fstats span{display:grid}.fstats b{font-size:18px}.fstats small{color:var(--soft);font-size:12px}
 .fnote{color:var(--soft);font-size:13px;line-height:1.25}.fnote .fmed{font-style:normal;color:#b8860b}
@@ -46,3 +46,7 @@
   .fsec{margin:4px 0 0;font-size:15px}.thead h3{font-size:19px}.thead>.ico{width:32px;height:32px}
 }
 @media (min-width:700px){.fbrief .face,.fbrief .bhp{display:none}.fbrief .say{grid-column:1/-1}.fkind{min-height:70px}.flook{grid-template-columns:92px minmax(0,1fr)}.flook .fig{width:92px;height:64px}.fline{flex-wrap:nowrap}.card .bravesay{order:-1;flex:1;text-align:left}}
+/* Кнопка «Бой» в карточке города (battleFront.ts) */
+.card .fight{display:flex;align-items:center;gap:10px;width:100%;margin:6px 0;padding:6px 10px;border:2px solid #c98a1f;border-radius:12px;background:#fff8e6;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.card .fight.bad{border-color:var(--bad);background:#fbe9e2}
+.card .fight svg{flex:none;width:40px;height:40px}.card .fight span{display:grid;flex:1;min-width:0}.card .fight small{color:var(--soft);font-size:13px}.card .fight b{font-size:16px;line-height:1.15}.card .fight>i{font-style:normal;font-size:24px;color:#8a7650}

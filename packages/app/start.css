@@ -22,8 +22,8 @@
 .passport{display:flex;align-items:center;gap:14px}.passport .flag{flex:none;width:63px;height:42px}
 .start h2{margin:0;font:700 30px/1 var(--sc)}.passport p{margin:2px 0 0;font-size:15px;line-height:1.2}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chips:empty{display:none}
-.chip{padding:3px 10px;border:1px solid #c9a45a;border-radius:12px;background:#f3e7c9;font-size:14px}
-.chip.much{border-color:#8fb487;background:#e1ecd6;color:var(--good)}.chip.little{border-color:#d9a493;background:#f3d9cf;color:var(--bad)}
+:where(.start) .chip{padding:3px 10px;border:1px solid #c9a45a;border-radius:12px;background:#f3e7c9;font-size:14px}
+:where(.start) .chip.much{border-color:#8fb487;background:#e1ecd6;color:var(--good)}:where(.start) .chip.little{border-color:#d9a493;background:#f3d9cf;color:var(--bad)}
 .start h3{margin:6px 0 0;font:700 19px/1 var(--sc);color:var(--brass)}
 /* Земля страны: доли клеток по видам */
 .terrain{display:grid;gap:4px 22px}
