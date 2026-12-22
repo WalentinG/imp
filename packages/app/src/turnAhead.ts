@@ -1,6 +1,6 @@
 // «Что будет и когда» на листе «Конец хода»: стройки отрядов с готовностью, наука с накопленным и сроком, простой мастерских. DOM нет.
 import type { Game, Order, PowerId } from '@imp/rules';
-import { RECIPES, RECIPE_IDS, TECHS, type Bundle, type Good, type TechId } from '@imp/rules/content';
+import { RECIPES, RECIPE_IDS, type Bundle, type Good, type TechId } from '@imp/rules/content';
 import { TECHNOLOGY, recipeOpen, type TechnologyState } from '@imp/rules/modules/technology';
 import { civilians } from './cellInfo.ts';
 import { turnsWord } from './cellFacts.ts';
@@ -12,6 +12,7 @@ import { titled } from './economyParts.ts';
 import { unitName, workName } from './names.ts';
 import { provinceName } from './places.ts';
 import { researchPlanOf, science } from './researchOrders.ts';
+import { knowersOf, projectOf } from './scienceSum.ts';
 import { signOf } from './tapActions.ts';
 import { describe, specOf } from './unitOrders.ts';
 import { word } from './words.ts';
@@ -62,18 +63,14 @@ function works(seen: Game, draft: Draft, me: PowerId): Ahead[] {
   return [...given, ...going];
 }
 
-/** Наука плана: накоплено, вклад хода с прибавкой (У12), шанс хода и срок, когда открытие наверняка (У8). Чужие знания (У9) не в счёт — «≈». */
+/** Наука плана: накоплено, вклад хода с прибавкой (У12), шанс хода и срок, когда открытие наверняка (У8). С чужими знаниями (У9): числа те же, что на экране «Наука»; «≈» — деньги урежет склад. */
 export function studiesOf(seen: Game, me: PowerId, plan: Readonly<Record<string, number | undefined>>): Ahead[] {
   const own = science(seen, me);
-  const percent = own.known.reduce((sum, id) => sum + TECHS[id].boost, 100);
+  const knowers = knowersOf(seen, me);
   return Object.entries(plan).filter(([, pay]) => (pay ?? 0) > 0).map(([id, pay]) => {
     const tech = id as TechId;
-    const of = 2 * TECHS[tech].price;
-    const was = own.saved[tech] ?? 0;
-    const gain = Math.floor((pay! * percent) / 100);
-    const chance = Math.min(100, Math.round((gain * 100) / (of - was)));
-    const sure = Math.max(1, Math.ceil((of - was) / Math.max(1, gain)));
-    return { sign: `tech:${tech}`, title: titled(word('tech', tech)), note: `вклад ${pay} · шанс ≈ ${chance}% · наверняка через ${turnsWord(sure)}`, tab: 'Наука' as const, bar: { was, will: Math.min(of, was + gain), of } };
+    const { was, of, gain, chance, turns } = projectOf(tech, pay!, own.saved[tech] ?? 0, own.known, knowers(tech).length);
+    return { sign: `tech:${tech}`, title: titled(word('tech', tech)), note: `вклад ${pay} · шанс ≈ ${chance}% · наверняка через ${turnsWord(turns ?? 1)}`, tab: 'Наука' as const, bar: { was, will: Math.min(of, was + gain), of } };
   });
 }
 

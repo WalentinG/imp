@@ -1,102 +1,117 @@
-// Вкладка «Наука»: слева науки раздела картинками, справа места проектов, цель с «Авто» и выбранная; её путь — окном по кнопке.
-import type { TechId } from '@imp/rules/content';
+// Экран «Наука»: слева цель и места проектов, справа свиток «Что изучать», на шнуре медали-отборы; окно науки — по лупе.
+import { TECH_IDS, isNewWorldTech, type TechId } from '@imp/rules/content';
 import { newWorld } from '@imp/rules/modules/politics';
-import { placesOf } from '@imp/rules/modules/technology';
-import { PURSE, autoPlan, leftTo, scienceMoney, type Study } from './autoStudy.ts';
+import type { Study } from './autoStudy.ts';
 import { button, el, fill } from './dom.ts';
 import { seenOf, type Draft } from './draft.ts';
-import { titled } from './economyParts.ts';
+import { isPc } from './fit.ts';
 import { icon } from './icons.ts';
 import type { Party } from './party.ts';
-import { openTechs, researchPlanOf, science } from './researchOrders.ts';
-import { progress, scienceCard } from './scienceCard.ts';
-import { scienceTree } from './scienceTree.ts';
-import { BRANCHES, BRANCH_SIGN, branchOf, chainsOf, techPicture, type Branch } from './techFace.ts';
-import { shell, type Section, type ShellExits } from './shell.ts';
-import { word } from './words.ts';
+import { openTechs, researchPlanOf, science, withResearch } from './researchOrders.ts';
+import { scienceCard } from './scienceCard.ts';
+import { branches, medals, scienceList, scroll, type Choice } from './scienceList.ts';
+import { nameOf, type ScienceScene } from './scienceParts.ts';
+import { goalCard, places, signed } from './sciencePlaces.ts';
+import { cheaperBy, knowersOf, projectOf } from './scienceSum.ts';
+import { shell, type ShellExits } from './shell.ts';
+import { fact, named } from './shellParts.ts';
+import { techPicture } from './techFace.ts';
 
 export interface ScienceScreen {
   readonly root: HTMLElement;
   show(party: Party): void;
 }
 
+const HELP = ['Места слева — что изучаете сейчас: ‹ и › меняют деньги за ход.', 'Флажки — державы, которые науку уже знают. Чем их больше, тем она дешевле вам.', 'Цель ⚑ ведёт к нужной науке, «Авто» заполняет места само.', 'Чем больше накоплено, тем вернее открытие.'];
+
 export function scienceScreen(first: Party, actions: { draft(next: Draft): void; study(next: Study, draft?: Draft): void }, exits: ShellExits): ScienceScreen {
   const view = shell('science-screen', exits);
-  const sheet = el('div', { className: 'eco book science' });
+  const page = el('div', { className: 'sci' });
   let party = first;
-  let chosen: TechId | null = null;
-  let branch: Branch = 'Земля';
-  /** Открыто ли окно «Путь». */
-  let tree = false;
-  /** Окно лежит поверх всей игры, нижнее меню тоже, поэтому оно вне листа. */
-  let veil: HTMLElement | null = null;
+  let choice: Choice = { look: 'all', branch: null };
+  let card: HTMLElement | null = null;
 
-  function pick(tech: TechId): void {
-    chosen = tech;
-    branch = branchOf(tech);
-    show(party);
+  const choose = (next: Choice): void => ((choice = next), show(party));
+  const close = (): void => {
+    card?.remove();
+    card = null;
+  };
+
+  function sceneOf(now: Party): ScienceScene {
+    const { me, draft, study: { goal, auto } } = now;
+    const seen = seenOf(now);
+    const { known, saved } = science(seen, me);
+    const plan = researchPlanOf(seen, draft, me);
+    const open = new Set(openTechs(seen, draft, me));
+    const wise = knowersOf(seen, me);
+    const scene: ScienceScene = {
+      seen, me, draft, goal, auto, known, saved,
+      overseas: newWorld(seen.state.settings).size > 0,
+      state: (id) => (known.includes(id) ? 'known' : id in plan ? 'going' : open.has(id) ? 'open' : 'shut'),
+      knowers: wise,
+      cheaper: (id) => cheaperBy(id, known, wise(id).length),
+      put(id, money) {
+        const next = withResearch(seen, draft, me, id, money);
+        // Ручная правка выключает «Авто».
+        if (auto) actions.study({ goal, auto: false }, next);
+        else actions.draft(next);
+      },
+      aim: (id) => actions.study({ goal: goal === id ? null : id, auto }),
+      look(id) {
+        close();
+        card = view.root.firstElementChild!.appendChild(scienceCard(scene, id, close));
+      },
+    };
+    return scene;
+  }
+
+  function autoSwitch({ goal, auto }: Study): HTMLElement {
+    const b = named(button('', () => actions.study({ goal, auto: !auto }), 'sci-auto'), auto ? 'Авто: места заполняет компьютер' : 'Авто: места заполняете вы');
+    b.role = 'switch';
+    b.ariaChecked = String(auto);
+    b.append(el('i'));
+    return b;
+  }
+
+  /** Проект, который откроется вернее прочих. */
+  function soon(scene: ScienceScene): (HTMLElement | null)[] | undefined {
+    const [best] = (Object.entries(researchPlanOf(scene.seen, scene.draft, scene.me)) as [TechId, number][])
+      .map(([id, money]) => ({ id, ...projectOf(id, money, scene.saved[id] ?? 0, scene.known, scene.knowers(id).length) }))
+      .filter((p) => p.gain > 0).sort((a, b) => b.chance - a.chance);
+    return best && [el('h3', { textContent: 'Скоро' }), el('span', { className: 'sci-soon' }, techPicture(best.id), nameOf(best.id)), el('b', { textContent: `${best.chance}%` })];
   }
 
   function show(now: Party): void {
     party = now;
-    const { me, draft, study } = now;
-    const { goal, auto } = study;
-    const seen = seenOf(now);
-    const own = science(seen, me);
-    const plan = researchPlanOf(seen, draft, me);
-    const projects = Object.keys(plan) as TechId[];
-    const overseas = newWorld(seen.state.settings).size > 0;
-    const open = openTechs(seen, draft, me);
-    if (!chosen) {
-      chosen = projects[0] ?? open[0] ?? 'landEnclosure';
-      branch = branchOf(chosen);
-    }
-    const stateOf = (id: TechId): 'known' | 'going' | 'open' | 'shut' => (own.known.includes(id) ? 'known' : id in plan ? 'going' : open.includes(id) ? 'open' : 'shut');
-    const SAID = { known: 'известна', going: 'изучается', open: 'можно изучать', shut: 'закрыта' };
-
-    function tile(id: TechId): HTMLElement {
-      const state = stateOf(id);
-      const name = `${titled(word('tech', id))} — ${SAID[state]}`;
-      const node = el('button', { type: 'button', className: `tech-tile ${state}${id === chosen ? ' on' : ''}`, title: name, ariaLabel: name, onclick: () => pick(id) }, techPicture(id), state === 'going' && progress(id, own.saved[id] ?? 0), id === goal && el('i', { className: 'flg', textContent: '⚑', title: 'Цель' }));
-      node.ariaPressed = String(id === chosen);
-      return node;
-    }
-
-    const places = Array.from({ length: Math.max(placesOf(own.known), projects.length) }, (_, i) => {
-      const id = projects[i];
-      return id ? tile(id) : el('span', { className: 'tech-tile empty', title: 'Свободное место', role: 'img', ariaLabel: 'Свободное место' }, icon('Наука'));
+    close();
+    const scene = sceneOf(now);
+    const pc = isPc();
+    const top = page.querySelector('.sci-list')?.scrollTop ?? 0;
+    // Карточка цели на телефоне меняет высоту: список под пальцем стоять должен на месте.
+    const at = page.querySelector<HTMLElement>('.sci-list')?.offsetTop ?? 0;
+    const same = page.dataset.choice === JSON.stringify(choice);
+    page.dataset.choice = JSON.stringify(choice);
+    const list = scienceList(scene, choice);
+    const filter = branches(scene, choice, (branch) => choose({ look: choice.look === 'way' ? 'all' : choice.look, branch }));
+    const looks = medals(choice, (look) => choose({ look, branch: look === 'way' ? null : choice.branch }));
+    fill(page,
+      el('div', { className: 'sci-left' }, pc && signed(el('i', { className: 'sci-mark', textContent: '⚑' }), 'Цель'), goalCard(scene), signed(el('img', { src: 'art/shell/m_sci.svg', alt: '' }), 'Изучаются'), places(scene)),
+      pc ? scroll(filter, list) : el('div', { className: 'sci-right' }, el('div', { className: 'sci-line' }, el('h2', { textContent: 'Что изучать' }), el('span', { textContent: 'Авто' }), autoSwitch(now.study)), filter, looks, list));
+    const all = TECH_IDS.filter((id) => scene.overseas || !isNewWorldTech(id));
+    const spent = Object.values(researchPlanOf(scene.seen, scene.draft, scene.me)).reduce((sum, n) => sum + (n ?? 0), 0);
+    view.show(now, {
+      title: 'Наука', page, help: HELP,
+      left: [
+        fact(icon('Наука'), scene.known.length, `наук из ${all.length}`),
+        fact(null, all.filter((id) => scene.state(id) === 'open').length, 'можно изучать'),
+        fact(icon('money'), spent, 'на науку в ход'),
+      ],
+      right: pc ? [looks] : [],
+      leftTag: [el('h3', { textContent: 'Авто' }), autoSwitch(now.study), el('span', { textContent: now.study.auto ? 'места заполняет компьютер' : 'выбираете вы' })],
+      rightTag: soon(scene),
     });
-    // Цель и «Авто»; при «Авто» видно, сколько останется в казне после хозяйства, рынка, дипломатии и науки.
-    const toggle = button('', () => actions.study({ goal, auto: !auto }), `auto${auto ? ' on' : ''}`);
-    toggle.role = 'switch';
-    toggle.ariaChecked = String(auto);
-    toggle.title = auto ? 'Места заполняет компьютер' : 'Пусть места заполняет компьютер';
-    toggle.append(el('i'), el('span', { textContent: 'Авто' }));
-    const left = auto && scienceMoney(now) + PURSE - autoPlan(now).cost;
-    const aim = el('div', { className: 'goalbar' },
-      goal
-        ? el('button', { type: 'button', className: 'goal', title: 'Цель', onclick: () => pick(goal) }, el('i', { className: 'flag-sign', textContent: '⚑' }), techPicture(goal), el('span', {}, el('b', { textContent: titled(word('tech', goal)) }), el('small', { textContent: `ещё ${leftTo(own.known, goal, overseas)}` })))
-        : el('span', { className: 'goal soft' }, el('i', { className: 'flag-sign', textContent: '⚑' }), auto ? 'Цель выбирает страна' : 'Цель не выбрана'),
-      toggle,
-      left !== false && el('span', { className: 'left-over', title: 'Останется в казне после хода' }, 'останется', icon('money'), el('b', { textContent: String(left) })));
-    const set = (next: Draft): void => (auto ? actions.study({ goal, auto: false }, next) : actions.draft(next));
-    const sections: Section[] = BRANCHES.map((name) => ({
-      name, sign: BRANCH_SIGN[name], on: name === branch,
-      count: open.filter((id) => branchOf(id) === name).length,
-      // Раздел открывается на том, что в нём можно изучать.
-      go: () => {
-        const ids = chainsOf(name, overseas).flat();
-        pick(projects.find((id) => ids.includes(id)) ?? open.find((id) => ids.includes(id)) ?? ids[0]!);
-      },
-    }));
-    fill(sheet,
-      el('div', { className: 'topline places' }, el('h4', { textContent: 'Изучаются' }), el('div', { className: 'slots' }, ...places), aim),
-      el('div', { className: 'left' },
-        el('div', { className: 'chains' }, ...chainsOf(branch, overseas).map((ids) => el('div', { className: 'chain' }, ...ids.map(tile))))),
-      el('div', { className: 'right' }, scienceCard({ seen, me, draft, set, goal, auto, overseas, aim: (id) => actions.study({ goal: goal === id ? null : id, auto }), tree: () => ((tree = true), show(party)) }, chosen, stateOf(chosen), stateOf, pick)));
-    view.show(now, { title: 'Наука', sections, page: sheet, help: ['Знаки наверху — разделы; число — сколько наук можно изучать.', 'Цель ведёт к нужной науке, «Авто» заполняет места само.', 'Чем больше накоплено, тем вернее открытие.'] });
-    veil?.remove();
-    veil = tree ? document.body.appendChild(scienceTree(chosen, own.known, overseas, tile, () => ((tree = false), show(party)))) : null;
+    if (same) list.scrollTop = top;
+    if (same && !pc && page.parentElement!.scrollTop) page.parentElement!.scrollTop += list.offsetTop - at;
   }
 
   return { root: view.root, show };

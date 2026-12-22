@@ -1,4 +1,4 @@
-/* «Рынок» и «Наука»: тот же лист, что у «Хозяйства»: слева картинки, справа выбранное. */
+/* «Рынок», итог и «Начало»: тот же лист, что у «Хозяйства»: слева картинки, справа выбранное. */
 .book{display:flex;flex-direction:column;overflow:hidden}
 .book>.left{flex:1;min-height:0;overflow:auto;padding:10px 12px}
 .book>.right{flex:none;box-sizing:border-box;min-height:222px;max-height:56%;overflow:auto;padding:12px 16px 10px;border-top:3px double #cdb98c}
@@ -19,7 +19,7 @@
   .sum,.book .soft{font-size:19px}
   .why{font-size:18px}
 }
-/* Окно «Путь»: лист в багете посреди затемнённого экрана, как меню партии */
+/* Окна поверх экрана («Еда», «Книга», «Трюмы»): лист в багете посреди затемнённой партии, как меню */
 .tree-veil{--thin:#dccfb2;--sc:'Alegreya SC',Alegreya,serif;position:fixed;inset:0;z-index:50;font-family:Alegreya,serif;color:var(--ink);display:grid;place-items:center;background:#1d160b8c}
 .tree-veil .sheet{--rim:22px;position:relative;display:grid;gap:8px;width:min(1180px,calc(100vw - 24px));max-width:max-content;min-width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 48px);box-sizing:border-box;padding:14px 18px 12px;border:var(--rim) solid transparent;border-image:url(art/frame/frame.svg) 56/calc(var(--rim)*2.15);background:#fbf6e9 padding-box;filter:drop-shadow(0 6px 16px #0009);overflow:auto}
 .tree-veil h3{margin:0 40px 0 0;font:700 24px/1.1 var(--sc)}

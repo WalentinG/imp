@@ -1,15 +1,18 @@
-// «Наука»: цель, «Авто» и полоса «Путь».
+// «Наука»: цель, «Авто», путь, порядок списка и числа проекта с чужими знаниями.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { TechId } from '@imp/rules/content';
+import { TECHS, TECH_IDS, type TechId } from '@imp/rules/content';
 import { POLITICS, minorsLeft, type PoliticsState } from '@imp/rules/modules/politics';
 import { STOCK, type StockState } from '@imp/rules/modules/stock';
-import { TECHNOLOGY, type TechnologyState } from '@imp/rules/modules/technology';
+import { TECHNOLOGY, type Advanced, type TechnologyState } from '@imp/rules/modules/technology';
 import { PURSE, autoPlan, leftTo, pathTo, scienceMoney, studied } from '../src/autoStudy.ts';
 import { seenOf } from '../src/draft.ts';
 import { begin, endTurn, findWorld, loadParty, saveParty, type Party } from '../src/party.ts';
 import { science } from '../src/researchOrders.ts';
+import { listed } from '../src/scienceList.ts';
 import { pathAround } from '../src/sciencePath.ts';
+import type { ScienceScene, TechState } from '../src/scienceParts.ts';
+import { cheaperBy, knowersOf, projectOf } from '../src/scienceSum.ts';
 
 const start = (): Party => {
   const found = findWorld(1);
@@ -83,4 +86,58 @@ test('Наука: наука пути к цели занимает место ч
   assert.equal(Object.keys(plan).length, 3);
   assert.ok('mineEngineering' in plan && Object.keys(plan).filter((id) => id === 'sawMill' || id === 'superiorHullDesign').length === 1);
   assert.equal(plan.landEnclosure, 40);
+});
+
+/** Партия, где `tech` знают первые `n` соперников, а своя держава знает ещё и `mine`. */
+function wise(tech: TechId, n: number, mine: readonly TechId[] = []): Party {
+  const party = withMoney(start(), 5000);
+  const all = structuredClone(party.game.state.modules[TECHNOLOGY]) as TechnologyState;
+  const rivals = Object.keys(all).filter((p) => p !== party.me);
+  for (const p of rivals) all[p]!.known = [...all[p]!.known.filter((id) => id !== tech), ...(rivals.indexOf(p) < n ? [tech] : [])];
+  all[party.me]!.known = [...new Set([...all[party.me]!.known, ...mine])];
+  return { ...party, game: { ...party.game, state: { ...party.game.state, modules: { ...party.game.state.modules, [TECHNOLOGY]: all } } } };
+}
+
+test('У9, У12: помощь чужих знаний, вклад и срок проекта на экране — те же, что посчитает движок; чужие науки игроку видны', () => {
+  const tech: TechId = 'moneyLending';
+  let compared = 0;
+  for (const [n, mine] of [[0, []], [3, []], [5, ['sawMill', 'printingPress']]] as const) for (const money of [0, 80]) {
+    let party = wise(tech, n, [...TECHS[tech].needs, ...mine]);
+    const seen = seenOf(party);
+    assert.equal(knowersOf(seen, party.me)(tech).length, n);
+    const { known } = science(seen, party.me);
+    const project = projectOf(tech, money, 0, known, n);
+    assert.equal(project.help, (n * TECHS[tech].price) / 100);
+    if (!project.gain) {
+      assert.equal(project.turns, null);
+      continue;
+    }
+    party = endTurn({ ...party, draft: [{ power: party.me, order: 'research', plan: { [tech]: money } }] });
+    const moved = party.events.find((e) => e.type === 'technology/advanced' && (e.data as Advanced).power === party.me)?.data as Advanced | undefined;
+    if (moved) {
+      compared++;
+      assert.equal(moved.gain, project.gain, `знают ${n}, вклад ${money}`);
+    }
+    if (money && n === 5) {
+      for (let turn = 1; turn < project.turns! && !science(seenOf(party), party.me).known.includes(tech); turn++) party = endTurn(withMoney(party, 5000));
+      assert.ok(science(seenOf(party), party.me).known.includes(tech), `не дольше ${project.turns} ходов`);
+    }
+  }
+  assert.ok(compared >= 3, String(compared));
+});
+
+test('У9: чем больше держав знает науку, тем она дешевле; прибавка к деньгам У12 долю чужой помощи уменьшает', () => {
+  assert.deepEqual([0, 1, 2, 5].map((n) => cheaperBy('landEnclosure', [], n)), [0, 5, 9, 20]);
+  assert.ok(cheaperBy('landEnclosure', ['printingPress'], 5) < 20);
+});
+
+test('Наука: в списке сперва открытые, из них — самые дешёвые из-за чужих знаний, потом закрытые, потом изученные; путь — по шагам до цели', () => {
+  const states: Record<string, TechState> = { sawMill: 'known', landEnclosure: 'open', superiorHullDesign: 'open', moneyLending: 'open' };
+  const scene = { overseas: false, goal: 'modernForts', known: ['sawMill'], state: (id: TechId) => states[id] ?? 'shut', cheaper: (id: TechId) => (id === 'moneyLending' ? 9 : id === 'superiorHullDesign' ? 5 : 0) } as unknown as ScienceScene;
+  const all = listed(scene, { look: 'all', branch: null });
+  assert.deepEqual(all.slice(0, 3), ['moneyLending', 'superiorHullDesign', 'landEnclosure']);
+  assert.equal(all.at(-1), 'sawMill');
+  assert.ok(all.length < TECH_IDS.length);
+  assert.equal(listed(scene, { look: 'open', branch: null }).length, 3);
+  assert.equal(listed(scene, { look: 'way', branch: null }).at(-1), 'modernForts');
 });

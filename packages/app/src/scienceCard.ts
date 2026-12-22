@@ -1,104 +1,56 @@
-// «Наука», выбранная: картинка, что даёт, накопленное и вклад за ход ползунком; у закрытой — какие науки нужны прежде; «Сделать целью» и «Путь».
-import type { Game, PowerId } from '@imp/rules';
-import { TECHS, type TechId } from '@imp/rules/content';
-import { brass, button, el } from './dom.ts';
-import { check, type Draft } from './draft.ts';
+// Окно науки (лупа): что даёт, кто уже знает и насколько от этого дешевле, что сперва, к чему ведёт, «Сделать целью» и «Изучать».
+import type { TechId } from '@imp/rules/content';
+import { button, el } from './dom.ts';
 import { titled } from './economyParts.ts';
-import { icon } from './icons.ts';
-import { checkResearch, mostOf, researchPlanOf, science, startOf, stepOf, withResearch } from './researchOrders.ts';
-import { pathAround } from './sciencePath.ts';
+import { powerName } from './names.ts';
+import { researchPlanOf, startOf } from './researchOrders.ts';
+import { waits } from './scienceList.ts';
+import { needsOf, pathAround } from './sciencePath.ts';
+import { cost, nameOf, plain, techCoin, type ScienceScene } from './scienceParts.ts';
+import { forecast } from './sciencePlaces.ts';
+import { projectOf } from './scienceSum.ts';
+import { named } from './shellParts.ts';
 import { techPicture } from './techFace.ts';
 import { gives } from './techText.ts';
-import { techSigns } from './techSigns.ts';
-import { word } from './words.ts';
 
-type TechState = 'known' | 'going' | 'open' | 'shut';
-/** Причина отказа без кодов наук и товаров. */
-const plain = (reason: string): string => titled(reason.replace(/для [a-z][A-Za-z]* /, '').replace(/[a-z][A-Za-z]*/g, (code) => word('good', word('tech', code))).replace('проектов больше, чем мест', 'все места заняты'));
-
-/** Накопленное: полная полоса — две цены, тогда открытие наверняка (У8). */
-export function progress(id: TechId, saved: number): HTMLElement {
-  const bar = el('i');
-  bar.style.width = `${Math.min(100, (saved * 50) / TECHS[id].price)}%`;
-  return el('span', { className: 'bar' }, bar);
+/** Кто знает: флаг и имя; помощь — словами правила У9. */
+function wise(scene: ScienceScene, id: TechId): HTMLElement {
+  const who = scene.knowers(id);
+  const less = scene.cheaper(id);
+  return el('div', { className: 'sci-wise' }, el('h3', { textContent: 'Уже изучили' }),
+    who.length ? el('div', {}, ...who.map((p) => el('span', {}, el('img', { src: `art/flags/${p}.svg`, alt: '' }), powerName(p)))) : el('p', { textContent: 'Пока никто из держав' }),
+    scene.state(id) !== 'known' && el('p', { textContent: who.length ? `Их знания помогают каждый ход: вам дешевле на ${less}%` : 'Чем больше держав её знает, тем дешевле она вам' }));
 }
 
-export interface CardScene {
-  readonly seen: Game;
-  readonly me: PowerId;
-  readonly draft: Draft;
-  /** Ручная правка вклада; при «Авто» она его выключает. */
-  set(next: Draft): void;
-  readonly goal: TechId | null;
-  readonly auto: boolean;
-  /** Сделать науку целью или снять цель. */
-  aim(id: TechId): void;
-  /** Открыть окно «Путь» выбранной науки. */
-  tree(): void;
-  /** Открыт ли Новый Свет: от этого зависит, что наука откроет. */
-  readonly overseas: boolean;
+function row(scene: ScienceScene, title: string, ids: readonly TechId[]): HTMLElement | false {
+  return ids.length > 0 && el('div', { className: 'sci-links' }, el('h3', { textContent: title }), el('div', {}, ...ids.map((id) => {
+    const b = techCoin(scene, id);
+    b.append(el('span', { textContent: nameOf(id) }));
+    return b;
+  })));
 }
 
-export function scienceCard({ seen, me, draft, set, goal, auto, aim, tree, overseas }: CardScene, id: TechId, state: TechState, stateOf: (id: TechId) => TechState, pick: (id: TechId) => void): HTMLElement {
-  const own = science(seen, me);
-  const saved = own.saved[id] ?? 0;
-  const put = (money: number | null): void => set(withResearch(seen, draft, me, id, money));
-
-  function control(): (HTMLElement | null)[] {
-    if (state === 'known') return [el('p', { className: 'done', textContent: 'Известна' })];
-    if (state === 'shut') {
-      const { needs, newWorldNeeds = [] } = TECHS[id];
-      const missing = [...needs, ...newWorldNeeds].filter((need) => !own.known.includes(need));
-      const verdict = check(seen, { power: me, order: 'research', plan: { [id]: 0 } });
-      if (!missing.length) return [el('p', { className: 'soft', textContent: verdict.ok ? '' : plain(verdict.reason) })];
-      return [el('div', { className: 'needs' }, el('span', { textContent: 'Сперва' }), ...missing.map((need) => {
-        const name = titled(word('tech', need));
-        return el('button', { type: 'button', className: `need ${stateOf(need)}`, title: name, onclick: () => pick(need) }, techPicture(need), el('span', { textContent: name }));
-      }))];
-    }
-    if (state === 'open') {
-      const start = startOf(seen, draft, me, id);
-      if (!('money' in start)) return [el('p', { className: 'soft', textContent: plain(start.reason) })];
-      const go = button('Изучать', () => put(start.money), 'main go');
-      go.append(icon('money')!, el('b', { textContent: String(start.money) }));
-      return [go];
-    }
-    const pay = researchPlanOf(seen, draft, me)[id] ?? 0;
-    const [step, most] = [stepOf(id), mostOf(id)];
-    let can = pay;
-    while (can < most && checkResearch(seen, draft, me, id, can + step).ok) can += step;
-    const shown = el('b', { textContent: String(pay) });
-    const bar = el('input', { className: 'slide', type: 'range', min: '0', max: String(most), step: String(step), value: String(pay), title: 'Вклад за ход', ariaLabel: 'Вклад за ход' });
-    const fillTo = (to: number): void => bar.style.setProperty('--f', `${(to * 100) / most}%`);
-    fillTo(pay);
-    bar.oninput = () => {
-      const to = Math.min(Number(bar.value), can);
-      bar.value = String(to);
-      fillTo(to);
-      shown.textContent = String(to);
-    };
-    bar.onchange = () => put(Number(bar.value));
-    return [el('div', { className: 'pay' }, icon('money'), bar, shown, brass('undo', 'Снять проект', () => put(null)))];
-  }
-
-  /** Ради чего изучать: науки, которым эта нужна, — значками (нажатая становится выбранной), а рядом «Путь» (всё дерево окном) и «Сделать целью». */
-  function opens(): HTMLElement {
-    const { after } = pathAround(id, own.known, overseas);
-    return el('div', { className: 'needs opens' }, after.length > 0 && el('span', { textContent: 'Откроет' }), ...after.map((next) => {
-      const name = titled(word('tech', next));
-      return el('button', { type: 'button', className: `need ${stateOf(next)}`, title: name, ariaLabel: name, onclick: () => pick(next) }, techPicture(next));
-    }), button('Путь', tree, 'aim-flag tree-open'),
-    state !== 'known' && button(id === goal ? '⚑ Цель' : '⚑ Сделать целью', () => aim(id), `aim-flag${id === goal ? ' on' : ''}`));
-  }
-
-  return el('article', { className: `pick ${state}` },
-    el('div', { className: 'face' }, techPicture(id)),
-    el('div', { className: 'say' },
-      el('h3', { textContent: titled(word('tech', id)) }),
-      techSigns(id),
-      gives(id, true) && el('p', { textContent: titled(gives(id, true)) }),
-      (state === 'going' || state === 'open') && el('div', { className: 'saved', title: `накоплено ${saved}; при ${2 * TECHS[id].price} открытие наверняка` }, icon('Наука'), progress(id, saved), el('b', { textContent: `${saved}/${2 * TECHS[id].price}` }))),
-    ...control(),
-    opens(),
-    auto && state !== 'known' && el('p', { className: 'soft', textContent: 'Ручной вклад выключит «Авто».' }));
+export function scienceCard(scene: ScienceScene, id: TechId, close: () => void): HTMLElement {
+  const { seen, me, draft, known, overseas } = scene;
+  const state = scene.state(id);
+  const start = state === 'open' ? startOf(seen, draft, me, id) : null;
+  const pay = state === 'going' ? (researchPlanOf(seen, draft, me)[id] ?? 0) : start && 'money' in start ? start.money : null;
+  const project = pay === null ? null : projectOf(id, pay, scene.saved[id] ?? 0, known, scene.knowers(id).length);
+  const say = state === 'known' ? 'Изучена' : state === 'shut' ? titled(waits(scene, id)) : project ? `${pay} за ход: ${forecast(project)}${project.help ? `, помощь держав +${project.help} в ход` : ''}` : start && 'reason' in start ? plain(start.reason) : '';
+  const act = (text: string, go: () => void, look = 'sh-gold'): HTMLElement => button(text, () => (close(), go()), look);
+  const shut = named(button('×', close, 'sci-x'), 'Закрыть');
+  const sheet = el('div', { className: 'sci-win', role: 'dialog', ariaModal: 'true', ariaLabel: nameOf(id) },
+    shut,
+    el('div', { className: 'sci-top' }, techPicture(id), el('div', {}, el('h2', { textContent: nameOf(id) }), el('p', { textContent: titled(gives(id)) }), el('p', { className: project?.gain ? 'sci-state' : 'sci-state no', textContent: say })), state !== 'known' && cost(scene, id)),
+    wise(scene, id),
+    row(scene, 'Сперва нужно', needsOf(id, overseas)),
+    row(scene, 'Ведёт к', pathAround(id, known, overseas).after),
+    state !== 'known' && el('div', { className: 'sci-acts' },
+      act(id === scene.goal ? 'Снять цель' : '⚑ Сделать целью', () => scene.aim(id), 'sh-gold quiet'),
+      state === 'going' && act('Снять проект', () => scene.put(id, null)),
+      state === 'open' && pay !== null && act(`Изучать · ${pay} за ход`, () => scene.put(id, pay))));
+  const veil = el('div', { className: 'sci-veil', onclick: (event: MouseEvent) => event.target === veil && close() }, sheet);
+  veil.onkeydown = (event) => event.key === 'Escape' && close();
+  queueMicrotask(() => shut.focus());
+  return veil;
 }
