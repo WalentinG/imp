@@ -60,5 +60,11 @@ export function economyScreen(first: Party, actions: EconomyActions, exits: Shel
       ...parts,
     });
   }
-  return { root: view.root, show, make: () => set('Мастерские'), hire: set };
+  /** Раздел просят извне: «Хозяйство» могло быть уже нарисовано с другим, а партия не менялась — перерисовать самим. */
+  const turnTo = (to: Section): void => {
+    if (to === section) return;
+    set(to);
+    show(party);
+  };
+  return { root: view.root, show, make: () => turnTo('Мастерские'), hire: turnTo };
 }
