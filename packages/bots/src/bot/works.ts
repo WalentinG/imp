@@ -37,12 +37,15 @@ const ROAD = roadWork('.', '.').cost;
 const income = (game: Game, power: PowerId, good: Good): number =>
   [...linksOf(game, power)].reduce((sum, [cell, { land }]) => (goodAt(game, power, cell) === good ? sum + Math.min(levelOf(civ(game), cell), land) : sum), 0);
 
+/** Ъ56: такого сырья на складе уже много — чугун дороже. */
+const plenty = (game: Game, power: PowerId, good: Good): boolean => !isFood(good) && shelf(game, power)[good] > PLENTY;
+
 /** Что нужнее, от первого к последнему: железо и лес на чугун и доски, уголь, когда открыта плавка (Ъ16), еда, когда она впритык, остальная руда, остальное. */
 function ranks(game: Game, power: PowerId, hungry: boolean): (good: Good) => number {
   const steel: readonly Good[] = recipeOpen(tec(game), power, 'steel') ? ['coal'] : [];
   const short = (['iron', 'timber', ...steel] as const).filter((good) => income(game, power, good) < BASE);
   const order: readonly Good[] = [...short, ...(hungry ? FOODS : []), 'iron', 'timber', 'copper', 'tin', 'coal', 'wool'];
-  return (good) => (shelf(game, power)[good] > PLENTY && !isFood(good) ? order.length : 0) + (order.indexOf(good) < 0 ? order.length : isFood(good) && hungry ? short.length : order.indexOf(good));
+  return (good) => (plenty(game, power, good) ? order.length : 0) + (order.indexOf(good) < 0 ? order.length : isFood(good) && hungry ? short.length : order.indexOf(good));
 }
 
 /** Материалов хватает, и последний чугун не уходит мимо железа. */
@@ -55,7 +58,7 @@ function build(game: Game, power: PowerId, rank: (good: Good) => number, here: U
     .flatMap(([cell, { land }]) => {
       const good = goodAt(game, power, cell);
       const level = levelOf(civ(game), cell);
-      if (!good || taken.has(cell) || level >= Math.min(land, game.board.cells[cell]!.terrain!.maxLevel, levelCap(tec(game), power, good))) return [];
+      if (!good || taken.has(cell) || plenty(game, power, good) || level >= Math.min(land, game.board.cells[cell]!.terrain!.maxLevel, levelCap(tec(game), power, good))) return [];
       const other = unitAt(civ(game), cell);
       return (other && other.id !== here.id) || !spares(game, power, good, LEVEL_WORK[level + 1]!.cost) ? [] : [{ cell, level, good }];
     })

@@ -14,6 +14,7 @@ import { newest } from './muster.ts';
 import { preyOf } from './overseas.ts';
 import { affords, dip, homeOf, islander, minorsOf, outlands, powersOf, regimentsOf } from './parts.ts';
 import { landing, seaOrders } from './sea.ts';
+import type { Sign } from './stance.ts';
 import { strangers, strengthOf } from './threat.ts';
 
 /** Кому воевать только морем, тому хватает армии меньше на столько полков: пустую область под одним фортом берут и пятеро. Остальным — нет: иначе на остров весь материк нападает раньше, чем друг на друга. */
@@ -57,7 +58,7 @@ function declare(game: Game, power: PowerId, army: readonly Regiment[], characte
 }
 
 /** Улучшение полка, переходы, атаки, флот, мир и война. */
-export function warfare(game: Game, power: PowerId, left: Game | null, character: Character): Order[] {
+export function warfare(game: Game, power: PowerId, left: Game | null, character: Character, signs: readonly Sign[] = []): Order[] {
   const rivals = powersOf(game).filter((p) => p !== power && atWar(dip(game), power, p));
   const leader = menace(game, power);
   const enemies = [...rivals, ...minorsOf(game).filter((m) => atWar(dip(game), power, m))];
@@ -88,7 +89,8 @@ export function warfare(game: Game, power: PowerId, left: Game | null, character
     ...take(power, rest),
     ...land,
     ...sea,
-    ...enemies.filter((e) => truce(e) || (pointless(game, power, e, army) && !waits(game, power, e))).map((to) => ({ power, order: 'peace', to })),
+    // Ъ54: из ямы — мир с каждым, кто не слабее.
+    ...enemies.filter((e) => truce(e) || ((signs.includes('capital') || signs.includes('land')) && strengthOf(game, e) >= strengthOf(game, power)) || (pointless(game, power, e, army) && !waits(game, power, e))).map((to) => ({ power, order: 'peace', to })),
     ...(land.length || enemies.some((e) => landTarget(game, power, [e], army) || landing(game, power, [e], army)?.sure) ? [] : declare(game, power, army, character, enemies)),
   ];
 }

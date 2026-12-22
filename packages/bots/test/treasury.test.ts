@@ -59,6 +59,6 @@ test('Ъ49: богатый строит и переделывает купцов
 });
 
 test('Ъ49: богатый учит купцов вместительнее — после любимых наук', () => {
-  const plan = (goods: object): string[] => Object.keys(bot(withScience(stocked(goods), US), US).find((o) => o.order === 'research')!.plan as object);
-  assert.ok(plan(FLUSH).includes('sawMill') && !plan(POOR).includes('sawMill'));
+  const plan = (goods: object): string[] => Object.keys(bot(withScience(stocked(goods), US, 'landEnclosure', 'sawMill', 'mineEngineering', 'ironMining', 'roadConstruction'), US).find((o) => o.order === 'research')!.plan as object);
+  assert.ok(plan(FLUSH).includes('windSawMill') && !plan(POOR).includes('windSawMill'));
 });

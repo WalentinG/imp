@@ -9,6 +9,7 @@ import { freighters } from './haul.ts';
 import { affords, eatersOf, ind, islander, isMerchant, regimentsOf, rich, shelf, shipsOf, tec, workersOf } from './parts.ts';
 import { sails } from './overseas.ts';
 import { RESERVE, seaward } from './science.ts';
+import type { Sign } from './stance.ts';
 import { foodRoom, young } from './growth.ts';
 import { foodIncome } from './works.ts';
 
@@ -38,13 +39,23 @@ function surplus(game: Game, power: PowerId): boolean {
 }
 
 /** Лучший, на кого хватает склада и людей и кого прокормит земля. */
-export function regiment(game: Game, power: PowerId): RegimentKind | null {
+export function regiment(game: Game, power: PowerId, signs: readonly Sign[] = []): RegimentKind | null {
   const peasants = ind(game).workers[power]!.peasant.total;
+  // Ъ54: столицу возьмут — тогда рабочие уже ни к чему.
+  if (signs.includes('capital') && peasants > 1) return choice(game, power).find((kind) => affords(game, power, REGIMENTS[kind].cost)) ?? null;
   const hungry = peasants > 0 && surplus(game, power);
   // Ъ57: пока держава мала, на двух рабочих — один полк: крестьянин и ткань нужнее труду.
-  if (!hungry && regimentsOf(game, power).length >= 1 + workersOf(game, power) / 2 && young(game, power)) return null;
+  if (!hungry && !islander(game, power) && regimentsOf(game, power).length >= 1 + workersOf(game, power) / 2 && young(game, power)) return null;
   if (!hungry && (peasants <= HANDS || foodRoom(game, power) < 0 || (regimentsOf(game, power).length >= workersOf(game, power) && !(rich(game, power) && workersOf(game, power) > CREW)))) return null;
   return choice(game, power).find((kind) => affords(game, power, REGIMENTS[kind].cost)) ?? null;
+}
+
+/** Ъ54: сколько таких полков нанять разом. Обычно один; под угрозой столицы — на сколько хватит склада и крестьян, кроме последнего. */
+export function squad(game: Game, power: PowerId, kind: RegimentKind, signs: readonly Sign[]): number {
+  if (!signs.includes('capital')) return 1;
+  const own = shelf(game, power);
+  const stock = Math.min(...Object.entries(REGIMENTS[kind].cost).map(([good, n]) => Math.floor(own[good as Good] / n)));
+  return Math.max(1, Math.min(stock, ind(game).workers[power]!.peasant.total - 1));
 }
 
 /** Сколько чего держать на следующий полк. Сталь — как только открыт вид, которому она нужна (Ъ16), если есть уголь; лошадь только покупают, поэтому рядом — полк без лошади. */
@@ -55,6 +66,9 @@ export function regimentGoal(game: Game, power: PowerId): Lots {
   const mounted = real[0]?.horses && own.money > RESERVE ? real[0] : {};
   return atLeast(foot, mounted);
 }
+
+/** Цена `n` одинаковых. */
+export const times = (cost: Bundle, n: number): Bundle => Object.fromEntries(Object.entries(cost).map(([good, k]) => [good, k! * n]));
 
 /** Из двух запасов — больший по каждому товару. */
 export const atLeast = (a: Bundle, b: Bundle): Lots => Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map((good) => [good, Math.max(a[good as Good] ?? 0, b[good as Good] ?? 0)]));

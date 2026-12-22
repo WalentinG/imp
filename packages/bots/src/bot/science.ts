@@ -16,8 +16,8 @@ const PURSE = 200;
 const path = (id: TechId): TechId[] => [...TECHS[id].needs.flatMap(path), id];
 const list = (...goals: readonly TechId[]): TechId[] => [...new Set(goals.flatMap(path))];
 
-/** К чему бот идёт: еда и форты, первая пушка, печатный станок, пехота со сталью, дороги, дальше — прочие военные. */
-const GOALS: readonly TechId[] = ['landEnclosure', 'mineEngineering', 'animalHusbandry', 'seedDrill', 'horseArtillery', 'printingPress', 'bayonet', 'roadConstruction', 'weaponCraftsmanship', 'moldboardPlow', 'artilleryTactics', 'siegeEngineering', 'explosives', 'diplomaticExpertise', 'empireBuilding'];
+/** К чему бот идёт: дороги — они удваивают всё, что возят по суше (Ъ56), еда и форты, первая пушка, печатный станок, пехота со сталью, дальше — прочие военные. */
+const GOALS: readonly TechId[] = ['roadConstruction', 'landEnclosure', 'mineEngineering', 'animalHusbandry', 'seedDrill', 'horseArtillery', 'printingPress', 'bayonet', 'weaponCraftsmanship', 'moldboardPlow', 'artilleryTactics', 'siegeEngineering', 'explosives', 'diplomaticExpertise', 'empireBuilding'];
 const CHEAP = [...TECH_IDS].sort((a, b) => TECHS[a].price - TECHS[b].price);
 const LAND = list(...GOALS, ...CHEAP);
 /** Кому плыть, тому раньше всего шлюп и галеон, потом фрегат. */

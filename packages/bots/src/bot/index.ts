@@ -10,11 +10,12 @@ import { unions } from './empire.ts';
 import { develop } from './crew.ts';
 import { explore, landed, missing, purchase, settles } from './estates.ts';
 import { fortGoal } from './forts.ts';
-import { atLeast, refit, regiment, regimentGoal, ship } from './muster.ts';
+import { atLeast, refit, regiment, regimentGoal, ship, squad, times } from './muster.ts';
 import { sails, scout, scoutFor, withoutShip } from './overseas.ts';
 import { powersOf, spend } from './parts.ts';
 import { pledges } from './pledge.ts';
 import { budget } from './purse.ts';
+import { signsOf } from './stance.ts';
 import { study } from './science.ts';
 import { warfare } from './war.ts';
 import { train, trainGoal } from './train.ts';
@@ -31,9 +32,13 @@ export const bot: Bot = (given, power, character = PLAIN) => {
   const game = newWorld(given.state.settings).size ? seenBy(given, power) : given;
   if (!powersOf(game).includes(power)) return [];
   // Полк и корабль оплачиваются раньше хозяйства: ему остаётся то, что после них.
-  const kind = regiment(game, power);
-  const armed = kind ? spend(game, power, REGIMENTS[kind].cost, 1) : game;
-  const { build, goal } = ship(armed, power, kind ? 1 : 0, character);
+  // Ъ52: положение — одно на ход; в яме деньги и люди идут на выход из неё (Ъ54).
+  const signs = signsOf(game, power);
+  const pit = signs.length > 0;
+  const kind = regiment(game, power, signs);
+  const count = kind ? squad(game, power, kind, signs) : 0;
+  const armed = kind ? spend(game, power, times(REGIMENTS[kind].cost, count), count) : game;
+  const { build, goal } = ship(armed, power, count, character);
   const launched = build ? spend(armed, power, SHIPS[build].cost, 1) : armed;
   const explorer = scoutFor(game, power, character);
   const better = refit(launched, power, explorer);
@@ -46,14 +51,14 @@ export const bot: Bot = (given, power, character = PLAIN) => {
   // Наука и представительства — из казны; на сырьё остаётся то, что после них: в долг бот не берёт (Ъ17).
   // Кто зовёт племена в колонии, платит за это раньше науки: иначе до денег на подарки дело доходит к концу партии.
   // Ъ51: наука, подарки и выгода на рынке берут каждая свою долю денег сверх запаса, счёт — от казны в начале хода.
-  const early = buyer ? embassies(funded, power, character, budget(game, power, 'diplomacy')) : null;
-  const science = study(early ? spend(funded, power, { money: embassyCost(game, power, early) }) : settler ? funded : game, power, character, undefined, budget(game, power, 'science'));
+  const early = buyer ? embassies(funded, power, character, pit ? 0 : budget(game, power, 'diplomacy')) : null;
+  const science = study(early ? spend(funded, power, { money: embassyCost(game, power, early) }) : settler ? funded : game, power, character, undefined, pit ? 0 : budget(game, power, 'science'));
   const taught = spend(funded, power, { money: science.cost });
-  const abroad = early ?? embassies(taught, power, character, budget(game, power, 'diplomacy'));
+  const abroad = early ?? embassies(taught, power, character, pit ? 0 : budget(game, power, 'diplomacy'));
   // Ъ50: ученики — после науки и представительств, из того, что осталось; хозяйство не планирует им труда.
   const lessons = train(spend(taught, power, { money: embassyCost(game, power, abroad) }), power);
   const goals = [goal, regimentGoal(left, power), fortGoal(left, power), trainGoal(game, power), settler && missing(game, power) ? { paper: UNIT_COST.paper! } : {}];
-  const home = economy(spend(lessons.game, power, lessons.cost), power, Number(!!kind) + Number(!!build), goals.reduce(atLeast), budget(game, power, 'market'));
+  const home = economy(spend(lessons.game, power, lessons.cost), power, count + Number(!!build), goals.reduce(atLeast), budget(game, power, 'market'));
   // Ъ46, Ъ47: дела за морем — из того, что осталось после домашних; кому нашлось дело за морем, дома не работает.
   const seek = buyer || (settler && sails(game, character)) ? explore(game, power) : null;
   const afar = settler ? [...(seek ?? []), ...land.orders, ...develop(spend(funded, power, worksCost(game, home)), power)] : [];
@@ -61,7 +66,7 @@ export const bot: Bot = (given, power, character = PLAIN) => {
   // Чугуна на стройку и на улучшение полка сразу может не хватить: полк ждёт.
   const building = household.some((o) => ['improve', 'road', 'fort'].includes(o.order));
   return unique([
-    ...(kind ? [{ power, order: 'enlist', kind, count: 1 }] : []),
+    ...(kind ? [{ power, order: 'enlist', kind, count }] : []),
     ...(build ? [{ power, order: 'build', kind: build, count: 1 }] : []),
     ...(better ? [{ power, order: 'refit', ships: [better.ship.id], kind: better.kind }] : []),
     ...household,
@@ -70,7 +75,7 @@ export const bot: Bot = (given, power, character = PLAIN) => {
     ...pledges(game, power),
     ...unions(game, power),
     ...defences(game, power),
-    ...warfare([explorer, better?.ship].reduce((g, s) => (s ? withoutShip(g, s) : g), game), power, building ? null : left, character),
+    ...warfare([explorer, better?.ship].reduce((g, s) => (s ? withoutShip(g, s) : g), game), power, building ? null : left, character, signs),
     ...(explorer ? scout(game, power, explorer) : []),
     ...abroad,
   ]);
