@@ -1,8 +1,22 @@
 #!/bin/sh
-# npm test: проверка типов и тесты идут разом.
-# Файлы делят один процесс: движок грузится один раз на всех, а не заново для каждого. Процессов — по ядру.
-files=$(ls test/*.test.ts) || exit 2
-parts=$(node -p 'os.availableParallelism()')
+# npm test | npm run test:screen -- <тема> [<тема> …]: тема — начало имени файла в test/.
+# Файлы делят один процесс: движок грузится один раз на всех, а не заново для каждого. В полном наборе процессов — по ядру.
+case "$1" in
+  all) files=$(ls test/*.test.ts) || exit 2
+    parts=$(node -p 'os.availableParallelism()') ;;
+  screen)
+    shift
+    [ -n "$1" ] || { echo "Нужна тема: npm run test:screen -- market" >&2; exit 2; }
+    files=
+    for theme in "$@"; do
+      found=$(ls test/"$theme"*.test.ts 2>/dev/null)
+      [ -n "$theme" ] && [ -n "$found" ] || { echo "Нет тестов test/$theme*.test.ts. Есть:" $(ls test/*.test.ts | sed 's|test/||; s|\.test\.ts||') >&2; exit 2; }
+      files="$files $found"
+    done
+    files=$(printf '%s\n' $files | sort -u)
+    parts=1 ;;
+  *) echo "test.sh all | screen <тема>" >&2; exit 2 ;;
+esac
 logs=$(mktemp -d)
 trap 'rm -rf "$logs"' EXIT
 tsc -p . --incremental --tsBuildInfoFile node_modules/.cache/tsc.tsbuildinfo &

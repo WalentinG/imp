@@ -6,7 +6,8 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc -p . --incremental --tsBuildInfoFile node_modules/.cache/tsc.tsbuildinfo",
-    "test": "sh scripts/test.sh",
+    "test": "sh scripts/test.sh all",
+    "test:screen": "sh scripts/test.sh screen",
     "build": "esbuild src/main.ts --bundle --format=esm --target=es2022 --minify --outfile=dist/app.js && cp -r index.html *.css icons.webp art fonts sounds ../atlas/dist/map.js dist/"
   },
   "dependencies": {
