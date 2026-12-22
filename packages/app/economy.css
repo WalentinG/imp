@@ -31,7 +31,6 @@ span.fig{display:grid;place-items:center}
 .slide::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-10px;border:1px solid #74511c;border-radius:50%;background:var(--knob);box-shadow:0 1px 3px #0005;box-sizing:border-box}
 .slide::-moz-range-track{height:8px;border-radius:4px;background:var(--rail)}
 .slide::-moz-range-thumb{width:28px;height:28px;border:1px solid #74511c;border-radius:50%;background:var(--knob);box-sizing:border-box}
-.eco .num{min-width:44px;height:44px;padding:0;border:0;background:none;font-size:28px;font-weight:700;text-align:right}
 /* «−», число, «+» */
 .eco .acts{display:flex;flex-wrap:nowrap;align-items:center;justify-content:center;gap:6px;margin:0}
 .eco .step{display:grid;flex:none;place-items:center;width:44px;min-width:0;height:44px;min-height:0;padding:0;border:0;border-radius:50%;background:url(art/shell/btn.webp) 50%/104%;box-shadow:0 2px 5px #0005;color:#2c1804;font-size:26px;font-weight:700;line-height:1}
@@ -43,7 +42,6 @@ span.fig{display:grid;place-items:center}
   .eco .etabs button{flex-direction:row;gap:10px;padding:6px 2px 6px;font-size:clamp(20px,2.6dvh,26px)}
   .tpic{width:clamp(40px,5.4dvh,50px);height:clamp(40px,5.4dvh,50px)}
   .ebody{padding:0}
-  .eco .num{font-size:clamp(26px,3.6dvh,34px);min-width:48px}
 }
 
 /* Полотно «Хозяйства» (economyBar.ts): картинка, остаток, «из …»; цена выбранного в золотой рамке */
@@ -84,27 +82,28 @@ button.ware:hover{background:#ffffff1f}
 .is-pc .ec-man>.fig{height:92px;max-width:104px;object-fit:contain;filter:drop-shadow(0 4px 3px #3c220873)}
 .is-pc .ec-food{flex:1;width:112px}
 .is-pc .ec-eat{display:grid;justify-items:center}.is-pc .ec-eat>.fig,.is-pc .ec-eat>.fig>.ico{width:78px;height:78px;margin:0}
-.is-pc .ec-net{display:grid;width:84px;padding-top:8px;border-top:1.5px solid #9a6b28}
-.is-pc .ec-haul{display:grid;grid-template-columns:auto auto;align-items:center;justify-content:center;gap:0 4px;width:112px;margin-top:6px;padding:6px 0;border-top:1.5px solid #9a6b28;border-radius:0}
+.is-pc .ec-net{display:grid;width:112px;padding-top:8px;border-top:1.5px solid #9a6b28}
+.is-pc .ec-lux{gap:6px}.is-pc .ec-lux>span{flex-direction:column}.is-pc .ec-haul{display:grid;grid-template-columns:auto auto;align-items:center;justify-content:center;gap:0 4px;width:112px;margin-top:6px;padding:6px 0;border-top:1.5px solid #9a6b28;border-radius:0}
 .is-pc .ec-haul>.ico{width:42px;height:42px;margin:0}.is-pc .ec-haul>b{font-size:21px}.is-pc .ec-haul>small{grid-column:1/3}
 /* Телефон: еда и перевозка строкой под содержимым, ниже рабочие */
-.is-ph .ec-stores{flex-direction:row;gap:8px;margin-top:6px;padding:5px 0;border-top:3px double #9a6b28}
-.is-ph :is(.ec-food,.ec-haul){flex:1 1 auto;flex-direction:row;display:flex;align-items:center;justify-content:space-around;gap:4px;height:44px;padding:0 6px;box-shadow:inset 0 0 0 1px #9a6b2873}
+.is-ph .ec-stores{flex-direction:row;align-items:stretch;gap:6px;margin-top:6px;padding:5px 0;border-top:3px double #9a6b28}
+.is-ph :is(.ec-food,.ec-haul){flex:1;flex-flow:row wrap;display:flex;align-items:center;justify-content:space-around;gap:0 3px;min-width:0;min-height:44px;padding:0 5px;box-shadow:inset 0 0 0 1px #9a6b2873}
+.is-ph .ec-haul{flex:none;align-content:center;justify-content:center;width:92px}.is-ph .ec-haul>small{flex-basis:100%}
 .is-ph .ec-eat{display:flex;align-items:center;gap:1px}.is-ph .ec-eat>b,.is-ph .ec-net>b,.is-ph .ec-haul>b{font-size:18px}
-.is-ph .ec-eat>.fig,.is-ph .ec-eat>.fig>.ico,.is-ph .ec-haul>.ico{width:30px;height:30px;margin:0}
+.is-ph .ec-eat>.fig,.is-ph .ec-eat>.fig>.ico,.is-ph .ec-haul>.ico{width:28px;height:28px;margin:0}
 .is-ph :is(.ec-net:not(.bad)>small,.ec-haul>small:not(.bad)){display:none}.is-ph :is(.ec-net,.ec-haul)>small{font-size:13px}.is-ph .ec-net{display:grid;justify-items:center}
-.is-ph .ec-food:has(.ec-lux){flex-wrap:wrap;height:auto;padding:5px 6px}.is-ph .ec-lux{flex-basis:100%}
+.is-ph .ec-lux{flex-basis:100%;padding-bottom:4px}
 .is-ph .ec-crew{flex-direction:row;padding:2px 0 6px}
 .is-ph .ec-man{display:flex;align-items:center;gap:4px;height:46px;padding:0 6px}.is-ph .ec-man>.fig{width:auto;height:42px}.is-ph .ec-man>b{font-size:20px}
 
 /* Таблички (economyTags.ts) */
-.ec-tag{display:flex;flex:1;align-items:center;gap:8px;min-width:0}
+.ec-tag{display:flex;flex:1;align-items:center;gap:5px;min-width:0}
 .ec-tag>h3{margin:0 2px 0 0;font:700 20px/1.05 var(--sc)}
 .ec-face{display:flex;align-items:center;gap:1px;margin:0;padding:0 3px;border:0;border-radius:8px;background:none;color:inherit;font-size:22px;font-weight:700}
-.ec-face:hover{background:#ffde8280}.ec-face>.fig{width:46px;height:54px;object-fit:contain}
+.ec-face:hover{background:#ffde8280}.ec-face>.fig{width:40px;height:54px;object-fit:contain}
 .ec-rest{font-size:19px}.ec-none{color:var(--soft);font-weight:500;font-size:16px;line-height:1.1}
-.ec-labor{display:flex;align-items:center;gap:4px;margin-left:auto;padding-left:8px;border-left:1.5px solid #9a6b2880;font-size:16px;line-height:1.05;white-space:nowrap}
-.ec-labor>.ico{width:42px;height:42px;margin:0}.ec-labor b{font-size:22px}.ec-labor.bad b{color:var(--loss)}
+.ec-labor{display:flex;align-items:center;gap:4px;margin-left:auto;padding-left:6px;border-left:1.5px solid #9a6b2880;font-size:16px;line-height:1.05;white-space:nowrap}
+.ec-labor>.ico{width:36px;height:36px;margin:0}.ec-labor b{font-size:22px}.ec-labor.bad b{color:var(--loss)}
 .ec-outs{display:flex;flex:1;align-items:center;justify-content:space-evenly;font-size:20px}.ec-outs>span{display:flex;align-items:center}
 .ec-outs .fig,.ec-outs .fig>.ico{width:42px;height:42px;margin:0}
 .ec-outs.many{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-evenly;gap:0 4px;font-size:16px}.ec-outs.many .fig,.ec-outs.many .fig>.ico{width:28px;height:28px}
