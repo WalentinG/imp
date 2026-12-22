@@ -51,11 +51,12 @@ export function regiment(game: Game, power: PowerId, signs: readonly Sign[] = []
 }
 
 /** Ъ54: сколько таких полков нанять разом. Обычно один; под угрозой столицы — на сколько хватит склада и крестьян, кроме последнего. */
-export function squad(game: Game, power: PowerId, kind: RegimentKind, signs: readonly Sign[]): number {
-  if (!signs.includes('capital')) return 1;
+export function squad(game: Game, power: PowerId, kind: RegimentKind, signs: readonly Sign[], dash = false): number {
   const own = shelf(game, power);
   const stock = Math.min(...Object.entries(REGIMENTS[kind].cost).map(([good, n]) => Math.floor(own[good as Good] / n)));
-  return Math.max(1, Math.min(stock, ind(game).workers[power]!.peasant.total - 1));
+  const { total } = ind(game).workers[power]!.peasant;
+  if (signs.includes('capital')) return Math.max(1, Math.min(stock, total - 1));
+  return dash ? Math.max(1, Math.min(stock, total - HANDS, foodRoom(game, power))) : 1;
 }
 
 /** Сколько чего держать на следующий полк. Сталь — как только открыт вид, которому она нужна (Ъ16), если есть уголь; лошадь только покупают, поэтому рядом — полк без лошади. */

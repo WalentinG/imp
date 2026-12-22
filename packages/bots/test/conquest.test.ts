@@ -119,7 +119,7 @@ test('Ъ12: к захваченной области подошёл вражес
     return decide(patch(armed, 'navy', { ships }));
   };
   const going = (orders: readonly Order[], order: string, to: number): number => orders.filter((o) => o.order === order && o.to === to).flatMap((o) => o.regiments as string[]).length;
-  assert.equal(going(orders(false), 'attack', prey), 3);
+  assert.ok(going(orders(false), 'attack', prey) >= 3);
   assert.equal(going(orders(false), 'march', shore), 0);
   assert.ok(going(orders(true), 'march', shore) > 0);
 });

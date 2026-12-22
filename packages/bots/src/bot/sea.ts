@@ -74,7 +74,8 @@ export function seaOrders(game: Game, power: PowerId, rivals: readonly PowerId[]
   const front = aim?.zone ?? (foe ? zoneOf(game, foe) : null);
   /** Стеречь столицу врага, а если рядом его флот или столицы тут нет — искать корабли. */
   const siege = (enemy: PowerId, zone: ZoneId): Duty => (here(zone).length || zoneOf(game, enemy) !== zone ? { kind: 'patrol' } : { kind: 'blockade', port: capitalOf(pol(game), enemy) });
-  const fleet = aim ? carriers(merchants, aim.enough) : merchants.filter((s) => s.at !== undefined && s.at === front);
+  // Ъ60: мест берут на всё войско, а не на сколько хватит сейчас: увидев флот, враг добавит полк.
+  const fleet = aim ? carriers(merchants, aim.force.length) : merchants.filter((s) => s.at !== undefined && s.at === front);
   if (front !== null) orders.push(...dispatch(game, power, fleet, front, aim ? { kind: 'landing', to: aim.to } : siege(foe!, front)));
   orders.push(...dispatch(game, power, merchants.filter((s) => !fleet.includes(s)), 'home'));
   if (aim) {

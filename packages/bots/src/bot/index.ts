@@ -13,6 +13,7 @@ import { fortGoal } from './forts.ts';
 import { atLeast, refit, regiment, regimentGoal, ship, squad, times } from './muster.ts';
 import { sails, scout, scoutFor, withoutShip } from './overseas.ts';
 import { powersOf, spend } from './parts.ts';
+import { dashing } from './path.ts';
 import { pledges } from './pledge.ts';
 import { budget } from './purse.ts';
 import { signsOf } from './stance.ts';
@@ -34,9 +35,10 @@ export const bot: Bot = (given, power, character = PLAIN) => {
   // Полк и корабль оплачиваются раньше хозяйства: ему остаётся то, что после них.
   // Ъ52: положение — одно на ход; в яме деньги и люди идут на выход из неё (Ъ54).
   const signs = signsOf(game, power);
-  const pit = signs.length > 0;
+  const dash = !signs.length && dashing(game, power);
+  const pit = signs.length > 0 || dash;
   const kind = regiment(game, power, signs);
-  const count = kind ? squad(game, power, kind, signs) : 0;
+  const count = kind ? squad(game, power, kind, signs, dash) : 0;
   const armed = kind ? spend(game, power, times(REGIMENTS[kind].cost, count), count) : game;
   const { build, goal } = ship(armed, power, count, character);
   const launched = build ? spend(armed, power, SHIPS[build].cost, 1) : armed;

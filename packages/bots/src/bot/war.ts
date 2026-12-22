@@ -8,11 +8,13 @@ import type { Character } from '../character.ts';
 import { friendsOf } from './embassy.ts';
 import { WEAK, armyOf, isFit } from './force.ts';
 import { byWorth, garrison, take } from './garrison.ts';
-import { landOrders, landTarget } from './land.ts';
+import { landTarget } from './land.ts';
 import { menace } from './leader.ts';
 import { newest } from './muster.ts';
+import { appeal } from './path.ts';
 import { preyOf } from './overseas.ts';
 import { affords, dip, homeOf, islander, minorsOf, outlands, powersOf, regimentsOf } from './parts.ts';
+import { reinforce, strikes } from './strikes.ts';
 import { landing, seaOrders } from './sea.ts';
 import type { Sign } from './stance.ts';
 import { strangers, strengthOf } from './threat.ts';
@@ -45,7 +47,7 @@ function declare(game: Game, power: PowerId, army: readonly Regiment[], characte
   const rivals = powersOf(game).filter((p) => weaker(p) && (!leader || p === leader));
   // Расчётливый берёт сперва того, кто уже воюет (Ъ19). При равной силе — по месту столицы, а не по номеру в списке.
   const busy = (p: string): number => Number(character.sly && powersOf(game).some((q) => q !== p && atWar(dip(game), q, p)));
-  const weakest = (list: string[]): string | undefined => list.sort((a, b) => Number(b === leader) - Number(a === leader) || busy(b) - busy(a) || strengthOf(game, a) - strengthOf(game, b) || homeOf(game, a) - homeOf(game, b))[0];
+  const weakest = (list: string[]): string | undefined => list.sort((a, b) => Number(b === leader) - Number(a === leader) || busy(b) - busy(a) || appeal(game, power, b) - appeal(game, power, a) || strengthOf(game, a) - strengthOf(game, b) || homeOf(game, a) - homeOf(game, b))[0];
   // Й16: племени войну не объявляют.
   const tribes = tribesOnMap(game.state.settings);
   const foes = [...rivals, ...minorsOf(game).filter((m) => weaker(m) && !tribes.includes(m))];
@@ -78,7 +80,8 @@ export function warfare(game: Game, power: PowerId, left: Game | null, character
   const posts = garrison(game, power, rivals, army, strong ? [homeOf(game, power), ...byWorth(game, power).filter((p) => beyond.has(p))] : byWorth(game, power));
   const strike = army.filter((r) => ![...posts.values()].some((post) => post.includes(r)));
   const prey = preyOf(game, power, character);
-  const land = landOrders(game, power, [...enemies, ...prey.tribes], strike, prey.shut);
+  const blows = strikes(game, power, [...enemies, ...prey.tribes], strike, prey.shut);
+  const land = reinforce(game, blows, strike);
   const sea = seaOrders(game, power, rivals, enemies, strike, land.length > 0, prey);
   // Кому дела не нашлось — в гарнизоны от всех, кто достаёт, а не только от врагов (Ъ12).
   const busy = new Set([...land, ...sea].flatMap((o) => (o.regiments ?? []) as string[]));
