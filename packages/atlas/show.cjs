@@ -2,7 +2,7 @@
 // Остров 4×4 из клеток одного типа, справа эталон. Верхний ряд — уровни 1–4 без дороги,
 // нижний — 4–1 с дорогой сквозь клетки: видно и группу соседних построек, и место под дорогу. Печатает только путь к PNG.
 const type=process.argv[2]||'',reference=process.argv[3]||'reference-small.jpg';
-if(type!=='port'&&(type.length!==1||!'.gphrsFbMw'.includes(type))){console.error('show: укажи тип клетки, один из .gphrsFbMw или port');process.exit(1)}
+if(type!=='port'&&(type.length!==1||!'.gphrsFbMwutcind'.includes(type))){console.error('show: укажи тип клетки, один из .gphrsFbMwutcind или port');process.exit(1)}
 require('./harness.cjs')(`
 initialize().then(async()=>{
  const type=${JSON.stringify(type)},out='dist/show-'+(type==='.'?'plain':type)+'.png';

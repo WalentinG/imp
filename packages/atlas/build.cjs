@@ -12,9 +12,9 @@ fs.writeFileSync('dist/world.js',BUILT+"'use strict';\n"+modules.map(m=>read('sr
 
 // Таблица спрайтов: одна запись — одна строка файла, поэтому ошибка называет строку.
 const TABLE='assets/sprites.json',MAGIC={png:'89504e47',webp:'52494646'}
-const KEYS=['name','file','sheet','cell','cut','use','cols','fade','dim','id','anchor','type','level','cast','reach','ground','ridge','shade','lit','treeline','foot','edge','canopy']
+const KEYS=['name','file','sheet','cell','cut','use','cols','fade','dim','id','anchor','type','level','cast','reach','ground','ridge','shade','lit','treeline','foot','edge','canopy','mapScale']
 const ENUM={use:['texture','sheet','coast','ship'],cast:['tree','herd','unit','field','town','building'],ground:['wide'],lit:['flat'],foot:['forest','low','summit','plain'],canopy:['leaf','scrub']}
-const CELLS='.gphrsFbMw' // типы клеток grid v1, на которых бывают постройки
+const CELLS='.gphrsFbMwutcind' // типы клеток grid v1, на которых бывают постройки
 let rows
 try{rows=JSON.parse(read(TABLE))}catch(e){fail(TABLE+': '+e.message)}
 const byName=new Map(rows.map(row=>[row.name,row])),names=new Set(),ids=new Set(),sites=new Set()
@@ -52,6 +52,7 @@ const table=rows.map((row,n)=>{
   if(row.type.length!==1||!CELLS.includes(row.type))bad('type: один тип клетки из '+CELLS)
   if(![1,2,3,4].includes(row.level))bad('level: уровень постройки от 1 до 4')
   if(sites.has(row.type+row.level))bad('для типа '+row.type+' уровень '+row.level+' уже задан')
+  if('mapScale' in row&&!(row.mapScale>0&&row.mapScale<=2))bad('mapScale: ширина на карте в клетках, больше 0 и до 2')
   sites.add(row.type+row.level)
  }else{
   if(!Number.isInteger(row.id)||ids.has(row.id))bad('id — целое число, не занятое другой записью (или type и level для постройки)')

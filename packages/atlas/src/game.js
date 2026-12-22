@@ -69,7 +69,9 @@ function siteSprites(g,L,own){
   if(custom&&g.cells[y][x]==='g'&&!nearTown(x,y)){
    add(x,y,custom,[0,.58,.69,.81,.94][n],.09,.23,3);continue
   }
-  if(custom){add(x,y,custom,.35+.115*n,.12,.23,3);continue}
+  if(custom&&g.cells[y][x]==='g'){add(x,y,custom,.35+.115*n,.12,.23,3);continue}
+  // Ширину прочих построек в клетках задаёт mapScale в sprites.json; у города они меньше, чтобы не закрыть ворота.
+  if(custom){add(x,y,custom,nearTown(x,y)?.8:1,.09,.23,3);continue}
   // Third level is a pair of barns, so it never reads as a larger second level.
   if(n===3){add(x,y,25,.5,-.2,.1,3);add(x,y,25,.58,.2,.27,3);continue}
   add(x,y,[0,24,25,0,26][n],.35+.115*n,.12,.23,3)

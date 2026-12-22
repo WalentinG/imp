@@ -125,7 +125,7 @@ function layers(w,h){
   else ctx.drawImage(shadow,u-width*.45,v-height*.34,width*1.22,height*.59);
   ctx.globalAlpha=1;
   const mip=spriteAt(s,width*zoom*dpr)
-  const art=farm?illuminate(farmImage(mip),1.1+(o.light-1.1)*.36):illuminate(mip,o.light)
+  const art=farm?illuminate(farmImage(mip),1.1+(o.light-1.1)*.36):illuminate(mip,s.type?Math.max(1.02,o.light):o.light) // постройка не блёкнет в тени рельефа
   ctx.drawImage(art,u-width*ax,v-height*ay,width,height);
   if(town&&!town.regional)drawRoadGates(o)
  }
