@@ -78,22 +78,35 @@
 .is-ph .sh-sheet{padding:16px 14px 18px}
 .is-ph .sh-main>.sh-top[hidden]+.sh-sheet{margin-top:4px}
 
-/* Меню-лента: одно место на карте и на экранах */
-.dock{position:absolute;left:50%;bottom:-7px;z-index:3;display:flex;align-items:center;justify-content:center;gap:12px;box-sizing:border-box;width:556px;height:100px;padding:0 74px 10px;translate:-50%;zoom:var(--dk,1);background:url(art/shell/dockrib.webp) 0 0/100% 100%;pointer-events:none}
+/* Одна панель для карты и вкладок. На ПК в открытой вкладке лента уже нарисована на столе. */
+.dock{position:absolute;left:50%;bottom:-7px;z-index:3;display:flex;align-items:center;justify-content:center;gap:4px;box-sizing:border-box;width:580px;height:50px;padding:0 0 5px;translate:-50%;zoom:var(--dk,1);background:url(art/shell/dockrib.webp) 0 0/100% 100%;pointer-events:none}
 .dock nav{display:flex;gap:4px;padding:0;margin:0;border:0}
 .dock button{pointer-events:auto}
-.dock nav button{display:grid;place-items:center;width:58px;height:62px;padding:0;border:0;border-radius:12px;background:none}
-.dock nav img{width:46px;height:46px;filter:drop-shadow(0 2px 2px #5a2c0880);transition:transform .12s,filter .12s}
-.dock nav button:hover img{filter:brightness(1.12) drop-shadow(0 0 5px #fff3b0)}
-.dock nav button.on{background:radial-gradient(ellipse,#fffbe0 0,#fff0a8cc 34%,transparent 70%)}
-.dock nav button.on img{transform:scale(1.16);filter:brightness(1.18) saturate(.8) drop-shadow(0 0 1px #fff) drop-shadow(0 0 7px #fffbd0)}
-.dock .turn{width:58px;height:58px;margin:0;border-color:#5a1a0c;box-shadow:0 0 0 2px #ffe9a8,0 3px 6px #0008}.dock .turn img{width:40px;height:40px}
+.dock nav button{display:grid;place-items:center;width:82px;height:52px;padding:0;border:0;border-radius:12px;background:none}
+.dock .turn{margin:0;border-color:#5a1a0c;box-shadow:0 0 0 2px #ffe9a8,0 3px 6px #0008}
+.dock button>img{display:none}
+.dock button::before{content:"";width:38px;height:38px;display:block;background:url(art/premium/nav.webp) var(--place,0%) center/600% 100% no-repeat;filter:drop-shadow(0 1px 1px #32190066)}
+.dock nav button:nth-child(2){--place:20%}
+.dock nav button:nth-child(3){--place:40%}
+.dock nav button:nth-child(4){--place:60%}
+.dock nav button:nth-child(5){--place:80%}
+.dock .turn{--place:100%;width:46px;height:46px;display:grid;place-items:center;padding:0;background:radial-gradient(#fff3d1,#b99a5f)}
+.dock button:is(.on,:hover)::before{background-color:#ffefc7;border-radius:50%;box-shadow:0 0 0 2px #a57a38}
+.is-pc .dock button::before{width:28px;height:28px}
+.is-pc .dock .turn{width:32px;height:32px;margin-inline:7px;position:relative}
+.is-pc .dock .turn::after{content:"";position:absolute;inset:-8px}
+.is-pc .dock .turn b{right:-16px}
+.is-ph .dock nav button{height:46px}
+.is-ph .dock button::before{width:32px;height:32px}
+.is-pc:has(>.sh-premium:not([hidden]))>.dock{background:none;width:520px;height:28px;bottom:calc(var(--tall)*.049 - 40px);padding:0}
 @media (max-width:999px){
-  .dock{width:384px;height:92px;bottom:-6px;gap:5px;padding:0 24px 9px;background-image:url(art/shell/dockribp.webp)}
-  .dock nav{gap:0}.dock nav button{width:52px;height:58px}.dock nav img{width:42px;height:42px}.dock .turn{width:52px;height:52px}.dock .turn img{width:36px;height:36px}
+  .dock{width:384px;height:46px;bottom:-6px;gap:5px;padding:0 24px;background-image:url(art/shell/dockribp.webp)}
+  .dock nav{gap:0}.dock nav button{width:52px}
 }
-/* Планшет и телефон боком: карта с панелью узкая — лента сдвинута левее, на экранах там же */
-@media (min-width:700px) and (max-width:999px){.dock{left:min(50%,100% - var(--side) - 186px)}}
+/* Только у карты на планшете сбоку есть карточка. До 700px центрирует сетка .game в index.html. */
+@media (min-width:700px) and (max-width:999px){
+  .is-ph:not(:has(>.sh-premium:not([hidden])))>.dock{left:min(50%,100% - var(--side) - 186px)}
+}
 
 /* Premium: иллюстрация содержит только материалы и пустые рамки.
    Все поля и действия остаются живыми узлами каркаса. */
@@ -134,17 +147,6 @@
 .is-ph .sh-premium .sh-sheet{background:#f8efd9 url(art/decor/paper.webp);background-blend-mode:soft-light;filter:none}
 .is-ph .sh-premium .sh-top{background-color:#09233d}
 
-/* Иконки меняются только для открытого раздела Premium. Обработчики и бейдж хода общие. */
-.is-pc:has(>.sh-premium:not([hidden]))>.dock{background:none;width:520px;height:28px;bottom:calc(var(--tall)*.049 - 40px);padding:0;gap:4px}
-.is-pc:has(>.sh-premium:not([hidden]))>.dock nav button{width:82px;height:52px}
-.sh-premium:not([hidden])~.dock button>img{display:none}
-.sh-premium:not([hidden])~.dock button::before{content:"";width:38px;height:38px;display:block;background:url(art/premium/nav.webp) var(--place,0%) center/600% 100% no-repeat;filter:drop-shadow(0 1px 1px #32190066)}
-.sh-premium:not([hidden])~.dock nav button:nth-child(2){--place:20%}
-.sh-premium:not([hidden])~.dock nav button:nth-child(3){--place:40%}
-.sh-premium:not([hidden])~.dock nav button:nth-child(4){--place:60%}
-.sh-premium:not([hidden])~.dock nav button:nth-child(5){--place:80%}
-.sh-premium:not([hidden])~.dock .turn{--place:100%;width:46px;height:46px;display:grid;place-items:center;padding:0;background:radial-gradient(#fff3d1,#b99a5f)}
-.sh-premium:not([hidden])~.dock button:is(.on,:hover)::before{background-color:#ffefc7;border-radius:50%;box-shadow:0 0 0 2px #a57a38}
 
 /* Итоги внизу листа оставляют свободной ленту переходов. */
 .is-pc .sh-premium:has(.sh-tag:not([hidden]):not(:empty)) .sh-sheet{padding-bottom:84px}
@@ -164,11 +166,5 @@
 .is-pc .sh-premium .sh-stage::before,.is-pc .sh-premium .sh-stage::after{content:"";position:absolute;inset:0;z-index:-1;background:inherit;pointer-events:none}
 .is-pc .sh-premium .sh-stage::before{clip-path:inset(25% 0 9.9%);transform-origin:center 25%;transform:scaleY(1.053846)}
 .is-pc .sh-premium .sh-stage::after{clip-path:inset(90% 0 3%);transform-origin:center 97%;transform:scaleY(.5)}
-.is-pc .sh-premium:not([hidden])~.dock button::before{width:28px;height:28px}
-.is-pc .sh-premium:not([hidden])~.dock .turn{width:32px;height:32px;margin-inline:7px;position:relative}
-.is-pc .sh-premium:not([hidden])~.dock .turn::after{content:"";position:absolute;inset:-8px}
-.is-pc .sh-premium:not([hidden])~.dock .turn b{right:-16px}
 .is-ph .sh-premium:not([hidden])~.dock{height:46px;padding-block:0;bottom:-6px;left:50%}
-.is-ph .sh-premium:not([hidden])~.dock nav button{height:46px}
-.is-ph .sh-premium:not([hidden])~.dock button::before{width:32px;height:32px}
 .is-ph .sh-premium .sh-main{bottom:calc(54px*var(--dk)/var(--k))}
