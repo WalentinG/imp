@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CIVILIANS, type CiviliansState } from '@imp/rules/modules/civilians';
 import { seenOf } from '../src/draft.ts';
-import { begin, findWorld } from '../src/party.ts';
+import { begin } from '../src/party.ts';
 import { draftSound, turnSounds } from '../src/sounds.ts';
+import { findWorld } from './world.ts';
 
 const ME = 'holland';
 const party = begin(findWorld(1), ME);

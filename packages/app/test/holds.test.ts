@@ -7,8 +7,9 @@ import { POLITICS, capitalOf, cellsOf, type PoliticsState } from '@imp/rules/mod
 import type { Booking } from '@imp/rules/modules/transport';
 import { check, seenOf } from '../src/draft.ts';
 import { checkHold, evenHolds, holdSplitOf, holdsCaption, withHold } from '../src/holdSplit.ts';
-import { begin, findWorld, type Party } from '../src/party.ts';
+import { begin, type Party } from '../src/party.ts';
 import { freeHolds } from '../src/tradeOrders.ts';
+import { findWorld } from './world.ts';
 
 const withModule = (party: Party, id: string, state: unknown): Party =>
   ({ ...party, game: { ...party.game, state: { ...party.game.state, modules: { ...party.game.state.modules, [id]: state } } } as Game });

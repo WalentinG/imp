@@ -8,8 +8,9 @@ import { leftOf } from '../src/economyLimits.ts';
 import { withCount } from '../src/economyOrders.ts';
 import { dear, lacking } from '../src/marketHints.ts';
 import { refusal } from '../src/marketLimits.ts';
-import { begin, findWorld } from '../src/party.ts';
+import { begin } from '../src/party.ts';
 import { trade, withDeal } from '../src/tradeOrders.ts';
+import { findWorld } from './world.ts';
 
 const start = () => {
   const party = begin(findWorld(1), 'england');

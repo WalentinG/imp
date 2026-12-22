@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { provincesToWin, type PoliticsState } from '@imp/rules/modules/politics';
-import { begin, findWorld, politics, type Party } from '../src/party.ts';
+import { begin, politics, type Party } from '../src/party.ts';
 import { standing } from '../src/standing.ts';
+import { findWorld } from './world.ts';
 
 const start = (): Party => {
   const found = findWorld(1);

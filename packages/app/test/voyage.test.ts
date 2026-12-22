@@ -9,9 +9,10 @@ import { seenOf } from '../src/draft.ts';
 import { byZone, sail, sailReach, whole } from '../src/forceOrders.ts';
 import { forceStops } from '../src/forceQueue.ts';
 import { drawMarks, type Art } from '../src/mapMarks.ts';
-import { begin, endTurn, findWorld, loadParty, saveParty, type Party } from '../src/party.ts';
+import { begin, endTurn, loadParty, saveParty, type Party } from '../src/party.ts';
 import { inRhythm, nextRhythm } from '../src/rhythm.ts';
 import { hiddenCells } from '../src/unknown.ts';
+import { findWorld } from './world.ts';
 
 const ships = (party: Party): Ship[] => (seenOf(party).state.modules[NAVY] as NavyState).ships.filter((s) => s.owner === party.me);
 const ids = (party: Party): string[] => ships(party).map((s) => s.id);
@@ -37,17 +38,18 @@ test('Новый Свет: плывя по подсвеченной темнот
       let party = begin(found, me);
       let turns = 0;
       const tribes = newWorld(party.game.state.settings);
-      const hidden = () => hiddenCells(seenOf(party), me);
-      const seesLand = (): boolean => party.game.board.cells.some((c) => c.x < 46 && tribes.has(c.province) && !hidden().has(c.id));
+      let hidden = hiddenCells(seenOf(party), me);
+      const seesLand = (): boolean => party.game.board.cells.some((c) => c.x < 46 && tribes.has(c.province) && !hidden.has(c.id));
       while (!seesLand()) {
         assert.ok(turns++ < 12, `мир ${world}, ${me}: ход ${turns}`);
         const { board } = party.game;
-        const dark = board.cells.filter((c) => hidden().has(c.id));
+        const dark = board.cells.filter((c) => hidden.has(c.id));
         const far = ({ x, y }: { x: number; y: number }): number => Math.min(...dark.map((c) => Math.hypot(c.x - x, c.y - y)));
-        const to = [...sailReach(seenOf(party), me, ships(party)).open].sort((a, b) => far(a) - far(b) || a.x - b.x)[0]!;
+        const { to } = sailReach(seenOf(party), me, ships(party)).open.map((at) => ({ to: at, far: far(at) })).sort((a, b) => a.far - b.far || a.to.x - b.to.x)[0]!;
         party = endTurn(party, [sail(me, ids(party), to)]);
+        hidden = hiddenCells(seenOf(party), me);
         const { at } = ships(party)[0]!;
-        for (const zone of [at!, ...seaZones(board).near[at! - 1]!]) assert.ok(seaZones(board).cells[zone - 1]!.every((id) => !hidden().has(id)), 'соседние зоны открыты');
+        for (const zone of [at!, ...seaZones(board).near[at! - 1]!]) assert.ok(seaZones(board).cells[zone - 1]!.every((id) => !hidden.has(id)), 'соседние зоны открыты');
       }
     }
   }

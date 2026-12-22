@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { answered, offersTo } from '../src/offers.ts';
-import { begin, findWorld } from '../src/party.ts';
+import { begin } from '../src/party.ts';
+import { findWorld } from './world.ts';
 
 const start = () => begin(findWorld(1), 'spain');
 

@@ -4,7 +4,8 @@ import { resolveTurn } from '@imp/rules';
 import type { Booking } from '@imp/rules/modules/transport';
 import { seenOf } from '../src/draft.ts';
 import { arriving, haulOf } from '../src/haul.ts';
-import { begin, findWorld } from '../src/party.ts';
+import { begin } from '../src/party.ts';
+import { findWorld } from './world.ts';
 
 test('«Хозяйство», перевозка: прогноз по партии глазами игрока совпадает с бронью хода', () => {
   const found = findWorld(1);

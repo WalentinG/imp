@@ -9,9 +9,10 @@ import { cellInfo, civilians, placeOf } from '../src/cellInfo.ts';
 import { drop, put, seenOf } from '../src/draft.ts';
 import { draftBoard, draftMarks } from '../src/draftMarks.ts';
 import { dropForce, forcesAt, march, marchReach, mission, putForce, type Point } from '../src/forceOrders.ts';
-import { begin, endTurn, findWorld, loadParty, politics, saveParty, type Party } from '../src/party.ts';
+import { begin, endTurn, loadParty, politics, saveParty, type Party } from '../src/party.ts';
 import { report } from '../src/turnReport.ts';
 import { aimed, targets } from '../src/unitOrders.ts';
+import { findWorld } from './world.ts';
 
 const start = (): Party => begin(findWorld(1), 'england');
 const unit = (party: Party, kind: string) => civilians(party.game).units.find((u) => u.power === party.me && u.kind === kind)!;

@@ -9,7 +9,8 @@ import { check, seenOf } from '../src/draft.ts';
 import { labor, shelfOf, spending } from '../src/economyNeeds.ts';
 import { leftOf } from '../src/economyLimits.ts';
 import { countOf, industry, orderWith, planOf, withCount, type Line } from '../src/economyOrders.ts';
-import { begin, endTurn, findWorld, loadParty, saveParty, type Party } from '../src/party.ts';
+import { begin, endTurn, loadParty, saveParty, type Party } from '../src/party.ts';
+import { findWorld } from './world.ts';
 
 const start = (): Party => {
   const found = findWorld(1);

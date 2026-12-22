@@ -4,8 +4,9 @@ import type { GameEvent } from '@imp/rules';
 import { ARMY, type ArmyState, type Battle } from '@imp/rules/modules/army';
 import { battleView, readRegiment } from '../src/battleView.ts';
 import { seenOf } from '../src/draft.ts';
-import { begin, findWorld, type Party } from '../src/party.ts';
+import { begin, type Party } from '../src/party.ts';
 import { report } from '../src/turnReport.ts';
+import { findWorld } from './world.ts';
 
 /** За Испанию: у неё полки с начала партии. */
 const start = (): Party => begin(findWorld(1), 'spain');

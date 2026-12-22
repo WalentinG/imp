@@ -5,9 +5,10 @@ import { seenBy, type GameEvent } from '@imp/rules';
 import { GOODS } from '@imp/rules/content';
 import { seenOf } from '../src/draft.ts';
 import { shelfOf } from '../src/economyNeeds.ts';
-import { begin, endTurn, findWorld } from '../src/party.ts';
+import { begin, endTurn } from '../src/party.ts';
 import { report } from '../src/turnReport.ts';
 import { INCOME, WAYS, ledgerOf } from '../src/turnLedger.ts';
+import { findWorld } from './world.ts';
 
 const GOODS_ONLY = GOODS.filter((g) => g !== 'money');
 

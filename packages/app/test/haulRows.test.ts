@@ -9,7 +9,8 @@ import { seenOf } from '../src/draft.ts';
 import { plannedFreight } from '../src/freight.ts';
 import { HAUL_COLUMNS, haulRows, holdUse, moves } from '../src/haulRows.ts';
 import { withHold } from '../src/holdSplit.ts';
-import { begin, findWorld, type Party } from '../src/party.ts';
+import { begin, type Party } from '../src/party.ts';
+import { findWorld } from './world.ts';
 
 const start = (): Party => {
   const found = findWorld(1);

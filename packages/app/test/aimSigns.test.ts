@@ -9,8 +9,9 @@ import { sailReach } from '../src/forceOrders.ts';
 import { aimCursor } from '../src/aimCursor.ts';
 import { SIGNS, inside } from '../src/mapSigns.ts';
 import { drawHover, type Art } from '../src/mapMarks.ts';
-import { begin, endTurn, findWorld, politics, type Party } from '../src/party.ts';
+import { begin, endTurn, politics, type Party } from '../src/party.ts';
 import { aimOf, troopAnswer, unitAnswer, unitHints, type Troops } from '../src/tapActions.ts';
+import { findWorld } from './world.ts';
 
 const party = begin(findWorld(1), 'england');
 const { me } = party;

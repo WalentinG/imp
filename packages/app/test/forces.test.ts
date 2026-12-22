@@ -10,7 +10,8 @@ import { check, seenOf } from '../src/draft.ts';
 import { attack, attackReach, dropForce, forceOrderOf, forcesAt, landingReach, march, marchReach, mission, putForce, sail, sailReach } from '../src/forceOrders.ts';
 import { forceStops, waitingAt } from '../src/forceQueue.ts';
 import { orderText } from '../src/orderWords.ts';
-import { begin, endTurn, findWorld, loadParty, politics, saveParty, type Party } from '../src/party.ts';
+import { begin, endTurn, loadParty, politics, saveParty, type Party } from '../src/party.ts';
+import { findWorld } from './world.ts';
 
 /** Голландия в мире 1: Шотландия (alba) рядом по суше (области 28, 29) и за морем (27). Полки выданы вместо стартовых: мушкетёры берут и область с фортом. */
 const ME = 'holland';

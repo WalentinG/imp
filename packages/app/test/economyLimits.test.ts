@@ -6,7 +6,8 @@ import { check, seenOf } from '../src/draft.ts';
 import { FLEET, GROUPS } from '../src/economyKinds.ts';
 import { fits, leftOf, reach, stockLeft, withMade } from '../src/economyLimits.ts';
 import { planOf, withCount, type Line } from '../src/economyOrders.ts';
-import { begin, findWorld, type Party } from '../src/party.ts';
+import { begin, type Party } from '../src/party.ts';
+import { findWorld } from './world.ts';
 
 /** Партия с заданным складом, науками и планом прошлого хода. */
 function party(goods: Partial<Shelf>, { known = [], plan = {} }: { known?: readonly string[]; plan?: Record<string, number> } = {}): Party {

@@ -6,7 +6,7 @@ import { civilians } from '../src/cellInfo.ts';
 import { check, seenOf } from '../src/draft.ts';
 import { endingOf } from '../src/ending.ts';
 import { orderText } from '../src/orderWords.ts';
-import { begin, endTurn, findWorld, loadParty, politics, saveParty, type Party } from '../src/party.ts';
+import { begin, endTurn, loadParty, politics, saveParty, type Party } from '../src/party.ts';
 import { SIGNS } from '../src/countryParts.ts';
 import { ART } from '../src/economyArt.ts';
 import { ICONS } from '../src/icons.ts';
@@ -15,6 +15,7 @@ import { report, type Line } from '../src/turnReport.ts';
 import { TECH_IDS } from '@imp/rules/content';
 import { aimed } from '../src/unitOrders.ts';
 import { provinceName } from '../src/places.ts';
+import { findWorld } from './world.ts';
 
 const start = (): Party => {
   const found = findWorld(1);

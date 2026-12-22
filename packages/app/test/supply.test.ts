@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { CIVILIANS, type CiviliansState, type Unit } from '@imp/rules/modules/civilians';
 import { POLITICS, capitalOf, type PoliticsState } from '@imp/rules/modules/politics';
 import { seenOf } from '../src/draft.ts';
-import { begin, endTurn, findWorld } from '../src/party.ts';
+import { begin, endTurn } from '../src/party.ts';
 import { cellAt } from '@imp/rules/board';
 import { arrived, roadAims, roadless, workerFor } from '../src/supply.ts';
 import { FAR, unitAnswer, unitHints } from '../src/tapActions.ts';
@@ -12,6 +12,7 @@ import { STOCK, type StockState } from '@imp/rules/modules/stock';
 import { withCount } from '../src/economyOrders.ts';
 import { SOON, lacks, pricesOf, stuffOf } from '../src/shortage.ts';
 import { withDeal } from '../src/tradeOrders.ts';
+import { findWorld } from './world.ts';
 
 const party = begin(findWorld(1), 'england');
 const seen = seenOf(party);

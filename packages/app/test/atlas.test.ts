@@ -8,11 +8,12 @@ import { nameSpots } from '../src/atlasNames.ts';
 import { attitudeOf } from '../src/countryTies.ts';
 import { diplomacy } from '../src/countryOrders.ts';
 import { seenOf } from '../src/draft.ts';
-import { begin, findWorld, politics } from '../src/party.ts';
+import { begin, politics } from '../src/party.ts';
 import { provinceCell } from '../src/places.ts';
 import { heldTowns } from '../src/standing.ts';
 import { hiddenCells } from '../src/unknown.ts';
 import { ME, landfall, start } from './newWorld.ts';
+import { findWorld } from './world.ts';
 
 const [W, H] = [800, 320];
 const landOf = (seen: Game, me: string, world: World): AtlasLand | null => {

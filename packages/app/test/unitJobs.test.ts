@@ -3,10 +3,11 @@ import { test } from 'node:test';
 import { CIVILIANS, type CiviliansState, type Unit } from '@imp/rules/modules/civilians';
 import { STOCK, type StockState } from '@imp/rules/modules/stock';
 import { check, seenOf } from '../src/draft.ts';
-import { begin, findWorld } from '../src/party.ts';
+import { begin } from '../src/party.ts';
 import { pricesOf } from '../src/shortage.ts';
 import { turnsWord } from '../src/unitCosts.ts';
 import { fieldsOf, jobsOf, portNote, roadNote, searchOf } from '../src/unitJobs.ts';
+import { findWorld } from './world.ts';
 
 const party = begin(findWorld(1), 'england');
 const seen = seenOf(party);

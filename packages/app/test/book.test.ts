@@ -10,8 +10,9 @@ import { armyGroups, fleetGroups, refitToggle, unitRows, upgradeToggle } from '.
 import { check, orderOf, seenOf } from '../src/draft.ts';
 import { draftMarks } from '../src/draftMarks.ts';
 import { forceOrderOf, march, putForce } from '../src/forceOrders.ts';
-import { begin, findWorld, politics, type Party } from '../src/party.ts';
+import { begin, politics, type Party } from '../src/party.ts';
 import { sleeping, waiting } from '../src/unitOrders.ts';
+import { findWorld } from './world.ts';
 
 /** Голландия в мире 1 с выданными полками вместо стартовых: рыцари (улучшаются в улан, «Организованные полки») и пикинёры в столице, лучники в другой области. */
 const ME = 'holland';

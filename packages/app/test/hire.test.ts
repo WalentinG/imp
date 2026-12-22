@@ -11,7 +11,8 @@ import { costOf, lackOf, roomFor } from '../src/hireDeal.ts';
 import { SEA, SEA_EDGE, duel, edge, eraFor, kindIn } from '../src/hireDuels.ts';
 import { roster, type HireSection } from '../src/hireRoster.ts';
 import { ARM_WHY, HULL_TEXT, UNIT_TEXT, WORKER_TEXT } from '../src/hireTexts.ts';
-import { begin, findWorld, type Party } from '../src/party.ts';
+import { begin, type Party } from '../src/party.ts';
+import { findWorld } from './world.ts';
 
 /** Партия, где у игрока известны науки `known`, а на складе всего по `stock`. */
 function party(known: readonly string[] = [], stock?: number): Party {

@@ -6,12 +6,13 @@ import { TECHS, type TechId } from '@imp/rules/content';
 import { seenOf } from '../src/draft.ts';
 import { shelfOf } from '../src/economyNeeds.ts';
 import { withMade } from '../src/economyLimits.ts';
-import { begin, findWorld, type Party } from '../src/party.ts';
+import { begin, type Party } from '../src/party.ts';
 import { openTechs, startOf, withResearch } from '../src/researchOrders.ts';
 import { withLot } from '../src/tradeOrders.ts';
 import { aheadOf } from '../src/turnAhead.ts';
 import { turnPlan } from '../src/turnPlan.ts';
 import { stockFlow } from '../src/turnStock.ts';
+import { findWorld } from './world.ts';
 
 const start = (): Party => begin(findWorld(1), 'england');
 const botOrders = (p: Party) => bot(seenBy(p.game, p.me), p.me, byCountry(p.game.state.settings.powers)[p.me]);

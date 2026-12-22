@@ -5,11 +5,12 @@ import { seenBy } from '@imp/rules';
 import type { TechId } from '@imp/rules/content';
 import { seenOf } from '../src/draft.ts';
 import { shelfOf } from '../src/economyNeeds.ts';
-import { begin, endTurn, findWorld, type Party } from '../src/party.ts';
+import { begin, endTurn, type Party } from '../src/party.ts';
 import { purseOf } from '../src/purse.ts';
 import { openTechs, startOf, withResearch } from '../src/researchOrders.ts';
 import { moneyOf, total } from '../src/turnMoney.ts';
 import { report } from '../src/turnReport.ts';
+import { findWorld } from './world.ts';
 
 const start = (): Party => begin(findWorld(1), 'england');
 const botOrders = (p: Party) => bot(seenBy(p.game, p.me), p.me, byCountry(p.game.state.settings.powers)[p.me]);

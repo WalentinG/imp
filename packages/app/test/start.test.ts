@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { seenBy } from '@imp/rules';
 import { shelfOf } from '../src/economyNeeds.ts';
-import { begin, findWorld } from '../src/party.ts';
+import { begin } from '../src/party.ts';
 import { accusative, giftOf } from '../src/startCountry.ts';
 import { landOf } from '../src/startLand.ts';
+import { findWorld } from './world.ts';
 
 test('Начало: набор страны — тот, с которым начнётся партия', () => {
   const found = findWorld(1);

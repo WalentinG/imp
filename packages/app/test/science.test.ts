@@ -7,12 +7,13 @@ import { STOCK, type StockState } from '@imp/rules/modules/stock';
 import { TECHNOLOGY, type Advanced, type TechnologyState } from '@imp/rules/modules/technology';
 import { PURSE, autoPlan, leftTo, pathTo, scienceMoney, studied } from '../src/autoStudy.ts';
 import { seenOf } from '../src/draft.ts';
-import { begin, endTurn, findWorld, loadParty, saveParty, type Party } from '../src/party.ts';
+import { begin, endTurn, loadParty, saveParty, type Party } from '../src/party.ts';
 import { science } from '../src/researchOrders.ts';
 import { listed } from '../src/scienceList.ts';
 import { pathAround } from '../src/sciencePath.ts';
 import type { ScienceScene, TechState } from '../src/scienceParts.ts';
 import { cheaperBy, knowersOf, projectOf } from '../src/scienceSum.ts';
+import { findWorld } from './world.ts';
 
 const start = (): Party => {
   const found = findWorld(1);

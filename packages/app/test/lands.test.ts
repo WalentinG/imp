@@ -8,9 +8,10 @@ import { ways } from '@imp/rules/modules/transport';
 import { seenOf } from '../src/draft.ts';
 import { haulOf } from '../src/haul.ts';
 import { landsOf } from '../src/lands.ts';
-import { begin, findWorld, type Party } from '../src/party.ts';
+import { begin, type Party } from '../src/party.ts';
 import { provinceCell } from '../src/places.ts';
 import { powersOf } from '../src/powers.ts';
+import { findWorld } from './world.ts';
 
 const start = (): Party => {
   const found = findWorld(1);

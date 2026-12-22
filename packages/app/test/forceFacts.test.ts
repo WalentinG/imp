@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { regimentLock, regimentState, regimentStats, shipLock, shipStats } from '../src/forceFacts.ts';
 import { seenOf } from '../src/draft.ts';
-import { begin, findWorld } from '../src/party.ts';
+import { begin } from '../src/party.ts';
+import { findWorld } from './world.ts';
 
 test('Ш14: карточка полка — сила, медали и с каких потерь разбит (50 без медалей, 100 с четырьмя)', () => {
   assert.deepEqual(regimentState({ losses: 10, points: 0 }), { strength: 80, medals: 0, losses: 10, breaks: 50 });

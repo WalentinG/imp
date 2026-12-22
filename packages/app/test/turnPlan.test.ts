@@ -2,11 +2,12 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { seenOf } from '../src/draft.ts';
 import { withMade } from '../src/economyLimits.ts';
-import { begin, endTurn, findWorld } from '../src/party.ts';
+import { begin, endTurn } from '../src/party.ts';
 import { report } from '../src/turnReport.ts';
 import { moneyOf, total } from '../src/turnMoney.ts';
 import { turnPlan } from '../src/turnPlan.ts';
 import { trade, withLot } from '../src/tradeOrders.ts';
+import { findWorld } from './world.ts';
 
 const start = () => begin(findWorld(1), 'england');
 

@@ -7,13 +7,20 @@ import { mapData } from '../src/mapData.ts';
 import { endingOf } from '../src/ending.ts';
 import { begin, endTurn, findWorld, knownWorld, loadParty, resign, saveParty, type Party } from '../src/party.ts';
 import { forget, keep, recall, type Shelf } from '../src/storage.ts';
+import * as ready from './world.ts';
 
 const start = (): Party => {
-  const found = findWorld(1);
+  const found = ready.findWorld(1);
   return begin(found, found.made.options.powers[0]!);
 };
 
 const turns = (party: Party, n: number): Party => (n ? turns(endTurn(party), n - 1) : party);
+/** Партия после n пустых ходов; общие первые ходы считаются один раз. */
+const line = [start()];
+const played = (n: number): Party => {
+  while (line.length <= n) line.push(endTurn(line.at(-1)!));
+  return line[n]!;
+};
 
 const shelf = (): Shelf => {
   const map = new Map<string, string>();
@@ -21,7 +28,7 @@ const shelf = (): Shelf => {
 };
 
 test('Часть 4: начата партия и сделано 10 пустых ходов', () => {
-  const party = turns(start(), 10);
+  const party = played(10);
   assert.equal(party.game.state.turn, 11);
 });
 
@@ -34,6 +41,10 @@ test('Раздел 7: один мир считается один раз, и п�
   assert.deepEqual(found.made, before);
 });
 
+test('Готовый мир тестов — тот же, что посчитан заново', () => {
+  assert.deepEqual(ready.findWorld(1), findWorld(1));
+});
+
 test('Раздел 7: мир не вышел — номер настоящий, и взятый вместо него второй раз не считается', () => {
   const found = findWorld(24);
   assert.equal(found.number, found.made.report.world);
@@ -42,7 +53,7 @@ test('Раздел 7: мир не вышел — номер настоящий, 
 
 test('Часть 4: закрыл и открыл — партия та же, и дальше идёт так же', () => {
   const box = shelf();
-  const party = turns(start(), 3);
+  const party = played(3);
   keep(box, party);
   const back = recall(box);
   assert.ok(back && 'party' in back);
@@ -66,7 +77,7 @@ test('Часть 4: сохранение другой версии не откр
 test('Часть 1: земля для карты за партию не меняется, имена городов русские', () => {
   const party = start();
   const first = mapData(party.game, party.me);
-  const later = mapData(turns(party, 10).game, party.me);
+  const later = mapData(played(10).game, party.me);
   assert.deepEqual(later.grid, first.grid);
   assert.deepEqual(first.board.owners, viewFor(party.game, party.me).owners);
   for (const { name } of first.board.towns) assert.match(name, /^[А-Яа-яЁё]/);
@@ -77,7 +88,7 @@ test('Часть 1: земля для карты за партию не меня
 });
 
 test('Часть 3: 30 ходов, за игрока приказы даёт бот; сохранил, загрузил, сыграл дальше — то же состояние', () => {
-  const played = (party: Party): Party => {
+  const move = (party: Party): Party => {
     const seen = seenOf(party);
     const draft = bot(seen, party.me, byCountry(party.game.state.settings.powers)[party.me]);
     for (const order of draft) assert.ok(check(seen, order).ok, `ход ${party.game.state.turn}: ${order.order}`);
@@ -88,15 +99,15 @@ test('Часть 3: 30 ходов, за игрока приказы даёт б�
   let copy = party;
   for (let turn = 0; turn < 30; turn++) {
     if (turn === 15) copy = loadParty(saveParty(party));
-    party = played(party);
-    copy = played(copy);
+    party = move(party);
+    if (turn >= 15) copy = move(copy);
   }
   assert.equal(party.game.state.turn, 31);
   assert.equal(saveParty(copy), saveParty(party));
 });
 
 test('Вопрос 5: «Сдаться» кончает партию сразу, это переживает запись, а ход больше не считается', () => {
-  const party = resign(turns(start(), 2));
+  const party = resign(played(2));
   assert.equal(endingOf(party)?.kind, 'resigned');
   const again = loadParty(saveParty(party));
   assert.equal(endingOf(again)?.kind, 'resigned');

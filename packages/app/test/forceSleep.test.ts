@@ -7,7 +7,8 @@ import { capitalOf, rulerOf } from '@imp/rules/modules/politics';
 import { march, putForce } from '../src/forceOrders.ts';
 import { forceStops, waitingAt } from '../src/forceQueue.ts';
 import { homeForces } from '../src/forceSleep.ts';
-import { begin, endTurn, findWorld, loadParty, politics, saveParty, type Party } from '../src/party.ts';
+import { begin, endTurn, loadParty, politics, saveParty, type Party } from '../src/party.ts';
+import { findWorld } from './world.ts';
 
 /** Голландия в мире 1, вместо стартовых полков — три полка в столице, три на границе со Шотландией (область 28). */
 const ME = 'holland';

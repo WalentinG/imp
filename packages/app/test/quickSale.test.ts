@@ -3,9 +3,10 @@ import { test } from 'node:test';
 import { NAVY, holdsOf, type NavyState } from '@imp/rules/modules/navy';
 import { seenOf } from '../src/draft.ts';
 import { shelfOf } from '../src/economyNeeds.ts';
-import { begin, endTurn, findWorld, type Party } from '../src/party.ts';
+import { begin, endTurn, type Party } from '../src/party.ts';
 import { quickSale, salesIncome } from '../src/quickSale.ts';
 import { tradePlanOf, withDeal } from '../src/tradeOrders.ts';
+import { findWorld } from './world.ts';
 
 const start = (): Party => begin(findWorld(1), 'england');
 

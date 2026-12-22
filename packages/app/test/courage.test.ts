@@ -10,8 +10,9 @@ import { check, seenOf } from '../src/draft.ts';
 import { draftMarks } from '../src/draftMarks.ts';
 import { blockade, braved, forceOrderOf, putForce, sail, sailReach } from '../src/forceOrders.ts';
 import { orderText } from '../src/orderWords.ts';
-import { begin, endTurn, findWorld, politics, type Party } from '../src/party.ts';
+import { begin, endTurn, politics, type Party } from '../src/party.ts';
 import { troopAnswer } from '../src/tapActions.ts';
+import { findWorld } from './world.ts';
 
 const ME = 'england';
 const start = begin(findWorld(1), ME);

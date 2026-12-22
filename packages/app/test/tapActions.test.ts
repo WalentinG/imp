@@ -7,8 +7,9 @@ import { capitalOf } from '@imp/rules/modules/politics';
 import { civilians } from '../src/cellInfo.ts';
 import { check, seenOf } from '../src/draft.ts';
 import { sailReach } from '../src/forceOrders.ts';
-import { begin, endTurn, findWorld, politics, type Party } from '../src/party.ts';
+import { begin, endTurn, politics, type Party } from '../src/party.ts';
 import { troopAnswer, troopHints, unitAnswer, unitHints, type Troops } from '../src/tapActions.ts';
+import { findWorld } from './world.ts';
 
 const party = begin(findWorld(1), 'england');
 const { me } = party;

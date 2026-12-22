@@ -6,7 +6,8 @@ import relay from '../../../relay/bug.js';
 import { MARK, sendBug, unpackSave } from '../src/bugReport.ts';
 import { seenOf } from '../src/draft.ts';
 import { sail, sailReach } from '../src/forceOrders.ts';
-import { begin, endTurn, findWorld, loadParty, saveParty } from '../src/party.ts';
+import { begin, endTurn, loadParty, saveParty } from '../src/party.ts';
+import { findWorld } from './world.ts';
 
 const GAME = 'https://walenting.github.io';
 
@@ -30,6 +31,8 @@ test('Ошибка уходит из игры через приёмник: Issue
     await assert.rejects(sendBug(party, 'x', ''), /не подключена/);
   } finally {
     globalThis.fetch = real;
+    // Файлы тестов делят один процесс: чужим тестам окно не оставляем.
+    for (const name of ['innerWidth', 'innerHeight']) Reflect.deleteProperty(globalThis, name);
   }
   const [issue] = sent;
   assert.match(issue!.url, /repos\/WalentinG\/imp\/issues$/);

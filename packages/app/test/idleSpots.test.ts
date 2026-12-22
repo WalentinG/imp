@@ -9,12 +9,13 @@ import { answered, offersTo } from '../src/offers.ts';
 import { seenOf, type Draft } from '../src/draft.ts';
 import { withCount } from '../src/economyOrders.ts';
 import { idleSpots, type IdleSpot } from '../src/idleSpots.ts';
-import { begin, findWorld, type Party } from '../src/party.ts';
+import { begin, type Party } from '../src/party.ts';
 import { openTechs, withResearch } from '../src/researchOrders.ts';
 import { freeHolds, withLot } from '../src/tradeOrders.ts';
 import { aheadOf } from '../src/turnAhead.ts';
 import { report } from '../src/turnReport.ts';
 import { GROUPS, PARTS, groupOf } from '../src/turnParts.ts';
+import { findWorld } from './world.ts';
 
 const start = (): Party => begin(findWorld(1), 'england');
 const idle = (p: Party): IdleSpot[] => idleSpots(p, aheadOf(seenOf(p), p.draft, p.me));

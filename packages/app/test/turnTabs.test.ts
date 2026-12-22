@@ -5,10 +5,11 @@ import { cellInfo } from '../src/cellInfo.ts';
 import { seenOf } from '../src/draft.ts';
 import { lostCount, plannedFreight, shippedFreight } from '../src/freight.ts';
 import { forecast } from '../src/haul.ts';
-import { begin, endTurn, findWorld, type Party } from '../src/party.ts';
+import { begin, endTurn, type Party } from '../src/party.ts';
 import { report } from '../src/turnReport.ts';
 import { turnPlan } from '../src/turnPlan.ts';
 import { PARTS, eventPart, orderPart } from '../src/turnParts.ts';
+import { findWorld } from './world.ts';
 
 const start = (): Party => begin(findWorld(1), 'england');
 const count = (b: Readonly<Record<string, number | undefined>>): number => Object.values(b).reduce<number>((s, n) => s + (n ?? 0), 0);

@@ -11,9 +11,10 @@ import { FLAGS, SIGNS } from '../src/countryParts.ts';
 import { badgeOf, tiedWith, tiesOf } from '../src/countryTies.ts';
 import { check, seenOf } from '../src/draft.ts';
 import { orderText } from '../src/orderWords.ts';
-import { begin, endTurn, findWorld, type Party } from '../src/party.ts';
+import { begin, endTurn, type Party } from '../src/party.ts';
 import { report } from '../src/turnReport.ts';
 import { WORDS } from '../src/words.ts';
+import { findWorld } from './world.ts';
 
 const start = (): Party => {
   const found = findWorld(1);

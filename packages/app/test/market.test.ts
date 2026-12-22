@@ -5,12 +5,13 @@ import { STOCK, type StockState } from '@imp/rules/modules/stock';
 import { TECHNOLOGY, type TechnologyState } from '@imp/rules/modules/technology';
 import type { Deal } from '@imp/rules/modules/trade';
 import { check, seenOf } from '../src/draft.ts';
-import { begin, endTurn, findWorld, type Party } from '../src/party.ts';
+import { begin, endTurn, type Party } from '../src/party.ts';
 import { checkResearch, mostOf, openTechs, researchPlanOf, science, startOf, withResearch } from '../src/researchOrders.ts';
 import { closedGood } from '../src/stockShelf.ts';
 import { BRANCHES, chainsOf } from '../src/techFace.ts';
 import { gives } from '../src/techText.ts';
 import { checkDeal, dealOf, freeHolds, lotsOf, trade, tradePlanOf, withDeal, withLot } from '../src/tradeOrders.ts';
+import { findWorld } from './world.ts';
 
 const start = (): Party => {
   const found = findWorld(1);

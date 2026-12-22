@@ -7,9 +7,10 @@ import { shelfOf } from '../src/economyNeeds.ts';
 import { withCount, type Line } from '../src/economyOrders.ts';
 import type { Scene } from '../src/economyParts.ts';
 import { freeLabor, hiredOf, outputOf } from '../src/economyTags.ts';
-import { begin, findWorld } from '../src/party.ts';
+import { begin } from '../src/party.ts';
 import { USE } from '../src/plantUse.ts';
 import { clothRow } from '../src/stockShelf.ts';
+import { findWorld } from './world.ts';
 
 const start = (): Scene => {
   const found = findWorld(1);

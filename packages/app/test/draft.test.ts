@@ -6,9 +6,10 @@ import { CIVILIANS } from '@imp/rules/modules/civilians';
 import { ownerOf } from '@imp/rules/modules/politics';
 import { cellInfo, civilians } from '../src/cellInfo.ts';
 import { check, drop, orderOf, put, seenOf } from '../src/draft.ts';
-import { begin, endTurn, findWorld, loadParty, politics, saveParty, type Party } from '../src/party.ts';
+import { begin, endTurn, loadParty, politics, saveParty, type Party } from '../src/party.ts';
 import { draftMarks } from '../src/draftMarks.ts';
 import { aimed, barrenFor, choices, describe, specOf, targets, waiting, workAt } from '../src/unitOrders.ts';
+import { findWorld } from './world.ts';
 
 const start = (): Party => {
   const found = findWorld(1);

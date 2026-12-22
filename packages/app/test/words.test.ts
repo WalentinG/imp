@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as content from '@imp/rules/content';
-import { makeWorld } from '@imp/worlds';
 import { powerName, townName, word, WORDS, type WordGroup } from '../src/words.ts';
+import { findWorld } from './world.ts';
 
 /** Все списки имён из `content`: группа словаря → имена. */
 const CONTENT: Readonly<Partial<Record<WordGroup, readonly string[]>>> = {
@@ -36,7 +36,7 @@ test('Часть 3: у каждой страны и города из worlds е�
   const countries = new Set<string>();
   const towns = new Set<string>();
   for (let n = 1; n <= 12; n++) {
-    const { grid, options } = makeWorld(n);
+    const { grid, options } = findWorld(n).made;
     const politics = options.modules!.politics as { powers: object; minors: object };
     for (const id of [...Object.keys(politics.powers), ...Object.keys(politics.minors)]) countries.add(id);
     for (const { name } of grid.towns!) towns.add(name!);

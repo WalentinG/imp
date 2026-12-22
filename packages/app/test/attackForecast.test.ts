@@ -6,7 +6,8 @@ import { CIVILIANS, type CiviliansState } from '@imp/rules/modules/civilians';
 import { POLITICS, type PoliticsState } from '@imp/rules/modules/politics';
 import { attackersOf, attackForecast } from '../src/attackForecast.ts';
 import { attack } from '../src/forceOrders.ts';
-import { begin, findWorld, type Party } from '../src/party.ts';
+import { begin, type Party } from '../src/party.ts';
+import { findWorld } from './world.ts';
 
 /** За Испанию; столица Альбы рядом, в ней форт уровня 1. Свои полки — вместо стартовых, в столице Испании; у Альбы полки убраны, если `bare`. */
 function scene(kinds: readonly RegimentKind[], bare = true): { party: Party; to: number; names: string[] } {

@@ -6,7 +6,8 @@ import { carryOf, growthOf } from '../src/cellGrowth.ts';
 import { turnsWord } from '../src/cellFacts.ts';
 import { civilians } from '../src/cellInfo.ts';
 import { seenOf } from '../src/draft.ts';
-import { begin, findWorld } from '../src/party.ts';
+import { begin } from '../src/party.ts';
+import { findWorld } from './world.ts';
 
 const party = begin(findWorld(1), 'england');
 const seen = seenOf(party);

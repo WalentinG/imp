@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { GameEvent } from '@imp/rules';
 import { isMine, PUBLIC_EVENTS, visibleEvents } from '../src/events.ts';
-import { begin, endTurn, findWorld, type Party } from '../src/party.ts';
+import { begin, endTurn, type Party } from '../src/party.ts';
+import { findWorld } from './world.ts';
 
 const ME = 'england';
 const types = (events: readonly GameEvent[]): string[] => visibleEvents(events, ME).map((event) => event.type);

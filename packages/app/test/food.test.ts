@@ -7,7 +7,8 @@ import { seenOf } from '../src/draft.ts';
 import { industry } from '../src/economyOrders.ts';
 import { foodBudget, foodPast, mouthsOf } from '../src/foodBudget.ts';
 import { firstFood, foodLands, luxuryOf } from '../src/foodLands.ts';
-import { begin, findWorld } from '../src/party.ts';
+import { begin } from '../src/party.ts';
+import { findWorld } from './world.ts';
 
 const start = () => {
   const found = findWorld(1);
