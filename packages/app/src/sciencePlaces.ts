@@ -35,7 +35,8 @@ function bar({ was, of, gain }: Project): HTMLElement {
   return named(el('span', { className: 'sci-bar' }, will, done), `Накоплено ${was} из ${of}, за ход +${gain}`);
 }
 
-export const forecast = ({ chance, turns }: Project): string => (turns === null ? 'стоит: нет вклада' : turns === 1 ? 'откроется в этот ход' : `шанс ${chance}% · самое долгое ${turnsWord(turns)}`);
+/** `short` — для телефона, в одну строку. */
+export const forecast = ({ chance, turns }: Project, short = false): string => (turns === null ? 'стоит: нет вклада' : turns === 1 ? 'откроется в этот ход' : `шанс ${chance}% · ${short ? '≤' : 'самое долгое'} ${turnsWord(turns)}`);
 
 /** «‹ деньги за ход ›». */
 function pay(scene: ScienceScene, id: TechId, money: number): HTMLElement {
@@ -53,7 +54,7 @@ function place(scene: ScienceScene, id: TechId, money: number): HTMLElement {
   const project = projectOf(id, money, scene.saved[id] ?? 0, scene.known, scene.knowers(id).length);
   const face = named(button('', () => scene.look(id), 'sci-body'), nameOf(id));
   face.append(techPicture(id), el('span', { className: 'sci-say' },
-    el('b', { textContent: nameOf(id) }), el('span', { className: 'sh-pc', textContent: titled(gives(id)) }), bar(project), el('small', { className: project.gain ? '' : 'sci-idle', textContent: forecast(project) })));
+    el('b', { textContent: nameOf(id) }), el('span', { className: 'sh-pc', textContent: titled(gives(id)) }), bar(project), ...['sh-pc', 'sh-ph'].map((look) => el('small', { className: project.gain ? look : `${look} sci-idle`, textContent: forecast(project, look === 'sh-ph') }))));
   return el('div', { className: 'sci-place' }, face, el('div', { className: 'sci-money' }, pay(scene, id, money), project.help > 0 && el('small', { className: 'sci-help' }, flags(scene, id), `+${project.help} в ход`)), el('div', { className: 'sci-two' }, cross(`Снять проект: ${nameOf(id)}`, () => scene.put(id, null)), lens(scene, id)));
 }
 

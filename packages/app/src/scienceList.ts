@@ -14,6 +14,8 @@ import { gives } from './techText.ts';
 
 /** Медали: можно изучать, все, путь к цели. */
 export const LOOKS = { open: 'Можно изучать', all: 'Все науки', way: 'Путь к цели' } as const;
+/** Те же, коротко: на телефоне они в одной строке с «Авто». */
+const SHORT: Readonly<Record<keyof typeof LOOKS, string>> = { open: 'Можно', all: 'Все', way: 'К цели' };
 export type Look = keyof typeof LOOKS;
 
 export interface Choice {
@@ -82,7 +84,7 @@ export function medals(choice: Choice, go: (look: Look) => void): HTMLElement {
   return el('div', { className: 'sci-medals' }, ...(Object.keys(LOOKS) as Look[]).map((look) => {
     const b = named(button('', () => go(look), `sci-medal ${look}`), LOOKS[look]);
     b.ariaPressed = String(look === choice.look);
-    b.append(el('i', {}, el('img', { src: `art/science/${look}.svg`, alt: '' })), el('span', { textContent: LOOKS[look] }));
+    b.append(el('i', {}, el('img', { src: `art/science/${look}.svg`, alt: '' })), el('span', { className: 'sh-pc', textContent: LOOKS[look] }), el('span', { className: 'sh-ph', textContent: SHORT[look] }));
     return b;
   }));
 }

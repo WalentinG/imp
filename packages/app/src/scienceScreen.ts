@@ -91,12 +91,13 @@ export function scienceScreen(first: Party, actions: { draft(next: Draft): void;
     const at = page.querySelector<HTMLElement>('.sci-list')?.offsetTop ?? 0;
     const same = page.dataset.choice === JSON.stringify(choice);
     page.dataset.choice = JSON.stringify(choice);
+    const side = page.querySelector('.sci-branches')?.scrollLeft ?? 0;
     const list = scienceList(scene, choice);
     const filter = branches(scene, choice, (branch) => choose({ look: choice.look === 'way' ? 'all' : choice.look, branch }));
     const looks = medals(choice, (look) => choose({ look, branch: look === 'way' ? null : choice.branch }));
     fill(page,
-      el('div', { className: 'sci-left' }, pc && signed(el('i', { className: 'sci-mark', textContent: '⚑' }), 'Цель'), goalCard(scene), signed(el('img', { src: 'art/shell/m_sci.svg', alt: '' }), 'Изучаются'), places(scene)),
-      pc ? scroll(filter, list) : el('div', { className: 'sci-right' }, el('div', { className: 'sci-line' }, el('h2', { textContent: 'Что изучать' }), el('span', { textContent: 'Авто' }), autoSwitch(now.study)), filter, looks, list));
+      el('div', { className: 'sci-left' }, pc && signed(el('i', { className: 'sci-mark', textContent: '⚑' }), 'Цель'), goalCard(scene), pc && signed(el('img', { src: 'art/shell/m_sci.svg', alt: '' }), 'Изучаются'), places(scene)),
+      pc ? scroll(filter, list) : el('div', { className: 'sci-right' }, el('div', { className: 'sci-line' }, looks, el('span', { textContent: 'Авто' }), autoSwitch(now.study)), filter, list));
     const all = TECH_IDS.filter((id) => scene.overseas || !isNewWorldTech(id));
     const spent = Object.values(researchPlanOf(scene.seen, scene.draft, scene.me)).reduce((sum, n) => sum + (n ?? 0), 0);
     view.show(now, {
@@ -110,6 +111,7 @@ export function scienceScreen(first: Party, actions: { draft(next: Draft): void;
       leftTag: [el('h3', { textContent: 'Авто' }), autoSwitch(now.study), el('span', { textContent: now.study.auto ? 'места заполняет компьютер' : 'выбираете вы' })],
       rightTag: soon(scene),
     });
+    filter.scrollLeft = side;
     if (same) list.scrollTop = top;
     if (same && !pc && page.parentElement!.scrollTop) page.parentElement!.scrollTop += list.offsetTop - at;
   }
