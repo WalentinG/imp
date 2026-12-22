@@ -6,7 +6,7 @@ import { evenCells } from './cells.ts';
 import { makeCountries } from './countries.ts';
 import { gridOf, makeDraft, type Draft } from './draft.ts';
 import { Refusal } from './field.ts';
-import { kitExtras } from './kits.ts';
+import { baseStart, kitExtras } from './kits.ts';
 import { MINORS, POWERS } from './names.ts';
 import { FAIR, chooseSeed, type Range } from './ore.ts';
 import type { Price } from './price.ts';
@@ -87,10 +87,10 @@ function finish(draft: Draft, range: Range): World {
   return { grid: gridOf(draft), options, seed, report: { world: draft.world, ...report } };
 }
 
-function optionsOf({ nations, west }: Draft, more: GameOptions['modules'] = {}): GameOptions {
+function optionsOf({ nations, west }: Draft, more: Readonly<Record<string, object>> = {}): GameOptions {
   const owned = (power: boolean): Record<string, { provinces: readonly number[] }> =>
     Object.fromEntries(nations.filter((n) => n.power === power).map(({ name, numbers }) => [name, { provinces: numbers }]));
   const tribes = Object.fromEntries(west.tribes.map(({ name, numbers }) => [name, { provinces: numbers }]));
   const minors: Minor[] = [...Object.keys(MINORS), ...Object.keys(tribes)].map((id) => ({ id, buys: BUYS }));
-  return { powers: Object.keys(POWERS), modules: { politics: { powers: owned(true), minors: owned(false), tribes }, trade: { minors }, ...more } };
+  return { powers: Object.keys(POWERS), modules: { politics: { powers: owned(true), minors: owned(false), tribes }, trade: { minors }, ...more, stock: { ...baseStart.stock, ...more.stock }, army: { ...baseStart.army, ...more.army } } };
 }

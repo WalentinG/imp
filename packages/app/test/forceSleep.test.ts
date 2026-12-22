@@ -9,7 +9,7 @@ import { forceStops, waitingAt } from '../src/forceQueue.ts';
 import { homeForces } from '../src/forceSleep.ts';
 import { begin, endTurn, findWorld, loadParty, politics, saveParty, type Party } from '../src/party.ts';
 
-/** Голландия в мире 1: три полка в столице, три на границе со Шотландией (область 28). */
+/** Голландия в мире 1, вместо стартовых полков — три полка в столице, три на границе со Шотландией (область 28). */
 const ME = 'holland';
 function start(): Party {
   const party = begin(findWorld(1), ME);
@@ -18,7 +18,7 @@ function start(): Party {
   const front = [...board.provinces.keys()].find((p) => rulerOf(politics(party.game), p) === ME && borders(board, p, 28))!;
   const army = state.modules[ARMY] as ArmyState;
   const mine: Regiment[] = Array.from({ length: 6 }, (_, i) => ({ id: `${ME}-musketeers-${i + 1}`, owner: ME, kind: 'musketeers', province: i < 3 ? capital : front, losses: 0, points: 0 }));
-  return { ...party, game: { ...party.game, state: { ...state, modules: { ...state.modules, [ARMY]: { regiments: [...army.regiments, ...mine] } } } } };
+  return { ...party, game: { ...party.game, state: { ...state, modules: { ...state.modules, [ARMY]: { regiments: [...army.regiments.filter((r) => r.owner !== ME), ...mine] } } } } };
 }
 const home = ['holland-musketeers-1', 'holland-musketeers-2', 'holland-musketeers-3'];
 const away = ['holland-musketeers-4', 'holland-musketeers-5', 'holland-musketeers-6'];

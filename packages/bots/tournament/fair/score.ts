@@ -1,4 +1,5 @@
 // Счёт турнира «Честной карты»: места по цене и приёмка (Ь29–Ь32).
+import type { PowerId } from '@imp/rules';
 import { SIX } from '../maps.ts';
 import { ratioOf, shareOf, type Share } from '../score.ts';
 import type { FairWorld } from './game.ts';
@@ -6,6 +7,7 @@ import type { FairWorld } from './game.ts';
 /** Ь30: доля побед каждого места и допуск. */
 const FAIR = 1 / SIX.length;
 const SLACK = 0.03;
+const near = ({ share }: Share): boolean => Math.abs(share - FAIR) <= SLACK + 1e-9;
 
 export const sum = (list: readonly number[]): number => list.reduce((a, b) => a + b, 0);
 const winners = ({ games }: FairWorld): number[] => games.flatMap(({ place }) => place ?? []);
@@ -18,11 +20,18 @@ export const byPrice = ({ prices }: FairWorld): number[] => prices.map((_, place
 export const winsOf = (worlds: readonly FairWorld[], pick: (world: FairWorld) => readonly number[]): Share =>
   shareOf(worlds.map((w) => ({ hits: winners(w).filter((place) => pick(w).includes(place)).length, of: winners(w).length })));
 
+/** Ь41: доля побед державы, где бы она ни сидела. */
+export const winsBy = (worlds: readonly FairWorld[], power: PowerId): Share =>
+  shareOf(worlds.map((w) => ({ hits: w.games.filter(({ place, seats }) => place !== null && seats?.[place] === power).length, of: winners(w).length })));
+
+/** Ь41: у каждого имени 16,7% побед ± 3 пункта. */
+export const areKitsEven = (worlds: readonly FairWorld[]): boolean => SIX.every((power) => near(winsBy(worlds, power)));
+
 /** Ь29, Ь30: доли побед по цене, с самого дорогого места. */
 export const ranks = (worlds: readonly FairWorld[]): Share[] => SIX.map((_, rank) => winsOf(worlds, (w) => [byPrice(w)[rank]!]));
 
 /** Ь30: у каждого места по цене 16,7% побед ± 3 пункта. */
-export const isEven = (worlds: readonly FairWorld[]): boolean => ranks(worlds).every(({ share }) => Math.abs(share - FAIR) <= SLACK + 1e-9);
+export const isEven = (worlds: readonly FairWorld[]): boolean => ranks(worlds).every(near);
 
 /** Ь31: на сколько доля двух самых дорогих мест больше доли двух самых дешёвых. */
 export const gap = (worlds: readonly FairWorld[]): Share =>

@@ -106,7 +106,7 @@ function army(): Party {
   const { modules } = party.game.state;
   const province = party.game.board.cells[capitalOf(politics(party.game), party.me)]!.province;
   const own: Regiment[] = [1, 2, 3, 4].map((n) => ({ id: `r${n}`, owner: party.me, kind: 'musketeers', province, losses: 0, points: 0 }));
-  return { ...party, game: { ...party.game, state: { ...party.game.state, modules: { ...modules, [ARMY]: { regiments: [...(modules[ARMY] as ArmyState).regiments, ...own] } } } } };
+  return { ...party, game: { ...party.game, state: { ...party.game.state, modules: { ...modules, [ARMY]: { regiments: [...(modules[ARMY] as ArmyState).regiments.filter((r) => r.owner !== party.me), ...own] } } } } };
 }
 
 test('Приказ виден сразу: полки в походе — на новой клетке, оставшиеся на прежней; отмена возвращает', () => {

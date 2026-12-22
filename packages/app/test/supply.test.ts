@@ -75,10 +75,10 @@ test('П5, Г20: сразу ничего не свяжет — значок то
   assert.deepEqual([...aims], [[cellAt(seen.board, 106, 19)!.id, ['timber']]]);
 });
 
-/** Та же партия, но доски и чугун кончились: ни дороги, ни подъёма клетки; леса на складе `timber`. */
+/** Та же партия, но доски, чугун и железо кончились: ни дороги, ни подъёма клетки; леса на складе `timber`. */
 function emptied(timber = 6, left = 0): typeof seen {
   const stock = seen.state.modules[STOCK] as StockState;
-  const shelf = { ...stock.england!, lumber: left, castIron: left, timber };
+  const shelf = { ...stock.england!, lumber: left, castIron: left, timber, iron: 0 };
   return { ...seen, state: { ...seen.state, modules: { ...seen.state.modules, [STOCK]: { ...stock, england: shelf } } } } as typeof seen;
 }
 

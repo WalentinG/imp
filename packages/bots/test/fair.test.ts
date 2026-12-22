@@ -3,15 +3,18 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Game, PowerId } from '@imp/rules';
 import { START_STOCK } from '@imp/rules/content';
+import type { ArmyState } from '@imp/rules/modules/army';
 import type { Bot } from '../src/index.ts';
 import { ROUND } from '../tournament/deal.ts';
 import { fair, seatedAt, worldOf, type FairWorld } from '../tournament/fair/game.ts';
-import { byPrice, gap, isEven, predicts, ranks, winsOf } from '../tournament/fair/score.ts';
+import { areKitsEven, byPrice, gap, isEven, predicts, ranks, winsBy, winsOf } from '../tournament/fair/score.ts';
 import { SIX } from '../tournament/maps.ts';
 
 const even = worldOf('even', 1)!;
 const skewed = worldOf('skewed', 1)!;
 const modules = (game: Game) => game.state.modules as unknown as { politics: { owners: Record<string, string> }; stock: Record<PowerId, object>; civilians: { deposits: object } };
+
+const regiments = (game: Game, power: PowerId): string[] => (game.state.modules as unknown as { army: ArmyState }).army.regiments.filter((r) => r.owner === power).map((r) => r.kind);
 
 /** Мир, где победили эти места; null — партия без победы. */
 const won = (prices: readonly number[], ...places: (number | null)[]): FairWorld =>
@@ -19,7 +22,7 @@ const won = (prices: readonly number[], ...places: (number | null)[]): FairWorld
 const FALLING = [6, 5, 4, 3, 2, 1];
 const RISING = [1, 2, 3, 4, 5, 6];
 
-test('Ь27: две выборки — ровные миры до 10% и перекошенные 20–40%; склад у всех равный; мир дважды не берётся', () => {
+test('Ь27: две выборки — ровные миры до 10% и перекошенные 20–40%; склад и полки у всех равные; мир дважды не берётся', () => {
   assert.ok(even.report.spread <= 0.1);
   assert.ok(skewed.report.spread >= 0.2 && skewed.report.spread <= 0.4);
   // Доплата Ь26 в ровном мире есть, а в турнир не идёт.
@@ -28,8 +31,8 @@ test('Ь27: две выборки — ровные миры до 10% и пере
   for (const world of [even, skewed]) {
     const game = seatedAt(world, SIX);
     const { stock } = modules(game);
-    assert.deepEqual(Object.keys(game.state.settings.modules).sort(), ['politics', 'trade']);
-    for (const power of SIX) assert.deepEqual(stock[power], stock.england);
+    assert.deepEqual(Object.keys(game.state.settings.modules).sort(), ['army', 'politics', 'stock', 'trade']);
+    for (const power of SIX) assert.deepEqual([stock[power], regiments(game, power)], [stock.england, ['pikemen', 'bowmen']]);
     assert.equal((stock.england as { money: number }).money, START_STOCK.money);
   }
   // Мир 232 не выходит, и вместо него 233 не играется: у того свой номер.
@@ -82,6 +85,19 @@ test('Ь31: цена предсказывает победы, когда раз�
   // Разница есть, но миры спорят между собой — интервал захватывает ноль.
   const torn = [won(FALLING, 0, 0, 0), won(FALLING, 5, 5), won(FALLING, 0, 0, 0), won(FALLING, 5, 5)];
   assert.ok(gap(torn).share > 0 && !predicts(torn));
+});
+
+test('Ь41: набор едет за именем, доли побед считаются по имени, а не по земле', () => {
+  for (const seats of ROUND) {
+    const game = seatedAt(even, seats, true);
+    assert.deepEqual([regiments(game, 'spain').length, regiments(game, 'france').length], [3, 2]);
+  }
+  const { games } = fair('kits', even, () => [], 1);
+  assert.deepEqual(games.map((g) => g.seats), ROUND);
+  // Все шесть побед на первом месте — у каждого имени по одной.
+  const first = [{ ...even, ...won(FALLING), games: games.map((g) => ({ ...g, place: 0 })) }];
+  assert.deepEqual([winsBy(first, 'spain').share, areKitsEven(first), isEven(first)], [1 / 6, true, false]);
+  assert.ok(!areKitsEven([{ ...first[0]!, games: games.map((g) => ({ ...g, place: g.seats!.indexOf('spain') })) }]));
 });
 
 test('Ь32: разброс считается по мирам — шесть одинаковых партий одного мира не сужают интервал', () => {

@@ -9,7 +9,8 @@ import { landOf } from '../src/startLand.ts';
 test('Начало: набор страны — тот, с которым начнётся партия', () => {
   const found = findWorld(1);
   const spain = giftOf(found, 'spain');
-  assert.deepEqual(spain.regiments, ['pikemen', 'pikemen']);
+  assert.deepEqual(spain.regiments, ['pikemen']);
+  assert.deepEqual(giftOf(found, 'france').regiments, [], 'общие полки (Ь37) набором не считаются');
   assert.deepEqual(giftOf(found, 'england').ships, ['carrack']);
   assert.deepEqual(giftOf(found, 'france').techs, ['landEnclosure']);
   const seen = seenBy(begin(found, 'spain').game, 'spain');

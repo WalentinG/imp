@@ -1,5 +1,5 @@
 // Запуск турнира «Честной карты»: npm run tournament:fair. В npm test не входит.
-//   --sample even,skewed,mixed   выборки (game.ts); без ключа — все три
+//   --sample even,skewed,mixed,kits,party   выборки (game.ts); без ключа — все пять
 //   --worlds 1-100               номера миров; те, что не вышли, пропускаются
 //   --turns 150                  до какого хода играть
 //   --try '{"characters":{"holland":{"since":40}}}'   пробные числа на этот запуск (../trial.ts); у каждой пробы свой файл --save

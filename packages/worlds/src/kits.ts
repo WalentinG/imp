@@ -1,5 +1,8 @@
-// Ь37–Ь40: стартовые наборы — что держава получает сверх общей основы. Баланс сначала крутят здесь (раздел 4 свода).
-import { REGIMENTS, SHIPS, START_PRICE, TECHS, isTradeGood, type Bundle, type Good, type RegimentKind, type ShipKind, type TechId } from '@imp/rules/content';
+// Ь37–Ь40: общая основа и стартовые наборы — что держава получает сверх неё. Баланс сначала крутят здесь (раздел 4 свода).
+import { REGIMENTS, SHIPS, START_PRICE, START_STOCK, TECHS, isTradeGood, type Bundle, type Good, type RegimentKind, type ShipKind, type TechId } from '@imp/rules/content';
+
+/** Ь37: что в основе каждой державы сверх С2 — сырьё на первые ходы, пока не пришло своё, два полка и их еда. */
+export const BASE = { goods: { timber: 4, iron: 6, grain: 24 }, regiments: ['pikemen', 'bowmen'] } as const satisfies Kit;
 
 export interface Kit {
   readonly goods: Bundle;
@@ -10,16 +13,16 @@ export interface Kit {
 
 /** Ь38: набор едет за именем державы. Каждый стоит $2400. */
 export const KITS: Readonly<Record<string, Kit>> = {
-  england: { ships: ['carrack'], goods: { grain: 4 } },
-  spain: { regiments: ['pikemen', 'pikemen'], goods: { grain: 8, castIron: 2, money: 100 } },
-  sweden: { regiments: ['pikemen', 'pikemen'], techs: ['mineEngineering'], goods: { grain: 8, castIron: 1, money: 150 } },
-  france: { techs: ['landEnclosure'], goods: { grain: 8, paper: 5, money: 150 } },
+  england: { ships: ['carrack'], goods: { grain: 8 } },
+  spain: { regiments: ['pikemen'], goods: { grain: 16, castIron: 2, money: 600 } },
+  sweden: { regiments: ['pikemen'], techs: ['mineEngineering'], goods: { grain: 16, castIron: 1, money: 650 } },
+  france: { techs: ['landEnclosure'], goods: { grain: 8, paper: 5, money: 550 } },
   holland: { techs: ['diplomaticExpertise', 'merchantCompanies'], goods: { paper: 4, money: 1000 } },
   portugal: { techs: ['cropRotation'], goods: { cloth: 5, money: 950 } },
 };
 
-/** Ь39: еда не торгуется, её цена — здесь. */
-const FOOD = 100;
+/** Ь39: еда не торгуется, поэтому стоит половину сырья. */
+const FOOD = 50;
 const priceOf = (good: string): number => (good === 'money' ? 1 : isTradeGood(good) ? START_PRICE[good] : FOOD);
 const bundlePrice = (goods: Bundle): number => Object.entries(goods).reduce((sum, [good, n]) => sum + n * priceOf(good), 0);
 
@@ -34,6 +37,9 @@ function plus(one: Bundle, two: Bundle = {}): Bundle {
   for (const [good, n] of Object.entries(two) as [Good, number][]) sum[good] = (sum[good] ?? 0) + n;
   return sum;
 }
+
+/** Основа — настройки `start` модулей правил. */
+export const baseStart = { stock: { start: plus(START_STOCK, BASE.goods) }, army: { start: BASE.regiments } };
 
 /** Наборы вместе с доплатой складом (Ь26) — настройки `extra` модулей правил. */
 export function kitExtras(paid: Readonly<Record<string, Bundle>>) {

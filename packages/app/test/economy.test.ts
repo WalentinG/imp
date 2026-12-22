@@ -15,7 +15,7 @@ const start = (): Party => {
   const found = findWorld(1);
   return begin(found, found.made.options.powers[0]!);
 };
-/** Партия, где у игрока на складе прибавлено `extra` и известны науки `known`: на старте нет ни сырья, ни права учить. */
+/** Партия, где у игрока на складе прибавлено `extra` и известны науки `known`: на старте сырья немного, а права учить нет. */
 function rich(extra: Partial<Shelf>, known: string[] = []): Party {
   const party = start();
   const { state } = party.game;
@@ -82,7 +82,8 @@ test('Часть 6: наняты отряд, полк и корабль', () => 
 });
 
 test('Часть 6: доступность и причина — из check; закрытое наукой обучение названо', () => {
-  const party = start();
+  // Стартовый лес (Ь37) убран.
+  const party = rich({ timber: -shelfOf(seenOf(start()), start().me).timber });
   const seen = seenOf(party);
   const one = (line: Line) => check(seen, orderWith(seen, party.draft, party.me, line, 1));
   assert.equal(one(APPRENTICE).ok, false);

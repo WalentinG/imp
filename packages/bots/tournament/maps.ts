@@ -1,5 +1,6 @@
 // Три карты турнира (Ъ36) — те же, на которых играют тестовые боты правил, — и карта с Новым Светом для замера баланса (10д). Места на карте можно раздать державам иначе.
 import { createGame, type Game, type PowerId } from '@imp/rules';
+import { START_STOCK } from '@imp/rules/content';
 import { border } from '../../rules/test/border.ts';
 import { islands } from '../../rules/test/islands.ts';
 import { neighbours } from '../../rules/test/neighbours.ts';
@@ -21,5 +22,5 @@ export function seated(map: MapName, seed: number, seats: readonly PowerId[] = S
   if (seats === SIX && !trialStock) return game;
   const modules = game.state.settings.modules as { politics: { powers: Record<PowerId, unknown> } };
   const { powers } = modules.politics;
-  return createGame(game.grid, { powers: SIX, modules: { ...modules, ...(trialStock && { stock: { start: trialStock } }), politics: { ...modules.politics, powers: Object.fromEntries(seats.map((power, i) => [power, powers[SIX[i]!]])) } } }, seed);
+  return createGame(game.grid, { powers: SIX, modules: { ...modules, ...(trialStock && { stock: { start: { ...START_STOCK, ...trialStock } } }), politics: { ...modules.politics, powers: Object.fromEntries(seats.map((power, i) => [power, powers[SIX[i]!]])) } } }, seed);
 }

@@ -39,6 +39,14 @@ test('Ъ30: полки прибавки стоят в столице и едят
   assert.deepEqual([others, meal!.power, meal!.hungry, Object.values(meal!.eaten).reduce((a, b) => a + b, 0)], [[], S, 0, 2]);
 });
 
+test('Ь37: полки основы — у каждой державы, прибавка — сверх них; без настройки полков нет', () => {
+  const both = duo({ army: { start: ['pikemen', 'bowmen'], extra: { [S]: ['pikemen'] } } });
+  assert.deepEqual([kinds(arm(both), P), kinds(arm(both), S)], [['pikemen', 'bowmen'], ['pikemen', 'bowmen', 'pikemen']]);
+  assert.equal(new Set(arm(both).map((r) => r.id)).size, 5);
+  assert.deepEqual(kinds(arm(duo()), P), []);
+  assert.throws(() => duo({ army: { start: ['orcs'] } }), /нет полка orcs/);
+});
+
 test('Ъ31: корабли — тоже прибавка, сверх общих; без настройки состояние прежнее', () => {
   const fleet = extra('navy', { [S]: ['carrack', 'sloop'] }, { start: ['carrack'] });
   assert.deepEqual([kinds(nav(fleet).ships, P), kinds(nav(fleet).ships, S)], [['carrack'], ['carrack', 'carrack', 'sloop']]);

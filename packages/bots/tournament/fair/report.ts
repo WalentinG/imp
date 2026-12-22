@@ -3,7 +3,7 @@ import { SIX } from '../maps.ts';
 import { range, table } from '../report.ts';
 import { percent, shareOf, type Share } from '../score.ts';
 import type { FairWorld, Sample } from './game.ts';
-import { byPrice, gap, heldAt, isEven, predicts, ranks, winsIn, winsOf } from './score.ts';
+import { areKitsEven, byPrice, gap, heldAt, isEven, predicts, ranks, winsBy, winsIn, winsOf } from './score.ts';
 import { STYLE_NAMES, isFree, styleWins } from './styles.ts';
 
 /** Раздел 5 свода: столько партий с победой нужно выборке, чтобы ошибка доли была около 3 пунктов. */
@@ -37,7 +37,7 @@ export function fairReport(sample: Sample, worlds: readonly FairWorld[]): string
       line(['Областей к концу', ...SIX.map((_, place) => mean(heldAt(worlds, () => place)))]),
     ]),
     '',
-    ...(sample === 'mixed' ? styles(worlds) : [`Ь30, все места 16,7% ± 3 пункта: ${yes(isEven(worlds))}`, gapLine(worlds)]),
+    ...(sample === 'mixed' ? styles(worlds) : sample === 'kits' || sample === 'party' ? names(worlds) : [`Ь30, все места 16,7% ± 3 пункта: ${yes(isEven(worlds))}`, gapLine(worlds)]),
     '',
   ].join('\n');
 }
@@ -46,6 +46,12 @@ function gapLine(worlds: readonly FairWorld[]): string {
   const { share, low, high } = gap(worlds);
   return `Ь31, два дорогих места минус два дешёвых: ${percent(share)} (${percent(low)}–${percent(high)}), выше нуля: ${yes(predicts(worlds))}`;
 }
+
+const names = (worlds: readonly FairWorld[]): string[] => [
+  'По имени державы: набор едет за ним (Ь41)',
+  table(['', ...SIX], [line(['Побед', ...SIX.map((power) => range(winsBy(worlds, power)))])]),
+  `Ь41, все имена 16,7% ± 3 пункта: ${yes(areKitsEven(worlds))}`,
+];
 
 const styles = (worlds: readonly FairWorld[]): string[] => [
   'Победы земли по характерам (Ь49)',

@@ -12,7 +12,7 @@ import { forceStops, waitingAt } from '../src/forceQueue.ts';
 import { orderText } from '../src/orderWords.ts';
 import { begin, endTurn, findWorld, loadParty, politics, saveParty, type Party } from '../src/party.ts';
 
-/** Голландия в мире 1: Шотландия (alba) рядом по суше (области 28, 29) и за морем (27). Полки выданы: на старте их у держав нет; мушкетёры берут и область с фортом. */
+/** Голландия в мире 1: Шотландия (alba) рядом по суше (области 28, 29) и за морем (27). Полки выданы вместо стартовых: мушкетёры берут и область с фортом. */
 const ME = 'holland';
 const LAND = 28;
 const OVERSEA = 27;
@@ -24,7 +24,7 @@ function start(where: 'home' | 'front' = 'home'): Party {
   const capital = board.cells[capitalOf(politics(party.game), ME)]!.province;
   const home = where === 'home' ? capital : front(party);
   const mine: Regiment[] = Array.from({ length: 6 }, (_, i) => ({ id: `${ME}-musketeers-${i + 1}`, owner: ME, kind: 'musketeers', province: home, losses: 0, points: 0 }));
-  const modules = { ...state.modules, army: { regiments: [...army.regiments, ...mine] }, stock: { ...stock, [ME]: { ...stock[ME]!, grain: 99, meat: 99, fish: 99 } } };
+  const modules = { ...state.modules, army: { regiments: [...army.regiments.filter((r) => r.owner !== ME), ...mine] }, stock: { ...stock, [ME]: { ...stock[ME]!, grain: 99, meat: 99, fish: 99 } } };
   return { ...party, game: { ...party.game, state: { ...state, modules } } };
 }
 /** Своя область на границе с областью LAND: из столицы до неё по суше не достать. */

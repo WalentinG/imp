@@ -4,7 +4,8 @@
 // павших стран остаются гарнизонами в её ничьих областях (Э6), оплаченные встают в столицу. Победа: гарнизоны присоединённых стран и полки присоединённых держав (Ы32) переходят державам. Суша: переходы, атаки.
 // Фаза гражданских: полки держав едят то, что осталось после рабочих и кораблей.
 //
-// Настройки: modules.army = { extra: { spain: ['pikemen'] } } — полки отдельных держав на старте, в столице (Ъ30, Ъ31).
+// Настройки: modules.army = { start: ['bowmen'], extra: { spain: ['pikemen'] } } — полки на старте, в столице: `start` у каждой
+// державы (Ь37; без настройки их нет), `extra` — у отдельных (Ъ30, Ъ31).
 //
 // Наём — enlist.ts, улучшение — upgrade.ts, приказы полкам — march.ts, атаки через море — landing.ts, атаки хода — campaign.ts, один бой — battle.ts, гарнизоны стран — garrison.ts, еда — feed.ts.
 
@@ -27,6 +28,7 @@ import { assign, checkAttack, checkMarch } from './march.ts';
 import { checkUpgrade, payUpgrades, upgrade } from './upgrade.ts';
 
 export interface ArmySettings {
+  readonly start?: readonly RegimentKind[];
   readonly extra?: Readonly<Record<PowerId, readonly RegimentKind[]>>;
 }
 
@@ -37,7 +39,8 @@ export const army = defineModule<ArmyState>({
     const politics = startingPolitics(board, settings);
     const state: ArmyState = { regiments: [] };
     for (const minor of minorsOnMap(settings)) (tribesOnMap(settings).includes(minor) ? settleTribe : settleMinor)(state.regiments as Regiment[], board, politics, minor);
-    for (const [power, kinds] of extras<readonly RegimentKind[]>(settings, ARMY)) settlePower(state.regiments as Regiment[], board, politics, power, kinds);
+    const start = (settings.modules[ARMY] as ArmySettings | undefined)?.start ?? [];
+    for (const [power, kinds] of [...settings.powers.map((p) => [p, start] as const), ...extras<readonly RegimentKind[]>(settings, ARMY)]) settlePower(state.regiments as Regiment[], board, politics, power, kinds);
     return state;
   },
 

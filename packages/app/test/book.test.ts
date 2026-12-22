@@ -13,7 +13,7 @@ import { forceOrderOf, march, putForce } from '../src/forceOrders.ts';
 import { begin, findWorld, politics, type Party } from '../src/party.ts';
 import { sleeping, waiting } from '../src/unitOrders.ts';
 
-/** Голландия в мире 1 с выданными полками: рыцари (улучшаются в улан, «Организованные полки») и пикинёры в столице, лучники в другой области. */
+/** Голландия в мире 1 с выданными полками вместо стартовых: рыцари (улучшаются в улан, «Организованные полки») и пикинёры в столице, лучники в другой области. */
 const ME = 'holland';
 function start(): Party {
   const party = begin(findWorld(1), ME);
@@ -26,7 +26,7 @@ function start(): Party {
   const known = [...m.technology[ME]!.known, 'organisedRegiments', 'landEnclosure', 'superiorHullDesign'];
   const modules = {
     ...state.modules,
-    army: { regiments: [...m.army.regiments, ...regiments] },
+    army: { regiments: [...m.army.regiments.filter((r) => r.owner !== ME), ...regiments] },
     technology: { ...m.technology, [ME]: { ...m.technology[ME]!, known } },
     stock: { ...m.stock, [ME]: { ...m.stock[ME]!, castIron: 20, horses: 1, lumber: 30, cloth: 10 } },
     civilians: { ...m.civilians, units: m.civilians.units.map((u, i) => (u.power === ME && i % 2 ? { ...u, asleep: true } : u)) },
