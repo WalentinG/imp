@@ -1,7 +1,7 @@
 'use strict';
-// Предметы партии на карте вместо значков: флаг, вымпел с числом, руда, межевой столб, начатая стройка. Рисуются кодом, пока нет картинок («Предметы на карте» в PROMPTS.md).
+// Предметы партии на карте вместо значков: флаг, вымпел с числом, руда, межевой столб, начатая стройка. Кроме руды рисуются кодом, пока нет картинок («Предметы на карте» в PROMPTS.md).
 // Точка 0,0 — середина предмета, рост около 20–30 точек при клетке 64. Свет сверху слева, тень — справа внизу.
-function createThings({ctx}){
+function createThings({ctx,sprite,spriteAt,live}){
 const INK='#23170c';
 const path=(d,fill,width=.8)=>{const p=new Path2D(d);ctx.fillStyle=fill;ctx.fill(p);if(width){ctx.strokeStyle=INK;ctx.lineWidth=width;ctx.stroke(p)}};
 const line=(d,color,width)=>{ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke(new Path2D(d))};
@@ -29,23 +29,27 @@ function pennant(color,count){
  ctx.font='bold 9px sans-serif';ctx.strokeStyle='#000b';ctx.lineWidth=2.2;ctx.strokeText(count,.3,-.8);
  ctx.fillStyle='#fff';ctx.fillText(count,.3,-.8)
 }
-// Руда: груда камней, краска по породе. [тень, камень, грань, блеск]
-const ORES={
- iron:['#4b2a1f','#7d4632','#b06a4b','#d99a74'],coal:['#0d0d10','#25262b','#474a52','#8d929c'],copper:['#5c2f12','#b0602a','#e0914f','#74b79a'],tin:['#33444f','#637c8c','#93adbc','#dcebf2'],
- silver:['#5b6066','#a3abb1','#dfe5e8','#ffffff'],gold:['#6b4a08','#c99412','#f4cb45','#fff3b0'],gems:['#0b4a30','#1b8f5d','#54cf97','#d8ffec'],diamonds:['#2c6480','#7cc3df','#d3f1fb','#ffffff']
-};
-const STONES=[[-6.500,-1.500,5],[5.500,-1.800,4.600],[-.5,-6.500,5.200],[-1.500,2.500,5.400],[7.500,3.200,3.600],[-9,3.800,3.200]];
-function ore(kind){
- const [low,body,top,spark]=ORES[kind]||['#444','#777','#aaa','#fff'];
- shade(1,6.500,13,3.600);
- const cut=['gems','diamonds'].includes(kind);
- for(const [x,y,r] of STONES){
-  const at=(...points)=>'M'+points.map(([a,b])=>(x+a*r).toFixed(2)+' '+(y+b*r).toFixed(2)).join('L')+'Z';
-  path(cut?at([-.8,-.3],[0,-1.15],[.8,-.3],[.55,.8],[-.55,.8]):at([-1,.15],[-.6,-.75],[.25,-.95],[.95,-.3],[.9,.6],[.1,.95],[-.75,.8]),body);
-  path(cut?at([-.8,-.3],[0,-1.15],[.05,-.2]):at([-.92,.1],[-.55,-.68],[.2,-.87],[-.05,-.1]),top,0);
-  path(cut?at([.05,-.2],[.75,-.25],[.5,.72],[0,.72]):at([-.05,-.1],[.86,-.2],[.82,.52],[.1,.86]),low+'99',0);
-  ctx.fillStyle=spark;ctx.beginPath();ctx.arc(x-.28*r,y-.5*r,.13*r,0,7);ctx.fill()
+// Найденная руда — та же иконка товара, что в «Хозяйстве» (лист packages/app/icons.webp, 7 в ряду; порядок — ICONS в app/src/icons.ts), в светлой кайме с тонким тёмным краем.
+const ORES={iron:5,coal:6,copper:7,tin:8,silver:24,gold:25,gems:26,diamonds:27},ORE=35;
+const ores=new Map();
+function outlinedOre(kind){
+ if(ores.has(kind))return ores.get(kind);
+ const sheet=sprite.goods.image,side=sheet.width/7,gap=side*.12,n=ORES[kind];
+ const layer=()=>{const tile=document.createElement('canvas');tile.width=tile.height=Math.ceil(side+2*gap);return [tile,tile.getContext('2d')]};
+ const [icon,a]=layer();a.drawImage(sheet,n%7*side,Math.floor(n/7)*side,side,side,gap,gap,side,side);
+ const [tile,c]=layer();
+ for(const [color,r] of [['#1c1710',.062],['#fff6da',.04]]){
+  const [shape,b]=layer();b.drawImage(icon,0,0);b.globalCompositeOperation='source-in';b.fillStyle=color;b.fillRect(0,0,shape.width,shape.height);
+  for(let i=0;i<24;i++)c.drawImage(shape,side*r*Math.cos(i*Math.PI/12),side*r*Math.sin(i*Math.PI/12))
  }
+ c.drawImage(icon,0,0);
+ const made={name:'ore-'+kind,image:tile};ores.set(kind,made);return made
+}
+// k — во сколько раз знак крупнее при нынешнем масштабе: от него зависит, какую копию брать.
+function ore(kind,k=1){
+ if(!(kind in ORES))return;
+ shade(1,ORE*.36,ORE*.36,ORE*.1);
+ ctx.drawImage(spriteAt(outlinedOre(kind),ORE*k*live.zoom*live.dpr),-ORE/2,-ORE/2,ORE,ORE)
 }
 // Купленная земля: межевой столб с лентой цвета владельца.
 function stake(color){

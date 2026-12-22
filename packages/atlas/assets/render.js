@@ -21,7 +21,7 @@ const towns=createTowns({sprite,clamp,smooth});
 const drawMarshes=createMarshPainter({ctx,S,live});
 const overlay=createOverlay({ctx,S,shift,project,codes,provinceNumber,live});
 const figures=createFigures({ctx,S,sprite,spriteAt,live});
-const signs=createSigns({ctx,S,shift,live,placeSigns,provinceNumber,figures,shipBerths});
+const signs=createSigns({ctx,S,shift,live,placeSigns,provinceNumber,figures,shipBerths,sprite,spriteAt});
 const realm=createRealm({ctx,S,shift,live,provinceNumber});
 const names=createNames({ctx,S,shift,live,placeNames,provinceNumber});
 

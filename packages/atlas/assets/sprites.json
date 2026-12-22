@@ -249,5 +249,6 @@
 {"name":"port-east","id":195,"file":"port-east.png","anchor":[0.32,0.69],"cast":"building"},
 {"name":"port-west","id":196,"file":"port-west.png","anchor":[0.68,0.69],"cast":"building"},
 {"name":"port-north","id":197,"file":"port-north.png","anchor":[0.5,0.75],"cast":"building"},
-{"name":"port-south","id":198,"file":"port-south.png","anchor":[0.5,0.29],"cast":"building"}
+{"name":"port-south","id":198,"file":"port-south.png","anchor":[0.5,0.29],"cast":"building"},
+{"name":"goods","file":"../../../app/icons.webp","use":"ship"}
 ]

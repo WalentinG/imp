@@ -1,8 +1,8 @@
 'use strict';
 // Знаки партии поверх карты: предметы из placeSigns (things.js) и полосы цвета по границе двух владельцев.
 // Корабли, полки и отряды вблизи — картинками (figures.js). Издали значок растёт, но не выходит к соседям; флаг области растёт сильнее и лежит под остальными.
-function createSigns({ctx,S,shift,live,placeSigns,provinceNumber,figures,shipBerths}){
-const things=createThings({ctx});
+function createSigns({ctx,S,shift,live,placeSigns,provinceNumber,figures,shipBerths,sprite,spriteAt}){
+const things=createThings({ctx,sprite,spriteAt,live});
 const INK='#1c1710',PAPER='#fff8e4';
 // Рисунки внутри значка, поле от −4 до 4.
 const GLYPHS=Object.fromEntries(Object.entries({
@@ -49,7 +49,7 @@ const PAINT={
  unit(s){plate(SHAPES.disc,s.color);glyph(s.unit)},
  lot(s){things.stake(s.color)},
  fort(s){plate(SHAPES.tower,'#75695d');text(s.count,0,5.5)},
- deposit(s){things.ore(s.ore)},
+ deposit(s,k){things.ore(s.ore,k)},
  plan(s){things.work(s.work)},
  work(s){things.work(s.work)}
 };
@@ -112,10 +112,10 @@ function drawBands(){
 // Середина и размер каждого знака при масштабе zoom: по ним рисуются знаки и обходят их имена стран.
 function spots(zoom){
  if(!current())return [];
- const {K}=live,size=max=>Math.min(max,Math.max(.6,1/zoom)),small=size(1.25),large=size(2.2);
+ const {K}=live,size=max=>Math.min(max,Math.max(.6,1/zoom)),small=size(1.25),ore=size(1.6),large=size(2.2);
  const pictured=new Set(signs.filter(s=>s.kind==='army'&&figures.shown(s,zoom)).map(s=>s.x+','+s.y)); // здесь полк фигурой
  return signs.flatMap(s=>{
-  const sign={s,x:(s.x+shift(s.y)+.5+s.dx)*S,y:(s.y+.5)*S*K+s.dy*S,k:(s.kind==='owner'?large:small)*(s.ordered?.8:s.kind==='plan'?1.25:1)};
+  const sign={s,x:(s.x+shift(s.y)+.5+s.dx)*S,y:(s.y+.5)*S*K+s.dy*S,k:(s.kind==='owner'?large:s.kind==='deposit'?ore:small)*(s.ordered?.8:s.kind==='plan'?1.25:1)};
   const beside=pictured.has(s.x+','+s.y);
   if(beside&&s.kind==='owner')sign.y-=.3*S; // флаг — над головой полка, а не на лице
   if(!figures.shown(s,zoom))return [sign];
@@ -131,7 +131,7 @@ function drawSigns(visible){
  if(!current())return;
  ctx.save();ctx.lineCap=ctx.lineJoin='round';ctx.textAlign='center';
  const list=spots(live.zoom).filter(({x,y})=>visible(x,y));
- const sign=({s,x,y,k})=>{ctx.save();ctx.translate(x,y);ctx.scale(k,k);PAINT[s.kind](s);ctx.restore()};
+ const sign=({s,x,y,k})=>{ctx.save();ctx.translate(x,y);ctx.scale(k,k);PAINT[s.kind](s,k);ctx.restore()};
  for(const p of list)if(p.s.kind==='plan')sign(p);
  for(const p of list)if(p.picture)figures.draw(p.s);
  for(const p of list)if(!p.picture&&p.s.kind!=='plan')sign(p);
