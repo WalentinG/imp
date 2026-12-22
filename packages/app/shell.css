@@ -166,5 +166,4 @@
 .is-pc .sh-premium .sh-stage::before,.is-pc .sh-premium .sh-stage::after{content:"";position:absolute;inset:0;z-index:-1;background:inherit;pointer-events:none}
 .is-pc .sh-premium .sh-stage::before{clip-path:inset(25% 0 9.9%);transform-origin:center 25%;transform:scaleY(1.053846)}
 .is-pc .sh-premium .sh-stage::after{clip-path:inset(90% 0 3%);transform-origin:center 97%;transform:scaleY(.5)}
-.is-ph .sh-premium:not([hidden])~.dock{height:46px;padding-block:0;bottom:-6px;left:50%}
 .is-ph .sh-premium .sh-main{bottom:calc(54px*var(--dk)/var(--k))}
