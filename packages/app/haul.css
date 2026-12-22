@@ -71,7 +71,7 @@
 
 /* Телефон: трюмы на полотне, строка о еде, «Морем» и «По суше», строки от 48 */
 .is-ph .hl-top{flex-direction:column;align-items:stretch;gap:8px;padding:2px 4px 8px}
-.is-ph .hl-sums{justify-content:space-around;gap:6px}.is-ph .hl-sums b{font-size:25px}.is-ph .hl-sums :is(img,.ico){width:34px;height:34px}
+.is-ph .hl-sums{justify-content:space-around;gap:6px}.is-ph .hl-sums>span{gap:4px;font-size:15px;white-space:nowrap}.is-ph .hl-sums b{font-size:25px}.is-ph .hl-sums :is(img,.ico){width:30px;height:30px}
 .is-ph .hl-hold{gap:7px}.is-ph .hl-holds{height:20px}
 .is-ph .hl-say{justify-content:space-between;gap:6px;font-size:14px;white-space:normal}
 .hl-list{display:grid;align-content:start}.is-ph .sh-page>.hl-list{max-height:none}
