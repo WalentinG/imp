@@ -139,5 +139,3 @@ export function shippedFreight(seen: Game, me: PowerId, events: readonly GameEve
 
 /** Сколько всего пропадёт. */
 export const lostCount = (f: Freight): number => f.lost.reduce((s, l) => s + count(l.goods), 0);
-/** Сколько поедет водой. */
-export const waterCount = (f: Freight): number => f.ports.reduce((s, p) => s + count(p.goods), 0);

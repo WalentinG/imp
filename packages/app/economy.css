@@ -24,13 +24,6 @@ span.fig{display:grid;place-items:center}
 .eco .shut h3{color:#7d6f55}
 .tech{display:flex;align-items:center;gap:6px;color:#6f624a;line-height:1.05}
 .tech .ico{width:28px;height:28px}
-/* Ползунок: латунная головка на мерной рейке. Его же берут «Страны» */
-.slide{-webkit-appearance:none;appearance:none;width:100%;min-width:0;height:44px;margin:0;background:none;cursor:pointer;touch-action:pan-y;flex:1;--rail:linear-gradient(90deg,var(--gold) var(--f),#e4d9bf var(--f));--knob:radial-gradient(circle at 35% 30%,#fff3cf,#d9a441 45%,#8d6120)}
-.slide:disabled{cursor:default;opacity:.5;filter:saturate(.3)}
-.slide::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:var(--rail);box-shadow:inset 0 1px 2px #6b533066}
-.slide::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-10px;border:1px solid #74511c;border-radius:50%;background:var(--knob);box-shadow:0 1px 3px #0005;box-sizing:border-box}
-.slide::-moz-range-track{height:8px;border-radius:4px;background:var(--rail)}
-.slide::-moz-range-thumb{width:28px;height:28px;border:1px solid #74511c;border-radius:50%;background:var(--knob);box-sizing:border-box}
 /* «−», число, «+» */
 .eco .acts{display:flex;flex-wrap:nowrap;align-items:center;justify-content:center;gap:6px;margin:0}
 .eco .step{display:grid;flex:none;place-items:center;width:44px;min-width:0;height:44px;min-height:0;padding:0;border:0;border-radius:50%;background:url(art/shell/btn.webp) 50%/104%;box-shadow:0 2px 5px #0005;color:#2c1804;font-size:26px;font-weight:700;line-height:1}

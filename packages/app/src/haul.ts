@@ -1,7 +1,7 @@
 // Перевозка этого хода глазами игрока: что привезут по суше и по воде, сколько трюмов займёт, что пропадёт.
 // Считает движок (`cargoForecast`) по партии, какой её знает держава; здесь только сумма и порядок. DOM нет.
 import type { Game, PowerId } from '@imp/rules';
-import { FOODS, GOODS, type Bundle, type Good } from '@imp/rules/content';
+import { GOODS, type Bundle, type Good } from '@imp/rules/content';
 import { NAVY, holdsOf, type NavyState } from '@imp/rules/modules/navy';
 import { CIVILIANS, type CiviliansState } from '@imp/rules/modules/civilians';
 import { POLITICS, type PoliticsState } from '@imp/rules/modules/politics';
@@ -47,10 +47,3 @@ export const arriving = (haul: Haul, good: Good): number => {
   const f = haul.goods.find((g) => g.good === good);
   return f ? f.land + f.water : 0;
 };
-
-/** Главное для короткой строки: еду видно у склада, здесь остальное — сначала то, чего везут больше. */
-export function headline(haul: Haul, limit: number): readonly Freight[] {
-  return haul.goods.filter((f) => f.land + f.water > 0 && !(FOODS as readonly Good[]).includes(f.good))
-    .sort((a, b) => b.land + b.water - (a.land + a.water))
-    .slice(0, limit);
-}

@@ -32,12 +32,6 @@ export function shoreAt(seen: Game, unit: Unit, cell: Cell): Shore | null {
   return verdict.ok ? { step, port, short: false } : verdict.reason === SHORT ? { step, port, short: true } : null;
 }
 
-/** Берег, где порт встанет сейчас. */
-export const portAt = (seen: Game, unit: Unit, cell: Cell): Order | null => {
-  const shore = shoreAt(seen, unit, cell);
-  return shore && !shore.short ? shore.step : null;
-};
-
 /** Все берега под порт, и те, где не хватает материалов: карта ставит на них якорь, на вторых — бледный перечёркнутый. */
 export function portSpots(seen: Game, unit: Unit): Shore[] {
   if (unit.kind !== 'engineer') return [];

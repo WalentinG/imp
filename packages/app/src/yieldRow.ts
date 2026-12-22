@@ -30,7 +30,3 @@ export function yieldRow(y: Yield, go?: (goal: Goal) => void, tail: HTMLElement 
 /** Значок товара с уровнем точками — один знак на карточке клетки и на «Науке». */
 export const goodLevel = (good: string, level: number, max: number): HTMLElement =>
   el('span', { className: 'gv', title: `${word('good', good)}: уровень ${level} из ${max}` }, sign(good), pips(level, max));
-
-/** Рецепт значками: сырьё → изделие. */
-export const recipeSigns = (input: readonly string[], output: string): HTMLElement =>
-  el('span', { className: 'gives', title: `${input.map((g) => word('good', g)).join(' + ')} → ${word('good', output)}` }, ...input.map(sign), el('span', { className: 'to', textContent: '→' }), sign(output));
