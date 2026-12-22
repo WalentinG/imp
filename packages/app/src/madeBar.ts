@@ -1,4 +1,4 @@
-// Шкала рецепта в «Производстве»: «−», полоса делений и «+». Деление — одна закладка: золотое — в плане, светлое — можно добавить,
+// Шкала рецепта на «Заводе»: полоса делений и кнопки «−» и «+» к ней. Деление — одна закладка: золотое — в плане, светлое — можно добавить,
 // штрихованное — сырья хватит, но держит труд или его взяли другие приказы. Касание деления ставит столько, повторное касание
 // последнего золотого убирает его; по полосе можно вести пальцем. Пока ведут, меняется только показ, в черновик — когда отпустили.
 import { button, el } from './dom.ts';
@@ -19,11 +19,19 @@ export interface Gauge {
 }
 
 /** Больше стольких делений — полоса сплошная, без перегородок. */
-const CELLS = 24;
+const CELLS = 16;
 
-export function madeBar({ name, n, can, top, why, preview, put }: Gauge): HTMLElement {
+/** Части шкалы: строка рецепта ставит их в свои места. */
+export interface MadeBar {
+  readonly track: HTMLElement;
+  readonly minus: HTMLButtonElement;
+  readonly plus: HTMLButtonElement;
+}
+
+export function madeBar({ name, n, can, top, why, preview, put }: Gauge): MadeBar {
   const max = Math.max(top, n);
   const track = el('div', { className: 'mtrack', role: 'slider', tabIndex: max ? 0 : -1, ariaLabel: name });
+  track.dataset.hot = can < max ? `${name}: ${n}. ${why}` : `${name}: ${n} из ${can}`;
   track.ariaValueMin = '0';
   track.ariaValueMax = String(can);
   track.classList.toggle('solid', max > CELLS);
@@ -32,13 +40,12 @@ export function madeBar({ name, n, can, top, why, preview, put }: Gauge): HTMLEl
   const fillBar = el('i', { className: 'fill' });
   const room = el('i', { className: 'room' });
   track.append(room, fillBar);
-  if (can < max) track.append(el('i', { className: 'held', title: why }));
+  if (can < max) track.append(el('i', { className: 'held' }));
   if (max <= CELLS) for (let i = 1; i < max; i++) {
     const cut = el('i', { className: 'cut' });
     cut.style.setProperty('--at', String(i));
     track.append(cut);
   }
-  if (!max) track.append(el('span', { className: 'none', textContent: 'нет сырья' }));
 
   let shown = n;
   const show = (to: number): void => {
@@ -54,8 +61,8 @@ export function madeBar({ name, n, can, top, why, preview, put }: Gauge): HTMLEl
     if (fit !== n) put(fit);
     else show(n), preview(n);
   };
-  const minus = button('−', () => go(shown - 1), 'step');
-  const plus = button('+', () => go(shown + 1), 'step');
+  const minus = button('−', () => go(shown - 1), 'sh-coin');
+  const plus = button('+', () => go(shown + 1), 'sh-coin');
   minus.title = minus.ariaLabel = `Меньше: ${name}`;
   plus.title = plus.ariaLabel = `Больше: ${name}`;
   show(n);
@@ -98,5 +105,5 @@ export function madeBar({ name, n, can, top, why, preview, put }: Gauge): HTMLEl
     e.preventDefault();
     go(to);
   });
-  return el('div', { className: 'mbar' }, minus, track, plus);
+  return { track, minus, plus };
 }

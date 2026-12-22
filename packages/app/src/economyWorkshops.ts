@@ -1,11 +1,13 @@
-// «Хозяйство», «Мастерские»: строка на каждый рецепт — сырьё, товар, имя, шкала делений с «−» и «+» (`madeBar.ts`), число. Закрытый наукой стоит на своём месте оттиском: видно, что из чего и какая наука нужна.
-import { RECIPES, RECIPE_IDS, type RecipeId } from '@imp/rules/content';
+// «Завод»: строка на каждый рецепт — сырьё, товар, имя, для чего он, шкала делений (`madeBar.ts`), сколько есть и сколько можно, «−», число, «+». Закрытый наукой стоит на своём месте оттиском, с именем науки. Вид — plant.css.
+import { RECIPES, RECIPE_IDS, type Good, type RecipeId } from '@imp/rules/content';
 import { TECHNOLOGY, recipeOpen, type TechnologyState } from '@imp/rules/modules/technology';
 import { el } from './dom.ts';
-import { reach, withMade } from './economyLimits.ts';
+import { leftOf, reach, withMade } from './economyLimits.ts';
 import { planOf } from './economyOrders.ts';
 import { figure, science, titled, type Scene } from './economyParts.ts';
 import { madeBar } from './madeBar.ts';
+import { USE } from './plantUse.ts';
+import { named } from './shellParts.ts';
 import { techThat } from './techText.ts';
 import { word } from './words.ts';
 
@@ -14,33 +16,36 @@ export function workshops(scene: Scene): HTMLElement {
   const plan = planOf(seen, draft, me);
   const open = (id: RecipeId): boolean => recipeOpen(seen.state.modules[TECHNOLOGY] as TechnologyState, me, id) || !!plan[id];
 
-  function row(id: RecipeId, ...control: HTMLElement[]): HTMLElement {
+  function row(id: RecipeId, ...rest: (HTMLElement | null)[]): HTMLElement {
     const { input, output } = RECIPES[id];
     const from = Object.entries(input);
-    const said = from.map(([good, need]) => `${word('good', good)}: ${need}`).join(', ');
-    const node = el('div', { className: open(id) ? 'made' : 'made shut' },
-      el('span', { className: 'in', role: 'img', title: said, ariaLabel: said }, ...from.flatMap(([good, need]) => Array.from({ length: need }, () => figure('goods', good)))),
-      el('span', { className: 'arrow', ariaHidden: 'true' }),
-      el('span', { className: 'out', ariaHidden: 'true' }, figure('goods', output)),
-      el('h3', { textContent: titled(word('recipe', id)) }),
-      ...control);
+    const node = el('div', { className: open(id) ? 'mk' : 'mk shut' },
+      named(el('span', { className: 'mk-in', role: 'img' }, ...from.flatMap(([good, need]) => Array.from({ length: need }, () => figure('goods', good)))), `На одну штуку — ${from.map(([good, need]) => `${word('good', good)}: ${need}`).join(', ')}`),
+      el('i', { className: 'mk-to', ariaHidden: 'true', textContent: '›' }),
+      el('span', { className: 'mk-out', ariaHidden: 'true' }, figure('goods', output)),
+      ...rest);
     node.dataset.good = output; // сюда ведёт значок изделия из карточки клетки
     return node;
   }
+  const about = (id: RecipeId, ...more: HTMLElement[]): HTMLElement =>
+    el('div', { className: 'mk-about' }, el('h3', { textContent: titled(word('recipe', id)) }), el('small', { className: 'mk-use', textContent: USE[RECIPES[id].output] ?? '' }), ...more);
 
   function working(id: RecipeId): HTMLElement {
-    const name = word('recipe', id);
+    const name = titled(word('recipe', id));
     const n = plan[id] ?? 0;
     const { top, can, by } = reach(seen, draft, me, id);
-    const shown = el('b', { className: 'num', textContent: String(n) });
-    const gauge = madeBar({
+    const shown = el('b', { className: 'mk-n', textContent: String(n) });
+    const { track, minus, plus } = madeBar({
       name, n, can, top,
-      why: by === 'labor' ? 'Дальше не хватает труда: примите или обучите рабочих' : 'Дальше сырьё уже занято другими мастерскими и приказами',
+      why: by === 'labor' ? 'Дальше не хватает труда' : 'Дальше сырьё занято другими приказами',
       preview: (to) => ((shown.textContent = String(to)), scene.preview(withMade(seen, draft, me, id, to))),
       put: (to) => scene.set(withMade(seen, draft, me, id, to)),
     });
-    return row(id, gauge, shown);
+    // Стоп назван, только когда прибавить уже нельзя.
+    const stop = !top ? 'нет сырья' : can > n ? '' : can >= top ? 'всё сырьё' : by === 'labor' ? 'нет труда' : 'сырьё занято';
+    const have = Math.max(0, leftOf(seen, draft, me, RECIPES[id].output as Good));
+    return row(id, about(id, track, el('small', { className: 'mk-have' }, `есть ${have} · `, stop ? el('span', { className: can >= top && top ? '' : 'stop', textContent: stop }) : `можно ${can}`)), minus, shown, plus);
   }
 
-  return el('div', { className: 'list' }, ...RECIPE_IDS.map((id) => (open(id) ? working(id) : row(id, science(techThat((t) => t.recipe === id))))));
+  return el('div', { className: 'mk-list' }, ...RECIPE_IDS.map((id) => (open(id) ? working(id) : row(id, about(id), science(techThat((t) => t.recipe === id))))));
 }

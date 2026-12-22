@@ -1,4 +1,4 @@
-// Склад «Хозяйства» целиком: все товары, которые тратит хозяйство, — сырьё и изделия, открытые и ещё нет. DOM нет.
+// Склад «Хозяйства»: все товары, которые тратит хозяйство, — сырьё и изделия, открытые и ещё нет, — и ряд для синего полотна раздела. DOM нет.
 import type { Game, PowerId } from '@imp/rules';
 import { GOODS, RECIPES, RECIPE_IDS, type Good, type RecipeId } from '@imp/rules/content';
 import { TECHNOLOGY, recipeOpen, type TechnologyState } from '@imp/rules/modules/technology';
@@ -11,6 +11,8 @@ export interface Ware {
   readonly good: Good;
   /** Остаток после приказов хода; меньше нуля — не хватает. */
   readonly n: number;
+  /** Сколько на складе до приказов. */
+  readonly was: number;
   /** Сырьё — его не делают мастерские; остальное — изделия. */
   readonly raw: boolean;
   /** Закрыт наукой: ни одна открытая мастерская его не делает и не тратит, на складе пусто. */
@@ -39,7 +41,22 @@ export function shelfWares(seen: Game, draft: Draft, me: PowerId): Ware[] {
   const wares = GOODS.filter((good) => USED.has(good)).map((good): Ware => {
     const n = shelf[good] - (asked[good] ?? 0);
     const shut = !n && !asked[good] && closedGood(science, me, good);
-    return { good, n, raw: !MADE.has(good), shut, tech: shut ? opensGood(good) : null };
+    return { good, n, was: shelf[good], raw: !MADE.has(good), shut, tech: shut ? opensGood(good) : null };
   });
   return [...wares.filter((w) => w.raw), ...wares.filter((w) => !w.raw)];
+}
+
+/** Что на полотне: на «Заводе» сырьё рецептов, в найме то, чем платят за людей и корабли. */
+export type ShelfName = 'raw' | 'made';
+const RAW: readonly Good[] = GOODS.filter((good) => Object.values(RECIPES).some((r) => good in r.input));
+const PAY: readonly Good[] = ['cloth', 'lumber', 'castIron', 'bronze', 'steel', 'horses', 'paper', 'money'];
+
+/** Ряд полотна. `price` — цена выбранного: чего нет в обычном ряду (уголь пароходов), встаёт на место лошадей, а нужны и они — в конец. */
+export function clothRow(seen: Game, draft: Draft, me: PowerId, name: ShelfName, price: Readonly<Record<string, number>> = {}): Ware[] {
+  const extra = GOODS.filter((good) => name === 'made' && price[good] && !PAY.includes(good));
+  const row = name === 'raw' ? RAW : extra.length && !price.horses ? PAY.flatMap((good) => (good === 'horses' ? extra : [good])) : [...PAY, ...extra];
+  const wares = shelfWares(seen, draft, me);
+  const was = shelfOf(seen, me).money;
+  const money: Ware = { good: 'money', n: was - (spending(seen, draft, me).money ?? 0), was, raw: false, shut: false, tech: null };
+  return row.map((good) => wares.find((w) => w.good === good) ?? money);
 }

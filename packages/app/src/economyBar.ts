@@ -1,49 +1,57 @@
-// Склад «Хозяйства»: все товары хозяйства двумя полками без подписей — сырьё и изделия, иконка и остаток после приказов хода под ней.
-// Нуль бледный, нехватка красная, закрытый наукой — серый оттиск без числа, в подсказке — какая наука его откроет.
-// Сырьё с карты — кнопка: «+n» — сколько привезли за прошлый ход, не везли — значок того, кто сделает следующий шаг; касание ведёт на карту к нему.
+// Синее полотно «Хозяйства»: товары раздела в ряд — картинка, остаток после приказов хода и мелко «из …», если что-то уже потрачено. Вид — economy.css.
+// Нуль бледный, нехватка красная, закрытый наукой — серый оттиск. Цена выбранного подсвечена. Касание ведёт туда, где товар берут: сырьё — на карту к тому, кто его даст, изделие — на «Завод», деньги — на «Рынок».
 import type { Good } from '@imp/rules/content';
 import { el, fill } from './dom.ts';
 import type { Draft } from './draft.ts';
-import { figure, type Scene } from './economyParts.ts';
+import { figure, titled, type Scene } from './economyParts.ts';
 import { icon } from './icons.ts';
-import { shelfWares, type Ware } from './stockShelf.ts';
+import { named } from './shellParts.ts';
+import { clothRow, type ShelfName, type Ware } from './stockShelf.ts';
 import type { Worker } from './supply.ts';
 import { word } from './words.ts';
 
-/** Сырьё с карты: откуда оно и что привезли. */
-export interface Land {
-  /** Кто даст товар; нет — со своих клеток его не взять. */
+/** Что на полотне у раздела. */
+export interface Cloth {
+  readonly shelf: ShelfName;
+  /** Цена выбранного: эти товары подсвечены. */
+  readonly price?: Readonly<Record<string, number>>;
+}
+
+/** Откуда товары и куда ведёт касание. */
+export interface Sources {
+  /** Кто даст сырьё; нет — со своих клеток его не взять. */
   worker(good: Good): Worker | null;
+  /** Привезли за прошлый ход. */
   readonly came: Partial<Record<Good, number>>;
-  go(good: Good): void;
+  /** Выручка, если продать изделия на рынке. */
+  readonly sale: number;
+  land(worker: Worker): void;
+  plant(): void;
+  market(): void;
 }
 
-const WHO: Record<Worker, string> = { builder: 'строитель поднимет клетку', engineer: 'сперва инженер проведёт к ней дорогу', explorer: 'сперва исследователь найдёт руду' };
+const WHO: Record<Worker, string> = { builder: 'строитель поднимет клетку', engineer: 'инженер проведёт дорогу', explorer: 'исследователь найдёт руду' };
 
-function ware({ good, n, shut, tech }: Ware, land: Land | null): HTMLElement {
-  const name = word('good', good);
-  if (shut) {
-    const said = `${name}: откроет наука${tech ? ` «${tech}»` : ''}`;
-    return el('span', { className: 'ware shut', title: said, role: 'img', ariaLabel: said }, figure('goods', good), el('b', { textContent: '·' }));
-  }
-  const state = n < 0 ? ' bad' : n === 0 ? ' zero' : '';
-  const who = land?.worker(good);
-  if (!land || !who) {
-    const said = `${name}: ${n}${n < 0 ? ', не хватает' : ''}`;
-    return el('span', { className: `ware${state}`, title: said, role: 'img', ariaLabel: said }, figure('goods', good), el('b', { textContent: String(n) }));
-  }
-  const came = land.came[good] ?? 0;
-  const said = `${name}: ${n}, привезли за ход ${came}. С клеток карты: ${WHO[who]}`;
-  // Не везут — у иконки тот, кто даст: строитель, инженер или исследователь.
-  const tail = came ? el('small', { className: 'came', textContent: `+${came}` }) : el('span', { className: 'who' }, icon(who));
-  return el('button', { type: 'button', className: `ware from${state}`, title: said, ariaLabel: said, onclick: () => land.go(good) }, figure('goods', good), el('b', { textContent: String(n) }), tail);
+function ware({ good, n, was, raw, shut, tech }: Ware, asked: boolean, from: Sources): HTMLElement {
+  const name = titled(word('good', good));
+  const pic = figure('goods', good);
+  if (shut) return named(el('span', { className: 'ware shut', role: 'img' }, pic), `${name}: откроет наука${tech ? ` «${tech}»` : ''}`);
+  const who = raw ? from.worker(good) : null;
+  const came = from.came[good] ?? 0;
+  const [go, tail] = good === 'money' ? [from.market, from.sale > 0 ? `изделия на рынке дадут +${from.sale}` : '']
+    : !raw ? [from.plant, 'делает завод']
+    : who ? [() => from.land(who), came ? `привезли за ход ${came}` : WHO[who]] : [null, came ? `привезли за ход ${came}` : ''];
+  const said = `${name}: ${n < 0 && good !== 'money' ? `не хватает ${-n}` : n}${tail && `, ${tail}`}`;
+  const inside = [pic, el('b', { textContent: String(n).replace('-', '−') }),
+    n !== was && good !== 'money' && el('small', { textContent: `из ${was}` }),
+    // Нет ни на складе, ни в пути — у картинки тот, кто даст.
+    !n && !was && !came && who && el('i', { className: 'ware-who' }, icon(who))];
+  const look = ['ware', n < 0 ? 'bad' : !n && 'zero', asked && 'asked'].filter(Boolean).join(' ');
+  return named(go ? el('button', { type: 'button', className: look, onclick: go }, ...inside) : el('span', { className: look, role: 'img' }, ...inside), said);
 }
 
-/** `extra` — то, что встаёт в конце склада: выручка рынка. */
-export function showStock(bar: HTMLElement, { seen, me }: Scene, draft: Draft, extra: HTMLElement | null = null, land: Land | null = null): void {
-  const wares = shelfWares(seen, draft, me);
-  // Полки без подписей: их и так разделяет черта, а большим числам нужно место. Имя полки — только для чтения с экрана.
-  const shelf = (title: string, raw: boolean): HTMLElement =>
-    el('div', { className: `shelf${raw ? ' raw' : ''}`, role: 'group', ariaLabel: title }, el('div', { className: 'wares' }, ...wares.filter((w) => w.raw === raw).map((w) => ware(w, land))));
-  fill(bar, shelf('Сырьё', true), shelf('Изделия', false), extra);
+export function showCloth(bar: HTMLElement, { seen, me }: Scene, draft: Draft, { shelf, price = {} }: Cloth, from: Sources): void {
+  const wares = clothRow(seen, draft, me, shelf, price);
+  bar.className = `stock ${shelf}`;
+  fill(bar, ...wares.map((w) => ware(w, !!price[w.good], from)));
 }

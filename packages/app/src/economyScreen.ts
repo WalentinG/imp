@@ -1,6 +1,6 @@
 // Вкладка «Хозяйство»: пять разделов на ленте. «Завод» рисует plantPage.ts, остальные четыре — hirePage.ts; здесь только выбор раздела, его звук и память.
-import { economyFrame, type EconomyActions } from './economyFrame.ts';
-import { hirePage, type HireSection } from './hirePage.ts';
+import { economyFrame, type EconomyActions, type EconomySection as Section } from './economyFrame.ts';
+import { hirePage } from './hirePage.ts';
 import type { Party } from './party.ts';
 import { plantPage } from './plantPage.ts';
 import { shell, type ShellExits } from './shell.ts';
@@ -15,7 +15,6 @@ export interface EconomyScreen {
   hire(section: 'Армия' | 'Флот' | 'Отряды'): void;
 }
 
-type Section = 'Мастерские' | HireSection;
 /** Разделы по порядку на ленте: имя для игрока и знак. */
 const SECTIONS: readonly (readonly [id: Section, name: string, sign: string])[] = [
   ['Мастерские', 'Завод', 'Хозяйство'], ['Армия', 'Казарма', 'arm:lineInfantry'], ['Флот', 'Верфь', 'ship:battle'], ['Рабочие', 'Рабочие', 'work'], ['Отряды', 'Отряды', 'builder'],
@@ -40,7 +39,7 @@ export function economyScreen(first: Party, actions: EconomyActions, exits: Shel
   let party = first;
   let section = recallSection(first);
   const view = shell('economy', exits);
-  const frame = economyFrame(actions);
+  const frame = economyFrame(actions, go);
   const hiring = hirePage();
 
   function go(to: Section): void {

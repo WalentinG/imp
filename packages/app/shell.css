@@ -49,7 +49,7 @@
 .sh-page>*{flex:1 0 auto;min-height:0;max-height:100%}
 
 /* Нижние таблички: пергамент в багете */
-.sh-tag{position:absolute;bottom:26px;display:flex;align-items:center;gap:8px;width:392px;height:88px;padding:0 10px;border:18px solid transparent;border-image:url(art/frame/frame.svg) 56/38px;background:#f8edcb url(art/shell/parch.webp) 50%/cover padding-box;background-blend-mode:soft-light;filter:drop-shadow(0 3px 8px #0007);font-weight:700}
+.sh-tag{position:absolute;bottom:26px;display:flex;align-items:center;gap:8px;width:392px;height:88px;padding:0 10px;border:18px solid transparent;border-image:url(art/shell/tag.svg) 56/38px;background:#f8edcb url(art/shell/parch.webp) 50%/cover padding-box;background-blend-mode:soft-light;filter:drop-shadow(0 3px 8px #0007);font-weight:700}
 .sh-tag.l{left:48px}.sh-tag.r{right:48px}.sh-tag>h3{margin:0 6px 0 0;font:700 20px/1.05 var(--sc)}
 
 /* Готовые части: картуш, круглая кнопка (у «− число +» из stepper.ts вид тот же — `.eco .step`), золотая кнопка, пусто, закрыто наукой */

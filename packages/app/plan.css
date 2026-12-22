@@ -28,7 +28,7 @@
 }
 .psig .art .fig,.psig .art .ico,.coin i .art .fig{width:34px;height:34px}.coin i .art .fig{width:28px;height:28px}
 .psig .art>b{right:-4px;bottom:-2px;font-size:12px;-webkit-text-stroke:3px #fbf6e9}
-.pcost .arrow{display:inline-block;line-height:1;font-size:18px;transform:translateY(-4px)}
+.pcost .arrow{display:inline-block;line-height:1;font-size:18px}
 
 /* Вкладки «Конца хода» и «Итога хода» (turnTabs.ts): ряд значков, открытая вкладка под ним. Ряд один и не прыгает. */
 .tbook{display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px;min-height:0}
