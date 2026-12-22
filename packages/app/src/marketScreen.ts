@@ -30,7 +30,7 @@ const SIDES: readonly { readonly name: string; readonly goods: readonly TradeGoo
 
 /** `haul` — открыть экран «Перевозка». */
 export function marketScreen(first: Party, actions: { draft(next: Draft): void; haul(): void }, exits: ShellExits): MarketScreen {
-  const view = shell('market-screen', exits);
+  const view = shell('market-screen sh-premium', exits);
   const sheet = el('div', { className: 'eco market' });
   let now = first;
   let touched: TradeGood | null = null;

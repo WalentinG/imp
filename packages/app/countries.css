@@ -86,3 +86,14 @@ button.deed:hover{background:#ffecaabf}
 .is-ph .c-note{grid-column:1/-1;justify-self:center;padding:14px 4px;font-size:17px}
 .is-ph :is(.c-facts,.c-why){font-size:14.5px;line-height:1.1;text-align:center}
 .c-ties{display:flex;align-items:center;min-height:40px;border-top:1.5px solid #9a6b2899}.is-ph .c-tie{gap:3px;font-size:14px}.is-ph .c-tie .sign{width:28px;height:28px}.c-ties .c-small{min-width:34px;min-height:40px}.is-ph .c-small .flag{width:30px;height:20px}
+
+/* Договоры и гонка держав требуют высокой панели над картой. */
+.is-pc .countries .sh-top.plate{height:var(--top);margin:0 4px 10px;padding:14px 18px;overflow:auto;scrollbar-width:thin;color:#302213;background:linear-gradient(#fff5dacc,#e9cea477),url(art/shell/parch.webp) center/cover;box-shadow:inset 0 0 0 2px #714615,inset 0 0 0 5px #d7b469,inset 0 0 0 6px #714615,inset 0 0 12px 6px #67421a44,0 6px 8px #240d0059}
+.is-pc .countries .sh-sheet{padding-top:4px}
+.is-pc .countries .sh-mid .sh-sign{width:180px}
+.is-pc .countries .sh-roll .c-item{border-bottom:1px solid #9f794559;border-radius:0}
+.countries .c-item.on{color:#fff4d4;background:linear-gradient(#295469,#112f40);box-shadow:inset 0 0 0 2px #c9a45e}
+.countries .c-map{box-shadow:0 0 0 1px #654018,0 0 0 3px #cfac66,0 0 0 4px #704520,0 4px 8px #31200d55}
+.is-pc .c-plate .c-who{width:294px}
+.is-pc .c-plate .deed .sign{max-width:100%;object-fit:contain}
+.c-plate .c-head h2{color:#183c47}

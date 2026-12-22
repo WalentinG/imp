@@ -38,7 +38,7 @@ function keepSection({ world, me }: Party, section: Section): void {
 export function economyScreen(first: Party, actions: EconomyActions, exits: ShellExits): EconomyScreen {
   let party = first;
   let section = recallSection(first);
-  const view = shell('economy premium', exits);
+  const view = shell('economy premium sh-premium', exits);
   const frame = economyFrame(actions, go);
   const hiring = hirePage();
 

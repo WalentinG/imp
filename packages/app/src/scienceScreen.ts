@@ -25,7 +25,7 @@ export interface ScienceScreen {
 const HELP = ['Места слева — что изучаете сейчас: ‹ и › меняют деньги за ход.', 'Флажки — державы, которые науку уже знают. Чем их больше и чем дольше она известна, тем она дешевле вам.', 'Цель ⚑ ведёт к нужной науке, «Авто» заполняет места само.', 'Чем больше накоплено, тем вернее открытие.'];
 
 export function scienceScreen(first: Party, actions: { draft(next: Draft): void; study(next: Study, draft?: Draft): void }, exits: ShellExits): ScienceScreen {
-  const view = shell('science-screen', exits);
+  const view = shell('science-screen sh-premium', exits);
   const page = el('div', { className: 'sci' });
   let party = first;
   let choice: Choice = { look: 'all', branch: null };
@@ -99,6 +99,7 @@ export function scienceScreen(first: Party, actions: { draft(next: Draft): void;
       pc ? scroll(filter, list) : el('div', { className: 'sci-right' }, el('div', { className: 'sci-line' }, looks, el('span', { textContent: 'Авто' }), autoSwitch(now.study)), filter, list));
     const all = TECH_IDS.filter((id) => scene.overseas || !isNewWorldTech(id));
     const spent = studyCost(scene.seen, scene.draft, scene.me);
+    const next = pc && soon(scene);
     view.show(now, {
       title: 'Наука', page, help: HELP,
       left: [
@@ -107,8 +108,9 @@ export function scienceScreen(first: Party, actions: { draft(next: Draft): void;
         fact(icon('money'), spent, 'на науку в ход'),
       ],
       right: pc ? [looks] : [],
-      leftTag: [el('h3', { textContent: 'Авто' }), autoSwitch(now.study), el('span', { textContent: now.study.auto ? 'места заполняет компьютер' : 'выбираете вы' })],
-      rightTag: soon(scene),
+      top: pc && el('div', { className: 'sci-summary' },
+        el('div', {}, el('h3', { textContent: 'Авто' }), autoSwitch(now.study), el('span', { textContent: now.study.auto ? 'места заполняет компьютер' : 'выбираете вы' })),
+        next ? el('div', {}, ...next) : null),
     });
     filter.scrollLeft = side;
     if (same) list.scrollTop = top;

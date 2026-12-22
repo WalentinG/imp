@@ -88,3 +88,15 @@
 .hl-none{padding:10px 0;border-top:1px solid #9a6b2866}.hl-none>div{display:grid;grid-template-columns:repeat(7,1fr)}
 .hl-none button{display:grid;place-items:center;min-height:44px}.hl-none .fig{width:32px;height:32px;filter:grayscale(1) sepia(.45) contrast(.8);opacity:.45}
 .hl-brief{display:flex;align-items:center;gap:2px}
+
+/* Грузовая ведомость. Цвет ячеек соответствует виду перевозки. */
+.haul-screen{--land:linear-gradient(#90ad69,#416334);--sea:linear-gradient(#639ec0,#194e78);--trade:linear-gradient(#f4d58b,#af7629)}
+.is-pc .hl-top{padding:0 12px;gap:24px}
+.is-pc .hl-hold{border-left:1px solid #e9d19577;padding-left:22px}
+.hl-sums b{color:#ffe9b0;text-shadow:0 2px 3px #021322}
+.is-pc .hl-sheet{overflow:auto;scrollbar-width:thin;grid-template-rows:minmax(532px,1fr)}
+.is-pc .hl-sheet>div{min-width:0}
+.hl-row:not(.none):hover{background:#fffbdf85}
+.hl-face>.fig{filter:drop-shadow(0 2px 2px #41270e40)}
+.hl-row.stuck{box-shadow:inset 3px 0 #8a271c}
+.hl-holds>i{box-shadow:inset 0 2px 4px #071b3070}

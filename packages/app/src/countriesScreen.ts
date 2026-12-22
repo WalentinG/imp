@@ -28,7 +28,7 @@ export interface CountriesScreen {
 type Section = 'Договоры' | 'Власть';
 
 export function countriesScreen(first: Party, actions: { draft(next: Draft): void }, exits: ShellExits): CountriesScreen {
-  const view = shell('countries', exits);
+  const view = shell('countries sh-premium', exits);
   const atlas = atlasView();
   /** Флаги телефона лентой: один узел, чтобы прокрутка не прыгала. */
   const strip = el('div', { className: 'c-strip' });

@@ -44,3 +44,15 @@ button.mk-count{min-height:44px;padding:0 10px;border-radius:10px}button.mk-coun
 .is-ph .mk-name>b{font-size:16px}.is-ph .mk-name>small{font-size:13px;line-height:1}
 .is-ph .mk-price{width:60px}.is-ph .mk-price>b{padding-right:14px;font-size:17px}
 .is-ph .mk-row .acts{gap:0}.is-ph .mk-row .step{width:40px;height:40px}.is-ph .mk-row .step+b{min-width:34px;font-size:18px}
+
+/* Две половины торговой книги прокручиваются вместе. */
+.is-pc .market-screen .market{overflow:auto;scrollbar-width:thin}
+.is-pc .mk-two{gap:0 36px;flex:none}
+.is-pc .market-screen .mk-col>.sh-hd{height:49px;background-size:34px 26px;font-size:21px}
+.is-pc .mk-top{gap:10px;padding:0 6px}
+.mk-count b:not(.full){color:#fff1c8}
+.mk-row>.fig{filter:drop-shadow(0 2px 2px #32190240)}
+.mk-row.sell{background:linear-gradient(90deg,#647c4526,transparent);box-shadow:inset 3px 0 #496131}
+.mk-row.buy{background:linear-gradient(90deg,#22567822,transparent);box-shadow:inset 3px 0 #225678}
+.mk-row:not(.shut):hover{outline:1px solid #a6824666;outline-offset:-1px}
+.is-pc .market-screen .sh-in{justify-content:safe center;gap:12px;padding:6px 0}

@@ -101,41 +101,11 @@ button.ware:hover{background:#ffffff1f}
 .ec-outs .fig,.ec-outs .fig>.ico{width:42px;height:42px;margin:0}
 .ec-outs.many{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-evenly;gap:0 4px;font-size:16px}.ec-outs.many .fig,.ec-outs.many .fig>.ico{width:28px;height:28px}
 
-/* Premium: иллюстрация содержит только материалы и пустые рамки.
-   Все поля и действия остаются живыми узлами каркаса. */
-.premium{--ink:#2b1d13;--line:#967446;--gain:#345635;--loss:#8a271c}
-.is-pc:has(>.premium:not([hidden]))::after{display:none}
-.is-pc .premium .sh-stage{background:url(art/premium/desk.webp) center/100% 100% no-repeat}
-.is-pc .premium :is(.sh-sheet,.sh-rib,.sh-roll,.sh-top,.sh-urn){background:none;filter:none;box-shadow:none}
-.is-pc .premium .sh-roll::before,.is-pc .premium .sh-roll::after,.is-pc .premium .sh-top::after{content:none}
-.is-pc .premium .sh-roll{top:27%;bottom:12%;width:132px}
-.is-pc .premium .sh-roll.l{left:64px}
-.is-pc .premium .sh-roll.r{left:1244px}
-.is-pc .premium .sh-in{padding:0;overflow:auto;scrollbar-width:thin;justify-content:safe center}
+.is-pc .premium .sh-mid{left:474px}
 .is-pc .premium .ec-man{border-bottom:1px solid #92643270}
 .is-pc .premium .ec-man>.fig{height:84px}
-.is-pc .premium .sh-urn{top:12.8%;height:9%;width:82px}
-.is-pc .premium .sh-urn.l{left:87px}
-.is-pc .premium .sh-urn.r{left:1271px}
-.is-pc .premium .sh-urn>*{visibility:hidden}
-.is-pc .premium .sh-urn:hover{box-shadow:inset 0 0 16px #ffdc87;border-radius:50%}
-.is-pc .premium .sh-rib{inset:4.2% 0 auto;width:100%;height:7.5%;color:#fff4d7}
-.is-pc .premium .sh-who{top:0;height:100%;left:132px}
-.is-pc .premium .sh-land{font-size:20px;color:inherit}
-.is-pc .premium .sh-mid{left:474px;top:10%;width:652px;height:80%;gap:0}
-.is-pc .premium .sh-sign{display:flex;justify-content:center;gap:5px;border-radius:0;width:20%;height:100%;color:#fff1cb;background:none;box-shadow:none;filter:none;opacity:1}
-.is-pc .premium .sh-sign::after{content:attr(aria-label);font:700 17px/1 Alegreya,serif}
-.is-pc .premium .sh-sign.on{background:linear-gradient(#461125,#993448,#420b17);box-shadow:inset 0 0 0 1px #e3ba72}
-.is-pc .premium .sh-sign:hover{background-color:#fff2cb22}
-.is-pc .premium .sh-hot{right:9%;top:0;max-width:22%;height:100%;pointer-events:none}
-.is-pc .premium .sh-hot>span:not(:empty){padding:4px 9px;background:#491121;color:#fff4d7;font-size:16px;line-height:1.1;white-space:normal}
-.is-pc .premium .sh-main{left:220px;top:12%;width:1000px;bottom:10%}
-.is-pc .premium .sh-top{height:13.4%;padding:0;margin:0 12px}
-.is-pc .premium .sh-sheet{padding:14px 6px 6px}
-.is-pc .premium .sh-hd{height:56px;background:url(art/premium/trophy.webp) center top/42px 32px no-repeat;align-items:end;color:#183c47;font:700 23px/1.1 var(--sc);letter-spacing:2px;text-transform:uppercase}
-.is-pc .premium .sh-tag:empty{display:none}
 .is-pc .premium.factory-view .sh-sheet{padding-bottom:82px}
-.is-pc .premium.factory-view .sh-tag{bottom:11%;width:478px;height:68px;padding:0 8px;border:2px double #ab8558;background:#fff6dc88;filter:none}
+.is-pc .premium.factory-view .sh-tag{bottom:8%;width:478px;height:68px;padding:0 8px;border:2px double #ab8558;background:#fff6dc88;filter:none}
 .is-pc .premium.factory-view .sh-tag.l{left:226px}
 .is-pc .premium.factory-view .sh-tag.r{right:226px}
 .premium .ware.asked{box-shadow:none;background:none}
@@ -146,22 +116,3 @@ button.ware:hover{background:#ffffff1f}
 .is-pc .premium .ware-label{display:block;font-size:15px;color:#f9e7bc;white-space:normal;overflow-wrap:anywhere}
 .is-pc .premium .ware b{font-size:20px}
 .is-pc .premium .stock:has(>:nth-child(9)) .ware>.fig{width:32px;height:32px}
-.premium .step:first-child{background:transparent url(art/premium/minus20.webp) center/contain no-repeat}
-.premium .step:last-child{background:transparent url(art/premium/plus20.webp) center/contain no-repeat;color:#fff4d7}
-.premium .step{box-shadow:none;filter:drop-shadow(0 2px 2px #49210266)}
-.premium button:focus-visible{outline:3px solid #ce8822;outline-offset:-3px}
-.is-ph .premium .sh-rib{background:linear-gradient(#4c0c19,#842836,#481322);color:#fff5d6}
-.is-ph .premium .sh-sheet{background:#f8efd9 url(art/decor/paper.webp);background-blend-mode:soft-light;filter:none}
-.is-ph .premium .sh-top{background-color:#09233d}
-
-/* Иконки меняются только для видимого «Хозяйства». Обработчики и бейдж хода общие. */
-.is-pc:has(>.premium:not([hidden]))>.dock{background:none;width:520px;height:56px;bottom:calc(var(--tall)*.074 - 54px);padding:0;gap:4px}
-.is-pc:has(>.premium:not([hidden]))>.dock nav button{width:82px;height:52px}
-.premium:not([hidden])~.dock button>img{display:none}
-.premium:not([hidden])~.dock button::before{content:"";width:38px;height:38px;display:block;background:url(art/premium/nav.webp) var(--place,0%) center/600% 100% no-repeat;filter:drop-shadow(0 1px 1px #32190066)}
-.premium:not([hidden])~.dock nav button:nth-child(2){--place:20%}
-.premium:not([hidden])~.dock nav button:nth-child(3){--place:40%}
-.premium:not([hidden])~.dock nav button:nth-child(4){--place:60%}
-.premium:not([hidden])~.dock nav button:nth-child(5){--place:80%}
-.premium:not([hidden])~.dock .turn{--place:100%;width:46px;height:46px;display:grid;place-items:center;padding:0;background:radial-gradient(#fff3d1,#b99a5f)}
-.premium:not([hidden])~.dock button:is(.on,:hover)::before{background-color:#ffefc7;border-radius:50%;box-shadow:0 0 0 2px #a57a38}

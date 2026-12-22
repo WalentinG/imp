@@ -36,7 +36,7 @@ export interface HaulActions {
 type Way = 'sea' | 'land';
 
 export function haulScreen(actions: HaulActions, exits: ShellExits): HaulScreen {
-  const view = shell('haul-screen', exits);
+  const view = shell('haul-screen sh-premium', exits);
   /** Телефон: какие строки на листе. */
   let way: Way = 'sea';
 

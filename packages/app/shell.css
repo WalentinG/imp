@@ -94,3 +94,81 @@
 }
 /* Планшет и телефон боком: карта с панелью узкая — лента сдвинута левее, на экранах там же */
 @media (min-width:700px) and (max-width:999px){.dock{left:min(50%,100% - var(--side) - 186px)}}
+
+/* Premium: иллюстрация содержит только материалы и пустые рамки.
+   Все поля и действия остаются живыми узлами каркаса. */
+.sh-premium{--ink:#2b1d13;--line:#967446;--gain:#345635;--loss:#8a271c}
+.is-pc:has(>.sh-premium:not([hidden]))::after{display:none}
+.is-pc .sh-premium .sh-stage{background:url(art/premium/desk.webp) center/100% 100% no-repeat}
+.is-pc .sh-premium :is(.sh-sheet,.sh-rib,.sh-roll,.sh-top,.sh-urn){background:none;filter:none;box-shadow:none}
+.is-pc .sh-premium .sh-roll::before,.is-pc .sh-premium .sh-roll::after,.is-pc .sh-premium .sh-top::after{content:none}
+.is-pc .sh-premium .sh-roll{top:27%;bottom:9%;width:132px}
+.is-pc .sh-premium .sh-roll.l{left:64px}
+.is-pc .sh-premium .sh-roll.r{left:1244px}
+.is-pc .sh-premium .sh-in{padding:0;overflow:auto;scrollbar-width:thin;justify-content:safe center}
+.is-pc .sh-premium .sh-urn{top:12.8%;height:9%;width:82px}
+.is-pc .sh-premium .sh-urn.l{left:87px}
+.is-pc .sh-premium .sh-urn.r{left:1271px}
+.is-pc .sh-premium .sh-urn>*{visibility:hidden}
+.is-pc .sh-premium .sh-urn:hover{box-shadow:inset 0 0 16px #ffdc87;border-radius:50%}
+.is-pc .sh-premium .sh-rib{inset:4.2% 0 auto;width:100%;height:7.5%;color:#fff4d7}
+.is-pc .sh-premium .sh-who{top:0;height:100%;left:132px}
+.is-pc .sh-premium .sh-land{font-size:20px;color:inherit}
+.is-pc .sh-premium .sh-mid{left:394px;top:10%;width:652px;height:80%;gap:0}
+.is-pc .sh-premium .sh-sign{display:flex;justify-content:center;gap:5px;border-radius:0;width:20%;height:100%;color:#fff1cb;background:none;box-shadow:none;filter:none;opacity:1}
+.is-pc .sh-premium .sh-sign::after{content:attr(aria-label);font:700 17px/1 Alegreya,serif}
+.is-pc .sh-premium .sh-sign.on{background:linear-gradient(#461125,#993448,#420b17);box-shadow:inset 0 0 0 1px #e3ba72}
+.is-pc .sh-premium .sh-sign:hover{background-color:#fff2cb22}
+.is-pc .sh-premium .sh-hot{right:9%;top:0;max-width:22%;height:100%;pointer-events:none}
+.is-pc .sh-premium .sh-hot>span:not(:empty){padding:4px 9px;background:#491121;color:#fff4d7;font-size:16px;line-height:1.1;white-space:normal}
+.is-pc .sh-premium .sh-main{left:220px;top:12%;width:1000px;bottom:7%}
+.is-pc .sh-premium .sh-top{height:12.9%;padding:0;margin:0 12px}
+.is-pc .sh-premium .sh-sheet{padding:14px 6px 6px}
+.is-pc .sh-premium .sh-hd{height:56px;background:url(art/premium/trophy.webp) center top/42px 32px no-repeat;align-items:end;color:#183c47;font:700 23px/1.1 var(--sc);letter-spacing:2px;text-transform:uppercase}
+.is-pc .sh-premium .sh-tag:empty{display:none}
+.sh-premium .step:first-child{background:transparent url(art/premium/minus20.webp) center/contain no-repeat}
+.sh-premium .step:last-child{background:transparent url(art/premium/plus20.webp) center/contain no-repeat;color:#fff4d7}
+.sh-premium .step{box-shadow:none;filter:drop-shadow(0 2px 2px #49210266)}
+.sh-premium button:focus-visible{outline:3px solid #ce8822;outline-offset:-3px}
+.is-ph .sh-premium .sh-rib{background:linear-gradient(#4c0c19,#842836,#481322);color:#fff5d6}
+.is-ph .sh-premium .sh-sheet{background:#f8efd9 url(art/decor/paper.webp);background-blend-mode:soft-light;filter:none}
+.is-ph .sh-premium .sh-top{background-color:#09233d}
+
+/* Иконки меняются только для открытого раздела Premium. Обработчики и бейдж хода общие. */
+.is-pc:has(>.sh-premium:not([hidden]))>.dock{background:none;width:520px;height:28px;bottom:calc(var(--tall)*.049 - 40px);padding:0;gap:4px}
+.is-pc:has(>.sh-premium:not([hidden]))>.dock nav button{width:82px;height:52px}
+.sh-premium:not([hidden])~.dock button>img{display:none}
+.sh-premium:not([hidden])~.dock button::before{content:"";width:38px;height:38px;display:block;background:url(art/premium/nav.webp) var(--place,0%) center/600% 100% no-repeat;filter:drop-shadow(0 1px 1px #32190066)}
+.sh-premium:not([hidden])~.dock nav button:nth-child(2){--place:20%}
+.sh-premium:not([hidden])~.dock nav button:nth-child(3){--place:40%}
+.sh-premium:not([hidden])~.dock nav button:nth-child(4){--place:60%}
+.sh-premium:not([hidden])~.dock nav button:nth-child(5){--place:80%}
+.sh-premium:not([hidden])~.dock .turn{--place:100%;width:46px;height:46px;display:grid;place-items:center;padding:0;background:radial-gradient(#fff3d1,#b99a5f)}
+.sh-premium:not([hidden])~.dock button:is(.on,:hover)::before{background-color:#ffefc7;border-radius:50%;box-shadow:0 0 0 2px #a57a38}
+
+/* Итоги внизу листа оставляют свободной ленту переходов. */
+.is-pc .sh-premium:has(.sh-tag:not([hidden]):not(:empty)) .sh-sheet{padding-bottom:84px}
+.is-pc .sh-premium .sh-tag{bottom:8%;width:478px;height:68px;padding:0 12px;border:0;border-block:3px double #966d36;background:linear-gradient(90deg,#d7b77833,#fff8e4aa,#d7b77833);filter:none;z-index:2}
+.is-pc .sh-premium .sh-tag.l{left:226px}
+.is-pc .sh-premium .sh-tag.r{right:226px}
+.is-pc .sh-premium .sh-mid>h2{color:#fff1ce;text-shadow:0 2px 3px #260a09;letter-spacing:1px}
+.is-pc .sh-premium .sh-mid>h2::before,.is-pc .sh-premium .sh-mid>h2::after{content:"";display:inline-block;width:84px;height:5px;margin:0 18px 6px;background:linear-gradient(90deg,transparent,#c39a52,#f7db9d);clip-path:polygon(0 40%,93% 40%,96% 0,100% 50%,96% 100%,93% 60%,0 60%)}
+.is-pc .sh-premium .sh-mid>h2::after{transform:scaleX(-1)}
+.is-pc .sh-premium .sh-in>*{flex-shrink:0}
+.sh-premium .sh-tag>h3{color:#183c47}
+.sh-premium .sh-top b{font-variant-numeric:tabular-nums}
+
+/* На столе лента вписана в фон. Оставляем поля и резьбу на месте,
+   удлиняем бумагу от 25% до 93,5% и сжимаем участок 90–97% вдвое. */
+.is-pc .sh-premium .sh-stage{isolation:isolate}
+.is-pc .sh-premium .sh-stage::before,.is-pc .sh-premium .sh-stage::after{content:"";position:absolute;inset:0;z-index:-1;background:inherit;pointer-events:none}
+.is-pc .sh-premium .sh-stage::before{clip-path:inset(25% 0 9.9%);transform-origin:center 25%;transform:scaleY(1.053846)}
+.is-pc .sh-premium .sh-stage::after{clip-path:inset(90% 0 3%);transform-origin:center 97%;transform:scaleY(.5)}
+.is-pc .sh-premium:not([hidden])~.dock button::before{width:28px;height:28px}
+.is-pc .sh-premium:not([hidden])~.dock .turn{width:32px;height:32px;margin-inline:7px;position:relative}
+.is-pc .sh-premium:not([hidden])~.dock .turn::after{content:"";position:absolute;inset:-8px}
+.is-pc .sh-premium:not([hidden])~.dock .turn b{right:-16px}
+.is-ph .sh-premium:not([hidden])~.dock{height:46px;padding-block:0;bottom:-6px;left:50%}
+.is-ph .sh-premium:not([hidden])~.dock nav button{height:46px}
+.is-ph .sh-premium:not([hidden])~.dock button::before{width:32px;height:32px}
+.is-ph .sh-premium .sh-main{bottom:calc(54px*var(--dk)/var(--k))}
