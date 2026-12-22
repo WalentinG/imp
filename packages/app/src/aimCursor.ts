@@ -21,9 +21,12 @@ function toolOf(sign: string, kind: string): string {
 /** Сторона картинки: больше 32 точек браузер прячет только у самого края окна, а там рамка. */
 const SIDE = 48;
 const BAN = '<circle r="5.200" fill="#fff8ea" stroke="#fff8ea" stroke-width="3.600"/><circle r="5.200" fill="none" stroke="#c22d1f" stroke-width="2.300"/><path d="M-3.500 -3.500L3.500 3.500" stroke="#c22d1f" stroke-width="2.300"/>';
-/** Светлая кайма: тот же рисунок, обведённый толще, — знак читается и на лесу, и на пашне. */
-const drawn = (name: string, x: number, size: number, off: boolean): string =>
-  `<g transform="translate(${x} ${SIDE / 2}) scale(${size})"${off ? ' opacity=".8"' : ''}><g class="h">${SIGNS[name]}</g>${SIGNS[name]}</g>`;
+/** У WebP кайма уже есть. Дополнительная обводка нужна только векторным знакам. */
+const drawn = (name: string, x: number, size: number, off: boolean): string => {
+  const art = SIGNS[name]!;
+  const halo = art.startsWith('<image') ? '' : `<g class="h">${art}</g>`;
+  return `<g transform="translate(${x} ${SIDE / 2}) scale(${size})"${off ? ' opacity=".8"' : ''}>${halo}${art}</g>`;
+};
 
 const made = new Map<string, string>();
 /** Значение `cursor`: `signs` — ответ клетки, `kind` — кто выбран; ничего не выбрано — `null`. */

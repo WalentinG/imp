@@ -62,3 +62,18 @@ test('Отзыв автора: курсор на выбранном — он к�
   assert.ok(drawHover({ cell: self, figure: null, self }, { hints: [] }, 40, art).includes('glowing-1.12'));
   assert.ok(drawHover({ cell: self, figure: null, self }, { hints: [{ x: 3, y: 3 }] }, 40, art).includes('glowing-1.12'));
 });
+
+test('16 предметов встроены в курсор без внешних ссылок и повторной обводки', () => {
+  const orders = ['axe', 'improve', 'sickle', 'prospect', 'spyglass', 'buy', 'road', 'rail', 'anchor', 'fort', 'sail', 'attack', 'march', 'move', 'landing', 'home'];
+  assert.equal(new Set(orders.map(inside)).size, 16);
+  for (const order of orders) {
+    const svg = decodeURIComponent(aimCursor([order], 'builder')!);
+    assert.equal(svg.match(/<image /g)?.length, 1, order);
+    assert.match(svg, /href="data:image\/webp;base64,UklGR/, order);
+  }
+  const pair = decodeURIComponent(aimCursor(['fort', 'attack'], 'army')!);
+  assert.equal(pair.match(/<image /g)?.length, 2);
+  assert.equal(inside('improve'), inside('town'));
+  assert.equal(inside('port'), inside('anchor'));
+  assert.equal(inside('mission'), inside('anchor'));
+});
