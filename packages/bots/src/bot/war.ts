@@ -80,8 +80,10 @@ export function warfare(game: Game, power: PowerId, left: Game | null, character
   const posts = garrison(game, power, rivals, army, strong ? [homeOf(game, power), ...byWorth(game, power).filter((p) => beyond.has(p))] : byWorth(game, power));
   const strike = army.filter((r) => ![...posts.values()].some((post) => post.includes(r)));
   const prey = preyOf(game, power, character);
-  const blows = strikes(game, power, [...enemies, ...prey.tribes], strike, prey.shut);
-  const land = reinforce(game, blows, strike);
+  // Ъ12: столицу от всех, кто достаёт, держат раньше, чем бьют.
+  const kept = [...garrison(game, power, strangers(game, power), strike, [homeOf(game, power)]).values()].flat();
+  const field = strike.filter((r) => !kept.includes(r));
+  const land = reinforce(game, strikes(game, power, [...enemies, ...prey.tribes], field, prey.shut), field);
   const guard = !islander(game, power) ? [] : homeGuard(game, power, strike);
   const sea = seaOrders(game, power, rivals, enemies, strike.filter((r) => !guard.includes(r)), land.length > 0, prey);
   // Кому дела не нашлось — в гарнизоны от всех, кто достаёт, а не только от врагов (Ъ12).

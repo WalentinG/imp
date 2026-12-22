@@ -21,10 +21,10 @@ function peopled(peasants: number, goods: object, game = base): Game {
   return withStock(patch(game, 'industry', { workers: { ...workers, [US]: { ...workers[US], peasant: { total: peasants, sick: 0 } } } }), US, goods);
 }
 
-test('Ъ55: едоков бот набирает и по запасу: его хватит на десять ходов', () => {
+test('Ъ55: едоков бот набирает и по запасу: его хватит на двадцать ходов', () => {
   const gap = foodIncome(base, US) - eatersOf(base, US);
   const room = (grain: number): number => foodRoom(withStock(base, US, { grain, meat: 0, fish: 0 }), US);
-  assert.deepEqual([room(0), room(9), room(10), room(40)], [gap, gap, gap + 1, gap + 4]);
+  assert.deepEqual([room(0), room(19), room(20), room(80)], [gap, gap, gap + 1, gap + 4]);
 });
 
 test('Ъ56: строитель и старатель берутся за работу сразу, без хода на дорогу', () => {

@@ -72,3 +72,15 @@ test('Ъ60: остров, уходя в десант, держит столиц�
   // Кораблей у врага на шестерых: больше шести полков угрозы не прибавляют.
   assert.equal(guard(9, 12), guard(9, 6));
 });
+
+test('Ъ12, Ъ60: столицу, до которой достаёт сосед, полки не бросают ради удара', () => {
+  const home = homeOf(base, US);
+  const near = neighboursOf(base.board, home);
+  const foe = powersOf(base).find((p) => p !== US)!;
+  // Одна соседняя область — чужой державы с войском, с ней мир; остальные ничьи и манят ударить.
+  const owners = { ...Object.fromEntries(Object.entries(land).filter(([p]) => !near.includes(Number(p)))), [near[0]!]: foe };
+  const scene = (theirs: number): Game => withArmy(owned(base, owners), troops(US, home, 12, 'culverin'), troops(foe, near[0]!, theirs, 'culverin'));
+  const away = (theirs: number): number => bot(scene(theirs), US).filter((o) => o.order === 'attack').flatMap((o) => o.regiments as string[]).length;
+  assert.equal(away(0), 12);
+  assert.ok(away(5) < 12);
+});

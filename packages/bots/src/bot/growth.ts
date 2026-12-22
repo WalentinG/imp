@@ -5,7 +5,7 @@ import { eatersOf, shelf, workersOf } from './parts.ts';
 import { foodIncome } from './works.ts';
 
 /** На столько ходов должно хватать запаса еды при нынешней нехватке: за это время строитель поднимет поля. */
-const LARDER = 10;
+const LARDER = 20;
 /** С таким числом рабочих держава уже не мала. */
 const GROWN = 8;
 
