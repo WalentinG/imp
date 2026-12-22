@@ -4,8 +4,7 @@ import { el, fill } from './dom.ts';
 import { figure } from './economyParts.ts';
 import { artUrl } from './economyArt.ts';
 import { seenOf } from './draft.ts';
-import { holdSplitOf } from './holdSplit.ts';
-import { holdsCaption } from './holdsWindow.ts';
+import { holdSplitOf, holdsCaption } from './holdSplit.ts';
 import { icon } from './icons.ts';
 import { powerName } from './names.ts';
 import type { Party } from './party.ts';
@@ -29,15 +28,14 @@ import type { Waiter } from './waitList.ts';
 type Cell = { readonly x: number; readonly y: number };
 import { word } from './words.ts';
 
-/** Что умеет лист: `go` — закончить ход, `wait` — к ждущим на карту, `look` — на клетку, `fix` — туда, где простой исправляют, `draft` — записать ответ державе, `holds` — окно «Трюмы», после правки зовёт `after` с новой партией. */
+/** Что умеет лист: `go` — закончить ход, `wait` — к ждущим на карту, `look` — на клетку, `fix` — туда, где простой исправляют, `draft` — записать ответ державе (трюмы — экран «Перевозка»). */
 export interface SheetActions {
   readonly waiters: readonly Waiter[];
   go(): void;
   wait(): void;
   look(cell: Cell): void;
-  fix(to: Exclude<IdleSpot['to'], 'holds'>): void;
+  fix(to: IdleSpot['to']): void;
   draft(next: Party['draft']): Party;
-  holds(now: Party, after: (next: Party) => void): void;
 }
 
 export interface TurnSheet {
@@ -68,7 +66,7 @@ function row({ sign, text, cost, gain, cell, work }: PlanRow, look: (cell: Cell)
   return item;
 }
 
-/** Строка трюмов над грузом «Перевозки»: чем заняты трюмы дома; касание открывает их деление. */
+/** Строка трюмов над грузом «Перевозки»: чем заняты трюмы дома; касание ведёт на экран «Перевозка». */
 function transport(party: Party, open: () => void): HTMLElement {
   const split = holdSplitOf(seenOf(party), party.draft, party.me);
   const lost = split.rows.reduce((sum, r) => sum + r.waiting - r.loaded, 0);
@@ -85,8 +83,6 @@ export function turnSheet(): TurnSheet {
   const close = (): void => void (root.hidden = true);
   root.onclick = (event) => event.target === root && close();
   root.onkeydown = (event) => event.key === 'Escape' && close();
-  /** Вкладка, на которую вернуться после окна «Трюмы». */
-  let keep: Section | null = null;
 
   return {
     root,
@@ -107,22 +103,20 @@ export function turnSheet(): TurnSheet {
       const waiters = act.waiters.map((w) => ({ ...w, go: () => (close(), w.go()) }));
       const flow = stockFlow(seen, party.me, plan);
       const ahead = aheadOf(seen, party.draft, party.me, researchPlanOf(seen, draft, party.me));
-      const openHolds = (): void => act.holds(party, (next) => this.open(next, act));
+      const fix = (to: IdleSpot['to']): void => (close(), act.fix(to));
       const summary = (): (HTMLElement | null)[] => summaryCards({ plan, flow, ahead, waiters, idle: idleSpots({ ...party, draft }, ahead), offers: offersTo(party) }, {
         jump, look: toCell, wait: () => (close(), act.wait()),
-        fix: (to) => (to === 'holds' ? openHolds() : (close(), act.fix(to))),
+        fix,
         answer: (offer) => this.open(act.draft(answered(party.draft, party.me, offer, !offer.taken)), act),
       });
       const tabs: Tab[] = PARTS.map(({ id }): Tab => {
         if (id === 'summary') return { id, count: 0, bad: false, body: summary };
         if (id === 'riches') return { id, count: plan.riches?.rows.length ?? 0, bad: (plan.riches?.lostMoney ?? 0) > 0, body: () => (plan.riches ? [richesView(plan.riches, true)] : []) };
-        if (id === 'haul') return { id, count: freight.ports.length + freight.lost.length + Number(Object.values(freight.land).some(Boolean)), bad: lost > 0, always: true, body: () => freightView(freight, true, toCell, transport(party, () => act.holds(party, (next) => ((keep = 'haul'), this.open(next, act))))) };
+        if (id === 'haul') return { id, count: freight.ports.length + freight.lost.length + Number(Object.values(freight.land).some(Boolean)), bad: lost > 0, always: true, body: () => freightView(freight, true, toCell, transport(party, () => fix('holds'))) };
         const part = parts.get(id);
         return { id, count: part?.rows.length ?? 0, bad: false, always: id === 'production' && !!stockTiles(flow), body: () => [el('div', { className: 'prows' }, ...(part?.rows ?? []).map((r) => row(r, toCell))), id === 'production' ? stockTiles(flow) : null] };
       });
       book = tabBook(tabs);
-      if (keep) book.open(keep);
-      keep = null;
       fill(sheet,
         el('div', { className: 'phead' }, flagImg(party.me), el('h2', {}, el('span', { textContent: 'Конец хода' }), el('small', { textContent: `${powerName(party.me)} · ${year} год · ход ${turn}` }))),
         book.root,

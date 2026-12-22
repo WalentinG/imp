@@ -29,7 +29,6 @@ import { sidePanel } from './sidePanel.ts';
 import { play } from './soundPlayer.ts';
 import type { Sound } from './sounds.ts';
 import { turnSheet } from './turnSheet.ts';
-import { holdsWindow } from './holdsWindow.ts';
 import { foodWindow } from './foodWindow.ts';
 import { battleFront } from './battleFront.ts';
 import { turnStart } from './turnStart.ts';
@@ -68,9 +67,11 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
       requestAnimationFrame(() => spotlight(panes[name]!.root, good));
     } });
   const exits: ShellExits = { back: () => (play('page'), open('Карта')), report: () => result.open(last) };
-  const freight = haulScreen({ draft: (next) => show(actions.setDraft(next)), holds: () => openHolds(last) }, exits);
-  const economy = economyScreen(party, { draft: (next) => show(actions.setDraft(next)), market: () => open('Рынок'), land: (worker) => (open('Карта'), card.call(worker)), food: () => void root.append(foodWindow(last, { haul: () => openHolds(last), land: (worker) => (open('Карта'), card.call(worker)), look })), haul: () => openHolds(last) }, exits);
-  const market = marketScreen(party, { draft: (next) => show(actions.setDraft(next)), holds: () => openHolds(last) }, exits);
+  const toLand = (worker: string): void => (open('Карта'), card.call(worker));
+  const openFood = (): void => void root.append(foodWindow(last, { haul: () => open('Перевозка'), land: toLand, look }));
+  const freight = haulScreen({ draft: (next) => show(actions.setDraft(next)), food: openFood, road: () => toLand('engineer'), science: () => open('Наука'), yard: () => hire('Флот') }, exits);
+  const economy = economyScreen(party, { draft: (next) => show(actions.setDraft(next)), market: () => open('Рынок'), land: toLand, food: openFood, haul: () => open('Перевозка') }, exits);
+  const market = marketScreen(party, { draft: (next) => show(actions.setDraft(next)), holds: () => open('Перевозка') }, exits);
   const science = scienceScreen(party, { draft: (next) => show(actions.setDraft(next)), study: (next, draft) => show(actions.setStudy(next, draft)) }, exits);
   const countries = countriesScreen(party, { draft: (next) => show(actions.setDraft(next)) }, exits);
   /** «Нанять ›»: «Хозяйство», раздел «Найма». */
@@ -118,14 +119,7 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
   // «Закончить ход» сперва открывает лист «Конец хода»: что будет и во что обойдётся; ход — его кнопкой.
   const finish = (): void => (open('Карта'), show(actions.endTurn()), result.open(last));
   const sheet = turnSheet();
-  /** Окно «Трюмы» поверх экрана; `after` — кто ещё перерисуется с новой партией. */
-  const openHolds = (now: Party, after?: (next: Party) => void): void => void root.append(holdsWindow(now, (next) => {
-    const changed = actions.setDraft(next);
-    show(changed);
-    after?.(changed);
-    return changed;
-  }));
-  const ribbon = menuRibbon((name) => (tab !== name && play(TAB_SOUND[name] ?? 'page'), open(name)), () => (play('page'), sheet.open(last, { waiters: card.waiters().map((w) => ({ ...w, go: () => (open('Карта'), w.go()) })), go: finish, wait: () => open('Карта'), look: (cell) => (open('Карта'), card.look(cell.x, cell.y)), fix: (to) => (to === 'yard' ? hire('Флот') : open(placeOf(to))), draft: (next) => (show(actions.setDraft(next)), last), holds: openHolds })));
+  const ribbon = menuRibbon((name) => (tab !== name && play(TAB_SOUND[name] ?? 'page'), open(name)), () => (play('page'), sheet.open(last, { waiters: card.waiters().map((w) => ({ ...w, go: () => (open('Карта'), w.go()) })), go: finish, wait: () => open('Карта'), look: (cell) => (open('Карта'), card.look(cell.x, cell.y)), fix: (to) => (to === 'yard' ? hire('Флот') : open(to === 'holds' ? 'Перевозка' : placeOf(to))), draft: (next) => (show(actions.setDraft(next)), last) })));
   /** Часы: сколько отрядов, полков и кораблей ждут приказа. */
   const wait = (): void => ribbon.turn(idle, endingOf(last) !== null);
 

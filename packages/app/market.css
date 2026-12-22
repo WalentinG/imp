@@ -47,12 +47,11 @@
   .market .step+b{min-width:44px;font-size:23px}
   .market .topline .ico{width:36px;height:36px}
 }
-/* Окно «Трюмы»: корабли дома, деление трюмов между товарами портов, что рынку */
+/* Трюмы рынка кнопкой: касание ведёт на «Перевозку» */
 .market .holds-btn{display:grid;justify-items:center;gap:1px;padding:2px 8px;border:0;border-radius:8px;background:none;color:inherit;cursor:pointer}
 .market .holds-btn:hover{background:#efe3c4}
 .market .holds-btn small{font-size:14px;color:#6f624a;white-space:nowrap}
 .market .holds-btn.busy small{color:#9a3d1e}
-.holds .cut{margin:0;font-size:14px;color:#9a6410}
 /* В каркасе: трюмы, заявки и деньги — на полотне */
 .is-ph .market-screen{--top:auto}.market-screen .topline{justify-content:space-around;height:100%}.is-ph .market-screen .topline{flex-wrap:wrap;gap:4px 10px}.market-screen .topline .ico{width:38px;height:38px}
 .market-screen .holds-btn{border:0;background:none;color:inherit}.shell .market{padding:0}

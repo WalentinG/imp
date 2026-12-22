@@ -1,1 +1,90 @@
-/* «Перевозка» (haulScreen.ts). */
+/* «Перевозка» (haulScreen.ts, haulStrip.ts, haulSides.ts). Классы — hl-. Единица груза — клетка: зелёная по суше, синяя морем, пустая с синим краем ждёт в порту. */
+.haul-screen{--land:linear-gradient(#8fc06a,#4c8a35);--sea:linear-gradient(#5fa6d8,#1c5c98);--trade:linear-gradient(#f3cf6c,#b57a1f);--top:88px;--cell:18px}
+.is-ph .haul-screen{--top:auto;--cell:24px}
+.haul-screen .fig .ico{width:100%;height:100%;margin:0}
+.haul-screen h3{margin:0;font:700 20px/1.05 var(--sc)}
+.hl-calm{margin:0;color:var(--soft);font-weight:500}
+.haul-screen .bad{color:var(--loss)}.haul-screen .good{color:var(--gain)}
+
+/* Полотно: сколько по суше и морем, полоса трюмов, под ней легенда или «почему нельзя» */
+.hl-top{display:flex;align-items:center;gap:36px;height:100%}
+.hl-sums{display:flex;flex:none;gap:24px}
+.hl-sums>span{display:flex;align-items:center;gap:8px;font-size:17px}.hl-sums b{font-size:30px;line-height:1}
+.hl-sums :is(img,.ico){width:46px;height:46px;margin:0}
+.hl-hold{flex:1;display:grid;gap:9px;min-width:0}
+.hl-holds{display:flex;gap:3px;height:24px}
+.hl-holds>i{flex:1;max-width:44px;border:1.5px solid #9fc3e0;border-radius:3px 3px 9px 9px;background:#ffffff14}
+.hl-holds>.sea{border-color:#d6ecff;background:var(--sea)}.hl-holds>.trade{border-color:#fff0bd;background:var(--trade)}
+.hl-nohold{font-size:19px}
+.hl-say{display:flex;gap:18px;min-height:18px;margin:0;color:#e4eef8;font-size:15px;line-height:18px;white-space:nowrap}
+.hl-say>span{display:flex;align-items:center;gap:6px}.hl-say i{width:14px;height:14px;border-radius:2px}
+.hl-say.no{color:#ffd9a0;font-weight:700}
+.haul-screen i.land{background:var(--land);box-shadow:inset 0 0 0 1px #2f5c1e}
+.hl-cells>.sea,.hl-say .sea{background:var(--sea);box-shadow:inset 0 0 0 1px #0d3a66}
+.hl-cells>.port{background:#ffffff80;box-shadow:inset 0 0 0 2px #2f74ad}
+.hl-say .port{box-shadow:inset 0 0 0 2px #8cc4ee}
+
+/* Лист: две колонки строк, у товаров постоянные места */
+.hl-sheet{display:grid;grid-template:minmax(0,1fr)/1fr 1fr;gap:0 36px;height:100%;overflow:hidden;background:linear-gradient(90deg,transparent calc(50% - 1px),#9a6b2855 0 calc(50% + 1px),transparent 0)}
+.hl-sheet>div{display:grid;grid-template-rows:repeat(14,minmax(0,1fr))}
+.hl-row{display:grid;grid-template-columns:166px 50px minmax(0,1fr);align-items:center;gap:8px;min-width:0;border-bottom:1px solid #9a6b2840}
+.is-pc .hl-row:not(.none):hover{background:linear-gradient(90deg,transparent,#fff6d8b0 12% 88%,transparent)}
+.hl-face{display:flex;align-items:center;gap:8px;min-width:0;font-size:17px;font-weight:700;line-height:1;text-align:left}
+.hl-face>.fig{width:36px;height:36px}
+.hl-n{font-size:16px;color:var(--soft);text-align:right;white-space:nowrap}.hl-n>b{color:var(--ink);font-size:20px}.hl-n.less{color:var(--loss)}
+/* Полоса в точёной оправе; стрелки — её концы */
+.hl-strip{display:flex;align-items:center;gap:3px;height:36px}
+.hl-cells{display:flex;flex:1;align-items:center;gap:2px;min-width:0;height:24px;padding:3px;border-radius:4px;background:#5a3a141f;box-shadow:inset 0 0 0 1.5px #9a6b28,inset 0 2px 4px #4b2f0c55}
+.hl-strip>.hl-cells:first-child{margin:0 29px}
+.hl-cells>i{flex:1;max-width:var(--cell);height:100%;border-radius:2px;pointer-events:none}
+/* Много единиц: без зазоров, краска сплошная */
+.hl-cells.dense{gap:0}.hl-cells.dense>:is(.sea,.land){min-width:3px}.hl-cells.dense>i{border-radius:0;box-shadow:none}.hl-cells.dense>.port{box-shadow:inset 0 2px 0 #2f74ad,inset 0 -2px 0 #2f74ad}.hl-cells.dense>i:last-child{border-right:2px solid #2f74ad}
+.hl-cells.can{cursor:pointer;touch-action:pan-y}
+.hl-cells.can::before{content:"";position:absolute;inset:-9px 0}.hl-cells.can{position:relative}
+.hl-arrow{flex:none;width:26px;min-height:0;height:34px;padding:0 0 4px;border:0;border-radius:0;background:linear-gradient(#f9dc8b,#d69c3a 60%,#a9701f);clip-path:polygon(0 50%,55% 0,100% 18%,100% 82%,55% 100%);color:#2c1804;font-size:23px;font-weight:700;line-height:1}
+.hl-arrow:last-child{clip-path:polygon(100% 50%,45% 0,0 18%,0 82%,45% 100%)}
+.hl-arrow:hover:not(:disabled){filter:brightness(1.12)}.hl-arrow:disabled,.hl-arrow.stop{filter:grayscale(.8);opacity:.45}
+/* Не возят: бледный оттиск */
+.hl-row.none{color:#6f5a37}.hl-row.none .fig{filter:grayscale(1) sepia(.45) contrast(.8);opacity:.42}.hl-row.none .hl-face{font-weight:500;opacity:.8}
+.hl-row.none .hl-strip{justify-content:center;height:24px;margin:0 16px;border-radius:4px;background:#5a3a140a;box-shadow:inset 0 0 0 1px #9a6b2840,inset 0 2px 3px #4b2f0c1f,0 1px 0 #fff8}
+.hl-row.none .hl-strip>.ico{width:20px;height:20px;margin:0;filter:grayscale(1) sepia(.45);opacity:.6}
+.hl-row.none small{overflow:hidden;font-size:15px;line-height:1;text-overflow:ellipsis;white-space:nowrap}.hl-row.stuck small{color:var(--loss);font-weight:700}
+
+/* Свитки */
+.hl-need{display:grid;gap:7px;width:100%;padding:4px;border-radius:6px}.hl-need:hover{background:#fff3cf80}
+.hl-need>h3{font-size:18px}
+.hl-foods{display:flex;justify-content:center}.hl-foods>.fig{width:42px;height:42px;margin:0 -2px}
+.hl-line{display:flex;align-items:baseline;justify-content:space-between;gap:4px;width:100%}.hl-line>small{color:var(--soft);font-size:16px}.hl-line>b{font-size:21px;line-height:1}
+.hl-line.by-sea>b{color:#174f85}.hl-line.out{padding-top:8px;border-top:1px solid #9a6b2866}
+.hl-last{font-size:16px;line-height:1.1}
+.hl-lux{display:grid;gap:8px;width:100%;padding-top:14px;border-top:1px solid #9a6b2866}
+.hl-want{display:flex;align-items:center;justify-content:center;gap:8px}.hl-want>.fig{width:48px;height:48px}.hl-want>b{min-width:40px;font-size:21px}
+.hl-want.none{opacity:.55}.hl-want.none>.fig{filter:grayscale(1) sepia(.4)}
+.hl-ship{display:grid;justify-items:center;gap:2px}.hl-ship>.fig{width:112px;height:104px;object-fit:contain}.hl-ship>b{font-size:38px;line-height:1}.hl-ship>small{color:var(--soft);font-size:16px}
+.hl-uses{display:grid;gap:14px;width:100%;padding:0 4px}
+
+/* Таблички */
+.hl-lost{display:grid;justify-items:center;gap:1px;padding:3px 5px;border-radius:6px;line-height:1}.hl-lost:hover{background:#fff}
+.hl-lost>span{display:flex;align-items:center}.hl-lost .fig{width:30px;height:30px}.hl-lost b{margin-left:3px;color:var(--loss);font-size:19px}
+.hl-lost>small{color:var(--soft);font-size:14px;white-space:nowrap}
+.hl-auto{margin-left:auto}.hl-auto.on{box-shadow:inset 0 0 0 3px #7a1f12,0 0 0 2px #fff0bd}
+
+/* Телефон: трюмы на полотне, строка о еде, «Морем» и «По суше», строки от 48 */
+.is-ph .hl-top{flex-direction:column;align-items:stretch;gap:8px;padding:2px 4px 8px}
+.is-ph .hl-sums{justify-content:space-around;gap:6px}.is-ph .hl-sums b{font-size:25px}.is-ph .hl-sums :is(img,.ico){width:34px;height:34px}
+.is-ph .hl-hold{gap:7px}.is-ph .hl-holds{height:20px}
+.is-ph .hl-say{justify-content:space-between;gap:6px;font-size:14px;white-space:normal}
+.hl-list{display:grid;align-content:start}.is-ph .sh-page>.hl-list{max-height:none}
+.hl-foodline{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:44px;font-size:15px}.hl-foodline .fig{width:26px;height:26px}
+.hl-tabs{display:grid;grid-template-columns:1fr 1fr;margin:4px 0;border-radius:22px;background:#e9d29a66;box-shadow:inset 0 0 0 1.5px #9a6b28;overflow:hidden}
+.hl-tabs>button{min-height:42px;padding:0;border:0;border-radius:0;background:none;color:var(--soft);font-weight:700}.hl-tabs>.on{background:linear-gradient(#f9dc8b,#d69c3a);color:#2c1804}
+.is-ph .hl-row{grid-template-columns:122px 36px minmax(0,1fr);gap:4px;min-height:50px}
+.is-ph .hl-face{gap:5px;min-height:44px;font-size:15px}.is-ph .hl-face>.fig{width:34px;height:34px}.is-ph .hl-face>span{overflow-wrap:anywhere}
+.is-ph .hl-strip{height:46px}.is-ph .hl-cells{height:28px}.is-ph .hl-strip>.hl-cells:first-child{margin:0}
+.is-ph .hl-arrow{width:42px;height:44px}
+.hl-even{display:flex;align-items:center;min-height:54px}
+.hl-losts{padding:10px 0;border-top:1px solid #9a6b2866}.is-ph .hl-lost{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;padding:0}.is-ph .hl-lost>small{font-size:16px}
+.is-ph .hl-list>.hl-calm{padding:14px 0}
+.hl-none{padding:10px 0;border-top:1px solid #9a6b2866}.hl-none>div{display:grid;grid-template-columns:repeat(7,1fr)}
+.hl-none button{display:grid;place-items:center;min-height:44px}.hl-none .fig{width:32px;height:32px;filter:grayscale(1) sepia(.45) contrast(.8);opacity:.45}
+.hl-brief{display:flex;align-items:center;gap:2px}

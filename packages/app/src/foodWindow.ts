@@ -17,7 +17,7 @@ import type { Worker } from './supply.ts';
 import { powerName } from './words.ts';
 
 export interface FoodGo {
-  /** Окно «Перевозка». */
+  /** Экран «Перевозка». */
   haul(): void;
   /** На карту — к отряду этого вида. */
   land(worker: Worker): void;

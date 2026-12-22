@@ -6,8 +6,7 @@ import { NAVY, holdsOf, type NavyState } from '@imp/rules/modules/navy';
 import { POLITICS, capitalOf, cellsOf, type PoliticsState } from '@imp/rules/modules/politics';
 import type { Booking } from '@imp/rules/modules/transport';
 import { check, seenOf } from '../src/draft.ts';
-import { checkHold, evenHolds, holdSplitOf, withHold } from '../src/holdSplit.ts';
-import { holdsCaption } from '../src/holdsWindow.ts';
+import { checkHold, evenHolds, holdSplitOf, holdsCaption, withHold } from '../src/holdSplit.ts';
 import { begin, findWorld, type Party } from '../src/party.ts';
 import { freeHolds } from '../src/tradeOrders.ts';
 

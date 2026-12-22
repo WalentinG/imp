@@ -7,8 +7,7 @@ import { el, fill } from './dom.ts';
 import { seenOf, type Draft } from './draft.ts';
 import { shelfOf } from './economyNeeds.ts';
 import { titled } from './economyParts.ts';
-import { holdSplitOf } from './holdSplit.ts';
-import { holdsCaption } from './holdsWindow.ts';
+import { holdSplitOf, holdsCaption } from './holdSplit.ts';
 import { icon } from './icons.ts';
 import { lastTrades } from './marketLast.ts';
 import { marketRow, signed } from './marketRow.ts';
@@ -33,7 +32,7 @@ const gauge = (sign: string, n: number, of: number, label: string): HTMLElement 
   return el('span', { className: n >= of ? 'amt full' : 'amt', title: said, role: 'img', ariaLabel: said }, icon(sign), el('b', { textContent: `${n}/${of}` }));
 };
 
-/** Трюмы рынка кнопкой: под числом — чем заняты остальные; касание открывает деление трюмов. */
+/** Трюмы рынка кнопкой: под числом — чем заняты остальные; касание ведёт на экран «Перевозка». */
 const holdsButton = (amount: HTMLElement, caption: string, busy: boolean, onclick: () => void): HTMLElement =>
   el('button', { type: 'button', className: busy ? 'holds-btn busy' : 'holds-btn', title: `${caption}. Коснитесь, чтобы поделить трюмы`, onclick }, amount, el('small', { textContent: caption }));
 
@@ -48,7 +47,7 @@ function balance(seen: Game, draft: Draft, me: string): HTMLElement | null {
   return el('span', { className: `amt ${total < 0 ? 'bad' : 'gain'}`, title: said, role: 'img', ariaLabel: said }, icon('money'), el('b', { textContent: signed(total) }));
 }
 
-/** `holds` — открыть окно «Трюмы». */
+/** `holds` — открыть экран «Перевозка». */
 export function marketScreen(first: Party, actions: { draft(next: Draft): void; holds(): void }, exits: ShellExits): MarketScreen {
   const view = shell('market-screen', exits);
   const sheet = el('div', { className: 'eco book market' });

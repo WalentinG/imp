@@ -120,3 +120,16 @@ export function checkHold(seen: Game, draft: Draft, me: PowerId, good: Good, n: 
   if (n > (row?.waiting ?? 0)) return { ok: false, reason: 'больше в портах не ждёт' };
   return check(seen, holdsWith(seen, draft, me, good, n));
 }
+
+/** «2 корабля»: число и слово в нужном падеже. */
+export function ships(n: number): string {
+  const [ten, one] = [n % 100, n % 10];
+  const form = ten >= 11 && ten <= 14 ? 'кораблей' : one === 1 ? 'корабль' : one >= 2 && one <= 4 ? 'корабля' : 'кораблей';
+  return `${n} ${form}`;
+}
+
+/** Подпись у значка трюмов: чем они заняты, или почему их нет. */
+export function holdsCaption(split: HoldSplit): string {
+  if (split.holds === 0) return split.away ? 'корабли в море — трюмов дома нет' : 'кораблей нет — трюмов нет';
+  return `${split.used} из ${split.holds} — заняты перевозкой`;
+}

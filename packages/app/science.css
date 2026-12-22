@@ -176,8 +176,6 @@
   .science .aim-flag{padding:4px 14px;font-size:16px}
   .science .pick .go{min-height:44px}
 }
-/* Окно «Трюмы»: корабли дома, деление трюмов между товарами портов, что рынку */
-.holds .hrow .art .fig,.holds .hrow .art .ico{width:38px;height:38px;object-fit:contain}
 /* В каркасе: лист уже прежнего */
 .is-pc .shell .science{padding:0;gap:0 30px}.is-pc .shell .tech-tile{width:76px;height:76px}.is-pc .shell .tech-tile .fig{width:64px;height:64px}.is-pc .shell .tech-tile .ico{width:60px;height:60px}.is-pc .shell .chains{gap:8px 14px}
 .is-ph .shell .science>:is(.left,.right){padding-inline:0}.is-ph .shell .places{border-radius:6px}
