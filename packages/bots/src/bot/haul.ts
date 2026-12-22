@@ -11,7 +11,7 @@ import { goodAt } from './prospect.ts';
 type Cargo = Partial<Record<Good, number>>;
 
 /** Что ждёт трюмов за ход: своё в своих портах и богатства с купленных клеток в чужих (Й32). */
-function waiting(game: Game, power: PowerId): Cargo {
+export function waiting(game: Game, power: PowerId): Cargo {
   const sum: Cargo = {};
   for (const [cell, { land, water }] of linksOf(game, power)) {
     const made = yieldOf(game.board, civ(game), cell);

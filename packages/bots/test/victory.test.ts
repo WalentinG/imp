@@ -5,6 +5,7 @@ import type { Game, PowerId } from '@imp/rules';
 import { newWorld as world } from '../../rules/test/newWorld.ts';
 import { provincesToWin } from '@imp/rules/modules/politics';
 import { bot } from '../src/index.ts';
+import { homeGuard } from '../src/bot/garrison.ts';
 import { homeOf, neighboursOf, pol, powersOf } from '../src/bot/parts.ts';
 import { appeal, dashing, lacking } from '../src/bot/path.ts';
 import { strikes } from '../src/bot/strikes.ts';
@@ -58,4 +59,16 @@ test('Ъ62: рывок — не хватает трети нужных обла�
   const pay = (game: Game): number => Object.values((bot(withStock(game, US, { money: 9000, grain: 300 }), US).find((o) => o.order === 'research')?.plan ?? {}) as Record<string, number>).reduce((a, b) => a + b, 0);
   assert.ok(pay(strong(base, 9)) > 0);
   assert.equal(pay(strong(vast(need - 1), 9)), 0);
+});
+
+test('Ъ60: остров, уходя в десант, держит столицу от самого большого чужого десанта', () => {
+  const isle = MAPS.islands(1);
+  const [me, foe] = ['france', 'sweden'];
+  const home = homeOf(isle, me);
+  const scene = (ours: number, theirs: number): Game => withArmy(isle, troops(me, home, ours), troops(foe, homeOf(isle, foe), theirs));
+  const guard = (ours: number, theirs: number): number => homeGuard(scene(ours, theirs), me, troops(me, home, ours)).length;
+  assert.equal(guard(9, 0), 0);
+  assert.ok(guard(9, 6) > 0 && guard(9, 6) < 9);
+  // Кораблей у врага на шестерых: больше шести полков угрозы не прибавляют.
+  assert.equal(guard(9, 12), guard(9, 6));
 });

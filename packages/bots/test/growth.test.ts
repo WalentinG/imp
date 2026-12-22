@@ -5,6 +5,8 @@ import { resolveTurn, validate, type Game } from '@imp/rules';
 import { bot } from '../src/index.ts';
 import { foodRoom, young } from '../src/bot/growth.ts';
 import { regiment, ship } from '../src/bot/muster.ts';
+import { homePort } from '../src/bot/port.ts';
+import type { Unit } from '@imp/rules/modules/civilians';
 import { eatersOf, homeOf } from '../src/bot/parts.ts';
 import { foodIncome } from '../src/bot/works.ts';
 import { PLAIN } from '../src/index.ts';
@@ -44,4 +46,14 @@ test('Ъ57: пока держава мала, полк — на двух раб�
   assert.ok(regiment(armed(9, 6), US));
   // На `islands` остров строит корабли сразу: без них ему не воевать; здесь моря до соперников нет вовсе.
   assert.equal(ship(armed(6, 0), US, 0, PLAIN).build, null);
+});
+
+test('Ъ56: порт ради рыбы ставит только выросший остров', () => {
+  const isle = MAPS.islands(1);
+  const engineer = (game: Game) => (game.state.modules.civilians as { units: Unit[] }).units.find((u) => u.id === `${US}-engineer-1`)!;
+  const port = (game: Game): string | undefined => homePort(game, US, engineer(game))[0]?.order;
+  assert.ok(port(peopled(9, PLENTY, isle)));
+  assert.equal(port(peopled(7, PLENTY, isle)), undefined);
+  assert.equal(port(peopled(9, { ...PLENTY, castIron: 4 }, isle)), undefined);
+  assert.equal(port(peopled(9, PLENTY)), undefined, 'материк');
 });

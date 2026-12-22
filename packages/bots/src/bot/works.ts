@@ -1,6 +1,6 @@
 // Гражданские: строитель поднимает клетки, инженер ведёт дороги.
 import type { Game, Order, PowerId } from '@imp/rules';
-import { FOODS, FORT_WORK, LEVEL_WORK, roadWork, type Bundle, type Good } from '@imp/rules/content';
+import { FOODS, FORT_WORK, LEVEL_WORK, PORT_WORK, roadWork, type Bundle, type Good } from '@imp/rules/content';
 import { fortOf, levelOf, unitAt, yieldOf, type Unit } from '@imp/rules/modules/civilians';
 import { capitalOf, cellsOf } from '@imp/rules/modules/politics';
 import { levelCap, recipeOpen } from '@imp/rules/modules/technology';
@@ -8,6 +8,7 @@ import { fortify } from './forts.ts';
 import { affords, civ, linksOf, pol, shelf, spend, tec } from './parts.ts';
 import { foodAfloat } from './haul.ts';
 import { young } from './growth.ts';
+import { homePort } from './port.ts';
 import { goodAt, prospect } from './prospect.ts';
 
 const isFood = (good: Good): boolean => (FOODS as readonly Good[]).includes(good);
@@ -82,6 +83,8 @@ function pave(game: Game, power: PowerId, rank: (good: Good) => number): Order[]
   const id = `${power}-engineer-1`;
   const here = idle(game, id);
   if (!here) return [];
+  const port = homePort(game, power, here);
+  if (port.length) return port;
   const forts = young(game, power) ? [] : fortify(game, power, here, civ(game).units.some((u) => u.power === power && u.kind === 'engineer' && u.id !== id) ? 'home' : 'all');
   if (forts.length) return forts;
   const own = new Set(cellsOf(board, pol(game), power).filter((c) => !board.cells[c]!.terrain!.water));
@@ -122,7 +125,7 @@ export function worksCost(game: Game, orders: readonly Order[]): Bundle {
     const at = civ(game).units.find((u) => u.id === unit)?.cell;
     if (at === undefined) continue;
     const cell = order === 'improve' && x !== undefined ? cells.find((c) => c.x === x && c.y === y)!.id : at;
-    const spec = order === 'improve' ? LEVEL_WORK[levelOf(civ(game), cell) + 1] : order === 'fort' ? FORT_WORK[fortOf(civ(game), cell) + 1] : order === 'road' ? roadWork(cells[cell]!.code, cells.find((c) => c.x === x && c.y === y)!.code) : undefined;
+    const spec = order === 'improve' ? LEVEL_WORK[levelOf(civ(game), cell) + 1] : order === 'fort' ? FORT_WORK[fortOf(civ(game), cell) + 1] : order === 'port' ? PORT_WORK : order === 'road' ? roadWork(cells[cell]!.code, cells.find((c) => c.x === x && c.y === y)!.code) : undefined;
     for (const [good, n] of Object.entries(spec?.cost ?? {})) total[good] = (total[good] ?? 0) + n!;
   }
   return total;

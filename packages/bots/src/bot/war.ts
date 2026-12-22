@@ -7,7 +7,7 @@ import { tribesOnMap } from '@imp/rules/modules/politics';
 import type { Character } from '../character.ts';
 import { friendsOf } from './embassy.ts';
 import { WEAK, armyOf, isFit } from './force.ts';
-import { byWorth, garrison, take } from './garrison.ts';
+import { byWorth, garrison, homeGuard, take } from './garrison.ts';
 import { landTarget } from './land.ts';
 import { menace } from './leader.ts';
 import { newest } from './muster.ts';
@@ -82,7 +82,8 @@ export function warfare(game: Game, power: PowerId, left: Game | null, character
   const prey = preyOf(game, power, character);
   const blows = strikes(game, power, [...enemies, ...prey.tribes], strike, prey.shut);
   const land = reinforce(game, blows, strike);
-  const sea = seaOrders(game, power, rivals, enemies, strike, land.length > 0, prey);
+  const guard = !islander(game, power) ? [] : homeGuard(game, power, strike);
+  const sea = seaOrders(game, power, rivals, enemies, strike.filter((r) => !guard.includes(r)), land.length > 0, prey);
   // Кому дела не нашлось — в гарнизоны от всех, кто достаёт, а не только от врагов (Ъ12).
   const busy = new Set([...land, ...sea].flatMap((o) => (o.regiments ?? []) as string[]));
   const rest = garrison(game, power, strangers(game, power), strike.filter((r) => !busy.has(r.id)), byWorth(game, power).filter((p) => !posts.has(p)));
