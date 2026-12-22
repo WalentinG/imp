@@ -37,7 +37,7 @@ function placeSigns(w){
   const seat=seats.get(Number(id))
   if(seat)put(...seat,'flag',{kind:'owner',owner})
  }
- for(const [key,ore] of Object.entries(b.deposits||{}))put(...key.split(',').map(Number),'middle',{kind:'deposit',ore})
+ for(const [key,ore] of Object.entries(b.deposits||{}))if(!b.levels?.[key])put(...key.split(',').map(Number),'middle',{kind:'deposit',ore}) // с постройкой руды на карте нет: какая она, скажет карточка клетки
  for(const o of b.works||[])put(o.x,o.y,'middle',{kind:'work',work:o.kind,count:o.turnsLeft})
  for(const o of b.plans?.works||[])put(o.x,o.y,'plan',{kind:'plan',work:o.kind,count:o.turns})
  for(const o of b.lots||[])put(o.x,o.y,'fort',{kind:'lot',owner:o.owner})

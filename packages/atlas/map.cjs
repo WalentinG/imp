@@ -46,13 +46,16 @@ function signsVisible(view,map,{grid,all}){
   const name=layer+' '+(o.kind??o.level??'')+(layer==='units'&&o.x===40&&o.y===18?' '+o.owner:'')
   if(fresh(name))without(o.x,o.y,b=>b[layer].splice(i,1),name)
  })
- for(const [key,ore] of Object.entries(all.deposits))if(fresh(ore))without(...key.split(',').map(Number),b=>{delete b.deposits[key]},ore)
+ for(const [key,ore] of Object.entries(all.deposits))if(!all.levels[key]&&fresh(ore))without(...key.split(',').map(Number),b=>{delete b.deposits[key]},ore)
  for(const t of all.towns)if(fresh('owner '+all.owners[t.province]))without(t.x,t.y,b=>{delete b.owners[t.province]},'owner '+t.province)
  const kinds=(layer,key='kind')=>new Set(all[layer].map(o=>o[key])).size
  assert.deepEqual([kinds('units'),kinds('works'),new Set(Object.values(all.deposits)).size,kinds('forts','level')],[5,6,8,4])
 
  const {generateWorld,setBoard,placeSigns}=require('./dist/world'),world=setBoard(generateWorld(grid),all)
  const signs=placeSigns(world),seat=n=>all.towns.find(t=>t.province===n)
+ // Построен рудник — иконки руды на клетке нет, остальные на месте.
+ const shown=signs.filter(s=>s.kind==='deposit').map(s=>s.x+','+s.y),found=Object.keys(all.deposits)
+ assert(found.some(k=>all.levels[k]));assert.deepEqual(shown.sort(),found.filter(k=>!all.levels[k]).sort())
  const flag=n=>signs.find(s=>s.kind==='owner'&&s.x===seat(n).x&&s.y===seat(n).y)
  assert.notEqual(flag(10).color,flag(36).color)
  const pair=signs.filter(s=>s.kind==='unit'&&s.x===40&&s.y===18)
