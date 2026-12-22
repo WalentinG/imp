@@ -49,7 +49,7 @@
 .tbrief.bad>span:first-of-type{color:var(--bad)}
 .tnums{flex:1;display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px}
 .tnums .amt{display:inline-flex;align-items:center;gap:2px;font:700 17px/1 var(--sc,serif)}.tnums .amt .fig,.tnums .amt .ico{width:26px;height:26px;margin:0;object-fit:contain}.tnums .amt.minus b{color:var(--bad)}
-.tcount{min-width:20px;padding:2px 6px;border-radius:10px;background:#6b53301a;color:#6f624a;font:700 14px/1.1 Alegreya,serif;text-align:center}.tlost{color:var(--bad);font:700 17px/1 var(--sc,serif)}
+.tcount{min-width:20px;padding:2px 6px;border-radius:10px;background:#6b53301a;color:#6f624a;font:700 14px/1.1 Alegreya,serif;text-align:center}
 .tbrief>em{flex:none;color:#b39a68;font:700 24px/1 var(--sc,serif);font-style:normal}
 .prows{display:grid}
 button.plrow{width:100%;border:0;border-bottom:1px dotted #e2d6ba;background:none;color:var(--ink);text-align:left;font:inherit;cursor:pointer}button.plrow:hover{background:#efe3c4}
@@ -121,7 +121,7 @@ button.plrow{width:100%;border:0;border-bottom:1px dotted #e2d6ba;background:non
 .sdeal small{color:#6f624a;font-size:15px;line-height:1.15}
 .ssaid{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}.ssaid>i{display:grid;place-items:center;width:30px;height:30px}.ssaid>i>*{width:28px;height:28px;margin:0;object-fit:contain}.ssaid>i .flag{height:19px}.ssaid>i+small{flex:1;min-width:0}
 .ssigns{display:flex;flex-wrap:wrap;align-items:center;gap:4px}.ssigns i{display:grid;place-items:center;width:36px;height:36px}.ssigns i>*{width:36px;height:36px;margin:0;object-fit:contain}
-.sstudy{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;gap:8px}.sstudy>i{display:grid;place-items:center;width:44px;height:44px}.sstudy>i>*{max-width:44px;max-height:44px;object-fit:contain}
+.sstudy{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;gap:8px}.sstudy>i{display:grid;place-items:center;width:44px;height:44px}.sstudy>i>*{max-width:44px;max-height:44px;object-fit:contain}.sstudy .art :is(.fig,.ico){width:44px;height:44px;margin:0}.sstudy .art>b{font-size:14px}
 .sstudy>span{display:grid;gap:5px}.sstudy b{font-size:15.5px;line-height:1.1;font-weight:600}
 .sfield{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:2px 12px}
 .swork{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:0 10px;min-height:54px;padding:2px 6px;border:0;border-radius:8px;background:none;color:var(--ink);font:600 16px/1.15 Alegreya,serif;text-align:left;cursor:pointer}.swork:hover{background:#efe3c4}

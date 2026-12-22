@@ -10,7 +10,7 @@ import type { Ahead } from './turnAhead.ts';
 import type { Coin } from './turnMoney.ts';
 import type { Line, Report } from './turnReport.ts';
 
-const sum = (n: number): string => n.toLocaleString('ru-RU');
+const sum = (n: number): string => n.toLocaleString('ru-RU').replace('-', '−');
 const HELD: Readonly<Record<Held, string>> = { science: 'наука', market: 'заявки рынка', countries: '«Страны»', other: 'работы и найм' };
 
 /** Почему на карте другое число: что вычтено заранее и что ещё придёт. Совпадает с казной — пусто. */

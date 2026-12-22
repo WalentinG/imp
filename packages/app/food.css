@@ -12,7 +12,7 @@
 .food .fcard>.fig,.food .fcard>.fig .ico{width:76px;height:76px;flex:none;object-fit:contain}
 .food .fc-main{display:grid;min-width:0}
 .food .fc-name{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font:400 22px/1.1 var(--sc)}
-.food .fc-first{padding:1px 8px;border-radius:999px;background:#3f6b3a;color:#fff;font:400 12px/1.4 Alegreya,serif}
+.food .fc-first{white-space:nowrap;padding:1px 8px;border-radius:999px;background:#3f6b3a;color:#fff;font:400 12px/1.4 Alegreya,serif}
 .food .fc-main small{font-size:14px;color:#4a3f2c}.food .fc-stock{font:700 44px/1 Alegreya,serif;font-variant-numeric:tabular-nums}
 .food .fc-side{display:grid;gap:2px;margin-left:auto;text-align:right}
 .food .fc-n{display:grid;line-height:1}.food .fc-n small{font-size:12px;color:#6b5d45}.food .fc-n b{font:700 20px/1.1 Alegreya,serif;font-variant-numeric:tabular-nums}

@@ -20,7 +20,7 @@ import { powerName, word } from './words.ts';
 
 type Cell = { readonly x: number; readonly y: number };
 type Kids = (HTMLElement | null | false)[];
-const sum = (n: number): string => n.toLocaleString('ru-RU');
+const sum = (n: number): string => n.toLocaleString('ru-RU').replace('-', '−');
 const signed = (n: number): string => `${n < 0 ? '−' : '+'}${sum(Math.abs(n))}`;
 
 export interface SummaryActions {

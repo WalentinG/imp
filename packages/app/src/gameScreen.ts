@@ -159,7 +159,7 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
       b.append(icon('capital')!, `${held}/${goal}`);
       return b;
     };
-    const sums = (): HTMLElement[] => [score(), sum('money', String(money), income ? `казна: ${money}, продажи хода дадут ещё +${income}` : `казна: ${money}`, money < 0 ? 'owe' : '', income)];
+    const sums = (): HTMLElement[] => [score(), sum('money', String(money).replace('-', '−'), income ? `казна: ${money}, продажи хода дадут ещё +${income}` : `казна: ${money}`, money < 0 ? 'owe' : '', income)];
     strip.replaceChildren(who(), ...sums());
     side.realm(powerName(me), flag, `${game.state.year} год · ход ${game.state.turn}`, sums());
     map.show(game, me, now.draft);
