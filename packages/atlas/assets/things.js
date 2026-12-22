@@ -1,33 +1,54 @@
 'use strict';
-// Предметы партии на карте вместо значков: флаг, вымпел с числом, руда, межевой столб, начатая стройка. Руда и стройка используют спрайты.
+// Предметы партии на карте вместо значков: флаг, вымпел с числом, руда, межевой столб, начатая стройка.
 // Точка 0,0 — середина предмета, рост около 20–30 точек при клетке 64. Свет сверху слева, тень — справа внизу.
 function createThings({ctx,sprite,spriteAt,live}){
-const INK='#23170c';
-const path=(d,fill,width=.8)=>{const p=new Path2D(d);ctx.fillStyle=fill;ctx.fill(p);if(width){ctx.strokeStyle=INK;ctx.lineWidth=width;ctx.stroke(p)}};
-const line=(d,color,width)=>{ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke(new Path2D(d))};
-const pole=(d,width=1.7)=>{line(d,INK,width+1.3);line(d,'#a5743f',width);line(d,'#d9ab6d',width*.3)};
 const shade=(x,y,rx,ry)=>{ctx.fillStyle='#1c120855';ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,7);ctx.fill()};
-// Полотнище с волной: свет на гребне, тень в складке.
-function cloth(d,color){
- path(d,color,1);
- const p=new Path2D(d);ctx.save();ctx.clip(p);
- const fold=ctx.createLinearGradient(-5,0,11,0);
- for(const [at,tone] of [[0,'#0003'],[.22,'#fff4'],[.5,'#0004'],[.75,'#fff3'],[1,'#0003']])fold.addColorStop(at,tone);
- ctx.fillStyle=fold;ctx.fillRect(-8,-20,26,30);ctx.restore()
+// На исходниках ткань нейтрально-белая, дерево и металл тёплые.
+// Красим один раз для каждого владельца, сохраняя складки и блики.
+const tinted=new Map();
+function ownerSprite(kind,color){
+ const name='thing-'+kind+'-'+color;
+ if(tinted.has(name))return tinted.get(name);
+ const src=sprite['thing-'+kind].image,image=document.createElement('canvas');
+ image.width=src.width;image.height=src.height;
+ const c=image.getContext('2d');
+ c.fillStyle=color;c.fillRect(0,0,1,1);
+ const rgb=c.getImageData(0,0,1,1).data;
+ c.clearRect(0,0,1,1);c.drawImage(src,0,0);
+ const frame=c.getImageData(0,0,image.width,image.height),p=frame.data;
+ for(let i=0;i<p.length;i+=4){
+  if(!p[i+3])continue;
+  const light=(p[i]+p[i+1]+p[i+2])/3;
+  const chroma=Math.max(p[i],p[i+1],p[i+2])-Math.min(p[i],p[i+1],p[i+2]);
+  const cloth=Math.max(0,Math.min(1,(48-chroma)/28,(light-45)/45));
+  // У вымпела подол темнее подставки полка того же цвета.
+  const y=Math.floor(i/4/image.width)/image.height;
+  const fold=kind==="pennant"?1-.36*Math.min(1,Math.max(0,(y-.19)/.18)):1;
+  for(let j=0;j<3;j++){
+   const tone=rgb[j]*Math.min(1,light/211)+Math.max(0,light-211)*1.25;
+   p[i+j]+=(tone*fold-p[i+j])*cloth
+  }
+ }
+ c.putImageData(frame,0,0);
+ const item={name,image};tinted.set(name,item);return item
 }
-const knob=(x,y)=>{ctx.fillStyle='#d9a441';ctx.strokeStyle=INK;ctx.lineWidth=.6;ctx.beginPath();ctx.arc(x,y,1.4,0,7);ctx.fill();ctx.stroke()};
-// Флаг владельца области.
-function flag(color){
- shade(-4,9.5,4,1.4);pole('M-5.5 9.500V-10');knob(-5.5,-10.5);
- cloth('M-5 -9.500Q-1.500 -11.500 2 -9.500T9.500 -9.500Q8 -6 9.500 -1.800Q5.500 .2 2 -1.700T-5 -1.700Z',color)
+function marker(kind,color,k,x,y,w,h){
+ ctx.drawImage(spriteAt(ownerSprite(kind,color),w*k*live.zoom*live.dpr),x,y,w,h)
+}
+function stake(color,k=1){
+ shade(1,9,6,1.8);marker('stake',color,k,-3.5,-11,15,21)
+}
+function flag(color,k=1){
+ shade(-4,9.5,4,1.4);marker('flag',color,k,-7,-13,17,23)
 }
 // Вымпел полков и кораблей; один — без числа.
-function pennant(color,count){
- pole('M-7 9V-9.500',1.5);knob(-7,-10);
- cloth('M-6.500 -9Q-2 -10.800 2 -9T9.500 -9L6.500 -4L9.500 1Q5.500 2.600 2 1T-6.500 1Z',color);
+function pennant(color,count,k=1){
+ marker('pennant',color,k,-8.5,-13,19,22.5);
  if(!(count>1))return;
- ctx.font='bold 9px sans-serif';ctx.strokeStyle='#000b';ctx.lineWidth=2.2;ctx.strokeText(count,.3,-.8);
- ctx.fillStyle='#fff';ctx.fillText(count,.3,-.8)
+ ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';
+ ctx.font='bold 9px sans-serif';ctx.strokeStyle='#000c';ctx.lineWidth=2.2;
+ ctx.strokeText(count,-.6,-5.3,10);
+ ctx.fillStyle='#fff';ctx.fillText(count,-.6,-5.3,10);ctx.restore()
 }
 // Найденная руда — та же иконка товара, что в «Хозяйстве» (лист packages/app/icons.webp, 7 в ряду; порядок — ICONS в app/src/icons.ts), в светлой кайме с тонким тёмным краем.
 const ORES={iron:5,coal:6,copper:7,tin:8,silver:24,gold:25,gems:26,diamonds:27},ORE=35;
@@ -50,11 +71,6 @@ function ore(kind,k=1){
  if(!(kind in ORES))return;
  shade(1,ORE*.36,ORE*.36,ORE*.1);
  ctx.drawImage(spriteAt(outlinedOre(kind),ORE*k*live.zoom*live.dpr),-ORE/2,-ORE/2,ORE,ORE)
-}
-// Купленная земля: межевой столб с лентой цвета владельца.
-function stake(color){
- shade(1,9,6,1.8);path('M-2.500 9V-7L0 -10L2.500 -7V9Z','#a5743f');path('M-2 8.500V-6.800L-.3 -9V8.500Z','#cb9a5e',0);
- cloth('M-3.300 -4.800H3.300L10.500 -3.500L8 -1.500L10.500 .8L3.300 -.6H-3.300Z',color)
 }
 // Размер ограничен прежним рисунком, низ остаётся на прежней высоте.
 function drawWork(name,width,height,bottom,k){

@@ -42,12 +42,12 @@ function text(value,x,y,size=10){
  ctx.fillStyle='#fff';ctx.fillText(value,x,y)
 }
 const PAINT={
- owner(s){things.flag(s.color)},
+ owner(s,k){things.flag(s.color,k)},
  army(s){plate(SHAPES.shield,s.color);text(s.count,0,3)},
  fleet(s){plate(SHAPES.sail,'#f4ecd8');plate(SHAPES.hull,s.color);text(s.count,0,7.5,9)},
- badge(s){things.pennant(s.color,s.count)},
+ badge(s,k){things.pennant(s.color,s.count,k)},
  unit(s){plate(SHAPES.disc,s.color);glyph(s.unit)},
- lot(s){things.stake(s.color)},
+ lot(s,k){things.stake(s.color,k)},
  fort(s){plate(SHAPES.tower,'#75695d');text(s.count,0,5.5)},
  deposit(s,k){things.ore(s.ore,k)},
  plan(s,k){things.work(s.work,k)},

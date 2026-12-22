@@ -254,5 +254,8 @@
 {"name":"thing-scaffold","file":"thing-scaffold.webp","use":"ship"},
 {"name":"thing-roadwork","file":"thing-roadwork.webp","use":"ship"},
 {"name":"thing-portwork","file":"thing-portwork.webp","use":"ship"},
-{"name":"thing-camp","file":"thing-camp.webp","use":"ship"}
+{"name":"thing-camp","file":"thing-camp.webp","use":"ship"},
+{"name":"thing-stake","file":"thing-stake.webp","use":"ship"},
+{"name":"thing-flag","file":"thing-flag.webp","use":"ship"},
+{"name":"thing-pennant","file":"thing-pennant.webp","use":"ship"}
 ]
