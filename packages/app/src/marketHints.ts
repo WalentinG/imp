@@ -35,12 +35,14 @@ interface Use {
   readonly shop: boolean;
 }
 
+const WORDS = { units: 'unit', regiments: 'regiment', ships: 'ship' } as const;
+
 /** Всё, что держава уже умеет делать и нанимать: открытые мастерские, новейшие открытые виды, рабочие. */
 function uses(seen: Game, me: PowerId): Use[] {
   const science = seen.state.modules[TECHNOLOGY] as TechnologyState;
   const shops = RECIPE_IDS.filter((id) => recipeOpen(science, me, id)).map((id) => ({ name: word('recipe', id), cost: RECIPES[id].input, shop: true }));
   const hired = Object.values(GROUPS).flatMap((group) => group.kinds(seen, me).filter((kind) => kind.tech === null)
-    .map((kind) => ({ name: word(group.words, kind.of), cost: priceOf({ order: group.order, of: kind.of }), shop: false })));
+    .map((kind) => ({ name: word(WORDS[group.art], kind.of), cost: priceOf({ order: group.order, of: kind.of }), shop: false })));
   const workers = WORKER_LEVELS.map((level) => ({ name: word('worker', level), cost: WORKERS[level].cost, shop: false }));
   return [...shops, ...hired, ...workers];
 }
