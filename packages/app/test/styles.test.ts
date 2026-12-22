@@ -5,7 +5,7 @@ import { test } from 'node:test';
 
 const root = new URL('../', import.meta.url);
 /** Прежние пары: разные экраны живут с ними, новых не добавлять — дайте классу своё имя. */
-const OLD = new Set(['row', 'why', 'goods']);
+const OLD = new Set(['why', 'goods']);
 
 test('Стили: класс сам по себе описан только в одном листе', () => {
   const homes = new Map<string, Set<string>>();

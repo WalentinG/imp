@@ -64,14 +64,15 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
       const name = where === 'make' ? 'Хозяйство' : 'Рынок';
       if (where === 'make') economy.make();
       open(name);
-      requestAnimationFrame(() => spotlight(panes[name]!.root, good));
+      if (name === 'Рынок') market.look(good);
+      else requestAnimationFrame(() => spotlight(panes[name]!.root, good));
     } });
   const exits: ShellExits = { back: () => (play('page'), open('Карта')), report: () => result.open(last) };
   const toLand = (worker: string): void => (open('Карта'), card.call(worker));
   const openFood = (): void => void root.append(foodWindow(last, { haul: () => open('Перевозка'), land: toLand, look }));
   const freight = haulScreen({ draft: (next) => show(actions.setDraft(next)), food: openFood, road: () => toLand('engineer'), science: () => open('Наука'), yard: () => hire('Флот') }, exits);
   const economy = economyScreen(party, { draft: (next) => show(actions.setDraft(next)), market: () => open('Рынок'), land: toLand, food: openFood, haul: () => open('Перевозка') }, exits);
-  const market = marketScreen(party, { draft: (next) => show(actions.setDraft(next)), holds: () => open('Перевозка') }, exits);
+  const market = marketScreen(party, { draft: (next) => show(actions.setDraft(next)), haul: () => open('Перевозка') }, exits);
   const science = scienceScreen(party, { draft: (next) => show(actions.setDraft(next)), study: (next, draft) => show(actions.setStudy(next, draft)) }, exits);
   const countries = countriesScreen(party, { draft: (next) => show(actions.setDraft(next)) }, exits);
   /** «Нанять ›»: «Хозяйство», раздел «Найма». */

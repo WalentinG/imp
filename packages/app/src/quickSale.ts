@@ -2,6 +2,7 @@
 import type { Game, PowerId } from '@imp/rules';
 import { TRADE_GOODS, type TradeGood } from '@imp/rules/content';
 import type { Draft } from './draft.ts';
+import { shelfOf } from './economyNeeds.ts';
 import { stockLeft } from './economyLimits.ts';
 import { checkDeal, dealOf, freeHolds, lotsOf, trade, tradePlanOf, withDeal } from './tradeOrders.ts';
 
@@ -40,8 +41,9 @@ export function quickSale(seen: Game, draft: Draft, me: PowerId): Sale {
   return { draft: next, gain, total: salesIncome(seen, next, me) };
 }
 
-/** Сколько выручит план продаж хода по нынешним ценам. */
+/** Сколько выручит план продаж хода по нынешним ценам. План держится с прошлых ходов: чего на складе уже нет, того не продать. */
 export function salesIncome(seen: Game, draft: Draft, me: PowerId): number {
   const prices = trade(seen).prices as Readonly<Record<string, number>>;
-  return Object.entries(tradePlanOf(seen, draft, me).offers).reduce((sum, [good, n]) => sum + n * (prices[good] ?? 0), 0);
+  const shelf = shelfOf(seen, me) as Readonly<Record<string, number>>;
+  return Object.entries(tradePlanOf(seen, draft, me).offers).reduce((sum, [good, n]) => sum + Math.min(n, shelf[good] ?? 0) * (prices[good] ?? 0), 0);
 }

@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { NAVY, holdsOf, type NavyState } from '@imp/rules/modules/navy';
 import { seenOf } from '../src/draft.ts';
+import { shelfOf } from '../src/economyNeeds.ts';
 import { begin, endTurn, findWorld, type Party } from '../src/party.ts';
-import { quickSale } from '../src/quickSale.ts';
+import { quickSale, salesIncome } from '../src/quickSale.ts';
 import { tradePlanOf, withDeal } from '../src/tradeOrders.ts';
 
 const start = (): Party => begin(findWorld(1), 'england');
@@ -38,4 +39,14 @@ test('Деньги: движок принимает быструю продаж�
   const next = endTurn({ ...party, draft: sale.draft });
   assert.ok(next.events.some((e) => e.type === 'trade/deal'));
   assert.ok(money(next) > money(endTurn(party)));
+});
+
+test('Деньги: выручка плана — только за то, что есть на складе', () => {
+  const party = start();
+  const paper = (n: number): Party['draft'] => [{ power: party.me, order: 'trade', bids: {}, offers: { paper: n } }];
+  const seen = seenOf(party);
+  const have = shelfOf(seen, party.me).paper;
+  assert.ok(have > 0);
+  assert.equal(salesIncome(seen, paper(99), party.me), salesIncome(seen, paper(have), party.me));
+  assert.ok(salesIncome(seen, paper(have - 1), party.me) < salesIncome(seen, paper(have), party.me));
 });

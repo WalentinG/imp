@@ -1,57 +1,46 @@
-/* «Рынок» (marketScreen.ts). */
-/* Рынок: ведомость на одном листе. Строка: товар со складом, цена, «− число +» */
-.market{gap:6px;padding:8px 10px}
-.market .topline{justify-content:center;flex-wrap:wrap;gap:6px 18px}
-.market .topline .ico{width:30px;height:30px}
-.market .amt.full b{color:#9a6410}
-.ledger{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px;flex:none}
-.col{display:grid;align-content:start}
-.row{display:grid;grid-template-columns:34px minmax(36px,1fr) auto;align-items:center;gap:3px;min-height:40px;padding:0 2px;border-bottom:1px solid #6b53301f}
-.row .cost{display:grid;grid-template-columns:auto auto;justify-content:start;align-items:baseline;column-gap:2px;font-size:15px;line-height:1}
-.row .cost em{font-style:normal;font-size:10px}
-.row .cost .up{color:#9a3d1e}
-.row .cost .down{color:#1f6b4c}
-.gauge{grid-column:1/-1;position:relative;width:34px;height:3px;margin-top:3px;border-radius:2px;background:linear-gradient(90deg,#7fae93,#e4d9bf 50%,#c98a6a)}
-.gauge i{position:absolute;top:-2px;width:3px;height:7px;margin-left:-1.5px;border-radius:1px;background:#4a3413}
-.market .acts{gap:2px}
-.market .step{width:30px;height:30px;font-size:19px;border-width:1px}
-.market .step+b{min-width:26px;font:700 16px/1 Alegreya,sans-serif;text-align:center;color:#8a7c60}
-.row.buy .step+b{color:#9a3d1e}
-.row.sell .step+b{color:#1f6b4c}
-.row.buy,.row.sell{background:#ecdcb455}
-.row.shut .cost{opacity:.5}
-.row.closed .step:last-child{visibility:hidden}
-.past summary{cursor:pointer;color:#6f624a;font:700 16px/1.4 var(--sc)}
-.past .last{margin-top:4px;padding-top:4px}
-/* Прошлый ход */
-.last{display:grid;gap:4px;margin-top:8px;padding-top:10px;border-top:1px solid var(--thin)}
-.lots{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px}
-.lot{display:flex;align-items:center;gap:2px;font-size:18px}
-.lot .ico{width:36px;height:36px}
-.lot.buy b{color:#1f6b4c}
-.lot.sell b{color:#9a6410}
-.cut{color:#6f624a}
-.cut .lot .fig{opacity:.5}
-/* Телефон: длинный «Прошлый ход» прокручивается сам и не закрывает товары */
-@media (min-width:1000px){
-  .cut{font-size:19px}
-  .last{margin-top:14px;padding-top:16px}
-  .book.market{display:flex;flex-direction:column;gap:10px;background-image:linear-gradient(90deg,transparent calc(50% - 22px),#6b533018 calc(50% - 1px),#6b533038 50%,#6b533018 calc(50% + 1px),transparent calc(50% + 22px)),url(art/decor/paper.webp)!important}
-  .ledger,.market .past{width:100%;max-width:880px;margin:0 auto}
-  .ledger{gap:0 72px}
-  .row{grid-template-columns:60px minmax(70px,1fr) auto;gap:10px;min-height:50px}
-  .row .cost{font-size:21px}
-  .row .cost em{font-size:13px}
-  .gauge{width:64px}
-  .market .step{width:40px;height:40px;font-size:24px}
-  .market .step+b{min-width:44px;font-size:23px}
-  .market .topline .ico{width:36px;height:36px}
-}
-/* Трюмы рынка кнопкой: касание ведёт на «Перевозку» */
-.market .holds-btn{display:grid;justify-items:center;gap:1px;padding:2px 8px;border:0;border-radius:8px;background:none;color:inherit;cursor:pointer}
-.market .holds-btn:hover{background:#efe3c4}
-.market .holds-btn small{font-size:14px;color:#6f624a;white-space:nowrap}
-.market .holds-btn.busy small{color:#9a3d1e}
-/* В каркасе: трюмы, заявки и деньги — на полотне */
-.is-ph .market-screen{--top:auto}.market-screen .topline{justify-content:space-around;height:100%}.is-ph .market-screen .topline{flex-wrap:wrap;gap:4px 10px}.market-screen .topline .ico{width:38px;height:38px}
-.market-screen .holds-btn{border:0;background:none;color:inherit}.shell .market{padding:0}
+/* «Рынок» (marketScreen.ts, marketParts.ts, marketRow.ts, marketLast.ts) на каркасе shell.css; размеры — в единицах сцены. Свои классы — mk-. */
+/* Полотно: трюмы, заявки, деньги; справа быстрая продажа и прошлый ход */
+.mk-top{display:flex;align-items:center;justify-content:space-evenly;gap:14px;height:100%;padding-bottom:4px;text-shadow:0 1px 2px #001018}
+.mk-count{display:flex;align-items:center;gap:9px;white-space:nowrap}.mk-count .ico{width:46px;height:46px;margin:0}
+.mk-count b{font-size:27px}.mk-count b.full{color:#ffd98a}.mk-count small{color:#cfe4ec;font-size:17px;font-weight:500}
+button.mk-count{min-height:44px;padding:0 10px;border-radius:10px}button.mk-count:hover{background:#ffffff1f}
+.mk-deeds{display:grid;gap:5px}
+.sh-gold.mk-sell{display:flex;align-items:center;justify-content:center;gap:8px;min-height:36px;padding:0 16px;font-size:17px;white-space:nowrap;text-shadow:none}
+.mk-past{min-height:32px;padding:0 14px;border:1.5px solid #d8a640;border-radius:16px;background:#0008144d;color:#ffe9b8;font-size:16px;font-weight:700}.mk-past:hover{background:#d8a64040}
+/* Ведомость */
+.mk-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px}
+.mk-col{display:flex;flex-direction:column;min-width:0}.mk-col>.sh-hd{height:46px;margin-bottom:4px}
+.mk-row{display:flex;flex:none;align-items:center;gap:8px;height:50px;padding:0 5px;border-bottom:1px solid #9a6b2873}
+.mk-row:first-child,.sh-hd+.mk-row{border-top:3px double var(--line)}
+.mk-row>.fig{display:grid;flex:none;place-items:center;width:46px;height:46px}.mk-row>.fig .ico{width:46px;height:46px}
+.mk-name{display:flex;flex:1;flex-direction:column;min-width:0}.mk-name>b{font-size:18px;line-height:1.05}.mk-name>small{color:var(--soft);font-size:15px;line-height:1.1}
+.mk-price{flex:none;width:84px}.mk-price>b{position:relative;display:block;padding-right:17px;font-size:20px;line-height:1;text-align:right}
+.mk-price em{position:absolute;right:0;top:2px;font-size:13px;font-style:normal}
+.mk-price .up,.mk-total.up{color:var(--gain)}.mk-price .down,.mk-total.down{color:var(--loss)}
+.mk-gauge{position:relative;display:block;height:6px;margin-top:5px;border-radius:3px;background:linear-gradient(90deg,#8fae4c,#e3c15a 45%,#b0392b)}
+.mk-gauge i{position:absolute;top:-3px;width:5px;height:12px;margin-left:-2px;border-radius:2px;background:#2a1a0c;box-shadow:0 0 0 1px #fff3d0}
+.mk-row .acts{flex:none;gap:2px}.mk-row .step{width:38px;height:38px}.mk-row .step+b{min-width:42px;font-size:22px;text-align:center}
+.mk-row.sell{background:#7e9c423d}.mk-row.buy{background:#4078a02e}
+.mk-row.sell :is(small:not(.stop),.step+b,.mk-sum){color:var(--gain);font-weight:700}.mk-row.buy :is(small:not(.stop),.step+b,.mk-sum){color:#1d4f6d;font-weight:700}
+.mk-name>.stop{color:var(--loss);font-weight:700}
+.mk-row.shut>.fig{filter:grayscale(1) sepia(.35);opacity:.5}.mk-row.shut :is(b,.mk-gauge){opacity:.6}
+.mk-row.lit{animation:mk-lit 1.8s ease-out}@keyframes mk-lit{0%,40%{background:#f3c04acc}}
+.mk-sum{font-size:18px;white-space:nowrap}
+.mk-none{margin:18px 0;color:var(--soft);font-size:18px;text-align:center}
+/* Свитки и таблички */
+.market-screen .sh-in{justify-content:flex-start;gap:18px;padding-top:24px}
+.mk-title{margin:0;color:#7a2a12;font:700 22px/1 var(--sc)}
+.mk-hint{width:100%;padding:4px 0;border-radius:10px}.mk-hint .fig{display:grid;place-items:center}.mk-hint .ico{width:84px;height:84px;margin:0}.mk-hint:hover{background:#fff6d8a6}
+.mk-lots{display:flex;align-items:center;gap:6px}.mk-lots>span{display:flex;align-items:center;font-size:18px}.mk-lots .fig,.mk-lots .ico{width:32px;height:32px;margin:0}.mk-lots small,.mk-calm{color:var(--soft);font-size:16px;font-weight:500;white-space:nowrap}
+.mk-total{margin-left:auto;font-size:20px;white-space:nowrap}
+/* Телефон: одна половина за раз, кнопки второй строкой полотна */
+.is-ph .market-screen{--top:auto}
+.is-ph .mk-top{flex-wrap:wrap;gap:4px 8px}.is-ph .mk-count{gap:3px}.is-ph button.mk-count{padding:0 6px;min-height:40px}.is-ph .mk-count .ico{width:32px;height:32px}.is-ph .mk-count b{font-size:21px}.is-ph .mk-count small{font-size:14px}
+.is-ph .mk-deeds{display:flex;flex-basis:100%;justify-content:center;gap:8px}.is-ph .mk-deeds>button{min-height:40px;border-radius:20px;font-size:16px}
+.mk-tabs{display:grid;grid-template-columns:1fr 1fr;flex:none;margin-bottom:6px;border-radius:20px;box-shadow:inset 0 0 0 1.5px #6e430c}
+.mk-tabs button{min-height:40px;border:0;border-radius:20px;background:none;color:var(--ink);font-weight:700}.mk-tabs .on{background:linear-gradient(#f9dc8b,#d69c3a);box-shadow:inset 0 0 0 1.5px #6e430c}
+.is-ph .mk-two{grid-template-columns:1fr;gap:12px}
+.is-ph .mk-row{gap:4px;height:49px;padding:0 1px}.is-ph .mk-row>.fig,.is-ph .mk-row>.fig .ico{width:40px;height:40px}
+.is-ph .mk-name>b{font-size:16px}.is-ph .mk-name>small{font-size:13px;line-height:1}
+.is-ph .mk-price{width:60px}.is-ph .mk-price>b{padding-right:14px;font-size:17px}
+.is-ph .mk-row .acts{gap:0}.is-ph .mk-row .step{width:40px;height:40px}.is-ph .mk-row .step+b{min-width:34px;font-size:18px}
