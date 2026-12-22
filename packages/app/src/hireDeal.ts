@@ -1,4 +1,4 @@
-// Найм, сделка: цена одного («нужно / осталось»), «−», число, «+», «можно ещё n» или чего не хватает; у закрытого — какая наука откроет.
+// Найм: цена одного, заказ и доступность следующего.
 import { RECIPES, WORKER_LEVELS, type RecipeId } from '@imp/rules/content';
 import { TECHNOLOGY, recipeOpen, type TechnologyState } from '@imp/rules/modules/technology';
 import { button, el } from './dom.ts';
@@ -42,37 +42,43 @@ export function lackOf({ seen, me, draft }: Scene, line: Line): { code: string; 
 /** Картинка товара или рабочего из цены. */
 export const codePic = (code: string): HTMLElement => figure(isWorker(code) ? 'workers' : 'goods', code);
 
-function price(scene: Scene, { line, tech }: Recruit): HTMLElement {
+function price(scene: Scene, { line, tech }: Recruit, remedy: Remedy): HTMLElement {
   const cost = Object.entries(costOf(line));
   return el('div', { className: `hr-price n${cost.length}` }, ...cost.map(([code, need]) => {
     const left = leftOf(scene.seen, scene.draft, scene.me, code);
     const bad = !tech && left < need;
     const node = el('span', { className: bad ? 'bad' : '' }, codePic(code), el('b', { textContent: String(need) }), code !== 'money' && el('small', { textContent: `/ ${Math.max(0, left)}` }));
+    const description = `${nameOf(code)}: нужно ${need}, осталось ${Math.max(0, left)}`;
+    if (bad) {
+      const { seen, me } = scene;
+      const made = (Object.keys(RECIPES) as RecipeId[]).some((id) => RECIPES[id].output === code && recipeOpen(seen.state.modules[TECHNOLOGY] as TechnologyState, me, id));
+      if (isWorker(code) || made) {
+        const link = button('', made ? remedy.make : remedy.recruit, 'sh-bare');
+        link.append(...Array.from(node.childNodes));
+        node.append(named(link, `${description}. Открыть ${made ? 'завод' : 'рабочих'}`));
+        return node;
+      }
+    }
     node.role = 'img';
-    return named(node, `${nameOf(code)}: нужно ${need}, осталось ${Math.max(0, left)}`);
+    return named(node, description);
   }));
 }
 
-/** Под числом: сколько ещё можно, а нельзя — чего нет и где взять. */
-function hint(scene: Scene, { line }: Recruit, remedy: Remedy): HTMLElement | null {
+/** Прочие ограничения приказа. */
+function hint(scene: Scene, { line }: Recruit): HTMLElement | null {
   const { seen, me, draft } = scene;
-  const n = countOf(seen, draft, me, line);
-  const room = roomFor(scene, line);
-  if (room) return named(button(`можно ещё\u00a0${room}`, () => scene.set(withCount(seen, draft, me, line, n + room)), 'sh-bare hr-room'), `Взять все: ещё ${room}`);
-  const lack = lackOf(scene, line);
-  if (!lack) {
-    const verdict = check(seen, orderWith(seen, draft, me, line, n + 1));
-    return verdict.ok ? null : el('p', { className: 'hr-room bad', textContent: verdict.reason });
-  }
-  const said = `нет: ${nameOf(lack.code)} ${lack.n}`;
-  const made = (Object.keys(RECIPES) as RecipeId[]).some((id) => RECIPES[id].output === lack.code && recipeOpen(seen.state.modules[TECHNOLOGY] as TechnologyState, me, id));
-  if (isWorker(lack.code)) return named(button(said, remedy.recruit, 'sh-bare hr-room bad'), 'Принять или обучить рабочих');
-  return made ? named(button(said, remedy.make, 'sh-bare hr-room bad'), `Сделать на заводе: ${nameOf(lack.code)}`) : el('p', { className: 'hr-room bad', textContent: said });
+  const next = countOf(seen, draft, me, line) + 1;
+  if (fits(seen, draft, me, line, next) || lackOf(scene, line)) return null;
+  const verdict = check(seen, orderWith(seen, draft, me, line, next));
+  return verdict.ok ? null : el('p', { className: 'hr-room bad', textContent: verdict.reason });
 }
 
 export function deal(scene: Scene, who: Recruit, remedy: Remedy): HTMLElement {
   const { seen, me, draft } = scene;
   const { line, tech, kind } = who;
-  return el('div', { className: 'eco hr-deal' }, price(scene, who),
-    ...(tech ? [science(tech)] : [hint(scene, who, remedy), stepper(countOf(seen, draft, me, line), (to) => fits(seen, draft, me, line, to), (to) => scene.set(withCount(seen, draft, me, line, to)), { name: kind })]));
+  const cost = price(scene, who, remedy);
+  const label = { produce: 'Цена', enlist: 'Цена за полк', build: 'Цена за корабль', hire: 'Цена за отряд', train: 'Обучение', recruit: 'Найм' }[line.order];
+  cost.prepend(el('strong', { textContent: label }));
+  return el('div', { className: 'eco hr-deal' }, cost,
+    ...(tech ? [science(tech)] : [stepper(countOf(seen, draft, me, line), (to) => fits(seen, draft, me, line, to), (to) => scene.set(withCount(seen, draft, me, line, to)), { name: kind }), hint(scene, who)]));
 }

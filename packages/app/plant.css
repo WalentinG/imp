@@ -43,3 +43,12 @@
 .is-ph .mtrack{height:12px}.is-ph .mtrack::before{content:"";position:absolute;inset:-14px 0}
 .is-ph .mk-n{font-size:21px}
 .is-ph .mk.shut{grid-template-columns:52px 9px 42px minmax(0,1fr) 126px}.is-ph .mk.shut>.tech{font-size:14px;gap:3px}.is-ph .mk.shut .tech>.ico{width:24px;height:24px}
+
+/* Производство: две колонки по сторонам сгиба, запасы рядом с выпуском. */
+.is-pc .plant .mk-list{gap:0 38px}
+.is-pc .plant .mk{grid-template-columns:66px 14px 60px 154px 42px minmax(0,1fr) 42px;gap:0 4px}
+.is-pc .plant .mk.shut{grid-template-columns:66px 14px 60px minmax(0,1fr) 145px}
+.is-pc .plant .mk-out>.fig{width:60px;height:60px}
+.plant .mk-about h3{color:#183c47}
+.plant .mk-have{font-weight:700}
+.plant .mtrack .fill{background:linear-gradient(#3e7182,#143748)}

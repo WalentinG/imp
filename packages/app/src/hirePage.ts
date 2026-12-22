@@ -41,14 +41,13 @@ export function hirePage(): HirePage {
       const { root, compare } = portrait(now, all, pick);
       const tiles = board(scene, section, all, now, pick, compare);
       const sale = deal(scene, now, remedy);
+      if (isPc()) root.querySelector('.hr-head')!.after(sale);
       const free = Math.max(0, leftOf(scene.seen, scene.draft, scene.me, 'peasant'));
       const around = frame.around(scene, party, root, { price: now.tech ? {} : costOf(now.line), man: section === 'Рабочие' ? now.id : undefined });
       return {
         ...around,
         page: isPc() ? el('div', { className: 'hr' }, root, el('section', { className: 'hr-all' }, heading(title), tiles)) : el('div', { className: 'hr' }, root, sale, tiles),
-        ...(isPc() ? { rightTag: [sale] } : {}),
-        hot: `Свободных крестьян: ${free}`,
-        brief: el('span', { className: 'hr-free', title: `Свободных крестьян: ${free}` }, figure('workers', 'peasant'), String(free)),
+        leftTag: [], rightTag: [], hot: '', brief: isPc() ? el('span') : el('span', { className: 'hr-free', title: `Свободных крестьян: ${free}` }, figure('workers', 'peasant'), String(free)),
         help: ['Коснитесь картинки — увидите, чем он хорош.', '«+» наймёт в этот ход, «−» отменит.', HELP[section], 'Бледное откроет наука — её имя рядом.'],
       };
     },

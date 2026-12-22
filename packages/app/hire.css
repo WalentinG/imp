@@ -102,3 +102,55 @@ button.hr-room{border-radius:6px!important}button.hr-room:hover{background:#ffe2
 .is-ph .hr-board .hr-tile>b{display:grid;place-items:center;min-height:28px;font-size:13.5px;line-height:1}
 .is-ph .hr-tech{position:absolute;right:3px;top:3px}.is-ph .hr-tech small{display:none}.is-ph .hr-tech .ico{width:26px;height:26px}
 .is-ph .hr-lack{right:3px;top:3px;font-size:14px;line-height:22px}
+
+/* Разворот найма. Слева — выбранный вид и его цена, справа — все роды. */
+.is-pc .hr{gap:36px;height:100%}
+.is-pc .hr-one{width:476px;gap:5px;overflow:auto;scrollbar-width:thin}
+.is-pc .hr-one>*{flex:none}
+.is-pc .hr-head{grid-template-columns:216px minmax(0,1fr);gap:14px}
+.hr-one .hr-oval{background:url(art/premium/frame232.webp) center/contain no-repeat}
+.hr-one .hr-oval::before,.hr-one .hr-oval::after{content:none}
+.is-pc .hr-oval{width:216px;height:212px}
+.hr-one .hr-oval>.fig{left:13%;top:10%;width:74%;height:73%;object-position:center}
+.hr-one h1,.hr-nums dd,.hr-pals>b{color:#153947}
+.hr-one .hr-kind{font-size:16px}
+.hr-one .hr-nums>div{padding:1px 0}
+.hr-one .hr-lead{font-size:16px;line-height:1.1}
+.hr-sides .hr-side{border:0;border-top:1px solid #95693988;border-radius:0;background:none;padding:4px 0}
+.hr-sides .hr-side>div{min-height:0;gap:6px;flex-direction:row-reverse}
+.is-pc .hr-one .hr-sides{gap:2px}
+.is-pc .hr-one .hr-side,.is-pc .hr-one .hr-pals{padding-left:50px;position:relative}
+.is-pc .hr-one .hr-side::before,.is-pc .hr-one .hr-pals::before{content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);width:44px;height:46px;background:center/contain no-repeat url(art/premium/engraving0.webp);mix-blend-mode:multiply}
+.is-pc .hr-one .hr-side:nth-child(2)::before{background-image:url(art/premium/engraving1.webp)}
+.is-pc .hr-one .hr-pals::before{background-image:url(art/premium/engraving2.webp)}
+.is-pc .hr-foe{width:55px}
+.is-pc .hr-foe .fig{width:54px;height:47px}
+.is-pc .hr-foe>span:not(.fig){display:none}
+.hr-pals{border-top:1px solid #95693988}
+.hr-pals .hr-pal{order:3}
+.hr-side p,.hr-pals p{line-height:1.1}
+.hr-board{border:0;background:none}
+.hr-board .hr-tile{box-shadow:inset 0 0 0 .6px #93672e6b}
+.hr-board .hr-tile.on{background:radial-gradient(#fffef3,#fff2c7 70%,#dfb56e);box-shadow:inset 0 0 0 2px #825724,inset 0 0 0 4px #ebc780,0 3px 6px #40220352}
+.hr-board .hr-tile.on>b{width:100%;background:linear-gradient(#215062,#102d3c);color:#fff3d7;padding:3px 0}
+.hr-board .hr-count{border-radius:0;background:url(art/premium/wax.webp) center/100% 100% no-repeat;box-shadow:none;color:#fff2cf;filter:drop-shadow(0 2px 1px #1e0a0366);min-width:38px;line-height:38px;text-align:center}
+.is-ph .hr-board .hr-count{min-width:30px;line-height:30px;font-size:14px}
+.shell .hr-deal{flex:none;border-block:1px solid #84572880;padding:6px 0;display:grid;grid-template-columns:1.1fr 1fr;gap:4px}
+.hr-deal .hr-price{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:1px 10px;border-right:1px solid #95693980}
+.hr-price>strong,.hr-deal .acts::before{width:100%;color:#352719;font:700 18px/1.15 Alegreya,serif;text-align:center}
+.hr-deal .acts{flex-wrap:wrap;gap:2px 6px}
+.hr-deal .acts::before{content:"Заказано";color:#153947}
+.hr-price small{display:none}
+.hr-price>span{position:relative}
+.hr-price>span.bad::after{content:"";position:absolute;left:0;width:30px;height:3px;background:#a02b15;transform:rotate(-43deg);box-shadow:0 1px 1px #fff}
+.is-pc .hr-price>span{height:38px}
+.is-pc .hr-price :is(.fig,.ico){width:36px;height:36px}
+.is-pc .hr-price>span.bad::after{width:40px}
+.is-pc .hr-deal .step{width:48px;height:48px}
+.hr-deal .hr-room{width:auto;grid-column:1/-1;min-height:0}
+.hr-price .bad>button{display:flex;align-items:center;gap:3px;color:inherit;font:inherit;padding:0}
+.hr-price .bad::after{pointer-events:none}
+.is-ph .hr-deal .acts{gap:1px 3px}
+.is-ph .hr-deal .hr-price{gap:1px 5px}
+.is-ph .hr-deal .tech{max-width:145px}
+.is-ph .hr-deal .step+b{min-width:31px}

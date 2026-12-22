@@ -42,7 +42,7 @@ function ware({ good, n, was, raw, shut, tech }: Ware, asked: boolean, from: Sou
     : !raw ? [from.plant, 'делает завод']
     : who ? [() => from.land(who), came ? `привезли за ход ${came}` : WHO[who]] : [null, came ? `привезли за ход ${came}` : ''];
   const said = `${name}: ${n < 0 && good !== 'money' ? `не хватает ${-n}` : n}${tail && `, ${tail}`}`;
-  const inside = [pic, el('b', { textContent: String(n).replace('-', '−') }),
+  const inside = [pic, el('span', { className: 'ware-label', textContent: name }), el('b', { textContent: String(n).replace('-', '−') }),
     n !== was && good !== 'money' && el('small', { textContent: `из ${was}` }),
     // Нет ни на складе, ни в пути — у картинки тот, кто даст.
     !n && !was && !came && who && el('i', { className: 'ware-who' }, icon(who))];

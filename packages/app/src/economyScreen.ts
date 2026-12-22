@@ -38,7 +38,7 @@ function keepSection({ world, me }: Party, section: Section): void {
 export function economyScreen(first: Party, actions: EconomyActions, exits: ShellExits): EconomyScreen {
   let party = first;
   let section = recallSection(first);
-  const view = shell('economy', exits);
+  const view = shell('economy premium', exits);
   const frame = economyFrame(actions, go);
   const hiring = hirePage();
 
@@ -54,6 +54,7 @@ export function economyScreen(first: Party, actions: EconomyActions, exits: Shel
     party = now;
     const title = SECTIONS.find(([id]) => id === section)![1];
     const parts = section === 'Мастерские' ? plantPage(now, frame) : hiring.parts(now, section, title, frame, () => show(party), { make: () => go('Мастерские'), recruit: () => go('Рабочие') });
+    view.root.classList.toggle('factory-view', section === 'Мастерские');
     view.show(now, {
       title,
       sections: SECTIONS.map(([id, name, sign]) => ({ name, sign, on: id === section, go: () => go(id) })),

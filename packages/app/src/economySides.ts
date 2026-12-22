@@ -3,6 +3,7 @@ import type { GameEvent } from '@imp/rules';
 import { FOODS, WORKERS, WORKER_LEVELS, type WorkerLevel } from '@imp/rules/content';
 import { el, fill } from './dom.ts';
 import { shelfOf } from './economyNeeds.ts';
+import { leftOf } from './economyLimits.ts';
 import { industry } from './economyOrders.ts';
 import { figure, titled, type Scene } from './economyParts.ts';
 import { foodBudget, foodPast } from './foodBudget.ts';
@@ -16,13 +17,13 @@ import { arrived } from './supply.ts';
 import { word } from './words.ts';
 
 /** Рабочие: фигура и число, касание ведёт в «Рабочие»; `man` — кого там смотрят. Больных и умерших видно, только если они есть. */
-export function crewSide({ seen, me }: Scene, events: readonly GameEvent[], man: string | undefined, open: (level: WorkerLevel) => void): HTMLElement {
+export function crewSide({ seen, me, draft }: Scene, events: readonly GameEvent[], man: string | undefined, open: (level: WorkerLevel) => void): HTMLElement {
   const workers = industry(seen).workers[me]!;
   const sick = WORKER_LEVELS.reduce((n, level) => n + workers[level].sick, 0);
   const { died } = foodPast(events, me);
   return el('div', { className: 'ec-crew' },
     ...WORKER_LEVELS.map((level) => {
-      const { total } = workers[level];
+      const total = Math.max(0, leftOf(seen, draft, me, level));
       return named(el('button', { type: 'button', className: ['ec-man', !total && 'zero', level === man && 'on'].filter(Boolean).join(' '), onclick: () => open(level) }, figure('workers', level), el('b', { textContent: String(total) })),
         `${titled(word('worker', level))}: ${total}, труд каждого ${WORKERS[level].labor}`);
     }),
