@@ -9,10 +9,10 @@ import { battleSheet } from './battleSheet.ts';
 import { brass, button, el } from './dom.ts';
 import { seenOf, type Draft } from './draft.ts';
 import { dropForce, forceOrderOf, forcesAt, type Key } from './forceOrders.ts';
-import { figure } from './economyParts.ts';
+import { figure, titled } from './economyParts.ts';
 import { icon } from './icons.ts';
 import { regimentHealth, shipHealth } from './forceHealth.ts';
-import { forceTile, regimentDetail, shipDetail, type DetailActions, type TileFace } from './forceTiles.ts';
+import { forceTile, hpBar, regimentDetail, shipDetail, type DetailActions, type TileFace } from './forceTiles.ts';
 import { orderText } from './orderWords.ts';
 import type { Party } from './party.ts';
 import { provinceName } from './places.ts';
@@ -38,12 +38,14 @@ export const LANDING_NOTE = 'Высадка идёт три хода: выйти
 const medals = (n: number): string => (n ? `, медалей ${n}` : '');
 const regimentLabel = (r: Regiment): string => `${word('regiment', r.kind)}${isBroken(r) ? ', разбит' : `, сила ${regimentHealth(r).strength}%`}${medals(regimentHealth(r).medals)}`;
 const shipLabel = (s: Ship): string => `${word('ship', s.kind)}, корпус ${shipHealth(s).strength}%${medals(shipHealth(s).medals)}`;
-const duty = (seen: Game, s: Ship): string => (s.mission ? `${word('task', s.mission.kind)}${s.mission.to ? ` у области ${provinceName(seen, s.owner, s.mission.to)}` : ''}` : 'в порту столицы');
+const duty = (seen: Game, s: Ship): string => (s.mission ? `${word('task', s.mission.kind)}${s.mission.to ? ` у области ${provinceName(seen, s.owner, s.mission.to)}` : ''}${s.mission.courage === 'normal' ? '' : `, ${word('courage', s.mission.courage)}`}` : 'в порту столицы');
 
 /** Что показать: выбраны ли войска клетки и чьи; город — с пустыми разделами и «Нанять ›». */
 export interface RowsView {
   readonly armed: boolean;
   readonly key: Key;
+  /** Панель выбранных войск: вместо плиток — строка на вид, «сколько пойдёт» стрелками. */
+  readonly kinds?: boolean;
   /** Свой город: раздел «Войско» виден и пустым; `port` — и «В порту». */
   readonly town?: { readonly port: boolean };
 }
@@ -102,7 +104,12 @@ export function forceCard(actions: ForceActions): ForceCard {
         const act = el('div', { className: 'acts' }, el('b', { textContent: `${who}: ${orderText(seen, order)}` }), brass('undo', 'Отменить приказ', () => actions.draft(dropForce(draft, order))));
         return order.order === 'attack' ? [act, ...forecastRow(party, Number(order.to))] : [act];
       }).flat();
-      if (!free.length) return [head, ...ordered];
+      if (view.kinds && view.key !== key) {
+        const swap = button('', () => actions.choose(key), 'fswap');
+        swap.append(el('span', { textContent: title }), el('b', { textContent: String(all.length) }), '›');
+        return [swap];
+      }
+      if (!free.length) return view.kinds ? ordered : [head, ...ordered];
       const names = free.map(({ id }) => id);
       const chosen = view.armed && view.key === key;
       const going = chosen ? marked(party, names) : [];
@@ -133,7 +140,34 @@ export function forceCard(actions: ForceActions): ForceCard {
       });
       const open = chosen ? free.find((item) => item.id === focus && going.includes(item.id)) : undefined;
       const act = (item: T): DetailActions => ({ draft: actions.draft, sleep: () => actions.sleep(item.id), wake: () => actions.wake(item.id), say: actions.say });
+      if (view.kinds) return [...ordered, ...kinds(free, going, face), ...(open ? [detail(open, act(open))] : [])];
       return [head, ...ordered, el('div', { className: 'ftiles' }, ...tiles), open ? detail(open, act(open)) : null].filter((n): n is HTMLElement => !!n);
+    }
+
+    /** Строка на вид, как в оригинале: картинка, имя, средняя сила и ◀ сколько пойдёт ▶ из скольких. Сильные идут первыми. Касание картинки — карточка сильнейшего. */
+    function kinds<T extends { id: string; kind: string }>(free: readonly T[], going: readonly string[], face: (item: T) => Pick<TileFace, 'art' | 'name' | 'strength'>): HTMLElement[] {
+      return [...new Set(free.map(({ kind }) => kind))].map((kind) => {
+        const mine = free.filter((item) => item.kind === kind).sort((a, b) => face(b).strength - face(a).strength);
+        const [on, out] = [mine.filter(({ id }) => going.includes(id)), mine.filter(({ id }) => !going.includes(id))];
+        const { art, name } = face(mine[0]!);
+        const strength = Math.round(mine.reduce((sum, item) => sum + face(item).strength, 0) / mine.length);
+        const less = button('◀', () => (off.add(on.at(-1)!.id), actions.redraw()), 'fstep');
+        less.disabled = !on.length || going.length === 1;
+        less.title = less.ariaLabel = `${titled(name)}: послать на одного меньше`;
+        const more = button('▶', () => {
+          const { id } = out[0]!;
+          off.delete(id);
+          // Спит среди бодрых — сперва разбудить; спят все — отметки хватит.
+          if (party.asleep.includes(id) && going.some((g) => !party.asleep.includes(g))) actions.wake(id);
+          else actions.redraw();
+        }, 'fstep');
+        more.disabled = !out.length;
+        more.title = more.ariaLabel = `${titled(name)}: послать на одного больше`;
+        const look = button('', () => ((focus = on.some(({ id }) => id === focus) ? null : on[0]?.id ?? null), actions.redraw()), 'flook');
+        look.title = look.ariaLabel = `${titled(name)}, сила ${strength}%: свойства`;
+        look.append(art, el('span', {}, el('b', { textContent: titled(name) }), hpBar(strength)));
+        return el('div', { className: on.length ? 'fkind' : 'fkind none' }, look, less, el('b', { className: 'fnum', textContent: String(on.length) }), more, el('small', { textContent: `из ${mine.length}` }));
+      });
     }
 
     const ships = group('ships', view.town ? 'В порту' : 'Корабли', here.ships, (s) => ({ art: figure('ships', s.kind, `ship:${SHIPS[s.kind].class}`), name: word('ship', s.kind), ...shipHealth(s), sub: `огонь ${SHIPS[s.kind].fire} · трюм ${SHIPS[s.kind].holds}` }),

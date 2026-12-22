@@ -1,5 +1,6 @@
 // Приказ и причина отказа по-русски: для итога хода. DOM нет.
 import type { Game, Order } from '@imp/rules';
+import { cellAt } from '@imp/rules/board';
 import { civilians } from './cellInfo.ts';
 import { provinceName } from './places.ts';
 import { describe } from './unitOrders.ts';
@@ -12,6 +13,14 @@ const counted = (order: Order, group: WordGroup): string => `${named(group, orde
 /** План обучения: уровень → сколько. */
 const lessons = (plan: unknown): string =>
   Object.entries((plan ?? {}) as Record<string, number>).map(([level, n]) => `${word('worker', level)}${n > 1 ? ` × ${n}` : ''}`).join(', ');
+
+/** Щ24: смелость — только если не обычная. */
+const brave = ({ courage }: Order): string => (courage && courage !== 'normal' ? `, ${named('courage', courage)}` : '');
+/** Щ20: чей порт в блокаде. */
+const portOf = (seen: Game, { power, port }: Order): string => {
+  const cell = Array.isArray(port) ? cellAt(seen.board, Number(port[0]), Number(port[1])) : undefined;
+  return cell?.province ? `: порт ${provinceName(seen, power, cell.province)}` : '';
+};
 
 const TEXT: Readonly<Record<string, (order: Order, seen: Game) => string>> = {
   produce: () => 'план производства',
@@ -38,8 +47,8 @@ const TEXT: Readonly<Record<string, (order: Order, seen: Game) => string>> = {
   refit: (o) => `переделать в ${named('ship', o.kind)}: ${Array.isArray(o.ships) ? o.ships.length : 0}`,
   march: (o, seen) => `поход в область ${provinceName(seen, o.power, Number(o.to))}`,
   attack: (o, seen) => `атака на область ${provinceName(seen, o.power, Number(o.to))}`,
-  sail: (o) => (Array.isArray(o.to) ? 'плыть в море' : 'плыть домой'),
-  mission: (o, seen) => `задание «${named('task', o.kind)}»${typeof o.to === 'number' ? ` у области ${provinceName(seen, o.power, o.to)}` : ''}`,
+  sail: (o) => (Array.isArray(o.to) ? `плыть в море${brave(o)}` : 'плыть домой'),
+  mission: (o, seen) => o.stance === true ? `смелость флота: ${named('courage', o.courage ?? 'normal')}` : `задание «${named('task', o.kind)}»${typeof o.to === 'number' ? ` у области ${provinceName(seen, o.power, o.to)}` : portOf(seen, o)}${brave(o)}`,
 };
 
 /** Приказ словами. `seen` — партия глазами игрока: по ней отряд получает имя. */

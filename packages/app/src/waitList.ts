@@ -19,8 +19,8 @@ export function tally(names: readonly string[]): string {
   return [...counts].map(([name, n]) => (n > 1 ? `${name} ×${n}` : name)).join(', ');
 }
 
-/** `call` — кнопка «Следующий» или «Спать», если она нужна рядом. `asleep` и `resting` — имена спящих и оставленных стоять. */
-export function waitList(waiters: readonly Waiter[], asleep: readonly string[], resting: readonly string[], call: HTMLElement | null = null): HTMLElement {
+/** `wake` — разбудить всех спящих. `call` — кнопка «Следующий» или «Спать», если она нужна рядом. `asleep` и `resting` — имена спящих и оставленных стоять. */
+export function waitList(waiters: readonly Waiter[], asleep: readonly string[], resting: readonly string[], call: HTMLElement | null = null, wake: (() => void) | null = null): HTMLElement {
   const total = waiters.reduce((sum, w) => sum + w.count, 0);
   const tiles = waiters.map((w) => {
     const say = `${titled(w.name)}${w.count > 1 ? `: ${w.count}` : ''} — к нему на карте`;
@@ -30,6 +30,6 @@ export function waitList(waiters: readonly Waiter[], asleep: readonly string[], 
   return el('div', { className: total ? 'waits' : 'waits done' },
     el('div', { className: 'wh' }, el('h4', { textContent: total ? `Ждут приказа: ${total}` : 'Приказы отданы всем' }), call),
     tiles.length > 0 && el('div', { className: 'waiters' }, ...tiles),
-    rest && el('p', { className: 'asleep', textContent: rest }),
+    rest && el('p', { className: 'asleep' }, rest, asleep.length > 0 && wake && el('button', { type: 'button', className: 'wakeall', textContent: 'Разбудить всех', onclick: wake })),
     total > 0 && el('p', { className: 'hint', textContent: 'Касание — к нему на карте' }));
 }

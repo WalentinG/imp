@@ -4,18 +4,18 @@ import type { Order } from '@imp/rules';
 import { play } from './soundPlayer.ts';
 import { cellAt } from '@imp/rules/board';
 import { POLITICS, type PoliticsState } from '@imp/rules/modules/politics';
-import { REGIMENTS, SHIPS } from '@imp/rules/content';
+import { REGIMENTS, SHIPS, type Courage } from '@imp/rules/content';
 import type { Unit } from '@imp/rules/modules/civilians';
 import type { Chosen, Spot } from './atlas.ts';
 import { cellInfo, civilians, placeOf } from './cellInfo.ts';
 import { brass, button, el, fill } from './dom.ts';
 import { drop, put, rouse, seenOf, type Draft } from './draft.ts';
 import { draftMarks } from './draftMarks.ts';
-import { forceBrief } from './forceBrief.ts';
+import { courageOf, withCourage } from './courage.ts';
 import { forceCard } from './forceCard.ts';
 import { regimentHealth, shipHealth } from './forceHealth.ts';
 import { forceStops, waitingAt, type Stop } from './forceQueue.ts';
-import { byZone, forceOrderOf, forcesAt, putForce, whole, type Key, type Point } from './forceOrders.ts';
+import { braved, byZone, forceOrderOf, forcesAt, putForce, whole, type Key, type Point } from './forceOrders.ts';
 import { figure, titled } from './economyParts.ts';
 import { icon } from './icons.ts';
 import type { Marks } from './mapMarks.ts';
@@ -24,6 +24,7 @@ import type { Party } from './party.ts';
 import { inRhythm } from './rhythm.ts';
 import { hiddenCells } from './unknown.ts';
 import { barrenFor, sleeping, waiting } from './unitOrders.ts';
+import { troopPanel } from './troopPanel.ts';
 import { unitPanel } from './unitPanel.ts';
 import { unitWindow, type UnitWindow } from './unitWindow.ts';
 import { yieldRow } from './yieldRow.ts';
@@ -93,6 +94,10 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
   /** Ответ клетки, ждущий выбора игрока. */
   let question: { at: Point; answer: Answer } | null = null;
   let started = false;
+  /** Спрашиваем, точно ли распустить отряд. */
+  let asking = false;
+  /** Смелость, выбранная кораблям в порту: уйдёт с приказом плыть. */
+  const berth = new Map<string, Courage>();
   /** Причина бледной кнопки в карточке плитки: на телефоне подсказки нет. */
   let said = '';
 
@@ -106,7 +111,7 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
 
   /** `move`: 'near' — сдвинуть карту, если отряда не видно, 'centre' — поставить его посередине. */
   function choose(unit: Unit | undefined, move: 'near' | 'centre' | null = 'near'): void {
-    [chosen, question, said] = [unit?.id ?? null, null, ''];
+    [chosen, question, said, asking] = [unit?.id ?? null, null, '', false];
     if (unit) armed = false;
     if (unit) picked = { x: cellOf(unit).x, y: cellOf(unit).y };
     // Г6: выбрали спящего — он проснулся и ждёт приказа; новый черновик сам перерисует карточку.
@@ -117,7 +122,9 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
   }
   /** Закрыть карточку: ни отряда, ни клетки. */
   const close = (): void => ((picked = null), (armed = false), choose(undefined));
-  const waits = (stop: Stop): boolean => waitingAt(stop, party.draft, asleep).length > 0;
+  /** Кто на остановке ждёт: не спит, не оставлен стоять и без приказа. */
+  const idleAt = (stop: Stop): string[] => waitingAt(stop, party.draft, new Set([...asleep, ...resting]));
+  const waits = (stop: Stop): boolean => idleAt(stop).length > 0;
   /** Остановка, чьи полки или корабли сейчас в карточке. */
   function stopHere(): Stop | undefined {
     const cell = !chosen && armed && picked ? cellAt(seen.board, picked.x, picked.y) : undefined;
@@ -192,6 +199,13 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     if (!waits(stop) && others()) next();
   }
 
+  /** Готовы: отмеченные стоят этот ход, а в новом снова ждут. */
+  function done(stop: Stop, names: readonly string[]): void {
+    force.mark(stop.names);
+    rest(names);
+    if (!waits(stop) && others()) next();
+  }
+
   /** Войска клетки разделами: корабли, потом полки; свой город — и пустые разделы с «Нанять ›». */
   function troopRows({ x, y }: Point, town: { port: boolean } | undefined): HTMLElement[] {
     return [...force.rows(party, x, y, { armed, key: troops, town }), said ? line(said, 'note') : null].filter((n): n is HTMLElement => !!n);
@@ -237,34 +251,71 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
       const unit = unitOf(id);
       if (unit) return { id, art: figure('units', unit.kind), name: unitName(unit.kind), count: 1, go: () => go('centre') };
       const stop = stops.find((s) => s.id === id)!;
-      const troops = troopsOf(stop, waitingAt(stop, party.draft, asleep));
+      const troops = troopsOf(stop, idleAt(stop));
       return { id, art: troopArt(stop.key, troops[0]!.kind), name: troopName(stop.key, troops[0]!.kind), count: troops.length, go: () => go('centre') };
     });
   }
   /** Окно «Детали» выбранных войск: открыто, пока они выбраны, и перерисовывается с карточкой. */
   let win: UnitWindow | null = null;
-  /** Низкая строка выбранных войск — только для узкого телефона; прочее в карточке там спрятано. */
-  function brief(calls: () => HTMLElement | null, shut: HTMLElement): HTMLElement | null {
-    const all = here();
-    if (!all) return null;
+  const cross = (): HTMLElement => {
+    const b = button('✕', close, 'x');
+    b.title = b.ariaLabel = 'Закрыть';
+    return b;
+  };
+  /** Панель выбранных войск. `still` — отмеченные, кто ждёт приказа, `left` — сколько ждут кроме них. */
+  function panel(stop: Stop | undefined, still: readonly string[], left: number): HTMLElement {
+    const all = here()!;
     const { key } = all;
     const power = new Map<string, number>([...all.ships.list.map((s) => [s.id, shipHealth(s).strength] as const), ...all.regiments.list.map((r) => [r.id, regimentHealth(r).strength] as const)]);
-    const list = going()?.list ?? all[key].list;
+    const now = going();
+    const list = now?.list ?? all[key].list;
     const kind = list[0]!.kind;
     const strength = Math.round(list.reduce((sum, { id }) => sum + power.get(id)!, 0) / list.length);
-    return forceBrief({ art: troopArt(key, kind), names: list.map((t) => troopName(key, t.kind)), all: all[key].list.length, strength, buttons: calls(), shut }, key === 'ships' ? 'корабли' : 'полки', () => {
+    const fleet = key === 'ships' ? (now?.key === 'ships' ? now.list : all.ships.list) : [];
+    const levels = new Set(fleet.map((s) => courageOf(party.draft, s, berth)));
+    const book = (): void => {
       win = unitWindow(key === 'ships' ? 'Корабли' : 'Полки', troopArt(key, kind));
       document.body.append(win.root);
       render();
-    });
+    };
+    return troopPanel({
+      art: troopArt(key, kind), title: key === 'ships' ? 'Флот' : 'Гарнизон', names: list.map((t) => troopName(key, t.kind)), all: all[key].list.length, strength, shut: cross(),
+      buttons: [
+        { name: 'tome', label: key === 'ships' ? 'Книга флота: каждый корабль, улучшение' : 'Книга гарнизона: каждый полк, улучшение', go: book },
+        { name: 'next', label: left ? `Следующий, ждут приказа: ${left}` : 'Больше никто не ждёт', go: left ? next : null, count: left },
+        { name: 'done', label: 'Готовы: стоят этот ход', go: stop && still.length ? () => done(stop, still) : null },
+        { name: 'defend', label: 'Оборонять: стоят и не ждут приказа, пока не разбудят', go: stop && still.length ? () => stay(stop, still) : null },
+      ],
+      ...(fleet.length && {
+        courage: {
+          now: levels.size === 1 ? [...levels][0]! : null,
+          set: (next: Courage) => {
+            // Порт один на всех: смелость берут все, кто там стоит, — добавленный стрелкой не разойдётся с остальными.
+            for (const s of all.ships.list) if (s.at === undefined) berth.set(s.id, next);
+            const draft = withCourage(seen, party.draft, party.me, fleet, next);
+            play('tick');
+            if (draft.length !== party.draft.length || draft.some((o, i) => o !== party.draft[i])) actions.draft(draft);
+            else render();
+          },
+        },
+      }),
+    }, key === 'ships' ? 'корабли' : 'полки');
   }
   function waitBlock(call: HTMLElement | null): HTMLElement {
     const dozing = [
       ...sleeping(seen, party.draft, party.me).map((u) => unitName(u.kind)),
       ...stops.flatMap((s) => troopsOf(s, s.names.filter((name) => asleep.has(name) && !forceOrderOf(party.draft, s.key, name))).map((t) => troopName(s.key, t.kind))),
     ];
-    const standing = own().filter((u) => resting.has(u.id) && idle(u)).map((u) => unitName(u.kind));
-    return waitList(waiters(), dozing, standing, call);
+    const standing = [
+      ...own().filter((u) => resting.has(u.id) && idle(u)).map((u) => unitName(u.kind)),
+      ...stops.flatMap((s) => troopsOf(s, s.names.filter((name) => resting.has(name) && !asleep.has(name) && !forceOrderOf(party.draft, s.key, name))).map((t) => troopName(s.key, t.kind))),
+    ];
+    const wake = (): void => {
+      if (party.asleep.length) actions.sleep([]);
+      const roused = sleeping(seen, party.draft, party.me).reduce<Draft>((draft, u) => rouse(draft, u) ?? draft, party.draft);
+      if (roused !== party.draft) actions.draft(roused);
+    };
+    return waitList(waiters(), dozing, standing, call, wake);
   }
 
   function body(): (HTMLElement | null)[] {
@@ -272,10 +323,13 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     if (unit) {
       const { x, y } = cellOf(unit);
       const here = forcesAt(seen, party.me, cellAt(seen.board, x, y)!, party.draft);
-      const panel = unitPanel(seen, unit, party.draft, others(), {
+      const panel = unitPanel(seen, unit, party.draft, others(), asking, {
         next,
         cancel: (u) => (actions.draft(drop(party.draft, u.id)), choose(u)),
-        skip: () => (rest([unit.id]), others() ? next() : choose(undefined)),
+        skip: resting.has(unit.id) ? null : () => (rest([unit.id]), others() ? next() : choose(undefined)),
+        sleep: () => give({ power: party.me, order: 'sleep', unit: unit.id }),
+        disband: () => give({ power: party.me, order: 'disband', unit: unit.id }),
+        ask: (on) => ((asking = on), render()),
         close,
         supply,
         troops: here.regiments.length || here.ships.length ? { sign: icon(here.ships.length ? `ship:${SHIPS[here.ships[0]!.kind].class}` : `arm:${REGIMENTS[here.regiments[0]!.kind].arm}`), go: () => ((chosen = null), (armed = true), (picked = { x, y }), (question = null), render()) } : null,
@@ -283,12 +337,14 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
       return [panel];
     }
     const [left, stop] = [others(), stopHere()];
-    const still = stop ? force.marked(party, waitingAt(stop, party.draft, asleep)) : [];
+    const still = stop ? force.marked(party, idleAt(stop)) : [];
     // Над списком войск: у большого флота он длиннее карточки.
     const calls = (): HTMLElement | null => (left || still.length ? el('div', { className: 'does' },
       still.length > 0 && brass('stay', 'Спать: не ждать приказа, пока не разбудят', () => stay(stop!, still)),
       left > 0 && brass('next', `Следующий, ждут приказа: ${left}`, next, left)) : null);
     const call = calls();
+    // Выбраны свои войска: панель — о них, а не о клетке.
+    if (armed && here()) return [panel(stop, still, left), ...force.rows(party, picked!.x, picked!.y, { armed, key: here()!.key, kinds: true }), said ? line(said, 'note') : null];
     // Клетка не выбрана: кто ждёт приказа и кто спит.
     if (!picked) return [waitBlock(call)];
     const info = cellInfo(party.game, seen, party.me, picked.x, picked.y, party.draft);
@@ -299,11 +355,6 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
       b.append(figure('units', u.kind), info.home && state ? el('small', { className: 'tstate', textContent: state }) : '');
       return b;
     });
-    const cross = (): HTMLElement => {
-      const b = button('✕', close, 'x');
-      b.title = b.ariaLabel = 'Закрыть';
-      return b;
-    };
     const shut = cross();
     const [title, ...about] = info.notes[0]!.split(' · ');
     const act: FactActions = { has: (kind) => own().some((u) => u.kind === kind), call: callKind, left: (good) => leftOf(seen, party.draft, party.me, good) };
@@ -324,7 +375,7 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     // Свой город: войска плитками всегда, отряды — подписью «ждёт» или «спит».
     const units = faces.length ? el('div', { className: 'tiles' }, ...faces) : null;
     const crew = home && units ? [el('div', { className: 'fsec' }, el('span', { textContent: 'Отряды в городе' }), el('small', { textContent: String(faces.length) })), units] : [units];
-    return [armed ? brief(calls, cross()) : waitBlock(null), el('div', { className: 'place' }, head, call, shut), facts, actions.realm(picked.x, picked.y), ...(home ? [...troopRows(picked, { port: home.capital }), ...crew] : [...crew, ...(armed ? troopRows(picked, undefined) : [])])];
+    return [waitBlock(null), el('div', { className: 'place' }, head, call, shut), facts, actions.realm(picked.x, picked.y), ...(home ? [...troopRows(picked, { port: home.capital }), ...crew] : [...crew, ...(armed ? troopRows(picked, undefined) : [])])];
   }
 
   function render(): void {
@@ -382,7 +433,12 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
   }
 
   /** Приказ с карты или из меню у клетки. */
-  const order = (what: Order): void => (what.unit ? give(what) : orderForces(putForce(party.draft, what)));
+  const order = (what: Order): void => (what.unit ? give(what) : orderForces(putForce(party.draft, brave(what))));
+  /** Щ24: приказ кораблям уходит с их смелостью; у кораблей разная — с той, что у первого. */
+  function brave(what: Order): Order {
+    const ship = here()?.ships.list.find(({ id }) => Array.isArray(what.ships) && (what.ships as string[]).includes(id));
+    return ship ? braved(what, courageOf(party.draft, ship, berth)) : what;
+  }
   /** Один приказ — сразу, выбор или отказ — меню у клетки. */
   function reply(answer: Answer, at: Point): void {
     // Нельзя — тихое «нет»; выбор у клетки — щелчок; приказ звучит сам, когда ляжет в черновик.

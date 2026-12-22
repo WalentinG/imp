@@ -8,7 +8,7 @@ import type { Ship } from '@imp/rules/modules/navy';
 import { POLITICS, capitalOf, ownerOf, rulerOf, type PoliticsState } from '@imp/rules/modules/politics';
 import { civilians } from './cellInfo.ts';
 import { check, type Draft } from './draft.ts';
-import { apart, attack, attackReach, landingReach, march, marchReach, mission, sail, sailReach, whole, type Point } from './forceOrders.ts';
+import { apart, attack, attackReach, blockade, landingReach, march, marchReach, mission, sail, sailReach, whole, type Point } from './forceOrders.ts';
 import { plain } from './orderWords.ts';
 import { portSpots, shoreAt } from './portSpots.ts';
 import { SHORT, needOf, type Lack } from './shortage.ts';
@@ -120,6 +120,10 @@ const ids = (list: readonly { id: string }[]): string[] => list.map(({ id }) => 
 const staying = (seen: Game, me: PowerId, ships: readonly Ship[]): Act[] =>
   ships[0]?.at === undefined ? [] : [act('ship:battle', 'Дозор', mission(me, ids(ships), 'patrol')), act('sign:anchor', 'Стоянка', mission(me, ids(ships), 'anchor'))].filter(({ order }) => check(seen, order).ok);
 
+/** Щ20: порт врага на этой клетке, который корабли могут запереть. */
+const siege = (seen: Game, me: PowerId, ships: readonly string[], cell: Point): Act[] =>
+  [act('sign:blockade', 'Блокада порта', blockade(me, ships, cell))].filter(({ order }) => check(seen, order).ok);
+
 /** Приказы, которые движок примет; ни один не годится — причина первого. */
 function pickOk(seen: Game, acts: readonly Act[], tell: boolean): Answer | null {
   const open = acts.filter(({ order }) => check(seen, order).ok);
@@ -157,7 +161,7 @@ export function troopAnswer(seen: Game, me: PowerId, troops: Troops, hints: read
   if (at === undefined || !cell.province) return null;
   const home = board.cells[capitalOf(politics(seen), me) ?? -1]?.province === cell.province;
   const land = act('sign:landing', 'Высадка', mission(me, names, 'landing', cell.province));
-  return pickOk(seen, [...(home ? [act('sign:home', 'Домой', sail(me, names, 'home'))] : []), land], home || (rulerOf(politics(seen), cell.province) !== me && coastTouches(board, cell.province, at)));
+  return pickOk(seen, [...(home ? [act('sign:home', 'Домой', sail(me, names, 'home'))] : []), land, ...siege(seen, me, names, cell)], home || (rulerOf(politics(seen), cell.province) !== me && coastTouches(board, cell.province, at)));
 }
 
 /** Где отряду есть дело: соседние или дальние клетки, а у инженера и своя. */
@@ -210,8 +214,11 @@ export function troopHints(seen: Game, me: PowerId, troops: Troops, spot: Point)
       const landing = landingReach(seen, me, troops.list).open.map((p) => ({ ...p, sign: 'landing' }));
       const port = board.cells[capitalOf(politics(seen), me) ?? -1];
       const home = port && check(seen, sail(me, ids(troops.list), 'home')).ok ? [{ x: port.x, y: port.y, sign: 'home' }] : [];
-      goals.push(...landing, ...home);
-      signs.push(...landing.filter((l) => !home.some((h) => h.x === l.x && h.y === l.y)), ...home);
+      // Порт врага: на клетке города высадка и блокада вместе, выбор — у клетки.
+      const ports = [...new Set([...Object.values(politics(seen).capitals), ...civilians(seen).ports])].flatMap((id) => (id == null || dark.has(id) ? [] : [board.cells[id]!]))
+        .filter((c) => siege(seen, me, ids(troops.list), c).length).map(({ x, y }) => ({ x, y, sign: 'blockade' }));
+      goals.push(...landing, ...home, ...ports);
+      signs.push(...ports.filter((p) => !landing.some((l) => l.x === p.x && l.y === p.y)), ...landing.filter((l) => !home.some((h) => h.x === l.x && h.y === l.y)), ...home);
       // Своя зона — тоже место для касания: дозор или стоянка.
       if (staying(seen, me, troops.list).length) signs.push({ ...spot, sign: 'anchor' }), goals.push(spot);
     }

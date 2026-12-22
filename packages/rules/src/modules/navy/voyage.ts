@@ -58,7 +58,7 @@ export function voyage(ctx: PhaseCtx<NavyState>): Voyage {
       const from = placeOf(ships.find((s) => s.id === ids[0])!);
       const to = order.to === 'home' ? 'home' : zoneAt(ctx.board, order.to)!;
       const gate = homeZone(ctx.board, politics, power)!;
-      change(ids, ({ spot: _spot, ...s }) => ({ ...s, at: to === 'home' ? gate : to, mission: anchor() }));
+      change(ids, ({ spot: _spot, ...s }) => ({ ...s, at: to === 'home' ? gate : to, mission: anchor((order.courage as Mission['courage'] | undefined) ?? 'normal') }));
       // Щ51: флот зоны собирается на клетке последнего приказа.
       if (to !== 'home') {
         const [x, y] = order.to as [number, number];

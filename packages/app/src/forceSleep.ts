@@ -3,6 +3,7 @@ import type { Game, Order, PowerId } from '@imp/rules';
 import { ARMY, type ArmyState } from '@imp/rules/modules/army';
 import { NAVY, type NavyState } from '@imp/rules/modules/navy';
 import { POLITICS, capitalOf, type PoliticsState } from '@imp/rules/modules/politics';
+import { isStance } from './forceOrders.ts';
 
 /** Свои полки в области столицы и корабли в её порту: дома они спят сами, без приказа «спать». */
 export function homeForces({ board, state }: Game, me: PowerId): string[] {
@@ -16,7 +17,7 @@ export function homeForces({ board, state }: Game, me: PowerId): string[] {
 }
 
 const ordered = (orders: readonly Order[]): Set<string> =>
-  new Set(orders.flatMap((o) => [...(Array.isArray(o.regiments) ? (o.regiments as string[]) : []), ...(Array.isArray(o.ships) ? (o.ships as string[]) : [])]));
+  new Set(orders.filter((o) => !isStance(o)).flatMap((o) => [...(Array.isArray(o.regiments) ? (o.regiments as string[]) : []), ...(Array.isArray(o.ships) ? (o.ships as string[]) : [])]));
 
 /** Кто спит в новом ходу: прежние спящие без приказа, если ещё живы, и все, кто дома. */
 export function nextAsleep(game: Game, me: PowerId, before: readonly string[], orders: readonly Order[]): string[] {

@@ -26,8 +26,11 @@ function named(order: Order, ctx: ReadCtx): Fleet | string {
 /** Все корабли в одном месте: дома или в одной зоне. */
 const together = (ships: Fleet): Place | null => (new Set(ships.map(placeOf)).size === 1 ? placeOf(ships[0]!) : null);
 
-/** { order: 'sail', ships: ['portugal-carrack-1'], to: [3, 1] } или to: 'home'. */
+const badCourage = ({ courage }: Order): boolean => courage !== undefined && !COURAGES.includes(courage as never);
+
+/** { order: 'sail', ships: ['portugal-carrack-1'], to: [3, 1], courage: 'bold' } или to: 'home'. */
 export function checkSail(order: Order, ctx: ReadCtx): Verdict {
+  if (badCourage(order)) return no('нет такой смелости');
   const ships = named(order, ctx);
   if (typeof ships === 'string') return no(ships);
   const from = together(ships);
@@ -66,9 +69,9 @@ function checkShore(order: Order, ctx: ReadCtx, zone: number): Verdict {
 
 /** { order: 'mission', ships, kind: 'patrol', courage: 'bold' }; блокада — ещё `port: [x, y]`, высадка — `to: область`. */
 export function checkMission(order: Order, ctx: ReadCtx): Verdict {
-  const { kind, courage } = order;
+  const { kind } = order;
   if (!MISSION_KINDS.includes(kind as never)) return no('нет такого задания');
-  if (courage !== undefined && !COURAGES.includes(courage as never)) return no('нет такой смелости');
+  if (badCourage(order)) return no('нет такой смелости');
   const ships = named(order, ctx);
   if (typeof ships === 'string') return no(ships);
   if (ships.some((s) => s.at === undefined)) return no('корабль дома'); // Щ22

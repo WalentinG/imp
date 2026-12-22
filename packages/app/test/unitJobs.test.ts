@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CIVILIANS, type CiviliansState, type Unit } from '@imp/rules/modules/civilians';
 import { STOCK, type StockState } from '@imp/rules/modules/stock';
-import { seenOf } from '../src/draft.ts';
+import { check, seenOf } from '../src/draft.ts';
 import { begin, findWorld } from '../src/party.ts';
 import { pricesOf } from '../src/shortage.ts';
 import { turnsWord } from '../src/unitCosts.ts';
-import { jobsOf, portNote, roadNote, searchOf } from '../src/unitJobs.ts';
+import { fieldsOf, jobsOf, portNote, roadNote, searchOf } from '../src/unitJobs.ts';
 
 const party = begin(findWorld(1), 'england');
 const seen = seenOf(party);
@@ -47,8 +47,23 @@ test('Р1: склад после приказов хода — нехватки 
   assert.equal(jobs(kind('builder'), rich)[3]!.state, 'ok');
 });
 
-test('К5, К6: исследователь ищет руду в холмах и горах (железо, уголь, медь) и в болоте (олово), в одной клетке из двух', () => {
-  assert.deepEqual(searchOf(seen, kind('explorer')).map((s) => [s.where, s.ores.join(), s.oneIn]), [['голые холмы, горы', 'iron,coal,copper', 2], ['болото', 'tin', 2]]);
+test('К5, К6, Й4: исследователь — горы, холмы, болото, пустыня: сколько клеток примет движок и какая там руда', () => {
+  const list = searchOf(seen, kind('explorer'));
+  assert.deepEqual(list.map((s) => s.code), ['M', 'b', 'w', 'd']);
+  const byHand = (code: string): number => seen.board.cells.filter((c) => c.code === code && check(seen, { power: 'england', order: 'prospect', unit: kind('explorer').id, x: c.x, y: c.y }).ok).length;
+  assert.deepEqual(list.map((s) => s.left), ['M', 'b', 'w', 'd'].map(byHand));
+  assert.ok(list.some((s) => s.left > 0));
+  assert.deepEqual([list[2]!.ores.join(), list[2]!.oneIn], ['tin', 2]);
+  assert.deepEqual([list[3]!.left, list[3]!.ores.join()], [0, 'diamonds'], 'Новый Свет закрыт: пустыня в списке, но пустая');
+});
+
+test('Г11: строитель видит, сколько клеток с чем можно поднять; без материалов счёт тот же', () => {
+  const list = fieldsOf(seen, kind('builder'));
+  assert.ok(list.length > 1 && list.every(({ n }, i) => n > 0 && (i === 0 || list[i - 1]!.n >= n)));
+  const stock = seen.state.modules[STOCK] as StockState;
+  const poor = { ...seen, state: { ...seen.state, modules: { ...seen.state.modules, [STOCK]: { ...stock, england: { ...stock.england!, lumber: 0, castIron: 0 } } } } } as typeof seen;
+  assert.deepEqual(fieldsOf(poor, kind('builder')), list);
+  assert.deepEqual(fieldsOf(seen, kind('engineer')), []);
 });
 
 test('срок словами: 1 ход, 2 хода, 5 ходов', () => {

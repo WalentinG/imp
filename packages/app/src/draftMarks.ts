@@ -35,7 +35,7 @@ export interface Mark {
 const WORKS: Readonly<Record<string, string>> = { improve: 'level', town: 'town', port: 'port', fort: 'fort', rail: 'rail', prospect: 'prospect' };
 
 /** Стоянка, дозор и высадка — один приказ движка, но значки у них разные. */
-const signOfForces = (order: Order): string => (order.order !== 'mission' ? order.order : order.kind === 'landing' ? 'landing' : order.kind === 'patrol' ? 'ship:battle' : 'anchor');
+const signOfForces = (order: Order): string => (order.order !== 'mission' ? order.order : order.kind === 'landing' || order.kind === 'blockade' ? String(order.kind) : order.kind === 'patrol' ? 'ship:battle' : 'anchor');
 
 export function draftMarks(seen: Game, me: PowerId, draft: Draft): Mark[] {
   const { board, state } = seen;
@@ -75,6 +75,8 @@ export function draftMarks(seen: Game, me: PowerId, draft: Draft): Mark[] {
       return unit ? [ofUnit(order, unit)] : [];
     }
     if (Array.isArray(order.regiments)) return ofForces(order, 'regiments', (state.modules[ARMY] as ArmyState).regiments, (r) => town(r.province), () => town(Number(order.to)));
+    // Сменили только смелость: корабли ждут, где стояли.
+    if (order.stance === true) return [];
     if (Array.isArray(order.ships)) {
       const at = ({ at: zone, spot }: Ship): Point | null => (zone === undefined ? home() : point(seaCell(board, { at: zone, spot })));
       const { to } = order;

@@ -94,6 +94,6 @@ export function shipDetail(seen: Game, me: PowerId, draft: Draft, ship: Ship, du
   return el('div', { className: 'fcard' },
     el('div', { className: 'fhead' }, el('b', { textContent: titled(word('ship', ship.kind)) }), el('small', { textContent: `${word('shipClass', SHIPS[ship.kind].class)} · ${state}` }), el('span', { className: 'fhp' }, `корпус ${Math.max(0, 100 - ship.damage)}%`)),
     stats(shipStats(ship.kind)),
-    el('small', { className: 'fnote', textContent: `${duty} · куда — касанием карты: море — плыть, чужой берег — высадка, сами корабли — дозор или стоянка` }),
+    el('small', { className: 'fnote', textContent: duty }),
     el('div', { className: 'fdo' }, sleepButton(asleep, act), better(seen, me, draft, refitToggle(seen, me, draft, ship), shipLock(seen, me, ship), 'ship', act)));
 }

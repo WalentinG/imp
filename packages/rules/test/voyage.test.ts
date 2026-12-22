@@ -98,6 +98,9 @@ test('Щ20: задание держится, пока его не сменят; 
   game = turn(game, [mission([E1], 'patrol', { courage: 'careful' })]);
   game = turn(game, [sail(game, [E1], 2)]);
   assert.deepEqual(ships(game)[0]!.mission, { kind: 'anchor', courage: 'normal' }); // переход снял дозор вместе со смелостью
+  assert.equal(validate(game, { ...sail(game, [E1], 1), courage: 'mad' }).ok, false);
+  game = turn(game, [{ ...sail(game, [E1], 1), courage: 'bold' }]);
+  assert.deepEqual(ships(game)[0]!.mission, { kind: 'anchor', courage: 'bold' }); // Щ24: смелость, названная в приказе плыть
 });
 
 test('Щ20: задание против того, с кем войны больше нет, становится стоянкой', () => {

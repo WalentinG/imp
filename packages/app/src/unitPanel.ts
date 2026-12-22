@@ -1,13 +1,14 @@
 // Панель выбранного отряда: фигура, имя и кнопки-значки. Работу дают касанием местности (`tapActions.ts`), списка работ здесь нет.
 import type { Game, Order } from '@imp/rules';
 import { CIVILIANS, type CiviliansState, type Unit } from '@imp/rules/modules/civilians';
-import { brass, button, el } from './dom.ts';
+import { button, el } from './dom.ts';
 import { orderOf, type Draft } from './draft.ts';
 import { figure, titled } from './economyParts.ts';
 import { unitName, workName } from './names.ts';
 import { bill, hourglass } from './tapMenu.ts';
 import type { Source } from './shortage.ts';
-import { unitCosts, unitStock } from './unitCosts.ts';
+import { orderBar } from './orderBar.ts';
+import { unitBrief, unitCosts } from './unitCosts.ts';
 import { shortly } from './unitOrders.ts';
 import { unitWindow } from './unitWindow.ts';
 
@@ -18,11 +19,17 @@ export interface UnitActions {
   /** Туда, где дадут недостающий товар: «Хозяйство», «Рынок» или отряд на карте. */
   supply(source: Source): void;
   next(): void;
-  skip(): void;
+  /** Готов: стоит до конца хода. `null` — уже стоит. */
+  readonly skip: (() => void) | null;
+  /** Г6: не ждать приказа, пока не разбудят. */
+  sleep(): void;
+  /** Г6: распустить; затраты не вернут, поэтому сперва `ask`. */
+  disband(): void;
+  ask(on: boolean): void;
   close(): void;
 }
 
-export function unitPanel(seen: Game, unit: Unit, draft: Draft, others: number, actions: UnitActions): HTMLElement {
+export function unitPanel(seen: Game, unit: Unit, draft: Draft, others: number, asking: boolean, actions: UnitActions): HTMLElement {
   const given = orderOf(draft, unit.id);
   const busy = (seen.state.modules[CIVILIANS] as CiviliansState).works.find((w) => w.unit === unit.id);
   const close = button('✕', actions.close, 'x');
@@ -36,22 +43,25 @@ export function unitPanel(seen: Game, unit: Unit, draft: Draft, others: number, 
   const full = costs();
   const details = (): void => {
     const win = unitWindow(titled(unitName(unit.kind)), figure('units', unit.kind));
-    win.show(costs((source) => (win.close(), actions.supply(source))));
+    // Место на телефоне — для частых приказов: «Распустить» здесь.
+    const gone = given?.order === 'disband' ? null : button('Распустить отряд', () => (win.close(), actions.ask(true)), 'parting');
+    win.show(costs((source) => (win.close(), actions.supply(source))), gone);
     document.body.append(win.root);
   };
-  // Узкий телефон: вместо склада и работ — одна строка — приказ или остаток — и «Детали», карта остаётся видна.
-  const brief = el('div', { className: 'brief' }, doing() ?? unitStock(seen, draft, unit),
+  // Узкий телефон: вместо таблицы — одна строка: приказ, остаток или где есть работа — и «Детали», карта остаётся видна.
+  const brief = el('div', { className: 'brief' }, doing() ?? unitBrief(seen, draft, unit),
     full && button('Детали ›', details, 'more'));
   return el('div', { className: 'unit' },
     el('div', { className: 'face' }, figure('units', unit.kind)),
     el('div', { className: 'say' },
       el('h3', { textContent: titled(unitName(unit.kind)) }),
       doing(),
-      el('div', { className: 'does' },
-        given ? brass('undo', 'Отменить приказ', () => actions.cancel(unit)) : null,
-        free && brass('stay', 'Пусть стоит до конца хода', actions.skip),
-        others > 0 && brass('next', `Следующий, ждут приказа: ${others}`, actions.next, others),
-        troops)),
+      asking ? el('div', { className: 'sure' }, el('span', { textContent: 'Распустить? Затраты не вернут' }), button('Да', actions.disband, 'yes'), button('Нет', () => actions.ask(false)))
+        : orderBar({ name: 'disband', label: 'Распустить отряд', go: given?.order === 'disband' ? null : () => actions.ask(true) },
+          { name: 'next', label: others ? `Следующий, ждут приказа: ${others}` : 'Больше никто не ждёт', go: others ? actions.next : null, count: others },
+          given ? { name: 'undo', label: 'Отменить приказ', go: () => actions.cancel(unit) } : { name: 'done', label: 'Готов: стоит этот ход', go: free ? actions.skip : null },
+          { name: 'stay', label: 'Спать: не ждёт приказа, пока не разбудят', go: free ? actions.sleep : null },
+          troops || null)),
     close,
     brief,
     full);

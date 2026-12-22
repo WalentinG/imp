@@ -5,6 +5,7 @@ import type { Game, Order, PowerId, Verdict } from '@imp/rules';
 import { borders, cellAt, coastTouches, seaZones, type Cell } from '@imp/rules/board';
 import { ARMY, type ArmyState, type Regiment } from '@imp/rules/modules/army';
 import { NAVY, seaCell, type NavyState, type Ship } from '@imp/rules/modules/navy';
+import type { Courage } from '@imp/rules/content';
 import { POLITICS, capitalOf, rulerOf, type PoliticsState } from '@imp/rules/modules/politics';
 import { check, type Draft } from './draft.ts';
 import { draftMarks } from './draftMarks.ts';
@@ -17,8 +18,11 @@ export type Point = { readonly x: number; readonly y: number };
 const names = (order: Order, key: Key): readonly string[] => (Array.isArray(order[key]) ? (order[key] as string[]) : []);
 const keyOf = (order: Order): Key => (Array.isArray(order.ships) ? 'ships' : 'regiments');
 
-/** Приказ из черновика, в котором назван полк или корабль. */
-export const forceOrderOf = (draft: Draft, key: Key, name: string): Order | undefined => draft.find((o) => names(o, key).includes(name));
+/** Одна смена смелости (`courage.ts`): корабли делают то же, что делали, и всё ещё ждут приказа. */
+export const isStance = (order: Order): boolean => order.stance === true;
+
+/** Приказ из черновика, в котором назван полк или корабль; смена смелости — не приказ. */
+export const forceOrderOf = (draft: Draft, key: Key, name: string): Order | undefined => draft.find((o) => !isStance(o) && names(o, key).includes(name));
 
 /** Убрать приказ целиком. */
 export const dropForce = (draft: Draft, order: Order): Draft => draft.filter((o) => o !== order);
@@ -39,7 +43,7 @@ export const march = (power: PowerId, regiments: readonly string[], to: number):
 export const attack = (power: PowerId, regiments: readonly string[], to: number): Order => ({ power, order: 'attack', regiments, to });
 /** `to` — клетка моря или `'home'`. */
 export const sail = (power: PowerId, ships: readonly string[], to: Point | 'home'): Order => ({ power, order: 'sail', ships, to: to === 'home' ? to : [to.x, to.y] });
-/** Стоянка `anchor`, дозор `patrol`, высадка `landing` у области `to`. */
+/** Стоянка `anchor`, дозор `patrol`, высадка `landing` у области `to`; блокада — `blockade`. */
 export const mission = (power: PowerId, ships: readonly string[], kind: 'anchor' | 'patrol' | 'landing', to?: number): Order => ({
   power,
   order: 'mission',
@@ -47,6 +51,15 @@ export const mission = (power: PowerId, ships: readonly string[], kind: 'anchor'
   kind,
   ...(to === undefined ? {} : { to }),
 });
+
+/** Щ20: блокада порта врага на клетке `port`. */
+export const blockade = (power: PowerId, ships: readonly string[], port: Point): Order => ({ power, order: 'mission', ships, kind: 'blockade', port: [port.x, port.y] });
+
+/** Щ24: приказ с этой смелостью; обычную движок возьмёт сам. */
+export function braved(order: Order, courage: Courage): Order {
+  const { courage: _was, ...rest } = order;
+  return courage === 'normal' ? (rest as Order) : ({ ...rest, courage } as Order);
+}
 
 export interface Forces {
   /** Свои полки области этой клетки (Ш1: полк стоит в области). */
