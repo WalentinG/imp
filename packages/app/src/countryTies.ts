@@ -1,6 +1,7 @@
-// Кто с кем воюет и в союзе: линии на карте «Стран», списки и значки. DOM здесь нет.
+// Кто с кем воюет и в союзе, как страна относится к игроку и что между ними сейчас: списки, значки и краски карты. DOM здесь нет.
 import type { PowerId } from '@imp/rules';
-import { alliedWith, atWar, missionOf, type DiplomacyState } from '@imp/rules/modules/diplomacy';
+import { FRIEND_RELATION } from '@imp/rules/content';
+import { alliedWith, atWar, missionOf, relationOf, standingOf, type DiplomacyState } from '@imp/rules/modules/diplomacy';
 import type { Draft } from './draft.ts';
 
 export interface Tie {
@@ -27,4 +28,15 @@ export const tiedWith = (ties: readonly Tie[], id: string, kind: Tie['kind']): s
 export function badgeOf(state: DiplomacyState, me: PowerId, id: string): 'peace' | 'war' | 'ally' | 'embassy' | 'consulate' | null {
   if (atWar(state, me, id)) return state.offers.some(([from, to]) => from === id && to === me) ? 'peace' : 'war';
   return alliedWith(state, me, id) ? 'ally' : missionOf(state, me, id);
+}
+
+export type Attitude = 'me' | 'ally' | 'friend' | 'even' | 'cold' | 'war';
+
+/** Отношение страны к игроку шестью ступенями: свой, союз, тепло, ровно, холодно, война. Друг среди малых стран — с `FRIEND_RELATION` (Ы6), среди держав — выше нуля. */
+export function attitudeOf(state: DiplomacyState, me: PowerId, id: string, power: boolean): Attitude {
+  if (id === me) return 'me';
+  if (atWar(state, me, id)) return 'war';
+  if (alliedWith(state, me, id)) return 'ally';
+  const n = power ? standingOf(state, me, id) : relationOf(state, me, id);
+  return n < 0 ? 'cold' : (power ? n > 0 : n >= FRIEND_RELATION) ? 'friend' : 'even';
 }

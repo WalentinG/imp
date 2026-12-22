@@ -1,9 +1,9 @@
 // «Страны»: действия со страной картинками — цена или условие словами под картинкой; недоступное бледное, касание говорит причину.
-import { ALLY_STANDING, GIFTS, JOIN_RELATION, MISSION_COST, PACT_RELATION } from '@imp/rules/content';
+import { ALLY_STANDING, JOIN_RELATION, MISSION_COST, PACT_RELATION } from '@imp/rules/content';
 import { alliedWith, atWar, hasPact, missionOf, relationOf } from '@imp/rules/modules/diplomacy';
-import { aidRow } from './countryAid.ts';
+import { aidDeed } from './countryAid.ts';
 import { GIFT_STEPS, checkAid, countryOrder, joinGaps, ordered, toggled, type CountryOrder } from './countryOrders.ts';
-import { deed, type Deed, type Scene } from './countryParts.ts';
+import { deed, type Deed, type Scene, type Sign } from './countryParts.ts';
 import { el } from './dom.ts';
 import { check } from './draft.ts';
 import { plain } from './orderWords.ts';
@@ -16,8 +16,8 @@ export interface Asking {
   ask(key: string): void;
 }
 
-/** «100–3000 → +1…+7»: суммы подарка за ход и сколько отношений они дают (А8). */
-const AID_WORDS = `${GIFT_STEPS[1]}–${GIFT_STEPS.at(-1)} → +${GIFTS.get(GIFT_STEPS[1]!)}…+${GIFTS.get(GIFT_STEPS.at(-1)!)}`;
+/** Картинка приказа. */
+export const signOf = (order: CountryOrder): Sign => (order === 'leave' || order === 'defend' ? 'ally' : order === 'absorb' || order === 'yield' ? 'join' : order);
 
 /** Действия со страной `id`; `tribe` — племя Нового Света: ему не объявляют войны (Й16). */
 export function deeds(scene: Scene, id: string, asking: Asking, tribe: boolean): HTMLElement[] {
@@ -29,8 +29,7 @@ export function deeds(scene: Scene, id: string, asking: Asking, tribe: boolean):
     const verdict = check(seen, countryOrder(me, order, id));
     const science = order === 'absorb' ? (t: { unions?: true }) => !!t.unions : (t: { embassies?: true }) => !!t.embassies;
     const why = verdict.ok ? null : more.why || withTech(plain(verdict.reason), science);
-    const sign = more.sign ?? (order === 'leave' || order === 'defend' ? 'ally' : order === 'absorb' || order === 'yield' ? 'join' : order);
-    return deed(scene, { ...more, sign, on, why, go: () => scene.set(toggled(draft, me, order, id)) });
+    return deed(scene, { ...more, ...(on && { sub: 'в приказе' }), sign: more.sign ?? signOf(order), on, why, go: () => scene.set(toggled(draft, me, order, id)) });
   }
   /** Приказ, перед которым кнопка спрашивает «Точно?». */
   function sure(order: 'war' | 'yield', label: string, sub: string): HTMLButtonElement {
@@ -44,14 +43,14 @@ export function deeds(scene: Scene, id: string, asking: Asking, tribe: boolean):
     const asks = (list: readonly (readonly [string, string])[]): string => (list.some(([a, b]) => a === id && b === me) ? 'предлагают' : list.some(([a, b]) => a === me && b === id) ? 'предложен' : '');
     const caller = state.calls.find((c) => c.ally === me && c.attacker === id);
     const invited = state.unions.some(([empire, weak]) => empire === id && weak === me);
-    return [el('div', { className: 'deeds' },
+    return [
       ...(atWar(state, me, id)
-        ? [act('peace', { label: 'Мир', sub: asks(state.offers) || 'нужно согласие обоих' })]
-        : [alliedWith(state, me, id) ? act('leave', { label: 'Выйти из союза', sub: '' }) : act('ally', { label: 'Союз', sub: asks(state.proposals) || `с отношений ${ALLY_STANDING}` }),
+        ? [act('peace', { label: 'Мир', sub: asks(state.offers) || 'нужны оба' })]
+        : [alliedWith(state, me, id) ? act('leave', { label: 'Выйти из союза', sub: 'сейчас союз' }) : act('ally', { label: 'Союз', sub: asks(state.proposals) || `с отношений ${ALLY_STANDING}` }),
           sure('war', 'Война', caller ? `зовёт ${powerName(caller.victim)}` : '')]),
-      act('absorb', { label: 'Позвать в империю', sub: 'если втрое больше земель и полков' }),
-      invited && sure('yield', 'Уйти в империю', 'зовёт вас'),
-    )];
+      act('absorb', { label: 'В империю', sub: 'втрое больше земель и полков' }),
+      ...(invited ? [sure('yield', 'Уйти в империю', 'зовёт вас')] : []),
+    ];
   }
 
   function withMinor(tribe: boolean): HTMLElement[] {
@@ -64,16 +63,14 @@ export function deeds(scene: Scene, id: string, asking: Asking, tribe: boolean):
     const fights = atWar(state, me, id);
     const pact = hasPact(state, me, id);
     return [
-      el('div', { className: 'deeds' },
-        act('consulate', { label: 'Консульство', sub: mission ? 'есть' : String(MISSION_COST.consulate.money), done: !!mission }),
-        act('embassy', { label: 'Посольство', sub: mission === 'embassy' ? 'есть' : !embassy.ok && /нужна наука$/.test(embassy.reason) ? 'нужна наука' : `${MISSION_COST.embassy.money}${mission ? '' : ' · сперва консульство'}`, done: mission === 'embassy' }),
-        mission !== 'embassy' && deed(scene, { sign: 'aid', label: 'Помощь', sub: AID_WORDS, why: aid.ok ? 'нет посольства' : plain(aid.reason), go() {} }),
-        !tribe && act('pact', { label: pact ? 'Пакт есть' : 'Пакт', sub: pact ? 'не нападать' : `+${PACT_RELATION} отношений`, done: pact }),
-        !tribe && act('defend', { label: 'Заступиться', sub: plea ? `просит: напал ${powerName(plea[1])}` : 'если попросит' }),
-        act('join', { sign: tribe ? 'colony' : 'join', label: tribe ? 'Колония' : 'В империю', sub: !gaps.length ? 'можно' : close ? 'есть соперник' : `при отношениях ${JOIN_RELATION}`, why: gaps.join('\n') }),
-        !tribe && (fights ? act('peace', { label: 'Мир' }) : sure('war', 'Война', '')),
-      ),
-      ...(mission === 'embassy' ? [aidRow(scene, id)] : []),
+      act('consulate', { label: 'Консульство', sub: mission ? 'есть' : String(MISSION_COST.consulate.money), done: !!mission }),
+      act('embassy', { label: 'Посольство', sub: mission === 'embassy' ? 'есть' : !embassy.ok && /нужна наука$/.test(embassy.reason) ? 'нужна наука' : mission ? String(MISSION_COST.embassy.money) : 'сперва консульство', done: mission === 'embassy' }),
+      mission === 'embassy' ? aidDeed(scene, id) : deed(scene, { sign: 'aid', label: 'Помощь', sub: 'нужно посольство', why: aid.ok ? 'нет посольства' : plain(aid.reason), go() {} }),
+      ...(tribe ? [] : [act('pact', { label: 'Пакт', sub: pact ? 'есть' : mission === 'embassy' ? `+${PACT_RELATION} отношений` : 'нужно посольство', done: pact })]),
+      // Заступиться можно, только когда страна просит (Ы23): без просьбы кнопки нет.
+      ...(plea && !tribe ? [act('defend', { label: 'Заступиться', sub: `напал ${powerName(plea[1])}` })] : []),
+      act('join', { sign: tribe ? 'colony' : 'join', label: tribe ? 'Колония' : 'В империю', sub: !gaps.length ? 'можно' : close ? 'есть соперник' : `нужно ${JOIN_RELATION}`, why: gaps.join(' · ') }),
+      ...(tribe ? [] : [fights ? act('peace', { label: 'Мир', sub: 'сейчас война' }) : sure('war', 'Война', '')]),
     ];
   }
 

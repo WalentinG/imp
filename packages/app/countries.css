@@ -1,85 +1,88 @@
-/* Вкладка «Страны». Краски — в index.html; ползунок помощи — `.slide` из economy.css. */
-.countries{flex:1;min-height:0;overflow:auto;line-height:1.2;--map:min(262px,36dvh)}
-.countries p,.countries h2{margin:0}
-.countries button{border:0;border-radius:0;background:none}
+/* Флаг и знак дела — общие для всей игры; карта-атлас (atlasView.ts) — для «Стран», «Начала» и итога хода; ниже — экран «Страны» на каркасе. */
 .sign{display:block;flex:none;width:34px;height:34px;object-fit:contain}
 .flag{display:block;flex:none;width:36px;height:24px;border-radius:3px;box-shadow:0 0 0 1px #1d2b3040,0 1px 3px #1d2b3033}
 .pennant{box-shadow:none;border-radius:0;clip-path:polygon(0 0,100% 50%,0 100%)}
 .soft{color:var(--soft)}
-/* Число областей — в башне с зубцами */
-.countries .lands{flex:none;display:grid;place-items:center;width:32px;height:34px;padding-top:6px;box-sizing:border-box;background:var(--sea);color:#fff;clip-path:polygon(0 0,22% 0,22% 18%,39% 18%,39% 0,61% 0,61% 18%,78% 18%,78% 0,100% 0,100% 36%,90% 44%,90% 100%,10% 100%,10% 44%,0 36%)}
-.countries .lands b{font-size:19px;line-height:1}
 
-.worlds{display:flex;gap:22px;padding:0 18px}
-.countries .worlds button{min-height:44px;padding:10px 0 8px;border-bottom:3px solid transparent;color:var(--soft);font-weight:700}
-.countries .worlds button.on{border-color:var(--gold);color:var(--ink)}
+/* Карта-атлас: бумага — фоном, на ней холст земли, холст обводки и имена */
+.c-map{position:relative;flex:1;min-height:0;box-shadow:0 0 0 2px #7a5420,0 0 0 5px #deb05acc,0 0 0 6px #7a5420;background:#f3e1b6 url(art/shell/parch.webp) 50%/cover;overflow:hidden}
+.atlas{position:absolute;inset:0;overflow:hidden}.atlas.can{cursor:pointer}
+.atlas canvas{position:absolute;inset:0;width:100%;height:100%}
+.at-names{position:absolute;inset:0;pointer-events:none}
+.at-name{position:absolute;translate:-50% -50%;display:grid;justify-items:center;min-height:0;padding:0;border:0;background:none;color:#fff7e0;font:700 14px/1 'Alegreya SC',Alegreya,serif;text-shadow:0 0 3px #1c1208,0 0 3px #1c1208,0 0 2px #1c1208,0 1px 2px #1c1208;white-space:nowrap}
+.at-name.big{font-size:17px}.at-name.on{color:#ffe08a}.at-name small{font-size:12px}
+.at-name .sign{width:36px;height:32px;margin-bottom:-3px;filter:drop-shadow(0 2px 3px #140a0099)}
 
-/* Карта: ширина по её пропорции, чтобы знаки стояли ровно на линиях */
-.sea{display:grid;place-items:center;min-height:var(--map);background:#dfe9e8}
-.world{position:relative;width:min(100%,var(--map)*var(--r));aspect-ratio:var(--r)}
-.world svg{display:block;width:100%;height:100%}
-.world path{pointer-events:none}
-.world .realm{pointer-events:auto;cursor:pointer}
-.inner,.edge,.tie path{fill:none;stroke-linejoin:round;stroke-linecap:round}
-.inner{stroke:var(--paper);stroke-width:.8;opacity:.75}
-.edge{stroke:var(--paper);stroke-width:2.4}.edge.foe{stroke:var(--bad);stroke-width:2.6}.edge.picked{stroke:var(--ink);stroke-width:3.4}
-.tie path{stroke:var(--bad);stroke-width:2.5}.tie.hot path{stroke-width:4}
-.tie.ally path{stroke:#1f6b5c;stroke-dasharray:2 6}.tie.plan path{stroke-dasharray:8 7}
-.tie path.under,.tie.ally path.under,.tie.plan path.under{stroke:var(--paper);stroke-width:7;stroke-dasharray:none;opacity:.7}
-.dim{opacity:.45}
-.mark{position:absolute;display:grid;place-items:center;width:26px;height:26px;margin:-15px 0 0 -15px;border:2px solid var(--bad);border-radius:50%;background:var(--paper);pointer-events:none}
-.mark.ally{border-color:#1f6b5c}.mark.plan{border-style:dashed}.mark .sign{width:20px;height:20px}
-.label,.names{display:none}
+.countries{--top:194px}
+.c-page{display:flex;flex-direction:column;gap:12px}.c-page>.c-map{margin:0 6px 6px}
+.countries p,.countries h2{margin:0}
+.c-toggle button,.c-item,button.deed,.c-mode{color:inherit;font-weight:700}
+/* Над картой: чем она раскрашена и что видно о стране */
+.c-over{display:flex;align-items:center;gap:16px;min-height:34px;padding:0 4px;font-size:17px}
+.c-toggle{display:flex;flex:none;border-radius:17px;background:#fff6d699;box-shadow:inset 0 0 0 1.5px #8a5a16;overflow:hidden}
+.c-toggle button{height:34px;padding:0 17px;border:0;border-radius:0;background:none;color:#5d3a0a;font-size:16px}
+.c-toggle button.on{background:linear-gradient(#f9dc8b,#d69c3a);color:#2c1804}
+.c-legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:16px}.c-legend>span{display:flex;align-items:center;gap:6px}
+.c-legend i{width:20px;height:14px;border-radius:2px;box-shadow:0 0 0 1px #5a3f1a}
+.c-facts{color:var(--soft)}.c-over>.c-shut{margin-left:auto;color:var(--soft)}.c-why{color:var(--loss);font-weight:700}
+.c-dark{position:absolute;left:10%;top:50%;width:80%;translate:0 -50%;color:var(--soft);font-size:18px;text-align:center}.c-dark b{display:block;color:var(--ink);font:700 23px/1.1 var(--sc)}
 
-/* Выбранная страна */
-.countries article{position:relative;display:flex;flex-direction:column;gap:14px;padding:14px 16px 12px}
-.countries .c-head{display:flex;align-items:center;justify-content:center;gap:12px;margin:0 40px;min-height:44px}.c-head .flag{width:48px;height:32px}
-.countries h2{font-size:28px;line-height:1}.c-head p{margin-top:3px;font-size:15px}
-.countries .turn-to{position:absolute;top:14px;right:4px;width:44px;height:44px;padding:0}.countries .turn-to.back{right:auto;left:4px}
-.turn-to::after{content:"";position:absolute;top:15px;left:13px;width:12px;height:12px;border:solid var(--ink);border-width:3px 3px 0 0;transform:rotate(45deg)}.turn-to.back::after{left:18px;transform:rotate(-135deg)}
-/* Шкала отношений: отметки подписаны, текущее значение — ярлык над ней */
-.ties{padding:26px 10px 0}
-.ties .c-bar{position:relative;display:block;height:10px;border-radius:5px;background:var(--line)}
-.ties i{position:absolute;font-style:normal}
-.ties .c-fill{top:0;height:10px;border-radius:5px;background:var(--gold)}.ties.bad .c-fill{background:var(--bad)}
-.ties .c-tick{top:-3px;width:2px;height:16px;margin-left:-1px;background:#9c8a5c}
-.ties .rival{top:-3px;width:12px;height:12px;margin-left:-9px;border:3px solid var(--paper);border-radius:50%}
-.ties .c-now{bottom:16px;translate:-50% 0;padding:1px 7px;border-radius:7px;background:var(--ink);color:var(--paper);font-size:15px;font-weight:700;white-space:nowrap}
-.ties .c-now::after{content:"";position:absolute;left:50%;top:100%;margin-left:-4px;border:4px solid transparent;border-top-color:var(--ink)}
-.ties.bad .c-now{background:var(--bad)}.ties.bad .c-now::after{border-top-color:var(--bad)}
-.ties .c-marks{position:relative;display:block;height:18px;margin-top:5px;color:var(--soft);font-size:13px}
-.ties .c-marks i{translate:-50% 0;white-space:nowrap}.ties .c-marks .c-low{translate:-10px 0}.ties .c-marks .c-high{translate:calc(-100% + 10px) 0}
-/* Что видно о стране */
-.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;font-size:15px}
-.facts>div>span{display:block;color:var(--soft);font-size:13px}
-.folk{display:flex;flex-wrap:wrap;gap:0 10px}
-.countries .folk button{display:flex;align-items:center;gap:5px;min-height:32px;padding:0}.folk .flag{width:24px;height:16px}
-/* Действия картинками: имя и цена под картинкой */
-.deeds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.countries .deed{position:relative;min-width:0;display:grid;justify-items:center;align-content:start;gap:2px;padding:6px 2px;border-radius:14px;text-align:center;line-height:1.15}
-.deed .sign{width:60px;height:60px}.deed b{font-size:15px}.deed small{color:var(--soft);font-size:13px}
-.deed.shut .sign{opacity:.3;filter:grayscale(1)}.deed.shut b{color:var(--soft)}.deed[aria-disabled]{cursor:default}.deed.ask{color:var(--bad)}
-.countries .deed.on{background:#f1dfb6}.deed.on::after{content:"✓";position:absolute;top:6px;right:12px;color:#7a5206;font-size:20px;font-weight:700}
-.aid{display:flex;align-items:center;gap:12px;font-size:20px}.aid .sign{width:44px;height:44px}.aid b{min-width:44px;text-align:right}.aid .gain{min-width:26px;color:#7a5206;font-size:18px}
-.tied{display:flex;gap:16px}.tied>span{margin-top:7px}.tied>div{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:0 16px}
-.countries .tied button{display:flex;align-items:center;gap:8px;min-height:48px;padding:0}.tied b{font-size:18px}
-.why{position:sticky;bottom:0;padding:8px 0;background:var(--paper);color:var(--bad);text-align:center;white-space:pre-line}.why:empty{margin-top:-14px;padding:0}
-.sea.far p{max-width:320px;padding:20px;color:var(--soft);text-align:center}.sea.far b{display:block;margin-bottom:6px;color:var(--ink);font-size:18px}
-.countries .worlds small{display:block;color:var(--soft);font-size:12px;font-weight:400}
+/* Свиток: страны флагами, знак — что между нами */
+.c-item{position:relative;display:grid;justify-items:center;gap:4px;width:122px;padding:7px 2px 6px;border:0;border-radius:7px;background:none;font-size:16px;line-height:1}
+.c-item>span{position:relative}.c-item .flag{width:57px;height:38px;border-radius:0;box-shadow:0 0 0 1px #3b2408,0 2px 4px #32190066}
+.c-item .pennant{box-shadow:none}
+.c-item .sign{position:absolute;right:-20px;top:-8px;filter:drop-shadow(0 2px 2px #28140080)}
+.c-item:hover{background:#ffecaab3}.c-item.on{background:#ffd86ebf;box-shadow:inset 0 0 0 2px #c8922f}
 
-@media (min-width:1000px){
-  .countries{--map:300px;display:grid;grid-template-columns:minmax(0,1fr) 420px;grid-template-rows:auto auto auto 1fr;gap:10px 28px;padding:0}
-  .worlds{padding:0}.countries .worlds button{font-size:20px}.sea,.worlds,.names{grid-column:1}
-  .sea{border-radius:18px;padding:6px 0}
-  .mark{width:30px;height:30px;margin:-17px 0 0 -17px}.mark .sign{width:24px;height:24px}
-  .label{display:block;position:absolute;translate:-50% -50%;color:#fff;font-size:17px;white-space:nowrap;pointer-events:none;-webkit-text-stroke:4px #1d2b30cc;paint-order:stroke fill}
-  .names{display:block}.names>div{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}.names>div+div{margin-top:6px;padding-top:6px;border-top:1px solid var(--line)}
-  .countries .names button{display:grid;justify-items:center;gap:7px;padding:8px 2px 5px;border-bottom:3px solid transparent;line-height:1.1;font-size:15px;white-space:nowrap}.countries .names button:hover{background:#f1eee3}.countries .names button.on{border-color:var(--gold);font-weight:700}
-  .names span{position:relative}.names .flag{width:54px;height:36px}.names>div+div .flag{width:42px;height:28px}
-  /* Что между нами — кружком на углу флага */
-  .names .sign{position:absolute;right:-18px;bottom:-8px;width:24px;height:24px;padding:3px;border-radius:50%;background:var(--paper);box-shadow:0 1px 3px #1d2b3066}
-  .countries article{grid-area:1/2/-1/3;gap:18px;padding:8px 0 0}
-  .facts{font-size:17px}.facts>div>span{font-size:14px}.deed b{font-size:16px}.deed small{font-size:14px}.ties .c-marks{font-size:14px}
-  .countries .c-head{justify-content:flex-start;margin:0}.countries h2{font-size:36px}.c-head .flag{width:63px;height:42px}
-  .countries .turn-to{display:none}.deeds{grid-template-columns:repeat(4,minmax(0,1fr))}.deed .sign{width:80px;height:80px}.why{text-align:left}
-}
+/* Табличка страны: кто она, шкала, дела картинками */
+.c-plate{display:flex;align-items:center;gap:16px;height:100%}
+.c-who{display:grid;flex:none;gap:18px;width:322px}
+.c-head{display:flex;align-items:center;gap:14px}.c-head .flag{width:75px;height:50px;border-radius:0;box-shadow:0 0 0 1px #3b2408,0 2px 4px #32190066}.c-head .pennant{box-shadow:none}
+.c-head h2{font:700 29px/1 var(--sc)}.c-head p{margin-top:4px;color:var(--soft);font-size:17px}
+.c-scale{padding:0 16px}
+.c-bar{position:relative;display:block;height:12px;border-radius:6px;background:linear-gradient(90deg,#d9c48f,#8fae4c);box-shadow:inset 0 0 0 1px #5a380c99}
+.c-scale.two .c-bar{background:linear-gradient(90deg,#b8482f,#e3cf95 50%,#8fae4c)}
+.c-scale i{position:absolute;font-style:normal}
+.c-tick{top:-3px;width:2px;height:18px;background:#5a3f1a}
+.c-rival{top:0;width:10px;height:10px;margin-left:-6px;border:1.5px solid #fff3d0;border-radius:50%;box-shadow:0 0 0 1px #3b2408}
+.c-now{top:-8px;min-width:36px;height:28px;padding:0 6px;border-radius:14px;translate:-50% 0;background:radial-gradient(circle at 36% 28%,#ffeeb8,#dca53c 62%,#97651a);box-shadow:0 0 0 1.5px #6e430c,0 2px 4px #32190073;font-size:17px;font-weight:700;line-height:28px;text-align:center}
+.c-scale.bad .c-now{background:#a3240f;color:#fff0d0}
+.c-marks{position:relative;display:block;height:16px;margin-top:9px;color:var(--soft);font-size:14px}.c-marks i{translate:-50% 0;white-space:nowrap}
+.c-marks .c-low{translate:-10px 0}.c-marks .c-high{translate:calc(-100% + 14px) 0}
+.deeds{display:flex;flex:1;justify-content:center;gap:2px;min-width:0}
+.deed{position:relative;display:flex;flex:1;flex-direction:column;align-items:center;gap:2px;min-width:0;max-width:136px;padding:6px 2px;border:0;border-radius:8px;background:none;text-align:center}
+.deed .sign{width:78px;height:72px;filter:drop-shadow(0 4px 3px #3c220866)}.deed>b{font-size:16px;line-height:1.05}.deed small{min-height:30px;color:var(--soft);font-size:14px;font-weight:500;line-height:1.08}
+button.deed:hover{background:#ffecaabf}
+.deed.done small{color:var(--gain);font-weight:700}
+.deed.shut .sign{filter:grayscale(1) sepia(.3);opacity:.45}.deed.shut>b{color:#7a6440}.deed[aria-disabled]{cursor:default}
+.deed.on,button.deed.on:hover{background:#ffd86e99;box-shadow:inset 0 0 0 2.5px #c8922f}.deed.on small{color:#7a1f12;font-weight:700}
+.deed.ask,button.deed.ask:hover{background:#a3240f;color:#fff0d0}.deed.ask small{color:#ffd9b0}
+/* Помощь: сумма с «−» и «+» вместо касания картинки */
+.gift-deed{flex:1.3;max-width:150px}.gift-deed .sign{height:58px}
+.gift-deed .acts{gap:2px}.gift-deed .step{width:34px;height:34px;font-size:21px}.gift-deed .step+b{min-width:42px;font-size:18px}.gift-deed small{min-height:0}
+.c-note{align-self:center;max-width:430px;font-size:19px;text-align:center}
+
+/* Нижние таблички */
+.c-order{position:relative;flex:none;width:52px;height:52px}.c-order .sign{width:48px;height:48px}.c-order .flag{position:absolute;right:-2px;bottom:0;width:26px;height:17px;border-radius:0}
+.c-tie{display:flex;align-items:center;gap:6px;font-size:16px}.c-tie+.c-tie{margin-left:auto}.c-tie .sign{width:42px;height:42px}.c-small .flag{width:33px;height:22px;border-radius:0}
+
+/* Телефон: карта, лента флагов, страна, дела, с кем воюет */
+.is-ph .c-page{gap:5px}
+.is-ph .c-map{flex:1 1 230px;min-height:126px;margin:4px 6px}
+.is-ph .at-name{font-size:12px}.is-ph .at-name.big{font-size:14px}.is-ph .at-name .sign{width:28px;height:26px}
+/* Мелкая карта: имена и знаки меньше, чтобы не ложились друг на друга */
+.game .tight .at-name{font-size:10.5px}.game .tight .at-name.big{font-size:12px}.game .tight .sign{width:22px;height:20px}
+.is-ph .c-over{flex:none;gap:6px;padding:0 2px;min-height:0}.is-ph .c-toggle{flex:1;border-radius:20px}.is-ph .c-toggle button{flex:1;height:40px;padding:0}
+.c-mode{flex:none;min-height:40px;margin-left:auto;padding:0 12px;border:0;border-radius:20px;background:#fff6d699;box-shadow:inset 0 0 0 1.5px #8a5a16;font-size:15px}.c-mode.on{background:#7a1f12;color:#ffe9b8}
+.is-ph .c-legend{position:absolute;left:6px;bottom:6px;display:grid;grid-template-columns:auto auto;gap:1px 8px;padding:3px 6px;border-radius:5px;background:#fff1c4e0;font-size:12.5px;line-height:1.05}.is-ph .c-legend i{width:13px;height:10px}
+.c-strip{display:flex;flex:none;gap:2px;overflow-x:auto;scrollbar-width:none;border-bottom:4px double var(--line)}
+.is-ph .c-item{flex:none;width:68px;min-height:52px;padding:6px 1px 3px;font-size:12.5px}.is-ph .c-item .flag{width:39px;height:26px}.is-ph .c-item .sign{right:-15px;width:25px;height:25px}
+.is-ph .c-who{grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;width:auto}
+.is-ph .c-head{gap:8px}.is-ph .c-head .flag{width:42px;height:28px}.is-ph .c-head h2{font-size:20px}.is-ph .c-head p{margin-top:1px;font-size:13px}
+.is-ph .c-scale{padding:6px 12px 0}.is-ph .c-marks{margin-top:8px;font-size:12px}.is-ph .c-marks .c-high{translate:calc(-100% + 8px) 0}
+.is-ph .deeds{display:grid;flex:none;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+.is-ph .deed{max-width:none;padding:3px 1px;gap:0}.is-ph .deed .sign{width:56px;height:46px}.is-ph .deed>b{font-size:15px}.is-ph .deed small{min-height:0;font-size:13px}
+.is-ph .gift-deed .sign{height:30px}.is-ph .gift-deed small{display:none}.is-ph .gift-deed .step{width:40px;height:40px}.is-ph .gift-deed .acts{gap:0}.is-ph .gift-deed .step+b{min-width:36px;font-size:16px}
+.is-ph .c-note{grid-column:1/-1;justify-self:center;padding:14px 4px;font-size:17px}
+.is-ph :is(.c-facts,.c-why){font-size:14.5px;line-height:1.1;text-align:center}
+.c-ties{display:flex;align-items:center;min-height:40px;border-top:1.5px solid #9a6b2899}.is-ph .c-tie{gap:3px;font-size:14px}.is-ph .c-tie .sign{width:28px;height:28px}.c-ties .c-small{min-width:34px;min-height:40px}.is-ph .c-small .flag{width:30px;height:20px}

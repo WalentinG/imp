@@ -1,11 +1,10 @@
-// «Страны»: мелкие части — картинка действия, флаг, число областей в башне, кнопка действия.
+// «Страны»: мелкие части — картинка действия, флаг, кнопка действия.
 import type { Game, GameEvent, PowerId } from '@imp/rules';
-import { provincesHeld, type PoliticsState } from '@imp/rules/modules/politics';
+import type { PoliticsState } from '@imp/rules/modules/politics';
 import type { DiplomacyState } from '@imp/rules/modules/diplomacy';
 import { el } from './dom.ts';
 import type { Draft } from './draft.ts';
 import type { Tie } from './countryTies.ts';
-import { powerName } from './words.ts';
 
 /** Картинки `art/countries/<имя>.webp`; имена — имена приказов. */
 export const SIGNS = ['aid', 'ally', 'colony', 'consulate', 'embassy', 'join', 'pact', 'peace', 'war'] as const;
@@ -25,7 +24,7 @@ export interface Scene {
   /** Открыть страну. */
   go(id: string): void;
   set(draft: Draft): void;
-  /** Сказать под кнопками, почему нельзя. */
+  /** Сказать, почему нельзя. */
   say(text: string): void;
 }
 
@@ -39,18 +38,6 @@ export function flag(scene: Scene, id: string): HTMLElement {
   const node = el('i', { className: 'flag pennant', ariaHidden: 'true' });
   node.style.background = scene.color(id);
   return node;
-}
-
-export const lands = ({ seen, politics }: Scene, id: string): HTMLElement => {
-  const n = provincesHeld(seen.state.settings, politics, id);
-  return el('span', { className: 'lands', role: 'img', title: `области: ${n}`, ariaLabel: `области: ${n}` }, el('b', { textContent: String(n) }));
-};
-
-/** Строка «знак — страны»: с кем воюет, с кем в союзе. Касание страны открывает её. */
-export function row(scene: Scene, name: Sign, label: string, ids: readonly string[]): HTMLElement | null {
-  if (!ids.length) return null;
-  const head = el('span', { role: 'img', title: label, ariaLabel: label }, sign(name));
-  return el('div', { className: 'tied' }, head, el('div', {}, ...ids.map((id) => el('button', { type: 'button', onclick: () => scene.go(id) }, flag(scene, id), el('b', { textContent: powerName(id) }), lands(scene, id)))));
 }
 
 export interface Deed {
@@ -70,7 +57,7 @@ export interface Deed {
 
 export function deed(scene: Scene, { sign: name, label, sub, on = false, why = null, done = false, danger = false, go }: Deed): HTMLButtonElement {
   const shut = !on && (done || !!why);
-  const b = el('button', { type: 'button', className: ['deed', on && 'on', shut && !done && 'shut', danger && 'ask'].filter(Boolean).join(' '), onclick: () => (shut ? scene.say(why ?? '') : go()) },
+  const b = el('button', { type: 'button', className: ['deed', on && 'on', done && 'done', shut && !done && 'shut', danger && 'ask'].filter(Boolean).join(' '), onclick: () => (shut ? scene.say(why ?? '') : go()) },
     sign(name), el('b', { textContent: label }), sub !== undefined && el('small', { textContent: sub }));
   if (on) b.ariaPressed = 'true';
   if (shut) b.ariaDisabled = 'true';

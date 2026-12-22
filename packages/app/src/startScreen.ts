@@ -1,8 +1,6 @@
 // Экран «Начало»: «Продолжить» наверху, номер мира, карта стран, шесть флагов и паспорт выбранной страны.
 import type { PowerId } from '@imp/rules';
-import { mapColor } from './atlas.ts';
-import { countriesMap } from './countriesMap.ts';
-import { countryColors, minorGreys } from './countryColors.ts';
+import { atlasView } from './atlasView.ts';
 import { diplomacy } from './countryOrders.ts';
 import { flag, type Scene } from './countryParts.ts';
 import { button, el, fill } from './dom.ts';
@@ -10,7 +8,7 @@ import { seenOf } from './draft.ts';
 import { endingOf } from './ending.ts';
 import { powerName } from './names.ts';
 import { begin, findWorld, knownWorld, politics, type Found, type Party } from './party.ts';
-import { realmMap } from './realmShapes.ts';
+import { landColor } from './standingView.ts';
 import { accusative, startCountry } from './startCountry.ts';
 
 export interface StartActions {
@@ -58,9 +56,8 @@ export function startScreen(actions: StartActions, number = 1): HTMLElement {
     const first = begin(found, powers[0]!);
     const seen = seenOf(first);
     const held = politics(seen);
-    const colors = countryColors(Object.values(held.owners));
-    const grey = minorGreys(seen.state.settings);
-    const map = realmMap(seen, first.me, false)!;
+    const color = landColor(seen);
+    const map = atlasView();
 
     const draw = (sure = false): void => {
       const me = chosen && powers.includes(chosen) ? chosen : powers[0]!;
@@ -69,7 +66,7 @@ export function startScreen(actions: StartActions, number = 1): HTMLElement {
         chosen = id;
         draw();
       };
-      const scene: Scene = { seen, me, draft: [], state: diplomacy(seen), politics: held, ties: [], color: (who) => mapColor(who) ?? (powers.includes(who) ? colors : grey).get(who) ?? '#8a8f88', go: pick, set() {}, say() {} };
+      const scene: Scene = { seen, me, draft: [], state: diplomacy(seen), politics: held, ties: [], color, go: pick, set() {}, say() {} };
       const item = (id: PowerId): HTMLButtonElement => {
         const b = el('button', { type: 'button', className: id === me ? 'on' : '', title: powerName(id), ariaLabel: powerName(id), onclick: () => pick(id) }, flag(scene, id), el('span', { textContent: powerName(id) }));
         b.ariaPressed = String(id === me);
@@ -79,10 +76,11 @@ export function startScreen(actions: StartActions, number = 1): HTMLElement {
         el('div', { className: 'left' },
           steps(found.number, () => show(Math.max(1, asked - 1)), () => show(found.number + 1)),
           found.number !== asked && el('p', { className: 'soft', textContent: `Мир ${asked} не получился, взят следующий.` }),
-          countriesMap(scene, map, me),
+          el('div', { className: 'sea' }, map.root),
           el('div', { className: 'flags' }, ...powers.map(item))),
         el('div', { className: 'right' }, ...startCountry(scene, first.game, found, me),
           sure ? button(`Стереть запись и начать за ${accusative(powerName(me))}?`, () => actions.start(found, me), 'begin danger') : button(`Новая партия за ${accusative(powerName(me))}`, () => (guarded ? draw(true) : actions.start(found, me)), guarded ? 'begin' : 'begin main')));
+      map.show({ seen, me: first.me, world: 'old', picked: me, color, go: pick });
     };
     draw();
   };

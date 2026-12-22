@@ -1,7 +1,8 @@
 // Власть над Старым Светом: сколько областей у каждой державы и сколько нужно для победы. DOM нет.
-import type { PowerId } from '@imp/rules';
-import { playing, provincesHeld, provincesToWin } from '@imp/rules/modules/politics';
+import type { Game, PowerId } from '@imp/rules';
+import { newWorld, playing, provincesHeld, provincesToWin } from '@imp/rules/modules/politics';
 import { politics, type Party } from './party.ts';
+import { provinceCell } from './places.ts';
 
 export interface PowerStanding {
   readonly id: PowerId;
@@ -31,4 +32,14 @@ export function standing({ game }: Party): Standing {
       state: state.winner === id ? 'won' : !alive.has(id) ? 'fallen' : !state.winner && id === leader ? 'first' : null,
     })),
   };
+}
+
+/** Города областей держав в Старом Свете: их и считает победа. */
+export function heldTowns(seen: Game, me: PowerId, color: (id: string) => string): { x: number; y: number; color: string }[] {
+  const { settings } = seen.state;
+  const far = newWorld(settings);
+  return Object.entries(politics(seen).owners).flatMap(([province, owner]) => {
+    const cell = owner && settings.powers.includes(owner) && !far.has(Number(province)) ? provinceCell(seen, me, Number(province)) : undefined;
+    return cell ? [{ ...cell, color: color(owner!) }] : [];
+  });
 }

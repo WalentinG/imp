@@ -17,28 +17,7 @@
 .end .crest{margin-top:4px}
 .end.fallen .flag,.end.united .flag,.end.resigned .flag{filter:grayscale(.5) sepia(.3) opacity(.85)}
 
-/* Табличка: условие победы и счёт держав в две колонки */
-.standing{display:grid;gap:14px}
-.plate{margin:4px;padding:12px 18px 10px;border:1px solid var(--brass);outline:3px double #c9a45a;outline-offset:3px;border-radius:3px;background:#fbf6e9;box-shadow:0 3px 10px #6b533040;text-align:center}
-.plate h3{font-size:24px}
-.plate>p{margin:5px 0 8px;font:600 17px/1.2 var(--sc);color:#4a3d25}
-.plate ul{display:grid;grid-auto-flow:column;grid-template-rows:repeat(var(--rows),auto);grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px;margin:0;padding:0;list-style:none;text-align:left}
-.plate li{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px dotted #cdb98c;font-size:18px;line-height:1.1}
-.plate li span{flex:1;min-width:0}.plate li small{display:block;color:#6f624a;font-size:14px}
-.plate li b{min-width:2ch;font:700 21px/1 Alegreya,serif;text-align:right}
-.plate li.me span{font-weight:700}
-.plate li.first small,.plate li.won small,.plate li.first b,.plate li.won b{color:#1f6b4c;font-weight:700}
-.plate li.fallen{opacity:.5}.plate li.fallen .flag{filter:grayscale(1)}
-.plate .flag{width:30px;height:20px}
 
-/* Карта: Новый и Старый Свет в одном масштабе на старой бумаге; квадраты — области держав Старого Света */
-.maps{display:flex;align-items:center;gap:4%;padding:10px 12px 6px;border-radius:4px;background:#e8d9b5;box-shadow:inset 0 0 0 1px #cdb98c,inset 0 0 30px #9c7a4459}
-.held{flex:var(--w) 1 0;min-width:0;margin:0;display:grid;justify-items:center;gap:2px}
-.held svg{display:block;width:100%;height:auto;aspect-ratio:var(--r)}
-.held figcaption{font:700 15px/1 var(--sc);color:#6f5a35}
-.held .inner{stroke:#f6edd5;stroke-width:.7;opacity:.8}
-.held .edge{stroke:#5e4a2a;stroke-width:1}.held .edge.mine{stroke:var(--ink);stroke-width:2.6}
-.held .town{fill:#fbf6e9;stroke:#2b2416;stroke-width:.8}
 
 /* События: строки со знаком */
 .parts{display:grid;align-content:start;gap:12px}
@@ -88,17 +67,14 @@
   .report>.leave{order:3;position:sticky;bottom:0;margin-top:auto;padding:10px 12px max(8px,env(safe-area-inset-bottom));background:#f8f2e3 url(art/decor/paper.webp) 0 0/320px}
   .report .title,.report .end{padding-inline:12px}
   .leave .begin{font-size:17px;white-space:nowrap}
-  .plate{padding:10px 12px 8px}.plate ul{gap:0 16px}.plate li{font-size:16px;gap:6px}.plate li small{font-size:13px}.plate .flag{width:26px;height:17px}
 }
 @media (min-width:1000px){
   .report.book{grid-template-rows:minmax(0,1fr) auto}
   .report>.left{grid-area:1/1/3/2;overflow:auto}
   .report>.right{grid-area:1/2/2/3;overflow:auto;padding-right:4px}
   .report>.leave{grid-area:2/2/3/3}
-  .held svg{max-height:calc(100dvh - 590px);width:auto;max-width:100%}
   .title h2{font-size:44px}.title small{font-size:20px}.title .flag{width:78px;height:52px}.crest{width:190px;height:38px}
   .end .framed{--rim:18px;padding:9px}.end .flag{width:180px;height:120px}.end h2{font-size:54px}.end p{font-size:24px}
-  .plate h3{font-size:30px}.plate>p{font-size:20px}.plate li{font-size:21px}.plate .flag{width:39px;height:26px}.plate li b{font-size:25px}
   .part.first .rsay b{font-size:20px}.rsay b{font-size:19px}
   .leave .begin{min-height:60px;font-size:24px}
 }
@@ -106,7 +82,7 @@
 @media (min-width:1000px) and (max-height:980px){
   .end{gap:6px;padding-bottom:6px}.end .framed{--rim:15px;padding:7px}.end .flag{width:144px;height:96px}.end h2{font-size:46px}.end p{font-size:21px}
 }
-@media (min-width:1000px){.report:has(.end) .held svg{max-height:max(200px,100dvh - 760px)}}
+
 
 /* Вкладки итога: на ПК правая страница — ряд значков и прокрутка вкладки; на телефоне ряд прилипает сверху */
 .report>.right .tbook{height:100%}
@@ -117,15 +93,6 @@
 }
 @media (max-width:640px){.report .ttab{flex:1 1 0;justify-content:center;padding:0 2px;gap:0}.report .ttab span,.report .ttab b{display:none}}
 
-/* Гонка к победе (standingView.ts): держава полосой до нужного числа областей, своя выделена */
-.plate h3{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:4px 12px}.plate h3 small{font:500 15px/1.2 Alegreya,serif;color:#6f624a}
-.plate ul.race{display:grid;grid-auto-flow:row;grid-template-columns:1fr;grid-template-rows:none;gap:2px;margin-top:8px}
-.race li,.raxis{display:grid;grid-template-columns:34px minmax(110px,170px) minmax(0,1fr) 30px;gap:10px;padding:3px 6px;border:0;border-radius:8px}
-.race li.me{background:#fdf0d0}
-.rname{display:grid;line-height:1.1}
-.rbar{display:block;height:14px;border-radius:7px;background:#eadcb8;overflow:hidden}.rbar i{display:block;height:100%;border-radius:7px;background:#8f8676}
-.race li.me .rbar i{background:#c8202e}.race li.first .rbar i,.race li.won .rbar i{background:#3f6b3a}
-.raxis{padding-block:0;color:#6f624a;font-size:13px}.raxis>span:nth-child(3){display:flex;justify-content:space-between}
 
 /* Сводка итога (reportSummary.ts): отказы карточками, казна было → стало, наука, события эпохи */
 .report .part.first{gap:6px}
@@ -190,7 +157,7 @@
   .rledger td.nil{display:none}.rledger td[data-l]::before{content:attr(data-l) ' ';color:#6f624a;font-weight:400;font-size:14px}
   .lmeals{grid-template-columns:1fr}
 }
-@media (max-width:640px){.rpurse{grid-template-columns:1fr}.eart{width:96px;height:84px}.race li,.raxis{grid-template-columns:28px minmax(92px,120px) minmax(0,1fr) 24px;gap:6px}.rname small{font-size:12px}}
+@media (max-width:640px){.rpurse{grid-template-columns:1fr}.eart{width:96px;height:84px}}
 /* Итог на ПК: событиям и складу места больше, чем гонке; корешок книги — между ними */
 @media (min-width:1000px){
   .report.book{grid-template-columns:minmax(0,.72fr) minmax(0,1fr);gap:0 44px;background-image:url(art/decor/paper.webp)!important;background-size:320px!important}
@@ -198,7 +165,7 @@
 }
 @media (min-width:1000px) and (max-width:1279px){
   .report.book{gap:0 28px}.report .tbody{grid-template-columns:minmax(0,1fr)}
-  .rpurse{grid-template-columns:1fr}.race li,.raxis{grid-template-columns:34px minmax(0,1.3fr) minmax(0,1fr) 30px;gap:8px}.plate li{font-size:18px}.rname small{display:block}
+  .rpurse{grid-template-columns:1fr}
 }
 
 /* «Склад» в сводке (stockCard): только перемены — товар, на сколько и сколько стало */

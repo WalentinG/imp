@@ -12,8 +12,7 @@
 .start .acts b{min-width:92px;text-align:center;font:700 22px/1 var(--sc)}
 .start .lucky{min-height:38px;margin-left:8px;padding:4px 14px;border:1.5px solid #c9a45a;border-radius:10px;background:#fbf6e9;font:700 16px/1 var(--sc)}
 .start .far{flex-basis:100%;text-align:center;font-size:14px}
-.start .sea{background:none}
-.start .inner{stroke:#f8f2e3}.start .edge{stroke:#9c8a64;stroke-width:1.4}.start .edge.picked{stroke:var(--ink);stroke-width:3.4}
+.start .sea{position:relative;display:grid;place-items:center;height:var(--map);border-radius:4px;background:#f3e1b6 url(art/shell/parch.webp) 50%/cover;box-shadow:0 0 0 2px #7a5420,0 0 0 5px #deb05acc,0 0 0 6px #7a5420;margin:6px}
 .flags{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
 .start .flags button{display:grid;justify-items:center;gap:6px;min-width:0;padding:8px 0 6px;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;font-size:14px;line-height:1.1}
 .flags .flag{width:45px;height:30px}

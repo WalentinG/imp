@@ -1,3 +1,24 @@
-/* «Страны», раздел «Власть» (powerPage.ts). */
-.power{gap:14px}
-.power .plate{background:#fff6d680;border:4px double var(--line);box-shadow:none}
+/* Гонка к победе (standingView.ts): держава полосой до нужного числа областей, своя выделена. «Страны» → «Власть» и итог хода. */
+.pw-race{display:grid;gap:2px 34px;margin:0;padding:0;list-style:none;text-align:left}
+.pw-race li{display:grid;grid-template-columns:42px 122px minmax(0,1fr) 34px;align-items:center;gap:12px;min-height:40px;padding:0 8px;border-radius:5px}
+.pw-race .flag{width:42px;height:28px;border-radius:0;box-shadow:0 0 0 1px #3b2408,0 2px 4px #32190066}
+.pw-name{font-size:18px;font-weight:700;line-height:1}.pw-name small{display:block;margin-top:1px;color:#7a2a12;font-size:14px}
+.pw-bar{height:16px;border-radius:8px;background:#603c1233;box-shadow:inset 0 0 0 1px #5a380c80;overflow:hidden}.pw-bar i{display:block;height:100%;border-radius:8px;box-shadow:inset 0 3px 3px #ffffff59}
+.pw-race b{font-size:23px;text-align:right}
+.pw-race li.me{background:#ffd86e59}.pw-race li.fallen{opacity:.5}.pw-race li.fallen .flag{filter:grayscale(1)}
+
+/* «Страны»: табличка гонки в две колонки, внизу счёт */
+.pw-plate>h2{margin:0 0 8px;font:700 22px/1 var(--sc);text-align:center}
+.pw-plate>.pw-race{grid-auto-flow:column;grid-template-rows:repeat(var(--rows),auto);grid-template-columns:repeat(2,minmax(0,1fr))}
+.countries .pw-race li{cursor:pointer}.countries .pw-race li:hover{background:#ffecaab3}.countries .pw-race li.on{box-shadow:inset 0 0 0 2px #c8922f}
+.pw-tag{display:flex;align-items:center;gap:12px;font-size:17px;line-height:1.15}.pw-tag .ico{width:50px;height:50px;margin:0}.pw-tag .flag{width:54px;height:36px;border-radius:0}.pw-tag b{font-size:27px}
+.pw-title{flex:none;font:700 21px/1.2 var(--sc);text-align:center}
+.is-ph .countries .pw-race li{grid-template-columns:42px 104px minmax(0,1fr) 28px;gap:8px;min-height:40px;padding:0 4px}
+
+/* Итог хода: та же гонка в одну колонку и карта под ней */
+.standing{display:grid;gap:14px}
+.pw-card{margin:4px;padding:12px 14px 10px;border:1px solid var(--brass);outline:3px double #c9a45a;outline-offset:3px;border-radius:3px;background:#fbf6e9;box-shadow:0 3px 10px #6b533040}
+.pw-card h3{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:4px 12px;margin-bottom:6px;font-size:26px}.pw-card h3 small{color:#6f624a;font:500 16px/1.2 Alegreya,serif}
+.game .standing .c-map{flex:none;min-height:0;aspect-ratio:2.35;margin:6px}
+.standing .at-name small{display:none}
+.is-ph .pw-card li{grid-template-columns:36px 96px minmax(0,1fr) 26px;gap:8px;min-height:36px;padding:0 4px}.is-ph .pw-card .flag{width:36px;height:24px}.is-ph .standing .at-name:not(.big){display:none}
