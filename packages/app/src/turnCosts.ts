@@ -5,7 +5,7 @@ import { ARMY, type ArmyState } from '@imp/rules/modules/army';
 import { regimentTarget, upgradeCost } from './bookRows.ts';
 import { countrySpending } from './countryOrders.ts';
 import type { Draft } from './draft.ts';
-import { researchPlanOf } from './researchOrders.ts';
+import { studyCost } from './researchOrders.ts';
 import { bidsCost, tradePlanOf } from './tradeOrders.ts';
 import { worksCost } from './workCost.ts';
 
@@ -20,7 +20,7 @@ const add = (to: Tally, cost: Bundle | Readonly<Record<string, number>>, times =
  */
 export function turnCosts(seen: Game, draft: Draft, me: PowerId): Bundle {
   const total: Tally = {};
-  const study = Object.values(researchPlanOf(seen, draft, me)).reduce((sum, n) => sum + (n ?? 0), 0);
+  const study = studyCost(seen, draft, me);
   add(total, { money: study + bidsCost(seen, draft, me) + countrySpending(seen, draft, me) });
   add(total, tradePlanOf(seen, draft, me).offers as Readonly<Record<string, number>>);
   const regiments = (seen.state.modules[ARMY] as ArmyState).regiments;

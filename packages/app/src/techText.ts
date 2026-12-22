@@ -1,5 +1,7 @@
 // Что даёт наука — словами, по полям её строки в таблице `TECHS`. DOM здесь нет.
-import { TECHS, type TechId } from '@imp/rules/content';
+import { CATCH_UP, TECHS, type TechId } from '@imp/rules/content';
+import type { TechPrice } from '@imp/rules/modules/technology';
+import { turnsWord } from './cellFacts.ts';
 import { word } from './words.ts';
 
 export type TechRow = (typeof TECHS)[TechId];
@@ -43,4 +45,13 @@ export function gives(id: TechId): string {
     t.unions && 'союз держав в империю',
   ].filter(Boolean).join(' · ');
   return rest || 'открывает следующие науки';
+}
+
+/** Почему наука дешевле, по причине на строку: «знают 3 державы −30%», «известна 8 ходов −16%» (У30). */
+export function lessWhy({ knowers: { length: n }, age, less, lessPowers, lessTurns }: TechPrice): string[] {
+  return [
+    n === 1 ? `Знает 1 держава −${lessPowers}%` : `Знают ${n} ${n < 5 ? 'державы' : 'держав'} −${lessPowers}%`,
+    ...(lessTurns ? [`Известна ${turnsWord(age)} −${lessTurns}%`] : []),
+    ...(less < lessPowers + lessTurns ? [`Вместе не больше ${CATCH_UP.max}%`] : []),
+  ];
 }

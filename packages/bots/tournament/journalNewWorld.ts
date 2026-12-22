@@ -13,8 +13,8 @@ import { colonists, duel, raids, seedOf, type Duel } from './newWorld.ts';
 
 /** Раз в столько ходов — строка о державах. */
 const CENSUS = 25;
-/** В четвёртой партии побеждает воин, в пятой — колонизатор с колонией и купленной землёй, в десятой — колонизатор (с Г20а, 21.12.2026; до того 8, 10, 22). */
-export const SHOWN = [4, 5, 10] as const;
+/** В четвёртой партии побеждает воин, в пятой — колонизатор с купленной землёй, в двадцать первой — колонизатор с колонией (с У30, 22.12.2026; до того 4, 5, 10). */
+export const SHOWN = [4, 5, 21] as const;
 
 const said = <T,>(events: readonly GameEvent[], type: string): T[] => events.filter((e) => e.type === type).map((e) => e.data as T);
 

@@ -9,6 +9,7 @@ import { check, seenOf, type Draft } from './draft.ts';
 import { spending } from './economyNeeds.ts';
 import type { Party } from './party.ts';
 import { mostOf, science, stepOf } from './researchOrders.ts';
+import { projectOf } from './scienceSum.ts';
 
 export interface Study {
   /** Цель игрока; одна на партию. */
@@ -61,8 +62,10 @@ export function autoPlan(party: Party): { draft: Draft; cost: number } {
   const waiting = way.filter((id) => !chosen.includes(id) && open(id));
   // Чужие цели и без денег: сперва уступают те, где накоплено меньше.
   const order = (ids: readonly TechId[]): TechId[] => [...ids.filter((id) => way.includes(id)).sort((a, b) => way.indexOf(a) - way.indexOf(b)), ...ids.filter((id) => !way.includes(id))];
+  // У31: у почти открытой или подешевевшей науки спишут меньше наибольшего вклада.
+  const most = (id: TechId): number => projectOf(seen, me, id, mostOf(id)).pay;
   let places = order(chosen);
-  const spare = places.filter((id) => way.includes(id)).reduce((left, id) => Math.max(0, left - mostOf(id)), free);
+  const spare = places.filter((id) => way.includes(id)).reduce((left, id) => Math.max(0, left - most(id)), free);
   const idle = places.filter((id) => !way.includes(id) && spare < stepOf(id)).sort((a, b) => (own.saved[a] ?? 0) - (own.saved[b] ?? 0));
   for (const id of waiting) {
     const full = places.length >= placesOf(own.known);
@@ -73,8 +76,8 @@ export function autoPlan(party: Party): { draft: Draft; cost: number } {
   const plan: Record<string, number> = {};
   let cost = 0;
   for (const id of places) {
-    plan[id] = Math.max(0, Math.min(mostOf(id), Math.floor((free - cost) / stepOf(id)) * stepOf(id)));
-    cost += plan[id]!;
+    plan[id] = most(id) <= free - cost ? mostOf(id) : Math.max(0, Math.floor((free - cost) / stepOf(id)) * stepOf(id));
+    cost += projectOf(seen, me, id, plan[id]!).pay;
   }
   const rest = draft.filter((o) => !(o.power === me && o.order === 'research'));
   const same = Object.keys(plan).length === Object.keys(own.plan).length && Object.keys(plan).every((id) => own.plan[id as TechId] === plan[id]);

@@ -6,13 +6,14 @@ import type { ReadCtx } from '../../engine/index.ts';
 import { STOCK, has, type StockState } from '../stock/api.ts';
 import { TECHNOLOGY, type TechnologyState } from './api.ts';
 import { needsHere, techHere, unfound } from './newWorld.ts';
-import { placesOf } from './progress.ts';
+import { placesOf, projectOf } from './progress.ts';
 
 /** { order: 'research', plan: { sawMill: 40 } } — наука → сколько долларов в ход; {} — снять всё. */
 export function checkResearch(order: Order, ctx: ReadCtx): Verdict {
   const { plan } = order;
   if (typeof plan !== 'object' || plan === null || Array.isArray(plan)) return no('нужен plan: наука → сколько долларов в ход');
-  const science = ctx.read<TechnologyState>(TECHNOLOGY)[order.power]!;
+  const all = ctx.read<TechnologyState>(TECHNOLOGY);
+  const science = all[order.power]!;
   const entries = Object.entries(plan as Record<string, unknown>);
   let total = 0;
   for (const [id, money] of entries) {
@@ -24,7 +25,7 @@ export function checkResearch(order: Order, ctx: ReadCtx): Verdict {
     if (goods) return no(`для ${id} сначала нужно найти в Новом Свете: ${goods.join(' или ')}`);
     if (!Number.isSafeInteger(money) || (money as number) < 0) return no(`число для ${id} не целое или меньше нуля`);
     if ((money as number) * 100 > TECHS[id].price * MAX_PAYMENT) return no(`на ${id} больше пятой части цены за ход`);
-    total += money as number;
+    total += projectOf(all, order.power, id, money as number, ctx.turn).pay;
   }
   if (entries.length > placesOf(science.known)) return no('проектов больше, чем мест');
   return has(ctx.read<StockState>(STOCK), order.power, { money: total }) ? OK : no('не хватает денег');

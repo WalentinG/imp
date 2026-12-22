@@ -7,12 +7,12 @@ import { seenOf, type Draft } from './draft.ts';
 import { isPc } from './fit.ts';
 import { icon } from './icons.ts';
 import type { Party } from './party.ts';
-import { openTechs, researchPlanOf, science, withResearch } from './researchOrders.ts';
+import { openTechs, researchPlanOf, science, studyCost, withResearch } from './researchOrders.ts';
 import { scienceCard } from './scienceCard.ts';
 import { branches, medals, scienceList, scroll, type Choice } from './scienceList.ts';
 import { nameOf, type ScienceScene } from './scienceParts.ts';
 import { goalCard, places, signed } from './sciencePlaces.ts';
-import { cheaperBy, knowersOf, projectOf } from './scienceSum.ts';
+import { projectOf, techPrice } from './scienceSum.ts';
 import { shell, type ShellExits } from './shell.ts';
 import { fact, named } from './shellParts.ts';
 import { techPicture } from './techFace.ts';
@@ -22,7 +22,7 @@ export interface ScienceScreen {
   show(party: Party): void;
 }
 
-const HELP = ['Места слева — что изучаете сейчас: ‹ и › меняют деньги за ход.', 'Флажки — державы, которые науку уже знают. Чем их больше, тем она дешевле вам.', 'Цель ⚑ ведёт к нужной науке, «Авто» заполняет места само.', 'Чем больше накоплено, тем вернее открытие.'];
+const HELP = ['Места слева — что изучаете сейчас: ‹ и › меняют деньги за ход.', 'Флажки — державы, которые науку уже знают. Чем их больше и чем дольше она известна, тем она дешевле вам.', 'Цель ⚑ ведёт к нужной науке, «Авто» заполняет места само.', 'Чем больше накоплено, тем вернее открытие.'];
 
 export function scienceScreen(first: Party, actions: { draft(next: Draft): void; study(next: Study, draft?: Draft): void }, exits: ShellExits): ScienceScreen {
   const view = shell('science-screen', exits);
@@ -40,16 +40,15 @@ export function scienceScreen(first: Party, actions: { draft(next: Draft): void;
   function sceneOf(now: Party): ScienceScene {
     const { me, draft, study: { goal, auto } } = now;
     const seen = seenOf(now);
-    const { known, saved } = science(seen, me);
+    const { known } = science(seen, me);
     const plan = researchPlanOf(seen, draft, me);
     const open = new Set(openTechs(seen, draft, me));
-    const wise = knowersOf(seen, me);
     const scene: ScienceScene = {
-      seen, me, draft, goal, auto, known, saved,
+      seen, me, draft, goal, auto, known,
       overseas: newWorld(seen.state.settings).size > 0,
       state: (id) => (known.includes(id) ? 'known' : id in plan ? 'going' : open.has(id) ? 'open' : 'shut'),
-      knowers: wise,
-      cheaper: (id) => cheaperBy(id, known, wise(id).length),
+      price: (id) => techPrice(seen, me, id),
+      project: (id, money) => projectOf(seen, me, id, money),
       put(id, money) {
         const next = withResearch(seen, draft, me, id, money);
         // Ручная правка выключает «Авто».
@@ -76,8 +75,8 @@ export function scienceScreen(first: Party, actions: { draft(next: Draft): void;
   /** Проект, который откроется вернее прочих. */
   function soon(scene: ScienceScene): (HTMLElement | null)[] | undefined {
     const [best] = (Object.entries(researchPlanOf(scene.seen, scene.draft, scene.me)) as [TechId, number][])
-      .map(([id, money]) => ({ id, ...projectOf(id, money, scene.saved[id] ?? 0, scene.known, scene.knowers(id).length) }))
-      .filter((p) => p.gain > 0).sort((a, b) => b.chance - a.chance);
+      .map(([id, money]) => ({ id, ...scene.project(id, money) }))
+      .filter((p) => p.turns !== null).sort((a, b) => b.chance - a.chance);
     return best && [el('h3', { textContent: 'Скоро' }), el('span', { className: 'sci-soon' }, techPicture(best.id), nameOf(best.id)), el('b', { textContent: `${best.chance}%` })];
   }
 
@@ -99,7 +98,7 @@ export function scienceScreen(first: Party, actions: { draft(next: Draft): void;
       el('div', { className: 'sci-left' }, pc && signed(el('i', { className: 'sci-mark', textContent: '⚑' }), 'Цель'), goalCard(scene), pc && signed(el('img', { src: 'art/shell/m_sci.svg', alt: '' }), 'Изучаются'), places(scene)),
       pc ? scroll(filter, list) : el('div', { className: 'sci-right' }, el('div', { className: 'sci-line' }, looks, el('span', { textContent: 'Авто' }), autoSwitch(now.study)), filter, list));
     const all = TECH_IDS.filter((id) => scene.overseas || !isNewWorldTech(id));
-    const spent = Object.values(researchPlanOf(scene.seen, scene.draft, scene.me)).reduce((sum, n) => sum + (n ?? 0), 0);
+    const spent = studyCost(scene.seen, scene.draft, scene.me);
     view.show(now, {
       title: 'Наука', page, help: HELP,
       left: [

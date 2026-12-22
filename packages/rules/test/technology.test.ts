@@ -2,8 +2,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { TECHS, TECH_IDS, isNewWorldTech, type TechId } from '../src/content/index.ts';
-import { resolveTurn, validate, type Game, type TurnResult } from '../src/index.ts';
-import { duo, research, sci, shelf, solo, stocked, studying, trio, turn, unlucky } from './helpers.ts';
+import { loadGame, resolveTurn, saveGame, seenBy, validate, type Game, type TurnResult } from '../src/index.ts';
+import { playing, type PoliticsState } from '../src/modules/politics/api.ts';
+import { priceOf, projectOf } from '../src/modules/technology/api.ts';
+import { duo, patch, research, sci, shelf, solo, stocked, studying, tec, trio, turn, unlucky } from './helpers.ts';
 
 const P = 'portugal';
 /** Науки без двадцати новых: те — в technologyNewWorld.test.ts. */
@@ -116,13 +118,13 @@ test('У8: один бросок на проект; шанс — вклад к �
   assert.deepEqual(data(idle, 'technology/advanced'), []);
 });
 
-test('У9: каждая другая держава, знающая науку, даёт проекту 1% цены за ход, и без денег; без проекта знания не приходят', () => {
+test('У9: каждая другая держава, знающая науку, даёт проекту 1% сниженной цены за ход, и без денег; без проекта знания не приходят', () => {
   const gains = (plan: object, ...wise: string[]): number[] =>
     data(resolveTurn(wise.reduce((g, power) => studying(g, { known: ['sawMill', 'windSawMill'] }, power), unlucky(studying(trio(), { known: ['sawMill'] }))), [research(plan)]), 'technology/advanced').map((d) => d.gain);
   assert.deepEqual(gains({ windSawMill: 0 }), []);
   assert.deepEqual(gains({ windSawMill: 0 }, 'spain'), [4]);
-  assert.deepEqual(gains({ windSawMill: 0 }, 'spain', 'france'), [8]);
-  assert.deepEqual(gains({ windSawMill: 80 }, 'spain', 'france'), [88]);
+  assert.deepEqual(gains({ windSawMill: 0 }, 'spain', 'france'), [6]); // 2% от 320
+  assert.deepEqual(gains({ windSawMill: 80 }, 'spain', 'france'), [86]);
   assert.deepEqual(gains({}, 'spain', 'france'), []);
 });
 
@@ -139,7 +141,7 @@ test('У11: открытая наука остаётся навсегда, пр�
   const game = studying(solo(), { plan: { sawMill: 40, cropRotation: 0, landEnclosure: 0 }, saved: { sawMill: 360 } });
   const done = resolveTurn(game, []);
   assert.deepEqual(data(done, 'technology/learned'), [{ power: P, tech: 'sawMill' }]);
-  assert.deepEqual(sci(done.game), { known: ['sawMill'], plan: { cropRotation: 0, landEnclosure: 0 }, saved: {} });
+  assert.deepEqual(sci(done.game), { known: ['sawMill'], plan: { cropRotation: 0, landEnclosure: 0 }, saved: {}, since: { sawMill: 1 } });
   const next = resolveTurn(done.game, [research({ cropRotation: 0, landEnclosure: 0, windSawMill: 0 })]);
   assert.deepEqual(data(next, 'engine/orderRejected'), []);
   assert.deepEqual(data(next, 'stock/spent').filter((c) => c.cost.money), []);
@@ -167,4 +169,66 @@ test('У14: technology.known — науки, известные всем с на
   const game = duo({ technology: { known: ['steamInMining', 'sawMill'] } });
   for (const power of [P, 'spain']) assert.deepEqual(sci(game, power).known, ['steamInMining', 'sawMill']);
   assert.throws(() => solo({ technology: { known: ['alchemy'] } }), /нет науки alchemy/);
+});
+
+/** Партия на ходу `turn`. */
+const onTurn = (game: Game, turn: number): Game => ({ ...game, state: { ...game.state, turn } });
+/** Шесть строк науки, где `sawMill` знают первые `n` соперников Португалии, первый — с хода `since`. */
+const wise = (n: number, since = 1) =>
+  Object.fromEntries([P, 'a', 'b', 'c', 'd', 'e'].map((power, i) => [power, { known: i > 0 && i <= n ? (['sawMill'] as TechId[]) : [], plan: {}, saved: {}, since: i === 1 ? { sawMill: since } : { sawMill: since + 5 } }]));
+
+test('У30: наука дешевле на 10% за каждую другую знающую державу и на 2% за ход с первого открытия (не больше 40%), вместе не больше 80%', () => {
+  const less = (n: number, turn: number): number => priceOf(wise(n), P, 'sawMill', turn).less;
+  assert.deepEqual([0, 1, 3, 5].map((n) => less(n, 1)), [0, 10, 30, 50]);
+  assert.deepEqual([0, 1, 3, 5].map((n) => less(n, 11)), [0, 30, 50, 70]);
+  assert.deepEqual([0, 1, 3, 5].map((n) => less(n, 21)), [0, 50, 70, 80]);
+  assert.deepEqual([less(1, 500), less(5, 500)], [50, 80]);
+  assert.deepEqual([priceOf(wise(3), P, 'sawMill', 9).price, priceOf(wise(3), P, 'sawMill', 9).age], [108, 8]); // 200 без 46%
+  // Своё знание скидки не даёт; ход первого открытия — самый ранний из всех.
+  assert.equal(priceOf(wise(1), 'a', 'sawMill', 11).less, 0);
+  assert.equal(priceOf(wise(2, 7), P, 'sawMill', 11).age, 4);
+});
+
+test('У30: скидка не уменьшается: ход открытия записан, павшая держава всё ещё в счёте, а чужим глазам он виден', () => {
+  const first = resolveTurn(studying(unlucky(duo()), { plan: { sawMill: 40 }, saved: { sawMill: 360 } }), []).game;
+  assert.deepEqual(sci(first).since, { sawMill: 1 });
+  assert.equal(priceOf(tec(first), 'spain', 'sawMill', first.state.turn).less, 12);
+  assert.equal(priceOf(tec(seenBy(first, 'spain')), 'spain', 'sawMill', first.state.turn).less, 12);
+  const { politics } = first.state.modules as { politics: { owners: object } };
+  const fallen = patch(first, 'politics', { ...politics, owners: Object.fromEntries(Object.entries(politics.owners).map(([id, owner]) => [id, owner === P ? 'spain' : owner])) });
+  assert.deepEqual(playing(fallen.board, fallen.state.settings, fallen.state.modules.politics as PoliticsState), ['spain']);
+  const next = resolveTurn(fallen, [research({ sawMill: 0 }, 'spain')]).game;
+  assert.equal(priceOf(tec(next), 'spain', 'sawMill', next.state.turn).less, 14);
+});
+
+test('У30: шанс — от сниженной цены; накопленное не пропадает, а хватает его на две новые цены — открытие без вклада', () => {
+  const game = (saved: number, turn: number): Game => onTurn(studying(studying(unlucky(duo()), { plan: { sawMill: 0 }, saved: { sawMill: saved } }), { known: ['sawMill'] }, 'spain'), turn);
+  // 11-й ход: скидка 30%, цена 140, наверняка — 280.
+  assert.deepEqual(data(resolveTurn(game(279, 11), []), 'technology/learned').length, 1); // помощь У9 добирает последний доллар
+  assert.deepEqual(data(resolveTurn(game(300, 11), []), 'technology/learned'), [{ power: P, tech: 'sawMill' }]);
+  assert.equal(sci(resolveTurn(game(270, 11), []).game).saved.sawMill, 271);
+  assert.deepEqual([projectOf(tec(game(0, 11)), P, 'sawMill', 40, 11).of, projectOf(tec(game(0, 1)), P, 'sawMill', 40, 1).of], [280, 360]);
+});
+
+test('У30: старое сохранение без хода открытия открывается; науки в нём — как известные с начала (У14)', () => {
+  const played = turn(studying(duo({ technology: { known: ['cropRotation'] } }), { plan: { sawMill: 40 }, saved: { sawMill: 360 } }));
+  const file = JSON.parse(saveGame(played));
+  delete file.state.modules.technology[P].since;
+  const old = onTurn(loadGame(JSON.stringify(file)), 11);
+  assert.equal(priceOf(tec(old), 'spain', 'sawMill', 11).less, 30);
+  assert.equal(turn(old).state.turn, 12);
+});
+
+test('У31: предел взноса — от полной цены, а списывают не больше, чем нужно для верного открытия', () => {
+  const game = onTurn(studying(studying(unlucky(duo()), { saved: { sawMill: 250 } }), { known: ['sawMill'] }, 'spain'), 11);
+  assert.deepEqual([ok(game, { sawMill: 40 }), ok(game, { sawMill: 41 })], [true, false]);
+  const result = resolveTurn(game, [research({ sawMill: 40 })]);
+  // Наверняка — 280: накоплено 250, помощь 1, нужно ещё 29.
+  assert.deepEqual(data(result, 'stock/spent').map((c) => c.cost.money).filter(Boolean), [29]);
+  assert.deepEqual(data(result, 'technology/learned').length, 1);
+  // С прибавкой У12 нужно меньше; денег на приказ — столько, сколько спишут.
+  const press = studying(game, { known: ['printingPress'] });
+  assert.equal(projectOf(tec(press), P, 'sawMill', 40, 11).pay, 24);
+  assert.equal(ok(stocked(press, { [P]: { money: 24, limit: 0 } }), { sawMill: 40 }), true);
+  assert.equal(ok(stocked(press, { [P]: { money: 23, limit: 0 } }), { sawMill: 40 }), false);
 });

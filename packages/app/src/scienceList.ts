@@ -26,12 +26,12 @@ export interface Choice {
 
 const here = (overseas: boolean): TechId[] => TECH_IDS.filter((id) => overseas || !isNewWorldTech(id));
 
-/** Какие науки в списке и в каком порядке: открытые — сперва те, что из-за чужих знаний дешевле, — потом закрытые, потом изученные. Путь — по шагам. */
+/** Какие науки в списке и в каком порядке: открытые — сперва самые дешёвые по нынешней цене, — потом закрытые, потом изученные. Путь — по шагам. */
 export function listed(scene: ScienceScene, { look, branch }: Choice): TechId[] {
   if (look === 'way') return scene.goal ? pathTo(scene.goal, scene.overseas).filter((id) => !scene.known.includes(id)) : [];
   const ids = here(scene.overseas).filter((id) => !branch || branchOf(id) === branch);
   const of = (state: string): TechId[] => ids.filter((id) => scene.state(id) === state);
-  const open = of('open').sort((a, b) => scene.cheaper(b) - scene.cheaper(a) || TECHS[a].price - TECHS[b].price);
+  const open = of('open').sort((a, b) => scene.price(a).price - scene.price(b).price || scene.price(b).less - scene.price(a).less);
   return look === 'open' ? open : [...open, ...of('shut').sort((a, b) => TECHS[a].tier - TECHS[b].tier), ...of('known')];
 }
 
@@ -61,7 +61,9 @@ function row(scene: ScienceScene, id: TechId, best: boolean): HTMLElement {
 
 export function scienceList(scene: ScienceScene, choice: Choice): HTMLElement {
   const ids = listed(scene, choice);
-  const best = ids.find((id) => scene.state(id) === 'open' && scene.cheaper(id) > 0);
+  // Самая дешёвая из открытых — и только если подешевела: полная цена первой науки — не находка.
+  const first = ids.find((id) => scene.state(id) === 'open');
+  const best = first && scene.price(first).less > 0 ? first : null;
   if (ids.length) return el('div', { className: 'sci-list' }, ...ids.map((id) => row(scene, id, choice.look !== 'way' && id === best)));
   return el('div', { className: 'sci-list' }, choice.look === 'way' ? emptyNote('Наука', 'Выберите цель: ⚑ у любой науки') : emptyNote('Наука', 'Здесь сейчас нечего изучать'));
 }

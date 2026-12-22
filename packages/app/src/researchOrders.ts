@@ -4,6 +4,7 @@ import type { Game, Order, PowerId, Verdict } from '@imp/rules';
 import { MAX_PAYMENT, TECHS, TECH_IDS, type TechId } from '@imp/rules/content';
 import { TECHNOLOGY, type ResearchPlan, type Science, type TechnologyState } from '@imp/rules/modules/technology';
 import { check, type Draft } from './draft.ts';
+import { projectOf } from './scienceSum.ts';
 
 type Table = Readonly<Record<string, number>>;
 
@@ -16,7 +17,12 @@ const same = (a: Table, b: Table): boolean => Object.keys(a).length === Object.k
 /** План науки на этот ход: из черновика, а без приказа — тот, что помнит движок. */
 export const researchPlanOf = (seen: Game, draft: Draft, me: PowerId): ResearchPlan => (given(draft, me)?.plan ?? science(seen, me).plan) as ResearchPlan;
 
-/** Шаг вклада и самый большой вклад за ход: двадцатая и пятая часть цены (У5). */
+/** Сколько спишут за каждый проект плана: не больше, чем нужно для верного открытия (У31). */
+export const studyBill = (seen: Game, draft: Draft, me: PowerId): [TechId, number][] =>
+  (Object.entries(researchPlanOf(seen, draft, me)) as [TechId, number][]).map(([id, money]) => [id, projectOf(seen, me, id, money).pay]);
+export const studyCost = (seen: Game, draft: Draft, me: PowerId): number => studyBill(seen, draft, me).reduce((sum, [, n]) => sum + n, 0);
+
+/** Шаг вклада и самый большой вклад за ход: двадцатая и пятая часть полной цены (У5). */
 export const stepOf = (tech: TechId): number => TECHS[tech].price / 20;
 export const mostOf = (tech: TechId): number => (TECHS[tech].price * MAX_PAYMENT) / 100;
 

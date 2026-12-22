@@ -7,8 +7,8 @@ import { titled } from './economyParts.ts';
 import { icon } from './icons.ts';
 import { checkResearch, mostOf, researchPlanOf, stepOf } from './researchOrders.ts';
 import { goalPath, pathAround } from './sciencePath.ts';
-import { cost, flags, lens, nameOf, type ScienceScene } from './scienceParts.ts';
-import { projectOf, type Project } from './scienceSum.ts';
+import { cost, flags, lens, lessSign, price, nameOf, type ScienceScene } from './scienceParts.ts';
+import type { Project } from './scienceSum.ts';
 import { heading, named } from './shellParts.ts';
 import { techPicture } from './techFace.ts';
 import { gives } from './techText.ts';
@@ -36,7 +36,7 @@ function bar({ was, of, gain }: Project): HTMLElement {
 }
 
 /** `short` — для телефона, в одну строку. */
-export const forecast = ({ chance, turns }: Project, short = false): string => (turns === null ? 'стоит: нет вклада' : turns === 1 ? 'откроется в этот ход' : `шанс ${chance}% · ${short ? '≤' : 'самое долгое'} ${turnsWord(turns)}`);
+export const forecast = ({ chance, turns, pay }: Project, short = false): string => (turns === null ? 'стоит: нет вклада' : turns === 1 ? `откроется в этот ход${short || !pay ? '' : ` за ${pay}`}` : `шанс ${chance}% · ${short ? '≤' : 'самое долгое'} ${turnsWord(turns)}`);
 
 /** «‹ деньги за ход ›». */
 function pay(scene: ScienceScene, id: TechId, money: number): HTMLElement {
@@ -51,11 +51,11 @@ function pay(scene: ScienceScene, id: TechId, money: number): HTMLElement {
 }
 
 function place(scene: ScienceScene, id: TechId, money: number): HTMLElement {
-  const project = projectOf(id, money, scene.saved[id] ?? 0, scene.known, scene.knowers(id).length);
+  const project = scene.project(id, money);
   const face = named(button('', () => scene.look(id), 'sci-body'), nameOf(id));
   face.append(techPicture(id), el('span', { className: 'sci-say' },
-    el('b', { textContent: nameOf(id) }), el('span', { className: 'sh-pc', textContent: titled(gives(id)) }), bar(project), ...['sh-pc', 'sh-ph'].map((look) => el('small', { className: project.gain ? look : `${look} sci-idle`, textContent: forecast(project, look === 'sh-ph') }))));
-  return el('div', { className: 'sci-place' }, face, el('div', { className: 'sci-money' }, pay(scene, id, money), project.help > 0 && el('small', { className: 'sci-help' }, flags(scene, id), `+${project.help} в ход`)), el('div', { className: 'sci-two' }, cross(`Снять проект: ${nameOf(id)}`, () => scene.put(id, null)), lens(scene, id)));
+    el('b', { textContent: nameOf(id) }), el('span', { className: 'sh-pc', textContent: titled(gives(id)) }), bar(project), ...['sh-pc', 'sh-ph'].map((look) => el('small', { className: project.turns !== null ? look : `${look} sci-idle`, textContent: forecast(project, look === 'sh-ph') }))));
+  return el('div', { className: 'sci-place' }, face, el('div', { className: 'sci-money' }, pay(scene, id, money), el('small', { className: 'sci-help' }, price(scene, id), lessSign(scene, id), flags(scene, id))), el('div', { className: 'sci-two' }, cross(`Снять проект: ${nameOf(id)}`, () => scene.put(id, null)), lens(scene, id)));
 }
 
 /** Наука, которая добавит ещё место; все места открыты — `undefined`. */

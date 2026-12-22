@@ -8,8 +8,11 @@ import type { Battle, Built, Caught, Landing, Lost } from '../src/modules/navy/a
 import { admiral } from './admiral.ts';
 import { arm } from './helpers.ts';
 import { islands } from './islands.ts';
-import { SEEDS, TURNS, playWar, tally, type War } from './journalWar.ts';
+import { TURNS, playWar, tally, type War } from './journalWar.ts';
 import { said } from './lands.ts';
+
+/** Номера партий; до У30 (22.12.2026) — 1, 2 и 3: перехват бывает не в каждой. */
+export const SEEDS = [2, 3, 4] as const;
 
 const total = (goods: Bundle): number => GOODS.reduce((sum, good) => sum + (goods[good] ?? 0), 0);
 const count = <T,>(list: readonly T[], test: (x: T) => boolean): number => list.filter(test).length;

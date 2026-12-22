@@ -13,7 +13,9 @@ import { titled } from './economyParts.ts';
 import { orderText } from './orderWords.ts';
 import type { Party } from './party.ts';
 import { orderSign } from './reportSigns.ts';
-import { researchPlanOf } from './researchOrders.ts';
+import { studyBill } from './researchOrders.ts';
+import { techPrice } from './scienceSum.ts';
+import type { TechPrice } from '@imp/rules/modules/technology';
 import { trade, tradePlanOf } from './tradeOrders.ts';
 import { tally, total, type Coin } from './turnMoney.ts';
 import { PARTS, orderPart, type Section } from './turnParts.ts';
@@ -111,8 +113,9 @@ export function turnPlan(party: Party): TurnPlan {
   const hiring = [...lessons, ...hires.filter(([o]) => orderPart(o) === 'production').map(([, r]) => r)];
   const troops = hires.filter(([o]) => orderPart(o) === 'forces').map(([, r]) => r);
   const works = own.filter((o) => typeof o.unit === 'string').map((o) => row(o, 'civilians'));
-  const science = Object.entries(researchPlanOf(seen, draft, me)).filter(([, money]) => money > 0)
-    .map(([tech, money]): PlanRow => ({ sign: `tech:${tech}`, text: titled(word('tech', tech)), cost: { money }, item: 'technology' }));
+  const cheap = ({ price, full, less }: TechPrice): string => (less ? ` · цена ${price} вместо ${full}, −${less}%` : '');
+  const science = studyBill(seen, draft, me).filter(([, money]) => money > 0)
+    .map(([tech, money]): PlanRow => ({ sign: `tech:${tech}`, text: `${titled(word('tech', tech))}${cheap(techPrice(seen, me, tech))}`, cost: { money }, item: 'technology' }));
   const prices = trade(seen).prices as Readonly<Record<string, number>>;
   const { bids, offers } = tradePlanOf(seen, draft, me);
   const market = [

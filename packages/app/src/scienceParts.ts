@@ -1,10 +1,12 @@
 // Мелочи экрана «Наука»: сцена, картинка в рамке, флажки знающих держав, цена с выгодой, кнопки «Подробнее» и «Цель», ряд наук со стрелками. Вид — science.css.
 import type { Game, PowerId } from '@imp/rules';
-import { TECHS, type TechId } from '@imp/rules/content';
+import type { TechId } from '@imp/rules/content';
+import type { TechPrice } from '@imp/rules/modules/technology';
 import { button, el } from './dom.ts';
 import type { Draft } from './draft.ts';
 import { titled } from './economyParts.ts';
 import { powerName } from './names.ts';
+import type { Project } from './scienceSum.ts';
 import { named } from './shellParts.ts';
 import { techPicture } from './techFace.ts';
 import { word } from './words.ts';
@@ -21,11 +23,11 @@ export interface ScienceScene {
   /** Есть ли в партии Новый Свет: от этого зависит, что науке нужно прежде. */
   readonly overseas: boolean;
   readonly known: readonly TechId[];
-  readonly saved: Readonly<Partial<Record<TechId, number>>>;
   state(id: TechId): TechState;
-  /** Державы, которые науку уже знают; своей нет. */
-  knowers(id: TechId): readonly PowerId[];
-  cheaper(id: TechId): number;
+  /** Цена для своей державы: старая, новая, кто знает и из чего скидка. */
+  price(id: TechId): TechPrice;
+  /** Числа проекта при вкладе `money` за ход. */
+  project(id: TechId, money: number): Project;
   /** Вклад за ход; `null` — снять проект. При «Авто» выключает его. */
   put(id: TechId, money: number | null): void;
   /** Сделать целью или снять цель. */
@@ -41,18 +43,27 @@ export const plain = (reason: string): string => titled(reason.replace(/для [
 
 /** Кто науку уже изучил: флажки, как в оригинале. Никто — `null`. */
 export function flags(scene: ScienceScene, id: TechId): HTMLElement | null {
-  const who = scene.knowers(id);
+  const who = scene.price(id).knowers;
   if (!who.length) return null;
   const node = named(el('span', { className: 'sci-flags' }, ...who.map((p) => el('img', { src: `art/flags/${p}.svg`, alt: '' }))), `Уже знают: ${who.map(powerName).join(', ')}`);
   node.role = 'img';
   return node;
 }
 
-/** Цена, флажки и выгода от чужих знаний. */
-export function cost(scene: ScienceScene, id: TechId): HTMLElement {
-  const less = scene.cheaper(id);
-  return el('span', { className: 'sci-cost' }, el('b', { textContent: String(TECHS[id].price) }), flags(scene, id), less > 0 && el('small', { textContent: `дешевле на ${less}%` }));
+/** «200 120»: старая цена мелко и зачёркнута, новая крупно. Скидки нет или наука уже своя — одна полная. */
+export function price(scene: ScienceScene, id: TechId): HTMLElement {
+  const { full, price: now, less } = scene.price(id);
+  const cheap = less > 0 && scene.state(id) !== 'known';
+  return named(el('span', { className: 'sci-price' }, cheap && el('s', { textContent: String(full) }), el('b', { textContent: String(cheap ? now : full) })), cheap ? `Цена ${now} вместо ${full}` : `Цена ${full}`);
 }
+
+/** «−40%»; скидки нет или наука уже своя — ничего. */
+export const lessSign = (scene: ScienceScene, id: TechId): HTMLElement | false =>
+  scene.state(id) !== 'known' && scene.price(id).less > 0 && el('small', { textContent: `−${scene.price(id).less}%` });
+
+/** Цена, флажки знающих и скидка. */
+export const cost = (scene: ScienceScene, id: TechId): HTMLElement =>
+  el('span', { className: 'sci-cost' }, price(scene, id), el('span', { className: 'sci-less' }, flags(scene, id), lessSign(scene, id)));
 
 export function lens(scene: ScienceScene, id: TechId): HTMLElement {
   const b = named(button('', () => scene.look(id), 'sci-lens'), `Подробнее: ${nameOf(id)}`);

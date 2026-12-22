@@ -1,12 +1,12 @@
-// Приёмка части 7ж: три воина с союзниками и три дипломата-заступника, 150 ходов, партии 1, 2 и 3
+// Приёмка части 7ж: три воина с союзниками и три дипломата-заступника, 150 ходов, партии 2, 3 и 11
 // («Свод правил — договоры», раздел 11). Журнал — npm run journal:treaties.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { loadGame, saveGame, type GameEvent } from '../src/index.ts';
 import type { Call, Declared } from '../src/modules/diplomacy/api.ts';
 import { sameJournal } from './journalHashes.ts';
-import { DEFENDERS, playTreaties, treatiesJournal } from './journalTreaties.ts';
-import { SEEDS, TURNS } from './journalWar.ts';
+import { DEFENDERS, SEEDS, playTreaties, treatiesJournal } from './journalTreaties.ts';
+import { TURNS } from './journalWar.ts';
 import { said } from './lands.ts';
 
 const games = SEEDS.map((seed) => playTreaties(seed));

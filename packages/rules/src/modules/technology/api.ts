@@ -4,8 +4,8 @@
 import type { DeepReadonly, GameEvent, PowerId } from '../../core/index.ts';
 import { CARRY, GUNS, MAX_BIDS, START_FORT, TECHS, TECH_IDS, levelWithoutScience, type Good, type GunKind, type RecipeId, type RegimentKind, type ShipKind, type Tech, type TechId, type WorkerLevel } from '../../content/index.ts';
 
-/** У2, У13: сколько проектов держава ведёт одновременно. */
-export { placesOf } from './progress.ts';
+/** Места (У2, У13), цена для отставшего (У30) и числа проекта (У8, У9, У12, У31). */
+export { placesOf, priceOf, projectOf, type Project, type TechPrice } from './progress.ts';
 
 export const TECHNOLOGY = 'technology';
 
@@ -19,6 +19,8 @@ export interface Science {
   plan: ResearchPlan;
   /** Накопленный вклад по проектам плана; чего нет — ноль. */
   saved: Partial<Record<TechId, number>>;
+  /** У30: ход, на котором держава открыла науку; чего здесь нет — известно с начала партии. */
+  since?: Partial<Record<TechId, number>>;
 }
 export type TechnologyState = Record<PowerId, Science>;
 
@@ -26,7 +28,7 @@ export type TechnologyState = Record<PowerId, Science>;
 export interface Advanced {
   readonly power: PowerId;
   readonly tech: TechId;
-  /** Сколько долларов списал склад. */
+  /** Сколько долларов списал склад (У31). */
   readonly paid: number;
   /** Вклад хода: деньги с прибавкой У12 и чужие знания У9. */
   readonly gain: number;

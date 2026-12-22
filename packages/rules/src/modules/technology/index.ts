@@ -1,4 +1,4 @@
-// technology — наука державы (У1–У14). Фаза 0: запоминает план и просит у склада деньги на каждый проект.
+// technology — наука державы (У1–У14, У30, У31). Фаза 0: запоминает план и просит у склада деньги на каждый проект.
 // Фаза research: вклад, бросок, открытие или накопление. Проверка приказа — checks.ts, числа проекта — progress.ts.
 //
 // Настройки: modules.technology = { known: ['sawMill', …], extra: { spain: ['ironMining'] } } — что все державы
@@ -12,7 +12,7 @@ import { claim, granted } from '../stock/api.ts';
 import { TECHNOLOGY, type Advanced, type Learned, type ResearchPlan, type Science, type TechnologyState } from './api.ts';
 import { checkResearch } from './checks.ts';
 import { techHere } from './newWorld.ts';
-import { gainOf, restOf } from './progress.ts';
+import { projectOf } from './progress.ts';
 
 export interface TechnologySettings {
   readonly known?: readonly TechId[];
@@ -35,7 +35,7 @@ export const technology = defineModule<TechnologyState>({
   orders: ifPlaying({ research: checkResearch }),
 
   phases: {
-    orders: ({ self, orders, board, settings, read }) => {
+    orders: ({ self, orders, board, settings, turn, read }) => {
       const state = { ...self } as TechnologyState;
       const events: GameEvent[] = [];
       const first = (power: PowerId): Order | undefined => orders.find((o) => o.power === power);
@@ -48,34 +48,36 @@ export const technology = defineModule<TechnologyState>({
           const saved = Object.fromEntries(Object.entries(state[power]!.saved).filter(([id]) => id in plan));
           state[power] = { ...state[power]!, plan, saved };
         }
-        for (const [id, money] of projects(state[power]!.plan)) if (money) events.push(claim(claimId(power, id), power, { money }));
+        for (const [id, money] of projects(state[power]!.plan)) {
+          const { pay } = projectOf(state, power, id, money, turn);
+          if (pay) events.push(claim(claimId(power, id), power, { money: pay }));
+        }
       }
       return { state, events };
     },
 
-    research: ({ self, events, board, settings, read, rng }) => {
+    research: ({ self, events, board, settings, turn, read, rng }) => {
       const state = { ...self } as TechnologyState;
       const powers = playing(board, settings, read<PoliticsState>(POLITICS));
       const out: GameEvent[] = [];
       for (const power of powers) {
         // У10: что известно самой державе и другим, берётся из self — на начало фазы.
-        const { known } = self[power]!;
         const next = structuredClone(self[power]!) as Science;
         for (const [tech, money] of projects(self[power]!.plan)) {
-          const paid = granted(events, claimId(power, tech)) ? money : 0;
-          const others = powers.filter((p) => self[p]!.known.includes(tech)).length;
-          const gain = gainOf(tech, paid, known, others);
-          if (!gain) continue;
-          const before = next.saved[tech] ?? 0;
-          if (rng.int(restOf(tech, before)) < gain) {
+          const { was, of, pay, gain } = projectOf(self, power, tech, granted(events, claimId(power, tech)) ? money : 0, turn);
+          // Цена упала так, что накопленного хватает, — открытие без вклада и броска (У30).
+          const sure = was + gain >= of;
+          if (!gain && !sure) continue;
+          if (sure || rng.int(of - was) < gain) {
             next.known.push(tech);
+            next.since = { ...next.since, [tech]: turn };
             delete next.plan[tech];
             delete next.saved[tech];
             out.push({ type: 'technology/learned', data: { power, tech } satisfies Learned });
           } else {
-            const saved = before + gain;
+            const saved = was + gain;
             next.saved[tech] = saved;
-            out.push({ type: 'technology/advanced', data: { power, tech, paid, gain, saved } satisfies Advanced });
+            out.push({ type: 'technology/advanced', data: { power, tech, paid: pay, gain, saved } satisfies Advanced });
           }
         }
         state[power] = next;

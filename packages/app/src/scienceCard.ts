@@ -8,18 +8,17 @@ import { waits } from './scienceList.ts';
 import { needsOf, pathAround } from './sciencePath.ts';
 import { cost, nameOf, plain, techCoin, type ScienceScene } from './scienceParts.ts';
 import { forecast } from './sciencePlaces.ts';
-import { projectOf } from './scienceSum.ts';
+import { gives, lessWhy } from './techText.ts';
 import { named } from './shellParts.ts';
 import { techPicture } from './techFace.ts';
-import { gives } from './techText.ts';
 
-/** Кто знает: флаг и имя; помощь — словами правила У9. */
+/** Кто знает: флаг и имя; почему дешевле — словами, по причине на строку (У30). */
 function wise(scene: ScienceScene, id: TechId): HTMLElement {
-  const who = scene.knowers(id);
-  const less = scene.cheaper(id);
+  const cost = scene.price(id);
+  const who = cost.knowers;
   return el('div', { className: 'sci-wise' }, el('h3', { textContent: 'Уже изучили' }),
     who.length ? el('div', {}, ...who.map((p) => el('span', {}, el('img', { src: `art/flags/${p}.svg`, alt: '' }), powerName(p)))) : el('p', { textContent: 'Пока никто из держав' }),
-    scene.state(id) !== 'known' && el('p', { textContent: who.length ? `Их знания помогают каждый ход: вам дешевле на ${less}%` : 'Чем больше держав её знает, тем дешевле она вам' }));
+    scene.state(id) !== 'known' && (who.length ? el('p', { className: 'sci-why' }, ...lessWhy(cost).map((text) => el('span', { textContent: text }))) : el('p', { textContent: 'Чем больше держав её знает и чем дольше, тем дешевле она вам' })));
 }
 
 function row(scene: ScienceScene, title: string, ids: readonly TechId[]): HTMLElement | false {
@@ -35,13 +34,13 @@ export function scienceCard(scene: ScienceScene, id: TechId, close: () => void):
   const state = scene.state(id);
   const start = state === 'open' ? startOf(seen, draft, me, id) : null;
   const pay = state === 'going' ? (researchPlanOf(seen, draft, me)[id] ?? 0) : start && 'money' in start ? start.money : null;
-  const project = pay === null ? null : projectOf(id, pay, scene.saved[id] ?? 0, known, scene.knowers(id).length);
-  const say = state === 'known' ? 'Изучена' : state === 'shut' ? titled(waits(scene, id)) : project ? `${pay} за ход: ${forecast(project)}${project.help ? `, помощь держав +${project.help} в ход` : ''}` : start && 'reason' in start ? plain(start.reason) : '';
+  const project = pay === null ? null : scene.project(id, pay);
+  const say = state === 'known' ? 'Изучена' : state === 'shut' ? titled(waits(scene, id)) : project ? `${project.pay} за ход: ${forecast(project)}${project.help ? `, помощь держав +${project.help} в ход` : ''}` : start && 'reason' in start ? plain(start.reason) : '';
   const act = (text: string, go: () => void, look = 'sh-gold'): HTMLElement => button(text, () => (close(), go()), look);
   const shut = named(button('×', close, 'sci-x'), 'Закрыть');
   const sheet = el('div', { className: 'sci-win', role: 'dialog', ariaModal: 'true', ariaLabel: nameOf(id) },
     shut,
-    el('div', { className: 'sci-top' }, techPicture(id), el('div', {}, el('h2', { textContent: nameOf(id) }), el('p', { textContent: titled(gives(id)) }), el('p', { className: project?.gain ? 'sci-state' : 'sci-state no', textContent: say })), state !== 'known' && cost(scene, id)),
+    el('div', { className: 'sci-top' }, techPicture(id), el('div', {}, el('h2', { textContent: nameOf(id) }), el('p', { textContent: titled(gives(id)) }), el('p', { className: project && project.turns !== null ? 'sci-state' : 'sci-state no', textContent: say })), state !== 'known' && cost(scene, id)),
     wise(scene, id),
     row(scene, 'Сперва нужно', needsOf(id, overseas)),
     row(scene, 'Ведёт к', pathAround(id, known, overseas).after),

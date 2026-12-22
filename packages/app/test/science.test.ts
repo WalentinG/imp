@@ -8,11 +8,12 @@ import { TECHNOLOGY, type Advanced, type TechnologyState } from '@imp/rules/modu
 import { PURSE, autoPlan, leftTo, pathTo, scienceMoney, studied } from '../src/autoStudy.ts';
 import { seenOf } from '../src/draft.ts';
 import { begin, endTurn, loadParty, saveParty, type Party } from '../src/party.ts';
-import { science } from '../src/researchOrders.ts';
+import { science, studyCost } from '../src/researchOrders.ts';
 import { listed } from '../src/scienceList.ts';
 import { pathAround } from '../src/sciencePath.ts';
 import type { ScienceScene, TechState } from '../src/scienceParts.ts';
-import { cheaperBy, knowersOf, projectOf } from '../src/scienceSum.ts';
+import { projectOf, techPrice } from '../src/scienceSum.ts';
+import { lessWhy } from '../src/techText.ts';
 import { findWorld } from './world.ts';
 
 const start = (): Party => {
@@ -99,16 +100,16 @@ function wise(tech: TechId, n: number, mine: readonly TechId[] = []): Party {
   return { ...party, game: { ...party.game, state: { ...party.game.state, modules: { ...party.game.state.modules, [TECHNOLOGY]: all } } } };
 }
 
-test('У9, У12: помощь чужих знаний, вклад и срок проекта на экране — те же, что посчитает движок; чужие науки игроку видны', () => {
+test('У9, У12, У30, У31: цена, вклад, списанное и срок проекта на экране — те же, что посчитает движок; чужие науки игроку видны', () => {
   const tech: TechId = 'moneyLending';
   let compared = 0;
   for (const [n, mine] of [[0, []], [3, []], [5, ['sawMill', 'printingPress']]] as const) for (const money of [0, 80]) {
     let party = wise(tech, n, [...TECHS[tech].needs, ...mine]);
     const seen = seenOf(party);
-    assert.equal(knowersOf(seen, party.me)(tech).length, n);
-    const { known } = science(seen, party.me);
-    const project = projectOf(tech, money, 0, known, n);
-    assert.equal(project.help, (n * TECHS[tech].price) / 100);
+    const project = projectOf(seen, party.me, tech, money);
+    assert.equal(project.knowers.length, n);
+    assert.equal(project.price, (TECHS[tech].price * (100 - 10 * n)) / 100);
+    assert.equal(project.help, Math.round((n * project.price) / 100));
     if (!project.gain) {
       assert.equal(project.turns, null);
       continue;
@@ -117,7 +118,7 @@ test('У9, У12: помощь чужих знаний, вклад и срок п
     const moved = party.events.find((e) => e.type === 'technology/advanced' && (e.data as Advanced).power === party.me)?.data as Advanced | undefined;
     if (moved) {
       compared++;
-      assert.equal(moved.gain, project.gain, `знают ${n}, вклад ${money}`);
+      assert.deepEqual([moved.gain, moved.paid], [project.gain, project.pay], `знают ${n}, вклад ${money}`);
     }
     if (money && n === 5) {
       for (let turn = 1; turn < project.turns! && !science(seenOf(party), party.me).known.includes(tech); turn++) party = endTurn(withMoney(party, 5000));
@@ -127,14 +128,30 @@ test('У9, У12: помощь чужих знаний, вклад и срок п
   assert.ok(compared >= 3, String(compared));
 });
 
-test('У9: чем больше держав знает науку, тем она дешевле; прибавка к деньгам У12 долю чужой помощи уменьшает', () => {
-  assert.deepEqual([0, 1, 2, 5].map((n) => cheaperBy('landEnclosure', [], n)), [0, 5, 9, 20]);
-  assert.ok(cheaperBy('landEnclosure', ['printingPress'], 5) < 20);
+test('У30: чем больше держав знает науку и чем дольше, тем она дешевле; причины — словами', () => {
+  const at = (n: number, turn = 1) => {
+    const party = wise('sawMill', n);
+    return techPrice(seenOf({ ...party, game: { ...party.game, state: { ...party.game.state, turn } } }), party.me, 'sawMill');
+  };
+  assert.deepEqual([0, 1, 3, 5].map((n) => at(n).price), [200, 180, 140, 100]);
+  assert.deepEqual([1, 9, 21, 60].map((turn) => at(3, turn).less), [30, 46, 70, 70]);
+  assert.deepEqual(lessWhy(at(3, 9)), ['Знают 3 державы −30%', 'Известна 8 ходов −16%']);
+  assert.deepEqual(lessWhy(at(5, 60)), ['Знают 5 держав −50%', 'Известна 59 ходов −40%', 'Вместе не больше 80%']);
+  assert.deepEqual(lessWhy(at(1)), ['Знает 1 держава −10%']);
 });
 
-test('Наука: в списке сперва открытые, из них — самые дешёвые из-за чужих знаний, потом закрытые, потом изученные; путь — по шагам до цели', () => {
+test('У31: на последний взнос экран откладывает столько, сколько спишет движок', () => {
+  let party = wise('sawMill', 5);
+  const tech = party.game.state.modules[TECHNOLOGY] as TechnologyState;
+  const own = { ...tech[party.me]!, plan: { sawMill: 40 }, saved: { sawMill: 180 } };
+  party = { ...party, game: { ...party.game, state: { ...party.game.state, modules: { ...party.game.state.modules, [TECHNOLOGY]: { ...tech, [party.me]: own } } } } };
+  assert.equal(studyCost(seenOf(party), [], party.me), projectOf(seenOf(party), party.me, 'sawMill', 40).pay);
+  assert.equal(studyCost(seenOf(party), [], party.me), 15);
+});
+
+test('Наука: в списке сперва открытые, из них — самые дешёвые по нынешней цене, потом закрытые, потом изученные; путь — по шагам до цели', () => {
   const states: Record<string, TechState> = { sawMill: 'known', landEnclosure: 'open', superiorHullDesign: 'open', moneyLending: 'open' };
-  const scene = { overseas: false, goal: 'modernForts', known: ['sawMill'], state: (id: TechId) => states[id] ?? 'shut', cheaper: (id: TechId) => (id === 'moneyLending' ? 9 : id === 'superiorHullDesign' ? 5 : 0) } as unknown as ScienceScene;
+  const scene = { overseas: false, goal: 'modernForts', known: ['sawMill'], state: (id: TechId) => states[id] ?? 'shut', price: (id: TechId) => ({ price: id === 'moneyLending' ? 120 : id === 'superiorHullDesign' ? 160 : 200, less: 0 }) } as unknown as ScienceScene;
   const all = listed(scene, { look: 'all', branch: null });
   assert.deepEqual(all.slice(0, 3), ['moneyLending', 'superiorHullDesign', 'landEnclosure']);
   assert.equal(all.at(-1), 'sawMill');

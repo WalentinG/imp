@@ -5,7 +5,7 @@ import { countrySpending } from './countryOrders.ts';
 import type { Draft } from './draft.ts';
 import { shelfOf, spending } from './economyNeeds.ts';
 import { salesIncome } from './quickSale.ts';
-import { researchPlanOf } from './researchOrders.ts';
+import { studyCost } from './researchOrders.ts';
 import { bidsCost } from './tradeOrders.ts';
 
 /** Что вычтено из казны заранее: наука, заявки рынка, «Страны» и прочее (работы, найм). */
@@ -25,7 +25,7 @@ export interface Purse {
 export function purseOf(seen: Game, draft: Draft, me: PowerId): Purse {
   const treasury = shelfOf(seen, me).money;
   const asked = spending(seen, draft, me).money ?? 0;
-  const science = Object.values(researchPlanOf(seen, draft, me)).reduce((sum, n) => sum + (n ?? 0), 0);
+  const science = studyCost(seen, draft, me);
   const market = bidsCost(seen, draft, me);
   const countries = countrySpending(seen, draft, me);
   const parts: [Held, number][] = [['science', science], ['market', market], ['countries', countries], ['other', asked - science - market - countries]];

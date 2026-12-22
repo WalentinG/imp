@@ -1,7 +1,7 @@
 // Какие науки учить: начатое бот держит, свободные места занимает тем, в чём отстал от соседей, потом — по своему списку.
 import { validate, type Game, type Order, type PowerId } from '@imp/rules';
 import { MAX_PAYMENT, REGIMENTS, REGIMENT_KINDS, TECHS, TECH_IDS, type TechId } from '@imp/rules/content';
-import { placesOf, regimentOpen, type ResearchPlan } from '@imp/rules/modules/technology';
+import { placesOf, priceOf, projectOf, regimentOpen, type ResearchPlan } from '@imp/rules/modules/technology';
 import type { Character } from '../character.ts';
 import { landed, settles } from './estates.ts';
 import { sails } from './overseas.ts';
@@ -18,10 +18,15 @@ const list = (...goals: readonly TechId[]): TechId[] => [...new Set(goals.flatMa
 
 /** К чему бот идёт: дороги — они удваивают всё, что возят по суше (Ъ56), еда и форты, первая пушка, печатный станок, пехота со сталью, дальше — прочие военные. */
 const GOALS: readonly TechId[] = ['roadConstruction', 'landEnclosure', 'mineEngineering', 'animalHusbandry', 'seedDrill', 'horseArtillery', 'printingPress', 'bayonet', 'weaponCraftsmanship', 'moldboardPlow', 'artilleryTactics', 'siegeEngineering', 'explosives', 'diplomaticExpertise', 'empireBuilding'];
-const CHEAP = [...TECH_IDS].sort((a, b) => TECHS[a].price - TECHS[b].price);
-const LAND = list(...GOALS, ...CHEAP);
+const LAND = list(...GOALS);
 /** Кому плыть, тому раньше всего шлюп и галеон, потом фрегат. */
-const SEA = list('navigation', 'convoying', ...GOALS.slice(0, 7), 'advancedHullDesign', ...GOALS, ...CHEAP);
+const SEA = list('navigation', 'convoying', ...GOALS.slice(0, 7), 'advancedHullDesign', ...GOALS);
+
+/** Науки от дешёвых к дорогим — по нынешней цене для державы (У30). */
+function cheapest(game: Game, power: PowerId, ids: readonly TechId[]): TechId[] {
+  const price = new Map(ids.map((id) => [id, priceOf(tec(game), power, id, game.state.turn).price]));
+  return [...ids].sort((a, b) => price.get(a)! - price.get(b)!);
+}
 
 /** Ъ15: науки, которыми соседи открыли виды полков и кораблей, а держава ещё нет, — с предшественниками. Корабли — только кому плыть. */
 function behind(game: Game, power: PowerId): TechId[] {
@@ -29,7 +34,7 @@ function behind(game: Game, power: PowerId): TechId[] {
   const fleet = seaward(game, power);
   const ours = provincesOf(game, power).flatMap((p) => neighboursOf(game.board, p)).map((p) => pol(game).owners[p]);
   const near = powersOf(game).filter((p) => p !== power && (fleet || ours.includes(p)));
-  return list(...near.flatMap((p) => tec(game)[p]!.known).filter((id) => !known.includes(id) && (TECHS[id].regiment || (fleet && TECHS[id].ship))).sort((a, b) => TECHS[a].price - TECHS[b].price));
+  return list(...cheapest(game, power, near.flatMap((p) => tec(game)[p]!.known).filter((id) => !known.includes(id) && (TECHS[id].regiment || (fleet && TECHS[id].ship)))));
 }
 
 /** Есть ли держава, до которой по суше не дойти: тогда нужен флот. */
@@ -57,15 +62,18 @@ export function study(game: Game, power: PowerId, character: Character, goal?: T
   const begun = TECH_IDS.filter((id) => id in plan);
   // Й47, Й48: наук Нового Света на картах без него нет, а где он есть, часть ждёт находки: закрытую науку проверка не пустит и с нулём.
   const open = (id: TechId): boolean => validate(game, { power, order: 'research', plan: { [id]: 0 } }).ok;
-  const fresh = [...new Set([...(goal ? path(goal) : []), ...steel(game, power), ...behind(game, power), ...estates(game, power, character), ...favourites(game, power, character), ...hulls(game, power), ...(seaward(game, power) ? SEA : LAND)])]
+  const fresh = [...new Set([...(goal ? path(goal) : []), ...steel(game, power), ...behind(game, power), ...estates(game, power, character), ...favourites(game, power, character), ...hulls(game, power), ...(seaward(game, power) ? SEA : LAND), ...list(...cheapest(game, power, TECH_IDS))])]
     .filter((id) => !known.includes(id) && !(id in plan) && open(id))
     .slice(0, Math.max(0, placesOf(known) - begun.length));
   const next: ResearchPlan = { ...plan };
   let cost = 0;
   for (const id of [...begun, ...fresh]) {
-    const pay = (TECHS[id].price * MAX_PAYMENT) / 100;
-    next[id] = shelf(game, power).money - cost - pay >= PURSE && cost + pay <= budget ? pay : 0;
-    cost += next[id]!;
+    const most = (TECHS[id].price * MAX_PAYMENT) / 100;
+    // У31: спишут не больше, чем нужно для верного открытия, — столько бот и откладывает.
+    const { pay } = projectOf(tec(game), power, id, most, game.state.turn);
+    const paid = shelf(game, power).money - cost - pay >= PURSE && cost + pay <= budget;
+    next[id] = paid ? most : 0;
+    if (paid) cost += pay;
   }
   const orders = fresh.length || begun.some((id) => next[id] !== plan[id]) ? [{ power, order: 'research', plan: next }] : [];
   return { orders, cost };

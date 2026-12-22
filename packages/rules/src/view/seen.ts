@@ -43,7 +43,7 @@ function hidden(power: PowerId, sight: Sight): Readonly<Record<string, (part: ne
     [TRADE]: (trade: TradeState) => ({ ...trade, plans: others(trade.plans, () => ({ bids: {}, offers: {} })) }),
     [TRANSPORT]: ({ split, used }: TransportState) => ({ split: others<TransportState['split'][string]>(split, () => null), used: others(used, () => 0) }),
     [DIPLOMACY]: (diplomacy: DiplomacyState) => ({ ...diplomacy, aid: others(diplomacy.aid, () => ({})) }),
-    [TECHNOLOGY]: (science: TechnologyState) => others(science, ({ known }) => ({ known, plan: {}, saved: {} })),
+    [TECHNOLOGY]: (science: TechnologyState) => others(science, ({ plan: _, saved: __, ...open }) => ({ ...open, plan: {}, saved: {} })),
     [NAVY]: ({ ships }: NavyState) => ({ ships: ships.filter(sight.ship).map((s) => (s.owner === power || !s.mission ? s : { ...s, mission: AT_ANCHOR })) }),
     // Г31: держава знает только то, что разведала сама; чужую разведку не видно, как и в viewFor.
     [CIVILIANS]: (land: CiviliansState) => ({

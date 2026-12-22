@@ -11,8 +11,8 @@ import { countOf } from './economyOrders.ts';
 import { titled } from './economyParts.ts';
 import { unitName, workName } from './names.ts';
 import { provinceName } from './places.ts';
-import { researchPlanOf, science } from './researchOrders.ts';
-import { knowersOf, projectOf } from './scienceSum.ts';
+import { researchPlanOf } from './researchOrders.ts';
+import { projectOf } from './scienceSum.ts';
 import { signOf } from './tapActions.ts';
 import { describe, specOf } from './unitOrders.ts';
 import { word } from './words.ts';
@@ -65,12 +65,10 @@ function works(seen: Game, draft: Draft, me: PowerId): Ahead[] {
 
 /** Наука плана: накоплено, вклад хода с прибавкой (У12), шанс хода и срок, когда открытие наверняка (У8). С чужими знаниями (У9): числа те же, что на экране «Наука»; «≈» — деньги урежет склад. */
 export function studiesOf(seen: Game, me: PowerId, plan: Readonly<Record<string, number | undefined>>): Ahead[] {
-  const own = science(seen, me);
-  const knowers = knowersOf(seen, me);
   return Object.entries(plan).filter(([, pay]) => (pay ?? 0) > 0).map(([id, pay]) => {
     const tech = id as TechId;
-    const { was, of, gain, chance, turns } = projectOf(tech, pay!, own.saved[tech] ?? 0, own.known, knowers(tech).length);
-    return { sign: `tech:${tech}`, title: titled(word('tech', tech)), note: `вклад ${pay} · шанс ≈ ${chance}% · наверняка через ${turnsWord(turns ?? 1)}`, tab: 'Наука' as const, bar: { was, will: Math.min(of, was + gain), of } };
+    const { was, of, gain, chance, turns, price, less, pay: paid } = projectOf(seen, me, tech, pay!);
+    return { sign: `tech:${tech}`, title: titled(word('tech', tech)), note: `${less ? `цена ${price} (−${less}%) · ` : ''}вклад ${paid} · шанс ≈ ${chance}% · наверняка через ${turnsWord(turns ?? 1)}`, tab: 'Наука' as const, bar: { was, will: Math.min(of, was + gain), of } };
   });
 }
 

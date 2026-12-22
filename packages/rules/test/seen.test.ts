@@ -24,6 +24,7 @@ const busy = ((): Game => {
   const part = (id: string): any => game.state.modules[id];
   game = patch(game, 'diplomacy', { ...part('diplomacy'), aid: { ...part('diplomacy').aid, [ME]: { alba: 100 }, spain: { alba: 500 } } });
   game = patch(game, 'transport', { split: { ...part('transport').split, [ME]: { timber: 1 }, spain: { timber: 2 } }, used: { ...part('transport').used, [ME]: 1, spain: 2 } });
+  game = patch(game, 'technology', { ...part('technology'), france: { ...part('technology').france, plan: { hussars: 100 }, saved: { hussars: 60 } } });
   return game;
 })();
 
