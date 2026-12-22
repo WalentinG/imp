@@ -64,7 +64,7 @@ function drawWork(name,width,height,bottom,k){
  ctx.drawImage(spriteAt(item,w*k*live.zoom*live.dpr),-w/2,bottom-h,w,h)
 }
 const WORKS={
- road(k){shade(0,8,13,3);drawWork('roadwork',28,20,8,k)},
+ road(k){shade(0,8,13,3);drawWork('roadwork',28,24,8,k)},
  port(k){shade(0,8,13,3);drawWork('portwork',27,21,10,k)},
  prospect(k){shade(1,8.500,13,3);drawWork('camp',27,21,10,k)}
 };
