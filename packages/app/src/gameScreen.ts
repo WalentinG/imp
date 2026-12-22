@@ -1,4 +1,4 @@
-// Экран партии: открытая вкладка, а под ней рамка со значками — вкладки и конец хода; страна и казна — в правой панели карты, вне карты — табличкой справа. На широком экране рамка и карточка лежат поверх карты.
+// Экран партии: карта или экран меню на каркасе (`shell.ts`), под ними меню-лента (`menuRibbon.ts`) — одна на всех. Страна и казна — в правой панели карты, на экранах — на верхней ленте каркаса.
 import { spotlight } from './spotlight.ts';
 import { POLITICS, capitalOf, provincesHeld, provincesToWin, type PoliticsState } from '@imp/rules/modules/politics';
 import type { Study } from './autoStudy.ts';
@@ -12,15 +12,19 @@ import { button, el, fill } from './dom.ts';
 import { seenOf, type Draft } from './draft.ts';
 import { economyScreen } from './economyScreen.ts';
 import { endingOf } from './ending.ts';
+import { fit } from './fit.ts';
 import { gameMenu } from './gameMenu.ts';
+import { haulScreen } from './haulScreen.ts';
 import { icon } from './icons.ts';
 import { mapView } from './mapView.ts';
 import { marketScreen } from './marketScreen.ts';
+import { menuRibbon, TABS, type Tab } from './menuRibbon.ts';
 import { powerName } from './names.ts';
 import { politics, type Party } from './party.ts';
 import { purseOf } from './purse.ts';
 import { reportScreen } from './reportScreen.ts';
 import { scienceScreen } from './scienceScreen.ts';
+import { watchHot, type ShellExits } from './shell.ts';
 import { sidePanel } from './sidePanel.ts';
 import { play } from './soundPlayer.ts';
 import type { Sound } from './sounds.ts';
@@ -30,10 +34,11 @@ import { foodWindow } from './foodWindow.ts';
 import { battleFront } from './battleFront.ts';
 import { turnStart } from './turnStart.ts';
 
-/** Вкладки первой версии; первая — карта с карточкой клетки, у остальных своя панель в `panes`. «Книги» среди них нет: её разделы — кнопки в карточке своей столицы. */
-const TABS: readonly string[] = ['Карта', 'Хозяйство', 'Рынок', 'Наука', 'Страны'];
-/** Звук вкладки: «Хозяйство» — завод, «Рынок» — гул торга, «Страны» — печать; прочие — страница. */
-const TAB_SOUND: Readonly<Record<string, Sound>> = { Хозяйство: 'factory', Рынок: 'market', Страны: 'seal' };
+/** Открыта карта или экран меню. */
+type Place = 'Карта' | Tab;
+const placeOf = (name: string | undefined): Place => TABS.find((tab) => tab === name) ?? 'Карта';
+/** Звук вкладки: «Перевозка» — волны, «Хозяйство» — завод, «Рынок» — гул торга, «Страны» — печать; прочие — страница. */
+const TAB_SOUND: Readonly<Record<string, Sound>> = { Перевозка: 'waves', Хозяйство: 'factory', Рынок: 'market', Страны: 'seal' };
 
 export interface GameActions {
   /** Считает ход и возвращает новую партию. */
@@ -51,28 +56,29 @@ export interface GameActions {
 }
 
 export function gameScreen(party: Party, actions: GameActions): HTMLElement {
-  const top = el('header');
   /** То же на узком телефоне: строка наверху. */
   const strip = el('header', { className: 'strip' });
-  const map = mapView((...tap) => card.pick(...tap), () => [strip, side.tools, dock, card.root]);
-  const card = cellCard(party, { realm: (x, y) => realm(x, y), draft: (next) => show(actions.setDraft(next)), rest: (names) => show(actions.setResting(names)), sleep: (names) => show(actions.setAsleep(names)), mark: map.mark, focus: map.focus, menu: map.menu, waiting: (count) => ((idle = count), label()), supply: (where) => (where === 'make' && economy.make(), open(TABS.indexOf(where === 'make' ? 'Хозяйство' : 'Рынок'))),
+  const map = mapView((...tap) => card.pick(...tap), () => [strip, side.tools, ribbon.root, card.root]);
+  const card = cellCard(party, { realm: (x, y) => realm(x, y), draft: (next) => show(actions.setDraft(next)), rest: (names) => show(actions.setResting(names)), sleep: (names) => show(actions.setAsleep(names)), mark: map.mark, focus: map.focus, menu: map.menu, waiting: (count) => ((idle = count), wait()), supply: (where) => (where === 'make' && economy.make(), open(where === 'make' ? 'Хозяйство' : 'Рынок')),
     hire: (key) => hire(key === 'ships' ? 'Флот' : 'Армия'),
     goTo: ({ where, good }) => {
       const name = where === 'make' ? 'Хозяйство' : 'Рынок';
       if (where === 'make') economy.make();
-      open(TABS.indexOf(name));
+      open(name);
       requestAnimationFrame(() => spotlight(panes[name]!.root, good));
     } });
-  const economy = economyScreen(party, { draft: (next) => show(actions.setDraft(next)), market: () => open(TABS.indexOf('Рынок')), land: (worker) => (open(0), card.call(worker)), food: () => void root.append(foodWindow(last, { haul: () => openHolds(last), land: (worker) => (open(0), card.call(worker)), look })), haul: () => openHolds(last) });
-  const market = marketScreen(party, { draft: (next) => show(actions.setDraft(next)), holds: () => openHolds(last) });
-  const science = scienceScreen(party, { draft: (next) => show(actions.setDraft(next)), study: (next, draft) => show(actions.setStudy(next, draft)) });
-  const countries = countriesScreen(party, { draft: (next) => show(actions.setDraft(next)) });
+  const exits: ShellExits = { back: () => (play('page'), open('Карта')), report: () => result.open(last) };
+  const freight = haulScreen({ draft: (next) => show(actions.setDraft(next)), holds: () => openHolds(last) }, exits);
+  const economy = economyScreen(party, { draft: (next) => show(actions.setDraft(next)), market: () => open('Рынок'), land: (worker) => (open('Карта'), card.call(worker)), food: () => void root.append(foodWindow(last, { haul: () => openHolds(last), land: (worker) => (open('Карта'), card.call(worker)), look })), haul: () => openHolds(last) }, exits);
+  const market = marketScreen(party, { draft: (next) => show(actions.setDraft(next)), holds: () => openHolds(last) }, exits);
+  const science = scienceScreen(party, { draft: (next) => show(actions.setDraft(next)), study: (next, draft) => show(actions.setStudy(next, draft)) }, exits);
+  const countries = countriesScreen(party, { draft: (next) => show(actions.setDraft(next)) }, exits);
   /** «Нанять ›»: «Хозяйство», раздел «Найма». */
-  const hire = (section: 'Армия' | 'Флот' | 'Отряды'): void => (tome.close(), economy.hire(section), open(TABS.indexOf('Хозяйство')));
+  const hire = (section: 'Армия' | 'Флот' | 'Отряды'): void => (tome.close(), economy.hire(section), open('Хозяйство'));
   const tome = bookSheet();
-  const look = (x: number, y: number): void => (tome.close(), open(0), card.look(x, y));
+  const look = (x: number, y: number): void => (tome.close(), open('Карта'), card.look(x, y));
   const front = battleFront((sheet) => root.append(sheet));
-  const call = (kind: string): void => (tome.close(), open(0), card.call(kind));
+  const call = (kind: string): void => (tome.close(), open('Карта'), card.call(kind));
   const book = bookScreen(party, { draft: (next) => show(actions.setDraft(next)), look, sleep: (names) => show(actions.setAsleep(names)), hire, call }, [landsPage({ look, call })]);
   /** «Державы» — со счёта областей: это гонка к победе. */
   const powers = powersPage();
@@ -96,11 +102,11 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
     })));
   }
   /** Панели вкладок по имени. */
-  const panes: Readonly<Record<string, { root: HTMLElement; show(now: Party): void }>> = { Хозяйство: economy, Рынок: market, Наука: science, Страны: countries };
+  const panes: Readonly<Record<string, { root: HTMLElement; show(now: Party): void }>> = { Перевозка: freight, Хозяйство: economy, Рынок: market, Наука: science, Страны: countries };
   // Итог хода (часть 10) открывается сам после хода; строка итога ведёт на клетку или вкладку.
   const result = reportScreen({
     go(line) {
-      open(line.cell ? 0 : Math.max(0, TABS.indexOf(line.tab ?? '')));
+      open(line.cell ? 'Карта' : placeOf(line.tab));
       if (line.cell) card.look(line.cell.x, line.cell.y);
     },
     toStart: actions.toStart,
@@ -109,9 +115,8 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
   const menu = gameMenu({ toStart: actions.toStart, resign: () => (show(actions.resign()), result.open(last)) });
   let last = party;
   let idle = 0;
-  const badge = el('b');
   // «Закончить ход» сперва открывает лист «Конец хода»: что будет и во что обойдётся; ход — его кнопкой.
-  const finish = (): void => (open(0), show(actions.endTurn()), result.open(last));
+  const finish = (): void => (open('Карта'), show(actions.endTurn()), result.open(last));
   const sheet = turnSheet();
   /** Окно «Трюмы» поверх экрана; `after` — кто ещё перерисуется с новой партией. */
   const openHolds = (now: Party, after?: (next: Party) => void): void => void root.append(holdsWindow(now, (next) => {
@@ -120,40 +125,23 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
     after?.(changed);
     return changed;
   }));
-  const end = button('', () => (play('page'), sheet.open(last, { waiters: card.waiters().map((w) => ({ ...w, go: () => (open(0), w.go()) })), go: finish, wait: () => open(0), look: (cell) => (open(0), card.look(cell.x, cell.y)), fix: (to) => (to === 'yard' ? hire('Флот') : open(TABS.indexOf(to))), draft: (next) => (show(actions.setDraft(next)), last), holds: openHolds })), 'turn');
-  end.append(el('img', { src: 'art/frame/turn.svg', alt: '' }), badge);
-  /** Конец хода; кружок — сколько отрядов, полков и кораблей ждут приказа. */
-  function label(): void {
-    const over = endingOf(last) !== null;
-    end.disabled = over;
-    badge.hidden = over || !idle;
-    badge.textContent = String(idle);
-    end.title = end.ariaLabel = over ? 'Партия окончена' : idle ? `Закончить ход, ждут приказа: ${idle}` : 'Закончить ход';
-  }
+  const ribbon = menuRibbon((name) => (tab !== name && play(TAB_SOUND[name] ?? 'page'), open(name)), () => (play('page'), sheet.open(last, { waiters: card.waiters().map((w) => ({ ...w, go: () => (open('Карта'), w.go()) })), go: finish, wait: () => open('Карта'), look: (cell) => (open('Карта'), card.look(cell.x, cell.y)), fix: (to) => (to === 'yard' ? hire('Флот') : open(placeOf(to))), draft: (next) => (show(actions.setDraft(next)), last), holds: openHolds })));
+  /** Часы: сколько отрядов, полков и кораблей ждут приказа. */
+  const wait = (): void => ribbon.turn(idle, endingOf(last) !== null);
 
-  const tabs = el('nav');
   /** Вкладки, отставшие от партии: скрытая считается, только когда её открывают. */
   const stale = new Set<string>();
-  let tab = '';
+  let tab: Place = 'Карта';
   const refresh = (): void => {
     if (stale.delete(tab)) panes[tab]?.show(last);
   };
-  const open = (index: number): void => {
-    tab = TABS[index]!;
-    [...tabs.children].forEach((item, i) => {
-      item.classList.toggle('on', i === index);
-      item.ariaCurrent = i === index ? 'page' : null;
-    });
-    map.root.hidden = side.root.hidden = index !== 0;
-    for (const [name, pane] of Object.entries(panes)) pane.root.hidden = name !== tab;
+  const open = (to: Place): void => {
+    tab = to;
+    ribbon.mark(to === 'Карта' ? null : to);
+    map.root.hidden = side.root.hidden = strip.hidden = to !== 'Карта';
+    for (const [name, pane] of Object.entries(panes)) pane.root.hidden = name !== to;
     refresh();
   };
-  TABS.forEach((name, i) => {
-    const item = button('', () => (tab !== name && play(TAB_SOUND[name] ?? 'page'), open(i)));
-    item.title = item.ariaLabel = name;
-    item.append(icon(name)!);
-    tabs.append(item);
-  });
 
   function show(now: Party): void {
     const { game, me } = (last = now);
@@ -177,7 +165,7 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
       return b;
     };
     const sums = (): HTMLElement[] => [score(), sum('money', String(money), income ? `казна: ${money}, продажи хода дадут ещё +${income}` : `казна: ${money}`, money < 0 ? 'owe' : '', income)];
-    for (const line of [top, strip]) line.replaceChildren(who(), ...sums());
+    strip.replaceChildren(who(), ...sums());
     side.realm(powerName(me), flag, `${game.state.year} год · ход ${game.state.turn}`, sums());
     map.show(game, me, now.draft);
     map.mark({ battles: front.spots(now), hits: front.hits(now) });
@@ -192,11 +180,10 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
     if (at) card.look(at.x, at.y);
     else map.home();
   }, report: () => result.open(last), menu: () => menu.open(last) });
-  // Рамка со вкладками одна и та же на всех вкладках: страна и казна вне карты — отдельной табличкой справа, на месте правой панели карты.
-  const dock = el('footer', { className: 'dock framed' }, tabs, end);
-  const purse = el('aside', { className: 'purse framed' }, top);
-  const root = el('main', { className: 'game' }, map.root, ...Object.values(panes).map((pane) => pane.root), side.root, strip, dock, purse, result.root, tome.root, menu.root, sheet.root);
-  open(0);
+  const root = el('main', { className: 'game' }, map.root, ...Object.values(panes).map((pane) => pane.root), side.root, strip, ribbon.root, result.root, tome.root, menu.root, sheet.root);
+  watchHot(root);
+  fit(root, () => show(last));
+  open('Карта');
   show(party);
   if (endingOf(party)) result.open(party);
   return root;

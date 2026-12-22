@@ -13,6 +13,9 @@ import { seenOf, type Draft } from './draft.ts';
 import type { Party } from './party.ts';
 import { realmMap, type RealmMap } from './realmShapes.ts';
 import { realmsOf } from './tribes.ts';
+import { play } from './soundPlayer.ts';
+import { powerPage } from './powerPage.ts';
+import { shell, type ShellExits } from './shell.ts';
 import { powerName } from './words.ts';
 
 export interface CountriesScreen {
@@ -20,8 +23,11 @@ export interface CountriesScreen {
   show(party: Party): void;
 }
 
-export function countriesScreen(first: Party, actions: { draft(next: Draft): void }): CountriesScreen {
-  const root = el('section', { className: 'countries' });
+export function countriesScreen(first: Party, actions: { draft(next: Draft): void }, exits: ShellExits): CountriesScreen {
+  const view = shell('countries-screen', exits);
+  let party = first;
+  let section: 'Договоры' | 'Власть' = 'Договоры';
+  const sheet = el('div', { className: 'countries' });
   let overseas = false;
   /** Кто открыт в каждом Свете. */
   const picked = { old: first.me, new: '' };
@@ -31,7 +37,23 @@ export function countriesScreen(first: Party, actions: { draft(next: Draft): voi
   /** Контуры на этот ход: черновик их не меняет. */
   let maps: { old?: RealmMap | null; new?: RealmMap | null } = {};
 
-  function show(party: Party): void {
+  /** Раздел: «Договоры» — здесь, «Власть» — powerPage.ts. */
+  function show(now: Party): void {
+    party = now;
+    const go = (to: typeof section) => (): void => {
+      if (to !== section) play('page');
+      section = to;
+      show(party);
+    };
+    if (section === 'Договоры') deals(now);
+    view.show(now, {
+      title: section,
+      sections: [{ name: 'Договоры', sign: 'Страны', on: section === 'Договоры', go: go('Договоры') }, { name: 'Власть', sign: 'capital', on: section === 'Власть', go: go('Власть') }],
+      ...(section === 'Власть' ? powerPage(now) : { page: sheet, help: ['Коснитесь страны на карте или её флага.', 'Под картинкой действия — его цена или чего не хватает.', 'Война спросит ещё раз.'] }),
+    });
+  }
+
+  function deals(party: Party): void {
     if (party.game !== turn) [asking, maps] = [null, {}];
     turn = party.game;
     const { me, draft } = party;
@@ -86,7 +108,7 @@ export function countriesScreen(first: Party, actions: { draft(next: Draft): voi
     const list = (ids: readonly string[]): HTMLElement | false => ids.length > 0 && el('div', {}, ...ids.map(item));
 
     const map = (maps[side] ??= realmMap(seen, me, overseas));
-    fill(root,
+    fill(sheet,
       realms.overseas && el('div', { className: 'worlds' }, world('Старый Свет', false), world('Новый Свет', true)),
       map ? countriesMap(scene, map, id) : el('div', { className: 'sea far' }, el('p', {}, el('b', { textContent: 'Новый Свет ещё не открыт' }), 'Отправьте корабль к его берегу — здесь появятся его земли и племена')),
       el('div', { className: 'names' }, ...(overseas ? [list(tribes)] : [list([me, ...powers]), list(realms.minors)])),
@@ -95,5 +117,5 @@ export function countriesScreen(first: Party, actions: { draft(next: Draft): voi
   }
 
   show(first);
-  return { root, show };
+  return { root: view.root, show };
 }

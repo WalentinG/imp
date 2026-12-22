@@ -12,6 +12,7 @@ import { openTechs, researchPlanOf, science } from './researchOrders.ts';
 import { progress, scienceCard } from './scienceCard.ts';
 import { scienceTree } from './scienceTree.ts';
 import { BRANCHES, BRANCH_SIGN, branchOf, chainsOf, techPicture, type Branch } from './techFace.ts';
+import { shell, type Section, type ShellExits } from './shell.ts';
 import { word } from './words.ts';
 
 export interface ScienceScreen {
@@ -19,8 +20,9 @@ export interface ScienceScreen {
   show(party: Party): void;
 }
 
-export function scienceScreen(first: Party, actions: { draft(next: Draft): void; study(next: Study, draft?: Draft): void }): ScienceScreen {
-  const root = el('section', { className: 'eco book science' });
+export function scienceScreen(first: Party, actions: { draft(next: Draft): void; study(next: Study, draft?: Draft): void }, exits: ShellExits): ScienceScreen {
+  const view = shell('science-screen', exits);
+  const sheet = el('div', { className: 'eco book science' });
   let party = first;
   let chosen: TechId | null = null;
   let branch: Branch = 'Земля';
@@ -78,28 +80,24 @@ export function scienceScreen(first: Party, actions: { draft(next: Draft): void;
       toggle,
       left !== false && el('span', { className: 'left-over', title: 'Останется в казне после хода' }, 'останется', icon('money'), el('b', { textContent: String(left) })));
     const set = (next: Draft): void => (auto ? actions.study({ goal, auto: false }, next) : actions.draft(next));
-    const tabs = BRANCHES.map((name) => {
-      const ready = open.filter((id) => branchOf(id) === name).length;
+    const sections: Section[] = BRANCHES.map((name) => ({
+      name, sign: BRANCH_SIGN[name], on: name === branch,
+      count: open.filter((id) => branchOf(id) === name).length,
       // Раздел открывается на том, что в нём можно изучать.
-      const b = button('', () => {
+      go: () => {
         const ids = chainsOf(name, overseas).flat();
         pick(projects.find((id) => ids.includes(id)) ?? open.find((id) => ids.includes(id)) ?? ids[0]!);
-      }, name === branch ? 'on' : '');
-      b.title = b.ariaLabel = ready ? `${name}, можно изучать: ${ready}` : name;
-      b.ariaPressed = String(name === branch);
-      b.append(el('span', { className: 'tpic' }, icon(BRANCH_SIGN[name])!), el('span', { textContent: name }));
-      if (ready) b.append(el('b', { textContent: String(ready) }));
-      return b;
-    });
-    fill(root,
+      },
+    }));
+    fill(sheet,
       el('div', { className: 'topline places' }, el('h4', { textContent: 'Изучаются' }), el('div', { className: 'slots' }, ...places), aim),
       el('div', { className: 'left' },
-        el('div', { className: 'branches' }, ...tabs),
         el('div', { className: 'chains' }, ...chainsOf(branch, overseas).map((ids) => el('div', { className: 'chain' }, ...ids.map(tile))))),
       el('div', { className: 'right' }, scienceCard({ seen, me, draft, set, goal, auto, overseas, aim: (id) => actions.study({ goal: goal === id ? null : id, auto }), tree: () => ((tree = true), show(party)) }, chosen, stateOf(chosen), stateOf, pick)));
+    view.show(now, { title: 'Наука', sections, page: sheet, help: ['Знаки наверху — разделы; число — сколько наук можно изучать.', 'Цель ведёт к нужной науке, «Авто» заполняет места само.', 'Чем больше накоплено, тем вернее открытие.'] });
     veil?.remove();
     veil = tree ? document.body.appendChild(scienceTree(chosen, own.known, overseas, tile, () => ((tree = false), show(party)))) : null;
   }
 
-  return { root, show };
+  return { root: view.root, show };
 }

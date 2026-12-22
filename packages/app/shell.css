@@ -1,0 +1,97 @@
+/* Каркас экрана (shell.ts) и меню-лента (menuRibbon.ts). Размеры — в единицах сцены: ПК 1440 × от 900, телефон 390; масштаб --k считает fit.ts. Классы каркаса начинаются с sh-, стили экрана — в его листе через .is-pc и .is-ph. */
+/* Резная рама окна лежит поверх сцены, меню — поверх рамы */
+.game:has(>.shell:not([hidden]))::after{z-index:2}
+.shell{--sc:'Alegreya SC',Alegreya,serif;--ink:#2a1a0c;--soft:#5a3f1a;--line:#9a6b28;--gain:#3f5a17;--loss:#a3240f;position:absolute;inset:calc(var(--edge)*-1);z-index:2;display:flex;justify-content:center;overflow:hidden;color:var(--ink);font-size:17px;line-height:1.2}
+.sh-stage{position:relative;flex:none;width:1440px;height:var(--tall);zoom:var(--k)}
+.is-ph .sh-stage{width:390px}
+.sh-stage *{box-sizing:border-box}
+.is-pc .sh-ph,.is-ph .sh-pc{display:none!important}
+
+/* Верхняя лента */
+.sh-rib{position:absolute;left:55px;top:24px;z-index:3;width:1330px;height:72px;margin:0;padding:0;border:0;background:url(art/shell/silk.webp) 0 0/100% 100%;filter:saturate(1.12) hue-rotate(-3deg) brightness(1.07) drop-shadow(0 7px 7px #0009);color:#2c1804;font-size:20px;font-weight:700}
+.sh-rib>*{position:absolute;display:flex;align-items:center;white-space:nowrap}
+.sh-who{left:120px;top:14px;height:40px}
+.sh-land{display:flex;align-items:center;gap:12px;height:40px;padding:0 8px;border:0;border-radius:6px;background:none;color:inherit;font-weight:700}.sh-land:hover{background:#fff3cf80}
+.sh-land .flag{width:36px;height:24px;border-radius:0;box-shadow:0 0 0 1px #4b2f0c}
+.sh-mid{left:489px;top:8px;width:352px;height:52px;justify-content:center;gap:9px}
+.sh-mid>h2{margin:0;font:700 29px/1 var(--sc)}
+.sh-hot{right:122px;top:21px;max-width:356px;line-height:26px}.sh-hot>span{overflow:hidden;text-overflow:ellipsis}
+.sh-back{display:none}
+/* Знак раздела */
+.sh-sign{position:relative;display:grid;flex:none;place-items:center;width:50px;height:50px;padding:0;border:0;border-radius:50%;background:radial-gradient(circle at 40% 32%,#fff6d8,#e9c983);box-shadow:inset 0 0 0 2px #8a5a16,0 2px 4px #3c1e0066}
+.sh-sign>.ico{width:40px;height:40px;margin:0}.sh-sign>img{width:40px;height:40px;object-fit:contain}
+.sh-sign:not(.on){filter:saturate(.45) brightness(.95);opacity:.88}.sh-sign:not(.on):hover{filter:none;opacity:1}
+.sh-sign.on{box-shadow:inset 0 0 0 3px #7a1f12,0 0 0 2px #fff0bd,0 2px 5px #3c1e0080}
+.sh-sign>b{position:absolute;right:-3px;bottom:-3px;min-width:19px;height:19px;padding:0 4px;border-radius:10px;background:#7a1f12;color:#ffe9b8;font-size:13px;line-height:19px;text-align:center}
+
+/* Вазы и свитки */
+.sh-urn{position:absolute;top:92px;z-index:2;width:84px;height:106px;padding:0;border:0;background:url(art/shell/urn.webp) 0 0/100% 100%;filter:drop-shadow(0 6px 6px #0009)}
+.sh-urn.l{left:78px}.sh-urn.r{left:1278px}.sh-urn:hover{filter:brightness(1.2) drop-shadow(0 6px 6px #0009)}
+.sh-urn>*{position:absolute;left:21px;top:35px;display:grid;place-items:center;width:42px;height:42px;color:#ffe3a0;font:700 34px/1 var(--sc);text-shadow:0 2px 3px #300}
+.sh-roll{position:absolute;top:208px;bottom:136px;width:140px;background:linear-gradient(90deg,transparent,#fff0c847 25% 75%,transparent),url(art/shell/roll.webp) 0 0/100% 100%;box-shadow:0 10px 22px #000a}
+.sh-roll.l{left:50px}.sh-roll.r{left:1250px}
+.sh-roll::before,.sh-roll::after{content:"";position:absolute;left:-14px;width:168px;height:26px;background:url(art/shell/rod.webp) 0 0/100% 100%;filter:drop-shadow(0 4px 4px #0009)}
+.sh-roll::before{top:-17px}.sh-roll::after{bottom:-17px}
+.sh-in{display:flex;flex-direction:column;align-items:center;justify-content:space-around;height:100%;padding:16px 8px;overflow:hidden;text-align:center}
+.sh-in:empty{background:url(art/shell/rose.svg) 50% 24%/108px no-repeat;opacity:.38}
+/* Строка свитка: картинка, число, подпись */
+.sh-fact{display:grid;justify-items:center;gap:2px}.sh-fact>.ico,.sh-fact>.fig{width:84px;height:84px;margin:0;object-fit:contain}
+.sh-fact>b{font-size:28px;line-height:1}.sh-fact>small{color:var(--soft);font-size:16px;line-height:1.1}
+
+/* Полотно и лист: полотно высотой --top, лист берёт остальное */
+.sh-main{position:absolute;left:190px;top:88px;bottom:118px;z-index:1;display:flex;flex-direction:column;width:1060px}
+.sh-main>.sh-top[hidden]+.sh-sheet{margin-top:10px}
+.sh-top{position:relative;flex:none;height:var(--top,92px);margin:0 24px;padding:10px 16px 0;background:url(art/shell/cloth.webp) 50%/cover;box-shadow:inset 0 5px 0 #c8922f,inset 0 6px 0 #6b430f,inset 0 0 30px #0008148c,0 8px 16px #0009;color:#fff}
+.sh-top::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:11px;background:repeating-linear-gradient(90deg,#7a4d10 0 1px,#f1c661 1px 4px,#c08a2a 4px 6px)}
+.sh-top.plate{margin:0 16px 8px;padding:16px 22px;border-radius:10px;background:#f8edcb url(art/shell/parch.webp) 50%/cover;background-blend-mode:soft-light;box-shadow:inset 0 0 0 2px #6e430c,inset 0 0 0 7px #d8a640,inset 0 0 0 8px #fbe3a0,inset 0 0 0 10px #6e430c,0 8px 16px #0009;color:inherit}.sh-top.plate::after{display:none}
+.sh-sheet{flex:1;min-height:0;padding:24px 36px 26px;background:url(art/shell/sheet.webp) 0 0/100% 100%;filter:brightness(1.06) saturate(1.12) drop-shadow(0 10px 12px #0009)}
+.sh-page{display:flex;flex-direction:column;height:100%;overflow:hidden auto;scrollbar-width:thin;scrollbar-color:#b98a3a transparent}
+.sh-page>*{flex:1 0 auto;min-height:0;max-height:100%}
+
+/* Нижние таблички: пергамент в багете */
+.sh-tag{position:absolute;bottom:26px;display:flex;align-items:center;gap:8px;width:392px;height:88px;padding:0 10px;border:18px solid transparent;border-image:url(art/frame/frame.svg) 56/38px;background:#f8edcb url(art/shell/parch.webp) 50%/cover padding-box;background-blend-mode:soft-light;filter:drop-shadow(0 3px 8px #0007);font-weight:700}
+.sh-tag.l{left:48px}.sh-tag.r{right:48px}.sh-tag>h3{margin:0 6px 0 0;font:700 20px/1.05 var(--sc)}
+
+/* Готовые части: картуш, круглая кнопка (у «− число +» из stepper.ts вид тот же — `.eco .step`), золотая кнопка, пусто, закрыто наукой */
+.sh-hd{display:grid;flex:none;place-items:center;width:366px;max-width:100%;height:50px;margin:0 auto;background:url(art/shell/head366.webp) 50%/100% auto no-repeat;color:#3d260b;font:700 23px/1 var(--sc)}
+.sh-coin{display:grid;flex:none;place-items:center;width:42px;min-width:0;height:42px;min-height:0;padding:0;border:0;border-radius:50%;background:url(art/shell/btn.webp) 50%/104%;box-shadow:0 2px 5px #0006;color:#2c1804;font-size:26px;font-weight:700;line-height:1}
+.sh-coin:hover:not(:disabled){filter:brightness(1.12)}.sh-coin:disabled{filter:grayscale(.8);opacity:.45}
+.sh-gold{min-height:44px;padding:0 22px;border:0;border-radius:22px;background:linear-gradient(#f9dc8b,#d69c3a 60%,#a9701f);box-shadow:inset 0 0 0 1.5px #6e430c,0 3px 6px #3c1e0066;color:#2c1804;font-size:18px;font-weight:700}.sh-gold:hover:not(:disabled){filter:brightness(1.08)}
+.sh-bare{padding:0;border:0;border-radius:0;background:none;color:inherit}
+.sh-empty{display:grid;align-content:center;justify-items:center;gap:14px;color:var(--soft);text-align:center}.sh-empty>.ico{width:120px;height:120px;margin:0;filter:grayscale(1) sepia(.35);opacity:.5}.sh-empty>p{max-width:340px;margin:0;font-size:21px}
+.sh-shut{filter:grayscale(1) sepia(.35);opacity:.5}
+/* Подсказка вазы «?» */
+.sh-help{position:absolute;inset:0;z-index:4;background:#140a0466;cursor:pointer}
+.sh-help>div{position:absolute;right:64px;top:206px;width:380px;padding:20px 26px;border-radius:6px;background:#f8edcb url(art/shell/parch.webp) 50%/cover;background-blend-mode:soft-light;box-shadow:0 0 0 2px #6e430c,0 0 0 7px #d8a640,0 0 0 9px #6e430c,0 18px 40px #000a}
+.sh-help h3{margin:0 0 8px;font:700 24px/1 var(--sc)}.sh-help p{margin:8px 0 0;font-size:18px;line-height:1.25}
+
+/* Телефон: лента во всю ширину со стрелкой «Назад», полотно, лист; свитков, ваз и табличек нет */
+.is-ph .sh-rib{left:12px;top:12px;width:366px;height:58px;background:linear-gradient(#fff3c0,transparent 6% 90%,#7d4f14),url(art/shell/silk.webp) 50% 40%/1390px 82px;filter:none;box-shadow:0 5px 9px #0009;font-size:17px}
+.is-ph :is(.sh-who,.sh-urn,.sh-roll,.sh-tag){display:none}
+.is-ph .sh-back{display:grid;place-items:center;left:2px;top:7px;width:44px;height:44px;padding:0;border:0;background:none}.sh-back>img{width:34px;height:34px}
+.is-ph .sh-mid{left:46px;right:auto;top:6px;width:auto;min-width:0;height:46px;gap:2px}.is-ph .sh-mid>h2{margin-left:6px;font-size:25px}
+.is-ph .sh-sign{width:43px;height:43px}.is-ph .sh-sign>*:not(b){width:34px;height:34px}.is-ph .sh-sign>b{right:0}
+.is-ph .sh-mid.many{gap:0}.is-ph .many .sh-sign{width:40px;height:40px}
+.is-ph .sh-hot{right:8px;top:16px;max-width:92px}.sh-hot .sh-ph{display:flex;align-items:center;gap:2px}.is-ph .sh-hot .ico{width:26px;height:26px;margin:0}
+.is-ph .sh-main{left:6px;top:69px;bottom:calc(98px*var(--dk)/var(--k));width:378px}
+.is-ph .sh-top{height:var(--top,80px);margin:0 8px;padding:9px 6px 6px}
+.is-ph .sh-top.plate{margin:4px 8px;padding:12px}
+.is-ph .sh-sheet{padding:16px 14px 18px}
+.is-ph .sh-main>.sh-top[hidden]+.sh-sheet{margin-top:4px}
+
+/* Меню-лента: одно место на карте и на экранах */
+.dock{position:absolute;left:50%;bottom:-7px;z-index:3;display:flex;align-items:center;justify-content:center;gap:12px;box-sizing:border-box;width:556px;height:100px;padding:0 74px 10px;translate:-50%;zoom:var(--dk,1);background:url(art/shell/dockrib.webp) 0 0/100% 100%;pointer-events:none}
+.dock nav{display:flex;gap:4px;padding:0;margin:0;border:0}
+.dock button{pointer-events:auto}
+.dock nav button{display:grid;place-items:center;width:58px;height:62px;padding:0;border:0;border-radius:12px;background:none}
+.dock nav img{width:46px;height:46px;filter:drop-shadow(0 2px 2px #5a2c0880);transition:transform .12s,filter .12s}
+.dock nav button:hover img{filter:brightness(1.12) drop-shadow(0 0 5px #fff3b0)}
+.dock nav button.on{background:radial-gradient(ellipse,#fffbe0 0,#fff0a8cc 34%,transparent 70%)}
+.dock nav button.on img{transform:scale(1.16);filter:brightness(1.18) saturate(.8) drop-shadow(0 0 1px #fff) drop-shadow(0 0 7px #fffbd0)}
+.dock .turn{width:58px;height:58px;margin:0;border-color:#5a1a0c;box-shadow:0 0 0 2px #ffe9a8,0 3px 6px #0008}.dock .turn img{width:40px;height:40px}
+@media (max-width:999px){
+  .dock{width:384px;height:92px;bottom:-6px;gap:5px;padding:0 24px 9px;background-image:url(art/shell/dockribp.webp)}
+  .dock nav{gap:0}.dock nav button{width:52px;height:58px}.dock nav img{width:42px;height:42px}.dock .turn{width:52px;height:52px}.dock .turn img{width:36px;height:36px}
+}
+/* Планшет и телефон боком: карта с панелью узкая — лента сдвинута левее, на экранах там же */
+@media (min-width:700px) and (max-width:999px){.dock{left:min(50%,100% - var(--side) - 186px)}}

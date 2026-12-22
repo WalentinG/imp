@@ -68,13 +68,13 @@
 .countries .worlds small{display:block;color:var(--soft);font-size:12px;font-weight:400}
 
 @media (min-width:1000px){
-  .countries{--map:min(470px,100dvh - 470px);display:grid;grid-template-columns:minmax(0,1fr) 500px;grid-template-rows:auto auto auto 1fr;gap:12px 40px;width:100%;max-width:1300px;box-sizing:border-box;margin:0 auto;padding:10px 24px 24px}
+  .countries{--map:300px;display:grid;grid-template-columns:minmax(0,1fr) 420px;grid-template-rows:auto auto auto 1fr;gap:10px 28px;padding:0}
   .worlds{padding:0}.countries .worlds button{font-size:20px}.sea,.worlds,.names{grid-column:1}
   .sea{border-radius:18px;padding:6px 0}
   .mark{width:30px;height:30px;margin:-17px 0 0 -17px}.mark .sign{width:24px;height:24px}
   .label{display:block;position:absolute;translate:-50% -50%;color:#fff;font-size:17px;white-space:nowrap;pointer-events:none;-webkit-text-stroke:4px #1d2b30cc;paint-order:stroke fill}
   .names{display:block}.names>div{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}.names>div+div{margin-top:6px;padding-top:6px;border-top:1px solid var(--line)}
-  .countries .names button{display:grid;justify-items:center;gap:7px;padding:8px 2px 5px;border-bottom:3px solid transparent;line-height:1.1;white-space:nowrap}.countries .names button:hover{background:#f1eee3}.countries .names button.on{border-color:var(--gold);font-weight:700}
+  .countries .names button{display:grid;justify-items:center;gap:7px;padding:8px 2px 5px;border-bottom:3px solid transparent;line-height:1.1;font-size:15px;white-space:nowrap}.countries .names button:hover{background:#f1eee3}.countries .names button.on{border-color:var(--gold);font-weight:700}
   .names span{position:relative}.names .flag{width:54px;height:36px}.names>div+div .flag{width:42px;height:28px}
   /* Что между нами — кружком на углу флага */
   .names .sign{position:absolute;right:-18px;bottom:-8px;width:24px;height:24px;padding:3px;border-radius:50%;background:var(--paper);box-shadow:0 1px 3px #1d2b3066}

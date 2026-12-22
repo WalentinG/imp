@@ -1,0 +1,3 @@
+/* «Страны», раздел «Власть» (powerPage.ts). */
+.power{gap:14px}
+.power .plate{background:#fff6d680;border:4px double var(--line);box-shadow:none}

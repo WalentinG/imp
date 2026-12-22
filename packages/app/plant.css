@@ -1,0 +1,230 @@
+/* «Хозяйство»: Завод (plantPage.ts), склад на полотне и свитки, общие с наймом (economyFrame.ts). */
+/* Склад: на телефоне тёмная полоса сверху — две полки без подписей — сырьё и изделия; иконка, под ней число. Закрытое наукой — серый оттиск. */
+.stock{display:flex;flex-direction:column;gap:4px;padding:6px 10px 8px;background:var(--sea);color:#fff}
+.shelf{display:flex;align-items:center;gap:8px}
+.shelf+.shelf{border-top:1px dotted rgba(217,199,154,.35)}
+.shelf .wares{flex:1;display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:2px}
+.ware{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;padding:1px 0;border:0;border-radius:6px;background:none;color:inherit;font-family:inherit;font-size:14px;font-weight:700;line-height:1}
+.ware .fig,.ware .ico{width:26px;height:26px;object-fit:contain}
+.ware.zero b{opacity:.5}
+.stock .ware.bad b{color:#f0b49a}
+.ware.shut .fig{filter:grayscale(1) brightness(2.2) contrast(.6);opacity:.35}
+.ware.shut b{opacity:.35}
+/* Поля: рабочие и труд, еда и потери. На телефоне — строки над разделом */
+.eside,.sidebox{order:3}
+.eside{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:6px 14px;border-bottom:1px solid var(--thin);font-variant-numeric:tabular-nums}
+.sidebox:empty{display:none}
+.sg{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px}
+.sl{display:flex;align-items:center;gap:3px;font-size:17px}
+.sl .fig,.sl .ico{width:28px;height:28px;object-fit:contain}
+.sl img.fig{height:32px}
+.sl.zero b{opacity:.4}
+.sl.bad{color:var(--bad)}
+.eco h4{display:none}
+.sl small{font:italic 14px/1 Alegreya,serif;color:#6f624a}
+.cross{font:700 20px/1 serif;color:#5a4a33}
+.sl b sup{margin-left:2px;font-size:.68em;font-weight:600;color:#3f7a3a;vertical-align:.45em}
+/* Перевозка хода: короткая строка, касание раскрывает весь груз */
+.sidebtn{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin:0;padding:4px;border:0;border-radius:6px;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;font-variant-numeric:tabular-nums}
+.sidebtn:hover{background:#efe3c4}
+.sidebtn:focus-visible{outline:2px solid var(--brass);outline-offset:1px}
+.sidebtn .trend{display:flex;align-items:baseline;gap:6px;font-size:17px}
+.sidebtn .trend small{font:italic 14px/1 Alegreya,serif;color:#6f624a}
+.trend.good b{color:#3f7a3a}
+.trend.bad b{color:var(--bad)}
+.sidebtn .more{font:italic 13px/1 Alegreya,serif;color:#8a6420;text-align:right}
+.haul{position:relative;font-size:17px}
+.hnone{display:none}
+.haul .hh,.haul .hi{display:flex;align-items:center;gap:3px}
+.haul .hh .ico{width:30px;height:30px}
+.haul .hi .fig,.haul .hi .ico{width:28px;height:28px;object-fit:contain}
+.haul .hi b{font-size:16px;color:#3f7a3a}
+.haul .hg{display:flex;flex-wrap:wrap;gap:2px 8px}
+.haul .bad{color:var(--bad)}
+.sw{display:flex;align-items:center;gap:5px;font-size:17px}
+.sw .ico{width:30px;height:30px}
+.sw>span{width:60px;height:8px;border:1px solid var(--brass);border-radius:5px;background:#ece1c8;box-shadow:inset 0 1px 3px #6b53304d;overflow:hidden}
+.sw>span>i{display:block;height:100%;background:linear-gradient(#4d93a2,#1f5a69)}
+.sw.bad{color:var(--bad)}
+.sw.bad>span>i{background:var(--bad)}
+/* Мастерские: сырьё → товар, имя над ползунком, число справа */
+.made{display:grid;grid-template:auto auto/84px 14px 64px minmax(0,1fr) auto;align-items:center;gap:0 8px;min-height:86px;padding:6px 4px;border-bottom:1px solid var(--thin)}
+.made>.in,.made>.out,.made>.arrow,.made>.num{grid-row:1/3}
+.made .in{display:flex}
+.made .in .fig{width:52px;height:52px}
+.made .in .fig+.fig{margin-left:-20px}
+.made .in .ico,.made .out .ico{width:100%;height:100%}
+.made .in img.fig,.made .out img.fig{object-fit:contain}
+.made .out .fig{width:64px;height:64px}
+.made h3{grid-area:1/4;align-self:end}
+.made .slide,.made .tech,.made .mbar{grid-area:2/4}
+.made .num{grid-column:5}
+.made .acts{grid-area:2/4/3/6;justify-content:flex-start}
+.arrow{position:relative;width:14px;height:2px;background:var(--brass)}
+.arrow::after{content:"";position:absolute;right:0;top:-3px;width:6px;height:6px;border:solid var(--brass);border-width:2px 2px 0 0;transform:rotate(45deg)}
+/* Закрыто наукой: вдавленный оттиск без краски */
+.made.shut{border-color:transparent;border-radius:4px;background:#6b53300f;box-shadow:inset 0 2px 5px #6b533040,inset 0 0 0 1px #6b533021,0 1px 0 #fffdf6}
+.made.shut{margin-top:6px;min-height:80px}
+.made.shut>.in,.made.shut>.out{filter:grayscale(1) sepia(.35) contrast(.9);opacity:.55;mix-blend-mode:multiply}
+/* Ползунок: латунная головка на мерной рейке. Его же берут «Страны» */
+.made .acts .num{text-align:center}
+/* Наём полков, кораблей, отрядов: сцена выбранного и ряд всех видов */
+@media (min-width:1000px){
+  /* Склад — две строки ведомости справа от разделов: товары стоят столбцами, сырьё над изделиями */
+  .stock{grid-area:stock;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 12px;justify-self:end;max-width:100%;padding:2px 4px 2px 14px;background:none;color:inherit}
+  .shelf{grid-column:1;gap:10px;padding:1px 0}
+  .shelf+.shelf{border-top:1px dotted #cdb98c}
+  .shelf .wares{grid-template-columns:repeat(11,minmax(44px,62px));justify-content:start}
+  .ware{flex-direction:row;justify-content:flex-start;gap:3px;padding:2px 3px;font:700 17px/1 var(--sc)}
+  .ware .fig,.ware .ico{width:30px;height:30px}
+  .stock .ware.bad b{color:var(--bad)}
+  .ware.shut .fig{filter:grayscale(1) contrast(.8);opacity:.32}
+  .stock>.sale.chip{grid-column:2;grid-row:1/3}
+  /* Поля — свитки по краям, как в книге */
+  .eside,.sidebox{order:0}
+  .eside{flex-direction:column;flex-wrap:nowrap;align-items:stretch;justify-content:flex-start;gap:clamp(6px,1.6dvh,16px);margin-top:6px;padding:clamp(6px,1.4dvh,14px) 10px;border:0;border-radius:6px;background:#6b533012;box-shadow:inset 0 0 0 1px #6b533026,inset 0 2px 6px #6b53301c;overflow:hidden}
+  .left{grid-area:left}
+  .sidebox{grid-area:right;display:flex;min-height:0}
+  .sidebox>.eside{flex:1}
+  .sg{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:clamp(0px,.6dvh,6px)}
+  .sl{justify-content:space-between;gap:6px;font-size:clamp(17px,2.4dvh,22px);font-weight:700}
+  .sl .fig,.sl .ico{width:clamp(32px,5dvh,44px);height:clamp(32px,5dvh,44px)}
+  .sl img.fig{width:auto;height:clamp(40px,7dvh,64px)}
+  .sl small{font-size:15px;font-weight:400}
+  .cross{font-size:clamp(22px,3dvh,30px);width:clamp(32px,5dvh,44px);text-align:center}
+  .sw{flex-wrap:wrap;justify-content:space-between;gap:4px;margin-top:auto;padding-top:8px;border-top:1px solid #6b533030;font-size:clamp(17px,2.4dvh,22px);font-weight:700}
+  .sw .ico{width:clamp(32px,5dvh,44px);height:clamp(32px,5dvh,44px)}
+  .sw>span{width:100%;height:9px}
+  .right .sl.cross-line{margin-top:auto}
+  .sidebtn{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:clamp(6px,1.6dvh,16px)}
+  .sidebtn:not(.haul){flex:1}
+  .sidebtn:not(.haul)>.sg{flex:1;justify-content:space-around}
+  .sidebtn .trend{justify-content:space-between;padding-top:6px;border-top:1px solid #6b533030;font-size:clamp(17px,2.4dvh,22px);font-weight:700}
+  .haul{margin-top:auto;gap:4px;font-size:clamp(17px,2.4dvh,22px);font-weight:700}
+  .haul .hh{justify-content:space-between}
+  .haul .hh .ico{width:clamp(32px,5dvh,44px);height:clamp(32px,5dvh,44px)}
+  .haul .hg{display:grid;grid-template-columns:1fr 1fr;gap:2px 6px}
+  .haul .hi .fig,.haul .hi .ico{width:clamp(28px,4.2dvh,38px);height:clamp(28px,4.2dvh,38px)}
+  .haul .hl{text-align:right}
+  /* Мастерские: слева то, что умеют с начала, справа то, что откроет наука */
+  .make .list{height:100%;display:grid;grid-template:repeat(5,minmax(0,1fr))/repeat(2,minmax(0,1fr));grid-auto-flow:column;gap:4px 36px;max-height:720px;background:linear-gradient(90deg,transparent calc(50% - 18px),#6b533018 calc(50% - 1px),#6b533038 50%,#6b533018 calc(50% + 1px),transparent calc(50% + 18px))}
+  .made,.made.shut{grid-template-columns:calc(var(--fig) * 1.55) 14px var(--fig) minmax(0,1fr) auto;gap:0 10px;margin:0;min-height:0;padding:2px 10px 2px 6px}
+  .made .in .fig{width:var(--fig);height:var(--fig)}
+  .made .in .fig+.fig{margin-left:calc(var(--fig) * -.45)}
+  .made .out .fig{width:var(--fig);height:var(--fig)}
+  .made h3{font-size:clamp(17px,2.4dvh,23px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .made .tech{font-size:clamp(15px,2dvh,19px)}
+  .made .tech .ico{width:30px;height:30px}
+  .made .slide{height:36px}
+  .made>.mbar{grid-column:4/6}
+  .made>.num{grid-row:1;align-self:end;height:auto;line-height:1}
+  /* Поля — рамка листа, подпись сверху */
+  .eside{border:1px solid #c5a76a;border-radius:8px;background:linear-gradient(#fffaf0eb,#f3e6c9);box-shadow:inset 0 0 0 3px #fbf5e6,inset 0 0 0 4px #e0c993,0 2px 5px #6b533026}
+  .eco h4{display:block;margin:0;padding-bottom:6px;border-bottom:1px solid #d9c79f;font:700 clamp(16px,2.2dvh,20px)/1 var(--sc);color:#6b4f22;text-align:center}
+  .eside>.sg:first-of-type{flex:1;justify-content:space-around}
+  .left>.sg{min-height:0}
+  .left .sl{flex:1 1 0;min-height:0;max-height:104px}
+  .eside .sl{font-size:clamp(17px,2.8dvh,28px)}
+  .eside .sl .fig,.eside .sl .ico{width:clamp(32px,6dvh,60px);height:clamp(32px,6dvh,60px)}
+  .eside .sl img.fig{width:auto;height:clamp(40px,8.5dvh,92px)}
+  .left .sl img.fig{height:100%;max-height:92px}
+  .left .sw{flex:none;margin-top:0}
+}
+/* ПК поуже: разделам и складу тесно в одной строке — склад встаёт своей строкой под разделами */
+@media (min-width:1000px) and (max-width:1340px){
+  .stock{justify-self:center;margin-top:2px}
+}
+/* Шкала рецепта (madeBar.ts): деление — закладка; золото — в плане, светлое — можно, штрих — держит труд или чужие приказы */
+.mbar{display:flex;align-items:center;gap:8px;width:100%;min-width:0}
+.mtrack{position:relative;flex:1 1 auto;width:100%;min-width:40px;height:24px;border-radius:7px;background:#e6dbc0;box-shadow:inset 0 1px 3px #6b533059,0 0 0 1px #c9b383;cursor:pointer;touch-action:pan-y;overflow:hidden;user-select:none}
+.mtrack:focus-visible{outline:2px solid var(--brass);outline-offset:3px}
+.mtrack i{position:absolute;top:0;bottom:0;pointer-events:none}
+.mtrack .room{left:0;width:calc(var(--can) / var(--max) * 100%);background:#fffaf0}
+.mtrack .held{left:calc(var(--can) / var(--max) * 100%);right:0;background:repeating-linear-gradient(135deg,#d9cba6 0 4px,#ebe1c8 4px 9px)}
+.mtrack .fill{left:0;width:calc(var(--n) / var(--max) * 100%);background:linear-gradient(#f3d27a,var(--gold) 55%,#b8862f);box-shadow:inset 0 -2px 0 #8d612055;transition:width .08s}
+.mtrack .cut{top:4px;bottom:4px;left:calc(var(--at) / var(--max) * 100%);width:2px;margin-left:-1px;border-radius:1px;background:#6b53302e}
+.mtrack .none{position:absolute;inset:0;display:grid;place-items:center;font-size:14px;color:#8a7650}
+@media (max-width:999px){
+  .made .mbar{grid-column:4/6;gap:6px}
+  .made>.num{grid-row:1;height:auto}
+  .mbar .step{width:36px;height:36px;font-size:20px}
+}
+@media (min-width:1000px){
+  .mbar .step{width:clamp(30px,4.2dvh,38px);height:clamp(30px,4.2dvh,38px);font-size:20px}
+  .mtrack{height:clamp(20px,2.8dvh,26px)}
+}
+/* Невысокое окно ПК: свойства в две колонки, чтобы сцена не обрезалась */
+@media (min-width:1000px) and (max-height:820px){
+  .eside{gap:4px}
+  .eco h4{padding-bottom:4px}
+  .sidebtn{gap:4px}
+  .left .sw{padding-top:4px}
+  .left .sw .ico{width:28px;height:28px}
+}
+/* Телефон боком: мастерские не сжимаются, а прокручиваются */
+@media (max-height:500px){
+  .eco .list{flex:none}
+}
+/* Выручка рынка в конце склада, вид кнопки — .sale в book.css */
+.stock .sale.chip{align-self:center;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-weight:700;margin-top:2px;padding:2px 10px;background:none;color:#fff;font-size:16px}
+.stock .sale.chip b{color:#9fe0bd}
+@media (min-width:1000px){
+  .stock .sale.chip{color:var(--ink);background:#fffaf0}
+  .stock .sale.chip b{color:#1f6b4c}
+}
+/* Сырьё с карты: кнопка без рамки; «+n» — привезли за прошлый ход; не везли — значок того, кто даст, в золотом кольце. */
+button.ware.from{cursor:pointer}
+button.ware.from:hover{background:rgba(255,255,255,.12)}
+.ware .came{position:absolute;top:-3px;right:-4px;font-size:11px}
+.ware .who{position:absolute;left:calc(50% + 3px);top:13px;display:grid;place-items:center;width:13px;height:13px;border:1.5px solid #d9b35a;border-radius:50%;background:#fffaf0}
+.ware .who .ico{width:10px;height:10px}
+@media (min-width:1000px){
+  .ware .who{left:21px;top:19px;width:14px;height:14px;border-width:1px}
+  .ware .who .ico{width:11px;height:11px}
+  .ware .came{position:static;font-size:13px}
+}
+.came,.sl small.came{font:700 14px/1 var(--sc,serif);font-style:normal;color:#9fe0bd}
+@media (min-width:1000px){
+  .came,.sl small.came{color:#1f6b4c}
+  .came.none,.sl small.came.none{color:var(--bad)}
+  button.ware.from:hover{background:#efe6d2}
+}
+.eco h4.haul-h{padding-top:8px}
+.made b.num{display:grid;align-items:center;justify-items:end}
+/* Телефон: рабочие и труд одной строкой, под ними две таблички-кнопки — «Еда» и «Перевозка» */
+@media (max-width:999px){
+  .eside .sl small.came{color:#1f6b4c}
+  .eside.left{flex-wrap:nowrap;justify-content:space-between;gap:10px;padding:6px 12px;border:0}
+  .left .sg{flex:1;flex-wrap:nowrap;justify-content:space-between;gap:2px;max-width:420px}
+  .left .sl{gap:2px}
+  .left .sl .fig{width:auto;max-width:30px;height:32px}
+  .left .sl.zero .fig{opacity:.45}
+  .left .sw{flex:none;display:grid;grid-template-columns:auto auto;justify-content:center;gap:2px 4px;padding-left:10px;border-left:1px solid var(--thin)}
+  .left .sw .ico{width:24px;height:24px;margin:0}
+  .left .sw b{line-height:24px}
+  .left .sw>span{grid-column:1/-1;width:62px;height:6px}
+  .eside.right{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch;gap:6px 8px;padding:0 12px 8px}
+  .eside.right>.sg{grid-column:1/-1;order:1}
+  .eside.right>.sidebtn{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:start;gap:4px 6px;min-height:62px;padding:5px 8px 6px;border:1px solid #d3bd8c;border-radius:8px;background:#fffaf0b3}
+  .eside.right h4{display:block;margin:0;padding:0;font:700 16px/1.1 var(--sc);color:#6b4f22}
+  .eside.right h4::after{content:" ›"}
+  .sidebtn .more,.sidebtn .trend small{display:none}
+  .sidebtn .trend{grid-area:1/2;line-height:1}
+  .sidebtn>.sg{grid-column:1/-1;flex-wrap:nowrap;justify-content:space-between;gap:2px}
+  .sidebtn>.sg .sl{gap:2px;white-space:nowrap}
+  .sidebtn>.sg .sl .fig{flex:none;width:26px;height:28px;margin-right:2px}
+  .sidebtn>.sg .sl b{display:grid;line-height:1}
+  .sidebtn>.sg .came{font-size:13px;line-height:1}
+  .haul .hh{grid-area:1/2;line-height:1}
+  .haul .hh .ico{width:22px;height:22px;margin:0}
+  .haul .hg{max-height:28px;overflow:hidden;gap:6px}
+  .haul .hi{gap:1px}
+  .haul .hi .fig{width:24px;height:28px}
+  .haul .hl{align-self:center}
+  .haul .hnone{display:block;grid-column:1/-1;align-self:center;font:italic 14px/1.2 Alegreya,serif;color:#6f624a}
+}
+/* В каркасе: склад на полотне, поля — на свитках без своей рамки, на телефоне — над содержимым */
+.shell .stock{height:100%;padding:0;background:none;color:#fff}.shell .ware.shut .fig{filter:grayscale(1) brightness(2.2) contrast(.6);opacity:.4}.shell .stock .came{color:#9fe0bd}.shell .stock .ware.bad b{color:#f0b49a}
+.is-ph .economy{--top:auto}
+.sh-roll .eside{width:100%;height:100%;margin:0;padding:0;border:0;background:none;box-shadow:none}.sh-in>.sidebox{width:100%;height:100%}
+.is-ph .shell .ebody{order:4;flex:none;overflow:visible;padding:10px 0}.is-ph .shell .eside{padding-inline:0}

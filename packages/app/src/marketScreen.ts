@@ -15,6 +15,7 @@ import { marketRow, signed } from './marketRow.ts';
 import type { Party } from './party.ts';
 import { quickSale, RAW } from './quickSale.ts';
 import { sellButton } from './saleButtons.ts';
+import { shell, type ShellExits } from './shell.ts';
 import { checkDeal, dealOf, freeHolds, lotsOf, trade, tradePlanOf } from './tradeOrders.ts';
 import { word } from './words.ts';
 
@@ -48,8 +49,9 @@ function balance(seen: Game, draft: Draft, me: string): HTMLElement | null {
 }
 
 /** `holds` — открыть окно «Трюмы». */
-export function marketScreen(first: Party, actions: { draft(next: Draft): void; holds(): void }): MarketScreen {
-  const root = el('section', { className: 'eco book market' });
+export function marketScreen(first: Party, actions: { draft(next: Draft): void; holds(): void }, exits: ShellExits): MarketScreen {
+  const view = shell('market-screen', exits);
+  const sheet = el('div', { className: 'eco book market' });
   /** Товар, который трогали последним: если сделка в нём упёрлась, внизу сказано во что. */
   let touched: TradeGood | null = null;
 
@@ -70,12 +72,15 @@ export function marketScreen(first: Party, actions: { draft(next: Draft): void; 
     ];
     const sale = quickSale(seen, draft, me);
     if (sale.gain > 0) ties.push(sellButton(sale.gain, () => ((touched = null), actions.draft(sale.draft))));
-    fill(root,
-      el('div', { className: 'topline' }, ...ties),
+    fill(sheet,
       el('div', { className: 'ledger' }, ...COLUMNS.map((goods) => el('div', { className: 'col' },
         ...goods.map((good) => marketRow({ seen, me, draft, price: prices[good], was: was.get(good) ?? prices[good], stock: shelf[good], full: busy >= free, set, tell }, good))))),
       said,
       lastFolded(now));
+    view.show(now, {
+      title: 'Рынок', top: el('div', { className: 'topline' }, ...ties), page: sheet,
+      help: ['«+» купит, «−» продаст; сделка идёт в конце хода.', 'Каждая сделка занимает трюмы, покупка — ещё и заявку.', 'Бледное откроет наука.'],
+    });
   }
 
   /** Во что упёрлась сделка последнего тронутого товара, словами без кодов. */
@@ -86,7 +91,7 @@ export function marketScreen(first: Party, actions: { draft(next: Draft): void; 
     return next.ok ? '' : `${titled(word('good', touched))}: ${plain(next.reason)}`;
   }
 
-  return { root, show };
+  return { root: view.root, show };
 }
 
 /** Причина отказа без кодов товаров. */
