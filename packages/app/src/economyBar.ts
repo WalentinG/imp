@@ -1,10 +1,8 @@
-// Синее полотно «Хозяйства»: товары раздела в ряд — картинка, остаток после приказов хода и мелко «из …», если что-то уже потрачено. Вид — economy.css.
-// Нуль бледный, нехватка красная, закрытый наукой — серый оттиск. Цена выбранного подсвечена. Касание ведёт туда, где товар берут: сырьё — на карту к тому, кто его даст, изделие — на «Завод», деньги — на «Рынок».
+// Полотно склада: остатки после приказов. Названия и источники доступны через named.
 import type { Good } from '@imp/rules/content';
 import { el, fill } from './dom.ts';
 import type { Draft } from './draft.ts';
 import { figure, titled, type Scene } from './economyParts.ts';
-import { icon } from './icons.ts';
 import { named } from './shellParts.ts';
 import { clothRow, type ShelfName, type Ware } from './stockShelf.ts';
 import type { Worker } from './supply.ts';
@@ -32,7 +30,7 @@ export interface Sources {
 
 const WHO: Record<Worker, string> = { builder: 'строитель поднимет клетку', engineer: 'инженер проведёт дорогу', explorer: 'исследователь найдёт руду' };
 
-function ware({ good, n, was, raw, shut, tech }: Ware, asked: boolean, from: Sources): HTMLElement {
+function ware({ good, n, raw, shut, tech }: Ware, asked: boolean, from: Sources): HTMLElement {
   const name = titled(word('good', good));
   const pic = figure('goods', good);
   if (shut) return named(el('span', { className: 'ware shut', role: 'img' }, pic), `${name}: откроет наука${tech ? ` «${tech}»` : ''}`);
@@ -42,10 +40,7 @@ function ware({ good, n, was, raw, shut, tech }: Ware, asked: boolean, from: Sou
     : !raw ? [from.plant, 'делает завод']
     : who ? [() => from.land(who), came ? `привезли за ход ${came}` : WHO[who]] : [null, came ? `привезли за ход ${came}` : ''];
   const said = `${name}: ${n < 0 && good !== 'money' ? `не хватает ${-n}` : n}${tail && `, ${tail}`}`;
-  const inside = [pic, el('span', { className: 'ware-label', textContent: name }), el('b', { textContent: String(n).replace('-', '−') }),
-    n !== was && good !== 'money' && el('small', { textContent: `из ${was}` }),
-    // Нет ни на складе, ни в пути — у картинки тот, кто даст.
-    !n && !was && !came && who && el('i', { className: 'ware-who' }, icon(who))];
+  const inside = [pic, el('b', { textContent: String(n).replace('-', '−') })];
   const look = ['ware', n < 0 ? 'bad' : !n && 'zero', asked && 'asked'].filter(Boolean).join(' ');
   return named(go ? el('button', { type: 'button', className: look, onclick: go }, ...inside) : el('span', { className: look, role: 'img' }, ...inside), said);
 }
@@ -53,5 +48,10 @@ function ware({ good, n, was, raw, shut, tech }: Ware, asked: boolean, from: Sou
 export function showCloth(bar: HTMLElement, { seen, me }: Scene, draft: Draft, { shelf, price = {} }: Cloth, from: Sources): void {
   const wares = clothRow(seen, draft, me, shelf, price);
   bar.className = `stock ${shelf}`;
-  fill(bar, ...wares.map((w) => ware(w, !!price[w.good], from)));
+  const tile = (w: Ware): HTMLElement => ware(w, !!price[w.good], from);
+  if (shelf === 'raw') {
+    const group = (raw: boolean, ariaLabel: string): HTMLElement =>
+      el('div', { className: 'ware-row', role: 'group', ariaLabel }, ...wares.filter((w) => w.raw === raw).map(tile));
+    fill(bar, group(true, 'Сырьё'), group(false, 'Изделия'));
+  } else fill(bar, ...wares.map(tile));
 }

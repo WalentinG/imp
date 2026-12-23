@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { LINE, REGIMENTS, SHIP_KINDS, TECHS } from '@imp/rules/content';
+import { LINE, RECIPES, REGIMENTS, SHIP_KINDS, TECHS } from '@imp/rules/content';
 import type { Shelf } from '@imp/rules/modules/stock';
 import { check, seenOf } from '../src/draft.ts';
 import { FLEET, GROUPS } from '../src/economyKinds.ts';
@@ -117,4 +117,14 @@ test('У3, Ф2: всё запланированное отнимается ср�
   ];
   assert.equal(leftOf(seen, draft, on.me, 'money'), money - 120);
   assert.equal(leftOf(seen, draft, on.me, 'lumber'), lumber - 2);
+});
+
+test('Склад завода показывает все изделия ровно один раз после сырья', async () => {
+  const { clothRow } = await import('../src/stockShelf.ts');
+  const p = party({ lumber: 7 });
+  const row = clothRow(seenOf(p), p.draft, p.me, 'raw');
+  const split = row.findIndex((w) => !w.raw);
+  assert.ok(split > 0 && row.slice(split).every((w) => !w.raw));
+  assert.deepEqual(row.slice(split).map((w) => w.good).sort(), [...new Set(Object.values(RECIPES).map((r) => r.output))].sort());
+  assert.equal(row.find((w) => w.good === 'lumber')?.n, 7);
 });
