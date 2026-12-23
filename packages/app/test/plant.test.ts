@@ -32,10 +32,11 @@ test('Завод: «для чего» есть у каждого изделия 
   assert.deepEqual([WORKERS.apprentice.luxury, WORKERS.journeyman.luxury, WORKERS.master.luxury], ['sugar', 'cigars', 'hats']);
 });
 
-test('Полотно: на заводе всё сырьё рецептов, в найме изделия, лошади и деньги; уголь парохода встаёт вместо лошадей', () => {
+test('Полотно: на заводе всё сырьё и все изделия рецептов, в найме изделия, лошади и деньги; уголь парохода встаёт вместо лошадей', () => {
   const { seen, me } = start();
   const row = (...rest: [name: 'raw' | 'made', price?: Record<string, number>]): string[] => clothRow(seen, [], me, ...rest).map((w) => w.good);
-  assert.deepEqual([...row('raw')].sort(), [...new Set(Object.values(RECIPES).flatMap((r) => Object.keys(r.input)))].sort());
+  const goods = Object.values(RECIPES).flatMap((r) => [...Object.keys(r.input), r.output]);
+  assert.deepEqual(row('raw').sort(), [...new Set(goods)].sort());
   assert.deepEqual(row('made'), ['cloth', 'lumber', 'castIron', 'bronze', 'steel', 'horses', 'paper', 'money']);
   const steam = row('made', SHIPS.steamship.cost);
   assert.ok(steam.includes('coal') && !steam.includes('horses') && steam.length === 8);
