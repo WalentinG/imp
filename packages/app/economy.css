@@ -109,9 +109,14 @@ button.ware:hover{background:#ffffff1f}
 .ware-row{display:flex;align-items:center;flex:1;min-height:0}
 .ware-row+.ware-row{border-top:1px solid #e6c07b66}
 .is-pc .premium .ware{flex:1;justify-content:center;padding:1px 3px;border-radius:0;font-variant-numeric:tabular-nums}
-.is-pc .premium .ware+.ware{border-left:1px solid #ecda9d44}
-.is-pc .ware-row .ware{gap:4px;font-size:18px}
-.is-pc .ware-row .ware :is(.fig,.ico){width:34px;height:34px;object-fit:contain}
+.is-pc .premium .stock.made>.ware+.ware{border-left:1px solid #ecda9d44}
+/* Единый шаг для обоих рядов. Резерв под число есть и у закрытого товара. */
+.is-pc .stock.raw{padding:7px 0;position:relative;box-sizing:border-box}
+.is-pc .stock.raw::before{content:"";position:absolute;inset:50% 2% auto;height:1px;background:linear-gradient(90deg,transparent,#e6c07b80 18% 82%,transparent);pointer-events:none}
+.is-pc .stock.raw .ware-row{justify-content:center;border:0}
+.is-pc .premium .ware-row>.ware{display:grid;flex:0 1 10%;grid-template-columns:32px 32px;align-items:center;justify-content:center;gap:5px;height:100%;padding:0 0 0 12px;font-size:17px}
+.is-pc .ware-row .ware :is(.fig,.ico){width:32px;height:32px;object-fit:contain;object-position:center}
+.is-pc .ware-row .ware>b{text-align:left;line-height:1;font-variant-numeric:tabular-nums}
 .is-ph .economy.factory-view{--top:156px}
 .is-ph .ware-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-content:center}
 .is-ph .ware-row .ware{height:35px;justify-content:center;font-size:16px;padding:0;gap:2px}
