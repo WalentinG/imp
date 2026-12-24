@@ -38,8 +38,14 @@ function placeSigns(w){
   if(seat)put(...seat,'flag',{kind:'owner',owner})
  }
  for(const [key,ore] of Object.entries(b.deposits||{}))if(!b.levels?.[key])put(...key.split(',').map(Number),'middle',{kind:'deposit',ore}) // с постройкой руды на карте нет: какая она, скажет карточка клетки
- for(const o of b.works||[])put(o.x,o.y,'middle',{kind:'work',work:o.kind,count:o.turnsLeft})
- for(const o of b.plans?.works||[])put(o.x,o.y,'plan',{kind:'plan',work:o.kind,count:o.turns})
+ // Леса постройки — на месте следующего домика, остальные работы — предметом в своём ряду знаков.
+ const work=(o,row,sign)=>{
+  if(o.kind!=='level')return put(o.x,o.y,row,sign)
+  const [dx,dy]=houseSlot(w,o.x,o.y,b.levels?.[o.x+','+o.y]||0)
+  signs.push({...sign,x:o.x,y:o.y,dx,dy})
+ }
+ for(const o of b.works||[])work(o,'middle',{kind:'work',work:o.kind,count:o.turnsLeft})
+ for(const o of b.plans?.works||[])work(o,'plan',{kind:'plan',work:o.kind,count:o.turns})
  for(const o of b.lots||[])put(o.x,o.y,'fort',{kind:'lot',owner:o.owner})
  for(const o of b.units||[])put(o.x,o.y,'units',{kind:'unit',unit:o.kind,owner:o.owner,ordered:o.ordered})
  for(const o of b.armies||[])put(o.x,o.y,'force',{kind:'army',owner:o.owner,count:o.size,ordered:o.ordered,troop:o.kind})
@@ -57,6 +63,8 @@ function placeSigns(w){
   place(c.plan,c.flag.length?0:-.36,0,-.06) // сбоку от отряда: начатую работу видно
   place(c.fort,.37,0,-.23)
   if(c.units.length>1)for(const u of c.units)u.small=true
+  // Одиночный отряд на клетке с домиками стоит правее и выше: ряд перед ним виден.
+  if(c.units.length===1&&b.levels?.[c.x+','+c.y])Object.assign(c.units[0],{lift:.2,right:.28})
   row(c.units,.26,c.force.length?0:.21)
   const low=c.units.length>1?.23:.12 // выше, пока есть место: ниже стоит имя города
   if(c.force[1]?.left)c.force.reverse() // число флота — на той стороне города, где корабль

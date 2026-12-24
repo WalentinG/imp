@@ -148,8 +148,8 @@ function layRoads(g){
  const sites=[]
  const seats=new Map((g.towns||[]).map(t=>[[t.x,t.y].join(','),t]))
  const forts=new Map((active.board?.forts??g.forts??[]).map(t=>[[t.x,t.y].join(','),t.level??1]))
- for(const o of siteSprites(g,L,type=>buildingSprite[type]?.name)){
-  const [u,v]=project(o.x/L,o.y/L)
+ for(const o of siteSprites(active,L,type=>buildingSprite[type]?.name)){
+  const [u,v]=o.layer===3?[o.x/L*S,o.y/L*S*K]:project(o.x/L,o.y/L) // ряд домиков — в плоскости сетки, одной линией
   const key=o.cell.join(','),seat=o.layer===4&&seats.get(key)
   const base=landscape.site(o,spriteFor(o.variant))
   const art=seat&&['capital','town'].includes(base.name)?towns.city(seat,forts.get(key)??seat.fortLevel??0,base):base
@@ -165,6 +165,8 @@ function layRoads(g){
   return !roads.length||!overlapsRoad(roads,o)
  })
  clearPastures(g)
+ houseRows=groupHouses(sites)
+ objects=clearHouseRows(objects,houseRows,o=>{const roads=near(o.u,o.v);return roads.length>0&&overlapsRoad(roads,o)})
  for(const site of sites){
   const lake=landscape.lake(site,K)
   if(!lake)continue

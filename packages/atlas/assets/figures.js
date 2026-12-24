@@ -43,7 +43,7 @@ function full(s){
   return [(s.x+(s.y&1)/2+.5+ARMY_LEFT)*S-w/2,(s.y+.5)*S*K+ARMY_FOOT*S-h,w,h]
  }
  const h=s.small?.63*S:.76*S,w=h*image.width/image.height;
- return [(s.x+(s.y&1)/2+.5+s.dx)*S-w/2,(s.y+.5)*S*K+.27*S-h,w,h]
+ return [(s.x+(s.y&1)/2+.5+s.dx+(s.right||0))*S-w/2,(s.y+.5)*S*K+(.27-(s.lift||0))*S-h,w,h]
 }
 function base(x,y,color,k=1){ // подставка
  ctx.beginPath();ctx.ellipse(x,y,.25*S*k,.1*S*k,0,0,7);

@@ -12,9 +12,10 @@ let diagnostic=0;
 // Меняющиеся значения модули читают отсюда в момент рисования.
 const live={get zoom(){return zoom},get dpr(){return dpr},get K(){return K},get W(){return W},get H(){return H},get world(){return world},get active(){return active},get objects(){return objects}};
 const terrainLayer=createGround({gl,SUN});
-const {spriteAt,illuminate,castShadow,shadow,farmImage}=createSpritePainter({ctx,clamp,SUN,live});
+const {spriteAt,illuminate,castShadow,shadow}=createSpritePainter({ctx,clamp,SUN,live});
 const cutSheet=createSheetCutter({sprite,clamp});
 const trees=createTreePrep({sprite,clamp,smooth});
+const footing=createFooting({ctx,S,K:Math.SQRT1_2,clamp,smooth,randomField});
 const coast=createCoastPainter({ctx,sprite,spriteAt,shadow,S,live,shift});
 const ranges=createRangePainter({ctx,sprite,spriteAt,illuminate,shadow,clamp,smooth,mix,lightAt,SUN,S,live});
 const towns=createTowns({sprite,clamp,smooth});
@@ -80,6 +81,7 @@ function layers(w,h){
  if(tracks.length)cutRoadPasses(ctx)
  for(const o of objects)if(o.id===-2&&!o.groundPatch&&visible(o.u,o.v))drawPlot(ctx,o)
 
+ footing.draw(houseRows,visible)
  for(const {tile,x,y} of waterTiles.values())if(visible(x+128,y+128))ctx.drawImage(tile,x,y,256,256)
 
  drawInfrastructure();
@@ -111,20 +113,20 @@ function layers(w,h){
    ctx.drawImage(towns.contact.get(s),u-width*ax+width*.015,v-height*ay+height*.032,width,height)
    ctx.restore()
   }
-  const farm=s.type==='g'
+  if(s.type){ // домик: тень у стен рисует footing, краски не блёкнут в тени рельефа
+   ctx.drawImage(illuminate(spriteAt(s,width*zoom*dpr),Math.max(1.02,o.light)),u-width*ax,v-height*ay,width,height)
+   continue
+  }
   if(!o.farmEdge)castShadow(s,u,v,width,height,ax,ay,o.light);
   if(s.ground==='wide'){
    ctx.globalAlpha=town?.54:o.farmEdge?.2:.26;
    ctx.drawImage(shadow,u-width*.29,v-height*.52,width*1.21,height*.76);
   }
-  ctx.globalAlpha=farm ? .48 : o.farmEdge?.3:s.ridge?.3:s.id!==undefined?(s.shade??.66)*(s.cast==='tree'?.36:.6):.66;
+  ctx.globalAlpha=o.farmEdge?.3:s.ridge?.3:s.id!==undefined?(s.shade??.66)*(s.cast==='tree'?.36:.6):.66;
   if(s.ridge)ctx.drawImage(shadow,u-width*.42,v-height*.47,width*1.1,height*.65);
-  else if(farm)ctx.drawImage(shadow,u-width*.55,v-width*.18,width*1.15,width*.3);
   else ctx.drawImage(shadow,u-width*.45,v-height*.34,width*1.22,height*.59);
   ctx.globalAlpha=1;
-  const mip=spriteAt(s,width*zoom*dpr)
-  const art=farm?illuminate(farmImage(mip),1.1+(o.light-1.1)*.36):illuminate(mip,s.type?Math.max(1.02,o.light):o.light) // постройка не блёкнет в тени рельефа
-  ctx.drawImage(art,u-width*ax,v-height*ay,width,height);
+  ctx.drawImage(illuminate(spriteAt(s,width*zoom*dpr),o.light),u-width*ax,v-height*ay,width,height);
  }
  if(!boundaries)boundaryLayer()
  if(!plans)drawRoadPlans()

@@ -20,6 +20,7 @@
 | города | assets/towns.js, assets/cities, samples/cities/sheet.png | cities.cjs, proof Portugal |
 | цвет природы | assets/tone.js (вуаль на картинки), ground.js (`turfTone` — луг), wheat.js (пашня) | proof Portugal |
 | границы | src/regions.js (линия), render.js boundaryLayer (области), signs.js drawBands (чужие страны), realm.js (своя) | map.cjs |
+| ряд домиков в клетке: место, земля под ним, природа вокруг | src/slots.js, assets/footing.js, assets/clearing.js | test, снимок |
 | лес, скот | assets/trees.js, livestock.js, src/placement.js | proof 1056 |
 | карта без редактора | assets/map.js, pointer.js, map.html; снимок — src/game.js | map.cjs |
 | движение карты, запас картинки | assets/glide.js, pointer.js; кэш пашен — wheat.js | map.cjs (glide.cjs) |

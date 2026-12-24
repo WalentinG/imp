@@ -56,14 +56,14 @@ function areaOf(w,x,y){
  return {province,owner:w.board?.owners?.[province]??null}
 }
 // own(тип клетки) — имя домика этого ресурса в таблице спрайтов. Один домик — одна запись, места — slots.js.
-function siteSprites(g,L,own){
- const result=[]
+function siteSprites(w,L,own){
+ const g=w.grid,result=[]
  function add(x,y,variant,scale,dx,dy,layer){
   result.push({cell:[x,y],variant,scale,x:(x+.5+shift(y)+dx)*L,y:(y+.5+dy)*L,ratio:1,layer})
  }
  for(const key of Object.keys(g.levels||{})){
   const [x,y]=key.split(',').map(Number)
-  for(const [dx,dy] of houseSlots(g,x,y))add(x,y,own?.(g.cells[y][x])??24,HOUSE_WIDTH,dx,dy,3)
+  for(const [dx,dy] of houseSlots(w,x,y))add(x,y,own?.(g.cells[y][x])??24,HOUSE_WIDTH,dx,dy,3)
  }
  for(const t of g.towns||[]){
   const cap=t.type==='capital'
