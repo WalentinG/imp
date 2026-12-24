@@ -50,12 +50,25 @@ function pennant(color,count,k=1){
  ctx.strokeText(count,-.6,-5.3,10);
  ctx.fillStyle='#fff';ctx.fillText(count,-.6,-5.3,10);ctx.restore()
 }
-// Находка: глыбы руды с киркой лежат на земле; краски те же, что у крыши и кучи шахты (samples/buildings-3d, find). Начало координат — середина.
-const ORE=31;
+// Находка: глыбы руды с киркой у подножия горы; краски те же, что у крыши и кучи шахты (samples/buildings-3d, find). Начало координат — середина.
+// Светлая кайма с тонким тёмным краем: без неё серая и чёрная руда теряется на скалах.
+const ORE=36,outlinedOres=new Map();
+function outlinedOre(kind){
+ if(outlinedOres.has(kind))return outlinedOres.get(kind);
+ const src=sprite['find-'+kind].image,w=src.width,gap=Math.ceil(w*.08);
+ const layer=()=>{const tile=document.createElement('canvas');tile.width=w+2*gap;tile.height=src.height+2*gap;return [tile,tile.getContext('2d')]};
+ const [tile,c]=layer();
+ for(const [color,r] of [['#1c1710',.068],['#fff6da',.046]]){
+  const [shape,b]=layer();b.drawImage(src,gap,gap);b.globalCompositeOperation='source-in';b.fillStyle=color;b.fillRect(0,0,shape.width,shape.height);
+  for(let i=0;i<24;i++)c.drawImage(shape,w*r*Math.cos(i*Math.PI/12),w*r*Math.sin(i*Math.PI/12))
+ }
+ c.drawImage(src,gap,gap);
+ const made={name:'ore-'+kind,image:tile};outlinedOres.set(kind,made);return made
+}
 function ore(kind,k=1){
- const item=sprite['find-'+kind];if(!item)return;
- const h=ORE*item.image.height/item.image.width;
- ctx.fillStyle='#1c12085c';ctx.beginPath();ctx.ellipse(3,h*.36,ORE*.5,h*.17,0,0,7);ctx.fill();
+ if(!sprite['find-'+kind])return;
+ const item=outlinedOre(kind),h=ORE*item.image.height/item.image.width;
+ ctx.fillStyle='#1c12085c';ctx.beginPath();ctx.ellipse(3,h*.36,ORE*.46,h*.15,0,0,7);ctx.fill();
  ctx.drawImage(spriteAt(item,ORE*k*live.zoom*live.dpr*1.6),-ORE/2,-h/2,ORE,h)
 }
 // Размер ограничен прежним рисунком, низ остаётся на прежней высоте.
