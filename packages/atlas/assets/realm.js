@@ -22,7 +22,7 @@ function draw(){
  const px=(near,far)=>Math.max(near,far/zoom);
  ctx.save();ctx.lineCap=ctx.lineJoin='round';
  for(const [color,path] of lots)for(const [c,w] of [['#fff8e4',px(5,2.4)],[color,px(3,1.5)]]){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.stroke(path)}
- if(own)for(const [c,w] of [['#ffe698',px(4.2,2.7)],[active.colors.get(board.me),px(2.35,1.5)]]){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.stroke(own)}
+ if(own)for(const [c,w] of [['#ffe698',px(4.2,5)],[active.colors.get(board.me),px(2.35,2.4)]]){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.stroke(own)}
  ctx.restore()
 }
 return {draw};
