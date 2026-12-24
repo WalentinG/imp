@@ -1,5 +1,5 @@
 'use strict';
-// Знаки партии поверх карты: предметы из placeSigns (things.js) и полосы цвета по границе двух владельцев.
+// Знаки партии поверх карты: предметы из placeSigns (things.js) и линия по границе двух владельцев.
 // Корабли, полки и отряды вблизи — картинками (figures.js). Издали значок растёт, но не выходит к соседям; флаг области растёт сильнее и лежит под остальными.
 function createSigns({ctx,S,shift,live,placeSigns,provinceNumber,figures,shipBerths,sprite,spriteAt}){
 const things=createThings({ctx,sprite,spriteAt,live});
@@ -53,7 +53,7 @@ const PAINT={
  plan(s,k){things.work(s.work,k)},
  work(s,k){things.work(s.work,k)}
 };
-let board,signs=[],bands=[],rim=null,tints=[];
+let board,signs=[],rim=null,tints=[];
 // Заливка страны по четвертям клеток: видна издали, где флаги и полосы уже мелкие.
 function tintPaths(active){
  const {W,H,K}=live,paths=new Map(),of=sign=>board.owners?.[provinceNumber(sign)];
@@ -71,28 +71,17 @@ function tintPaths(active){
  }
  return [...paths].map(([owner,path])=>[active.colors.get(owner),path])
 }
-// Полоса идёт по обе стороны границы, только там, где владельцы разные.
+// Линия границы — там, где владельцы по обе стороны разные.
 function refresh(active){
- board=active.board;signs=placeSigns(active);bands=tints=[];rim=null;
+ board=active.board;signs=placeSigns(active);tints=[];rim=null;
  if(!board)return;
- const L=active.grid.cellSize??128,k=S/L,{K}=live,paths=new Map();
+ const L=active.grid.cellSize??128,k=S/L,{K}=live;
  rim=new Path2D();
  active.borders.forEach((points,n)=>{
   const owners=active.borderSides[n].map(sign=>board.owners?.[provinceNumber(sign)]);
   if(owners[0]===owners[1])return;
   points.forEach(([x,y],i)=>rim[i?'lineTo':'moveTo'](x*k,y*k*K));
-  owners.forEach((owner,side)=>{
-   if(!owner)return;
-   if(!paths.has(owner))paths.set(owner,new Path2D());
-   const path=paths.get(owner),gap=side?-1.05:1.05;
-   points.forEach(([x,y],i)=>{
-    const a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)];
-    const dx=b[0]-a[0],dy=(b[1]-a[1])*K,d=Math.hypot(dx,dy)||1;
-    path[i?'lineTo':'moveTo'](x*k-dy/d*gap,y*k*K+dx/d*gap)
-   })
-  })
  });
- bands=[...paths].map(([owner,path])=>[inked(active.colors.get(owner)),path]);
  tints=tintPaths(active)
 }
 function current(){
@@ -102,16 +91,14 @@ function current(){
 }
 // Серая краска кладётся плотнее: иначе сквозь неё видна трава и страна кажется зелёной.
 const isGrey=color=>{const c=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16));return Math.max(...c)-Math.min(...c)<16}
-// Граница держав, как на старинной карте: тонкая тушь посередине и прозрачная полоса своей краски с каждой стороны.
-function drawBands(){
+// Граница держав — одна сплошная светлая линия с тёмным краем; чья земля, говорят флаги. Свою страну красит realm.js.
+function drawBorders(){
  if(!current())return;
  const far=Math.min(1,Math.max(0,(.55-live.zoom)/.35));
  ctx.save();
  if(far)for(const [color,path] of tints){ctx.globalAlpha=(isGrey(color)?.6:.42)*far;ctx.fillStyle=color;ctx.fill(path)}
- ctx.lineCap='butt';ctx.globalAlpha=.75;ctx.lineWidth=1.7;
- for(const [color,path] of bands){ctx.strokeStyle=color;ctx.stroke(path)}
- ctx.globalAlpha=1;
- if(rim){ctx.strokeStyle='#241809d8';ctx.lineWidth=Math.max(.8,.6/live.zoom);ctx.stroke(rim)}
+ ctx.globalAlpha=1;ctx.lineCap='butt';
+ if(rim)for(const [color,w] of [['#2b1d0f',Math.max(3,2/live.zoom)],['#e2d3aa',Math.max(1.5,1/live.zoom)]]){ctx.strokeStyle=color;ctx.lineWidth=w;ctx.stroke(rim)}
  ctx.restore()
 }
 // Середина и размер каждого знака при масштабе zoom: по ним рисуются знаки и обходят их имена стран.
@@ -182,5 +169,5 @@ function figureAt(u,v,pad=0){
  }
  return best?{x:best.x,y:best.y,owner:best.owner,kind:best.kind==='army'?'army':best.unit}:null
 }
-return {drawBands,drawSigns,spots,portrait,foot,ghost,shipAt,figureAt,townGlow:figures.townGlow};
+return {drawBorders,drawSigns,spots,portrait,foot,ghost,shipAt,figureAt,townGlow:figures.townGlow};
 }

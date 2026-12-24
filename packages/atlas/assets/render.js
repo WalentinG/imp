@@ -88,9 +88,9 @@ function layers(w,h){
 
  function boundaryLayer(){
  if(showBorders){
-  stroke(borders,'#fffbe6a6',Math.max(.8,.45/zoom))
+  stroke(borders,'#fffbe680',Math.max(.7,.42/zoom))
  }
- signs.drawBands()
+ signs.drawBorders()
  realm.draw()
  // A provincial boundary passes underneath the bridge deck.
  drawCrossings(visible)
