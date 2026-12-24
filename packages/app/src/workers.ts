@@ -1,4 +1,4 @@
-// Отряды за работой: кадры карты по кругу — у каждого вида свой порядок, в конце передышка. Свой слой SVG под отметками; у каждого свой сдвиг по времени.
+// Отряды за работой: кадры карты по кругу — у каждого вида свой порядок, без остановок. Свой слой SVG под отметками; у каждого свой сдвиг по времени.
 import type { Chosen, Portrait } from './atlas.ts';
 import type { DraftBoard } from './draftMarks.ts';
 import type { MapBoard } from './mapData.ts';
@@ -18,12 +18,13 @@ export function posed<T extends Pick<MapBoard, 'units' | 'works'> & DraftBoard>(
   return { ...board, units: board.units.map((u) => ({ ...u, ...(pose(u) && { pose: pose(u) }) })) };
 }
 
-const STROKE = [[0, 300], [1, 70], [2, 240], [3, 160]] as const;
 type Show = readonly (readonly [number, number])[];
-/** Номер кадра и сколько он держится, мс. Строитель: замах, вниз, удар, подъём — трижды. Инженер: наводит прибор, смотрит, правит треногу, смотрит, записывает. */
+/** Удар: замах держится `lift` мс, потом вниз, удар, подъём. */
+const stroke = (lift: number): Show => [[0, lift], [1, 90], [2, 230], [3, 190]];
+/** Номер кадра и сколько он держится, мс. Строитель: замах, удары без остановки, замах то короче, то длиннее. Инженер: наводит прибор, смотрит, правит треногу, смотрит, записывает. Дольше 0,8 с кадр не стоит: иначе кажется, что игра зависла. */
 const SHOWS: Readonly<Record<string, Show>> = {
-  builder: [...STROKE, ...STROKE, ...STROKE.slice(0, 3), [3, 1500]],
-  engineer: [[0, 600], [1, 1000], [2, 800], [1, 700], [3, 1700]],
+  builder: [...stroke(300), ...stroke(380), ...stroke(300), ...stroke(460)],
+  engineer: [[0, 500], [1, 700], [2, 600], [1, 600], [0, 400], [1, 600], [3, 750]],
 };
 const showOf = (kind: string): Show => SHOWS[kind] ?? SHOWS.builder!;
 const loopOf = (kind: string): number => showOf(kind).reduce((sum, [, ms]) => sum + ms, 0);

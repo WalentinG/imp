@@ -14,10 +14,11 @@ test('Просьба автора: работает тот, чья стройк�
   assert.deepEqual(poses, ['work', 'work', 'sleep', undefined, undefined, 'work', undefined]);
 });
 
-test('Просьба автора: за круг видны все кадры, в конце передышка', () => {
+test('Просьба автора: за круг видны все кадры, и ни один не стоит дольше 0,8 с', () => {
   for (const kind of ['builder', 'engineer']) {
     const seen = Array.from({ length: 600 }, (_, i) => frameAt(kind, i * 10));
     assert.deepEqual([...new Set(seen)].sort(), [0, 1, 2, 3]);
+    assert.ok(seen.every((_, i) => i + 80 >= seen.length || new Set(seen.slice(i, i + 81)).size > 1));
     assert.equal(frameAt(kind, 0), 0);
     assert.equal(frameAt(kind, -1), 3);
   }
