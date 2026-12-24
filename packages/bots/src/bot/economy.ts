@@ -8,7 +8,7 @@ import { deals } from './market.ts';
 import { atLeast } from './muster.ts';
 import { FLOOR, RESERVE } from './purse.ts';
 import { eatersOf, rich, shelf, tec, trd } from './parts.ts';
-import { foodRoom } from './growth.ts';
+import { foodRoom, young } from './growth.ts';
 import { foodIncome, works } from './works.ts';
 
 /** Что бот не продаёт и пополняет всегда: материалы на стройку и ткань на одного крестьянина. */
@@ -18,6 +18,9 @@ const STORE: Lots = { lumber: 16, castIron: 16, cloth: 4, bronze: 6, paper: 3 };
 
 /** Под скольких новых рабочих сразу делать ткань: каждый окупает её за несколько ходов. */
 const GROW = 3;
+
+/** Ъ65: это малая держава с деньгами не продаёт: из него полки, рабочие и стройки. */
+const SAVED: readonly string[] = ['cloth', 'castIron', 'bronze'];
 
 /**
  * `game` — партия после найма и постройки этого хода, `recruits` — сколько едоков они прибавят;
@@ -64,8 +67,9 @@ export function economy(game: Game, power: PowerId, recruits: number, goal: Lots
       if (extra) gain -= count * prices[good];
       room -= count;
     }
+  const saves = young(game, power) && own.money > RESERVE;
   const offers = Object.entries((wealthy ? {} : trade.offers) as Record<string, number>)
-    .filter(([good]) => !(good in wants) && !(good in bids))
+    .filter(([good]) => !(good in wants) && !(good in bids) && !(saves && SAVED.includes(good)))
     .map(([good, n]) => [good, Math.min(n, own[good as Good] - (hold[good as TradeGood] ?? 0))] as const)
     .filter(([, n]) => n > 0);
 

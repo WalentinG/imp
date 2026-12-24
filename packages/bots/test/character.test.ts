@@ -17,7 +17,7 @@ const at = (game: Game, turn: number): Game => ({ ...game, state: { ...game.stat
 const wars = (game: Game, character: Partial<Character>, power: string = US): unknown[] => bot(game, power, { ...PLAIN, ...character }).filter((o) => o.order === 'war').map((o) => o.to);
 
 test('Ъ19: характер — строка чисел: порог и ход войны', () => {
-  const game = withArmy(at(border, 40), troops(US, 2, 7, 'musketeers'), troops(FOE, 4, 2));
+  const game = withArmy(at(border, 40), troops(US, 2, 7, 'musketeers'), troops(FOE, 4, 4));
   assert.deepEqual([wars(game, { army: 7 }), wars(game, { army: 8 })], [[FOE], []]);
   assert.deepEqual([wars(game, { since: 40 }), wars(game, { since: 41 })], [[FOE], []]);
 });

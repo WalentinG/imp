@@ -22,6 +22,11 @@ import { strangers, strengthOf } from './threat.ts';
 /** Кому воевать только морем, тому хватает армии меньше на столько полков: пустую область под одним фортом берут и пятеро. Остальным — нет: иначе на остров весь материк нападает раньше, чем друг на друга. */
 const LIGHTER = 2;
 
+/** Ъ64: с этой доли своего срока бот уже воюет с соседом по суше, которого берёт наверняка. */
+const EARLY = 2 / 5;
+/** Ъ64: во столько раз сильнее надо быть, чтобы раньше срока напасть на державу. */
+const TWICE = 2;
+
 /** Брать у врага нечего даже всей армией, или армии почти нет — война ни к чему. */
 const pointless = (game: Game, power: PowerId, enemy: string, army: readonly Regiment[]): boolean =>
   army.length < WEAK || !(landTarget(game, power, [enemy], army) || landing(game, power, [enemy], army));
@@ -40,7 +45,8 @@ function waits(game: Game, power: PowerId, enemy: string): boolean {
 
 /** Одна война за раз, и только с тем, кто слабее: союзники в счёт с обеих сторон (Ъ9, Ъ10), — и у кого есть что взять: сосед, а нет его — страна или держава за морем. Вторую войну начинают, только если `enemies` не достать, а победа за морем верная. Союзников и друзей бот не трогает. Есть лидер — из держав бьют только его и раньше малых стран (Ъ23), но и против него нужен перевес (Ъ24). */
 function declare(game: Game, power: PowerId, army: readonly Regiment[], character: Character, enemies: readonly string[]): Order[] {
-  if (game.state.turn < character.since) return [];
+  if (game.state.turn < EARLY * character.since) return [];
+  const early = game.state.turn < character.since;
   const spared = [power, ...alliesOf(dip(game), power), ...friendsOf(game, power)];
   const weaker = (p: string): boolean => !spared.includes(p) && strengthOf(game, power) > strengthOf(game, p);
   const leader = menace(game, power);
@@ -51,8 +57,10 @@ function declare(game: Game, power: PowerId, army: readonly Regiment[], characte
   // Й16: племени войну не объявляют.
   const tribes = tribesOnMap(game.state.settings);
   const foes = [...rivals, ...minorsOf(game).filter((m) => weaker(m) && !tribes.includes(m))];
-  const overseas = (list: string[]): string[] => (army.length < character.army - (islander(game, power) ? LIGHTER : 0) ? [] : list.filter((p) => landing(game, power, [p], army)));
-  const near = enemies.length || army.length < character.army ? [] : foes.filter((p) => landTarget(game, power, [p], army));
+  const overseas = (list: string[]): string[] => (early || army.length < character.army - (islander(game, power) ? LIGHTER : 0) ? [] : list.filter((p) => landing(game, power, [p], army)));
+  // Ъ64: малая страна полков не двигает, поэтому хватает расчёта боя; с державой — порог армии, а раньше срока — двойной перевес.
+  const ready = (p: string): boolean => !rivals.includes(p) || (early ? strengthOf(game, power) >= TWICE * strengthOf(game, p) : army.length >= character.army);
+  const near = enemies.length ? [] : foes.filter((p) => ready(p) && landTarget(game, power, [p], army));
   // За морем малая страна раньше державы: у неё нет союзников с флотом, а полки стоят в столице. Война с тем, кого не достать, второй войне не мешает, если победа за морем верная.
   const sure = overseas(foes).filter((p) => landing(game, power, [p], army)!.sure);
   const prey = weakest(near) ?? weakest(sure.filter((p) => p === leader || !rivals.includes(p))) ?? (enemies.length ? undefined : weakest(sure) ?? weakest(overseas(foes)));

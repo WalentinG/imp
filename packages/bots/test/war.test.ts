@@ -3,10 +3,12 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { resolveTurn, type Game, type Order } from '@imp/rules';
 import { pairKey } from '@imp/rules/modules/diplomacy';
-import { bot } from '../src/index.ts';
+import { PLAIN, bot } from '../src/index.ts';
+import { economy } from '../src/bot/economy.ts';
+import { homeOf, minorsOf } from '../src/bot/parts.ts';
 import { threatened } from '../src/bot/pledge.ts';
 import { MAPS, SIX } from '../tournament/maps.ts';
-import { patch, troops, withArmy, withScience } from './state.ts';
+import { patch, troops, withArmy, withScience, withStock } from './state.ts';
 
 const US = 'england';
 const FOE = 'france';
@@ -48,4 +50,28 @@ test('Ъ18: безнадёжную державу зовут в империю, 
   assert.deepEqual(told(withArmy(called, troops(US, 1, 12, 'musketeers'), troops(FOE, 6, 2)), 'yield', FOE), []);
   const both: Order[] = [US, FOE].flatMap((p) => bot(called, p));
   assert.ok(resolveTurn(called, both).events.some((e) => e.type === 'diplomacy/joined'));
+});
+
+test('Ъ64: раньше своего срока — война соседу по суше, которого берёт наверняка: малой стране — по расчёту боя, державе — с двойным перевесом', () => {
+  const wars = (game: Game, turn: number, since: number, army = 7, power: string = US): unknown[] => bot(at(game, turn), power, { ...PLAIN, since, army }).filter((o) => o.order === 'war').map((o) => o.to);
+  const twice = withArmy(border, troops(US, 2, 8, 'musketeers'), troops(FOE, 6, 4));
+  assert.deepEqual([wars(twice, 19, 50), wars(twice, 20, 50)], [[], [FOE]], 'с двух пятых срока');
+  assert.deepEqual(wars(withArmy(border, troops(US, 2, 8, 'musketeers'), troops(FOE, 6, 5)), 20, 50), [], 'перевес меньше двойного');
+  assert.deepEqual(wars(withArmy(border, troops(US, 2, 8, 'musketeers'), troops(FOE, 6, 5)), 50, 50), [FOE], 'в срок хватает перевеса');
+  // Малая страна: порога армии нет, но взять область надо суметь.
+  const neighbours = MAPS.neighbours(1);
+  const [power, minor] = [FOE, 'alba'];
+  const all = (count: number): Game => {
+    const guards = (neighbours.state.modules.army as { regiments: ReturnType<typeof troops> }).regiments.filter((r) => minorsOf(neighbours).includes(r.owner));
+    return withArmy(neighbours, guards, ...SIX.filter((p) => p !== power).map((p) => troops(p, homeOf(neighbours, p), 5)), troops(power, homeOf(neighbours, power), count, 'musketeers'));
+  };
+  assert.deepEqual([wars(all(5), 20, 50, 9, power), wars(all(5), 19, 50, 9, power), wars(all(2), 20, 50, 9, power)], [[minor], [], []]);
+});
+
+test('Ъ65: малая держава с деньгами не продаёт ткань, чугун и бронзу', () => {
+  const offers = (money: number): string[] => Object.keys(economy(withStock(border, US, { money, cloth: 9, castIron: 20, bronze: 9, lumber: 20, paper: 9 }), US, 0, {}).find((o) => o.order === 'trade')!.offers as object);
+  const saved = ['cloth', 'castIron', 'bronze'];
+  assert.deepEqual(offers(2000).filter((good) => saved.includes(good)), []);
+  assert.ok(offers(2000).includes('paper'));
+  assert.ok(offers(900).some((good) => saved.includes(good)), 'без денег продаёт');
 });
