@@ -214,9 +214,7 @@ function placeNature(world,{w,h,at,cropAt,extendY,rand,noise,flowMap,farmland,S,
    farmland.plan({i,j,x,y,r,crop,near:adj.map(a=>cropAt(...a)),add})
   }
   if(c==='p'||c==='h'&&(!count('h')||r(54)>.55||count('~'))){
-   const herdSize=7+Math.floor(3*r(24));
    const phase=r(634)*Math.PI*2;
-   const lookout=Math.floor(r(635)*herdSize)
    const cx=x+((near[0]==='~')-(near[1]==='~'))*.09+(r(601)-.5)*.12,cy=y+.12+(r(602)-.5)*.13;
    // A foreground summit can project across the pasture two rows behind it.
    const peaks=[]
@@ -224,6 +222,8 @@ function placeNature(world,{w,h,at,cropAt,extendY,rand,noise,flowMap,farmland,S,
     const peak=mountains.nodes.get(b*w+a)
     if(peak)peaks.push(peak)
    }
+   const herdSize=peaks.length?5:7+Math.floor(3*r(24)); // под вершиной места меньше
+   const lookout=Math.floor(r(635)*herdSize)
    const taken=[];
    for(let n=0;n<herdSize;n++){
     let best=-Infinity,choice;
@@ -241,7 +241,7 @@ function placeNature(world,{w,h,at,cropAt,extendY,rand,noise,flowMap,farmland,S,
       overlap=Math.max(overlap,intrusion)
      }
      const shoreClearance=meshSample(world.mesh,u,v,3)
-     const score=space-2.35*Math.max(0,1.28-shoreClearance)-overlap*2.45-(peaks.length?3.5*Math.max(0,.35-space):0)-.46*world.stone[idx]+.24*flowMap.distance(u,v)-Math.max(0,.17-world.coastDist[idx])*3-(c==='p'&&u<x-.11&&v>y+.04?.44:0);
+     const score=space-2.35*Math.max(0,1.28-shoreClearance)-overlap*2.45-(peaks.length?6*Math.max(0,.2-space):0)-.46*world.stone[idx]+.24*flowMap.distance(u,v)-Math.max(0,.17-world.coastDist[idx])*3-(c==='p'&&u<x-.11&&v>y+.04?.44:0);
      if(score>best){best=score;choice=[u,v]}
     }
     taken.push(choice);

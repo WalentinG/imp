@@ -4,4 +4,4 @@ import os,sys
 import render,houses
 from kit import Kit
 for n in sys.argv[1:] or houses.ALL:
- k=Kit(); houses.ALL[n](k); print(n,render.shoot(k,houses.MATS,os.path.abspath(f'../../assets/sprites/house-{n}.webp')),flush=True)
+ k=Kit(); houses.ALL[n](k); print(n,render.shoot(k,houses.MATS,os.path.abspath(f'../../assets/sprites/{n if n.startswith("find-") else "house-"+n}.webp')),flush=True)

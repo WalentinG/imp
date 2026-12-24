@@ -1,5 +1,5 @@
 'use strict';
-// Предметы партии на карте вместо значков: флаг, вымпел с числом, руда, межевой столб, начатая стройка.
+// Предметы партии на карте вместо значков: флаг, вымпел с числом, находка, межевой столб, начатая стройка.
 // Точка 0,0 — середина предмета, рост около 20–30 точек при клетке 64. Свет сверху слева, тень — справа внизу.
 function createThings({ctx,sprite,spriteAt,live}){
 const shade=(x,y,rx,ry)=>{ctx.fillStyle='#1c120855';ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,7);ctx.fill()};
@@ -50,27 +50,13 @@ function pennant(color,count,k=1){
  ctx.strokeText(count,-.6,-5.3,10);
  ctx.fillStyle='#fff';ctx.fillText(count,-.6,-5.3,10);ctx.restore()
 }
-// Найденная руда — та же иконка товара, что в «Хозяйстве» (лист packages/app/icons.webp, 7 в ряду; порядок — ICONS в app/src/icons.ts), в светлой кайме с тонким тёмным краем.
-const ORES={iron:5,coal:6,copper:7,tin:8,silver:24,gold:25,gems:26,diamonds:27},ORE=35;
-const ores=new Map();
-function outlinedOre(kind){
- if(ores.has(kind))return ores.get(kind);
- const sheet=sprite.goods.image,side=sheet.width/7,gap=side*.12,n=ORES[kind];
- const layer=()=>{const tile=document.createElement('canvas');tile.width=tile.height=Math.ceil(side+2*gap);return [tile,tile.getContext('2d')]};
- const [icon,a]=layer();a.drawImage(sheet,n%7*side,Math.floor(n/7)*side,side,side,gap,gap,side,side);
- const [tile,c]=layer();
- for(const [color,r] of [['#1c1710',.062],['#fff6da',.04]]){
-  const [shape,b]=layer();b.drawImage(icon,0,0);b.globalCompositeOperation='source-in';b.fillStyle=color;b.fillRect(0,0,shape.width,shape.height);
-  for(let i=0;i<24;i++)c.drawImage(shape,side*r*Math.cos(i*Math.PI/12),side*r*Math.sin(i*Math.PI/12))
- }
- c.drawImage(icon,0,0);
- const made={name:'ore-'+kind,image:tile};ores.set(kind,made);return made
-}
-// k — во сколько раз знак крупнее при нынешнем масштабе: от него зависит, какую копию брать.
+// Находка: глыбы руды с киркой лежат на земле; краски те же, что у крыши и кучи шахты (samples/buildings-3d, find). Начало координат — середина.
+const ORE=31;
 function ore(kind,k=1){
- if(!(kind in ORES))return;
- shade(1,ORE*.36,ORE*.36,ORE*.1);
- ctx.drawImage(spriteAt(outlinedOre(kind),ORE*k*live.zoom*live.dpr),-ORE/2,-ORE/2,ORE,ORE)
+ const item=sprite['find-'+kind];if(!item)return;
+ const h=ORE*item.image.height/item.image.width;
+ ctx.fillStyle='#1c12085c';ctx.beginPath();ctx.ellipse(3,h*.36,ORE*.5,h*.17,0,0,7);ctx.fill();
+ ctx.drawImage(spriteAt(item,ORE*k*live.zoom*live.dpr*1.6),-ORE/2,-h/2,ORE,h)
 }
 // Размер ограничен прежним рисунком, низ остаётся на прежней высоте.
 function drawWork(name,width,height,bottom,k){

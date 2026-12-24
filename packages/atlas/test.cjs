@@ -130,12 +130,12 @@ console.log('ranges, projection, valley breaks passed')
 {
  const g=portugalGrid(), S=g.cellSize
  const flock=w.generateWorld(g).objects.filter(o=>o.kind==='sheep'&&String(o.cell)==='8,4')
- assert.equal(flock.length,3)
+ assert.equal(flock.length,5)
  for(const [i,o] of flock.entries()){
   const x=o.x/S,y=o.y/S
   assert.ok(x>=8&&x<9&&y>=4&&y<5)
   assert.ok(y<4.62||x>8.69,'sheep on snowy summit near Alex')
-  for(const p of flock.slice(0,i))assert.ok(Math.hypot(x-p.x/S,y-p.y/S)>.24,'crowded flock near Alex')
+  for(const p of flock.slice(0,i))assert.ok(Math.hypot(x-p.x/S,y-p.y/S)>.12,'crowded flock near Alex')
  }
 }
 

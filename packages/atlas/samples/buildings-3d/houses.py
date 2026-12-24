@@ -47,13 +47,37 @@ def timber(k):
     with k.at(.35,.5): walls(k,'board',2.8,2.2,1.8); gable(k,'honey','board',2.8,2.2,1.8,1.5,o=.4); windows(k,2.2,(.5,))
     with k.at(-.75,-1.5):
         for y,z in((-.5,.46),(.5,.46),(0,1.28)): k.rod('bark',(-1.5,y,z),(.3,y,z),.5,n=14,cap='cut',tint=1)
-# крыша шахты и куча у стены — цвета своей руды; mine без руды — серая дранка
-ORES=dict(iron=('46525e','8c9cac','plank'),coal=('121216','3c3c46','tile'),copper=('a84a18','f08e4c','plank'),silver=('a4b0bc','f6faff','plank'),gold=('bc860c','ffdc4e','plank'),gems=('7e1238','cc4074','tile'))
-MATS.update({'ore-'+n:(a,b,.8,kind) for n,(a,b,kind) in ORES.items()},**{'heap-'+n:(a,b,6,None) for n,(a,b,kind) in ORES.items()},**{'ore-none':('5e564a','948a78',3,'tile'),'heap-none':('3e3a34','78726a',6,None)})
-def mine(k,ore='none'): # низкий каменный дом под большой крышей, за ним короткая труба, спереди куча руды
-    k.push(*uv(.95,1.2)); k.box('stone',0,0,0,.95,.95,4.3,taper=.8); k.box('foot',0,0,4.2,1,1,.28); k.M.pop()
-    with k.at(.25,.25): walls(k,'stone',2.9,2.3,1.5); gable(k,'ore-'+ore,'stone',2.9,2.3,1.5,1.7,o=.42); door(k,2.9,.75,1.05)
-    for u,v,r,h in((-.75,-1.75,.72,.95),(.15,-1.9,.5,.62)): cone(k,'heap-'+ore,u,v,r,h)
+# Руда: крыша шахты, глыбы и вторая краска глыб — те же цвета, что у значков товаров; без руды — серая дранка и пустая порода.
+ORES=dict(
+ iron=(('46525e','8c9cac'),('6e2618','a8482e'),('8a5a48','b88a74')),coal=(('121216','3c3c46'),('101014','34343c'),('26262e','5a5a66')),
+ copper=(('a84a18','f08e4c'),('94421e','d47a44'),('3a705a','6ca48a')),silver=(('a4b0bc','f6faff'),('80888e','dce2e6'),('a4acb2','fafcff')),
+ gold=(('bc860c','ffdc4e'),('94620c','e8b43c'),('b8841c','fce088')),gems=(('7e1238','cc4074'),('7c1028','cc3c58'),('1c6840','48ac74')),
+ tin=(('6e7674','b4bcb6'),('74756e','b8b8ae'),('8e8f86','d4d4c8')),diamonds=(('5a9cc4','c4ecfa'),('8cc4e0','eefaff'),('5aa8d4','b8ecff')),
+ none=(('5e564a','948a78'),('4e4a42','847e74'),('6a655a','9c968a')))
+for n,(roof,a,b) in ORES.items(): MATS.update({'roof-'+n:(*roof,.8,'tile' if n in('coal','gems','none') else 'plank'),'lump-'+n:(*a,3,'stone'),'vein-'+n:(*b,3,'stone')})
+MATS.update(steel=('5a626a','c4ccd2',1,None),haft=('8a5c2c','d8a860',2,None))
+ICO=[(0,11,5),(0,5,1),(0,1,7),(0,7,10),(0,10,11),(1,5,9),(5,11,4),(11,10,2),(10,7,6),(7,1,8),(3,9,4),(3,4,2),(3,2,6),(3,6,8),(3,8,9),(4,9,5),(2,4,11),(6,2,10),(8,6,7),(9,8,1)]
+def lump(k,m,u,v,z,r,shade=1): # гранёная глыба
+    p=(1+5**.5)/2; P=[(-1,p,0),(1,p,0),(-1,-p,0),(1,-p,0),(0,-1,p),(0,1,p),(0,-1,-p),(0,1,-p),(p,0,-1),(p,0,1),(-p,0,-1),(-p,0,1)]
+    x,y=uv(u,v); J=[k.r.uniform(.78,1.18)*r/1.9 for _ in P]; k.push(x,y,z,k.r.uniform(0,360))
+    for f in ICO: k.add(m,[(a*j,b*j,c*j*.85) for (a,b,c),j in((P[i],J[i]) for i in f)],[(0,1,2)],shade*k.r.uniform(.72,1.12))
+    k.M.pop()
+def pile(k,ore,u,v,r,rows): # куча глыб: rows — сколько глыб в каждом слое
+    for j,n in enumerate(rows):
+        R=r*(1-j/len(rows))*.72
+        for i in range(n):
+            a=2*math.pi*(i+.5*j)/n+.4; lump(k,('vein-' if (i+j)%3==1 else 'lump-')+ore,u+(R*math.cos(a) if n>1 else 0),v+(R*math.sin(a) if n>1 else 0),.2*r+j*.27*r,k.r.uniform(.3,.42)*r,.7+.42*j/len(rows)) # низ кучи темнее
+def mine(k,ore='none'): # каменный дом с трубой под крышей цвета руды, перед ним большая куча самой руды
+    with k.at(.65,.75):
+        k.push(*uv(.75,.7)); k.box('stone',0,0,0,.85,.85,4.1,taper=.8); k.box('foot',0,0,4,.95,.95,.26); k.M.pop()
+        walls(k,'stone',2.6,2.1,1.5); gable(k,'roof-'+ore,'stone',2.6,2.1,1.5,1.55,o=.4)
+    pile(k,ore,-.75,-1.35,1.3,(9,6,3,1))
+def find(k,ore): # находка: глыбы на земле и кирка поперёк
+    pile(k,ore,0,0,1.75,(12,9,5,2))
+    P=lambda u,z,v=-1.75:(*uv(u,v),z)
+    k.rod('haft',P(1.75,2.5),P(-.95,.95),.15,n=8,tint=1)
+    H=[P(-1.75,2.05),P(-1.3,1.6),P(-.9,.95),P(-.72,.3),P(-.75,-.35)]
+    for i,(p,q) in enumerate(zip(H,H[1:])): k.rod('steel',p,q,(.07,.17,.2,.15)[i],(.17,.2,.15,.05)[i],n=8,tint=1.1)
 def meat(k): walls(k,'barnred',2.6,2.6,2.0); gable(k,'night','barnred',2.6,2.6,2.0,1.45,o=.22,edge='white',knee=.62); door(k,2.6,1.05,1.3,'white'); door(k,2.66,.7,1.1)
 def wool(k): walls(k,'plaster',2.4,2.4,2.2); hip(k,'plum',2.4,2.4,2.2,2.1); door(k,2.4,.6,1.1); windows(k,2.4,(-.55,.55),1)
 def tin(k):
@@ -83,5 +107,5 @@ def diamonds(k):
     k.box('plank',0,0,3,.7,.7,.3)
     for u,v,r,h in((0,-.2,.75,2.1),(-.85,-.6,.5,1.2),(.8,-.75,.45,1.0)): k.push(*uv(u,v)); k.lathe('gem',[(r*.75,0),(r,h*.55),(.03,h)],6,1); k.M.pop()
 ALL=dict(grain=grain,timber=timber,mine=mine,meat=meat,wool=wool,tin=tin,horses=horses,scrub=scrub,sugar=sugar,tobacco=tobacco,cotton=cotton,spices=spices,furs=furs,diamonds=diamonds)
+ALL.update({'mine-'+n:(lambda k,n=n:mine(k,n)) for n in ORES if n not in('tin','diamonds','none')},**{'find-'+n:(lambda k,n=n:find(k,n)) for n in ORES if n!='none'})
 
-ALL.update({'mine-'+n:(lambda k,n=n:mine(k,n)) for n in ORES})

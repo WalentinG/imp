@@ -20,7 +20,7 @@ function provinceSeats(w){
  return seats
 }
 // Знак: {kind,x,y,dx,dy,...}; dx, dy — смещение от центра клетки в долях её ширины.
-// Верх клетки: флаг области, находка, стройка, форт или купленная земля. Середина: отряды. Низ: полки слева, флоты справа.
+// Верх клетки: флаг области, стройка, форт или купленная земля. Середина: отряды. Низ: полки слева, флоты справа.
 // У флота есть ещё место корабля berth (berths.js): вблизи рисуется картинка ship, а от знака остаётся кружок с числом. У полков troop — вид сильнейшего: вблизи его фигура и щит с числом.
 // Без полков и флотов отряды стоят внизу. Знаки одной клетки не накрывают друг друга.
 function placeSigns(w){
@@ -37,7 +37,11 @@ function placeSigns(w){
   const seat=seats.get(Number(id))
   if(seat)put(...seat,'flag',{kind:'owner',owner})
  }
- for(const [key,ore] of Object.entries(b.deposits||{}))if(!b.levels?.[key])put(...key.split(',').map(Number),'middle',{kind:'deposit',ore}) // с постройкой руды на карте нет: какая она, скажет карточка клетки
+ // Находка лежит у подножия, где встанет первый домик шахты: видно, где строить. С постройкой её нет: руду показывает сама шахта.
+ for(const [key,ore] of Object.entries(b.deposits||{}))if(!b.levels?.[key]){
+  const [x,y]=key.split(',').map(Number),[dx,dy]=houseSlot(w,x,y,0)
+  signs.push({kind:'deposit',ore,x,y,dx:dx+.08,dy:dy-.17})
+ }
  // Леса постройки — на месте следующего домика, остальные работы — предметом в своём ряду знаков.
  const work=(o,row,sign)=>{
   if(o.kind!=='level')return put(o.x,o.y,row,sign)
