@@ -57,7 +57,7 @@ function drawPlot(ctx,o){
   tile=makeCanvas();tile.width=Math.ceil((w+10)*2.5);tile.height=Math.ceil((h+12)*2.5);
   const pen=tile.getContext('2d');pen.scale(2.5,2.5);pen.lineCap=pen.lineJoin='round';
   if(o.material)paintMaterial(pen,o,w,h)
-  else{paintWheat(pen,{...o,u:w/2+5,v:h/2+6});veil(pen,'#bd9f58',.45)}
+  else{paintWheat(pen,{...o,u:w/2+5,v:h/2+6});veil(pen,'#bb9238',.42)}
   plotCache.set(key,tile)
  }
  ctx.drawImage(illuminate(tile,o.light),u-w/2-5,v-h/2-6,w+10,h+12)

@@ -211,7 +211,7 @@ void main(){
  soil+=vec3(.12,.105,.06)*(blade-.36)*coverLight;
  // Луг — один ровный тон, холм виден мягким светом склона, а не пестротой. Скалы, болото и земли Нового Света остаются собой.
  float turfCover=(1.-ridgeRock)*(1.-.5*stone)*(1.-.6*wet)*(1.-max(regional.x,max(regional.y,regional.z)));
- vec3 turfTone=mix(vec3(.445,.545,.235),vec3(.52,.525,.285),foothill)*mix(.74,1.12,smoothstep(.55,1.3,normal.z));
+ vec3 turfTone=mix(vec3(.385,.525,.155),vec3(.475,.485,.205),foothill)*mix(.62,1.14,smoothstep(.55,1.3,normal.z));
  soil=mix(soil,turfTone,.7*turfCover);
  // Wet sand, windblown upper beach and a broken line of swash.
  float dune=shore+.58*detail+.43*grit+.38*(folds-.37)+.17*flow.x;
