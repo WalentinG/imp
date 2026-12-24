@@ -162,58 +162,19 @@ function refreshGame(){
  addFigures(g)
  sceneRevision=active.revision
 }
-// Reserve the middle before routing. Use the same space even before construction
-// so adding a link cannot displace a previous road or move an existing building.
-function reserveRoadSpace(sites){
- const water=new Map()
- for(const p of channels){
-  const k=roadKey(p.u,p.v)
-  if(!water.has(k))water.set(k,[])
-  water.get(k).push(p)
- }
- const count=new Map()
- for(const o of sites){
-  const key=o.cell.join(',')
-  count.set(key,(count.get(key)||0)+1)
- }
- for(const o of sites){
-  if(o.layer!==3||count.get(o.cell.join(','))!==1)continue
-  const [i,j]=o.cell,x=i+shift(j)+.5,y=j+.5
-  const box=roadSpriteBox(o)
-  if(box.w>S*.66||box.h>S*K*.62)continue
-  const [ax,ay]=o.sprite.anchor
-  const dx=Math.min(.28,.47-box.w/(2*S))
-  const dy=Math.min(.31,.47-box.h/(2*S*K))
-  const nearby=[]
-  for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){
-   const bin=water.get(roadKey(o.u+a*S,o.v+b*S))
-   if(bin)nearby.push(...bin)
-  }
-  // A plot fits beside the centre line only on dry ground, clear of river banks.
-  for(const side of [1,-1]){
-   const cx=x+side*dx,cy=y+dy
-   if(world.coast(cx,cy)<.13||world.coast(cx+side*.14,cy+.12)<.08)continue
-   const [u,v]=project(cx,cy)
-   if(nearby.some(p=>Math.abs(p.u-u)<box.w/2+p.width+2&&Math.abs(p.v-v)<box.h/2+p.width+2))continue
-   o.u=u+(ax-.5)*box.w;o.v=v+(ay-.5)*box.h
-   break
-  }
- }
-}
 function layRoads(g){
  const L=g.cellSize??128;
  world.cities=(g.towns||[]).map(t=>({city:t.name,x:t.x+shift(t.y)+.5+(t.dx||0),y:t.y+.5+(t.dy||0)}))
  const sites=[]
  const seats=new Map((g.towns||[]).map(t=>[[t.x,t.y].join(','),t]))
  const forts=new Map((active.board?.forts??g.forts??[]).map(t=>[[t.x,t.y].join(','),t.level??1]))
- for(const o of siteSprites(g,L,(type,level)=>buildingSprite[type+level]?.name)){
+ for(const o of siteSprites(g,L,type=>buildingSprite[type]?.name)){
   const [u,v]=project(o.x/L,o.y/L)
   const key=o.cell.join(','),seat=o.layer===4&&seats.get(key)
   const base=landscape.site(o,spriteFor(o.variant))
   const art=seat&&['capital','town'].includes(base.name)?towns.city(seat,forts.get(key)??seat.fortLevel??0,base):base
   sites.push({cell:o.cell,light:lightAt(active.mesh,o.x/L,o.y/L),id:o.variant,sprite:art,u,v,w:art.cityKey?1.28*art.cityScale*S:o.scale*S*(art.mapScale??1),h:1,layer:o.layer})
  }
- reserveRoadSpace(sites)
  tracks=planTracks(g,sites)
  accessTracks=planAccess(tracks)
  const all=[...tracks,...accessTracks]

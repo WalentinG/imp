@@ -50,54 +50,6 @@ function farmImage(source){
 
 // Local paving follows the front wall. Leave the middle open for the access track.
 const forecourts=new Map()
-function farmGround(level,[col,row],u,v,width,shrubs){
- const variant=(col*7+row*13)&3,key=level*4+variant
- if(!forecourts.has(key)){
-  const tile=document.createElement('canvas')
-  tile.width=256;tile.height=96
-  const c=tile.getContext('2d')
-  let seed=key*931
-  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
-  c.translate(128,52)
-  const rx=level===1?86:103
-  c.scale(rx,38)
-  const edge=c.createRadialGradient(0,0,0,0,0,1.16)
-  edge.addColorStop(0,'#b48754');edge.addColorStop(.77,'#927044d9');edge.addColorStop(1,'#443c1900')
-  c.fillStyle=edge;c.fillRect(-1.2,-1.2,2.4,2.4)
-  c.setTransform(1,(variant-1.5)*.055,0,1,128,49)
-  for(let row=-5;row<=5;row++){
-   const y=row*5+Math.sin(row+variant)*1.4
-   for(let x=-rx+rand()*10;x<rx;x+=8){
-    if((x/rx)**2+(y/34)**2>.61+rand()*.47)continue
-    const tone=rand(),py=y+rand()*1.4-.0006*x*x+1.7*Math.sin(x*.08+level)
-    c.fillStyle=level<3?'#ae824b':['#caa475','#aa835a','#dabd90','#967352'][Math.floor(tone*4)]
-    c.globalAlpha=level<3 ? .07+.25*tone : .6+.35*tone
-    c.fillRect(x,py,6+rand(),3+rand())
-    c.fillStyle='#ffe5af';c.fillRect(x,py,5,1)
-   }
-  }
-  c.globalAlpha=1
-  for(const side of [-1,1])for(let i=0;i<140;i++){
-   const x=side*(rx-18+rand()*25),y=rand()*36-10
-   c.fillStyle=['#343d11','#607322','#93932e','#d1b44d'][i%4]
-   c.fillRect(x,y,1+rand()*3,1+rand()*3)
-   c.strokeStyle=c.fillStyle;c.lineWidth=.9
-   c.beginPath();c.moveTo(x,y);c.lineTo(x+rand()*5-2.5,y-rand()*7);c.stroke()
-  }
-  // Small groups at the shoulders leave the entrance clear.
-  const leaves=spriteAt(shrubs,56)
-  for(const side of [-1,1]){
-   const n=1+Math.floor(rand()*3)
-   for(let i=0;i<n;i++){
-    const x=side*(rx-7-i*12),y=9+i*7+rand()*6,w=32+rand()*23
-    c.drawImage(shadow,x-w*.4,y-w*.15,w*1.2,w*.4)
-    c.drawImage(leaves,x-w*.5,y-w*.62,w,w*.67)
-   }
-  }
-  forecourts.set(key,tile)
- }
- ctx.drawImage(forecourts.get(key),u-width*.6,v-width*.228,width*1.2,width*.41)
-}
 const shadow=document.createElement('canvas');
 shadow.width=shadow.height=96;
 const pen=shadow.getContext('2d'),shade=pen.createRadialGradient(48,48,0,48,48,48);
@@ -158,5 +110,5 @@ function castShadow(s,u,v,w,h,ax,ay,light){
   ctx.globalAlpha=1
  }
 }
-return {spriteAt,illuminate,castShadow,shadow,farmImage,farmGround};
+return {spriteAt,illuminate,castShadow,shadow,farmImage};
 }

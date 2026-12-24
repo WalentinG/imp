@@ -7,9 +7,7 @@ require('./harness.cjs')(`
 initialize().then(async()=>{
  const type=${JSON.stringify(type)},out='dist/show-'+(type==='.'?'plain':type)+'.png';
  // Картинки построек этого типа: размер и прозрачный фон проверяются до снимка.
- for(const level of [1,2,3,4]){
-  const s=buildingSprite[type+level];
-  if(!s)continue;
+ for(const s of [buildingSprite[type]].filter(Boolean)){
   const w=s.image.width,h=s.image.height,probe=createCanvas(w,h).getContext('2d');
   if(w<128||w>640)throw Error('assets/sprites/'+s.file+': ширина '+w+' px, нужно от 128 до 640');
   probe.drawImage(s.image,0,0);

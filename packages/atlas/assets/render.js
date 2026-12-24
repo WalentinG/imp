@@ -12,7 +12,7 @@ let diagnostic=0;
 // Меняющиеся значения модули читают отсюда в момент рисования.
 const live={get zoom(){return zoom},get dpr(){return dpr},get K(){return K},get W(){return W},get H(){return H},get world(){return world},get active(){return active},get objects(){return objects}};
 const terrainLayer=createGround({gl,SUN});
-const {spriteAt,illuminate,castShadow,shadow,farmImage,farmGround}=createSpritePainter({ctx,clamp,SUN,live});
+const {spriteAt,illuminate,castShadow,shadow,farmImage}=createSpritePainter({ctx,clamp,SUN,live});
 const cutSheet=createSheetCutter({sprite,clamp});
 const trees=createTreePrep({sprite,clamp,smooth});
 const coast=createCoastPainter({ctx,sprite,spriteAt,shadow,S,live,shift});
@@ -112,7 +112,6 @@ function layers(w,h){
    ctx.restore()
   }
   const farm=s.type==='g'
-  if(farm)farmGround(s.level,o.cell,u,v,width,sprite.shrubs)
   if(!o.farmEdge)castShadow(s,u,v,width,height,ax,ay,o.light);
   if(s.ground==='wide'){
    ctx.globalAlpha=town?.54:o.farmEdge?.25:.65;
