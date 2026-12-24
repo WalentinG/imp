@@ -84,7 +84,7 @@ function refresh(active){
   owners.forEach((owner,side)=>{
    if(!owner)return;
    if(!paths.has(owner))paths.set(owner,new Path2D());
-   const path=paths.get(owner),gap=side?-1.7:1.7;
+   const path=paths.get(owner),gap=side?-1.05:1.05;
    points.forEach(([x,y],i)=>{
     const a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)];
     const dx=b[0]-a[0],dy=(b[1]-a[1])*K,d=Math.hypot(dx,dy)||1;
@@ -108,10 +108,10 @@ function drawBands(){
  const far=Math.min(1,Math.max(0,(.55-live.zoom)/.35));
  ctx.save();
  if(far)for(const [color,path] of tints){ctx.globalAlpha=(isGrey(color)?.6:.42)*far;ctx.fillStyle=color;ctx.fill(path)}
- ctx.lineCap='butt';ctx.globalAlpha=.7;ctx.lineWidth=3.2;
+ ctx.lineCap='butt';ctx.globalAlpha=.75;ctx.lineWidth=1.7;
  for(const [color,path] of bands){ctx.strokeStyle=color;ctx.stroke(path)}
  ctx.globalAlpha=1;
- if(rim){ctx.strokeStyle='#241809d8';ctx.lineWidth=Math.max(1.15,.8/live.zoom);ctx.stroke(rim)}
+ if(rim){ctx.strokeStyle='#241809d8';ctx.lineWidth=Math.max(.8,.6/live.zoom);ctx.stroke(rim)}
  ctx.restore()
 }
 // Середина и размер каждого знака при масштабе zoom: по ним рисуются знаки и обходят их имена стран.

@@ -201,18 +201,18 @@ void main(){
  float blade=texture(meadow,turf).g;
  float lee=texture(meadow,turf+sun.xy*.009).g;
  float coverLight=(1.-wet*.76)*(1.-ridgeRock*.84)*(1.-canopy*.62);
- float raking=clamp((blade-lee)*.78,-.18,.19)*coverLight;
+ float raking=clamp((blade-lee)*1.15,-.18,.19)*coverLight;
  float exposure=clamp(normal.z+.86*fine+raking,.41,1.72);
  // Keep lowland shadows open without flattening rock faces or the surf.
  exposure=mix(exposure,.97+(exposure-.93)*.63,coverLight);
  float daylight=smoothstep(.52,1.23,exposure);
  soil*=mix(vec3(.93,1.015,1.06),vec3(1.18,1.14,.88),daylight)*exposure;
  soil+=vec3(.008,.013,.021)*(1.-daylight);
- soil+=vec3(.12,.105,.06)*(blade-.36)*coverLight;
+ soil+=vec3(.17,.15,.08)*(blade-.36)*coverLight;
  // Луг — один ровный тон, холм виден мягким светом склона, а не пестротой. Скалы, болото и земли Нового Света остаются собой.
  float turfCover=(1.-ridgeRock)*(1.-.5*stone)*(1.-.6*wet)*(1.-max(regional.x,max(regional.y,regional.z)));
- vec3 turfTone=mix(vec3(.385,.525,.155),vec3(.475,.485,.205),foothill)*mix(.62,1.14,smoothstep(.55,1.3,normal.z));
- soil=mix(soil,turfTone,.7*turfCover);
+ vec3 turfTone=mix(vec3(.35,.455,.13),vec3(.43,.435,.18),foothill)*mix(.6,1.16,smoothstep(.55,1.3,normal.z));
+ soil=mix(soil,turfTone,.45*turfCover);
  // Wet sand, windblown upper beach and a broken line of swash.
  float dune=shore+.58*detail+.43*grit+.38*(folds-.37)+.17*flow.x;
  float dry=smoothstep(.025,.20,shore+detail*.25+.14*(surge-.34));

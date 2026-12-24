@@ -18,7 +18,7 @@
 | дороги | assets/road-plan.js (прямые, мосты, подъезд к причалу), road-corridor.js (ширина, расчистка), roads.js (рисунок), rails.js, editor.js, scene.js, src/game.js | test, road-proof.cjs |
 | порт | assets/road-plan.js (pierSpot), assets/roads.js, assets/sprites.json, assets/sprites/port-*.png, show.cjs | show -- port |
 | города | assets/towns.js, assets/cities, samples/cities/sheet.png | cities.cjs, proof Portugal |
-| цвет природы | assets/tone.js (вуаль на картинки), ground.js (`turfTone` — луг), wheat.js (пашня) | proof Portugal |
+| цвет природы | assets/tone.js (тон крупных пятен, фактура цела), ground.js (`turfTone` — луг), wheat.js (пашня) | proof Portugal |
 | границы | src/regions.js (линия), render.js boundaryLayer (области), signs.js drawBands (чужие страны), realm.js (своя) | map.cjs |
 | ряд домиков в клетке: место, земля под ним, природа вокруг | src/slots.js, assets/footing.js, assets/clearing.js | test, снимок |
 | лес, скот | assets/trees.js, livestock.js, src/placement.js | proof 1056 |

@@ -1,6 +1,6 @@
 'use strict';
-// Тон природы: каждой картинке — тонкая вуаль своего цвета. Внутри леса или горы она гасит пестроту, а сами вуали разные по глубине:
-// лес тёмный, луг светлый, поле золотое. Так земля спокойна и не бледна. Вуаль не светлее самой картинки, иначе уходят тени. Сила — от 0 до 1.
+// Тон природы: каждой картинке — свой тон. Внутри леса или горы он ровняет крупные пятна, а сами тона разные по глубине:
+// лес тёмный, луг светлый, поле золотое. Так земля спокойна и не бледна. Сила — от 0 до 1.
 const NATURE_TONES=[
  [/^(firs|fir-|nw-taiga)/,'#28512f',.36],
  [/^(oaks|forest-|shrubs)/,'#47691f',.36],
@@ -15,17 +15,23 @@ const NATURE_TONES=[
  [/^nw-(tobacco|cotton|spice|orchard|reed)/,'#98a048',.34],
  [/^nw-(dune|mesa|tundra)/,'#b18c5c',.22]
 ];
-function veil(c,color,strength){
- c.save();c.setTransform(1,0,0,1,0,0)
- c.globalCompositeOperation='source-atop';c.globalAlpha=strength
- c.fillStyle=color;c.fillRect(0,0,c.canvas.width,c.canvas.height);c.restore()
+// Краска ложится только на крупные пятна картинки: из точки вычитается размытый цвет вокруг неё и добавляется тон.
+// Мелкая фактура — хвоя, грани скал, колосья — остаётся целой и чуть усилена (crisp): сплошная вуаль мутила бы её, как плёнка.
+function calm(image,color,strength,crisp=1.18){
+ const w=image.width,h=image.height,layer=(a,b)=>{const t=document.createElement('canvas');t.width=a;t.height=b;return [t,t.getContext('2d')]};
+ const [tile,c]=layer(w,h),[small,s]=layer(Math.max(2,Math.round(w/22)),Math.max(2,Math.round(h/22))),[wide,b]=layer(w,h);
+ c.drawImage(image,0,0);s.imageSmoothingQuality='high';s.drawImage(image,0,0,small.width,small.height);
+ b.drawImage(small,0,0,w,h);
+ const frame=c.getImageData(0,0,w,h),p=frame.data,q=b.getImageData(0,0,w,h).data;
+ const tone=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16));
+ for(let i=0;i<p.length;i+=4)if(p[i+3]&&q[i+3])for(let j=0;j<3;j++){
+  const base=q[i+j];p[i+j]=base+(tone[j]-base)*strength+(p[i+j]-base)*crisp
+ }
+ c.putImageData(frame,0,0);return tile
 }
 function toneNature(sprites){
  for(const s of sprites){
   const tone=!s.type&&!s.use&&NATURE_TONES.find(([names])=>names.test(s.name))
-  if(!tone)continue
-  const tile=document.createElement('canvas'),c=tile.getContext('2d')
-  tile.width=s.image.width;tile.height=s.image.height
-  c.drawImage(s.image,0,0);veil(c,tone[1],tone[2]);s.image=tile
+  if(tone)s.image=calm(s.image,tone[1],tone[2])
  }
 }

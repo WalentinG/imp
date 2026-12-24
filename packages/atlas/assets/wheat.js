@@ -1,7 +1,7 @@
 'use strict';
 // All parcel materials share caching, lighting and road cuts. Grain keeps its own texture and fences.
 function createPlotPainter({source,makeCanvas,randomField,mix,clamp}){
- const gold={straw:[224,176,84],glint:[238,212,140],furrow:[168,120,58]};
+ const gold={straw:[208,150,58],glint:[234,196,108],furrow:[134,84,30]};
  let pixels;
 // Sample only the crop inside the atlas fence. Row spacing is fixed in world units.
 const grainCache=new Map();
@@ -57,7 +57,7 @@ function drawPlot(ctx,o){
   tile=makeCanvas();tile.width=Math.ceil((w+10)*2.5);tile.height=Math.ceil((h+12)*2.5);
   const pen=tile.getContext('2d');pen.scale(2.5,2.5);pen.lineCap=pen.lineJoin='round';
   if(o.material)paintMaterial(pen,o,w,h)
-  else{paintWheat(pen,{...o,u:w/2+5,v:h/2+6});veil(pen,'#bb9238',.42)}
+  else paintWheat(pen,{...o,u:w/2+5,v:h/2+6})
   plotCache.set(key,tile)
  }
  ctx.drawImage(illuminate(tile,o.light),u-w/2-5,v-h/2-6,w+10,h+12)

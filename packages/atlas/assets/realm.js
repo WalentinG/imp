@@ -18,7 +18,7 @@ function refresh(active){
  active.borders.forEach((points,n)=>{
   const [a,b]=active.borderSides[n];
   if(mine(a)===mine(b))return;
-  const gap=mine(a)?3.4:-3.4; // первый из двух — слева по ходу линии
+  const gap=mine(a)?1.9:-1.9; // первый из двух — слева по ходу линии
   points.forEach(([x,y],i)=>{
    const p=points[Math.max(0,i-1)],q=points[Math.min(points.length-1,i+1)],dx=q[0]-p[0],dy=(q[1]-p[1])*K,d=Math.hypot(dx,dy)||1;
    own[i?'lineTo':'moveTo'](x*k-dy/d*gap,y*k*K+dx/d*gap)
@@ -34,7 +34,7 @@ function draw(){
  for(const [color,path] of lots)for(const [c,w] of [['#fff8e4',px(5,2.4)],[color,px(3,1.5)]]){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.stroke(path)}
  if(own){
   ctx.lineCap='butt';ctx.strokeStyle=inked(active.colors.get(board.me));
-  for(const [alpha,w] of [[.2,px(12,7)],[.34,px(8.5,5)],[.78,px(5,3.6)]]){ctx.globalAlpha=alpha;ctx.lineWidth=w;ctx.stroke(own)}
+  for(const [alpha,w] of [[.22,px(6.4,5.4)],[.85,px(2.6,2.4)]]){ctx.globalAlpha=alpha;ctx.lineWidth=w;ctx.stroke(own)}
  }
  ctx.restore()
 }
