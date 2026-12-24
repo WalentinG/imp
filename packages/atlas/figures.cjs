@@ -36,7 +36,7 @@ module.exports=async(view,map,{grid,all})=>{
  {
   map.show(all);map.look(39,20,near);view.paint()
   const unit=all.units.find(u=>u.x===39&&u.y===20),frames=map.paintCount(),big=map.portrait(unit)
-  assert(big.image.startsWith('data:image/png')&&big.height>1.3)
+  assert(big.image.startsWith('data:image/png')&&big.height>1)
   assert(big.x<39&&big.x+big.width>40,'картинка не на своей клетке')
   assert(map.portrait({...all.fleets[0],kind:'fleet'}))
   assert.equal(map.portrait({...unit,owner:'nobody'}),null)

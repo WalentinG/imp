@@ -56,9 +56,9 @@ function areaOf(w,x,y){
  return {province,owner:w.board?.owners?.[province]??null}
 }
 // own(тип клетки, уровень) — имя своей картинки постройки, если она есть в таблице спрайтов.
+// Масштаб карты: клетка — 1. Постройка уровня 1 — полклетки, город крупнее любой постройки до 3-го уровня, отряд ростом в клетку (figures.js). Место у края клетки, рядом с дорогой, даёт reserveRoadSpace (assets/scene.js).
+const GRAIN_WIDTH=[0,.44,.5,.62,.76]
 function siteSprites(g,L,own){
- // Keep the original clearance in the ring of plots around city gates.
- const nearTown=(x,y)=>(g.towns||[]).some(t=>Math.abs(t.y-y)<=1&&Math.abs(t.x+shift(t.y)-x-shift(y))<=1)
  const result=[]
  function add(x,y,variant,scale,dx,dy,layer){
   result.push({cell:[x,y],variant,scale,x:(x+.5+shift(y)+dx)*L,y:(y+.5+dy)*L,ratio:1,layer})
@@ -66,12 +66,9 @@ function siteSprites(g,L,own){
  for(const [key,n] of Object.entries(g.levels||{})){
   if(!n)continue
   const [x,y]=key.split(',').map(Number),custom=own?.(g.cells[y][x],n)
-  if(custom&&g.cells[y][x]==='g'&&!nearTown(x,y)){
-   add(x,y,custom,[0,.58,.69,.81,.94][n],.09,.23,3);continue
-  }
-  if(custom&&g.cells[y][x]==='g'){add(x,y,custom,.35+.115*n,.12,.23,3);continue}
-  // Ширину прочих построек в клетках задаёт mapScale в sprites.json; у города они меньше, чтобы не закрыть ворота.
-  if(custom){add(x,y,custom,nearTown(x,y)?.8:1,.09,.23,3);continue}
+  if(custom&&g.cells[y][x]==='g'){add(x,y,custom,GRAIN_WIDTH[n],.09,.23,3);continue}
+  // Ширину прочих построек в клетках задаёт mapScale в sprites.json.
+  if(custom){add(x,y,custom,1,.09,.23,3);continue}
   // Third level is a pair of barns, so it never reads as a larger second level.
   if(n===3){add(x,y,25,.5,-.2,.1,3);add(x,y,25,.58,.2,.27,3);continue}
   add(x,y,[0,24,25,0,26][n],.35+.115*n,.12,.23,3)

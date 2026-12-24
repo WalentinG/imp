@@ -58,6 +58,7 @@ function placeSigns(w){
   place(c.fort,.37,0,-.23)
   if(c.units.length>1)for(const u of c.units)u.small=true
   row(c.units,.26,c.force.length?0:.21)
+  if(c.units.length===1&&b.levels?.[c.x+','+c.y])signs.at(-1).dx=-.2 // постройка справа (reserveRoadSpace), отряд слева: видно обоих
   const low=c.units.length>1?.23:.12 // выше, пока есть место: ниже стоит имя города
   if(c.force[1]?.left)c.force.reverse() // число флота — на той стороне города, где корабль
   if(c.force.length===1)place(c.force,c.force[0].kind==='army'||c.force[0].left?-.33:.33,0,low)

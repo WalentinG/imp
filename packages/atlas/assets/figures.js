@@ -2,7 +2,7 @@
 // Корабли, полки и отряды знаков картинками: корабль и полк — сильнейший из своих, полк и отряд — на подставке цвета державы.
 // Издали картинку не прочесть: там signs.js рисует простой знак.
 function createFigures({ctx,S,sprite,spriteAt,live}){
-const NEAR=.375; // корабль от 36 точек экрана
+const NEAR=.5; // отряд от 24 точек экрана: мельче фигуру не прочесть
 const nameOf=s=>({fleet:'ship-'+s.ship,army:'army-'+s.troop,unit:'unit-'+s.unit})[s.kind],imageOf=s=>sprite[nameOf(s)];
 const shown=(s,zoom)=>zoom>=NEAR&&!!imageOf(s);
 const ARMY_HIGH=.65,ARMY_LEFT=-.45,ARMY_FOOT=.4;

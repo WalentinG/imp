@@ -12,8 +12,8 @@ import { miniMap } from './miniMap.ts';
 import type { Menu } from './tapMenu.ts';
 import { clearOf, freeMiddle, type Box } from './mapRoom.ts';
 
-/** Клетка на первом показе — около 45 точек экрана: в неё попадает палец. */
-const ZOOM = 0.7;
+/** Масштаб первого показа: на телефоне клетка около 45 точек, на широком экране — около 58: предметы читаются без «Ближе». */
+const firstZoom = (): number => (canvases.clientWidth < 700 ? 0.7 : 0.9);
 /** Сторона клетки, в которой рисует `drawMarks`. */
 const CELL = 40;
 const SVG = 'http://www.w3.org/2000/svg';
@@ -260,7 +260,7 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
       home = board.towns.find((t) => t.type === 'capital' && board.owners[t.province] === me) ?? home;
       // Первый показ — между столицей и серединой страны: столица у берега не оставляет пол-экрана моря.
       const middle = middleOf(game, board, me);
-      if (first && home && middle) map.look(Math.round((home.x + middle.x) / 2), Math.round((home.y + middle.y) / 2), ZOOM);
+      if (first && home && middle) map.look(Math.round((home.x + middle.x) / 2), Math.round((home.y + middle.y) / 2), firstZoom());
       first = false;
       pen();
       status.hidden = true;
