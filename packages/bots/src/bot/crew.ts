@@ -1,7 +1,7 @@
 // Вторые строитель и инженер (Ъ46): за морем поднимают клетки, ведут дороги от портов, ставят порты и форты — и на купленной земле, и на захваченной.
 import type { Game, Order, PowerId } from '@imp/rules';
 import type { CellId } from '@imp/rules/board';
-import { FOODS, LEVEL_WORK, NO_PORT_TERRAIN, PORT_WORK, RICHES, UNIT_COST, isRich, type Good, type UnitKind } from '@imp/rules/content';
+import { FOODS, LEVEL_WORK, PORT_WORK, RICHES, UNIT_COST, isRich, type Good, type UnitKind } from '@imp/rules/content';
 import { levelOf, lotOf, unitAt, type Unit } from '@imp/rules/modules/civilians';
 import { cellsOf } from '@imp/rules/modules/politics';
 import { levelCap } from '@imp/rules/modules/technology';
@@ -10,6 +10,7 @@ import { fortify } from './forts.ts';
 import { RAW } from './haul.ts';
 import { hidden } from './overseas.ts';
 import { civ, linksOf, outlands, pol, shelf, spend, tec } from './parts.ts';
+import { portFits } from './port.ts';
 import { goodAt } from './prospect.ts';
 import { lay, section } from './routes.ts';
 import { spares, worksCost } from './works.ts';
@@ -43,7 +44,7 @@ function raise(game: Game, power: PowerId, unit: Unit, own: readonly Estate[]): 
 function harbour(game: Game, power: PowerId, unit: Unit, area: ReadonlySet<CellId>, dry: ReadonlySet<CellId>): Order[] {
   const { cells } = game.board;
   const gain = (c: CellId): number => [c, ...cells[c]!.neighbors].filter((n) => dry.has(n)).length;
-  const site = [...area].filter((c) => !NO_PORT_TERRAIN.includes(cells[c]!.code) && !cells[c]!.terrain!.water && (cells[c]!.river || cells[c]!.neighbors.some((n) => cells[n]!.terrain!.water)) && gain(c) > 0 && (c === unit.cell || !unitAt(civ(game), c, power)))
+  const site = [...area].filter((c) => portFits(game, c) && gain(c) > 0 && (c === unit.cell || !unitAt(civ(game), c, power)))
     .sort((a, b) => gain(b) - gain(a) || a - b)[0];
   if (site === undefined || civ(game).works.some((w) => w.cell === site && w.kind !== 'survey')) return [];
   if (site !== unit.cell) return [{ power, order: 'move', unit: unit.id, ...spot(game, site) }];

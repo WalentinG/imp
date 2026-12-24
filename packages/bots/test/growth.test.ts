@@ -6,8 +6,9 @@ import { bot } from '../src/index.ts';
 import { foodRoom, young } from '../src/bot/growth.ts';
 import { regiment, ship } from '../src/bot/muster.ts';
 import { homePort } from '../src/bot/port.ts';
+import { NO_PORT_TERRAIN } from '@imp/rules/content';
 import type { Unit } from '@imp/rules/modules/civilians';
-import { eatersOf, homeOf } from '../src/bot/parts.ts';
+import { eatersOf, homeOf, pol } from '../src/bot/parts.ts';
 import { foodIncome } from '../src/bot/works.ts';
 import { PLAIN } from '../src/index.ts';
 import { MAPS } from '../tournament/maps.ts';
@@ -56,4 +57,18 @@ test('Ъ56: порт ради рыбы ставит только выросши�
   assert.equal(port(peopled(7, PLENTY, isle)), undefined);
   assert.equal(port(peopled(9, { ...PLENTY, castIron: 4 }, isle)), undefined);
   assert.equal(port(peopled(9, PLENTY)), undefined, 'материк');
+});
+
+test('Г21, Ъ56: порт бот ставит только там, где его примут: река рядом даёт рыбу, но берега не заменяет', () => {
+  const isle = peopled(9, PLENTY, MAPS.islands(1));
+  const id = `${US}-engineer-1`;
+  const { units } = isle.state.modules.civilians as { units: Unit[] };
+  const { cells } = isle.board;
+  // Сухая клетка острова, вокруг неё реки: рыбы больше, чем где-либо, а строить порт нельзя.
+  const dry = cells.find((c) => pol(isle).owners[c.province] === US && c.id !== units.find((u) => u.id === id)!.cell && !c.river && !NO_PORT_TERRAIN.includes(c.code) && c.neighbors.length === 6 && c.neighbors.every((n) => !cells[n]!.terrain!.water))!;
+  const wet = { ...isle, board: { ...isle.board, cells: cells.map((c) => (dry.neighbors.includes(c.id) ? { ...c, river: true } : c)) } } as Game;
+  const there = patch(wet, 'civilians', { units: units.map((u) => (u.id === id ? { ...u, cell: dry.id } : u)) });
+  assert.equal(validate(there, { power: US, order: 'port', unit: id }).ok, false);
+  const [order] = homePort(there, US, { ...units.find((u) => u.id === id)!, cell: dry.id });
+  assert.ok(order && validate(there, order).ok && order.order === 'move', 'идёт туда, где есть берег');
 });
