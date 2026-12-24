@@ -8,7 +8,7 @@ import { aidPlanOf, checkAid, countryOrder, countrySpending, diplomacy, joinGaps
 import { greys } from '../src/countryColors.ts';
 import { forcesSeen, many, tradeWith } from '../src/countryFacts.ts';
 import { FLAGS, SIGNS } from '../src/countryParts.ts';
-import { badgeOf, tiedWith, tiesOf } from '../src/countryTies.ts';
+import { badgeOf, tiedWith, tiesOf, treatyOf } from '../src/countryTies.ts';
 import { check, seenOf } from '../src/draft.ts';
 import { orderText } from '../src/orderWords.ts';
 import { begin, endTurn, type Party } from '../src/party.ts';
@@ -119,6 +119,18 @@ test('Страны: линии — войны и союзы по одному р
   assert.deepEqual(tiedWith(ties, 'france', 'war'), ['spain', me]);
   assert.deepEqual(['france', 'spain', 'holland', minor!, 'sweden'].map((id) => badgeOf(state, me, id)), ['war', null, 'ally', 'embassy', null]);
   assert.equal(badgeOf({ ...state, offers: [['france', me]] }, me, 'france'), 'peace');
+});
+
+test('Страны: договоры любой страны с любой, а не только с игроком; война черновика уже война', () => {
+  const party = start();
+  const { me } = party;
+  const [minor] = minors(party);
+  const state = { ...diplomacy(seenOf(party)), wars: [['spain', 'france']] as [string, string][], alliances: ['holland|sweden'], pacts: [['portugal', minor!]] as [string, string][] };
+  const ties = tiesOf(state, [countryOrder(me, 'war', 'sweden')], me);
+  const all = (a: string): string[] => ['france', 'spain', 'holland', 'sweden', 'portugal', minor!, me].map((b) => treatyOf(state, ties, a, b));
+  assert.deepEqual(all('france'), ['self', 'war', 'none', 'none', 'none', 'none', 'none']);
+  assert.deepEqual(all('sweden'), ['none', 'none', 'ally', 'self', 'none', 'none', 'war']);
+  assert.deepEqual(all(minor!), ['none', 'none', 'none', 'none', 'pact', 'self', 'none']);
 });
 
 test('Страны: в папке лежат ровно те картинки, что названы в коде', () => {

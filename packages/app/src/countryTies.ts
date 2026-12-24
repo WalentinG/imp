@@ -1,7 +1,7 @@
 // Кто с кем воюет и в союзе, как страна относится к игроку и что между ними сейчас: списки, значки и краски карты. DOM здесь нет.
 import type { PowerId } from '@imp/rules';
 import { FRIEND_RELATION } from '@imp/rules/content';
-import { alliedWith, atWar, missionOf, relationOf, standingOf, type DiplomacyState } from '@imp/rules/modules/diplomacy';
+import { alliedWith, atWar, hasPact, missionOf, relationOf, standingOf, type DiplomacyState } from '@imp/rules/modules/diplomacy';
 import type { Draft } from './draft.ts';
 
 export interface Tie {
@@ -23,6 +23,16 @@ export function tiesOf(state: DiplomacyState, draft: Draft, me: PowerId): Tie[] 
 /** Страны, связанные с этой. */
 export const tiedWith = (ties: readonly Tie[], id: string, kind: Tie['kind']): string[] =>
   ties.filter((t) => t.kind === kind && (t.a === id || t.b === id)).map((t) => (t.a === id ? t.b : t.a));
+
+export type Treaty = 'self' | 'war' | 'ally' | 'pact' | 'none';
+
+/** Что между странами `a` и `b` по договорам — любыми, не только с игроком; война черновика уже считается войной. */
+export function treatyOf(state: DiplomacyState, ties: readonly Tie[], a: string, b: string): Treaty {
+  if (a === b) return 'self';
+  if (tiedWith(ties, a, 'war').includes(b) || tiedWith(ties, a, 'plan').includes(b)) return 'war';
+  if (tiedWith(ties, a, 'ally').includes(b)) return 'ally';
+  return hasPact(state, a, b) || hasPact(state, b, a) ? 'pact' : 'none';
+}
 
 /** Имя картинки у страны в списке: что между ней и игроком сейчас; ничего — `null`. Предложенный мир важнее войны. */
 export function badgeOf(state: DiplomacyState, me: PowerId, id: string): 'peace' | 'war' | 'ally' | 'embassy' | 'consulate' | null {

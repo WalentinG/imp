@@ -62,9 +62,14 @@ button.deed:hover{background:#ffecaabf}
 .gift-deed .acts{gap:2px}.gift-deed .step{width:34px;height:34px;font-size:21px}.gift-deed .step+b{min-width:42px;font-size:18px}.gift-deed small{min-height:0}
 .c-note{align-self:center;max-width:430px;font-size:19px;text-align:center}
 
-/* Нижние таблички */
-.c-order{position:relative;flex:none;width:52px;height:52px}.c-order .sign{width:48px;height:48px}.c-order .flag{position:absolute;right:-2px;bottom:0;width:26px;height:17px;border-radius:0}
-.c-tie{display:flex;align-items:center;gap:6px;font-size:16px}.c-tie+.c-tie{margin-left:auto}.c-tie .sign{width:42px;height:42px}.c-small .flag{width:33px;height:22px;border-radius:0}
+/* Приказ этого хода у флага и на карте: золотой ореол */
+.sign.plan{filter:drop-shadow(0 0 2px #ffd454) drop-shadow(0 0 4px #ffc21f)!important}
+/* Под картой: кто с кем воюет и в союзе */
+.c-ties{display:flex;flex:none;align-items:center;justify-content:safe center;gap:10px;min-height:50px;overflow-x:auto;scrollbar-width:none;font-size:17px}
+.c-pair{display:flex;flex:none;align-items:center;gap:5px;padding:5px 9px;border-radius:8px;background:#a322191f;box-shadow:inset 0 0 0 1px #a3221966}
+.c-pair.ally{background:#5f944626;box-shadow:inset 0 0 0 1px #5f944680}.c-pair.plan{box-shadow:inset 0 0 0 2px #d69c3a}
+.c-pair.on{background:#ffe39a}
+.c-pair .sign{width:32px;height:32px}.c-small .flag{width:42px;height:28px;border-radius:0}.c-small:hover{filter:brightness(1.1)}
 
 /* Телефон: карта, лента флагов, страна, дела, с кем воюет */
 .is-ph .c-page{gap:5px}
@@ -72,7 +77,7 @@ button.deed:hover{background:#ffecaabf}
 .is-ph .at-name{font-size:12px}.is-ph .at-name.big{font-size:14px}.is-ph .at-name .sign{width:28px;height:26px}
 /* Мелкая карта: имена и знаки меньше, чтобы не ложились друг на друга */
 .game .tight .at-name{font-size:10.5px}.game .tight .at-name.big{font-size:12px}.game .tight .sign{width:22px;height:20px}
-.is-ph .c-over{flex:none;gap:6px;padding:0 2px;min-height:0}.is-ph .c-toggle{flex:1;border-radius:20px}.is-ph .c-toggle button{flex:1;height:40px;padding:0}
+.is-ph .c-over{flex:none;gap:6px;padding:0 2px;min-height:0}.is-ph .c-toggle{flex:1;border-radius:20px}.is-ph .c-toggle button{flex:1;height:40px;padding:0}.is-ph .c-mode{margin:0}
 .c-mode{flex:none;min-height:40px;margin-left:auto;padding:0 12px;border:0;border-radius:20px;background:#fff6d699;box-shadow:inset 0 0 0 1.5px #8a5a16;font-size:15px}.c-mode.on{background:#7a1f12;color:#ffe9b8}
 .is-ph .c-legend{position:absolute;left:6px;bottom:6px;display:grid;grid-template-columns:auto auto;gap:1px 8px;padding:3px 6px;border-radius:5px;background:#fff1c4e0;font-size:12.5px;line-height:1.05}.is-ph .c-legend i{width:13px;height:10px}
 .c-strip{display:flex;flex:none;gap:2px;overflow-x:auto;scrollbar-width:none;border-bottom:4px double var(--line)}
@@ -85,7 +90,7 @@ button.deed:hover{background:#ffecaabf}
 .is-ph .gift-deed .sign{height:30px}.is-ph .gift-deed small{display:none}.is-ph .gift-deed .step{width:40px;height:40px}.is-ph .gift-deed .acts{gap:0}.is-ph .gift-deed .step+b{min-width:36px;font-size:16px}
 .is-ph .c-note{grid-column:1/-1;justify-self:center;padding:14px 4px;font-size:17px}
 .is-ph :is(.c-facts,.c-why){font-size:14.5px;line-height:1.1;text-align:center}
-.c-ties{display:flex;align-items:center;min-height:40px;border-top:1.5px solid #9a6b2899}.is-ph .c-tie{gap:3px;font-size:14px}.is-ph .c-tie .sign{width:28px;height:28px}.c-ties .c-small{min-width:34px;min-height:40px}.is-ph .c-small .flag{width:30px;height:20px}
+.is-ph .c-ties{justify-content:safe center;gap:6px;min-height:46px;border-top:1.5px solid #9a6b2899;font-size:15px}.is-ph .c-pair{gap:2px;padding:2px 5px}.is-ph .c-pair .sign{width:24px;height:24px}.is-ph .c-small{min-height:36px}.is-ph .c-small .flag{width:33px;height:22px}
 
 /* Договоры и гонка держав требуют высокой панели над картой. */
 .is-pc .countries .sh-top.plate{height:var(--top);margin:0 4px 10px;padding:14px 18px;overflow:auto;scrollbar-width:thin;color:#302213;background:linear-gradient(#fff5dacc,#e9cea477),url(art/shell/parch.webp) center/cover;box-shadow:inset 0 0 0 2px #714615,inset 0 0 0 5px #d7b469,inset 0 0 0 6px #714615,inset 0 0 12px 6px #67421a44,0 6px 8px #240d0059}

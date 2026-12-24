@@ -1,8 +1,6 @@
-// «Страны»: что игрок знает о стране — войска на виду, друзья и торговля с ним. Только из партии глазами игрока (`seenBy`). DOM здесь нет.
+// «Страны»: что игрок знает о стране — войска на виду и торговля с ним. Только из партии глазами игрока (`seenBy`). DOM здесь нет.
 import type { GameEvent } from '@imp/rules';
-import { FRIEND_RELATION } from '@imp/rules/content';
 import { ARMY, isBroken, type ArmyState } from '@imp/rules/modules/army';
-import { relationOf } from '@imp/rules/modules/diplomacy';
 import { NAVY, type NavyState } from '@imp/rules/modules/navy';
 import type { Deal } from '@imp/rules/modules/trade';
 import type { Scene } from './countryParts.ts';
@@ -26,10 +24,6 @@ export function tradeWith(events: readonly GameEvent[], me: string, id: string):
   const count = (seller: string, buyer: string): number => deals.filter((d) => d.seller === seller && d.buyer === buyer).reduce((sum, d) => sum + d.count, 0);
   return { bought: count(id, me), sold: count(me, id) };
 }
-
-/** Друзья малой страны (Ы6): державы, у кого с ней отношения не ниже `FRIEND_RELATION`. */
-export const friendsOf = ({ seen, state }: Pick<Scene, 'seen' | 'state'>, id: string): string[] =>
-  seen.state.settings.powers.filter((p) => relationOf(state, p, id) >= FRIEND_RELATION);
 
 /** Одной строкой: войска на виду и торговля прошлого хода. */
 export function seenWords(scene: Scene, id: string): string {
