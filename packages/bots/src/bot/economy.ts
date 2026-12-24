@@ -9,7 +9,7 @@ import { atLeast } from './muster.ts';
 import { FLOOR, RESERVE } from './purse.ts';
 import { eatersOf, rich, shelf, tec, trd } from './parts.ts';
 import { foodRoom, young } from './growth.ts';
-import { foodIncome, works } from './works.ts';
+import { foodIncome, works, worksCost } from './works.ts';
 
 /** Что бот не продаёт и пополняет всегда: материалы на стройку и ткань на одного крестьянина. */
 const KEEP: Lots = { lumber: 8, castIron: 8, cloth: 2 };
@@ -22,10 +22,15 @@ const GROW = 3;
 /** Ъ65: это малая держава с деньгами не продаёт: из него полки, рабочие и стройки. */
 const SAVED: readonly string[] = ['cloth', 'castIron', 'bronze'];
 
+/** Ъ70: казна, ниже которой малая держава продаёт по одному материалу за ход; чем торгует и сколько оставляет себе. */
+const POOR = 600;
+const WARES = ['lumber', 'cloth', 'bronze'] as const;
+const LEFT = 2;
+
 /**
  * `game` — партия после найма и постройки этого хода, `recruits` — сколько едоков они прибавят;
  * `goal` — сколько чего держать на полк, корабль и форт: этого бот не продаёт, а недостающее делает и покупает раньше прочего.
- * `market` — сколько можно отдать за сырьё ради выгоды (Ъ51); своё бот покупает, пока в казне больше `FLOOR`.
+ * `market` — сколько можно отдать за сырьё ради выгоды (Ъ51); своё бот покупает, пока в казне больше `FLOOR`, а малая держава — до конца (Ъ70).
  */
 export function economy(game: Game, power: PowerId, recruits: number, goal: Lots, market = Infinity): Order[] {
   const own = shelf(game, power);
@@ -56,7 +61,9 @@ export function economy(game: Game, power: PowerId, recruits: number, goal: Lots
   // Ъ17: заявок — на столько, сколько есть в казне. Ъ50: и в трюмах, что остались после груза по воде, — по своей очереди; лишнее правила срезали бы в очереди товаров (Т2), где сырьё роскоши почти последнее.
   // Ъ51: своё срочное — пока в казне больше `FLOOR`, запас — пока больше `RESERVE`, сырьё ради выгоды — сверх того не больше `market`.
   let [spent, room, gain] = [0, tradeRoom(game, power), market];
-  const tiers: [Record<string, number>, number, boolean][] = [[{ horses: wants.horses ?? 0 }, FLOOR, false], [trade.bids, FLOOR, false], [urgent, FLOOR, false], [wants, RESERVE, false], [trade.profit, RESERVE, true]];
+  const small = young(game, power);
+  const last = small ? 0 : FLOOR;
+  const tiers: [Record<string, number>, number, boolean][] = [[{ horses: wants.horses ?? 0 }, last, false], [trade.bids, last, false], [urgent, last, false], [wants, RESERVE, false], [trade.profit, RESERVE, true]];
   for (const [list, floor, extra] of tiers)
     for (const [good, n] of Object.entries(list) as [TradeGood, number][]) {
       const money = Math.min(own.money - spent - floor, extra ? gain : Infinity);
@@ -67,17 +74,27 @@ export function economy(game: Game, power: PowerId, recruits: number, goal: Lots
       if (extra) gain -= count * prices[good];
       room -= count;
     }
-  const saves = young(game, power) && own.money > RESERVE;
+  const saves = small && own.money > RESERVE;
   const offers = Object.entries((wealthy ? {} : trade.offers) as Record<string, number>)
     .filter(([good]) => !(good in wants) && !(good in bids) && !(saves && SAVED.includes(good)))
     .map(([good, n]) => [good, Math.min(n, own[good as Good] - (hold[good as TradeGood] ?? 0))] as const)
     .filter(([, n]) => n > 0);
+  const crew = Math.max(0, Math.min(spare, Math.floor(own.cloth / 2)));
+  const built = works(game, power, foodIncome(game, power) - eatersOf(game, power) - recruits <= 2);
+  // Ъ70: без денег не купить сырья, и труд стоит. Продаёт то, чего останется больше всего после строек и найма рабочих.
+  // Без свободного трюма приказ о торговле отклонят.
+  if (small && own.money < POOR && tradeRoom(game, power) > 0) {
+    const used = worksCost(game, built);
+    const rest = (good: (typeof WARES)[number]): number => own[good] - (used[good] ?? 0) - (good === 'cloth' ? 2 * crew : 0);
+    const [ware] = WARES.filter((good) => rest(good) > LEFT && !(good in bids)).sort((a, b) => rest(b) - rest(a));
+    if (ware && !offers.some(([good]) => good === ware)) offers.push([ware, 1]);
+  }
 
   return [
     { power, order: 'produce', plan },
     { power, order: 'trade', bids, offers: Object.fromEntries(offers) },
     ...haul(game, power),
-    ...works(game, power, foodIncome(game, power) - eatersOf(game, power) - recruits <= 2),
-    ...(spare > 0 && own.cloth >= 2 ? [{ power, order: 'recruit', count: Math.min(spare, Math.floor(own.cloth / 2)) }] : []),
+    ...built,
+    ...(crew ? [{ power, order: 'recruit', count: crew }] : []),
   ];
 }

@@ -33,3 +33,12 @@ test(`Ъ51: мир 1, игрок стоит, 30 ходов — ни один б�
   const { powers } = activity(1, US, bot, 30);
   for (const { power, money } of powers) assert.ok(brokeRun(money) <= BROKE_TURNS, `${power}: ${money.join(' ')}`);
 });
+
+test('Ъ70: малая держава с пустой казной продаёт по одному из лишнего, но не то, что нужно стройкам, и покупает своё до конца', () => {
+  const short = { lumber: 6, castIron: 0, cloth: 0, bronze: 0, paper: 0, wool: 0, timber: 0, iron: 0 };
+  const trade = (goods: object): { bids: Record<string, number>; offers: Record<string, number> } => bot(withStock(base, US, { ...short, ...goods }), US).find((o) => o.order === 'trade') as never;
+  assert.equal(trade({ money: 200 }).offers.lumber, 1);
+  assert.equal(trade({ money: 200, lumber: 2 }).offers.lumber, undefined, 'две доски — себе');
+  assert.equal(trade({ money: 700 }).offers.lumber, undefined, 'деньги есть');
+  assert.ok(Object.keys(trade({ money: 200 }).bids).length > 0);
+});
