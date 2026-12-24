@@ -13,7 +13,7 @@ function drawInfrastructure(){
  const g=active.grid
  ctx.save()
  // Сначала весь край, потом вся середина: в узле полосы сходятся без шва.
- for(const [color,width] of [['#3b2411',ROAD_WIDTH+1.2],['#f0cf8c',ROAD_WIDTH-.4]]){
+ for(const [color,width] of [['#4a2f16b0',ROAD_WIDTH+1.2],['#c99f63',ROAD_WIDTH],['#e6c48a',ROAD_WIDTH-1.1]]){
   ctx.strokeStyle=color;ctx.lineWidth=width
   for(const path of [...tracks,...piers])ctx.stroke(path)
  }
