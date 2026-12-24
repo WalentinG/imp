@@ -56,7 +56,7 @@ test('боевой корабль — лучший из открытых: фре
     const game = withStock(withScience(MAPS.islands(1), US, ...known), US, { lumber: 20, bronze: 9, cloth: 9 });
     const { modules } = game.state;
     const workers = (modules.industry as { workers: Record<string, { peasant: object }> }).workers;
-    const industry = { ...(modules.industry as object), workers: { ...workers, [US]: { ...workers[US], peasant: { ...workers[US]!.peasant, total: 5 } } } };
+    const industry = { ...(modules.industry as object), workers: { ...workers, [US]: { ...workers[US], peasant: { ...workers[US]!.peasant, total: 9 } } } };
     return ship({ ...game, state: { ...game.state, modules: { ...modules, navy: { ships: fleet }, industry } } } as Game, US, -9, PLAIN).build;
   };
   assert.deepEqual([built(), built('navigation'), built('navigation', 'convoying'), built('convoying', 'advancedHullDesign')], [null, 'sloop', 'galleon', 'frigate']);

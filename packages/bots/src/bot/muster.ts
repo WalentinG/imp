@@ -96,6 +96,8 @@ function wantedShip(game: Game, power: PowerId, character: Character): ShipKind 
   const own = shipsOf(game, power);
   const merchants = own.filter(isMerchant).length;
   if (merchants < most + freighters(game, power)) return rich(game, power) ? roomiest(game, power) : 'carrack';
+  // Ъ66: пока держава мала, боевой корабль — лишний едок и крестьянин, а отбиваться ему ещё нечем.
+  if (young(game, power)) return null;
   const armed = own.length - merchants;
   const best = (['frigate', 'galleon', 'sloop'] as const).filter((kind) => shipOpen(tec(game), power, kind));
   return armed < raiders ? (best.at(armed < raiders - BEST_SHIPS ? -1 : 0) ?? null) : null;

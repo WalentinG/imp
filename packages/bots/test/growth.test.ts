@@ -12,7 +12,7 @@ import { eatersOf, homeOf, pol } from '../src/bot/parts.ts';
 import { foodIncome } from '../src/bot/works.ts';
 import { PLAIN } from '../src/index.ts';
 import { MAPS } from '../tournament/maps.ts';
-import { patch, troops, withArmy, withStock } from './state.ts';
+import { patch, troops, withArmy, withScience, withStock } from './state.ts';
 
 const US = 'france';
 const base = MAPS.neighbours(1);
@@ -47,6 +47,17 @@ test('Ъ57: пока держава мала, полк — на двух раб�
   assert.ok(regiment(armed(9, 6), US));
   // На `islands` остров строит корабли сразу: без них ему не воевать; здесь моря до соперников нет вовсе.
   assert.equal(ship(armed(6, 0), US, 0, PLAIN).build, null);
+});
+
+test('Ъ66: пока держава мала, остров строит купцов, но не боевые корабли', () => {
+  const isle = withScience(MAPS.islands(1), US, 'navigation');
+  const fleet = (peasants: number, carracks: number): ReturnType<typeof ship> => {
+    const ships = Array.from({ length: carracks }, (_, i) => ({ id: `${US}-carrack-${i}`, owner: US, kind: 'carrack', damage: 0, points: 0 }));
+    return ship(patch(peopled(peasants, { ...PLENTY, grain: 400 }, isle), 'navy', { ships }), US, 0, PLAIN);
+  };
+  assert.equal(fleet(7, PLAIN.merchants - 1).build, 'carrack');
+  assert.deepEqual(fleet(7, PLAIN.merchants), { build: null, goal: {} });
+  assert.ok(fleet(8, PLAIN.merchants).build === 'sloop');
 });
 
 test('Ъ56: порт ради рыбы ставит только выросший остров', () => {

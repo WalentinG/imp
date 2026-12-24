@@ -29,7 +29,10 @@ test('Ъ19: расчётливый из возможных целей берёт
 });
 
 test('Ъ19: купцы и боевые корабли — сколько велит характер; у любителя флота первые боевые дешёвые', () => {
-  const stocked = withStock(withScience(MAPS.islands(1), US, 'navigation', 'convoying'), US, { lumber: 20, bronze: 9, cloth: 9, castIron: 9 });
+  const { workers } = MAPS.islands(1).state.modules.industry as { workers: Record<string, { peasant: object }> };
+  // Ъ66: боевые — когда держава уже не мала.
+  const grown = patch(MAPS.islands(1), 'industry', { workers: { ...workers, [US]: { ...workers[US], peasant: { total: 9, sick: 0 } } } });
+  const stocked = withStock(withScience(grown, US, 'navigation', 'convoying'), US, { lumber: 20, bronze: 9, cloth: 9, castIron: 9 });
   const fleet = (carracks: number, sloops: number): Game => patch(stocked, 'navy', { ships: [...Array<string>(carracks).fill('carrack'), ...Array<string>(sloops).fill('sloop')].map((kind, i) => ({ id: `${US}-${kind}-${i}`, owner: US, kind, damage: 0, points: 0 })) });
   const wanted = (game: Game, character: Character): string | null => {
     const { build, goal } = ship(game, US, 99, character);
