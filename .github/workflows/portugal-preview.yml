@@ -1,0 +1,49 @@
+name: Portugal in-game screenshots
+on:
+  push:
+    branches: [preview/portugal-5c97d56]
+permissions:
+  contents: read
+jobs:
+  screenshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci && npm run build -w @imp/atlas && npm run build -w @imp/app
+      - run: npm install --prefix /tmp/capture playwright-core@1.55.0
+      - run: |
+          python3 -m http.server 8877 --bind 127.0.0.1 --directory packages/app/dist &
+          node <<'JS'
+          const {chromium}=require('/tmp/capture/node_modules/playwright-core')
+          ;(async()=>{
+            const browser=await chromium.launch({channel:'chrome',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']})
+            const page=await browser.newPage({viewport:{width:1800,height:1100}})
+            page.on('pageerror',console.error)
+            page.on('console',m=>console.log(m.text().slice(0,150)))
+            await page.goto('http://127.0.0.1:8877')
+            await page.getByLabel('Португалия',{exact:true}).click()
+            const click=name=>page.getByRole('button',{name,exact:true}).click({timeout:8000})
+            await click('Новая партия за Португалию')
+            await page.waitForFunction(()=>document.querySelector('#map')?.width>500,null,{timeout:90000})
+            const snap=async name=>{await page.waitForTimeout(2500);await page.screenshot({path:name+'.jpg',quality:94})}
+            await snap('Portugal')
+            await click('К столице')
+            await snap('Lisbon')
+            await click('Дальше')
+            await snap('Overview')
+            await click('Ближе')
+            await click('Ближе')
+            await snap('Roads')
+            await browser.close()
+          })().catch(e=>{console.error(e);process.exit(1)})
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: portugal
+          path: '*.jpg'
+          retention-days: 1
