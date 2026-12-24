@@ -9,7 +9,8 @@ import { homePort } from '../src/bot/port.ts';
 import { NO_PORT_TERRAIN } from '@imp/rules/content';
 import type { Unit } from '@imp/rules/modules/civilians';
 import { eatersOf, homeOf, pol } from '../src/bot/parts.ts';
-import { foodIncome } from '../src/bot/works.ts';
+import { goodAt } from '../src/bot/prospect.ts';
+import { foodIncome, works } from '../src/bot/works.ts';
 import { PLAIN } from '../src/index.ts';
 import { MAPS } from '../tournament/maps.ts';
 import { patch, troops, withArmy, withScience, withStock } from './state.ts';
@@ -42,8 +43,8 @@ test('Ъ57: пока держава мала, полк — на двух раб�
   const fed = { ...PLENTY, grain: 200 };
   const armed = (peasants: number, n: number): Game => withArmy(peopled(peasants, fed), troops(US, homeOf(base, US), n));
   assert.deepEqual([young(armed(7, 0), US), young(armed(8, 0), US)], [true, false]);
-  assert.ok(regiment(armed(6, 3), US));
-  assert.equal(regiment(armed(6, 4), US), null);
+  assert.ok(regiment(armed(6, 2), US));
+  assert.equal(regiment(armed(6, 3), US), null);
   assert.ok(regiment(armed(9, 6), US));
   // На `islands` остров строит корабли сразу: без них ему не воевать; здесь моря до соперников нет вовсе.
   assert.equal(ship(armed(6, 0), US, 0, PLAIN).build, null);
@@ -82,4 +83,31 @@ test('Г21, Ъ56: порт бот ставит только там, где ег�
   assert.equal(validate(there, { power: US, order: 'port', unit: id }).ok, false);
   const [order] = homePort(there, US, { ...units.find((u) => u.id === id)!, cell: dry.id });
   assert.ok(order && validate(there, order).ok && order.order === 'move', 'идёт туда, где есть берег');
+});
+
+/** Что поднимет строитель, когда дороги ведут ко всей земле, а клеток первого уровня у каждого сырья — сколько в `levels`. */
+function raises(peasants: number, hungry: boolean, levels: Readonly<Record<string, number>>): string | null {
+  const game = peopled(peasants, PLENTY);
+  const { cells } = game.board;
+  const own = cells.filter((c) => pol(game).owners[c.province] === US && !c.terrain!.water);
+  const roads = own.flatMap((c) => c.neighbors.filter((n) => n > c.id && own.some((o) => o.id === n)).map((n) => [c.id, n]));
+  const { deposits } = game.state.modules.civilians as { deposits: Record<number, string> };
+  const seen = patch(game, 'civilians', { roads, surveys: { [US]: Object.fromEntries(own.map((c) => [c.id, deposits[c.id] ?? null])) } });
+  const raised = Object.entries(levels).flatMap(([good, n]) => {
+    const found = own.filter((c) => goodAt(seen, US, c.id) === good).slice(0, n);
+    assert.equal(found.length, n, `клеток «${good}» на карте мало`);
+    return found.map((c) => [c.id, 1]);
+  });
+  const order = works(patch(seen, 'civilians', { levels: Object.fromEntries(raised) }), US, hungry).find((o) => o.order === 'improve')!;
+  return goodAt(seen, US, cells.find((c) => c.x === order.x && c.y === order.y)!.id);
+}
+
+test('Ъ69: пока держава мала и еда впритык, после первого железа и леса строитель поднимает еду, а не вторые', () => {
+  assert.ok(['iron', 'timber'].includes(raises(5, true, {})!));
+  assert.ok(['grain', 'meat'].includes(raises(5, true, { iron: 1, timber: 1 })!));
+  assert.ok(['iron', 'timber'].includes(raises(9, true, { iron: 1, timber: 1 })!));
+});
+
+test('Ъ69: своя шерсть — раньше третьего железа и леса', () => {
+  assert.equal(raises(5, false, { iron: 2, timber: 2 }), 'wool');
 });

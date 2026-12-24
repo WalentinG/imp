@@ -30,6 +30,10 @@ export function foodIncome(game: Game, power: PowerId): number {
 const IRON = 1;
 /** Столько своего железа и леса за ход — раньше всего остального. */
 const BASE = 2;
+/** Ъ69: малой державе, пока еда впритык, — столько: остальное сырьё она купит, а еду нет. */
+const FIRST = 1;
+/** Ъ69: своей шерсти за ход — два рабочих за четыре хода; потом она наравне с прочим. */
+const SHEEP = 4;
 /** Сырья на складе столько, что больше пока не нужно. */
 const PLENTY = 12;
 const ROAD = roadWork('.', '.').cost;
@@ -41,11 +45,13 @@ const income = (game: Game, power: PowerId, good: Good): number =>
 /** Ъ56: такого сырья на складе уже много — чугун дороже. */
 const plenty = (game: Game, power: PowerId, good: Good): boolean => !isFood(good) && shelf(game, power)[good] > PLENTY;
 
-/** Что нужнее, от первого к последнему: железо и лес на чугун и доски, уголь, когда открыта плавка (Ъ16), еда, когда она впритык, остальная руда, остальное. */
+/** Что нужнее, от первого к последнему: железо и лес на чугун и доски, уголь, когда открыта плавка (Ъ16), еда, когда она впритык, шерсть на рабочих (Ъ69), остальная руда, остальное. */
 function ranks(game: Game, power: PowerId, hungry: boolean): (good: Good) => number {
   const steel: readonly Good[] = recipeOpen(tec(game), power, 'steel') ? ['coal'] : [];
-  const short = (['iron', 'timber', ...steel] as const).filter((good) => income(game, power, good) < BASE);
-  const order: readonly Good[] = [...short, ...(hungry ? FOODS : []), 'iron', 'timber', 'copper', 'tin', 'coal', 'wool'];
+  const need = hungry && young(game, power) ? FIRST : BASE;
+  const short = (['iron', 'timber', ...steel] as const).filter((good) => income(game, power, good) < need);
+  const sheep: readonly Good[] = income(game, power, 'wool') < SHEEP ? ['wool'] : [];
+  const order: readonly Good[] = [...short, ...(hungry ? FOODS : []), ...sheep, 'iron', 'timber', 'copper', 'tin', 'coal', 'wool'];
   return (good) => (plenty(game, power, good) ? order.length : 0) + (order.indexOf(good) < 0 ? order.length : isFood(good) && hungry ? short.length : order.indexOf(good));
 }
 

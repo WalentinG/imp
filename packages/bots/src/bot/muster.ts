@@ -44,8 +44,8 @@ export function regiment(game: Game, power: PowerId, signs: readonly Sign[] = []
   // Ъ54: столицу возьмут — тогда рабочие уже ни к чему.
   if (signs.includes('capital') && peasants > 1) return choice(game, power).find((kind) => affords(game, power, REGIMENTS[kind].cost)) ?? null;
   const hungry = peasants > 0 && surplus(game, power);
-  // Ъ57: пока держава мала, на двух рабочих — один полк: крестьянин и ткань нужнее труду.
-  if (!hungry && !islander(game, power) && regimentsOf(game, power).length >= 1 + workersOf(game, power) / 2 && young(game, power)) return null;
+  // Ъ57, Ъ69: пока держава мала, на двух рабочих — один полк, и лишнего сверх того нет: крестьянин и ткань нужнее труду.
+  if (!hungry && !islander(game, power) && regimentsOf(game, power).length >= workersOf(game, power) / 2 && young(game, power)) return null;
   if (!hungry && (peasants <= HANDS || foodRoom(game, power) < 0 || (regimentsOf(game, power).length >= workersOf(game, power) && !(rich(game, power) && workersOf(game, power) > CREW)))) return null;
   return choice(game, power).find((kind) => affords(game, power, REGIMENTS[kind].cost)) ?? null;
 }
