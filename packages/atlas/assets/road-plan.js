@@ -95,7 +95,9 @@ function planTracks(g,sites=[],nature=naturalSprites||[]){
    const cut=rocky(i,j),span=g.cells[j]?.[i]==='g'&&g.levels?.[key]>=3 ? 4 : 3
    for(let a=-span;a<=span;a++)for(let b=-span;b<=span;b++){
     const q=[x+a*.135,y+b*.135]
-    const score=pointCost(...q,cut)+Math.hypot(a,b)*4
+    // Prefer a visible stretch inside the cell. Keep the outer ring for blocked sites.
+    const edge=Math.max(Math.abs(a),Math.abs(b))
+    const score=pointCost(...q,cut)+Math.hypot(a,b)*5+Math.max(0,edge-2)*14
     if(score<best){best=score;p=q}
    }
   }
@@ -108,7 +110,10 @@ function planTracks(g,sites=[],nature=naturalSprites||[]){
   if(j>l||j===l&&i>k){[i,j,k,l]=[k,l,i,j]}
   const cut=rocky(i,j)||rocky(k,l)
   const start=junction(i,j,k,l),end=junction(k,l,i,j),[x,y]=start,[u,v]=end
-  const cost=routeCost(cut)
+  const terrainCost=routeCost(cut)
+  // Keep bends in the two connected cells wherever clearance permits.
+  const outside=(a,b,i,j)=>Math.max(0,Math.abs(a-i-shift(j)-.5)-.43,Math.abs(b-j-.5)-.43)
+  const cost=(a,b)=>terrainCost(a,b)+Math.min(9,24*Math.min(outside(a,b,i,j),outside(a,b,k,l)))
   let best=Infinity,points,worst
   for(const bend of [0,.045,-.045,.09,-.09,.15,-.15,.22,-.22]){
    const path=[];let score=Math.abs(bend)*260,peak=0

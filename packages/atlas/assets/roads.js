@@ -67,10 +67,16 @@ function drawRoadGates(o){
  }
 }
 function drawRoadBeds(roads){
- // Soft grass fringe, compacted earth, darker grass between the tracks.
- for(const [color,width] of [['#49311e50',8.7],['#7050369a',7.3],['#92613e',5.9],['#ac7951',4.6]]){
+ // Narrow farm drives sit under the shoulders of the through road.
+ const drives=roads.filter(path=>path.width<ROAD_WIDTH)
+ const main=roads.filter(path=>path.width>=ROAD_WIDTH)
+ for(const [color,width] of [['#36271988',3.6],['#805838',2.7],['#ac8358',1.55]]){
+  ctx.strokeStyle=color;ctx.lineWidth=width
+  for(const path of drives)ctx.stroke(path)
+ }
+ for(const [color,width] of [['#35231499',8.8],['#81502f',7.6],['#edc48b',6.6],['#c48a52',5.5],['#dba769',4.6]]){
   ctx.strokeStyle=color
-  for(const path of roads){ctx.lineWidth=width*path.width/ROAD_WIDTH;ctx.stroke(path)}
+  for(const path of main){ctx.lineWidth=width*path.width/ROAD_WIDTH;ctx.stroke(path)}
  }
 }
 function drawDirt(path){
@@ -89,7 +95,7 @@ function drawDirt(path){
   const dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy)||1
   const n=Math.sin(x*43.19+y*21.73),q=Math.sin(x*19.7-y*35.3)
   for(let j=0;j<2;j++){
-   const offset=(j?1:-1)*scale*(1.35+.19*Math.sin(x*.29+y*.23))
+   const offset=(j?1:-1)*scale*(1.55+.19*Math.sin(x*.29+y*.23))
    sides[j].push([x-dy/d*offset,y+dx/d*offset])
    const cut=banks[i]?.[j]||0
    if(cut>.12){
@@ -129,8 +135,8 @@ function drawDirt(path){
  })
  for(const side of sides){
   const rut=roadPath(side)
-  ctx.strokeStyle='#dfab7875';ctx.lineWidth=1.48*scale;ctx.stroke(rut)
-  ctx.strokeStyle='#75472d99';ctx.lineWidth=.71*scale;ctx.stroke(rut)
+  ctx.strokeStyle='#ffe2a6bd';ctx.lineWidth=1.48*scale;ctx.stroke(rut)
+  ctx.strokeStyle='#784325ce';ctx.lineWidth=.71*scale;ctx.stroke(rut)
  }
 }
 function drawInfrastructure(){
@@ -142,7 +148,7 @@ function drawInfrastructure(){
  const {roads,fans}=pavement
  drawPassBanks(roads)
  drawRoadBeds([...roads,...fans])
- for(const path of roads)drawDirt(path)
+ for(const path of roads)if(path.width>=ROAD_WIDTH)drawDirt(path)
  ctx.fillStyle='#2d251b64'
  for(const path of roads)if(path.pass)ctx.fill(path.pass.shade)
  // Short courses of worn threshold stones fade into the clay apron.

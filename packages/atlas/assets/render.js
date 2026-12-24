@@ -43,56 +43,6 @@ function copies(w){
  const half=w/2/zoom+3*S,first=Math.floor((cx-half)/wide),last=Math.floor((cx+half)/wide);
  return Array.from({length:last-first+1},(_,n)=>(first+n)*wide)
 }
-// Отмечаем оба конца готового участка один раз, независимо от формы полотна и подъездов.
-function drawRoadCells(visible){
- const detail=!!roadStart||showGrid, size=S*zoom
- if(!detail&&size<36)return
- const seen=new Set(),h=S*K,p=Math.min(h/28,Math.max(.55,1/zoom))
- ctx.save()
- ctx.lineJoin=ctx.lineCap='round'
- function mark(i,j){
-  const x=(i+shift(j))*S,y=j*h
-  if(!visible(x+S/2,y+h/2)||seen.has(j*W+i))return
-  seen.add(j*W+i)
-  const inset=3*p,len=Math.min(h*.21,12*p)
-  ctx.save()
-  ctx.translate(x,y)
-  ctx.beginPath()
-  if(detail){
-   ctx.rect(inset,inset,S-2*inset,h-2*inset)
-   ctx.fillStyle='#48db7933';ctx.fill()
-  }else{
-   for(const a of [1,-1])for(const b of [1,-1]){
-    const u=a>0?inset:S-inset,v=b>0?inset:h-inset
-    ctx.moveTo(u+a*len,v);ctx.lineTo(u,v);ctx.lineTo(u,v+b*len)
-   }
-  }
-  ctx.strokeStyle='#132514dc';ctx.lineWidth=4*p;ctx.stroke()
-  ctx.strokeStyle='#acff9a';ctx.lineWidth=1.9*p;ctx.stroke()
-  // Значок дороги в одном углу, чтобы не закрыть постройку в центре.
-  ctx.translate(12*p,12*p);ctx.scale(p,p)
-  ctx.beginPath();ctx.arc(0,0,9,0,2*Math.PI)
-  ctx.fillStyle='#154a33';ctx.fill()
-  ctx.strokeStyle='#251803';ctx.lineWidth=3;ctx.stroke()
-  ctx.strokeStyle='#ffdf91';ctx.lineWidth=1.5;ctx.stroke()
-  ctx.beginPath()
-  for(const d of [-1,1]){
-   ctx.moveTo(5*d,4);ctx.lineTo(2*d,-5)
-   ctx.moveTo(0,d*4);ctx.lineTo(0,d)
-  }
-  ctx.strokeStyle='#fff4c5';ctx.lineWidth=1.6;ctx.stroke()
-  ctx.restore()
- }
- for(const [i,j,u,v] of active.grid.roads||[]){mark(i,j);mark(u,v)}
- if(roadStart){
-  ctx.strokeStyle='#ffda70';ctx.lineWidth=2*p
-  for(const [i,j] of neighbors(...roadStart)){
-   if(!canDrawRoad(...roadStart,i,j,active.grid))continue
-   ctx.strokeRect((i+shift(j))*S+6*p,j*h+6*p,S-12*p,h-12*p)
-  }
- }
- ctx.restore()
-}
 function draw(){
  scheduled=false;
  const wide=turn();
@@ -185,7 +135,6 @@ function layers(w,h){
  overlay.drawCityLabels();
  signs.drawSigns(visible);
  names.draw(visible,signs.spots);
- drawRoadCells(visible);
  if(roadPreview){
   ctx.save();ctx.strokeStyle='#fff1a5';ctx.lineWidth=ROAD_WIDTH;ctx.globalAlpha=.72
   ctx.setLineDash([5,3]);ctx.stroke(roadPreview);ctx.restore()
