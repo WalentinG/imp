@@ -93,7 +93,7 @@ let naturalSprites,sceneRevision;
 function clearPastures(g){
  const capitals=(g.towns||[]).filter(t=>t.type==='capital')
  if(!capitals.length&&!tracks.length)return
- const near=corridor([...tracks,...accessTracks])
+ const near=corridor(tracks)
  const groups=new Map()
  objects.forEach((o,index)=>{
   if(!o.pasture)return
@@ -132,30 +132,10 @@ function clearPastures(g){
   }
  }
 }
-// Lower the crest facing a cutting, retaining the foot and the lighting
-// anchor. Never mutate the natural sprite used by the next routing pass.
-function roadSlope(o,roads){
- const cuts=roads.filter(p=>p.banks)
- if(!cuts.length||!overlapsRoad(cuts,o))return o
- const box=roadSpriteBox(o),height=o.v-box.y
- if(height<10)return o
- let lower=0
- for(const path of cuts)for(const [x,y] of path.points){
-  const weight=clamp(1-Math.abs(x-o.u)/(box.w*.38))
-  if(y<o.v-height*.34){
-   // Give a crest immediately below the road space for the outer wall.
-   const shelf=clamp(1-Math.abs(y-box.y)/(.42*height))
-   lower=Math.max(lower,(y+9+6*shelf-box.y)*weight)
-  }
- }
- if(lower<=0)return o
- const slope={...o,h:o.h*(1-Math.min(.38,lower/height))}
- return overlapsRoad(roads.filter(p=>!p.banks),slope)?o:slope
-}
 // Дороги и постройки те же — заново встают только фигуры: приказ в черновике дорог не пересчитывает.
 let laid=null,laidObjects=[]
 function refreshGame(){
- const g=active.grid,key=JSON.stringify([g.cells,g.towns,g.levels,g.roads,g.forts,active.board?.forts])
+ const g=active.grid,key=JSON.stringify([g.cells,g.towns,g.levels,g.roads,g.ports,g.forts,active.board?.forts])
  if(laid?.key!==key||laid.nature!==naturalSprites){layRoads(g);laid={key,nature:naturalSprites};laidObjects=objects}
  planRoads()
  objects=laidObjects.slice()
@@ -175,33 +155,19 @@ function layRoads(g){
   const art=seat&&['capital','town'].includes(base.name)?towns.city(seat,forts.get(key)??seat.fortLevel??0,base):base
   sites.push({cell:o.cell,light:lightAt(active.mesh,o.x/L,o.y/L),id:o.variant,sprite:art,u,v,w:art.cityKey?1.28*art.cityScale*S:o.scale*S*(art.mapScale??1),h:1,layer:o.layer})
  }
- tracks=planTracks(g,sites)
- accessTracks=planAccess(tracks)
- const all=[...tracks,...accessTracks]
+ tracks=planTracks(g.roads);piers=planPiers(g)
+ const all=[...tracks,...piers],near=corridor(all)
  roadBridges=planRoadBridges(all)
- pavement=roadJunctions(tracks,accessTracks,roadBridges)
- prepareRoadPasses(pavement)
- const near=corridor(all)
- objects=[]
- for(const o of naturalSprites){
+ // Под полотном нет деревьев и камней; поле и гора остаются под дорогой, скот отойдёт сам.
+ objects=naturalSprites.filter(o=>{
+  if(o.id===-2||o.anchor||o.pasture)return true
   const roads=near(o.u,o.v)
-  if(!roads.length){objects.push(o);continue}
-  if(o.id===-2){
-   const r=Math.hypot(o.A,o.B)+Math.hypot(o.D,o.E)
-   const edges=pavement.fields(o.u,o.v)
-   objects.push(roadDistance(edges,o.u,o.v)<r/2+8?{...o,roads:edges}:o)
-  }else if(o.anchor)objects.push(roadSlope(o,roads))
-  else if(o.pasture)objects.push(o)
-  else{
-   // Opaque artwork contour, not merely its placement point.
-   if(!overlapsRoad(roads,o))objects.push(o)
-  }
- }
+  return !roads.length||!overlapsRoad(roads,o)
+ })
  clearPastures(g)
  for(const site of sites){
   const lake=landscape.lake(site,K)
   if(!lake)continue
-  lake.roads=pavement.fields(lake.u,lake.v)
   objects.push(lake)
  }
  objects.push(...sites)

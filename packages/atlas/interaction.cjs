@@ -15,7 +15,7 @@ new Function('spriteRows','createCanvas','assert','innerWidth','innerHeight','wi
 registerSprites(spriteRows);
 for(const s of Object.values(sprite)){s.image=createCanvas(10,10);s.anchor=[.5,.8]}
 bind();
-// A route across a farm must share junctions and avoid the crop interior.
+// Дорога через пашню: общий узел, скот отходит, остальное на месте.
 {
  const land=active.land, roads=structuredClone(active.grid.roads||[])
  const herd=()=>objects.filter(o=>o.pasture).map(o=>[o.id,o.u,o.v])
@@ -27,15 +27,10 @@ bind();
  assert.equal(tracks.length,roads.length+2)
  assert.deepEqual(a.points.at(-1),b.points[0])
  assert(untouched.every(o=>objects.includes(o)),'distant sprites changed')
- assert(objects.some(o=>o.id===-2&&o.roads?.length),'no affected field')
  assert.equal(herd().length,beforeRoad.length)
  pen.lineWidth=5.4
  for(const o of objects.filter(o=>o.pasture))for(const path of [a,b]){
   assert.ok(!pen.isPointInStroke(path,o.u,o.v),"livestock on road")
- }
- pen.lineWidth=1
- for(const o of naturalSprites.filter(t=>t.id===-2)){
-  for(const track of [a,b])assert.ok(!pen.isPointInStroke(track,o.u,o.v))
  }
  for(const edge of [[4,5,4,6],[4,6,4,7]])setRoad(active,...edge,false)
  refreshGame()
