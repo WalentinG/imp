@@ -1,7 +1,7 @@
 // Краски стран на карте и на экране «Страны». Державы и племена — как в `@imp/atlas` (`src/signs.js`), малые страны — разные серые. DOM здесь нет.
 import type { Game } from '@imp/rules';
 import { minorsOnMap, tribesOnMap } from '@imp/rules/modules/politics';
-import type { Attitude, Treaty } from './countryTies.ts';
+import type { Attitude } from './countryTies.ts';
 
 const POWERS: Readonly<Record<string, string>> = { england: '#c8102e', france: '#2a52be', holland: '#f28c28', portugal: '#1e8f4e', spain: '#e6bf00', sweden: '#2f95ec' };
 const OTHERS = ['#8e44ad', '#7f5539', '#d6589f', '#4a7c59', '#5c6bc0', '#a1887f', '#00897b', '#9aa32b', '#6d4c41', '#ef6c00', '#546e7a', '#ad1457'];
@@ -24,7 +24,7 @@ export function countryColors(owners: Iterable<string>): ReadonlyMap<string, str
   return new Map([...Object.entries(POWERS), ...rest.map((id, i): [string, string] => [id, OTHERS[i % OTHERS.length]!])]);
 }
 
-/** Краски карты «Отношения к вам» и слова к ним, от вражды к своим. */
+/** Краски отношений на карте и слова к ним, от вражды к своим. */
 export const ATTITUDES = {
   war: { color: '#a32219', word: 'война' },
   cold: { color: '#d08a45', word: 'холодно' },
@@ -33,12 +33,3 @@ export const ATTITUDES = {
   ally: { color: '#5f9446', word: 'союз' },
   me: { color: '#1f6a43', word: 'вы' },
 } as const satisfies Readonly<Record<Attitude, { color: string; word: string }>>;
-
-/** Краски карты «Войны и союзы» открытой страны и слова к ним; у неё самой в легенде имя. */
-export const TREATIES = {
-  self: { color: '#24607c', word: '' },
-  war: { color: '#a32219', word: 'война' },
-  ally: { color: '#5f9446', word: 'союз' },
-  pact: { color: '#a3b257', word: 'пакт' },
-  none: { color: '#cbb98f', word: 'ничего' },
-} as const satisfies Readonly<Record<Treaty, { color: string; word: string }>>;

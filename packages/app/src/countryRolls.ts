@@ -1,8 +1,8 @@
-// «Страны»: флаги стран в свитках (на телефоне — лентой под картой), знаки у них и на карте, строка «кто с кем воюет и в союзе».
-import type { CountryOrder } from './countryOrders.ts';
+// «Страны»: знаки у стран на карте и строка под ней — кто с кем воюет и в союзе.
+import { aidPlanOf, type CountryOrder } from './countryOrders.ts';
 import { signOf } from './countryDeeds.ts';
 import { flag, sign, type Scene } from './countryParts.ts';
-import { badgeOf, treatyOf } from './countryTies.ts';
+import { badgeOf, linkedWith } from './countryTies.ts';
 import { el } from './dom.ts';
 import { powerName } from './words.ts';
 import { named } from './shellParts.ts';
@@ -15,24 +15,23 @@ export function badge({ state, me, draft }: Scene, id: string): HTMLElement | nu
   return name && sign(name);
 }
 
-/** Знак на карте «Войны и союзы»: что у страны с открытой. */
-export function treatyBadge({ state, ties }: Scene, picked: string, id: string): HTMLElement | null {
-  const treaty = treatyOf(state, ties, picked, id);
-  return treaty === 'none' || treaty === 'self' ? null : sign(treaty);
+/** «Отношения»: война, союз или пакт страны с открытой. */
+export function linkBadge({ state, ties }: Scene, picked: string, id: string): HTMLElement | null {
+  const kind = (['war', 'ally', 'pact'] as const).find((k) => linkedWith(state, ties, picked, k).includes(id));
+  return kind ? sign(kind) : null;
 }
 
-/** Страна флагом с именем; открытая выделена. */
-export function countryItem(scene: Scene, id: string, picked: string): HTMLElement {
-  const b = el('button', { type: 'button', className: id === picked ? 'c-item on' : 'c-item', onclick: () => scene.go(id) }, el('span', {}, flag(scene, id), badge(scene, id)), powerName(id));
-  if (id === picked) b.ariaCurrent = 'true';
-  return b;
+/** «Подкуп»: мешок и сумма у тех, кому платим. */
+export function paidBadge({ seen, draft, me }: Scene, id: string): HTMLElement | null {
+  const sum = aidPlanOf(seen, draft, me)[id] ?? 0;
+  return sum > 0 ? el('span', { className: 'c-sum' }, sign('aid'), String(sum)) : null;
 }
 
 const SAID = { war: 'война', plan: 'объявите войну', ally: 'союз' } as const;
 
-/** Кто с кем воюет и в союзе по всему свету: пары флагов, между ними знак. Касание флага открывает страну на карте «Войны и союзы»; пары открытой страны выделены. */
-export function worldTies(scene: Scene, picked: string, open: (id: string) => void): HTMLElement {
-  const face = (id: string, said: string): HTMLElement => named(el('button', { type: 'button', className: 'sh-bare c-small', onclick: () => open(id) }, flag(scene, id)), said);
+/** Кто с кем воюет и в союзе по всему свету: пары флагов, между ними знак. Касание флага открывает страну; пары открытой страны выделены. */
+export function worldTies(scene: Scene, picked: string): HTMLElement {
+  const face = (id: string, said: string): HTMLElement => named(el('button', { type: 'button', className: 'sh-bare c-small', onclick: () => scene.go(id) }, flag(scene, id)), said);
   const pairs = (['war', 'plan', 'ally'] as const).flatMap((kind) => scene.ties.filter((t) => t.kind === kind)).map(({ a, b, kind }) => {
     const said = `${powerName(a)} и ${powerName(b)}: ${SAID[kind]}`;
     return el('span', { className: `c-pair ${kind}${a === picked || b === picked ? ' on' : ''}` }, face(a, said), sign(kind === 'ally' ? 'ally' : 'war'), face(b, said));

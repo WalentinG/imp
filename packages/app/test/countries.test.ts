@@ -8,7 +8,7 @@ import { aidPlanOf, checkAid, countryOrder, countrySpending, diplomacy, joinGaps
 import { greys } from '../src/countryColors.ts';
 import { forcesSeen, many, tradeWith } from '../src/countryFacts.ts';
 import { FLAGS, SIGNS } from '../src/countryParts.ts';
-import { badgeOf, tiedWith, tiesOf, treatyOf } from '../src/countryTies.ts';
+import { badgeOf, tiedWith, tiesOf, linkedWith, feelingOf, amongKnown } from '../src/countryTies.ts';
 import { check, seenOf } from '../src/draft.ts';
 import { orderText } from '../src/orderWords.ts';
 import { begin, endTurn, type Party } from '../src/party.ts';
@@ -121,16 +121,19 @@ test('Страны: линии — войны и союзы по одному р
   assert.equal(badgeOf({ ...state, offers: [['france', me]] }, me, 'france'), 'peace');
 });
 
-test('Страны: договоры любой страны с любой, а не только с игроком; война черновика уже война', () => {
+test('Страны: отношения любой страны с любой, а не только с игроком; война черновика уже война', () => {
   const party = start();
   const { me } = party;
   const [minor] = minors(party);
   const state = { ...diplomacy(seenOf(party)), wars: [['spain', 'france']] as [string, string][], alliances: ['holland|sweden'], pacts: [['portugal', minor!]] as [string, string][] };
   const ties = tiesOf(state, [countryOrder(me, 'war', 'sweden')], me);
-  const all = (a: string): string[] => ['france', 'spain', 'holland', 'sweden', 'portugal', minor!, me].map((b) => treatyOf(state, ties, a, b));
-  assert.deepEqual(all('france'), ['self', 'war', 'none', 'none', 'none', 'none', 'none']);
-  assert.deepEqual(all('sweden'), ['none', 'none', 'ally', 'self', 'none', 'none', 'war']);
-  assert.deepEqual(all(minor!), ['none', 'none', 'none', 'none', 'pact', 'self', 'none']);
+  assert.deepEqual([linkedWith(state, ties, 'france', 'war'), linkedWith(state, ties, 'sweden', 'war'), linkedWith(state, ties, 'sweden', 'ally'), linkedWith(state, ties, minor!, 'pact')], [['spain'], [me], ['holland'], ['portugal']]);
+  const { powers } = party.game.state.settings;
+  const feel = (a: string, b: string): string => feelingOf(state, ties, powers, a, b);
+  assert.deepEqual([feel('france', 'france'), feel('spain', 'france'), feel('holland', 'sweden'), feel(me, 'sweden'), feel(minor!, minors(party)[1]!)], ['me', 'war', 'ally', 'war', 'even']);
+  assert.deepEqual(amongKnown({ ...state, pacts: [['portugal', minor!], ['holland', 'cherokee']] }, [...powers, minor!]).pacts, [['portugal', minor!]]);
+  const warm = { ...state, relations: { ...state.relations, portugal: { [minor!]: 60 } } };
+  assert.deepEqual([feelingOf(warm, ties, powers, minor!, 'portugal'), feelingOf(warm, ties, powers, 'portugal', minor!)], ['friend', 'friend']);
 });
 
 test('Страны: в папке лежат ровно те картинки, что названы в коде', () => {
