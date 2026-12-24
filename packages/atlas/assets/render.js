@@ -12,7 +12,7 @@ let diagnostic=0;
 // Меняющиеся значения модули читают отсюда в момент рисования.
 const live={get zoom(){return zoom},get dpr(){return dpr},get K(){return K},get W(){return W},get H(){return H},get world(){return world},get active(){return active},get objects(){return objects}};
 const terrainLayer=createGround({gl,SUN});
-const {spriteAt,illuminate,castShadow,shadow}=createSpritePainter({ctx,clamp,SUN,live});
+const {spriteAt,illuminate,castShadow,treeShade,shadow}=createSpritePainter({ctx,clamp,SUN,live});
 const cutSheet=createSheetCutter({sprite,clamp});
 const trees=createTreePrep({sprite,clamp,smooth});
 const footing=createFooting({ctx,S,K:Math.SQRT1_2,clamp,smooth,randomField});
@@ -117,14 +117,18 @@ function layers(w,h){
    ctx.drawImage(illuminate(spriteAt(s,width*zoom*dpr),Math.max(1.02,o.light)),u-width*ax,v-height*ay,width,height)
    continue
   }
-  if(!o.farmEdge)castShadow(s,u,v,width,height,ax,ay,o.light);
-  if(s.ground==='wide'){
-   ctx.globalAlpha=town?.54:o.farmEdge?.2:.26;
-   ctx.drawImage(shadow,u-width*.29,v-height*.52,width*1.21,height*.76);
+  const crowd=crowds.get(o)
+  if(crowd)treeShade(s,u,v,width,height,ax,ay,o.light,crowd)
+  else{
+   castShadow(s,u,v,width,height,ax,ay,o.light);
+   if(s.ground==='wide'){
+    ctx.globalAlpha=town?.54:.26;
+    ctx.drawImage(shadow,u-width*.29,v-height*.52,width*1.21,height*.76);
+   }
+   ctx.globalAlpha=s.ridge?.3:s.id!==undefined?(s.shade??.66)*.6:.66;
+   if(s.ridge)ctx.drawImage(shadow,u-width*.42,v-height*.47,width*1.1,height*.65);
+   else ctx.drawImage(shadow,u-width*.45,v-height*.34,width*1.22,height*.59);
   }
-  ctx.globalAlpha=o.farmEdge?.3:s.ridge?.3:s.id!==undefined?(s.shade??.66)*(s.cast==='tree'?.36:.6):.66;
-  if(s.ridge)ctx.drawImage(shadow,u-width*.42,v-height*.47,width*1.1,height*.65);
-  else ctx.drawImage(shadow,u-width*.45,v-height*.34,width*1.22,height*.59);
   ctx.globalAlpha=1;
   ctx.drawImage(illuminate(spriteAt(s,width*zoom*dpr),o.light),u-width*ax,v-height*ay,width,height);
  }

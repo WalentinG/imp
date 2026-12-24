@@ -36,7 +36,6 @@ function compute(grid){
  placeNature(world,context)
  buildBoundaries(world,{w,h,areas,extendY,noise,S})
  world.revision=0
- world.crossings=capitalCrossings(world,S)
  world.land=Object.freeze(Object.fromEntries(['ranges','height','moisture','forest','stone','wet','coastDist','rivers','mesh','objects'].map(k=>[k,world[k]])))
  return world
 }

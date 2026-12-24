@@ -21,15 +21,8 @@ function install(data){
   }
   if(o.kind==='marsh')marshes.push([u,v]);
   else {
-   // Test the crown footprint against nearby field edges in grid space.
-   const farmEdge=o.kind==='tree'&&neighbors(...o.cell).some(([x,y])=>{
-    if(!isCrop(g.cells[y]?.[x]))return false
-    const dx=Math.max(0,Math.abs(o.x/L-x-shift(y)-.5)-.5)
-    const dy=Math.max(0,Math.abs(o.y/L-y-.5)-.5)
-    return Math.hypot(dx,dy)<o.scale*.31
-   })
    const anchor=o.anchor||(['rock','spur'].includes(o.kind)?[o.x/L,o.y/L-.44]:null)
-   objects.push({anchor,kind:o.kind,cell:o.cell,pasture:(o.kind==='cow'||o.kind==='sheep')?o.cell:null,light:lightAt(active.mesh,o.x/L,o.y/L),id:o.variant,u,v,w:o.scale*S*((o.kind==='cow'||o.kind==='sheep') ? .75 : 1),h:o.ratio,...landscape.nature(o,spriteFor(o.variant)),layer:o.layer,farmEdge})
+   objects.push({anchor,kind:o.kind,cell:o.cell,pasture:(o.kind==='cow'||o.kind==='sheep')?o.cell:null,light:lightAt(active.mesh,o.x/L,o.y/L),id:o.variant,u,v,w:o.scale*S*((o.kind==='cow'||o.kind==='sheep') ? .75 : 1),h:o.ratio,...landscape.nature(o,spriteFor(o.variant)),layer:o.layer})
   }
  }
  landscape.addGround(objects,project,K,data.mesh);
@@ -167,6 +160,7 @@ function layRoads(g){
  clearPastures(g)
  houseRows=groupHouses(sites)
  objects=clearHouseRows(objects,houseRows,o=>{const roads=near(o.u,o.v);return roads.length>0&&overlapsRoad(roads,o)})
+ countCrowds(objects)
  for(const site of sites){
   const lake=landscape.lake(site,K)
   if(!lake)continue

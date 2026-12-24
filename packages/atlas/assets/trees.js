@@ -49,3 +49,21 @@ function shadeCanopy(s){
 }
 return {cutCrown,shadeCanopy};
 }
+// Сколько теней деревьев ложится рядом с каждым: по этому числу их делят (treeShade), чтобы в чаще они не чернели.
+let crowds=new Map() // растение → число
+function countCrowds(objects){
+ const PLANTS=['tree','shrub','scrub','willow'],bins=new Map(),bin=(i,j)=>i+','+j,step=S/2
+ const plants=objects.filter(o=>PLANTS.includes(o.kind))
+ for(const o of plants){
+  const key=bin(Math.floor(o.u/step),Math.floor(o.v/step))
+  if(!bins.has(key))bins.set(key,[])
+  bins.get(key).push(o)
+ }
+ crowds=new Map(plants.map(o=>{
+  const i=Math.floor(o.u/step),j=Math.floor(o.v/step)
+  let crowd=1
+  for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(const p of bins.get(bin(i+a,j+b))||[])
+   if(p!==o)crowd+=clamp(1.25-Math.hypot(p.u-o.u,p.v-o.v)/(.32*(p.w+o.w)))
+  return [o,crowd]
+ }))
+}
