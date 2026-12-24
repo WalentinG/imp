@@ -16,7 +16,8 @@ npm run tournament -- --rival characters --try '{"stock":{"money":4000}}' --save
 npm run tournament:fair -- --worlds 1-50 --turns 250 --save /tmp/fair.jsonl   # «Честная карта»: ровные и перекошенные миры @imp/worlds, шесть партий на мир, места по цене старта
 npm run tournament:fair -- --sample mixed --worlds 1-50 --turns 250           # то же с характерами вперемешку (Ь49)
 npm run tournament:fair -- --sample mixed --worlds 1-40 --turns 250 --try '{"characters":{"sweden":{"army":4}}}' --save /tmp/s4.jsonl   # пробное число, как у tournament
-npm run tournament:fair -- --sample kits,party --worlds 1-40 --turns 250      # стартовые наборы за именем: одинаковые боты (Ь41) и характеры «по стране», как в игре
+npm run tournament:fair -- --sample kits,party --worlds 1-40 --turns 250      # стартовые наборы за именем: одинаковые боты (Ь41) и характеры «по стране»; земли по кругу, без доплаты Ь26
+npm run tournament:fair -- --sample real --worlds 1-100 --turns 250 --save /tmp/real.jsonl   # настоящая партия, одна на мир: каждый на своей земле, с набором, характером и доплатой Ь26
 node tournament/colonies.ts --games 1-12   # из packages/bots: шесть ботов на карте с Новым Светом — колонии, купленные клетки, области племён, отказы
 ```
 

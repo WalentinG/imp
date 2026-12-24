@@ -3,6 +3,7 @@ import { SIX } from '../maps.ts';
 import { range, table } from '../report.ts';
 import { percent, shareOf, type Share } from '../score.ts';
 import type { FairWorld, Sample } from './game.ts';
+import { realReport } from './real.ts';
 import { areKitsEven, byPrice, gap, heldAt, isEven, predicts, ranks, winsBy, winsIn, winsOf } from './score.ts';
 import { STYLE_NAMES, isFree, styleWins } from './styles.ts';
 
@@ -15,6 +16,7 @@ const yes = (is: boolean): string => (is ? 'да' : 'нет');
 const line = (cells: readonly string[]): string => `| ${cells.join(' | ')} |`;
 
 export function fairReport(sample: Sample, worlds: readonly FairWorld[]): string {
+  if (sample === 'real') return realReport(worlds);
   const wins = winsIn(worlds);
   const games = worlds.flatMap((w) => w.games);
   const ended = shareOf(worlds.map((w) => ({ hits: winsIn([w]), of: w.games.length })));

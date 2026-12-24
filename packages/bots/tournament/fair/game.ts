@@ -12,8 +12,9 @@ import { TURNS, play } from '../play.ts';
 import { trialStock } from '../trial.ts';
 
 /** `even` и `skewed` — две выборки Ь27 одинаковыми ботами; `mixed` — ровные миры с характерами вперемешку (Ь49);
- *  `kits` — ровные миры одинаковыми ботами, набор едет за именем (Ь41); `party` — то же с характером своей страны, как в игре. */
-export const SAMPLES = ['even', 'skewed', 'mixed', 'kits', 'party'] as const;
+ *  `kits` — ровные миры одинаковыми ботами, набор едет за именем (Ь41); `party` — то же с характером своей страны;
+ *  `real` — одна партия на мир, ровно та, что получит игрок: каждый на своей земле, с набором, характером и доплатой Ь26. */
+export const SAMPLES = ['even', 'skewed', 'mixed', 'kits', 'party', 'real'] as const;
 export type Sample = (typeof SAMPLES)[number];
 
 /** Одна партия глазами мест: всё по порядку SIX — это земля Англии, земля Франции и так далее. */
@@ -56,15 +57,22 @@ export function seatedAt({ grid, options, seed }: World, seats: readonly PowerId
   return createGame(grid, { ...options, powers: SIX, modules: { trade, ...given, stock: { ...given.stock, start: { ...(stock?.start ?? START_STOCK), ...trialStock } }, army: { ...given.army, ...(army?.start && { start: army.start }) }, politics: { ...politics, powers } } }, seed);
 }
 
+/** Партия игрока: мир идёт в `createGame` без правки, как в `begin` экрана; уровень обычный — форы нет. Склад меняет только проба `--try stock`: она ложится на общую основу. */
+export function realGame({ grid, options, seed }: World): Game {
+  if (!trialStock) return createGame(grid, options, seed);
+  const stock = options.modules!.stock as { start: object };
+  return createGame(grid, { ...options, modules: { ...options.modules, stock: { ...stock, start: { ...stock.start, ...trialStock } } } }, seed);
+}
+
 const nameOf = (character: Character): string => Object.entries(CHARACTERS).find(([, own]) => isDeepStrictEqual(own, character))![0];
 
-/** Шесть партий мира. Ь49: характер едет за именем державы, а имя — по кругу, поэтому каждая земля видит все шесть характеров; какие кому, решает номер мира. */
+/** Шесть партий мира, а в `real` — одна. Ь49: характер едет за именем державы, а имя — по кругу, поэтому каждая земля видит все шесть характеров; какие кому, решает номер мира. */
 export function fair(sample: Sample, world: World, bot: Bot, turns = TURNS): FairWorld {
   const { world: number, powers, spread } = world.report;
-  const characters = sample === 'mixed' ? shuffled(SIX, number) : sample === 'party' ? byCountry(SIX) : null;
+  const characters = sample === 'mixed' ? shuffled(SIX, number) : sample === 'party' || sample === 'real' ? byCountry(SIX) : null;
   const kits = sample === 'kits' || sample === 'party';
-  const games = ROUND.map((seats): FairGame => {
-    const { game, winner, turns: last } = play(seatedAt(world, seats, kits), (power) => (g, p) => bot(g, p, characters?.[power]), turns);
+  const games = (sample === 'real' ? [SIX] : ROUND).map((seats): FairGame => {
+    const { game, winner, turns: last } = play(sample === 'real' ? realGame(world) : seatedAt(world, seats, kits), (power) => (g, p) => bot(g, p, characters?.[power]), turns);
     const { politics } = game.state.modules as unknown as { politics: PoliticsState };
     return {
       place: winner === null ? null : seats.indexOf(winner),
