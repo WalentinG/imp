@@ -5,7 +5,7 @@ function createFigures({ctx,S,sprite,spriteAt,live}){
 const NEAR=.375; // корабль от 36 точек экрана
 const nameOf=s=>({fleet:'ship-'+s.ship,army:'army-'+s.troop,unit:'unit-'+s.unit})[s.kind],imageOf=s=>sprite[nameOf(s)];
 const shown=(s,zoom)=>zoom>=NEAR&&!!imageOf(s);
-const ARMY_HIGH=.82,ARMY_LEFT=-.45,ARMY_FOOT=.4;
+const ARMY_HIGH=.65,ARMY_LEFT=-.45,ARMY_FOOT=.4;
 // Отряд со светлой каймой; серый (grey, у корабля ship) — только силуэт там, откуда он ушёл. Копия одна на каждый размер картинки; поля шириной в EDGE высоты.
 const EDGE=.04,copies={plain:new WeakMap(),grey:new WeakMap(),ship:new WeakMap(),bare:new WeakMap()};
 function edged(source,look){
@@ -35,14 +35,14 @@ function box(s){
 function full(s){
  const {image}=imageOf(s),{K}=live;
  if(s.kind==='fleet'){
-  const w=SHIP_WIDTH*S,h=w*image.height/image.width;
+  const w=SHIP_WIDTH*S*.8,h=w*image.height/image.width;
   return [s.berth[0]*S-w/2,s.berth[1]*S*K-h*.87,w,h]
  }
  if(s.kind==='army'){ // слева от города, ногами у нижнего края клетки
   const h=ARMY_HIGH*S,w=h*image.width/image.height;
   return [(s.x+(s.y&1)/2+.5+ARMY_LEFT)*S-w/2,(s.y+.5)*S*K+ARMY_FOOT*S-h,w,h]
  }
- const h=s.small?.8*S:.98*S,w=h*image.width/image.height;
+ const h=s.small?.63*S:.76*S,w=h*image.width/image.height;
  return [(s.x+(s.y&1)/2+.5+s.dx)*S-w/2,(s.y+.5)*S*K+.27*S-h,w,h]
 }
 function base(x,y,color,k=1){ // подставка
@@ -54,7 +54,7 @@ function base(x,y,color,k=1){ // подставка
 function draw(s){
  const [x,y,w,h]=box(s),{zoom,dpr}=live,image=spriteAt(imageOf(s),w*zoom*dpr);
  if(s.kind==='fleet'){ctx.drawImage(image,x,y,w,h);return}
- base(x+w/2,y+h-.04*S,s.color,s.ordered?DONE:1);
+ base(x+w/2,y+h-.04*S,s.color,.78*(s.ordered?DONE:1));
  const tile=edged(image,'plain'),gx=w*(tile.width/image.width-1)/2,gy=h*(tile.height/image.height-1)/2;
  ctx.drawImage(tile,x-gx,y-gy,w+2*gx,h+2*gy)
 }
@@ -105,7 +105,7 @@ const reach=(s,u,v,pad=0)=>{const [x,y,w,h]=box(s);return Math.hypot((u-x-w/2)/(
 // Где стоит: подставка или ватерлиния корабля. Клетки.
 function foot(s){
  const [x,y,w,h]=box(s),{K}=live,k=h/(.98*S);
- const [v,rx,ry]=s.kind==='fleet'?[y+h*.84,w*.42,h*.1]:[y+h-.04*S,.25*S*Math.max(.8,k),.1*S*Math.max(.8,k)];
+ const [v,rx,ry]=s.kind==='fleet'?[y+h*.84,w*.42,h*.1]:[y+h-.04*S,.25*S*Math.max(.52,k),.1*S*Math.max(.52,k)];
  return {x:(x+w/2)/S,y:v/(S*K),rx:rx/S,ry:ry/(S*K),flat:true}
 }
 return {shown,box,draw,portrait,townGlow,hit,reach,foot};

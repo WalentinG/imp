@@ -85,12 +85,11 @@ function layers(w,h){
  drawInfrastructure();
 
  function boundaryLayer(){
+ if(showBorders){
+  stroke(borders,'#fffce785',.53)
+ }
  signs.drawBands()
  realm.draw()
- if(showBorders){
-  stroke(borders,'#251b1099',1.29);
-  stroke(borders,'#fffce7ec',.68)
- }
  // A provincial boundary passes underneath the bridge deck.
  drawCrossings(visible)
  }
@@ -116,10 +115,10 @@ function layers(w,h){
   if(farm)farmGround(s.level,o.cell,u,v,width,sprite.shrubs)
   if(!o.farmEdge)castShadow(s,u,v,width,height,ax,ay,o.light);
   if(s.ground==='wide'){
-   ctx.globalAlpha=town?.54:o.farmEdge?.32:.84;
+   ctx.globalAlpha=town?.54:o.farmEdge?.25:.65;
    ctx.drawImage(shadow,u-width*.29,v-height*.52,width*1.21,height*.76);
   }
-  ctx.globalAlpha=farm ? .48 : o.farmEdge?.41:s.ridge?.46:s.shade??.82;
+  ctx.globalAlpha=farm ? .48 : o.farmEdge?.41:s.ridge?.46:s.shade??.66;
   if(s.ridge)ctx.drawImage(shadow,u-width*.42,v-height*.47,width*1.1,height*.65);
   else if(farm)ctx.drawImage(shadow,u-width*.55,v-width*.18,width*1.15,width*.3);
   else ctx.drawImage(shadow,u-width*.45,v-height*.34,width*1.22,height*.59);
@@ -134,7 +133,7 @@ function layers(w,h){
  if(provinceView)overlay.drawProvinces(visible);
  overlay.drawCityLabels();
  signs.drawSigns(visible);
- names.draw(visible,signs.spots);
+ names.draw(visible,signs.spots,pavement.roads);
  if(roadPreview){
   ctx.save();ctx.strokeStyle='#fff1a5';ctx.lineWidth=ROAD_WIDTH;ctx.globalAlpha=.72
   ctx.setLineDash([5,3]);ctx.stroke(roadPreview);ctx.restore()

@@ -29,7 +29,7 @@ function install(data){
     return Math.hypot(dx,dy)<o.scale*.31
    })
    const anchor=o.anchor||(['rock','spur'].includes(o.kind)?[o.x/L,o.y/L-.44]:null)
-   objects.push({anchor,kind:o.kind,cell:o.cell,pasture:(o.kind==='cow'||o.kind==='sheep')?o.cell:null,light:lightAt(active.mesh,o.x/L,o.y/L),id:o.variant,u,v,w:o.scale*S,h:o.ratio,...landscape.nature(o,spriteFor(o.variant)),layer:o.layer,farmEdge})
+   objects.push({anchor,kind:o.kind,cell:o.cell,pasture:(o.kind==='cow'||o.kind==='sheep')?o.cell:null,light:lightAt(active.mesh,o.x/L,o.y/L),id:o.variant,u,v,w:o.scale*S*((o.kind==='cow'||o.kind==='sheep') ? .75 : 1),h:o.ratio,...landscape.nature(o,spriteFor(o.variant)),layer:o.layer,farmEdge})
   }
  }
  landscape.addGround(objects,project,K,data.mesh);
@@ -162,6 +162,44 @@ function refreshGame(){
  addFigures(g)
  sceneRevision=active.revision
 }
+// Reserve the middle before routing. Use the same space even before construction
+// so adding a link cannot displace a previous road or move an existing building.
+function reserveRoadSpace(sites){
+ const water=new Map()
+ for(const p of channels){
+  const k=roadKey(p.u,p.v)
+  if(!water.has(k))water.set(k,[])
+  water.get(k).push(p)
+ }
+ const count=new Map()
+ for(const o of sites){
+  const key=o.cell.join(',')
+  count.set(key,(count.get(key)||0)+1)
+ }
+ for(const o of sites){
+  if(o.layer!==3||count.get(o.cell.join(','))!==1)continue
+  const [i,j]=o.cell,x=i+shift(j)+.5,y=j+.5
+  const box=roadSpriteBox(o)
+  if(box.w>S*.66||box.h>S*K*.62)continue
+  const [ax,ay]=o.sprite.anchor
+  const dx=Math.min(.28,.47-box.w/(2*S))
+  const dy=Math.min(.31,.47-box.h/(2*S*K))
+  const nearby=[]
+  for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){
+   const bin=water.get(roadKey(o.u+a*S,o.v+b*S))
+   if(bin)nearby.push(...bin)
+  }
+  // A plot fits beside the centre line only on dry ground, clear of river banks.
+  for(const side of [1,-1]){
+   const cx=x+side*dx,cy=y+dy
+   if(world.coast(cx,cy)<.13||world.coast(cx+side*.14,cy+.12)<.08)continue
+   const [u,v]=project(cx,cy)
+   if(nearby.some(p=>Math.abs(p.u-u)<box.w/2+p.width+2&&Math.abs(p.v-v)<box.h/2+p.width+2))continue
+   o.u=u+(ax-.5)*box.w;o.v=v+(ay-.5)*box.h
+   break
+  }
+ }
+}
 function layRoads(g){
  const L=g.cellSize??128;
  world.cities=(g.towns||[]).map(t=>({city:t.name,x:t.x+shift(t.y)+.5+(t.dx||0),y:t.y+.5+(t.dy||0)}))
@@ -173,10 +211,11 @@ function layRoads(g){
   const key=o.cell.join(','),seat=o.layer===4&&seats.get(key)
   const base=landscape.site(o,spriteFor(o.variant))
   const art=seat&&['capital','town'].includes(base.name)?towns.city(seat,forts.get(key)??seat.fortLevel??0,base):base
-  sites.push({cell:o.cell,light:lightAt(active.mesh,o.x/L,o.y/L),id:o.variant,sprite:art,u,v,w:art.cityKey?1.28*art.cityScale*S:o.scale*S*(art.mapScale??1),h:1,layer:o.layer})
+  sites.push({cell:o.cell,light:lightAt(active.mesh,o.x/L,o.y/L),id:o.variant,sprite:art,u,v,w:art.cityKey?1.28*art.cityScale*S:o.scale*S*(art.mapScale??1)*(o.layer===3 ? .73 : 1),h:1,layer:o.layer})
  }
+ reserveRoadSpace(sites)
  tracks=planTracks(g,sites)
- accessTracks=planAccess(tracks,sites)
+ accessTracks=planAccess(tracks)
  const all=[...tracks,...accessTracks]
  roadBridges=planRoadBridges(all)
  pavement=roadJunctions(tracks,accessTracks,roadBridges)
@@ -209,7 +248,7 @@ function layRoads(g){
 }
 function addFigures(g){
  for(const t of g.units||[]){ // фигуры редактора; отряды партии рисует figures.js
-  const s=sprite[{wood:'unit-builder',farm:'unit-engineer',scout:'unit-explorer'}[t.kind]],w=.98*S*s.image.width/s.image.height
+  const s=sprite[{wood:'unit-builder',farm:'unit-engineer',scout:'unit-explorer'}[t.kind]],w=.76*S*s.image.width/s.image.height
   const u=(t.x+shift(t.y)+.5)*S,v=(t.y+.5)*S*K
   objects.push({light:lightAt(active.mesh,u/S,v/(S*K)),id:s.id,sprite:s,u,v:v+.27*S,w,h:1,layer:5})
  }

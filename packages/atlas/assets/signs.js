@@ -82,7 +82,7 @@ function refresh(active){
   owners.forEach((owner,side)=>{
    if(!owner)return;
    if(!paths.has(owner))paths.set(owner,new Path2D());
-   const path=paths.get(owner),gap=side?-2.7:2.7;
+   const path=paths.get(owner),gap=side?-.88:.88;
    points.forEach(([x,y],i)=>{
     const a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)];
     const dx=b[0]-a[0],dy=(b[1]-a[1])*K,d=Math.hypot(dx,dy)||1;
@@ -105,14 +105,14 @@ function drawBands(){
  const far=Math.min(1,Math.max(0,(.85-live.zoom)/.4));
  ctx.save();
  if(far)for(const [color,path] of tints){ctx.globalAlpha=(isGrey(color)?.6:.42)*far;ctx.fillStyle=color;ctx.fill(path)}
- ctx.globalAlpha=.8;ctx.lineWidth=4.2;
+ ctx.globalAlpha=.8;ctx.lineWidth=1.52;
  for(const [color,path] of bands){ctx.strokeStyle=color;ctx.stroke(path)}
  ctx.restore()
 }
 // Середина и размер каждого знака при масштабе zoom: по ним рисуются знаки и обходят их имена стран.
 function spots(zoom){
  if(!current())return [];
- const {K}=live,size=max=>Math.min(max,Math.max(.6,1/zoom)),small=size(1.25),ore=size(1.6),large=size(2.2);
+ const {K}=live,size=max=>Math.min(max,Math.max(.6,1/zoom)),small=size(1.25),ore=size(1.6)*.85,large=size(2.2);
  const pictured=new Set(signs.filter(s=>s.kind==='army'&&figures.shown(s,zoom)).map(s=>s.x+','+s.y)); // здесь полк фигурой
  return signs.flatMap(s=>{
   const sign={s,x:(s.x+shift(s.y)+.5+s.dx)*S,y:(s.y+.5)*S*K+s.dy*S,k:(s.kind==='owner'?large:s.kind==='deposit'?ore:small)*(s.ordered?.8:s.kind==='plan'?1.25:1)};

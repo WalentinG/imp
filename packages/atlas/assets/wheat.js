@@ -205,9 +205,9 @@ function paintWheat(ctx,o){
  }
  for(let j=0;j<4;j++){
   const [a,b]=corners[j],[c,d]=corners[(j+1)%4];
-  const steps=Math.ceil(Math.hypot(c-a,d-b)/8.6);
+  const steps=Math.ceil(Math.hypot(c-a,d-b)/11.5);
   const line=(x,y,u,v,color,w)=>{ctx.strokeStyle=color;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.stroke()};
-  const interior=(j===0||j===3)&&(variant+j)%3!==0&&variant!==5&&variant!==7;
+  const interior=j===0||j===3||((variant+j)&1)===0;
   line(a,b,c,d,'#392710a0',.83);
   for(let t=1;t<=5;t++){
    const w=t/6,q=Math.sin(t*46+j*6+hue),px=mix(a,c,w),py=mix(b,d,w);

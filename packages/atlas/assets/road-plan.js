@@ -1,4 +1,4 @@
-// Road routing, common junctions, terrain search and access lanes.
+// Road routing, common junctions, terrain search and city gates.
 // A landing point is chosen on the actual front silhouette. In the
 // capital the visible gate is on the right-hand front wall.
 function roadEntrance(o,side=0,front=.5){
@@ -97,7 +97,7 @@ function planTracks(g,sites=[],nature=naturalSprites||[]){
     const q=[x+a*.135,y+b*.135]
     // Prefer a visible stretch inside the cell. Keep the outer ring for blocked sites.
     const edge=Math.max(Math.abs(a),Math.abs(b))
-    const score=pointCost(...q,cut)+Math.hypot(a,b)*5+Math.max(0,edge-2)*14
+    const score=pointCost(...q,cut)+Math.hypot(a,b)*8+Math.max(0,edge-2)*14
     if(score<best){best=score;p=q}
    }
   }
@@ -116,7 +116,7 @@ function planTracks(g,sites=[],nature=naturalSprites||[]){
   const cost=(a,b)=>terrainCost(a,b)+Math.min(9,24*Math.min(outside(a,b,i,j),outside(a,b,k,l)))
   let best=Infinity,points,worst
   for(const bend of [0,.045,-.045,.09,-.09,.15,-.15,.22,-.22]){
-   const path=[];let score=Math.abs(bend)*260,peak=0
+   const path=[];let score=Math.abs(bend)*460,peak=0
    for(let n=0;n<=32;n++){
     const t=n/32,q=4*t*(1-t)*bend
     const a=mix(x,u,t)+(v-y)*q,b=mix(y,v,t)-(u-x)*q
@@ -265,7 +265,7 @@ function roadDetour(start,end,cost,margin=1.05){
  }
  return result
 }
-function planAccess(paths,sites){
+function planAccess(paths){
  if(!paths.length)return []
  const result=[],near=corridor(paths)
  for(const {gate,node,town} of paths.entrances){
@@ -292,60 +292,6 @@ function planAccess(paths,sites){
   }
   const p=roadPath(points,ROAD_WIDTH)
   p.apron=true;p.site=town;result.push(p)
- }
- const groups=new Map(),lanes=new Map()
- for(const o of sites.filter(o=>o.layer===3)){
-  const key=o.cell.join(',')
-  if(!groups.has(key))groups.set(key,[])
-  groups.get(key).push(o)
- }
- for(const group of groups.values()){
-  let chosen=null,best=Infinity
-  // If the usual gate is blocked, try higher points on both side walls.
-  for(const [front,height] of [[.5],[.32],[.68],[0],[1],[0,.55],[1,.55],[0,.38],[1,.38]])for(const o of group){
-   if(height&&chosen)break
-   const facing=height??.79
-   const gate=roadEntrance(o,0,front),side=front===0?-1:front===1?1:0
-   if(side){
-    const box=roadSpriteBox(o),rows=roadMask(o.sprite).filter(r=>r[1]<=facing&&r[3]>=facing)
-    if(!rows.length)continue
-    const edge=side<0?Math.min(...rows.map(r=>r[0])):Math.max(...rows.map(r=>r[2]))
-    gate[0]=box.x+box.w*edge;gate[1]=box.y+box.h*facing
-   }
-   const landing=[gate[0]+side*5,gate[1]+(side?0:4)]
-   const direct=near(...landing)
-   const shared=lanes.get(roadKey(...landing))||[]
-   for(const main of [...shared,...direct])for(let i=1;i<main.points.length;i++){
-    const a=main.points[i-1],b=main.points[i],dx=b[0]-a[0],dy=b[1]-a[1]
-    const t=clamp(((landing[0]-a[0])*dx+(landing[1]-a[1])*dy)/(dx*dx+dy*dy||1))
-    const join=[a[0]+t*dx,a[1]+t*dy],d=Math.hypot(join[0]-landing[0],join[1]-landing[1])
-    const score=d+Math.abs(front-.5)*44+(main.site?8:0)
-    if(d>(main.site?2:1)*S||d<1||score>=best)continue
-    const controls=[join]
-    // Leave the main road across its verge, then turn toward the door.
-    const length=Math.hypot(dx,dy)||1,sign=Math.sign(dx*(landing[1]-join[1])-dy*(landing[0]-join[0]))
-    const reach=Math.min(9,d*.34)*sign/length
-    const x=join[0]-dy*reach,y=join[1]+dx*reach
-    let blocked=false
-    const steps=Math.max(12,Math.ceil(d/2))
-    for(let n=1;n<=steps;n++){
-     const t=n/steps,h=t*t*(3-2*t),f=3*t*(1-t)**2,e=3*t*t*(1-t)
-     const turn=Math.min(6,d*.25)*e
-     const p=[mix(join[0],landing[0],h)+(x-join[0])*f+side*turn,mix(join[1],landing[1],h)+(y-join[1])*f+(side?0:turn)]
-     if(paths.near(...p).some(s=>obstacleDistance(s,...p)<(s.o===o?2:4.9))){blocked=true;break}
-     controls.push(p)
-    }
-    if(!blocked&&![gate,[mix(gate[0],landing[0],.5),mix(gate[1],landing[1],.5)]].some(p=>paths.near(...p).some(s=>s.o!==o&&obstacleDistance(s,...p)<4.9))){
-     best=score;chosen=roadPath([...controls,gate],3.7);chosen.site=o;chosen.shared=!!main.site
-     chosen.join={main,i}
-    }
-   }
-  }
-  if(chosen){
-   result.push(chosen)
-   // Share nearby drives instead of crossing them to reach the same road.
-   if(!chosen.shared)indexRoad(lanes,chosen,2*S)
-  }
  }
  return result
 }

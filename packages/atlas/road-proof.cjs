@@ -117,7 +117,7 @@ initialize().then(()=>{
     else nodes.set(key,point)
    }
   })
-  assert(accessTracks.every(p=>p.apron||p.width<ROAD_WIDTH))
+  assert(accessTracks.every(p=>p.apron&&p.site.layer===4),'only city gates may add approaches')
   const animalOverlaps=objects.filter(o=>o.pasture&&overlapsRoad([...tracks,...accessTracks],o)).length
   assert.equal(animalOverlaps,0,'livestock intersects road corridor')
   for(const path of tracks)for(let i=1;i<path.points.length;i++)assert(Math.hypot(path.points[i][0]-path.points[i-1][0],path.points[i][1]-path.points[i-1][1])<S*.4,'unexpected road chord')
@@ -169,7 +169,7 @@ initialize().then(()=>{
   }
   for(const arc of pavement.curves)for(const q of arc.points)
    assert(roadDistance(tracks,...q)<=2.55,'turn left original corridor')
-  const lanes=accessTracks.filter(p=>!p.apron)
+  assert.equal(accessTracks.length,tracks.entrances.length,'one approach per city entrance')
   const uncut=tracks.filter(p=>!p.banks||!p.banks.some(([a,b])=>a||b))
   const rounded=[...pavement.curves,...pavement.fans]
   const fixed=objects.filter(o=>o.sprite&&o.layer<5)
@@ -179,7 +179,7 @@ initialize().then(()=>{
    assert(!overlapsRoad(solid,o),'main road under '+o.sprite.name)
    for(const lane of accessTracks)if(o!==lane.site)assert(!overlapsRoad([lane],o),'access under '+o.sprite.name)
   }
-  for(const o of fixed.filter(o=>o.layer===3))assert(lanes.some(p=>p.site===o),'unserved farm '+o.cell)
+  for(const e of tracks.entrances)assert(accessTracks.some(p=>p.site===e.town&&Math.hypot(p.points[0][0]-e.gate[0],p.points[0][1]-e.gate[1])<1e-5),'disconnected gate')
   if(scenario==='Portugal'){
    // The layered capital has one painted front gate. The legacy sprite still has two side entries.
    const capital=sites.find(o=>o.sprite.name==='capital')
@@ -192,7 +192,7 @@ initialize().then(()=>{
    const routes=planTracks(active.grid,sites.map(o=>o===capital?legacy:o))
    assert.deepEqual(new Set(routes.entrances.filter(e=>e.town===legacy).map(e=>e.side)),new Set([-1,1]))
   }
-  console.log('gates',tracks.entrances.map(e=>e.side),'farms',lanes.map(p=>p.site.cell.join(',')))
+  console.log('gates',tracks.entrances.map(e=>e.side))
   console.log('access:',accessTracks.length,'remaining animal overlaps:',animalOverlaps)
   for(const edge of active.grid.roads.slice())setRoad(active,...edge,false)
   refreshGame()

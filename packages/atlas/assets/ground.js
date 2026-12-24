@@ -155,7 +155,7 @@ void main(){
  float folds=texture(hill,foldUV,1.2).g;
  float grit=texture(meadow,foldUV*2.8,.7).g-.33;
  vec3 soil=mix(grass,rough,clamp(.64+drift.g*1.3,.38,.91));
- soil=mix(soil,grass,.24)*vec3(.98,1.,1.06)+detail*.07+(folds-.37)*.34+grit*.12;
+ soil=mix(soil,grass,.24)*vec3(.98,1.,1.06)+detail*.07+(folds-.37)*.24+grit*.08;
  // Exposed scree and forest litter continue beyond the sprite footprints.
  float variation=detail*.54+grain*.31+drift.g*.27;
  float foothill=smoothstep(.04,.8,cover.x+variation);
@@ -168,7 +168,7 @@ void main(){
  // Carry stone through the saddles, even below the faded sprite edges.
  float ridgeRock=smoothstep(.56,.96,cover.x)*smoothstep(6.,14.,relief.x);
  soil=mix(soil,slate*vec3(.94,.93,.92),.72*ridgeRock);
- soil=mix(soil,soil*vec3(.49,.60,.46)+vec3(.011,.014,.005),canopy);
+ soil=mix(soil,soil*vec3(.57,.68,.53)+vec3(.011,.014,.005),canopy);
  // Continuous substrate under the separate dunes, snow patches and grass tufts.
  if(max(regional.x,max(regional.y,regional.z))>0.){
   float breakup=clamp(.42*detail+.29*grit+.24*(folds-.37),-.18,.18);
@@ -201,12 +201,14 @@ void main(){
  float blade=texture(meadow,turf).g;
  float lee=texture(meadow,turf+sun.xy*.009).g;
  float coverLight=(1.-wet*.76)*(1.-ridgeRock*.84)*(1.-canopy*.62);
- float raking=clamp((blade-lee)*1.24,-.18,.19)*coverLight;
+ float raking=clamp((blade-lee)*.78,-.18,.19)*coverLight;
  float exposure=clamp(normal.z+.86*fine+raking,.41,1.72);
+ // Keep lowland shadows open without flattening rock faces or the surf.
+ exposure=mix(exposure,.97+(exposure-.93)*.63,coverLight);
  float daylight=smoothstep(.52,1.23,exposure);
  soil*=mix(vec3(.93,1.015,1.06),vec3(1.18,1.14,.88),daylight)*exposure;
  soil+=vec3(.008,.013,.021)*(1.-daylight);
- soil+=vec3(.19,.165,.09)*(blade-.36)*coverLight;
+ soil+=vec3(.12,.105,.06)*(blade-.36)*coverLight;
  // Wet sand, windblown upper beach and a broken line of swash.
  float dune=shore+.58*detail+.43*grit+.38*(folds-.37)+.17*flow.x;
  float dry=smoothstep(.025,.20,shore+detail*.25+.14*(surge-.34));

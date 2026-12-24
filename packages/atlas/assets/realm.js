@@ -1,5 +1,5 @@
 'use strict';
-// Своя страна и купленная земля: толстая граница board.me по суше (по берегу её нет, край земли виден и так), рамка покупателя на клетке.
+// Своя страна и купленная земля: граница board.me по суше (по берегу её нет, край земли виден и так), рамка покупателя на клетке.
 function createRealm({ctx,S,shift,live,provinceNumber}){
 let board,own=null,lots=[];
 function refresh(active){
@@ -22,7 +22,7 @@ function draw(){
  const px=(near,far)=>Math.max(near,far/zoom);
  ctx.save();ctx.lineCap=ctx.lineJoin='round';
  for(const [color,path] of lots)for(const [c,w] of [['#fff8e4',px(5,2.4)],[color,px(3,1.5)]]){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.stroke(path)}
- if(own)for(const [c,w] of [['#1c1208',px(13,5.5)],['#ffe27a',px(10.5,4.3)],[active.colors.get(board.me),px(5.5,2)]]){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.stroke(own)}
+ if(own)for(const [c,w] of [['#ffe698',px(4.2,2.7)],[active.colors.get(board.me),px(2.35,1.5)]]){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.stroke(own)}
  ctx.restore()
 }
 return {draw};
