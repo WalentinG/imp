@@ -7,15 +7,13 @@ const root = new URL('../', import.meta.url);
 
 /** Общие классы: описывает их только лист-хозяин, прочие правят лишь у себя (`.food .fig`); `sh-*` — все имена с этим началом. Нужен новый общий — впишите; классу одного экрана здесь не место, дайте ему своё имя. */
 const COMMON: Readonly<Record<string, string>> = {
-  'index.html': 'game card main danger framed owe gain turn hp acts ico step lit',
+  'index.html': 'game card main danger gain turn hp acts ico step lit',
   'shell.css': 'shell sh-* dock',
   'economy.css': 'eco fig amt etabs tpic cross',
-  'countries.css': 'flag sign soft countries c-map at-name',
-  'power.css': 'standing',
+  'countries.css': 'flag sign soft countries c-map at-name atlas',
   'book.css': 'book tree-veil',
   'science.css': 'art',
   'ledger.css': 'bk-act realm',
-  'plan.css': 'tbook tstrip ttab tbody',
 };
 /** Карточка на карте описана в двух листах: для проверки это один экран. */
 const screenOf = (file: string): string => (file === 'garrison.css' ? 'index.html' : file);
@@ -120,6 +118,6 @@ test('Стили: проверка видит чужое имя голым, со
   assert.ok(caught('plan.css', ':is(.endturn,.shut) .on{color:red}'));
   assert.ok(caught('plan.css', 'button{color:red}'));
   assert.ok(caught('plan.css', '.fig{width:9px}'));
-  assert.ok(caught('plan.css', '@keyframes lay{to{opacity:0}}'));
+  assert.ok(caught('plan.css', '@keyframes gz-drop{to{opacity:0}}'));
   assert.equal(caught('plan.css', '.endturn .mtrack2,:where(.endturn) .fig{width:9px}'), 0);
 });

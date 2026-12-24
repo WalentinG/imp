@@ -1,4 +1,4 @@
-// Раздел «Богатство»: золото, алмазы и прочие богатства Нового Света — что приедет или приехало и сколько денег даст (Й34).
+// Раздел «Богатство»: золото, алмазы и прочие богатства Нового Света — что приехало и сколько денег дало (Й34).
 // Богатства продаются сами по своей цене (`RICHES`), поэтому сумма точная. DOM нет.
 import { RICHES, isRich, type Bundle, type Good, type Rich } from '@imp/rules/content';
 import type { Freight } from './freight.ts';
@@ -36,10 +36,6 @@ export function richesOf(came: Bundle, lost: Bundle = {}): RichesSum | null {
 
 const richOnly = (t: Tally): Bundle => Object.fromEntries(Object.entries(t).filter(([good]) => isRich(good as Good)));
 const lostOf = (f: Freight): Bundle => richOnly(f.lost.reduce<Tally>((t, l) => addTo(t, l.goods), {}));
-
-/** До хода: по прогнозу перевозки — по суше и из портов. */
-export const plannedRiches = (f: Freight): RichesSum | null =>
-  richesOf(richOnly(f.ports.reduce<Tally>((t, p) => addTo(t, p.goods), addTo({}, f.land))), lostOf(f));
 
 /** После хода: что приехало деньгами (`transport/riches`) и что пропало. */
 export const shippedRiches = (f: Freight | null): RichesSum | null => (f ? richesOf(f.riches?.goods ?? {}, lostOf(f)) : null);

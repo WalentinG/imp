@@ -50,13 +50,20 @@ test('Деньги хода: распродажа за долг (Д15) и пер
   assert.equal(total(got), 320);
 });
 
-test('Итог хода: бой и найденная руда — события эпохи, пустая разведка — нет', () => {
+test('Итог хода: деньги по статьям — рынок по сделкам, прочее по списанию склада; казна после хода', () => {
   const p = start();
-  const battle = { province: 1, attacker: 'france', defender: 'england', won: false, rounds: 2, losses: [], fort: { from: 0, to: 0 } };
-  const lines = report({ ...p, events: [
-    { type: 'army/battle', data: battle },
-    { type: 'civilians/surveyed', data: { power: p.me, cell: 0, found: 'iron' } },
-    { type: 'civilians/surveyed', data: { power: p.me, cell: 1, found: null } },
-  ] }).lines;
-  assert.deepEqual(lines.map((l) => !!l.epoch), [true, true, false]);
+  const draft = [{ power: p.me, order: 'hire', kind: 'engineer' }];
+  const next = endTurn({ ...p, draft });
+  const { money } = report(next);
+  assert.ok(money.spent.find((c) => c.key === 'civilians')!.n > 0);
+  assert.equal(money.now, (next.game.state.modules.stock as Record<string, { money: number }>)[p.me]!.money);
+  const own = moneyOf([
+    { type: 'stock/spent', data: { id: 'technology:england:x', power: 'england', cost: { money: 40 } } },
+    { type: 'stock/spent', data: { id: 'trade:england', power: 'england', cost: { money: 900 } } },
+    { type: 'trade/deal', data: { good: 'wool', seller: 'france', buyer: 'england', count: 2, price: 100 } },
+    { type: 'trade/deal', data: { good: 'paper', seller: 'england', buyer: 'spain', count: 3, price: 250 } },
+    { type: 'stock/spent', data: { id: 'technology:france:x', power: 'france', cost: { money: 99 } } },
+  ], 'england');
+  assert.deepEqual(own.spent.map((c) => [c.key, c.n]), [['trade', 200], ['technology', 40]]);
+  assert.deepEqual(own.got.map((c) => [c.key, c.n]), [['sales', 750]]);
 });

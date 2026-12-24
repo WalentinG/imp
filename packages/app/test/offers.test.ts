@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { DIPLOMACY, type DiplomacyState } from '@imp/rules/modules/diplomacy';
 import { answered, offersTo } from '../src/offers.ts';
 import { begin } from '../src/party.ts';
 import { findWorld } from './world.ts';
@@ -27,4 +28,15 @@ test('Предложения: мир, заключённый в этот же х
     { type: 'diplomacy/peace', data: { power: 'spain', to: 'england' } },
   ] };
   assert.equal(offersTo(party).length, 0);
+});
+
+test('Вызов союзника: «Вступить» — война напавшему, а не союзнику', () => {
+  const fresh = start();
+  const state = fresh.game.state.modules[DIPLOMACY] as DiplomacyState;
+  const party = { ...fresh, game: { ...fresh.game, state: { ...fresh.game.state, modules: { ...fresh.game.state.modules, [DIPLOMACY]: { ...state, calls: [{ ally: 'spain', victim: 'sweden', attacker: 'england' }] } } } } };
+  const [call] = offersTo(party);
+  assert.deepEqual([call!.kind, call!.from, call!.to, call!.order], ['call', 'sweden', 'england', 'war']);
+  const draft = answered(party.draft, party.me, call!, true);
+  assert.ok(draft.some((o) => o.order === 'war' && o.to === 'england'));
+  assert.equal(offersTo({ ...party, draft })[0]!.taken, true);
 });

@@ -20,6 +20,10 @@ export interface AtlasScene {
   under?(id: string): string;
   /** Клетки городов, которые надо показать, и краска. */
   readonly towns?: readonly { readonly x: number; readonly y: number; readonly color: string }[];
+  /** Свои знаки на клетках: мечи боёв. */
+  readonly marks?: readonly { readonly x: number; readonly y: number; readonly node: HTMLElement }[];
+  /** Лист крупнее своего окна (`--zoom` в стилях): какая клетка в нём посередине. */
+  readonly near?: { readonly x: number; readonly y: number };
   /** Касание страны; без него карта только показывает. */
   go?(id: string): void;
 }
@@ -51,7 +55,8 @@ function drawn({ seen, me, world }: AtlasScene, width: number, height: number): 
 export function atlasView(): AtlasView {
   const [land, picked] = [el('canvas'), el('canvas')];
   const names = el('div', { className: 'at-names' });
-  const root = el('div', { className: 'atlas' }, land, picked, names);
+  const marks = el('div', { className: 'at-marks' });
+  const root = el('div', { className: 'atlas' }, land, picked, names, marks);
   let scene: AtlasScene | null = null;
   let now: Drawn | null = null;
   /** Что нарисовано: земля и её краски. */
@@ -94,6 +99,17 @@ export function atlasView(): AtlasView {
       const spot = sheet.at(x, y);
       return spot ? [{ ...spot, color }] : [];
     }));
+    const place = (node: HTMLElement, x: number, y: number): void => void Object.assign(node.style, { left: `${(x / map.width) * 100}%`, top: `${(y / map.height) * 100}%` });
+    fill(marks, ...(s.marks ?? []).flatMap(({ x, y, node }) => {
+      const spot = sheet.at(x, y);
+      return spot ? [(place(node, spot.x, spot.y), node)] : [];
+    }));
+    const middle = s.near && sheet.at(s.near.x, s.near.y);
+    const box = root.parentElement;
+    if (box && s.marks) {
+      const shift = (full: number, seen: number, at: number): string => `${Math.min(0, Math.max(seen - full, seen / 2 - at * full))}px`;
+      Object.assign(root.style, { left: shift(w, box.clientWidth, middle ? middle.x / map.width : 0.5), top: shift(h, box.clientHeight, middle ? middle.y / map.height : 0.5) });
+    }
     const { powers } = s.seen.state.settings;
     const tight = sheet.side / sharp < TIGHT;
     root.classList.toggle('tight', tight);
@@ -106,7 +122,7 @@ export function atlasView(): AtlasView {
       node.classList.toggle('big', powers.includes(id));
       node.classList.toggle('on', id === s.picked);
       node.append(...[badge, powerName(id), under && el('small', { textContent: under })].filter((n) => !!n) as (Node | string)[]);
-      Object.assign(node.style, { left: `${(x / map.width) * 100}%`, top: `${(y / map.height) * 100}%` });
+      place(node, x, y);
       return node;
     }));
   }

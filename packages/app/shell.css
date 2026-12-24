@@ -161,3 +161,18 @@
 .sh-premium .sh-top b{font-variant-numeric:tabular-nums}
 
 .is-ph .sh-premium .sh-main{bottom:calc(54px*var(--dk)/var(--k))}
+
+/* Экран без выхода на карту: медальон с картой, нарисованный на столе, закрыт деревом; меню-ленты нет, внизу — своя кнопка `sh-next`. */
+.game>.sh-alone{z-index:4}
+.game:has(>.sh-alone:not([hidden]))>.dock{display:none}
+.is-pc .sh-premium.sh-alone .sh-urn.l{top:12.55%;left:84px;width:88px;height:10%;background:url(art/premium/plain.webp) 0 0/100% 100%}
+.is-ph:has(>.sh-alone:not([hidden]))::after{z-index:5}
+.is-ph .sh-alone .sh-mid{left:12px}
+.is-ph .sh-alone .sh-stage{background:url(art/shell/wood.webp) 50%/cover}
+.sh-next{position:absolute;left:600px;top:90.2%;z-index:3;display:flex;justify-content:center;gap:16px;width:240px}
+.sh-next>button{flex:1;min-height:50px;padding:0 14px;border:0;border-radius:12px;background:linear-gradient(#1b5260,#0f3540);box-shadow:inset 0 0 0 2px #d8a640,0 4px 10px #0007;color:#fff4d7;font:700 23px/1 'Alegreya SC',Alegreya,serif;white-space:nowrap}
+.sh-next>button:hover{filter:brightness(1.15)}
+.sh-next.two{left:470px;width:500px}
+.is-ph .sh-next,.is-ph .sh-next.two{left:12px;top:auto;bottom:calc(12px + env(safe-area-inset-bottom));width:366px}
+.is-ph .sh-next>button{font-size:20px}
+.is-ph .sh-premium.sh-alone .sh-main{bottom:74px}

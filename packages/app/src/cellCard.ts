@@ -284,7 +284,7 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
         { name: 'tome', label: key === 'ships' ? 'Книга флота: каждый корабль, улучшение' : 'Книга гарнизона: каждый полк, улучшение', go: book },
         { name: 'next', label: left ? `Следующий, ждут приказа: ${left}` : 'Больше никто не ждёт', go: left ? next : null, count: left },
         { name: 'done', label: 'Готовы: стоят этот ход', go: stop && still.length ? () => done(stop, still) : null },
-        { name: 'defend', label: 'Оборонять: стоят и не ждут приказа, пока не разбудят', go: stop && still.length ? () => stay(stop, still) : null },
+        { name: 'stay', label: 'Спать: обороняют место и не ждут приказа, пока не разбудят', go: stop && still.length ? () => stay(stop, still) : null },
       ],
       ...(fleet.length && {
         courage: {

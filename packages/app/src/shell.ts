@@ -55,7 +55,8 @@ export interface Shell {
   show(party: Party, parts: ShellParts): void;
 }
 
-export function shell(className: string, exits: ShellExits): Shell {
+/** `exits: null` — экран без выхода на карту (итог, предложения): ни вазы «Назад», ни стрелки, ни меню-ленты; дальше ведёт его своя кнопка. */
+export function shell(className: string, exits: ShellExits | null): Shell {
   const part = (name: string): HTMLElement => el('div', { className: name });
   const [who, mid, hotText, top, page, left, right, leftTag, rightTag] = [part('sh-who'), part('sh-mid'), part('sh-hot'), part('sh-top'), part('sh-page'), part('sh-in'), part('sh-in'), part('sh-tag l'), part('sh-tag r')];
   const roll = (side: string, inside: HTMLElement): HTMLElement => el('aside', { className: `sh-roll ${side}` }, inside);
@@ -68,17 +69,18 @@ export function shell(className: string, exits: ShellExits): Shell {
     return b;
   };
   const arrow = (): HTMLElement => el('img', { src: 'art/shell/back.svg', alt: '' });
-  const back = button('', exits.back, 'sh-back');
+  const back = button('', () => exits?.back(), 'sh-back');
+  back.hidden = !exits;
   back.ariaLabel = 'Назад, на карту';
   back.append(arrow());
   const ask = urn('r', 'Подсказка', el('b', { textContent: '?' }), () => void (help.hidden = !help.hidden));
   const stage = el('div', { className: 'sh-stage' },
     el('div', { className: 'sh-main' }, top, el('div', { className: 'sh-sheet' }, page)),
     roll('l', left), roll('r', right),
-    urn('l', 'Назад, на карту', arrow(), exits.back), ask,
+    exits ? urn('l', 'Назад, на карту', arrow(), exits.back) : el('i', { className: 'sh-urn l' }), ask,
     el('header', { className: 'sh-rib' }, back, who, mid, hotText),
     leftTag, rightTag, help);
-  const root = el('section', { className: `shell ${className}` }, stage);
+  const root = el('section', { className: `shell ${className}${exits ? '' : ' sh-alone'}` }, stage);
   let section = '';
 
   function show(party: Party, parts: ShellParts): void {
@@ -88,8 +90,8 @@ export function shell(className: string, exits: ShellExits): Shell {
     const focus = root.contains(document.activeElement) ? keyOf(document.activeElement!) : null;
     const { money } = purseOf(seenOf(party), draft, me);
     root.ariaLabel = parts.title;
-    const land = button('', exits.report, 'sh-land');
-    land.dataset.hot = 'Итог прошлого хода';
+    const land = exits ? button('', exits.report, 'sh-land') : el('span', { className: 'sh-land' });
+    if (exits) land.dataset.hot = 'Итог прошлого хода';
     land.append(el('img', { className: 'flag', src: `art/flags/${me}.svg`, alt: '' }), `${powerName(me)} · ${game.state.year}`);
     fill(who, land);
     fill(mid, ...(sections.length ? sections.map(sectionButton) : [el('h2', { textContent: parts.title })]));

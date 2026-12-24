@@ -1,0 +1,35 @@
+/* «Ведомости» (gazetteView.ts): серый лист типографской бумаги поверх карты; рисунки — как гравюры, цвет только у флагов. */
+.game>.gazette{grid-area:1/1/-1/-1;position:absolute;inset:0;z-index:4;display:grid;place-items:center;background:#0b0704a8}
+.gz-sheet{display:flex;flex-direction:column;box-sizing:border-box;width:min(820px,calc(100vw - 28px));max-height:calc(100dvh - 48px);padding:26px 40px 22px;background:#ece2c8 url(art/shell/parch.webp) 50%/cover;background-blend-mode:luminosity;box-shadow:0 0 0 1px #7d6a45,6px 7px 0 -1px #d9cba6,6px 7px 0 0 #7d6a45,0 24px 50px #000b;color:#221a10;rotate:-.4deg}
+.gz-head{flex:none;display:block;border-bottom:4px double #221a10;text-align:center}
+.gz-head :is(h2,p){display:block;text-align:center}
+.gz-head h2{margin:0;font:700 62px/.95 'Alegreya SC',Alegreya,serif;letter-spacing:5px}
+.gz-head p{margin:8px 0 6px;padding-top:5px;border-top:1px solid #221a10;font-size:17px;letter-spacing:1px}
+.gz-body{flex:1 1 auto;min-height:0;overflow:auto;scrollbar-width:thin}
+.gz-note{display:flex;align-items:center;gap:14px;padding:12px 0}
+.gz-note h3{margin:0;text-align:left;color:inherit;font:700 21px/1.1 Alegreya,serif}
+.gz-note p{margin:4px 0 0;font-size:17px;line-height:1.25}
+.gz-art{position:relative;flex:none;display:flex;align-items:center;justify-content:center;width:84px}
+.gz-art>i{display:grid;place-items:center;mix-blend-mode:multiply;filter:grayscale(1) sepia(.35) contrast(1.15)}
+.gz-art>i :is(img,.fig,.ico,.sign,.art){width:68px;height:64px;margin:0;object-fit:contain}
+.gz-art>.flag{position:absolute;z-index:1;bottom:-4px;left:0;width:33px;height:22px}.gz-art>.flag:last-child:not(:first-child){left:auto;right:0}
+.gz-note.lead{flex-direction:column;gap:8px;padding:18px 0 16px;text-align:center}
+.gz-note.lead h3{text-align:center;font:700 38px/1.05 'Alegreya SC',Alegreya,serif}
+.gz-note.lead p{font-size:20px}
+.gz-note.lead .gz-art{gap:26px;width:auto}
+.gz-note.lead .gz-art>i :is(img,.fig,.ico,.sign,.art){width:150px;height:126px}
+.gz-note.lead .gz-art>.flag,.gz-note.lead .gz-art>.flag:last-child{position:static;width:96px;height:64px}
+.gz-cols{display:grid;grid-template-columns:1fr 1fr;gap:0 30px;border-top:1px solid #221a10}.gz-cols.one{grid-template-columns:1fr}
+.gz-col+.gz-col{position:relative}.gz-col+.gz-col::before{content:"";position:absolute;left:-15px;top:12px;bottom:6px;border-left:1px solid #221a1080}
+.gz-col h4{margin:12px 0 0;text-align:center;color:inherit;font:700 20px/1 'Alegreya SC',Alegreya,serif;letter-spacing:3px}
+.gz-col .gz-note+.gz-note{border-top:1px solid #221a1040}
+.gz-go{flex:none;align-self:center;min-width:240px;min-height:50px;margin-top:14px;padding:0 20px;border:2px solid #221a10;border-radius:0;background:none;color:inherit;font:700 21px/1 'Alegreya SC',Alegreya,serif;letter-spacing:1px;cursor:pointer}
+.gz-go:hover{background:#221a10;color:#f4ead0}
+@media (max-width:640px){
+  .gz-sheet{padding:18px 18px 16px}.gz-head h2{font-size:44px;letter-spacing:2px}.gz-head p{font-size:15px}
+  .gz-note.lead h3{font-size:28px}.gz-note.lead p{font-size:18px}.gz-note.lead .gz-art{gap:16px}.gz-note.lead .gz-art>i :is(img,.fig,.ico,.sign,.art){width:110px;height:92px}.gz-note.lead .gz-art>.flag,.gz-note.lead .gz-art>.flag:last-child{width:72px;height:48px}
+  .gz-cols{grid-template-columns:1fr}.gz-col+.gz-col{border-top:1px solid #221a10}.gz-col+.gz-col::before{content:none}
+  .gz-go{align-self:stretch}
+}
+@media (prefers-reduced-motion:no-preference){.gz-sheet{animation:gz-drop .35s ease-out}}
+@keyframes gz-drop{from{opacity:0;translate:0 -30px;rotate:-3deg}}

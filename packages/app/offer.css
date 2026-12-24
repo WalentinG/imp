@@ -1,0 +1,22 @@
+/* Предложения держав (offerScreen.ts): письмо с медальоном и печатями над картой. */
+.game>.offer{grid-area:1/1/-1/-1}
+.offer .sh-mid>h2:empty{visibility:hidden}
+.is-pc .offer .sh-hot,.is-ph .offer .sh-hot{display:none}
+.is-pc .offer.sh-premium .sh-top.plate{height:250px;margin:14px 14px 10px;padding:0;overflow:visible;background:#f8edcb url(art/shell/parch.webp) 50%/cover;background-blend-mode:soft-light;box-shadow:0 0 0 2px #6e430c,0 0 0 7px #d8a640,0 0 0 9px #6e430c,0 12px 22px #0008}
+.is-pc .offer .sh-main{z-index:4}
+.of-letter{position:relative;display:flex;align-items:center;justify-content:space-between;height:100%;padding:0 26px;color:#2b1d13}
+.of-medal{position:absolute;left:50%;top:-104px;width:154px;height:154px;padding:9px;translate:-50%;box-sizing:border-box;border-radius:50%;background:radial-gradient(circle at 35% 25%,#fff0b5,#c98f2e 55%,#7d4f14);box-shadow:0 0 0 2px #4b2f0c,0 8px 16px #000a}
+.of-medal>.flag{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px #4b2f0c}
+.of-medal>i{position:absolute;left:50%;bottom:-38px;translate:-50%}.of-medal .sign{width:96px;height:84px;object-fit:contain;filter:drop-shadow(0 3px 3px #0009)}
+.of-say{flex:1;padding:76px 16px 0;text-align:center}
+.of-say h2{margin:0 0 8px;color:#183c47;font:700 36px/1.1 var(--sc)}.of-say p{margin:0;font-size:21px;line-height:1.25;text-wrap:balance}.of-say small{display:block;margin-top:8px;color:var(--soft);font-size:17px}
+.of-seal{flex:none;width:158px;height:158px;padding:0;border:0;border-radius:50%;background:url(art/premium/wax.webp) 50%/contain no-repeat;filter:drop-shadow(0 6px 8px #0008);color:#ffe6b4;font:700 22px/1 var(--sc);text-shadow:0 2px 2px #3a0505}
+.of-seal.no{filter:drop-shadow(0 6px 8px #0008) grayscale(.75) brightness(.8)}
+.of-seal:hover{filter:drop-shadow(0 8px 10px #000a) brightness(1.18)}.of-seal.no:hover{filter:drop-shadow(0 8px 10px #000a) grayscale(.6) brightness(1)}.of-seal:active{scale:.96}
+.of-page{display:flex;flex-direction:column}.of-page>.c-map{margin:4px 14px 8px}
+.of-side{display:grid;justify-items:center;gap:8px;margin:auto;font-size:18px;font-weight:700;text-align:center}.of-side .flag{width:84px;height:56px}.of-side b{font-size:20px}.of-side small{color:var(--soft);font-size:17px;font-weight:500}
+.is-ph .offer.sh-premium .sh-main{bottom:14px}
+.is-ph .offer .sh-top.plate{height:auto;margin:58px 8px 14px;padding:0;overflow:visible;background-color:#f8edcb;box-shadow:0 0 0 2px #6e430c,0 0 0 6px #d8a640,0 0 0 8px #6e430c}
+.is-ph .of-letter{padding:0 10px 16px}.is-ph .of-medal{top:-66px;width:112px;height:112px;padding:7px}.is-ph .of-medal .sign{width:76px;height:66px}.is-ph .of-medal>i{bottom:-30px}
+.is-ph .of-say{padding:82px 0 0}.is-ph .of-say h2{font-size:27px}.is-ph .of-say p{font-size:18px}
+.of-seals{flex:none;display:flex;justify-content:space-evenly;padding:10px 0 12px}.is-ph .of-seal{width:138px;height:138px;font-size:20px}

@@ -22,9 +22,9 @@
 | «Страны», договоры, предложения держав | [countries](docs/countries.md) | `countriesScreen.ts`, `countryOrders.ts`, `offers.ts` |
 | «Власть», карта старинным атласом | [power](docs/power.md) | `standing.ts`, `powerPage.ts`, `atlasView.ts` |
 | Новый Свет: неизвестное, земля на продажу, племена | [new-world](docs/new-world.md) | `unknown.ts`, `lots.ts`, `tribes.ts` |
-| Лист «Конец хода», вкладки, статьи денег | [turn-end](docs/turn-end.md) | `turnSheet.ts`, `turnPlan.ts`, `turnSummary.ts`, `idleSpots.ts` |
-| Итог хода, конец партии | [report](docs/report.md) | `reportScreen.ts`, `turnReport.ts`, `turnLedger.ts` |
-| Бой: лист и знаки на карте | [battle](docs/battle.md) | `battleView.ts`, `battleSheet.ts`, `battleMarks.ts` |
+| Письмо «Перед концом хода» | [turn-end](docs/turn-end.md) | `turnSheet.ts`, `idleSpots.ts` |
+| После хода: газета, предложения, итог, конец партии | [report](docs/report.md) | `turnStart.ts`, `gazette.ts`, `offerScreen.ts`, `reportScreen.ts`, `turnReport.ts` |
+| Бой: лист «Бои» и знаки на карте | [battle](docs/battle.md) | `fights.ts`, `fightPage.ts`, `battleView.ts`, `battleMarks.ts` |
 | «Начало», меню партии, сообщение об ошибке | [start](docs/start.md) | `startScreen.ts`, `gameMenu.ts`, `bugReport.ts` |
 | Звук | [sound](docs/sound.md) | `sounds.ts`, `soundPlayer.ts` |
 | Каркас экрана, стили, картинки, иконки | [shell](docs/shell.md) | `shell.ts`, `shellParts.ts`, `menuRibbon.ts`, `icons.ts` |

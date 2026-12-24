@@ -1,4 +1,4 @@
-// Раздел «Богатство»: что приедет и что приехало, сколько денег (Й34); строка «Богатства» казны — та же сумма.
+// Раздел «Богатство»: что приехало и сколько денег (Й34); строка «Богатства» казны — та же сумма.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { RICHES } from '@imp/rules/content';
@@ -6,7 +6,6 @@ import { civilians } from '../src/cellInfo.ts';
 import { endTurn, type Party } from '../src/party.ts';
 import { richesOf } from '../src/riches.ts';
 import { report } from '../src/turnReport.ts';
-import { turnPlan } from '../src/turnPlan.ts';
 import { ME, start } from './newWorld.ts';
 
 /** Португалия купила у инков две клетки серебра и клетку пряностей; Новый Свет ей открыт, серебро разведано. */
@@ -24,14 +23,6 @@ test('Й34: богатство — строка на товар, дорогие 
   const r = richesOf({ spices: 2, gold: 1, grain: 5 }, { gold: 1 })!;
   assert.deepEqual(r.rows.map((row) => [row.good, row.n, row.money, row.lost]), [['gold', 1, RICHES.gold, 1], ['spices', 2, 2 * RICHES.spices, 0]]);
   assert.deepEqual([r.money, r.lostMoney], [RICHES.gold + 2 * RICHES.spices, RICHES.gold]);
-});
-
-test('Й34: лист «Конец хода» ждёт богатства купленной земли, их деньги — в казне статьёй «Богатства»', () => {
-  const plan = turnPlan(owner());
-  assert.ok(plan.riches && plan.riches.money > 0);
-  assert.deepEqual(plan.riches.rows.map((r) => r.good), ['silver', 'spices']);
-  assert.equal(plan.got.find((c) => c.key === 'riches')?.n, plan.riches.money);
-  assert.equal(turnPlan(start()).riches, null);
 });
 
 test('Й34: итог хода — что приехало и сколько дало, ровно как событие; строки словами нет', () => {

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { CIVILIANS } from '@imp/rules/modules/civilians';
 import { ARMY, type ArmyState, type Regiment } from '@imp/rules/modules/army';
 import { NAVY, type NavyState } from '@imp/rules/modules/navy';
 import { borders } from '@imp/rules/board';
@@ -8,6 +9,8 @@ import { march, putForce } from '../src/forceOrders.ts';
 import { forceStops, waitingAt } from '../src/forceQueue.ts';
 import { homeForces } from '../src/forceSleep.ts';
 import { begin, endTurn, loadParty, politics, saveParty, type Party } from '../src/party.ts';
+import { civilians } from '../src/cellInfo.ts';
+import { sleeping, waiting } from '../src/unitOrders.ts';
 import { findWorld } from './world.ts';
 
 /** Голландия в мире 1, вместо стартовых полков — три полка в столице, три на границе со Шотландией (область 28). */
@@ -56,4 +59,19 @@ test('Сон войск: спящие лежат в записи; в старо�
   assert.deepEqual(loadParty(saveParty(party)).asleep, [away[0]]);
   const old = loadParty(JSON.stringify({ ...JSON.parse(saveParty(party)), asleep: undefined }));
   assert.deepEqual([...old.asleep].sort(), homeForces(party.game, ME).sort());
+});
+
+test('Сон отрядов: все пять видов засыпают по приказу и спят из хода в ход, пока не разбудят', () => {
+  const fresh = begin(findWorld(1), ME);
+  const land = civilians(fresh.game);
+  const kinds = ['builder', 'engineer', 'explorer', 'railBuilder', 'merchant'] as const;
+  const cell = land.units.find((u) => u.power === ME)!.cell;
+  const units = [...land.units.filter((u) => u.power !== ME), ...kinds.map((kind) => ({ id: `${ME}-${kind}-9`, power: ME, kind, cell, asleep: false }))];
+  let party: Party = { ...fresh, game: { ...fresh.game, state: { ...fresh.game.state, modules: { ...fresh.game.state.modules, [CIVILIANS]: { ...land, units } } } } };
+  party = endTurn(party, kinds.map((kind) => ({ power: ME, order: 'sleep', unit: `${ME}-${kind}-9` })));
+  for (let turn = 0; turn < 3; turn++) {
+    assert.deepEqual(sleeping(party.game, [], ME).map((u) => u.kind).sort(), [...kinds].sort(), `ход ${turn + 1}`);
+    assert.deepEqual(waiting(party.game, [], ME), []);
+    party = endTurn(party, []);
+  }
 });

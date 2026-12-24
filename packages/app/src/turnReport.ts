@@ -26,11 +26,8 @@ import { foodPast, type FoodPast } from './foodBudget.ts';
 import { craftsOf, ledgerOf, type Ledger } from './turnLedger.ts';
 import { powerName, word } from './words.ts';
 
-/** Порядок в итоге: важное, построенное, открытое, привезённое, проданное. */
-export const RANKS = ['Важное', 'Построено', 'Открыто', 'Привезено', 'Рынок'] as const;
-
 export interface Line {
-  /** Номер раздела в `RANKS`. */
+  /** Порядок: 0 — важное, 1 — построено и нанято, 2 — открыто, 3 — привезено, 4 — рынок. */
   readonly rank: number;
   readonly text: string;
   /** Отказ или потеря: строка выделяется. */
@@ -46,14 +43,14 @@ export interface Line {
   readonly from?: Readonly<Record<string, number>>;
   /** Деньги строки: выручка — больше нуля, трата — меньше. */
   readonly coin?: number;
-  /** Бой за область: касание открывает отчёт о бое (`battleView.ts`), оттуда — на клетку. */
+  /** Сделки хода по товару: итог рисует их строкой с флагами. */
+  readonly deal?: { readonly good: string; readonly sold: boolean; readonly price: number; readonly count: number; readonly with: readonly string[] };
+  /** Бой за область: он — на листе «Бои» (`fights.ts`). */
   readonly battle?: Battle;
-  /** Кто сделал это против игрока: в «Сводке» такие строки стоят первыми, «Против вас» (`against.ts`). */
+  /** Кто сделал это против игрока: на карте его знаки ставит `against.ts`. */
   readonly foe?: string;
-  /** Вкладка строки (`turnParts.ts`); `report` ставит её каждой. */
+  /** Раздел строки (`turnParts.ts`); `report` ставит её каждой. */
   readonly part?: Section;
-  /** Событие эпохи — бой, война, открытые земли, найденная руда: в сводке оно ещё и карточкой с картинкой. */
-  readonly epoch?: true;
 }
 
 export interface Report {
@@ -141,9 +138,6 @@ const OWN: Readonly<Record<string, readonly [rank: number, write: Writer]>> = {
   }],
 };
 
-/** События эпохи: бой, война, падение, взятая область, открытые земли и найденная руда. */
-const EPOCH = new Set(['army/battle', 'navy/battle', 'diplomacy/war', 'politics/fallen', 'army/captured', 'politics/captured', 'civilians/discovered', 'civilians/surveyed']);
-
 /** Поле `cell`, только если клетка есть. */
 const placed = (cell: Line['cell']): Pick<Line, 'cell'> => (cell ? { cell } : {});
 
@@ -175,9 +169,8 @@ export function report(party: Party): Report {
     const before = lines.length;
     const part = refused ? orderPart(refused.order) : eventPart(event.type);
     tell(event, d, refused);
-    const epoch = EPOCH.has(event.type) && (event.type !== 'civilians/surveyed' || !!d.found);
     const foe = foeOf(event, me);
-    for (let i = before; i < lines.length; i++) lines[i] = { part, ...(foe ? { foe, bad: true as const } : {}), ...(epoch ? { epoch: true as const } : {}), ...lines[i]! };
+    for (let i = before; i < lines.length; i++) lines[i] = { part, ...(foe ? { foe, bad: true as const } : {}), ...lines[i]! };
   }
   /** Строки одного события. */
   function tell(event: GameEvent, d: Data, refused: ReturnType<typeof refusal>): void {
@@ -194,7 +187,7 @@ export function report(party: Party): Report {
       const sold = d.seller === me;
       const key = `${sold ? 'Продано' : 'Куплено'}: ${word('good', d.good)}`;
       const deal = deals.get(key) ?? { good: String(d.good), sold, price: d.price, count: 0, with: [] };
-      deals.set(key, { ...deal, count: deal.count + d.count, with: [...deal.with, known.name(sold ? d.buyer : d.seller)] });
+      deals.set(key, { ...deal, count: deal.count + d.count, with: [...deal.with, String(sold ? d.buyer : d.seller)] });
     } else if (event.type === 'industry/produced' && d.power === me && crafts.length) {
       for (const { recipe, from, to } of crafts) lines.push({ rank: 1, tab: 'Хозяйство', sign: Object.keys(to)[0]!, from, goods: to, text: `${titled(word('recipe', recipe))}: ${bundleText(from)} → ${bundleText(to)}` });
     } else if (event.type === 'civilians/discovered') {
@@ -220,7 +213,7 @@ export function report(party: Party): Report {
   }
   for (const [key, { good, sold, price, count, with: sides }] of deals) {
     const side = `${sold ? 'покупател' : 'продав'}${sides.length > 1 ? (sold ? 'и' : 'цы') : sold ? 'ь' : 'ец'}`;
-    lines.push({ rank: 4, part: 'market', tab: 'Рынок', sign: good, coin: (sold ? 1 : -1) * count * price, text: `${key} × ${count} по ${price} — ${side} ${sides.join(', ')}` });
+    lines.push({ rank: 4, part: 'market', tab: 'Рынок', sign: good, coin: (sold ? 1 : -1) * count * price, text: `${key} × ${count} по ${price} — ${side} ${sides.map(known.name).join(', ')}`, deal: { good, sold, price, count, with: sides } });
   }
   const flows = moneyOf(party.events, me);
   const shelf = (seen.state.modules[STOCK] as StockState)[me];

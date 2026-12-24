@@ -7,15 +7,13 @@ import { lostCount, plannedFreight, shippedFreight } from '../src/freight.ts';
 import { forecast } from '../src/haul.ts';
 import { begin, endTurn, type Party } from '../src/party.ts';
 import { report } from '../src/turnReport.ts';
-import { turnPlan } from '../src/turnPlan.ts';
-import { PARTS, eventPart, orderPart } from '../src/turnParts.ts';
+import { eventPart, orderPart } from '../src/turnParts.ts';
 import { findWorld } from './world.ts';
 
 const start = (): Party => begin(findWorld(1), 'england');
 const count = (b: Readonly<Record<string, number | undefined>>): number => Object.values(b).reduce<number>((s, n) => s + (n ?? 0), 0);
 
-test('Вкладки: одни на оба экрана, «Сводка» первой', () => {
-  assert.deepEqual(PARTS.map((p) => p.title), ['Сводка', 'Богатство', 'Производство', 'Работы на карте', 'Рынок', 'Наука', 'Войска и флот', 'Страны', 'Перевозка']);
+test('Раздел дел: куда относятся приказ и событие', () => {
   assert.equal(orderPart({ power: 'england', order: 'improve', unit: 'u1', x: 1, y: 1 }), 'works');
   assert.equal(orderPart({ power: 'england', order: 'enlist', kind: 'levies', count: 1 }), 'forces');
   assert.equal(orderPart({ power: 'england', order: 'hire', kind: 'engineer' }), 'production');
@@ -23,14 +21,6 @@ test('Вкладки: одни на оба экрана, «Сводка» пер
   assert.equal(eventPart('navy/caught'), 'haul');
   assert.equal(eventPart('civilians/roadBuilt'), 'works');
   assert.equal(eventPart('industry/cut'), 'production');
-});
-
-test('Конец хода: полк — во «Войсках и флоте», у плана есть перевозка', () => {
-  const p = start();
-  const plan = turnPlan({ ...p, draft: [{ power: p.me, order: 'enlist', kind: 'levies', count: 1 }] });
-  assert.deepEqual(plan.parts.map((part) => part.id), ['forces']);
-  assert.ok(plan.freight.holds >= plan.freight.used);
-  assert.ok(plan.freight.ports.every((port) => !/\d/.test(port.name)), 'порт назван областью, без номеров и координат');
 });
 
 test('Перевозка до хода: пропадающее разложено по причинам без остатка, порты — как у движка', () => {
@@ -43,11 +33,11 @@ test('Перевозка до хода: пропадающее разложен�
   assert.ok(f.lost.every((l) => ['road', 'level', 'holds'].includes(l.why)));
 });
 
-test('Итог хода: у каждой строки вкладка; груз по портам — из transport/booked; перехват — плохая строка «Перевозки»', () => {
+test('Итог хода: у каждой строки раздел; груз по портам — из transport/booked; перехват — плохая строка «Перевозки»', () => {
   const p = start();
   const after = endTurn(p);
   const r = report(after);
-  assert.ok(r.lines.every((line) => line.part), 'каждая строка знает свою вкладку');
+  assert.ok(r.lines.every((line) => line.part), 'каждая строка знает свой раздел');
   const seen = seenOf(p);
   const capital = capitalOf(seen.state.modules.politics as PoliticsState, p.me)!;
   const cell = seen.board.cells[capital]!;
