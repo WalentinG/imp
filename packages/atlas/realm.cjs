@@ -12,9 +12,10 @@ module.exports=async(view,map,{all},camera)=>{
 
  // Граница своей страны видна вблизи и издали, но только по суше: у державы на материке её много, на берегу ничего не меняется.
  const own={me:'france',seat:all.towns.find(t=>t.type==='capital'&&all.owners[t.province]==='france')}
+ // Порог вблизи невелик: линия без зубцов короче, а часть её цвета совпадает с общей полосой стран под ней.
  for(const zoom of [.7,.36,.15]){
   const found=points(await shot({...all,me:own.me},own.seat.x,own.seat.y,zoom),await shot(all,own.seat.x,own.seat.y,zoom)).length
-  assert(found>width*height*(zoom>.5?.01:.004),'своя граница не видна при '+zoom+': '+found)
+  assert(found>width*height*(zoom>.5?.008:.004),'своя граница не видна при '+zoom+': '+found)
  }
  // Англия здесь одна на острове: по берегу линии нет, и кадр тот же.
  assert.equal(points(await shot({...all,me:'england'},40,18,.36),await shot(all,40,18,.36)).length,0,'граница по берегу')

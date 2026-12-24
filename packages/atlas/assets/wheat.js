@@ -1,7 +1,7 @@
 'use strict';
 // All parcel materials share caching, lighting and road cuts. Grain keeps its own texture and fences.
 function createPlotPainter({source,makeCanvas,randomField,mix,clamp}){
- const gold={straw:[241,171,52],glint:[255,226,135],furrow:[141,86,24]};
+ const gold={straw:[224,176,84],glint:[238,212,140],furrow:[168,120,58]};
  let pixels;
 // Sample only the crop inside the atlas fence. Row spacing is fixed in world units.
 const grainCache=new Map();
@@ -21,14 +21,14 @@ function wheatTile(variant,rows){
   const f=(1+v*(rows/5)+.012*wave)%1;
   const band=v*rows+.09*wave+.066*noise(8*u,3*v,1,18);
   const crest=Math.sin(band*Math.PI*2);
-  const rowShade=27*crest-38*Math.pow(Math.max(0,-crest),4);
+  const rowShade=15*crest-20*Math.pow(Math.max(0,-crest),4);
   const a=Math.floor(16+159*u+88*f),b=Math.floor(124-99*u+56*f);
   const k=(b*src.width+a)*4,t=(i+j*tile.width)*4;
   const chaff=rand(i,j,13)-.5;
   const rowLight=clamp((pixels[k+1]-164)/85);
   const gleam=rowLight*rowLight*clamp(.68+.53*wave+chaff);
   const gap=clamp((143-pixels[k+1])/105)*.24;
-  const tone=(pixels[k+1]-166)*.28+wave*13+noise(u*12,v*9,1,11)*15+chaff*32+9*(variant%4-1.5)+rowShade;
+  const tone=(pixels[k+1]-166)*.28+wave*13+noise(u*12,v*9,1,11)*15+chaff*16+9*(variant%4-1.5)+rowShade;
   const edge=Math.min(u*21,(1-u)*21,v*rows*4,(1-v)*rows*4);
   // Raking light over the standing grain. Bleached tips on the lit
   // side, intermittent darker stubble at the foot of the hedge.
@@ -57,7 +57,7 @@ function drawPlot(ctx,o){
   tile=makeCanvas();tile.width=Math.ceil((w+10)*2.5);tile.height=Math.ceil((h+12)*2.5);
   const pen=tile.getContext('2d');pen.scale(2.5,2.5);pen.lineCap=pen.lineJoin='round';
   if(o.material)paintMaterial(pen,o,w,h)
-  else paintWheat(pen,{...o,u:w/2+5,v:h/2+6});
+  else{paintWheat(pen,{...o,u:w/2+5,v:h/2+6});veil(pen,'#bd9f58',.45)}
   plotCache.set(key,tile)
  }
  if(o.roads?.length){

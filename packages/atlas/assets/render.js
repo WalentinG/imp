@@ -86,7 +86,7 @@ function layers(w,h){
 
  function boundaryLayer(){
  if(showBorders){
-  stroke(borders,'#fffce785',.53)
+  stroke(borders,'#fffbe6a6',Math.max(.8,.45/zoom))
  }
  signs.drawBands()
  realm.draw()
@@ -114,10 +114,10 @@ function layers(w,h){
   const farm=s.type==='g'
   if(!o.farmEdge)castShadow(s,u,v,width,height,ax,ay,o.light);
   if(s.ground==='wide'){
-   ctx.globalAlpha=town?.54:o.farmEdge?.25:.65;
+   ctx.globalAlpha=town?.54:o.farmEdge?.2:.26;
    ctx.drawImage(shadow,u-width*.29,v-height*.52,width*1.21,height*.76);
   }
-  ctx.globalAlpha=farm ? .48 : o.farmEdge?.41:s.ridge?.46:s.shade??.66;
+  ctx.globalAlpha=farm ? .48 : o.farmEdge?.3:s.ridge?.3:s.id!==undefined?(s.shade??.66)*(s.cast==='tree'?.36:.6):.66;
   if(s.ridge)ctx.drawImage(shadow,u-width*.42,v-height*.47,width*1.1,height*.65);
   else if(farm)ctx.drawImage(shadow,u-width*.55,v-width*.18,width*1.15,width*.3);
   else ctx.drawImage(shadow,u-width*.45,v-height*.34,width*1.22,height*.59);
@@ -186,6 +186,7 @@ async function initialize(){
  for(const s of all)if(s.foot)ranges.blendFootprint(s);
  for(const s of all)if(s.cut)trees.cutCrown(s);
  for(const s of all)if(s.canopy)trees.shadeCanopy(s);
+ toneNature(all);
  coast.prepare(sprite.granite.image);
  terrainLayer.bindTextures(['meadow','hill','deep','shoal'].map(name=>sprite['tex-'+name].image));
 }

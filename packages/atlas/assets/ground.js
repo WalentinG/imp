@@ -117,7 +117,7 @@ void main(){
  float comb=texture(shoal,stream*vec2(.135,.43)+.17*flow).g;
  float gustLine=smoothstep(.30,.49,comb+.21*(gust-.5));
  float whitecap=smoothstep(.263-.028*overview,.37,rollers.x+.21*(rollers.y-.26));
- ocean+=vec3(.53,.61,.61)*whitecap*gustLine*(.13+.72*gust)*(.18+1.1*overview);
+ ocean+=vec3(.53,.61,.61)*whitecap*gustLine*.7*(.13+.72*gust)*(.18+1.1*overview);
  ocean+=vec3(.085,.11,.135)*(rollers.x-.19)*1.3;
  ocean=max(ocean,vec3(.012,.072,.133));
  // Broken crests in the shallows, fading out offshore.
@@ -168,7 +168,7 @@ void main(){
  // Carry stone through the saddles, even below the faded sprite edges.
  float ridgeRock=smoothstep(.56,.96,cover.x)*smoothstep(6.,14.,relief.x);
  soil=mix(soil,slate*vec3(.94,.93,.92),.72*ridgeRock);
- soil=mix(soil,soil*vec3(.57,.68,.53)+vec3(.011,.014,.005),canopy);
+ soil=mix(soil,soil*vec3(.8,.86,.72)+vec3(.011,.014,.005),canopy);
  // Continuous substrate under the separate dunes, snow patches and grass tufts.
  if(max(regional.x,max(regional.y,regional.z))>0.){
   float breakup=clamp(.42*detail+.29*grit+.24*(folds-.37),-.18,.18);
@@ -209,6 +209,10 @@ void main(){
  soil*=mix(vec3(.93,1.015,1.06),vec3(1.18,1.14,.88),daylight)*exposure;
  soil+=vec3(.008,.013,.021)*(1.-daylight);
  soil+=vec3(.12,.105,.06)*(blade-.36)*coverLight;
+ // Луг — один ровный тон, холм виден мягким светом склона, а не пестротой. Скалы, болото и земли Нового Света остаются собой.
+ float turfCover=(1.-ridgeRock)*(1.-.5*stone)*(1.-.6*wet)*(1.-max(regional.x,max(regional.y,regional.z)));
+ vec3 turfTone=mix(vec3(.445,.545,.235),vec3(.52,.525,.285),foothill)*mix(.74,1.12,smoothstep(.55,1.3,normal.z));
+ soil=mix(soil,turfTone,.7*turfCover);
  // Wet sand, windblown upper beach and a broken line of swash.
  float dune=shore+.58*detail+.43*grit+.38*(folds-.37)+.17*flow.x;
  float dry=smoothstep(.025,.20,shore+detail*.25+.14*(surge-.34));
