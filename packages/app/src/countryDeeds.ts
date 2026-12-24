@@ -1,8 +1,7 @@
 // «Страны»: действия со страной картинками — цена или условие словами под картинкой; недоступное бледное, касание говорит причину.
 import { ALLY_STANDING, JOIN_RELATION, MISSION_COST, PACT_RELATION } from '@imp/rules/content';
 import { alliedWith, atWar, hasPact, missionOf, relationOf } from '@imp/rules/modules/diplomacy';
-import { aidDeed } from './countryAid.ts';
-import { GIFT_STEPS, checkAid, countryOrder, joinGaps, ordered, toggled, type CountryOrder } from './countryOrders.ts';
+import { countryOrder, joinGaps, ordered, toggled, type CountryOrder } from './countryOrders.ts';
 import { deed, type Deed, type Scene, type Sign } from './countryParts.ts';
 import { el } from './dom.ts';
 import { check } from './draft.ts';
@@ -58,14 +57,12 @@ export function deeds(scene: Scene, id: string, asking: Asking, tribe: boolean):
     const embassy = check(seen, countryOrder(me, 'embassy', id));
     const gaps = joinGaps(seen, me, id).map(plain);
     const close = mission === 'embassy' && relationOf(state, me, id) >= JOIN_RELATION;
-    const aid = checkAid(seen, draft, me, id, GIFT_STEPS[1]!);
     const plea = state.pleas.find(([m]) => m === id);
     const fights = atWar(state, me, id);
     const pact = hasPact(state, me, id);
     return [
       act('consulate', { label: 'Консульство', sub: mission ? 'есть' : String(MISSION_COST.consulate.money), done: !!mission }),
       act('embassy', { label: 'Посольство', sub: mission === 'embassy' ? 'есть' : !embassy.ok && /нужна наука$/.test(embassy.reason) ? 'нужна наука' : mission ? String(MISSION_COST.embassy.money) : 'сперва консульство', done: mission === 'embassy' }),
-      mission === 'embassy' ? aidDeed(scene, id) : deed(scene, { sign: 'aid', label: 'Помощь', sub: 'нужно посольство', why: aid.ok ? 'нет посольства' : plain(aid.reason), go() {} }),
       ...(tribe ? [] : [act('pact', { label: 'Пакт', sub: pact ? 'есть' : mission === 'embassy' ? `+${PACT_RELATION} отношений` : 'нужно посольство', done: pact })]),
       // Заступиться можно, только когда страна просит (Ы23): без просьбы кнопки нет.
       ...(plea && !tribe ? [act('defend', { label: 'Заступиться', sub: `напал ${powerName(plea[1])}` })] : []),

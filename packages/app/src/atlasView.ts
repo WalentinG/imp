@@ -30,7 +30,7 @@ export interface AtlasView {
 }
 
 /** Больше стольких точек лист не считает: иначе ход ждёт. */
-const MOST = 420_000;
+const MOST = 700_000;
 /** Клетка мельче стольких точек — имена на карте мелкие. */
 const TIGHT = 6;
 interface Drawn { readonly sheet: Sheet; readonly land: AtlasLand }

@@ -1,8 +1,7 @@
-// «Страны»: табличка выбранной страны — флаг, имя, кто она, шкала отношений и действия картинками.
+// «Страны»: флаг и имя открытой страны и шкала её отношений с игроком.
 import { FRIEND_RELATION, JOIN_RELATION, STANDING_MAX, STANDING_MIN } from '@imp/rules/content';
 import { relationOf, standingOf } from '@imp/rules/modules/diplomacy';
 import { provincesHeld } from '@imp/rules/modules/politics';
-import { deeds, type Asking } from './countryDeeds.ts';
 import { many } from './countryFacts.ts';
 import { flag, type Scene } from './countryParts.ts';
 import { el } from './dom.ts';
@@ -37,21 +36,18 @@ function relation({ seen, state, me, color }: Scene, id: string, tribe: boolean)
   return scale(mine, 0, JOIN_RELATION, [[0, '0', '0'], [FRIEND_RELATION, `друг ${FRIEND_RELATION}`, `друг ${FRIEND_RELATION}`], [JOIN_RELATION, `${tribe ? 'колония' : 'в империю'} ${JOIN_RELATION}`, String(JOIN_RELATION)]], words, rival);
 }
 
-export function countryPanel(scene: Scene, id: string, realms: Realms, asking: Asking): HTMLElement[] {
-  const { seen, me, state, politics } = scene;
+/** Флаг, имя и кто она. */
+export function countryHead(scene: Scene, id: string, realms: Realms): HTMLElement {
+  const { seen, me, politics } = scene;
   const { powers } = seen.state.settings;
   const host = realms.colonies.find((c) => c.tribe === id)?.host;
-  const distant = realms.distant.includes(id);
-  const tribe = !!host || distant || realms.tribes.includes(id);
   // Области Нового Света в счёт победы не идут: у племён их число не пишем.
   const held = many(provincesHeld(seen.state.settings, politics, id), ['область', 'области', 'областей']);
+  const tribe = realms.distant.includes(id) || realms.tribes.includes(id);
   const kind = host ? `колония, хозяин — ${powerName(host)}` : tribe ? 'племя Нового Света' : `${id === me ? 'ваша держава' : powers.includes(id) ? 'великая держава' : 'малая страна'} · ${held}`;
-  const busy = id !== me && !host && !distant;
-  const note = id === me ? 'Выберите страну на карте или по флагу, чтобы вести с ней дела.' : host ? 'Дела колонии ведёт её хозяин.' : 'Столица не открыта. Дела начнутся, когда её увидит разведка или корабль.';
-  return [
-    el('div', { className: 'c-who' },
-      el('div', { className: 'c-head' }, flag(scene, id), el('div', {}, el('h2', { textContent: powerName(id) }), el('p', { textContent: kind }))),
-      busy && (powers.includes(id) ? standing(standingOf(state, me, id)) : relation(scene, id, tribe))),
-    el('div', { className: 'deeds' }, ...(busy ? deeds(scene, id, asking, tribe) : [el('p', { className: 'c-note', textContent: note })])),
-  ];
+  return el('div', { className: 'c-head' }, flag(scene, id), el('div', {}, el('h2', { textContent: powerName(id) }), el('p', { textContent: kind })));
 }
+
+/** Шкала отношений страны с игроком. */
+export const countryScale = (scene: Scene, id: string, realms: Realms): HTMLElement =>
+  scene.seen.state.settings.powers.includes(id) ? standing(standingOf(scene.state, scene.me, id)) : relation(scene, id, realms.tribes.includes(id));

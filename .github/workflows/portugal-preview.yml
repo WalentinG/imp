@@ -38,6 +38,13 @@ jobs:
             await click('Ближе')
             await click('Ближе')
             await snap('Roads')
+            await click('Ближе')
+            await click('Ближе')
+            await click('Ближе')
+            await snap('Lisbon-close')
+            await click('Ближе')
+            await click('Ближе')
+            await snap('Lisbon-detail')
             await browser.close()
           })().catch(e=>{console.error(e);process.exit(1)})
           JS

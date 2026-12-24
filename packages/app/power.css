@@ -7,11 +7,10 @@
 .pw-race b{font-size:23px;text-align:right}
 .pw-race li.me{background:#ffd86e59}.pw-race li.fallen{opacity:.5}.pw-race li.fallen .flag{filter:grayscale(1)}
 
-/* «Страны»: табличка гонки в две колонки, внизу счёт */
+/* «Страны»: табличка гонки в две колонки */
 .pw-plate>h2{margin:0 0 8px;font:700 22px/1 var(--sc);text-align:center}
 .pw-plate>.pw-race{grid-auto-flow:column;grid-template-rows:repeat(var(--rows),auto);grid-template-columns:repeat(2,minmax(0,1fr))}
 .countries .pw-race li{cursor:pointer}.countries .pw-race li:hover{background:#ffecaab3}.countries .pw-race li.on{box-shadow:inset 0 0 0 2px #c8922f}
-.pw-tag{display:flex;align-items:center;gap:12px;font-size:17px;line-height:1.15}.pw-tag .ico{width:50px;height:50px;margin:0}.pw-tag .flag{width:54px;height:36px;border-radius:0}.pw-tag b{font-size:27px}
 .pw-title{flex:none;font:700 21px/1.2 var(--sc);text-align:center}
 .is-ph .countries .pw-race li{grid-template-columns:42px 104px minmax(0,1fr) 28px;gap:8px;min-height:40px;padding:0 4px}
 

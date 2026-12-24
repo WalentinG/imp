@@ -25,12 +25,14 @@ export function tradeWith(events: readonly GameEvent[], me: string, id: string):
   return { bought: count(id, me), sold: count(me, id) };
 }
 
-/** Одной строкой: войска на виду и торговля прошлого хода. */
-export function seenWords(scene: Scene, id: string): string {
-  const { me, events = [] } = scene;
+/** Войска страны, что видит игрок. */
+export function armyWords(scene: Pick<Scene, 'seen'>, id: string): string {
   const { regiments, ships } = forcesSeen(scene, id);
-  const army = [regiments && many(regiments, ['полк', 'полка', 'полков']), ships && many(ships, ['корабль', 'корабля', 'кораблей'])].filter(Boolean).join(', ');
-  const { bought, sold } = id === me ? { bought: 0, sold: 0 } : tradeWith(events, me, id);
-  const trade = [bought && `купили у неё ${bought}`, sold && `продали ей ${sold}`].filter(Boolean).join(', ');
-  return [id === me ? `Войска: ${army || 'нет'}` : `Видно: ${army || 'войск нет'}`, trade && `За ход ${trade}`].filter(Boolean).join(' · ');
+  return [regiments && many(regiments, ['полк', 'полка', 'полков']), ships && many(ships, ['корабль', 'корабля', 'кораблей'])].filter(Boolean).join(', ') || 'нет';
+}
+
+/** Торговля прошлого хода с игроком; не было — пусто. */
+export function tradeWords({ me, events = [] }: Pick<Scene, 'me' | 'events'>, id: string): string {
+  const { bought, sold } = tradeWith(events, me, id);
+  return [bought && `купили ${bought}`, sold && `продали ${sold}`].filter(Boolean).join(', ');
 }

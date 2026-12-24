@@ -9,9 +9,9 @@ export function aidDeed({ seen, draft, me, set }: Scene, country: string): HTMLE
   const at = Math.max(0, GIFT_STEPS.indexOf(aidPlanOf(seen, draft, me)[country] ?? 0));
   const can = (step: number): boolean => step < GIFT_STEPS.length && checkAid(seen, draft, me, country, GIFT_STEPS[step]!).ok;
   const sum = GIFT_STEPS[at]!;
-  return el('div', { className: `deed gift-deed eco${sum ? ' on' : ''}`, title: 'Помощь: подарок каждый ход, отношения растут' },
+  return el('div', { className: `deed gift-deed eco${sum ? ' on' : ''}`, title: 'Подкуп: деньги каждый ход, отношения растут' },
     sign('aid'),
-    el('b', { textContent: 'Помощь' }),
+    el('b', { textContent: 'Подкуп' }),
     stepper(at, can, (step) => set(withAid(seen, draft, me, country, GIFT_STEPS[step]!)), { name: 'помощь за ход', say: (step) => String(GIFT_STEPS[step]) }),
     el('small', { textContent: sum ? `+${GIFTS.get(sum)} за ход` : `до +${GIFTS.get(GIFT_STEPS.at(-1)!)} за ход` }));
 }
