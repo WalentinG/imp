@@ -84,7 +84,7 @@ function refresh(active){
   owners.forEach((owner,side)=>{
    if(!owner)return;
    if(!paths.has(owner))paths.set(owner,new Path2D());
-   const path=paths.get(owner),gap=side?-1:1;
+   const path=paths.get(owner),gap=side?-1.7:1.7;
    points.forEach(([x,y],i)=>{
     const a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)];
     const dx=b[0]-a[0],dy=(b[1]-a[1])*K,d=Math.hypot(dx,dy)||1;
@@ -92,7 +92,7 @@ function refresh(active){
    })
   })
  });
- bands=[...paths].map(([owner,path])=>[active.colors.get(owner),path]);
+ bands=[...paths].map(([owner,path])=>[inked(active.colors.get(owner)),path]);
  tints=tintPaths(active)
 }
 function current(){
@@ -102,15 +102,16 @@ function current(){
 }
 // Серая краска кладётся плотнее: иначе сквозь неё видна трава и страна кажется зелёной.
 const isGrey=color=>{const c=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16));return Math.max(...c)-Math.min(...c)<16}
+// Граница держав, как на старинной карте: тонкая тушь посередине и прозрачная полоса своей краски с каждой стороны.
 function drawBands(){
  if(!current())return;
  const far=Math.min(1,Math.max(0,(.55-live.zoom)/.35));
  ctx.save();
  if(far)for(const [color,path] of tints){ctx.globalAlpha=(isGrey(color)?.6:.42)*far;ctx.fillStyle=color;ctx.fill(path)}
- ctx.globalAlpha=1;ctx.lineCap='butt';
- if(rim){ctx.strokeStyle='#20180ec0';ctx.lineWidth=5.2;ctx.stroke(rim)}
- ctx.lineWidth=2;
+ ctx.lineCap='butt';ctx.globalAlpha=.7;ctx.lineWidth=3.2;
  for(const [color,path] of bands){ctx.strokeStyle=color;ctx.stroke(path)}
+ ctx.globalAlpha=1;
+ if(rim){ctx.strokeStyle='#241809d8';ctx.lineWidth=Math.max(1.15,.8/live.zoom);ctx.stroke(rim)}
  ctx.restore()
 }
 // Середина и размер каждого знака при масштабе zoom: по ним рисуются знаки и обходят их имена стран.
