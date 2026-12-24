@@ -1,5 +1,5 @@
 // Города слоями (assets/cities) на мире партии, с настоящими картинками: какой город чей,
-// уровни форта, улучшение, падение столицы, обновление по снимку, подходы дорог, Новый Свет.
+// уровни форта, улучшение, падение столицы, обновление по снимку, дороги под стеной, Новый Свет.
 const fs=require('fs')
 global.cityParty=new Function(fs.readFileSync(__dirname+'/dist/party.js','utf8')+';return party')()
 global.cityNewWorld=JSON.parse(fs.readFileSync(__dirname+'/Nw-Central.json','utf8'))
@@ -10,12 +10,10 @@ initialize().then(()=>{
   Edinburgh:'alba',Bern:'bern',Bastia:'corsica',Copenhagen:'denmark',Ghent:'flanders',Genoa:'genoa'}
  const near=(x,y)=>{const a=x+(y&1)-1;return [[x-1,y],[x+1,y],[a,y-1],[a+1,y-1],[a,y+1],[a+1,y+1]]}
  const ground=(x,y)=>(party.grid.cells[y]?.[x]??'~')!=='~'
- // Снимок как у экрана игры: подпись переведена, исходное имя в id. К столицам и двум городам — дороги со всех сторон,
- // у остальных — дороги ботов: шесть дорог в тесной горной клетке идут под пушками (Kalmar).
- const ROADS=new Set([...Object.keys(CAPITALS),'Bristol','Norwich'])
+ // Снимок как у экрана игры: подпись переведена, исходное имя в id. К каждому городу — дороги со всех сторон.
  const board=(fort,change=t=>t)=>{
   const b=structuredClone(base),have=new Set(b.roads.map(r=>r.join()))
-  for(const t of b.towns.filter(t=>ROADS.has(t.name)))for(const [u,v] of near(t.x,t.y))
+  for(const t of b.towns)for(const [u,v] of near(t.x,t.y))
    if(ground(u,v)&&!have.has([t.x,t.y,u,v].join())&&!have.has([u,v,t.x,t.y].join()))b.roads.push([t.x,t.y,u,v])
   b.forts=fort?b.towns.map(({x,y})=>({x,y,level:fort})):[]
   b.towns=b.towns.map(t=>change({...t,id:t.name,name:'«'+t.name+'»'}))
@@ -38,17 +36,14 @@ initialize().then(()=>{
   for(const o of rest)for(const k of ['u','v','w','h'])assert.equal(o[k],a[k],t.name+' '+k)
   for(const o of rest)assert.deepEqual([o.sprite.anchor,o.sprite.cityScale,o.sprite.name],[a.sprite.anchor,a.sprite.cityScale,a.sprite.name])
  }
- // Дороги подходят к воротам и не идут сквозь стены; при смене форта меняются только рёбра у самих городов.
- const seats=new Set(base.towns.map(t=>t.x+','+t.y))
- const own=active.grid.roads.map(([a,b,c,d])=>seats.has(a+','+b)||seats.has(c+','+d))
+ // Дорога кончается под картинкой города, поэтому дыры у стены нет; форт дорог не двигает.
  for(const {f,cities,tracks} of shots){
-  for(const o of cities.values()){
-   const gate=tracks.entrances.find(e=>e.town===o),box=roadObstacle(o)
-   if(!gate){assert(!ROADS.has(base.towns.find(t=>t.x+','+t.y===o.cell.join(',')).name),'нет ворот '+o.cell);continue}
-   for(const p of tracks)for(const q of p.points)
-    assert(obstacleDistance(box,...q)>0||Math.hypot(q[0]-gate.gate[0],q[1]-gate.gate[1])<9,'дорога сквозь город '+o.cell+' f'+f)
-  }
-  tracks.forEach((p,i)=>{if(!own[i])assert.deepEqual(p.points,shots[0].tracks[i].points,'форт сдвинул чужое ребро')})
+  active.grid.roads.forEach(([a,b,c,d],i)=>{for(const [key,n] of [[a+','+b,0],[c+','+d,-1]]){
+   const o=cities.get(key);if(!o)continue
+   const [u,v]=tracks[i].points.at(n),box=roadObstacle(o)
+   assert(box.rows.some(([x,y,X,Y])=>u>=x&&u<=X&&v>=y&&v<=Y),'дорога не доходит до города '+key+' f'+f)
+  }})
+  assert.deepEqual(tracks.map(p=>p.points),shots[0].tracks.map(p=>p.points),'форт сдвинул дорогу')
  }
  // Пала страна: столица в снимке — town, а картинка, место и посадка прежние.
  const fallen=show(board(2,t=>t.id==='Madrid'?{...t,type:'town'}:t)).get(at('Madrid')),standing=shots[2].cities.get(at('Madrid'))

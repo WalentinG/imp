@@ -77,7 +77,7 @@ function layers(w,h){
  for(const o of objects)if(o.groundPatch&&visible(o.u,o.v))drawPlot(ctx,o)
  ranges.drawRanges(objects,visible)
  coast.drawHeadlands(visible)
- if(tracks.length)cutRoadPasses(ctx,pavement.roads)
+ if(tracks.length)cutRoadPasses(ctx)
  for(const o of objects)if(o.id===-2&&!o.groundPatch&&visible(o.u,o.v))drawPlot(ctx,o)
 
  for(const {tile,x,y} of waterTiles.values())if(visible(x+128,y+128))ctx.drawImage(tile,x,y,256,256)
@@ -125,14 +125,13 @@ function layers(w,h){
   const mip=spriteAt(s,width*zoom*dpr)
   const art=farm?illuminate(farmImage(mip),1.1+(o.light-1.1)*.36):illuminate(mip,s.type?Math.max(1.02,o.light):o.light) // постройка не блёкнет в тени рельефа
   ctx.drawImage(art,u-width*ax,v-height*ay,width,height);
-  if(town&&!town.regional)drawRoadGates(o)
  }
  if(!boundaries)boundaryLayer()
  if(!plans)drawRoadPlans()
  if(provinceView)overlay.drawProvinces(visible);
  overlay.drawCityLabels();
  signs.drawSigns(visible);
- names.draw(visible,signs.spots,pavement.roads);
+ names.draw(visible,signs.spots,tracks);
  if(roadPreview){
   ctx.save();ctx.strokeStyle='#fff1a5';ctx.lineWidth=ROAD_WIDTH;ctx.globalAlpha=.72
   ctx.setLineDash([5,3]);ctx.stroke(roadPreview);ctx.restore()
