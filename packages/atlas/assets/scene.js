@@ -1,6 +1,7 @@
 let landscape;
 let W,H,K=1,objects,rocks,marshes,borders,channels,showBorders=true,labels=false,active;
 const S=64;
+const HERD={cow:.5,sheep:.5,horse:.75}; // скот мелкий и густой: он показывает ресурс и не спорит с домиками
 function install(data){
  ranges.forget();active=data;active.landToken??=Symbol();active.projection=K;
  const g=data.grid,L=g.cellSize??128;
@@ -22,7 +23,7 @@ function install(data){
   if(o.kind==='marsh')marshes.push([u,v]);
   else {
    const anchor=o.anchor||(['rock','spur'].includes(o.kind)?[o.x/L,o.y/L-.44]:null)
-   objects.push({anchor,kind:o.kind,cell:o.cell,pasture:(o.kind==='cow'||o.kind==='sheep')?o.cell:null,light:lightAt(active.mesh,o.x/L,o.y/L),id:o.variant,u,v,w:o.scale*S*((o.kind==='cow'||o.kind==='sheep') ? .75 : 1),h:o.ratio,...landscape.nature(o,spriteFor(o.variant)),layer:o.layer})
+   objects.push({anchor,kind:o.kind,cell:o.cell,pasture:(o.kind==='cow'||o.kind==='sheep')?o.cell:null,light:lightAt(active.mesh,o.x/L,o.y/L),id:o.variant,u,v,w:o.scale*S*(HERD[o.kind]??1),h:o.ratio,...landscape.nature(o,spriteFor(o.variant)),layer:o.layer})
   }
  }
  landscape.addGround(objects,project,K,data.mesh);
@@ -128,7 +129,7 @@ function clearPastures(g){
 // Дороги и постройки те же — заново встают только фигуры: приказ в черновике дорог не пересчитывает.
 let laid=null,laidObjects=[]
 function refreshGame(){
- const g=active.grid,key=JSON.stringify([g.cells,g.towns,g.levels,g.roads,g.ports,g.forts,active.board?.forts])
+ const g=active.grid,key=JSON.stringify([g.cells,g.towns,g.levels,g.roads,g.ports,g.forts,active.board?.forts,active.board?.deposits])
  if(laid?.key!==key||laid.nature!==naturalSprites){layRoads(g);laid={key,nature:naturalSprites};laidObjects=objects}
  planRoads()
  objects=laidObjects.slice()
@@ -141,7 +142,7 @@ function layRoads(g){
  const sites=[]
  const seats=new Map((g.towns||[]).map(t=>[[t.x,t.y].join(','),t]))
  const forts=new Map((active.board?.forts??g.forts??[]).map(t=>[[t.x,t.y].join(','),t.level??1]))
- for(const o of siteSprites(active,L,type=>buildingSprite[type]?.name)){
+ for(const o of siteSprites(active,L,(type,ore)=>(buildingSprite[type+'/'+ore]??buildingSprite[type])?.name)){
   const [u,v]=o.layer===3?[o.x/L*S,o.y/L*S*K]:project(o.x/L,o.y/L) // ряд домиков — в плоскости сетки, одной линией
   const key=o.cell.join(','),seat=o.layer===4&&seats.get(key)
   const base=landscape.site(o,spriteFor(o.variant))

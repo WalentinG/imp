@@ -53,7 +53,7 @@ function areaOf(w,x,y){
  const province=provinceNumber(w.grid.provinces?.[y][x])
  return {province,owner:w.board?.owners?.[province]??null}
 }
-// own(тип клетки) — имя домика этого ресурса в таблице спрайтов. Один домик — одна запись, места — slots.js.
+// own(тип клетки, руда) — имя домика этого ресурса; руда известна по w.board.deposits в таблице спрайтов. Один домик — одна запись, места — slots.js.
 function siteSprites(w,L,own){
  const g=w.grid,result=[]
  function add(x,y,variant,scale,dx,dy,layer){
@@ -61,7 +61,7 @@ function siteSprites(w,L,own){
  }
  for(const key of Object.keys(g.levels||{})){
   const [x,y]=key.split(',').map(Number)
-  for(const [dx,dy] of houseSlots(w,x,y))add(x,y,own?.(g.cells[y][x])??24,HOUSE_WIDTH,dx,dy,3)
+  for(const [dx,dy] of houseSlots(w,x,y))add(x,y,own?.(g.cells[y][x],w.board?.deposits?.[key])??24,HOUSE_WIDTH,dx,dy,3)
  }
  for(const t of g.towns||[]){
   const cap=t.type==='capital'

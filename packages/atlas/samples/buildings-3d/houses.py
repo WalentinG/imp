@@ -14,7 +14,7 @@ MATS=dict(
  fire=('b8481a','e8842c',2,'fire'),gem=('2e90c0','a0e6f6',2,'gem'))
 BOX=[(3,2,1,0),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)]
 def walls(k,m,w,d,h,taper=1): # стены от самой земли, без цоколя: он отрезал дом от земли; кверху стена темнее — тень под карнизом
-    a,b,t=w/2,d/2,taper
+    a,b,t,h=w/2,d/2,taper,h-.09 # чуть ниже ската, иначе стена проступает сквозь крышу
     k.add(m,[(-a,-b,0),(a,-b,0),(a,b,0),(-a,b,0),(-a*t,-b*t,h),(a*t,-b*t,h),(a*t,b*t,h),(-a*t,b*t,h)],BOX,[1.06]*4+[.84]*4)
 def door(k,w,dw=.6,dh=1,m='dark',y=0): k.box(m,-w/2-.02,y,.06,.08,dw,dh)
 def windows(k,d,xs,z=.85,m='glass'): # окна на правой стене, без света
@@ -47,11 +47,13 @@ def timber(k):
     with k.at(.35,.5): walls(k,'board',2.8,2.2,1.8); gable(k,'honey','board',2.8,2.2,1.8,1.5,o=.4); windows(k,2.2,(.5,))
     with k.at(-.75,-1.5):
         for y,z in((-.5,.46),(.5,.46),(0,1.28)): k.rod('bark',(-1.5,y,z),(.3,y,z),.5,n=14,cap='cut',tint=1)
-def mine(k): # шахтная печь: каменная труба с козырьком, сбоку навес под ржавой крышей, огонь — пятно у устья
-    with k.at(.75,.55):
-        walls(k,'stone',1.9,1.9,3.7,.66); k.box('foot',0,0,3.6,1.6,1.6,.3); k.box('dark',0,0,3.88,.9,.9,.04)
-        k.box('foot',0,-.98,.1,.9,.3,.95); k.box('fire',0,-1.15,.14,.55,.06,.6)
-    with k.at(-.8,-.35): walls(k,'stone',2.3,2,1.25); gable(k,'rust','stone',2.3,2,1.25,1.25,o=.35); door(k,2.3,.6,.95)
+# крыша шахты и куча у стены — цвета своей руды; mine без руды — серая дранка
+ORES=dict(iron=('46525e','8c9cac','plank'),coal=('121216','3c3c46','tile'),copper=('a84a18','f08e4c','plank'),silver=('a4b0bc','f6faff','plank'),gold=('bc860c','ffdc4e','plank'),gems=('7e1238','cc4074','tile'))
+MATS.update({'ore-'+n:(a,b,.8,kind) for n,(a,b,kind) in ORES.items()},**{'heap-'+n:(a,b,6,None) for n,(a,b,kind) in ORES.items()},**{'ore-none':('5e564a','948a78',3,'tile'),'heap-none':('3e3a34','78726a',6,None)})
+def mine(k,ore='none'): # низкий каменный дом под большой крышей, за ним короткая труба, спереди куча руды
+    k.push(*uv(.95,1.2)); k.box('stone',0,0,0,.95,.95,4.3,taper=.8); k.box('foot',0,0,4.2,1,1,.28); k.M.pop()
+    with k.at(.25,.25): walls(k,'stone',2.9,2.3,1.5); gable(k,'ore-'+ore,'stone',2.9,2.3,1.5,1.7,o=.42); door(k,2.9,.75,1.05)
+    for u,v,r,h in((-.75,-1.75,.72,.95),(.15,-1.9,.5,.62)): cone(k,'heap-'+ore,u,v,r,h)
 def meat(k): walls(k,'barnred',2.6,2.6,2.0); gable(k,'night','barnred',2.6,2.6,2.0,1.45,o=.22,edge='white',knee=.62); door(k,2.6,1.05,1.3,'white'); door(k,2.66,.7,1.1)
 def wool(k): walls(k,'plaster',2.4,2.4,2.2); hip(k,'plum',2.4,2.4,2.2,2.1); door(k,2.4,.6,1.1); windows(k,2.4,(-.55,.55),1)
 def tin(k):
@@ -81,3 +83,5 @@ def diamonds(k):
     k.box('plank',0,0,3,.7,.7,.3)
     for u,v,r,h in((0,-.2,.75,2.1),(-.85,-.6,.5,1.2),(.8,-.75,.45,1.0)): k.push(*uv(u,v)); k.lathe('gem',[(r*.75,0),(r,h*.55),(.03,h)],6,1); k.M.pop()
 ALL=dict(grain=grain,timber=timber,mine=mine,meat=meat,wool=wool,tin=tin,horses=horses,scrub=scrub,sugar=sugar,tobacco=tobacco,cotton=cotton,spices=spices,furs=furs,diamonds=diamonds)
+
+ALL.update({'mine-'+n:(lambda k,n=n:mine(k,n)) for n in ORES})

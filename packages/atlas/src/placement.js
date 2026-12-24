@@ -214,7 +214,7 @@ function placeNature(world,{w,h,at,cropAt,extendY,rand,noise,flowMap,farmland,S,
    farmland.plan({i,j,x,y,r,crop,near:adj.map(a=>cropAt(...a)),add})
   }
   if(c==='p'||c==='h'&&(!count('h')||r(54)>.55||count('~'))){
-   const herdSize=3+Math.floor(2*r(24));
+   const herdSize=7+Math.floor(3*r(24));
    const phase=r(634)*Math.PI*2;
    const lookout=Math.floor(r(635)*herdSize)
    const cx=x+((near[0]==='~')-(near[1]==='~'))*.09+(r(601)-.5)*.12,cy=y+.12+(r(602)-.5)*.13;
@@ -228,10 +228,10 @@ function placeNature(world,{w,h,at,cropAt,extendY,rand,noise,flowMap,farmland,S,
    for(let n=0;n<herdSize;n++){
     let best=-Infinity,choice;
     for(let q=0;q<(peaks.length?30:12);q++){
-     const k=n*32+q,angle=phase+k*2.39996,radius=.17+.21*r(831+k);
+     const k=n*32+q,angle=phase+k*2.39996,radius=.08+.31*r(831+k);
      const u=clamp(cx+Math.cos(angle)*radius,x-.365,x+.365),v=clamp(cy+Math.sin(angle)*radius*.79,y-.21,y+.448);
      const idx=(j*8+Math.floor((v-y+.5)*8))*8*w+i*8+Math.floor((u-x+.5)*8);
-     let space=.44;
+     let space=.24;
      for(const [a,b] of taken)space=Math.min(space,Math.hypot(u-a,(v-b)*1.39));
      let overlap=0
      for(const peak of peaks){

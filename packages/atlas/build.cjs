@@ -12,7 +12,7 @@ fs.writeFileSync('dist/world.js',BUILT+"'use strict';\n"+modules.map(m=>read('sr
 
 // Таблица спрайтов: одна запись — одна строка файла, поэтому ошибка называет строку.
 const TABLE='assets/sprites.json',MAGIC={png:'89504e47',webp:'52494646'}
-const KEYS=['name','file','sheet','cell','cut','use','cols','fade','dim','id','anchor','type','cast','reach','ground','ridge','shade','lit','treeline','foot','edge','canopy','mapScale']
+const KEYS=['name','file','sheet','cell','cut','use','cols','fade','dim','id','anchor','type','ore','cast','reach','ground','ridge','shade','lit','treeline','foot','edge','canopy','mapScale']
 const ENUM={use:['texture','sheet','coast','ship'],cast:['tree','herd','unit','field','town','building'],ground:['wide'],lit:['flat'],foot:['forest','low','summit','plain'],canopy:['leaf','scrub']}
 const CELLS='.gphrsFbMwutcind' // типы клеток grid v1, на которых бывают постройки
 let rows
@@ -50,9 +50,9 @@ const table=rows.map((row,n)=>{
  if('type' in row){
   if('id' in row)bad('постройке типа клетки поле id не нужно')
   if(row.type.length!==1||!CELLS.includes(row.type))bad('type: один тип клетки из '+CELLS)
-  if(sites.has(row.type))bad('для типа '+row.type+' домик уже задан')
+  if(sites.has(row.type+(row.ore??'')))bad('для типа '+row.type+' домик уже задан')
   if('mapScale' in row&&!(row.mapScale>0&&row.mapScale<=2))bad('mapScale: ширина на карте в клетках, больше 0 и до 2')
-  sites.add(row.type)
+  sites.add(row.type+(row.ore??''))
  }else{
   if(!Number.isInteger(row.id)||ids.has(row.id))bad('id — целое число, не занятое другой записью (или type для постройки)')
   ids.add(row.id)
