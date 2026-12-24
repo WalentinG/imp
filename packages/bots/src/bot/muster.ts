@@ -21,8 +21,8 @@ const CREW = 12;
 /** Новейший открытый вид рода: старше него уже не наймёшь (У24). */
 export const newest = (game: Game, power: PowerId, arm: Arm): RegimentKind | undefined => REGIMENT_KINDS.filter((kind) => REGIMENTS[kind].arm === arm && regimentOpen(tec(game), power, kind)).at(-1);
 
-/** Роды от лучшего к худшему по эпохам: кто берёт форт меньшим числом. Без огня форт не взять, поэтому пика и конница — на крайний случай. */
-const BEST: readonly RegimentKind[] = ['fieldArtillery', 'lightArtillery', 'guards', 'grenadiers', 'rifleInfantry', 'regulars', 'sharpshooters', 'skirmishers', 'horseArtillery', 'musketeers', 'calivermen', 'arquebusiers', 'bowmen', 'halberdiers', 'pikemen'];
+/** Роды от лучшего к худшему по эпохам: кто берёт форт меньшим числом. Без огня форт не взять, поэтому пика и конница — на крайний случай. Ъ63: королевская артиллерия берёт форт не хуже конной и лошади не просит, но медленнее и дороже бронзой — поэтому сразу за ней. */
+const BEST: readonly RegimentKind[] = ['fieldArtillery', 'lightArtillery', 'guards', 'grenadiers', 'rifleInfantry', 'regulars', 'sharpshooters', 'skirmishers', 'horseArtillery', 'royalArtillery', 'musketeers', 'calivermen', 'arquebusiers', 'bowmen', 'halberdiers', 'pikemen'];
 /** Кого держава может нанять, от лучшего к худшему. */
 function choice(game: Game, power: PowerId): RegimentKind[] {
   const open = LINE.map((arm) => newest(game, power, arm));

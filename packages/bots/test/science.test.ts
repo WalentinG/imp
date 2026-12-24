@@ -4,10 +4,10 @@ import { test } from 'node:test';
 import type { Game, Order } from '@imp/rules';
 import type { TechId } from '@imp/rules/content';
 import { PLAIN, bot, study } from '../src/index.ts';
-import { regimentGoal, ship } from '../src/bot/muster.ts';
+import { regiment, regimentGoal, ship } from '../src/bot/muster.ts';
 import { MAPS, MAP_NAMES, SIX } from '../tournament/maps.ts';
 import { play } from '../tournament/play.ts';
-import { withScience, withStock } from './state.ts';
+import { patch, withArmy, withScience, withStock } from './state.ts';
 
 const US = 'england';
 const projects = (game: Game): string[] => {
@@ -37,6 +37,17 @@ test('Ъ16: открыт вид эпохи 3 — бот учит плавку и
   assert.ok(made.plan.steel! > 0);
   const offers = (steel: number): object => (bot(withStock(coal, US, { steel, coal: 0 }), US).find((o) => o.order === 'trade') as Order & { offers: object }).offers;
   assert.ok(!('steel' in offers(2)));
+});
+
+test('Ъ63: без лошади бот нанимает королевскую артиллерию, с лошадью — конную, без бронзы — пехоту; осадную науку учит раньше конной', () => {
+  const base = withArmy(withScience(MAPS.border(1), US, 'horseArtillery', 'siegeEngineering'));
+  const { workers } = base.state.modules.industry as { workers: Record<string, { peasant: object }> };
+  const game = patch(base, 'industry', { workers: { ...workers, [US]: { ...workers[US], peasant: { ...workers[US]!.peasant, total: 6 } } } });
+  const hired = (goods: object): string | null => regiment(withStock(game, US, { grain: 200, lumber: 1, bronze: 3, cloth: 1, castIron: 0, horses: 0, ...goods }), US);
+  assert.deepEqual([hired({}), hired({ horses: 1 }), hired({ bronze: 0 })], ['royalArtillery', 'horseArtillery', 'bowmen']);
+  const ready = withScience(MAPS.border(1), US, 'sawMill', 'landEnclosure', 'mineEngineering', 'ironMining', 'roadConstruction', 'copperTinMining', 'printingPress', 'cropRotation', 'animalHusbandry');
+  const plan = projects(ready);
+  assert.ok(plan.includes('siegeEngineering') && plan.indexOf('siegeEngineering') < plan.indexOf('horseArtillery'), plan.join(', '));
 });
 
 test('боевой корабль — лучший из открытых: фрегат, галеон, шлюп', () => {

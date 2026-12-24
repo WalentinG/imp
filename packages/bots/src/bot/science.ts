@@ -16,8 +16,8 @@ const PURSE = 200;
 const path = (id: TechId): TechId[] => [...TECHS[id].needs.flatMap(path), id];
 const list = (...goals: readonly TechId[]): TechId[] => [...new Set(goals.flatMap(path))];
 
-/** К чему бот идёт: дороги — они удваивают всё, что возят по суше (Ъ56), еда и форты, первая пушка, печатный станок, пехота со сталью, дальше — прочие военные. */
-const GOALS: readonly TechId[] = ['roadConstruction', 'landEnclosure', 'mineEngineering', 'animalHusbandry', 'seedDrill', 'horseArtillery', 'printingPress', 'bayonet', 'weaponCraftsmanship', 'moldboardPlow', 'artilleryTactics', 'siegeEngineering', 'explosives', 'diplomaticExpertise', 'empireBuilding'];
+/** К чему бот идёт: дороги — они удваивают всё, что возят по суше (Ъ56), еда и форты, осадная пушка (Ъ63), конная пушка, печатный станок, пехота со сталью, дальше — прочие военные. */
+const GOALS: readonly TechId[] = ['roadConstruction', 'landEnclosure', 'mineEngineering', 'siegeEngineering', 'animalHusbandry', 'seedDrill', 'horseArtillery', 'printingPress', 'bayonet', 'weaponCraftsmanship', 'moldboardPlow', 'artilleryTactics', 'explosives', 'diplomaticExpertise', 'empireBuilding'];
 const LAND = list(...GOALS);
 /** Кому плыть, тому раньше всего шлюп и галеон, потом фрегат. */
 const SEA = list('navigation', 'convoying', ...GOALS.slice(0, 7), 'advancedHullDesign', ...GOALS);
