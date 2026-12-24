@@ -64,10 +64,10 @@ test('Ь56: первые десять ходов стартовая армия �
   }
 });
 
-test('Ь38: у каждой державы свой набор, и на старте он у неё есть сверх основы и доплаты Ь26; все стоят $2400', () => {
+test('Ь38: у каждой державы свой набор, и на старте он у неё есть сверх основы и доплаты Ь26; все стоят $2400, Англии — $2800', () => {
   assert.deepEqual(Object.keys(KITS).sort(), Object.keys(POWERS).sort());
   assert.equal(new Set(Object.values(KITS).map((kit) => JSON.stringify(kit))).size, 6);
-  for (const [power, kit] of Object.entries(KITS)) assert.equal(kitPrice(kit), 2400, power);
+  for (const [power, kit] of Object.entries(KITS)) assert.equal(kitPrice(kit), power === 'england' ? 2400 + 8 * 50 : 2400, power);
   for (const world of some) {
     const paid = extraStock(world.report);
     for (const power of world.options.powers) {
@@ -93,10 +93,10 @@ test('Ь39: товар — по START_PRICE, еда — $50, полк и кор�
   assert.deepEqual([price({}, { techs: ['landEnclosure'] }), price({}, { techs: ['landEnclosure', 'seedDrill'] })], [200, 600]);
 });
 
-test('Ь40: не больше одного полка, одного корабля и двух наук яруса 1; на полк — 16 зерна, на корабль — 8', () => {
+test('Ь40: не больше одного полка, одного корабля и двух наук яруса 1; на полк и на корабль — по 16 зерна', () => {
   for (const [power, { goods, regiments = [], ships = [], techs = [] }] of Object.entries(KITS)) {
     assert.ok(regiments.length <= 1 && ships.length <= 1 && techs.length <= 2, power);
     assert.ok(techs.every((id) => TECHS[id].tier === 1), power);
-    assert.ok((goods.grain ?? 0) >= 16 * regiments.length + 8 * ships.length, power);
+    assert.ok((goods.grain ?? 0) >= 16 * (regiments.length + ships.length), power);
   }
 });

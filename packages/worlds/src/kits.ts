@@ -11,9 +11,9 @@ export interface Kit {
   readonly techs?: readonly TechId[];
 }
 
-/** Ь38: набор едет за именем державы. Каждый стоит $2400. */
+/** Ь38: набор едет за именем державы. Каждый стоит $2400, кроме Англии: $2800, на 8 зерна больше. */
 export const KITS: Readonly<Record<string, Kit>> = {
-  england: { ships: ['carrack'], goods: { grain: 8 } },
+  england: { ships: ['carrack'], goods: { grain: 16 } },
   spain: { regiments: ['pikemen'], goods: { grain: 16, castIron: 2, money: 600 } },
   sweden: { regiments: ['pikemen'], techs: ['mineEngineering'], goods: { grain: 16, castIron: 1, money: 650 } },
   france: { techs: ['landEnclosure'], goods: { grain: 8, paper: 5, money: 550 } },
