@@ -57,8 +57,8 @@ def shoot(k,MATS,out,width=256):
     s.render.resolution_x=inner; s.render.resolution_y=round(inner*H/W); s.render.filepath='/tmp/house.png'; s.render.image_settings.file_format='PNG'; s.render.image_settings.color_mode='RGBA'
     bpy.ops.render.render(write_still=True)
     r=Image.open('/tmp/house.png').convert('RGBA'); im=Image.new('RGBA',(r.width+RIM+2,r.height+RIM+2)); im.alpha_composite(r,(1,1))
-    # тёплая полупрозрачная кайма только с теневой стороны, снизу и справа: отделяет от земли и от соседа в ряду
-    a=ImageChops.offset(im.getchannel('A'),RIM,RIM).filter(ImageFilter.GaussianBlur(1.2)); rim=Image.new('RGBA',im.size,(58,36,20,0)); rim.putalpha(a.point(lambda v:int(v*.62)))
+    # тёплая полупрозрачная кайма только справа: отделяет от соседа в ряду; снизу её нет — низ стен уходит в землю
+    a=ImageChops.offset(im.getchannel('A'),RIM,0).filter(ImageFilter.GaussianBlur(1.2)); rim=Image.new('RGBA',im.size,(58,36,20,0)); rim.putalpha(a.point(lambda v:int(v*.62)))
     rim.alpha_composite(im); im=rim.crop(rim.getbbox()); im.save(out,lossless=True)
     # низ стен: между ближним углом пола и серединой пола
     y0=hi[1]/H; return [.5,round(float((y0+1)/2*r.height+1)/im.height,3)]

@@ -4,7 +4,7 @@
 import math
 # имя: (тёмный, светлый, масштаб шума, кладка: tile thatch plank log stone fire gem или None)
 MATS=dict(
- foot=('3a2e24','584838',2,'stone'),eave=('2e2016','4a3420',2,None),dark=('1a130e','2a2018',1,None),glass=('2a3036','444c52',1,None),
+ foot=('5a4a38','7c6a52',2,'stone'),eave=('2e2016','4a3420',2,None),dark=('1a130e','2a2018',1,None),glass=('2a3036','444c52',1,None),
  plaster=('cfc2a2','f4ecd6',1.2,None),stone=('948a74','d6ccb2',2.2,'stone'),log=('64452a','94704a',2.5,'log'),plank=('5a3e28','86623e',2.5,'plank'),board=('8a6a46','bc9662',2.5,'plank'),
  tile=('8e3c22','c4643c',3,'tile'),honey=('b07a2c','e2ae54',3,'tile'),night=('2c323a','505a66',2,'tile'),plum=('52285a','8e5090',3,'tile'),teal=('1e6a66','4aa69c',3,'tile'),blue=('26497c','4c7fb4',3,'tile'),
  green=('2c5a36','54905a',3,'tile'),rust=('8a3c1a','c0622c',3,'tile'),thatch=('9c7632','d6ac56',4,'thatch'),snow=('ccd6de','f8fbff',2,None),
@@ -13,9 +13,9 @@ MATS=dict(
  red=('8e1e16','c43c2c',2,None),paprika=('a0240e','d85020',5,None),turmeric=('c08a10','f0c030',5,None),clove=('4a7a24','8eb844',5,None),
  fire=('b8481a','e8842c',2,'fire'),gem=('2e90c0','a0e6f6',2,'gem'))
 BOX=[(3,2,1,0),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)]
-def walls(k,m,w,d,h,taper=1,foot='foot'): # цоколь и стены; кверху стена темнее — тень под карнизом
-    k.box(foot,0,0,0,w+.14,d+.14,.3); a,b,t=w/2,d/2,taper
-    k.add(m,[(-a,-b,.25),(a,-b,.25),(a,b,.25),(-a,b,.25),(-a*t,-b*t,h),(a*t,-b*t,h),(a*t,b*t,h),(-a*t,b*t,h)],BOX,[1.06]*4+[.84]*4)
+def walls(k,m,w,d,h,taper=1): # стены от самой земли, без цоколя: он отрезал дом от земли; кверху стена темнее — тень под карнизом
+    a,b,t=w/2,d/2,taper
+    k.add(m,[(-a,-b,0),(a,-b,0),(a,b,0),(-a,b,0),(-a*t,-b*t,h),(a*t,-b*t,h),(a*t,b*t,h),(-a*t,b*t,h)],BOX,[1.06]*4+[.84]*4)
 def door(k,w,dw=.6,dh=1,m='dark',y=0): k.box(m,-w/2-.02,y,.06,.08,dw,dh)
 def windows(k,d,xs,z=.85,m='glass'): # окна на правой стене, без света
     for x in xs: k.box(m,x,-d/2-.02,z,.42,.08,.55)

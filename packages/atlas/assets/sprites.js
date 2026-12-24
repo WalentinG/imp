@@ -7,7 +7,7 @@ function registerSprites(table){
  for(const row of table){
   const s=sprite[row.name]={...row};
   if(s.id!==undefined)spriteOf[s.id]=s;
-  if(s.type)buildingSprite[s.type]=s
+  if(s.type){s.cast='building';buildingSprite[s.type]=s}
  }
 }
 async function decodeImage(row){

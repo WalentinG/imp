@@ -15,7 +15,7 @@ const terrainLayer=createGround({gl,SUN});
 const {spriteAt,illuminate,castShadow,treeShade,shadow}=createSpritePainter({ctx,clamp,SUN,live});
 const cutSheet=createSheetCutter({sprite,clamp});
 const trees=createTreePrep({sprite,clamp,smooth});
-const footing=createFooting({ctx,S,K:Math.SQRT1_2,clamp,smooth,randomField});
+const footing=createFooting({ctx,castShadow,S,K:Math.SQRT1_2,clamp,smooth,randomField});
 const coast=createCoastPainter({ctx,sprite,spriteAt,shadow,S,live,shift});
 const ranges=createRangePainter({ctx,sprite,spriteAt,illuminate,shadow,clamp,smooth,mix,lightAt,SUN,S,live});
 const towns=createTowns({sprite,clamp,smooth});
@@ -115,6 +115,7 @@ function layers(w,h){
   }
   if(s.type){ // домик: тень у стен рисует footing, краски не блёкнут в тени рельефа
    ctx.drawImage(illuminate(spriteAt(s,width*zoom*dpr),Math.max(1.02,o.light)),u-width*ax,v-height*ay,width,height)
+   footing.drawFront(o)
    continue
   }
   const crowd=crowds.get(o)
