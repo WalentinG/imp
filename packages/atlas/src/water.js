@@ -1,4 +1,4 @@
-const {traceWater,capitalCrossings}=(()=>{
+const {traceWater}=(()=>{
 function traceWater(grid,noise,S){
  const {w,h,riverSquares}=grid,precise=riverSquares!==undefined;
  const routes=precise?riverSquares:grid.rivers||[],water=new Map(),rivers=[];
@@ -68,28 +68,5 @@ function traceWater(grid,noise,S){
  return {rivers,distance}
 }
 
-function capitalCrossings(data,S){
- const result=[];
- for(const t of data.grid.towns||[]){
-  if(t.type!=='capital')continue;
-  const x=(t.x+shift(t.y)+.5+(t.dx||0))*S,y=(t.y+.5+(t.dy||0))*S;
-  let best=Infinity,hit;
-  for(const river of data.rivers){
-   const pts=river.points;
-   for(let i=4;i<pts.length-4;i++){
-    const [u,v]=pts[i],dx=u-x,dy=v-y,r=Math.hypot(dx,dy);
-    if(r<.94*S||r>1.4*S||v<y-.08*S)continue;
-    const [a,b]=pts[i-4],[c,d]=pts[i+4],angle=Math.atan2(d-b,c-a)+Math.PI/2;
-    const alignment=Math.abs((dx*Math.cos(angle)+dy*Math.sin(angle))/r);
-    if(alignment<.59)continue;
-    const cost=Math.abs(r/S-1.14)+.62*(1-alignment)+.12*Math.abs(dy/S-.27);
-    if(cost<best){best=cost;hit={from:[x,y],to:[u,v],angle}}
-   }
-  }
-  if(hit)result.push(hit)
- }
- return result
-}
-
-return {traceWater,capitalCrossings};
+return {traceWater};
 })();

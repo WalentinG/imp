@@ -15,8 +15,8 @@ function groupHouses(sites){
 }
 function createFooting({ctx,clamp,smooth,randomField}){
 // Краска полосы: земля своей клетки, но суше и светлее; stones — каменная осыпь.
-const TRODDEN=[184,166,104],GROUND={
- g:[198,162,96],F:[170,164,96],s:[178,166,104],p:TRODDEN,h:TRODDEN,r:TRODDEN,w:[178,160,112],
+const TRODDEN=[206,176,116],GROUND={
+ g:[204,166,100],F:[196,170,108],s:[202,174,112],p:TRODDEN,h:TRODDEN,r:TRODDEN,w:[196,170,120],
  b:[160,150,130],M:[158,152,140],d:[214,184,128],n:[176,172,150]
 },STONES='bM'
 const SCALE=3,EDGE=9,HIGH=15 // точек картинки в точке рисунка; поля; полувысота картинки
@@ -36,8 +36,8 @@ function plate(key,half,paint){
 const put=({image,w,h},u,v)=>ctx.drawImage(image,u-w/2,v-h/2,w,h)
 // Плотность полосы: 1 внутри, рваный мягкий край; grow — насколько шире.
 function cover(x,y,half,n,grow){
- const d=Math.hypot(Math.max(0,Math.abs(x)-half+4)/(7+grow),y/(6.6+grow))
- return smooth(clamp((1.08-d+.3*noise(x,y*1.6,5,n)+.16*noise(x,y,1.7,n))*1.7))
+ const d=Math.hypot(Math.max(0,Math.abs(x)-half+4)/(8+grow),y/(7.4+grow))
+ return smooth(clamp((1.08-d+.34*noise(x,y*1.6,5,n)+.24*noise(x,y,1.7,n))*2.2))
 }
 function strip(row){
  const half=(row.right-row.left)/2,n=(row.cell[0]*3+row.cell[1])%4,rocky=STONES.includes(row.kind),tone=GROUND[row.kind]??TRODDEN
@@ -47,7 +47,7 @@ function strip(row){
   soil:plate(row.kind+key,half+EDGE,(x,y)=>{
    const i=Math.floor(x/1.5+.5*(Math.floor(y/1.1)&1)),j=Math.floor(y/1.1),stone=rocky&&rand(i,j,n)>.62
    const grain=11*noise(x,y*1.5,3.2,n+9)+9*(rand(Math.floor(x*2),Math.floor(y*2),n)-.5)+(stone?46*(rand(i,j,n+5)-.35)-14*(y/1.1-j-.5):0)
-   return [...tone.map(v=>v+grain),(rocky?.8:.72)*cover(x,y,half,n,0)]
+   return [...tone.map(v=>v+grain),(rocky?.85:.92)*cover(x,y,half,n,0)]
   })
  }
 }

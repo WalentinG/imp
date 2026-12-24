@@ -17,7 +17,6 @@ function toggleSite(w,kind,x,y,value){
  const list=(w.grid[kind]||[]).filter(t=>t.x!==x||t.y!==y)
  if(value)list.push({...value,x,y})
  w.grid[kind]=list
- if(kind==='towns')w.crossings=capitalCrossings(w,w.grid.cellSize??128)
  w.revision++
  return w
 }
@@ -45,7 +44,6 @@ function setBoard(w,board){
  g.levels={...w.board.levels}
  for(const layer of ['towns','roads','ports'])g[layer]=(w.board[layer]||[]).slice()
  g.units=[];g.forts=[]
- w.crossings=capitalCrossings(w,g.cellSize??128)
  w.revision++
  return w
 }

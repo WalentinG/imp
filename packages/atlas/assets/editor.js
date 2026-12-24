@@ -104,7 +104,7 @@ function paint(p){
    if(brush!==16)g.units.push({x,y,kind:origin?.kind||['wood','farm','scout'][brush-12]});
    origin=null;pan.textContent='Двигать'
   }
-  active.grid=g;active.crossings=capitalCrossings(active,g.cellSize??128);active.revision++;
+  active.grid=g;active.revision++;
  }
  invalidate()
 }
@@ -147,7 +147,7 @@ function bind(){
  field.onkeydown=e=>{if(e.key==='Enter'&&Number.isFinite(+field.value)){field.blur();loadGrid(randomInput(+field.value))}};
  get('#clear').onclick=()=>loadGrid(emptyGrid(W,H,active.grid.seed));
  get('#undo').onclick=()=>{roadPreview=null;roadStart=null;roadTarget=null;origin=null;const t=undoStack.pop();if(!t)return;({cx,cy,zoom,K}=t);field.value=t.grid.seed;if(t.token===active.landToken&&active.projection===K){
-  active.grid=t.grid;active.crossings=capitalCrossings(active,t.grid.cellSize??128);active.revision++
+  active.grid=t.grid;active.revision++
  }else install(generateWorld(t.grid));invalidate()};
  get('#plus').onclick=()=>scaleAt(innerWidth/2,innerHeight/2,1.3);
  get('#minus').onclick=()=>scaleAt(innerWidth/2,innerHeight/2,1/1.3);

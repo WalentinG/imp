@@ -44,12 +44,26 @@ function illuminate(source,light){
  cache.set(level,tile)
  return tile
 }
+// Дерево: тёмно-зелёная тень кроны и мягкое пятно у ствола. crowd — сколько теней ложится на это место:
+// каждая бледнее, и вместе лес затеняет землю не сильнее одного дерева.
+const LEAF='#14260f',glade=document.createElement('canvas');
+glade.width=glade.height=96;
+{
+ const c=glade.getContext('2d'),g=c.createRadialGradient(48,48,0,48,48,48);
+ g.addColorStop(0,LEAF);g.addColorStop(1,LEAF+'00');c.fillStyle=g;c.fillRect(0,0,96,96)
+}
+function treeShade(s,u,v,w,h,ax,ay,light,crowd){
+ const share=a=>1-(1-a)**(1/crowd),reach=s.reach??REACH.tree;
+ ctx.save();ctx.translate(u,v);
+ ctx.globalAlpha=share(.42*clamp(light,.6,1.12));
+ ctx.save();ctx.transform(1,0,-reach,-reach*SUN.y/SUN.x*live.K,0,0);
+ ctx.drawImage(silhouette(s,LEAF),-w*(ax+5/86),-h*(ay+5/86),w*96/86,h*96/86);ctx.restore();
+ ctx.globalAlpha=share(.5);
+ ctx.drawImage(glade,-w*.52,-h*.2,w*1.14,h*.36);
+ ctx.restore()
+}
 const REACH={town:.32,tree:.54,herd:.69,unit:.68,building:.44};
-function castShadow(s,u,v,w,h,ax,ay,light){
- const {K}=live;
- const kind=s.cast;
- if(!kind)return;
- const tree=kind==='tree',herd=kind==='herd',unit=kind==='unit',field=kind==='field';
+function silhouette(s,color){
  if(!silhouettes.has(s)){
   const tile=document.createElement('canvas');
   tile.width=tile.height=96;
@@ -60,8 +74,15 @@ function castShadow(s,u,v,w,h,ax,ay,light){
     c.drawImage(source,5+i,5+j,86,86)
   }
   c.globalAlpha=1;c.globalCompositeOperation='source-in';
-  c.fillStyle='#10100b';c.fillRect(0,0,96,96);silhouettes.set(s,tile)
+  c.fillStyle=color;c.fillRect(0,0,96,96);silhouettes.set(s,tile)
  }
+ return silhouettes.get(s)
+}
+function castShadow(s,u,v,w,h,ax,ay,light){
+ const {K}=live;
+ const kind=s.cast;
+ if(!kind)return;
+ const herd=kind==='herd',unit=kind==='unit',field=kind==='field';
  ctx.save();
  ctx.translate(u,v);
  if(field){
@@ -69,16 +90,16 @@ function castShadow(s,u,v,w,h,ax,ay,light){
   ctx.translate(w*.029,h*.065)
  }else{
   const reach=s.reach??REACH[kind];
-  ctx.globalAlpha=(herd?.60:tree?.47:.49)*clamp(light,.47,1.12);
+  ctx.globalAlpha=(herd?.60:.49)*clamp(light,.47,1.12);
   ctx.transform(1,0,-reach,-reach*SUN.y/SUN.x*K,0,0)
  }
- ctx.drawImage(silhouettes.get(s),-w*(ax+5/86),-h*(ay+5/86),w*96/86,h*96/86);
+ ctx.drawImage(silhouette(s,'#10100b'),-w*(ax+5/86),-h*(ay+5/86),w*96/86,h*96/86);
  ctx.restore();
- if(herd||unit||tree){
+ if(herd||unit){
   ctx.globalAlpha=.88;
   ctx.drawImage(shadow,u-w*.49,v-h*.12,w*1.07,h*.26);
   ctx.globalAlpha=1
  }
 }
-return {spriteAt,illuminate,castShadow,shadow};
+return {spriteAt,illuminate,castShadow,treeShade,shadow};
 }
