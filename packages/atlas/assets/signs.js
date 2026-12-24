@@ -53,7 +53,7 @@ const PAINT={
  plan(s,k){things.work(s.work,k)},
  work(s,k){things.work(s.work,k)}
 };
-let board,signs=[],bands=[],tints=[];
+let board,signs=[],bands=[],rim=null,tints=[];
 // Заливка страны по четвертям клеток: видна издали, где флаги и полосы уже мелкие.
 function tintPaths(active){
  const {W,H,K}=live,paths=new Map(),of=sign=>board.owners?.[provinceNumber(sign)];
@@ -73,16 +73,18 @@ function tintPaths(active){
 }
 // Полоса идёт по обе стороны границы, только там, где владельцы разные.
 function refresh(active){
- board=active.board;signs=placeSigns(active);bands=tints=[];
+ board=active.board;signs=placeSigns(active);bands=tints=[];rim=null;
  if(!board)return;
  const L=active.grid.cellSize??128,k=S/L,{K}=live,paths=new Map();
+ rim=new Path2D();
  active.borders.forEach((points,n)=>{
   const owners=active.borderSides[n].map(sign=>board.owners?.[provinceNumber(sign)]);
   if(owners[0]===owners[1])return;
+  points.forEach(([x,y],i)=>rim[i?'lineTo':'moveTo'](x*k,y*k*K));
   owners.forEach((owner,side)=>{
    if(!owner)return;
    if(!paths.has(owner))paths.set(owner,new Path2D());
-   const path=paths.get(owner),gap=side?-.88:.88;
+   const path=paths.get(owner),gap=side?-1:1;
    points.forEach(([x,y],i)=>{
     const a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)];
     const dx=b[0]-a[0],dy=(b[1]-a[1])*K,d=Math.hypot(dx,dy)||1;
@@ -102,10 +104,12 @@ function current(){
 const isGrey=color=>{const c=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16));return Math.max(...c)-Math.min(...c)<16}
 function drawBands(){
  if(!current())return;
- const far=Math.min(1,Math.max(0,(.85-live.zoom)/.4));
+ const far=Math.min(1,Math.max(0,(.55-live.zoom)/.35));
  ctx.save();
  if(far)for(const [color,path] of tints){ctx.globalAlpha=(isGrey(color)?.6:.42)*far;ctx.fillStyle=color;ctx.fill(path)}
- ctx.globalAlpha=.8;ctx.lineWidth=1.52;
+ ctx.globalAlpha=1;ctx.lineCap='butt';
+ if(rim){ctx.strokeStyle='#20180ec0';ctx.lineWidth=5.2;ctx.stroke(rim)}
+ ctx.lineWidth=2;
  for(const [color,path] of bands){ctx.strokeStyle=color;ctx.stroke(path)}
  ctx.restore()
 }
