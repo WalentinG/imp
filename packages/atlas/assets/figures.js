@@ -9,15 +9,15 @@ const nameOf=s=>s.kind==='unit'?sprite[posed(s)]?posed(s):'unit-'+s.unit:({fleet
 const moves=s=>s.kind==='unit'&&s.pose==='work'&&!!sprite[posed(s)]; // работает и есть кадры: фигуру рисует слой страницы
 const shown=(s,zoom)=>zoom>=NEAR&&!!imageOf(s);
 const ARMY_HIGH=.65,ARMY_LEFT=-.45,ARMY_FOOT=.4;
-// Отряд со светлой каймой; серый (grey, у корабля ship) — только силуэт там, откуда он ушёл. Копия одна на каждый размер картинки; поля шириной в EDGE высоты.
+// Отряд с тонкой песочной каймой и мягкой тенью; серый (grey, у корабля ship) — только силуэт там, откуда он ушёл. Копия одна на каждый размер картинки; поля шириной в EDGE высоты.
 const EDGE=.04,copies={plain:new WeakMap(),grey:new WeakMap(),ship:new WeakMap(),bare:new WeakMap()};
 function edged(source,look){
  const known=copies[look];
  if(known.has(source))return known.get(source);
- const gap=look==='ship'||look==='bare'?0:Math.round(source.height*EDGE),r=source.height*.013;
+ const gap=look==='ship'||look==='bare'?0:Math.round(source.height*EDGE),r=source.height*.009;
  const layer=()=>{const tile=document.createElement('canvas');tile.width=source.width+2*gap;tile.height=source.height+2*gap;return [tile,tile.getContext('2d')]};
  const [shape,a]=layer();a.drawImage(source,gap,gap);
- a.globalCompositeOperation='source-in';a.fillStyle='#fff4d6';a.fillRect(0,0,shape.width,shape.height);
+ a.globalCompositeOperation='source-in';a.fillStyle='#ead9b0';a.fillRect(0,0,shape.width,shape.height);
  const [figure,b]=layer();b.drawImage(source,gap,gap);
  if(look==='grey'||look==='ship'){
   const pixels=b.getImageData(0,0,figure.width,figure.height),rgba=pixels.data;
@@ -26,7 +26,11 @@ function edged(source,look){
  }
  if(look==='ship'||look==='bare'){known.set(source,figure);return figure} // корабль без каймы
  const [tile,c]=layer();
- for(let n=0;n<12;n++)c.drawImage(shape,r*Math.cos(n*Math.PI/6),r*Math.sin(n*Math.PI/6));
+ // Мягкая тень отделяет фигуру от леса, кайма поверх неё полупрозрачная: яркая превращала людей в наклейки.
+ c.shadowColor='#1c120899';c.shadowBlur=source.height*.025;c.drawImage(figure,0,0);c.shadowColor='transparent';c.shadowBlur=0;
+ const [ring,d]=layer();
+ for(let n=0;n<12;n++)d.drawImage(shape,r*Math.cos(n*Math.PI/6),r*Math.sin(n*Math.PI/6));
+ c.globalAlpha=.6;c.drawImage(ring,0,0);c.globalAlpha=1;
  c.drawImage(figure,0,0);known.set(source,tile);return tile
 }
 // Прямоугольник картинки: [левый край, верх, ширина, высота]. Кому приказ отдан, тот чуть меньше: заметнее те, кто ждёт.

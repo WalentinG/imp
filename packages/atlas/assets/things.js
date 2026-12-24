@@ -51,17 +51,18 @@ function pennant(color,count,k=1){
  ctx.fillStyle='#fff';ctx.fillText(count,-.6,-5.3,10);ctx.restore()
 }
 // Находка: глыбы руды с киркой у подножия горы; краски те же, что у крыши и кучи шахты (samples/buildings-3d, find). Начало координат — середина.
-// Светлая кайма с тонким тёмным краем: без неё серая и чёрная руда теряется на скалах.
+// Тонкая песочная кайма и мягкая тень: без неё серая и чёрная руда теряется на скалах.
 const ORE=36,outlinedOres=new Map();
 function outlinedOre(kind){
  if(outlinedOres.has(kind))return outlinedOres.get(kind);
  const src=sprite['find-'+kind].image,w=src.width,gap=Math.ceil(w*.08);
  const layer=()=>{const tile=document.createElement('canvas');tile.width=w+2*gap;tile.height=src.height+2*gap;return [tile,tile.getContext('2d')]};
  const [tile,c]=layer();
- for(const [color,r] of [['#1c1710',.068],['#fff6da',.046]]){
-  const [shape,b]=layer();b.drawImage(src,gap,gap);b.globalCompositeOperation='source-in';b.fillStyle=color;b.fillRect(0,0,shape.width,shape.height);
-  for(let i=0;i<24;i++)c.drawImage(shape,w*r*Math.cos(i*Math.PI/12),w*r*Math.sin(i*Math.PI/12))
- }
+ c.shadowColor='#1c1208b0';c.shadowBlur=w*.07;c.drawImage(src,gap,gap);c.drawImage(src,gap,gap);c.shadowColor='transparent';c.shadowBlur=0;
+ const r=w*.037,[shape,b]=layer(),[ring,d]=layer();
+ b.drawImage(src,gap,gap);b.globalCompositeOperation='source-in';b.fillStyle='#f0e2bd';b.fillRect(0,0,shape.width,shape.height);
+ for(let i=0;i<24;i++)d.drawImage(shape,r*Math.cos(i*Math.PI/12),r*Math.sin(i*Math.PI/12));
+ c.globalAlpha=.8;c.drawImage(ring,0,0);c.globalAlpha=1;
  c.drawImage(src,gap,gap);
  const made={name:'ore-'+kind,image:tile};outlinedOres.set(kind,made);return made
 }
