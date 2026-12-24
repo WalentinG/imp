@@ -96,6 +96,8 @@ async function openMap({onCell=()=>{},onHover,onView,spare=0,frame=true,validate
   // Выбранный отряд ({x,y,owner,kind}) или флот (kind:'fleet') крупно и с сиянием — для слоя страницы; карта при этом не перерисовывается.
   // look: {grow,glow} — во сколько раз крупнее и светится ли.
   portrait:(at,look)=>active?.board?signs.portrait(at,look):null,
+  // Работающий отряд (units.pose:'work') на карте не нарисован: его кадры, четыре таких же картинки, меняет слой страницы. Не работает, нет кадров или издали — null.
+  frames:(at,glow)=>active?.board?signs.frames(at,glow):null,
   // Где стоит фигура: {x,y,rx,ry,flat} в клетках; издали — круг знака (flat:false).
   foot:at=>active?.board?signs.foot(at):null,
   // Тот же отряд на другой клетке, обычно там, откуда уходит: картинка и foot.

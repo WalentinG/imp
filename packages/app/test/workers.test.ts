@@ -1,0 +1,33 @@
+// Отряды за работой: кто двигается, кто спит, какой кадр виден.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { drawMarks } from '../src/mapMarks.ts';
+import { drawWorkers, frameAt, posed } from '../src/workers.ts';
+
+const at = { x: 2, y: 2, owner: 'england', kind: 'builder' };
+const frames = [1, 2, 3, 4].map((n) => ({ image: `frame-${n}`, x: 2, y: 2, width: 1, height: 1 }));
+
+test('Просьба автора: работает тот, чья стройка на его клетке, спящий спит, прочие ждут', () => {
+  const units = [at, { ...at, x: 3 }, { ...at, x: 4 }, { ...at, x: 5 }, { ...at, kind: 'engineer' }, { ...at, x: 6, kind: 'engineer', ordered: true }, { ...at, x: 7, kind: 'engineer' }];
+  const board = { units, works: [{ x: 2, y: 2, kind: 'level', turnsLeft: 1 }], plans: { roads: [[7, 2, 6, 2]], works: [{ x: 3, y: 2, kind: 'town', turns: 2 }] } };
+  const poses = posed(board as unknown as Parameters<typeof posed>[0], [{ ...at, x: 4 }]).units.map((u) => (u as { pose?: string }).pose);
+  assert.deepEqual(poses, ['work', 'work', 'sleep', undefined, undefined, 'work', undefined]);
+});
+
+test('Просьба автора: за круг видны все кадры, в конце передышка', () => {
+  for (const kind of ['builder', 'engineer']) {
+    const seen = Array.from({ length: 600 }, (_, i) => frameAt(kind, i * 10));
+    assert.deepEqual([...new Set(seen)].sort(), [0, 1, 2, 3]);
+    assert.equal(frameAt(kind, 0), 0);
+    assert.equal(frameAt(kind, -1), 3);
+  }
+});
+
+test('Просьба автора: виден один кадр; выбранного за работой отметки второй раз не рисуют', () => {
+  const drawn = drawWorkers([{ at, frames }], 40);
+  assert.equal(drawn.match(/<image/g)?.length, 4);
+  assert.equal(drawn.match(/hidden/g)?.length, 3);
+  const art = { portrait: () => ({ ...frames[0]!, image: 'still' }), frames: () => frames, townGlow: () => null, foot: () => null, ghost: () => null, outline: () => '' };
+  const marks = drawMarks({ picked: '2,2', chosen: at, hints: [], orders: [] }, 40, art);
+  assert.ok(!marks.includes('still') && !marks.includes('app-picked'));
+});

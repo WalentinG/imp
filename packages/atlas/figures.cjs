@@ -43,6 +43,15 @@ module.exports=async(view,map,{grid,all})=>{
   const old=map.ghost(unit,{x:35,y:20}),foot=map.foot(unit);assert(Math.abs(old.foot.x-35.5)<.1&&Math.abs(foot.x-39.5)<.5&&foot.flat);assert.equal(map.foot({...unit,owner:'nobody'}),null)
   view.paint();assert.equal(map.paintCount(),frames)
  }
+ // Работающий строитель: карта его не рисует, четыре разных кадра отдаёт слою страницы; спящий — своя картинка.
+ {
+  const n=all.units.findIndex(u=>u.x===39&&u.y===20),pose=pose=>({...all,units:all.units.map((u,i)=>i===n?{...u,kind:'builder',pose}:u)}),unit={...all.units[n],kind:'builder'}
+  assert(!(await shot(pose(),39,20,near)).equals(await shot(pose('sleep'),39,20,near)),'спящий стоит, как ждущий')
+  assert.equal(map.frames(unit),null)
+  assert(!(await shot(pose(),39,20,near)).equals(await shot(pose('work'),39,20,near)))
+  assert.equal(new Set(map.frames(unit).map(f=>f.image)).size,4)
+  await shot(pose('work'),39,20,far);assert.equal(map.frames(unit),null)
+ }
  // Отряд с приказом меньше и вблизи, и издали.
  const waiting=all.units.findIndex(u=>u.x===39&&u.y===20),busy={...all,units:all.units.map((u,n)=>n===waiting?{...u,ordered:true}:u)}
  for(const zoom of [near,far])assert(!(await shot(all,39,20,zoom)).equals(await shot(busy,39,20,zoom)),'отряд с приказом не изменился при '+zoom)

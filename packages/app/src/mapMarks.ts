@@ -57,6 +57,8 @@ export function veilPath(hidden: readonly string[], s: number, round = 0): strin
 /** Что для отметок рисует карта: картинки и контуры клеток. */
 export interface Art {
   portrait(at: Chosen, look?: { grow?: number; glow?: boolean }): Portrait | null;
+  /** Работающего рисует `workers.ts`, отметки его не трогают. */
+  frames(at: Chosen): readonly Portrait[] | null;
   townGlow(x: number, y: number): Portrait | null;
   foot(at: Chosen): Foot | null;
   ghost(at: Chosen, from: Point): (Portrait & { readonly foot: Foot }) | null;
@@ -127,10 +129,11 @@ export function drawMarks({ picked, chosen, hints, orders, barren = [], sent = [
   const goals = zones.filter((z) => z.goal).map(({ cells }) => border(art.outline(cells), 'app-goal', s, 1, 0.2, '#8fdcff')).join('');
   const ghosts = sent.map((at) => art.portrait(at, { glow: false })).map((p) => (p ? picture(p, 'app-sent', s) : '')).join('');
   const empty = barren.map((at) => thing(PIT, at, 'app-barren', 1.15));
-  const figure = chosen && art.portrait(chosen, { grow: 1 });
+  const busy = !!chosen && !!art.frames(chosen);
+  const figure = chosen && !busy && art.portrait(chosen, { grow: 1 });
   const [x, y] = (picked ?? '').split(',').map(Number);
   // Выбранный обведён сам; у клетки города обведён город, у остальных — квадрат.
-  const own = figure && picked === `${chosen!.x},${chosen!.y}`;
+  const own = (figure || busy) && picked === `${chosen!.x},${chosen!.y}`;
   const town = picked === null || own ? null : art.townGlow(x!, y!);
   const cell = picked === null || own ? '' : town ? picture(town, 'app-picked', s) : squareMark([{ x: x!, y: y! }], 'app-picked', s);
   const fights = drawBattles(battles, s, art.outline, (path, color) => border(path, 'app-battles', s, 1, 0.14, color), left, round) + drawHits(hits, s, left);
@@ -150,7 +153,7 @@ export interface Hover {
 /** `hints` — клетки для приказа. Пока они есть, игрок выбирает место: загорается только подходящая клетка или область и сам выбранный, на прочих — слабый квадрат. */
 export function drawHover({ cell, figure, self = null, signs = [] }: Hover, { hints, zones = [] }: Pick<Marks, 'hints' | 'zones'>, s: number, art: Art): string {
   const here = (p: Point): boolean => p.x === cell.x && p.y === cell.y;
-  const lifted = self && art.portrait(self, { grow: 1.12 });
+  const lifted = self && !art.frames(self) && art.portrait(self, { grow: 1.12 });
   const me = lifted ? picture(lifted, 'app-hover app-self', s) : '';
   // Лёгкий тёмный квадрат, как в оригинале: где курсор, видно, а карта не мигает.
   const faint = squareMark([cell], 'app-cell', s, { color: '#1c1710', line: 0.7 });
@@ -164,7 +167,7 @@ export function drawHover({ cell, figure, self = null, signs = [] }: Hover, { hi
   }
   if (lifted) return me;
   const town = figure?.kind === 'fleet' ? null : art.townGlow(cell.x, cell.y);
-  const big = figure && art.portrait(figure, { grow: 1.12, glow: false });
+  const big = figure && !art.frames(figure) && art.portrait(figure, { grow: 1.12, glow: false });
   if (!town && !big) return faint;
   return (town ? picture(town, 'app-hover', s) : '') + (big ? picture(big, 'app-hover', s) : '');
 }

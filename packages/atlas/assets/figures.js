@@ -3,7 +3,10 @@
 // Издали картинку не прочесть: там signs.js рисует простой знак.
 function createFigures({ctx,S,sprite,spriteAt,live}){
 const NEAR=.5; // отряд от 24 точек экрана: мельче фигуру не прочесть
-const nameOf=s=>({fleet:'ship-'+s.ship,army:'army-'+s.troop,unit:'unit-'+s.unit})[s.kind],imageOf=s=>sprite[nameOf(s)];
+// Занятие отряда (pose): 'sleep' — своя картинка, 'work' — кадры unit-<вид>-work-<n>; их нет — картинка обычная.
+const FRAMES=4,posed=s=>'unit-'+s.unit+(s.pose==='work'?'-work-'+(s.frame||1):s.pose?'-'+s.pose:'');
+const nameOf=s=>s.kind==='unit'?sprite[posed(s)]?posed(s):'unit-'+s.unit:({fleet:'ship-'+s.ship,army:'army-'+s.troop})[s.kind],imageOf=s=>sprite[nameOf(s)];
+const moves=s=>s.kind==='unit'&&s.pose==='work'&&!!sprite[posed(s)]; // работает и есть кадры: фигуру рисует слой страницы
 const shown=(s,zoom)=>zoom>=NEAR&&!!imageOf(s);
 const ARMY_HIGH=.65,ARMY_LEFT=-.45,ARMY_FOOT=.4;
 // Отряд со светлой каймой; серый (grey, у корабля ship) — только силуэт там, откуда он ушёл. Копия одна на каждый размер картинки; поля шириной в EDGE высоты.
@@ -42,7 +45,7 @@ function full(s){
   const h=ARMY_HIGH*S,w=h*image.width/image.height;
   return [(s.x+(s.y&1)/2+.5+ARMY_LEFT)*S-w/2,(s.y+.5)*S*K+ARMY_FOOT*S-h,w,h]
  }
- const h=s.small?.63*S:.76*S,w=h*image.width/image.height;
+ const h=(s.small?.63:.76)*(imageOf(s).high||1)*S,w=h*image.width/image.height;
  return [(s.x+(s.y&1)/2+.5+s.dx+(s.right||0))*S-w/2,(s.y+.5)*S*K+(.27-(s.lift||0))*S-h,w,h]
 }
 function base(x,y,color,k=1){ // подставка
@@ -52,6 +55,7 @@ function base(x,y,color,k=1){ // подставка
  ctx.fillStyle=color;ctx.fill()
 }
 function draw(s){
+ if(moves(s))return;
  const [x,y,w,h]=box(s),{zoom,dpr}=live,image=spriteAt(imageOf(s),w*zoom*dpr);
  if(s.kind==='fleet'){ctx.drawImage(image,x,y,w,h);return}
  base(x+w/2,y+h-.04*S,s.color,.78*(s.ordered?DONE:1));
@@ -87,6 +91,8 @@ function portrait(s,{grow=1.4,glow=true,grey=false}={}){
  const k=grow*h/HIGH;
  return placed(pictures.get(key),x+w/2,y+h,wide,k)
 }
+// Кадры работающего отряда для слоя страницы, все одного размера; не работает — null.
+const frames=(s,glow=false)=>moves(s)&&shown(s,live.zoom)?Array.from({length:FRAMES},(_,n)=>portrait({...s,frame:n+1},{grow:1,glow})):null;
 const placed=(image,middle,bottom,wide,k)=>{
  const w=(wide+2*GAP)*k,h=(HIGH+2*GAP)*k,{K}=live;
  return {image,x:(middle-w/2)/S,y:(bottom+GAP*k-h)/(S*K),width:w/S,height:h/(S*K)}
@@ -108,5 +114,5 @@ function foot(s){
  const [v,rx,ry]=s.kind==='fleet'?[y+h*.84,w*.42,h*.1]:[y+h-.04*S,.25*S*Math.max(.52,k),.1*S*Math.max(.52,k)];
  return {x:(x+w/2)/S,y:v/(S*K),rx:rx/S,ry:ry/(S*K),flat:true}
 }
-return {shown,box,draw,portrait,townGlow,hit,reach,foot};
+return {shown,box,draw,portrait,frames,townGlow,hit,reach,foot};
 }

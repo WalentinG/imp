@@ -9,6 +9,7 @@ import { mapData, middleOf, type MapBoard } from './mapData.ts';
 import { aimCursor } from './aimCursor.ts';
 import { drawHover, drawMarks, drawWaiting, veilPath, type Marks } from './mapMarks.ts';
 import { miniMap } from './miniMap.ts';
+import { beatWorkers, drawWorkers, posed } from './workers.ts';
 import type { Menu } from './tapMenu.ts';
 import { clearOf, freeMiddle, type Box } from './mapRoom.ts';
 
@@ -70,6 +71,11 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
   pulse.classList.add('pulse');
   const beat = pulse.appendChild(document.createElementNS(SVG, 'g'));
   const beats = beat.appendChild(document.createElementNS(SVG, 'g'));
+  // Кто работает — ещё ниже: кадры меняются сами, отметки и подставки при этом стоят.
+  const yard = layer.cloneNode(false) as SVGSVGElement;
+  const site = yard.appendChild(document.createElementNS(SVG, 'g'));
+  const crew = site.appendChild(document.createElementNS(SVG, 'g'));
+  beatWorkers(crew);
   /** На карте по кругу отметки повторены слева и справа: у шва видно обе стороны. */
   const repeat = (of: SVGGElement, id: string): SVGUseElement[] => {
     of.id = id;
@@ -79,12 +85,12 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
       return copy;
     });
   };
-  const echoes = [repeat(marked, 'marked'), repeat(beats, 'beats')];
+  const echoes = [repeat(marked, 'marked'), repeat(beats, 'beats'), repeat(crew, 'crew')];
   /** Ширина карты по кругу, в клетках; 0 — плоская. */
   let round = 0;
   const mini = miniMap((x, y) => map?.look(x, y));
   const status = el('div', { className: 'mapnote' });
-  const root = el('div', { className: 'mapwrap' }, canvases, pulse, layer, status);
+  const root = el('div', { className: 'mapwrap' }, canvases, yard, pulse, layer, status);
 
   const say = (text: string, ...more: HTMLElement[]): void => {
     fill(status, el('p', { textContent: text }), ...more);
@@ -133,10 +139,13 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
     if (far) {
       drawn = at;
       const size = beat.getAttribute('transform')?.split('scale')[1];
-      for (const g of [moving, beat]) g.setAttribute('transform', `translate(${at.left + SPARE} ${at.top + SPARE}) scale(${at.cell / CELL})`);
-      if (size !== beat.getAttribute('transform')!.split('scale')[1]) rings();
+      for (const g of [moving, beat, site]) g.setAttribute('transform', `translate(${at.left + SPARE} ${at.top + SPARE}) scale(${at.cell / CELL})`);
+      if (size !== beat.getAttribute('transform')!.split('scale')[1]) {
+        rings();
+        workers();
+      }
     }
-    layer.style.transform = pulse.style.transform = far ? '' : `translate(${dx}px,${dy}px)`;
+    layer.style.transform = pulse.style.transform = yard.style.transform = far ? '' : `translate(${dx}px,${dy}px)`;
     mini.frame(at, canvases.clientWidth, canvases.clientHeight);
     // Кадр до первого показа (`first`) снят ещё не у столицы.
     if (first || placed) return;
@@ -172,9 +181,19 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
 
   /** Размер знаков издали зависит от масштаба, поэтому подставки пересчитываются и с ним. */
   const rings = (): void => void (beats.innerHTML = map && !first ? drawWaiting(marks.waiting ?? [], CELL, map) : '');
+  /** Работающие; выбранный — в белой кайме. Издали их рисует сама карта знаком. */
+  const workers = (): void => {
+    const { chosen } = marks;
+    const all = map && !first ? (shown?.units ?? []).flatMap((at) => {
+      const frames = map!.frames(at, chosen?.x === at.x && chosen.y === at.y && chosen.kind === at.kind);
+      return frames ? [{ at, frames }] : [];
+    }) : [];
+    crew.innerHTML = drawWorkers(all, CELL);
+  };
   const pen = (): void => {
     if (!map || first) return;
     rings();
+    workers();
     pens.innerHTML = drawMarks({ ...marks, round }, CELL, map);
     hover(over);
   };
@@ -222,7 +241,7 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
   };
   const showBoard = (on: AtlasMap, board: MapBoard, of: { game: Game; me: PowerId }): void => {
     bare = board;
-    shown = draftBoard(board, seenOf(of), of.me, planned);
+    shown = posed(draftBoard(board, seenOf(of), of.me, planned), marks.sleeping ?? []);
     on.show(shown);
   };
   /** Приказ дан — отряд переезжает: его картинка скользит со старого места и гаснет на новом. */
@@ -301,7 +320,9 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
       hang();
     },
     mark(next) {
+      const naps = JSON.stringify(marks.sleeping ?? []);
       marks = { ...marks, ...next };
+      if (map && bare && last && JSON.stringify(marks.sleeping ?? []) !== naps) showBoard(map, bare, last);
       aimed = null;
       pen();
     },

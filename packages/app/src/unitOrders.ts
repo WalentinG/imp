@@ -110,6 +110,10 @@ export function sleeping(seen: Game, draft: Draft, me: PowerId): Unit[] {
   return landOf(seen).units.filter((u) => u.power === me && u.asleep && !draft.some((o) => o.unit === u.id));
 }
 
+/** Кто на карте спит: спящие и те, кому «спать» приказано в этот ход. */
+export const dozers = (seen: Game, draft: Draft, me: PowerId): Unit[] =>
+  [...sleeping(seen, draft, me), ...landOf(seen).units.filter((u) => u.power === me && orderOf(draft, u.id)?.order === 'sleep')];
+
 /** Клетка приказа отряда: куда он идёт или где стоит. Строка листа и итога ведёт туда. */
 export function orderCell(seen: Game, order: Order): { x: number; y: number } | undefined {
   if (typeof order.x === 'number' && typeof order.y === 'number') return { x: order.x, y: order.y };

@@ -52,6 +52,8 @@ export interface AtlasMap {
   zoomBy(factor: number): void;
   /** Отряд, полки (`kind: 'army'`) или флот (`'fleet'`) в `grow` раз крупнее, с белой каймой (`glow`) или без; нет на клетке — null. */
   portrait(at: Chosen, look?: { grow?: number; glow?: boolean }): Portrait | null;
+  /** Кадры работающего отряда: сам он на карте не нарисован; не работает или издали — null. */
+  frames(at: Chosen, glow?: boolean): readonly Portrait[] | null;
   /** Где стоит фигура; нет на клетке — null. */
   foot(at: Chosen): Foot | null;
   /** Тот же отряд на клетке, откуда он уходит: серый силуэт; `look` — другой вид. */

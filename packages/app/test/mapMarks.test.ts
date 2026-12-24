@@ -10,6 +10,7 @@ const picture = { x: 1, y: 1, width: 2, height: 2 };
 /** Карта, на которой город — в клетке 7,7; фигура помнит, светится ли она. */
 const art: Art = {
   portrait: (_, look) => ({ ...picture, image: look?.glow === false ? 'plain' : 'glowing' }),
+  frames: () => null,
   townGlow: (x, y) => (x === 7 && y === 7 ? { ...picture, image: 'town' } : null),
   foot: ({ x, y }) => ({ x, y, rx: 0.3, ry: 0.1, flat: true }),
   ghost: (_, from) => ({ ...picture, image: 'ghost', foot: { ...from, rx: 0.3, ry: 0.1, flat: true } }),

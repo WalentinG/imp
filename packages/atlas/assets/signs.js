@@ -136,6 +136,11 @@ function portrait(at,look){
  const s=signOf(at);
  return s?figures.portrait(s,look):null
 }
+// Кадры работающего отряда: кто работает, сказано в снимке (units.pose).
+function frames(at,glow){
+ const s=signOf(at);
+ return s?figures.frames(s,glow):null
+}
 // Где стоит фигура: овал {x,y,rx,ry} в клетках; издали — круг простого знака.
 function foot(at){
  const s=signOf(at),{K,zoom}=live;
@@ -148,7 +153,7 @@ function foot(at){
 function ghost(at,from,look={grow:1,glow:false,grey:true}){
  const s=signOf(at);
  if(!s)return null;
- const old={...s,x:from.x,y:from.y,dx:0,small:false,ordered:false};
+ const old={...s,x:from.x,y:from.y,dx:0,small:false,ordered:false,pose:undefined};
  if(s.kind==='fleet')[old.berth]=shipBerths({...live.active,board:{...board,fleets:[{...from,owner:s.owner}]}});
  const picture=figures.portrait(old,look);
  return picture&&{...picture,foot:figures.foot(old)}
@@ -169,5 +174,5 @@ function figureAt(u,v,pad=0){
  }
  return best?{x:best.x,y:best.y,owner:best.owner,kind:best.kind==='army'?'army':best.unit}:null
 }
-return {drawBorders,drawSigns,spots,portrait,foot,ghost,shipAt,figureAt,townGlow:figures.townGlow};
+return {drawBorders,drawSigns,spots,portrait,frames,foot,ghost,shipAt,figureAt,townGlow:figures.townGlow};
 }
