@@ -80,6 +80,7 @@ function drawWork(name,width,height,bottom,k){
  ctx.drawImage(spriteAt(item,w*k*live.zoom*live.dpr),-w/2,bottom-h,w,h)
 }
 const WORKS={
+ level,
  road(k){shade(0,8,13,3);drawWork('roadwork',28,24,8,k)},
  port(k){shade(0,8,13,3);drawWork('portwork',27,21,10,k)},
  prospect(k){shade(1,8.500,13,3);drawWork('camp',27,21,10,k)}
@@ -87,6 +88,11 @@ const WORKS={
 function scaffold(k){
  shade(0,12,15,3.500);
  drawWork('scaffold',28,32,14,k)
+}
+// Леса начатой постройки: место и размер домика, 0,0 — середина низа.
+function level(k){
+ shade(1,-.5,8,2);
+ drawWork('scaffold',16,19,1,k)
 }
 const work=(kind,k=1)=>(WORKS[kind==='rail'?'road':kind]||scaffold)(k);
 return {flag,pennant,ore,stake,work};

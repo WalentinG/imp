@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict')
-const w=require('./dist/world')
+const w=require('./dist/world'),fs=require('fs')
 const old=process.argv[2]?require(process.argv[2]):null
 const pt=JSON.parse(require('fs').readFileSync('Portugal-75.json'))
 global.portugalGrid=new Function(require("fs").readFileSync("assets/portugal.js","utf8")+";return portugalGrid")()
@@ -219,4 +219,24 @@ for(const [input,expected] of [[portugalGrid(),31],[w.randomInput(1055),692],[w.
  assert(a.borderSides.every(pair=>String([...pair].sort())==='N,n'))
  assert.deepEqual(a.provinces,Array(4).fill('nnnNNN'))
  assert.equal(edges('n').borders.length,0)
+}
+// Ряд домиков: улучшение и дорога прежних не двигают, порядок и шаг у всех клеток одни, место сухое.
+{
+ const {houseSlots,groundRow,meshSample,shift}=new Function(fs.readFileSync('dist/world.js','utf8')+';return {houseSlots,groundRow,meshSample,shift}')()
+ const world=w.generateWorld(portugalGrid()),g=world.grid
+ let cells=0,moved=0
+ g.cells.forEach((row,y)=>[...row].forEach((kind,x)=>{
+  if('~?.'.includes(kind)||g.towns.some(t=>t.x===x&&t.y===y))return
+  w.setBuilding(world,x,y,4)
+  const full=houseSlots(world,x,y)
+  for(const level of [1,2,3]){w.setBuilding(world,x,y,level);assert.deepEqual(houseSlots(world,x,y),full.slice(0,level))}
+  w.setRoad(world,x,y,...w.neighbors(x,y).find(([i,j])=>g.cells[j]?.[i]));assert.deepEqual(houseSlots(world,x,y),full.slice(0,3))
+  for(const [n,step] of [.185,.185,.185].entries())assert(Math.abs(full[n+1][0]-full[n][0]-step)<1e-9)
+  for(const [dx,dy] of full){
+   const u=x+shift(y)+.5+dx,v=y+.5+dy
+   assert(meshSample(world.mesh,u,groundRow(world.mesh,u,v),3)>.2,'домик в воде: '+[x,y])
+  }
+  cells++;if(Math.abs(full[0][1]-.37)>1e-9)moved++
+ }))
+ assert(cells>20&&moved>0)
 }

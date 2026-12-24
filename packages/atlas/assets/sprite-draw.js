@@ -20,36 +20,6 @@ function spriteAt(s,span){
  return image;
 }
 
-// Enhance the final mip only. Never feed sharpened pixels back into the pyramid.
-const farmDetail=new WeakMap()
-function farmImage(source){
- if(farmDetail.has(source))return farmDetail.get(source)
- const tile=document.createElement('canvas')
- const w=tile.width=source.width,h=tile.height=source.height
- const c=tile.getContext('2d')
- c.drawImage(source,0,0)
- const frame=c.getImageData(0,0,w,h),p=frame.data,src=p.slice()
- const gain=w<=112 ? .46 : .2
- for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
-  const i=(y*w+x)*4
-  if(!src[i+3])continue
-  // Ignore transparent neighbours to keep the roofline free of bright fringes.
-  let weight=0,sum=0
-  for(const j of [i-4,i+4,i-w*4,i+w*4]){
-   weight+=src[j+3]
-   sum+=src[j+3]*(src[j]*.3+src[j+1]*.6+src[j+2]*.1)
-  }
-  const l=src[i]*.3+src[i+1]*.6+src[i+2]*.1
-  const detail=weight?clamp((l-sum/weight)*gain,-32,32):0
-  for(let k=0;k<3;k++)p[i+k]=l+(src[i+k]-l)*1.14+(l-94)*.11+detail+5
- }
- c.putImageData(frame,0,0)
- farmDetail.set(source,tile)
- return tile
-}
-
-// Local paving follows the front wall. Leave the middle open for the access track.
-const forecourts=new Map()
 const shadow=document.createElement('canvas');
 shadow.width=shadow.height=96;
 const pen=shadow.getContext('2d'),shade=pen.createRadialGradient(48,48,0,48,48,48);
@@ -110,5 +80,5 @@ function castShadow(s,u,v,w,h,ax,ay,light){
   ctx.globalAlpha=1
  }
 }
-return {spriteAt,illuminate,castShadow,shadow,farmImage};
+return {spriteAt,illuminate,castShadow,shadow};
 }

@@ -18,6 +18,7 @@
 | дороги | assets/editor.js, assets/road-plan.js, assets/road-corridor.js, assets/road-pass.js, assets/roads.js, assets/render.js (арки), assets/scene.js, assets/wheat.js, src/game.js | test, road-proof.cjs all |
 | порт | assets/roads.js, assets/sprites.json, assets/sprites/port-*.png, show.cjs | show -- port |
 | города | assets/towns.js, assets/cities, samples/cities/sheet.png | cities.cjs, proof Portugal |
+| ряд домиков в клетке: место, земля под ним, природа вокруг | src/slots.js, assets/footing.js, assets/clearing.js | test, снимок |
 | лес, скот | assets/trees.js, livestock.js, src/placement.js | proof 1056 |
 | карта без редактора | assets/map.js, pointer.js, map.html; снимок — src/game.js | map.cjs |
 | движение карты, запас картинки | assets/glide.js, pointer.js; кэш пашен — wheat.js | map.cjs (glide.cjs) |

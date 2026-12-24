@@ -110,12 +110,13 @@ function drawBands(){
  ctx.restore()
 }
 // Середина и размер каждого знака при масштабе zoom: по ним рисуются знаки и обходят их имена стран.
+const onSlot=s=>s.work==='level'; // леса постройки: место в ряду (slots.js), размер домика при любом масштабе
 function spots(zoom){
  if(!current())return [];
  const {K}=live,size=max=>Math.min(max,Math.max(.6,1/zoom)),small=size(1.25),ore=size(1.6)*.85,large=size(2.2);
  const pictured=new Set(signs.filter(s=>s.kind==='army'&&figures.shown(s,zoom)).map(s=>s.x+','+s.y)); // здесь полк фигурой
  return signs.flatMap(s=>{
-  const sign={s,x:(s.x+shift(s.y)+.5+s.dx)*S,y:(s.y+.5)*S*K+s.dy*S,k:(s.kind==='owner'?large:s.kind==='deposit'?ore:small)*(s.ordered?.8:s.kind==='plan'?1.25:1)};
+  const sign={s,x:(s.x+shift(s.y)+.5+s.dx)*S,y:(s.y+.5)*S*K+s.dy*S*(onSlot(s)?K:1),k:onSlot(s)?1:(s.kind==='owner'?large:s.kind==='deposit'?ore:small)*(s.ordered?.8:s.kind==='plan'?1.25:1)};
   const beside=pictured.has(s.x+','+s.y);
   if(beside&&s.kind==='owner')sign.y-=.3*S; // флаг — над головой полка, а не на лице
   if(!figures.shown(s,zoom))return [sign];
@@ -132,9 +133,9 @@ function drawSigns(visible){
  ctx.save();ctx.lineCap=ctx.lineJoin='round';ctx.textAlign='center';
  const list=spots(live.zoom).filter(({x,y})=>visible(x,y));
  const sign=({s,x,y,k})=>{ctx.save();ctx.translate(x,y);ctx.scale(k,k);PAINT[s.kind](s,k);ctx.restore()};
- for(const p of list)if(p.s.kind==='plan')sign(p);
+ for(const p of list)if(p.s.kind==='plan'||onSlot(p.s))sign(p);
  for(const p of list)if(p.picture)figures.draw(p.s);
- for(const p of list)if(!p.picture&&p.s.kind!=='plan')sign(p);
+ for(const p of list)if(!p.picture&&p.s.kind!=='plan'&&!onSlot(p.s))sign(p);
  ctx.restore()
 }
 // Картинка выбранного: kind — вид отряда, 'army' или 'fleet'. Нет такого на клетке — null.
