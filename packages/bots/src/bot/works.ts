@@ -5,7 +5,7 @@ import { fortOf, levelOf, unitAt, yieldOf, type Unit } from '@imp/rules/modules/
 import { capitalOf, cellsOf } from '@imp/rules/modules/politics';
 import { levelCap, recipeOpen } from '@imp/rules/modules/technology';
 import { fortify } from './forts.ts';
-import { affords, civ, linksOf, pol, shelf, spend, tec } from './parts.ts';
+import { affords, civ, islander, linksOf, pol, shelf, spend, tec } from './parts.ts';
 import { foodAfloat } from './haul.ts';
 import { young } from './growth.ts';
 import { homePort } from './port.ts';
@@ -85,6 +85,9 @@ function pave(game: Game, power: PowerId, rank: (good: Good) => number): Order[]
   if (!here) return [];
   const port = homePort(game, power, here);
   if (port.length) return port;
+  // Ъ67: до столицы острова дотянется любой флот, поэтому её форт не ждёт роста.
+  const wall = islander(game, power) && young(game, power) ? fortify(game, power, here, 'capital') : [];
+  if (wall.length) return wall;
   const forts = young(game, power) ? [] : fortify(game, power, here, civ(game).units.some((u) => u.power === power && u.kind === 'engineer' && u.id !== id) ? 'home' : 'all');
   if (forts.length) return forts;
   const own = new Set(cellsOf(board, pol(game), power).filter((c) => !board.cells[c]!.terrain!.water));

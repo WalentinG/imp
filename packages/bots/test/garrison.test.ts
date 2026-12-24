@@ -78,3 +78,13 @@ test('Ъ14: форт 1 — в каждой области с городом, ф�
   assert.notEqual(engineer(rich)?.order, 'fort', 'без науки');
   assert.notEqual(engineer(withStock(withScience(rich, US, 'mineEngineering'), US, { bronze: 3 }))?.order, 'fort', 'без бронзы');
 });
+
+test('Ъ67: малый остров укрепляет столицу, не дожидаясь роста; остальные форты и материк ждут', () => {
+  const ready = (map: Game): Game => withScience(withStock(map, US, { lumber: 20, castIron: 0, bronze: 10 }), US, 'mineEngineering');
+  const engineer = (game: Game): Order | undefined => bot(game, US).find((o) => o.unit === `${US}-engineer-1`);
+  assert.equal(engineer(ready(islands))?.order, 'fort');
+  assert.notEqual(engineer(ready(border))?.order, 'fort', 'материк');
+  // Столица готова, у прочих областей фортов нет: малый остров их ещё не строит.
+  const capital = islands.board.provinces.get(3)!.town!;
+  assert.notEqual(engineer(patch(ready(islands), 'civilians', { forts: { [capital]: 2 } }))?.order, 'fort');
+});

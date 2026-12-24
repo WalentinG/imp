@@ -6,7 +6,7 @@ import { unitAt, type Unit } from '@imp/rules/modules/civilians';
 import { fortCap } from '@imp/rules/modules/technology';
 import { fortIn } from './force.ts';
 import { byWorth } from './garrison.ts';
-import { affords, civ, neighboursOf, outlands, overland, pol, tec } from './parts.ts';
+import { affords, civ, homeOf, neighboursOf, outlands, overland, pol, tec } from './parts.ts';
 import { shoreOf } from './threat.ts';
 
 /** На границе с чужими или у моря. */
@@ -26,9 +26,10 @@ export function fortGoal(game: Game, power: PowerId): Bundle {
   return next === undefined ? {} : costOf(game, next);
 }
 
-/** Какие форты чьи: `home` — свои области, `abroad` — заморские, `first` — заморские, где форта нет вовсе. */
-export type Reach = 'all' | 'home' | 'abroad' | 'first';
+/** Какие форты чьи: `capital` — только столица, `home` — свои области, `abroad` — заморские, `first` — заморские, где форта нет вовсе. */
+export type Reach = 'all' | 'home' | 'abroad' | 'first' | 'capital';
 const within = (game: Game, power: PowerId, where: Reach): ((p: ProvinceId) => boolean) => {
+  if (where === 'capital') return (p) => p === homeOf(game, power);
   const out = outlands(game, power);
   return (p) => where === 'all' || (where === 'home' ? !out.includes(p) : out.includes(p) && (where === 'abroad' || fortIn(game, p) === 0));
 };
