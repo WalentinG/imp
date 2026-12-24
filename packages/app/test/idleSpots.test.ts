@@ -2,17 +2,24 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { GameEvent } from '@imp/rules';
 import type { ShipKind } from '@imp/rules/content';
+import { POLITICS, capitalOf, cellsOf, type PoliticsState } from '@imp/rules/modules/politics';
 import { DIPLOMACY, type DiplomacyState } from '@imp/rules/modules/diplomacy';
+import { ARMY, type ArmyState } from '@imp/rules/modules/army';
+import { CIVILIANS, type CiviliansState } from '@imp/rules/modules/civilians';
+import { TRANSPORT, type TransportState } from '@imp/rules/modules/transport';
+import { foodBudget } from '../src/foodBudget.ts';
+import { filled } from '../src/holdFill.ts';
+import { holdSplitOf } from '../src/holdSplit.ts';
+import { stalled } from '../src/shortage.ts';
 import { NAVY, type NavyState } from '@imp/rules/modules/navy';
 import { STOCK, type StockState } from '@imp/rules/modules/stock';
 import { foeOf, hitsOf } from '../src/against.ts';
 import { answered, offersTo } from '../src/offers.ts';
-import { seenOf, type Draft } from '../src/draft.ts';
+import { check, seenOf } from '../src/draft.ts';
 import { withCount } from '../src/economyOrders.ts';
 import { idleSpots, type IdleSpot } from '../src/idleSpots.ts';
-import { begin, type Party } from '../src/party.ts';
-import { openTechs, withResearch } from '../src/researchOrders.ts';
-import { freeHolds, withLot } from '../src/tradeOrders.ts';
+import { begin, endTurn, type Party } from '../src/party.ts';
+import { openTechs, stepOf, withResearch } from '../src/researchOrders.ts';
 import { report } from '../src/turnReport.ts';
 import { findWorld } from './world.ts';
 
@@ -45,28 +52,95 @@ test('Простой: нечем исправить — не показано: �
   assert.ok(ids(having(p, STOCK, { ...stock, [p.me]: { ...stock[p.me]!, timber: 20, money: 9000 } })).includes('workers'), 'сырьё есть — рабочие свободны');
   const navy = p.game.state.modules[NAVY] as NavyState;
   const ashore = ids(having(p, NAVY, { ...navy, ships: navy.ships.filter((s) => s.owner !== p.me) }));
-  assert.ok(!ashore.includes('cargo') && !ashore.includes('holds'));
+  assert.ok(!ashore.includes('cargo'));
 });
 
-test('Простой: верфь — только когда корабль по карману и ни один не заказан', () => {
+/** Своё деление трюмов, что помнит движок. */
+const dividing = (p: Party, split: Record<string, number>): Party => having(p, TRANSPORT, { ...(p.game.state.modules[TRANSPORT] as TransportState), split: { ...(p.game.state.modules[TRANSPORT] as TransportState).split, [p.me]: split } });
+/** Порты у моря и выработка на всей своей земле: груза в портах больше, чем трюмов. */
+const loaded = (): Party => {
   const p = rich(start());
+  const { board, state } = p.game;
+  const politics = state.modules[POLITICS] as PoliticsState;
+  const land = state.modules[CIVILIANS] as CiviliansState;
+  const own = cellsOf(board, politics, p.me);
+  const dry = (c: number): boolean => !!board.cells[c]!.terrain && !board.cells[c]!.terrain!.water;
+  const coast = own.filter((c) => c !== capitalOf(politics, p.me) && dry(c) && board.cells[c]!.neighbors.some((n) => board.cells[n]!.terrain?.water));
+  return having(p, CIVILIANS, { ...land, ports: [...land.ports, ...coast], levels: { ...land.levels, ...Object.fromEntries(own.map((c) => [c, 2])) } });
+};
+test('Простой: корабль — только когда груз ждёт, трюмы заняты, материалов хватает и ни один не заказан', () => {
+  const p = loaded();
   const yard = idle(p).find((s) => s.id === 'yard')!;
-  assert.ok(yard);
+  assert.ok(yard, 'трюмы заняты, груз ждёт');
   const kind = yard.sign.split('/')[1] as ShipKind;
-  const draft: Draft = withCount(seenOf(p), p.draft, p.me, { order: 'build', of: kind }, 1);
-  assert.ok(!ids({ ...p, draft }).includes('yard'));
+  assert.ok(!ids({ ...p, draft: withCount(seenOf(p), p.draft, p.me, { order: 'build', of: kind }, 1) }).includes('yard'));
   const stock = p.game.state.modules[STOCK] as StockState;
-  assert.ok(!ids(having(p, STOCK, { ...stock, [p.me]: { ...stock[p.me]!, lumber: 0, castIron: 0, cloth: 0 } })).includes('yard'));
+  assert.ok(!ids(having(p, STOCK, { ...stock, [p.me]: { ...stock[p.me]!, lumber: 0 } })).includes('yard'));
 });
 
-test('Простой: трюмы пусты, пока сделки их не займут', () => {
+test('Простой: трюмы пусты, а везти нечего — ни трюмов, ни корабля, ни рынка в письме нет', () => {
   const p = rich(start());
-  const free = freeHolds(seenOf(p), p.draft, p.me);
-  assert.ok(free > 0);
-  const spot = idle(p).find((s) => s.id === 'holds');
-  if (spot) assert.equal(spot.count, free);
-  const full = { ...p, draft: withLot(seenOf(p), p.draft, p.me, 'bids', 'timber', free) };
-  assert.ok(!ids(full).includes('holds'));
+  const { rows, market } = holdSplitOf(seenOf(p), [], p.me);
+  assert.ok(rows.length === 0 && market > 0);
+  assert.ok(!ids(p).some((id) => ['yard', 'cargo'].includes(id)));
+  assert.ok(!idle(p).some((s) => s.to === 'Рынок'));
+});
+
+test('Трюмы: пустые при ждущем грузе видны в письме, а в начале хода добирают его сами; деление поровну не трогается', () => {
+  const p = dividing(loaded(), {});
+  assert.ok(ids(p).includes('cargo'));
+  const draft = filled(seenOf(p), [], p.me);
+  assert.ok(check(seenOf(p), draft[0]!).ok, 'движок принимает');
+  const now = holdSplitOf(seenOf(p), draft, p.me);
+  assert.ok(now.used > 0 && (now.market === 0 || now.rows.every((r) => r.loaded === r.waiting)));
+  assert.ok(!ids({ ...p, draft }).includes('cargo'));
+  assert.deepEqual(filled(seenOf(loaded()), [], p.me), []);
+  const next = endTurn(p);
+  assert.ok(!ids(next).includes('cargo'));
+});
+
+test('Потери: еды нет — голодают, запаса на один ход — кончается, вдоволь — молчим', () => {
+  const p = start();
+  const stock = p.game.state.modules[STOCK] as StockState;
+  const fed = (n: number): Party => having(p, STOCK, { ...stock, [p.me]: { ...stock[p.me]!, grain: n, meat: 0, fish: 0 } });
+  const { net } = foodBudget(seenOf(fed(0)), [], p.me);
+  assert.ok(net < 0, 'на старте запас тает');
+  assert.ok(ids(fed(0)).includes('hungry') && !ids(fed(0)).includes('food'));
+  assert.ok(ids(fed(-net)).includes('food') && !ids(fed(-net)).includes('hungry'));
+  assert.ok(!ids(fed(-net * 2)).some((id) => ['food', 'hungry'].includes(id)));
+});
+
+test('Потери: столица без полков — только при войне с державой или её полке рядом; наняли полк — молчим', () => {
+  const p = start();
+  const army = p.game.state.modules[ARMY] as ArmyState;
+  const bare = having(p, ARMY, { ...army, regiments: army.regiments.filter((r) => r.owner !== p.me) });
+  const ties = p.game.state.modules[DIPLOMACY] as DiplomacyState;
+  const war = having(bare, DIPLOMACY, { ...ties, wars: [['france', p.me]] });
+  assert.ok(ids(war).includes('capital'));
+  assert.ok(!ids(bare).includes('capital'));
+  assert.ok(!ids({ ...war, draft: [{ power: p.me, order: 'enlist', kind: 'levies', count: 1 }] }).includes('capital'));
+});
+
+test('Потери: приказы уводят казну в долг — видно; в кредит науку не советуют', () => {
+  const p = start();
+  const stock = p.game.state.modules[STOCK] as StockState;
+  const poor = having(p, STOCK, { ...stock, [p.me]: { ...stock[p.me]!, money: 1, limit: 5000 } });
+  assert.ok(!ids(poor).some((id) => ['science', 'debt'].includes(id)));
+  const tech = openTechs(seenOf(poor), [], p.me)[0]!;
+  const debt = idle({ ...poor, draft: withResearch(seenOf(poor), [], p.me, tech, stepOf(tech)) }).find((s) => s.id === 'debt')!;
+  assert.equal(debt.to, 'Наука');
+  assert.ok(debt.count! > 0);
+});
+
+test('Ждут приказа: строителю и инженеру без материалов приказа не дать', () => {
+  const p = start();
+  const stock = p.game.state.modules[STOCK] as StockState;
+  const bare = having(p, STOCK, { ...stock, [p.me]: Object.fromEntries(Object.keys(stock[p.me]!).map((good) => [good, 0])) });
+  const full = having(p, STOCK, { ...stock, [p.me]: Object.fromEntries(Object.keys(stock[p.me]!).map((good) => [good, 99])) });
+  const crew = (q: Party) => (seenOf(q).state.modules[CIVILIANS] as CiviliansState).units.filter((u) => u.power === q.me && ['builder', 'engineer'].includes(u.kind));
+  assert.ok(crew(p).length > 0);
+  assert.ok(crew(bare).every((u) => stalled(seenOf(bare), [], u)));
+  assert.ok(crew(full).every((u) => !stalled(seenOf(full), [], u)));
 });
 
 test('Конец хода: предложенный мир ещё можно принять и снять ответ', () => {

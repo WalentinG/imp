@@ -3,6 +3,9 @@
 import { el, fill } from './dom.ts';
 import { idleSpots, type IdleSpot } from './idleSpots.ts';
 import type { Party } from './party.ts';
+import { CIVILIANS, type CiviliansState } from '@imp/rules/modules/civilians';
+import { seenOf } from './draft.ts';
+import { stalled } from './shortage.ts';
 import { autoPlan } from './autoStudy.ts';
 import { signOf } from './signView.ts';
 import type { Waiter } from './waitList.ts';
@@ -33,11 +36,16 @@ export function turnSheet(): TurnSheet {
     root,
     close,
     open(party, act) {
-      const spots = idleSpots({ ...party, draft: party.study.auto ? autoPlan(party).draft : party.draft });
-      const idle = act.waiters.length;
+      const draft = party.study.auto ? autoPlan(party).draft : party.draft;
+      const spots = idleSpots({ ...party, draft });
+      const seen = seenOf(party);
+      const { units } = seen.state.modules[CIVILIANS] as CiviliansState;
+      // Отряду без материалов приказа не дать — в письме его нет.
+      const waiters = act.waiters.filter(({ id }) => !units.some((u) => u.id === id && stalled(seen, draft, u)));
+      const idle = waiters.length;
       const rows = [
         ...spots.map((s) => row(signOf(s.sign), s.title, s.count ?? 0, () => act.fix(s.to))),
-        ...(idle ? [row(act.waiters[0]!.art, 'Ждут приказа', idle, () => act.waiters[0]!.go())] : []),
+        ...(idle ? [row(waiters[0]!.art, 'Ждут приказа', idle, () => waiters[0]!.go())] : []),
       ];
       const seal = el('button', { type: 'button', className: 'et-seal', onclick: () => (close(), act.go()) }, 'Закончить', el('br'), 'ход');
       fill(letter,

@@ -1,27 +1,49 @@
-// Что простаивает перед концом хода: место в науке, рабочие, верфь, груз и трюмы. Только то, что можно исправить прямо сейчас: на науку хватает денег,
-// для рабочих есть сырьё, на корабль — всё, для груза — свободные трюмы. Нечем исправить — строки нет. Отряды — `waitList.ts`. DOM нет.
-import type { TechId } from '@imp/rules/content';
-import { available } from '@imp/rules/modules/stock';
+// Советы письма «Перед концом хода»: сперва потери (голод, столица без полков, долг), потом простой (наука, рабочие, верфь, трюмы). Условия согласованы
+// с автором 24.12.2026 — docs/turn-end.md. Простой — только то, что можно исправить сейчас и не в долг; торговать или нет, решает игрок: о рынке советов нет.
+// Отряды — `waitList.ts`. DOM нет.
+import { SHIPS, type ShipKind } from '@imp/rules/content';
+import { alliedWith, atWar } from '@imp/rules/modules/diplomacy';
+import { ARMY, isBroken, type ArmyState } from '@imp/rules/modules/army';
+import { POLITICS, capitalOf, playing, type PoliticsState } from '@imp/rules/modules/politics';
+import { borders } from '@imp/rules/board';
 import { placesOf } from '@imp/rules/modules/technology';
+import { diplomacy } from './countryOrders.ts';
 import { seenOf } from './draft.ts';
 import { GROUPS } from './economyKinds.ts';
 import { fits } from './economyLimits.ts';
-import { shelfOf, spending } from './economyNeeds.ts';
 import { countOf } from './economyOrders.ts';
+import { EATERS, foodBudget } from './foodBudget.ts';
+import { forcesAt } from './forceOrders.ts';
 import { holdSplitOf } from './holdSplit.ts';
 import type { Party } from './party.ts';
+import { purseOf, type Held } from './purse.ts';
 import { openTechs, researchPlanOf, science, stepOf } from './researchOrders.ts';
 import { lotsOf, tradePlanOf } from './tradeOrders.ts';
 import { freeLabor } from './turnAhead.ts';
 
 export interface IdleSpot {
-  readonly id: 'science' | 'workers' | 'yard' | 'holds' | 'cargo';
+  readonly id: 'hungry' | 'food' | 'capital' | 'debt' | 'science' | 'workers' | 'yard' | 'cargo';
   readonly sign: string;
   readonly title: string;
-  /** Сколько простаивает. */
+  /** Сколько простаивает, голодает или уйдёт в долг. */
   readonly count?: number;
-  /** Куда ведёт касание: вкладка игры, «верфь» в «Найме» или деление трюмов на «Перевозке». */
-  readonly to: 'Хозяйство' | 'Рынок' | 'Наука' | 'yard' | 'holds';
+  /** Куда ведёт касание: вкладка игры, «верфь» в «Найме», деление трюмов на «Перевозке», окно «Еда» или столица на карте. */
+  readonly to: 'Хозяйство' | 'Рынок' | 'Наука' | 'Страны' | 'yard' | 'holds' | 'food' | 'capital';
+}
+
+const SPENT: Readonly<Record<Held, IdleSpot['to']>> = { science: 'Наука', market: 'Рынок', countries: 'Страны', other: 'Хозяйство' };
+
+/** После приказов хода в столице ни одного целого полка, новых не нанимают, а держава воюет с другой или рядом виден полк державы не из союзных. */
+function openCapital({ me, draft, ...party }: Party): boolean {
+  const seen = seenOf({ ...party, me });
+  const politics = seen.state.modules[POLITICS] as PoliticsState;
+  const home = seen.board.cells[capitalOf(politics, me)];
+  if (!home?.province || draft.some((o) => o.power === me && o.order === 'enlist')) return false;
+  if (forcesAt(seen, me, home, draft).regiments.some((r) => !isBroken(r))) return false;
+  const ties = diplomacy(seen);
+  const rivals = playing(seen.board, seen.state.settings, politics).filter((p) => p !== me && !alliedWith(ties, me, p));
+  return rivals.some((p) => atWar(ties, me, p)) ||
+    (seen.state.modules[ARMY] as ArmyState).regiments.some((r) => rivals.includes(r.owner) && borders(seen.board, r.province, home.province!));
 }
 
 /** `party` — с черновиком, каким он уйдёт в ход (при «Авто» — с планом бота). */
@@ -30,25 +52,34 @@ export function idleSpots(party: Party): IdleSpot[] {
   const seen = seenOf(party);
   const spots: IdleSpot[] = [];
 
-  const plan = Object.entries(researchPlanOf(seen, draft, me)) as [TechId, number][];
-  const free = placesOf(science(seen, me).known) - plan.length;
-  const money = available(shelfOf(seen, me), 'money') - (spending(seen, draft, me).money ?? 0);
-  // Проект без вклада ждёт чужих знаний (У9); денег хватило бы на шаг — он простаивает.
-  const poor = plan.filter(([id, pay]) => !pay && money >= stepOf(id)).length;
+  const { hungry, lasts } = foodBudget(seen, draft, me);
+  const starving = EATERS.reduce((n, who) => n + hungry[who], 0);
+  if (starving) spots.push({ id: 'hungry', sign: 'fig:goods/grain', title: 'Не хватит еды', count: starving, to: 'food' });
+  // Этот ход сыты, а на следующий запаса уже не хватит.
+  else if (lasts !== null && lasts <= 1) spots.push({ id: 'food', sign: 'fig:goods/grain', title: 'Еда кончается', to: 'food' });
+
+  if (openCapital(party)) spots.push({ id: 'capital', sign: 'arm:lineInfantry', title: 'Столица без защиты', to: 'capital' });
+
+  const { treasury, money, held } = purseOf(seen, draft, me);
+  if (treasury >= 0 && money < 0) spots.push({ id: 'debt', sign: 'money', title: 'Уходим в долг', count: -money, to: SPENT[held[0]!.key] });
+
+  // При «Авто» места в науке раздаёт бот.
+  const free = party.study.auto ? 0 : placesOf(science(seen, me).known) - Object.keys(researchPlanOf(seen, draft, me)).length;
   if (free > 0 && openTechs(seen, draft, me).some((id) => money >= stepOf(id))) spots.push({ id: 'science', sign: 'Наука', title: 'Есть место для науки', count: free, to: 'Наука' });
-  else if (poor) spots.push({ id: 'science', sign: 'Наука', title: 'Науке не дали денег', count: poor, to: 'Наука' });
 
   const labor = freeLabor(seen, draft, me);
   if (labor) spots.push({ id: 'workers', sign: 'fig:workers/peasant', title: 'Рабочие свободны', count: labor, to: 'Хозяйство' });
 
-  const lines = GROUPS['Флот'].kinds(seen, me).filter((k) => !k.tech).map((k) => ({ order: 'build', of: k.of }) as const);
-  const ship = lines.some((line) => countOf(seen, draft, me, line) > 0) ? undefined : lines.filter((line) => fits(seen, draft, me, line, 1)).at(-1);
-  if (ship) spots.push({ id: 'yard', sign: `fig:ships/${ship.of}`, title: 'Хватает на корабль', to: 'yard' });
-
   const split = holdSplitOf(seen, draft, me);
   const left = split.rows.reduce((sum, r) => sum + r.waiting - r.loaded, 0);
-  // Груз ждёт, а трюмы пусты — делить надо трюмы; груза больше нет — пустые занимает рынок (Ф2: сделка — трюм).
   const empty = split.market - lotsOf(tradePlanOf(seen, draft, me));
-  if (empty > 0) spots.push(left > 0 ? { id: 'cargo', sign: 'ship:merchant', title: 'Груз не вывезут', count: Math.min(left, empty), to: 'holds' } : { id: 'holds', sign: 'ship:merchant', title: 'Трюмы пусты', count: empty, to: 'Рынок' });
+  // Груз ждёт: пустые трюмы — разделить их, все заняты — нужен корабль с трюмами.
+  if (left > 0 && empty > 0) spots.push({ id: 'cargo', sign: 'ship:merchant', title: 'Груз не вывезут', count: Math.min(left, empty), to: 'holds' });
+  else if (left > 0) {
+    const lines = GROUPS['Флот'].kinds(seen, me).filter((k) => !k.tech && SHIPS[k.of as ShipKind].holds > 0).map((k) => ({ order: 'build', of: k.of }) as const);
+    const ship = lines.some((line) => countOf(seen, draft, me, line) > 0) ? undefined
+      : lines.filter((line) => fits(seen, draft, me, line, 1)).sort((a, b) => SHIPS[b.of as ShipKind].holds - SHIPS[a.of as ShipKind].holds)[0];
+    if (ship) spots.push({ id: 'yard', sign: `fig:ships/${ship.of}`, title: 'Грузу нужен корабль', count: left, to: 'yard' });
+  }
   return spots;
 }

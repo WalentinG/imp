@@ -29,6 +29,7 @@ import { watchHot, type ShellExits } from './shell.ts';
 import { sidePanel } from './sidePanel.ts';
 import { play } from './soundPlayer.ts';
 import type { Sound } from './sounds.ts';
+import type { IdleSpot } from './idleSpots.ts';
 import { turnSheet } from './turnSheet.ts';
 import { foodWindow } from './foodWindow.ts';
 import { battleFront } from './battleFront.ts';
@@ -122,7 +123,16 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
   // «Закончить ход» сперва открывает письмо «Перед концом хода»: что упущено; ход — его печатью.
   const finish = (): void => (open('Карта'), show(actions.endTurn()), turnStart(last, { front, result, look: card.look, draft: (next) => (show(actions.setDraft(next)), last), append: (node) => root.append(node) }));
   const sheet = turnSheet();
-  const ribbon = menuRibbon((name) => (tab !== name && play(TAB_SOUND[name] ?? 'page'), open(name)), () => (play('page'), sheet.open(last, { waiters: card.waiters().map((w) => ({ ...w, go: () => (open('Карта'), w.go()) })), go: finish, fix: (to) => (to === 'yard' ? hire('Флот') : open(to === 'holds' ? 'Перевозка' : placeOf(to))) })));
+  /** Строка письма ведёт туда, где это исправляют. */
+  const fix = (to: IdleSpot['to']): void => {
+    if (to === 'yard') return hire('Флот');
+    if (to === 'food') return openFood();
+    if (to !== 'capital') return open(to === 'holds' ? 'Перевозка' : placeOf(to));
+    const at = capital(last);
+    open('Карта');
+    if (at) card.look(at.x, at.y);
+  };
+  const ribbon = menuRibbon((name) => (tab !== name && play(TAB_SOUND[name] ?? 'page'), open(name)), () => (play('page'), sheet.open(last, { waiters: card.waiters().map((w) => ({ ...w, go: () => (open('Карта'), w.go()) })), go: finish, fix })));
   /** Часы: сколько отрядов, полков и кораблей ждут приказа. */
   const wait = (): void => ribbon.turn(idle, endingOf(last) !== null);
 

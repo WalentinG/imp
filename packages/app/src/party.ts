@@ -7,6 +7,7 @@ import { NO_STUDY, autoPlan, studied, type Study } from './autoStudy.ts';
 import { homeForces, nextAsleep } from './forceSleep.ts';
 import { seenOf } from './draft.ts';
 import { fitted } from './economyLimits.ts';
+import { filled } from './holdFill.ts';
 import { nextRhythm } from './rhythm.ts';
 
 export interface Party {
@@ -71,8 +72,9 @@ export function endTurn(party: Party, given: readonly Order[] = party.draft): Pa
   const result = resolveTurn(game, all);
   if (result.status !== 'done') throw new Error(`Ход ${game.state.turn} ждёт ответов, а экрана для вопросов ещё нет`);
   const next: Party = { ...party, game: result.game, events: result.events, draft: [], resting: [], asleep: nextAsleep(result.game, me, party.asleep, orders), rhythm: nextRhythm(party, orders) };
-  // План производства прошлого хода может не влезть в новый склад: шкалы сразу без минуса.
-  return studied({ ...next, draft: fitted(seenOf(next), [], me) }, party.study);
+  // План производства прошлого хода может не влезть в новый склад: шкалы сразу без минуса. Свободные трюмы добирают ждущий груз.
+  const seen = seenOf(next);
+  return studied({ ...next, draft: filled(seen, fitted(seen, [], me), me) }, party.study);
 }
 
 interface SaveRecord {

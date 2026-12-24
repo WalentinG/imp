@@ -10,7 +10,7 @@ import { planOf } from './economyOrders.ts';
 import { leftOf } from './economyLimits.ts';
 import { workerFor, type Worker } from './supply.ts';
 import { checkDeal, dealOf } from './tradeOrders.ts';
-import { specOf, targets, workAt } from './unitOrders.ts';
+import { choices, specOf, targets, workAt } from './unitOrders.ts';
 
 /** Откуда товар: сделать в «Хозяйстве», купить на «Рынке» или сырьё для него даст отряд на карте. */
 export type Source = 'make' | 'buy' | Worker;
@@ -82,6 +82,13 @@ export function lacks(seen: Game, draft: Draft, unit: Unit): Lack[] {
     if (!best || missing.length < best.length) best = missing;
   }
   return (best ?? []).map(([good, need]) => ({ good, need, ...sourceOf(seen, draft, unit.power, good) }));
+}
+
+/** Отряду есть работа, но ни на одну не хватает материалов после прочих приказов хода: приказа он не ждёт. Нет работы рядом вовсе — ждёт: его надо перевести. */
+export function stalled(seen: Game, draft: Draft, unit: Unit): boolean {
+  const open = [...targets(seen, unit), ...choices(seen, unit).filter((c) => c.verdict.ok).map((c) => c.order)];
+  const paid = (order: Order): boolean => (Object.entries(specOf(seen, order)?.cost ?? {}) as [Good, number][]).every(([good, n]) => leftOf(seen, draft, unit.power, good) >= n);
+  return open.length ? !open.some(paid) : lacks(seen, draft, unit).length > 0;
 }
 
 /** Работа отряда и её цена: значок карты, подпись (уровень клетки) и товары. */
