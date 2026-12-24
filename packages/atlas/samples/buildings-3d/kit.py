@@ -22,7 +22,7 @@ class Kit:
         t=tint if tint is not None else s.r.uniform(.86,1.12)
         b=len(s.v[m]); T=s.M[-1]; flip=np.linalg.det(T[:3,:3])<0
         a=np.asarray(vs,float); w=a@T[:3,:3].T+T[:3,3]
-        s.v[m].extend(map(tuple,w)); s.l[m].extend(map(tuple,a if loc is None else loc)); s.c[m].extend([t]*len(a))
+        s.v[m].extend(map(tuple,w)); s.l[m].extend(map(tuple,a if loc is None else loc)); s.c[m].extend(t if isinstance(t,(list,tuple)) else [t]*len(a))
         for f in fs: s.f[m].append(tuple(b+i for i in (reversed(f) if flip else f)))
     # --- простые тела
     def box(s,m,x,y,z,a,b,c,tint=None,rot=0,taper=1):
