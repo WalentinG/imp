@@ -51,59 +51,30 @@ button.ware:hover{background:#ffffff1f}
 .is-ph .economy{--top:96px}
 .is-ph .ware{gap:3px;height:40px;padding:0 3px;font-size:18px}.is-ph .ware .fig,.is-ph .ware .fig>.ico{width:31px;height:31px}
 
-/* Свитки (economySides.ts): рабочие, еда, перевозка */
-.ec-crew,.ec-stores,.ec-food{display:flex;flex-direction:column;align-items:center;justify-content:space-around}
-.ec-man,.ec-food,.ec-haul{margin:0;padding:0;border:0;border-radius:8px;background:none;color:inherit}
-:is(.ec-man,.ec-food,.ec-haul):hover{background:#ffde8259}
+/* Свитки (economySides.ts): труд и рабочие */
+.ec-crew{display:flex;flex-direction:column;align-items:center;justify-content:space-around}
+.ec-man{margin:0;padding:0;border:0;border-radius:8px;background:none;color:inherit}
+.ec-man:hover{background:#ffde8259}
 .ec-man.on{background:#ffde82b3}
-.ec-man>b,.ec-eat>b,.ec-net>b{font-size:25px;line-height:1.05}
-.ec-man.zero>.fig{filter:grayscale(1) sepia(.35);opacity:.45}.ec-man.zero>b,.ec-eat.zero>b{opacity:.55}
-.ec-eat.zero>.fig{filter:grayscale(1) sepia(.35);opacity:.45}
-.ec-net>b{color:var(--gain)}.ec-net.bad>b,.ec-net.bad>small{color:var(--loss)}
-.ec-net>small,.ec-haul>small{color:var(--soft);font-size:15px;line-height:1.1}.ec-haul>small.bad{color:var(--loss)}
-.ec-woe,.ec-lux{display:flex;justify-content:center;gap:8px;color:var(--loss);font-size:20px}
-.ec-woe>span,.ec-lux>span{display:flex;align-items:center;gap:2px}
-.ec-woe .fig{height:36px}.ec-lux{font-size:15px;font-weight:700}.ec-lux .fig,.ec-lux .fig>.ico{width:24px;height:24px;margin:0}
+.ec-man>b{font-size:25px;line-height:1.05}
+.ec-man.zero>.fig{filter:grayscale(1) sepia(.35);opacity:.45}.ec-man.zero>b{opacity:.55}
+.ec-woe{display:flex;justify-content:center;gap:8px;color:var(--loss);font-size:20px}
+.ec-woe>span{display:flex;align-items:center;gap:2px}
+.ec-woe .fig{height:36px}
 .cross{font:700 24px/1 serif}
 .ec-brief{display:flex;align-items:center;gap:2px}
-.is-pc :is(.ec-crew,.ec-stores){width:100%;height:100%}
+.is-pc .ec-crew{width:100%;height:100%}
+.ec-labor{display:grid;justify-items:center;width:100%;padding-bottom:4px;border-bottom:1px solid #92643270}.ec-labor>.ico{width:54px;height:54px;margin:0}.ec-labor>b{font-size:22px;line-height:1.1;white-space:nowrap}.ec-labor.bad>b{color:var(--loss)}
 .is-pc .ec-man{display:flex;flex-direction:column;align-items:center;width:112px;padding:2px 0}
 .is-pc .ec-man>.fig{height:92px;max-width:104px;object-fit:contain;filter:drop-shadow(0 4px 3px #3c220873)}
-.is-pc .ec-food{flex:1;width:112px}
-.is-pc .ec-eat{display:grid;justify-items:center}.is-pc .ec-eat>.fig,.is-pc .ec-eat>.fig>.ico{width:78px;height:78px;margin:0}
-.is-pc .ec-net{display:grid;width:112px;padding-top:8px;border-top:1.5px solid #9a6b28}
-.is-pc .ec-lux{gap:6px}.is-pc .ec-lux>span{flex-direction:column}.is-pc .ec-haul{display:grid;grid-template-columns:auto auto;align-items:center;justify-content:center;gap:0 4px;width:112px;margin-top:6px;padding:6px 0;border-top:1.5px solid #9a6b28;border-radius:0}
-.is-pc .ec-haul>.ico{width:42px;height:42px;margin:0}.is-pc .ec-haul>b{font-size:21px}.is-pc .ec-haul>small{grid-column:1/3}
 /* Телефон: еда и перевозка строкой под содержимым, ниже рабочие */
-.is-ph .ec-stores{flex-direction:row;align-items:stretch;gap:6px;margin-top:6px;padding:5px 0;border-top:3px double #9a6b28}
-.is-ph :is(.ec-food,.ec-haul){flex:1;flex-flow:row wrap;display:flex;align-items:center;justify-content:space-around;gap:0 3px;min-width:0;min-height:44px;padding:0 5px;box-shadow:inset 0 0 0 1px #9a6b2873}
-.is-ph .ec-haul{flex:none;align-content:center;justify-content:center;width:92px}.is-ph .ec-haul>small{flex-basis:100%}
-.is-ph .ec-eat{display:flex;align-items:center;gap:1px}.is-ph .ec-eat>b,.is-ph .ec-net>b,.is-ph .ec-haul>b{font-size:18px}
-.is-ph .ec-eat>.fig,.is-ph .ec-eat>.fig>.ico,.is-ph .ec-haul>.ico{width:28px;height:28px;margin:0}
-.is-ph :is(.ec-net:not(.bad)>small,.ec-haul>small:not(.bad)){display:none}.is-ph :is(.ec-net,.ec-haul)>small{font-size:13px}.is-ph .ec-net{display:grid;justify-items:center}
-.is-ph .ec-lux{flex-basis:100%;padding-bottom:4px}
 .is-ph .ec-crew{flex-direction:row;padding:2px 0 6px}
 .is-ph .ec-man{display:flex;align-items:center;gap:4px;height:46px;padding:0 6px}.is-ph .ec-man>.fig{width:auto;height:42px}.is-ph .ec-man>b{font-size:20px}
-
-/* Таблички (economyTags.ts) */
-.ec-tag{display:flex;flex:1;align-items:center;gap:5px;min-width:0}
-.ec-tag>h3{margin:0 2px 0 0;font:700 20px/1.05 var(--sc)}
-.ec-face{display:flex;align-items:center;gap:1px;margin:0;padding:0 3px;border:0;border-radius:8px;background:none;color:inherit;font-size:22px;font-weight:700}
-.ec-face:hover{background:#ffde8280}.ec-face>.fig{width:40px;height:54px;object-fit:contain}
-.ec-rest{font-size:19px}.ec-none{color:var(--soft);font-weight:500;font-size:16px;line-height:1.1}
-.ec-labor{display:flex;align-items:center;gap:4px;margin-left:auto;padding-left:6px;border-left:1.5px solid #9a6b2880;font-size:16px;line-height:1.05;white-space:nowrap}
-.ec-labor>.ico{width:36px;height:36px;margin:0}.ec-labor b{font-size:22px}.ec-labor.bad b{color:var(--loss)}
-.ec-outs{display:flex;flex:1;align-items:center;justify-content:space-evenly;font-size:20px}.ec-outs>span{display:flex;align-items:center}
-.ec-outs .fig,.ec-outs .fig>.ico{width:42px;height:42px;margin:0}
-.ec-outs.many{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-evenly;gap:0 4px;font-size:16px}.ec-outs.many .fig,.ec-outs.many .fig>.ico{width:28px;height:28px}
 
 .is-pc .premium .sh-mid{left:474px}
 .is-pc .premium .ec-man{border-bottom:1px solid #92643270}
 .is-pc .premium .ec-man>.fig{height:84px}
-.is-pc .premium.factory-view .sh-sheet{padding-bottom:82px}
-.is-pc .premium.factory-view .sh-tag{bottom:11%;width:478px;height:68px;padding:0 8px;border:2px double #ab8558;background:#fff6dc88;filter:none}
-.is-pc .premium.factory-view .sh-tag.l{left:226px}
-.is-pc .premium.factory-view .sh-tag.r{right:226px}
+.is-pc .premium .ec-crew:has(>.ec-woe) .ec-man>.fig{height:72px}
 .premium .ware.asked{box-shadow:none;background:none}
 .stock.raw{display:flex;flex-direction:column;align-items:stretch;justify-content:center}
 .ware-row{display:flex;align-items:center;flex:1;min-height:0}

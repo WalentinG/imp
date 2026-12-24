@@ -32,7 +32,7 @@ export function hirePage(): HirePage {
     parts(party, section, title, frame, again, remedy) {
       const scene = frame.scene(party);
       const all = roster(section, scene.seen, scene.me);
-      // Коснулись рабочего на свитке или лица на «Приказе хода» — там известен вид, а не род.
+      // Коснулись рабочего на свитке — там известен вид, а не род.
       const asked = frame.asked(section);
       const met = all.find(({ id, of }) => id === asked || of === asked);
       if (met) chosen[section] = met.id;
@@ -47,7 +47,7 @@ export function hirePage(): HirePage {
       return {
         ...around,
         page: isPc() ? el('div', { className: 'hr' }, root, el('section', { className: 'hr-all' }, heading(title), tiles)) : el('div', { className: 'hr' }, root, sale, tiles),
-        leftTag: [], rightTag: [], hot: '', brief: isPc() ? el('span') : el('span', { className: 'hr-free', title: `Свободных крестьян: ${free}` }, figure('workers', 'peasant'), String(free)),
+        hot: '', brief: isPc() ? el('span') : el('span', { className: 'hr-free', title: `Свободных крестьян: ${free}` }, figure('workers', 'peasant'), String(free)),
         help: ['Коснитесь картинки — увидите, чем он хорош.', '«+» наймёт в этот ход, «−» отменит.', HELP[section], 'Бледное откроет наука — её имя рядом.'],
       };
     },

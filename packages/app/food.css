@@ -58,3 +58,14 @@
   .food .fcard{padding:6px 10px;gap:8px}.food .fcard>.fig,.food .fcard>.fig .ico{width:52px;height:52px}.food .fc-stock{font-size:32px}.food .fc-side{grid-auto-flow:column;gap:10px}
   .food .fbox{padding:8px 10px}.food .fw-pics img.fig{height:44px}.food .fw-row{gap:10px}.food .fw-sum b{font-size:32px}
   .food .fx-row{gap:4px}.food .flux{padding:4px 2px}.food .flux img.fig{height:38px}.food .flux .fig .ico{width:28px;height:28px}.food .flux small,.food .flux b{font-size:11px}.food .fdead small{margin-left:0}}
+
+/* «Нужно в ход» (needSide.ts): правый свиток «Хозяйства», левый «Перевозки»; на телефоне — строка */
+.need-side{display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:8px;background:none;color:inherit}
+.need-side:hover{background:#ffde8259}
+.need-one{display:grid;justify-items:center;gap:4px}.need-one>span{display:flex}.need-one>b{font-size:27px;line-height:1}.need-one.bad>b{color:var(--loss)}
+.need-one .fig,.need-one .fig>.ico{width:64px;height:64px;margin:0}
+.need-one>span>.fig+.fig{margin-left:-6px}.need-one:first-child>span>.fig,.need-one:first-child>span>.fig>.ico{width:46px;height:46px}
+.need-one.none .fig{filter:grayscale(1) sepia(.35);opacity:.45}.need-one.none>b{opacity:.55}
+.is-ph .need-side{flex-direction:row;justify-content:space-between;height:auto;min-height:48px;padding:0 4px;border-block:1px solid #9a6b2866;border-radius:0}
+.is-ph .need-one{display:flex;align-items:center;gap:3px}.is-ph .need-one>b{font-size:20px}
+.is-ph .need-one .fig,.is-ph .need-one .fig>.ico,.is-ph .need-one:first-child>span>.fig,.is-ph .need-one:first-child>span>.fig>.ico{width:32px;height:32px}

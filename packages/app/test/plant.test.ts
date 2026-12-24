@@ -1,4 +1,4 @@
-// Завод и общие свитки «Хозяйства»: слова о товаре верны ценам движка, полотно и таблички считают черновик.
+// Завод и общие свитки «Хозяйства»: слова о товаре верны ценам движка, полотно и труд считают черновик.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { FORT_WORK, PORT_WORK, RECIPES, REGIMENTS, SHIPS, UNIT_COST, WORKERS } from '@imp/rules/content';
@@ -6,7 +6,7 @@ import { seenOf } from '../src/draft.ts';
 import { shelfOf } from '../src/economyNeeds.ts';
 import { withCount, type Line } from '../src/economyOrders.ts';
 import type { Scene } from '../src/economyParts.ts';
-import { freeLabor, hiredOf, outputOf } from '../src/economyTags.ts';
+import { freeLabor } from '../src/economySides.ts';
 import { begin } from '../src/party.ts';
 import { USE } from '../src/plantUse.ts';
 import { clothRow } from '../src/stockShelf.ts';
@@ -42,15 +42,12 @@ test('Полотно: на заводе всё сырьё и все издели
   assert.ok(steam.includes('coal') && !steam.includes('horses') && steam.length === 8);
 });
 
-test('Полотно и таблички: остаток и «из …» после приказов, нанятые по разделам, свободный труд, что выйдет', () => {
+test('Полотно и свиток: остаток и «из …» после приказов, свободный труд', () => {
   const bare = start();
   const scene = give(bare, [{ order: 'build', of: 'carrack' }, 1], [{ order: 'enlist', of: 'levies' }, 1], [{ order: 'recruit', of: '' }, 2], [{ order: 'hire', of: 'builder' }, 2]);
   const { seen, draft, me } = scene;
   const lumber = clothRow(seen, draft, me, 'made').find((w) => w.good === 'lumber')!;
   assert.deepEqual([lumber.was, lumber.n], [shelfOf(seen, me).lumber, shelfOf(seen, me).lumber - SHIPS.carrack.cost.lumber!]);
-  assert.deepEqual(hiredOf(draft, me).map(({ section, of, n }) => [section, of, n]), [['Армия', 'levies', 1], ['Флот', 'carrack', 1], ['Рабочие', 'peasant', 2], ['Отряды', 'builder', 2]]);
   // Двое крестьян ушли в полк и на корабль — труда меньше на два.
   assert.equal(freeLabor(bare, []).have - freeLabor(scene, draft).have, 2);
-  const plan = give(bare, [{ order: 'produce', of: 'clothWool' }, 1], [{ order: 'produce', of: 'clothCotton' }, 2], [{ order: 'produce', of: 'lumber' }, 1]);
-  assert.deepEqual(outputOf(plan, plan.draft), [{ good: 'lumber', n: 1 }, { good: 'cloth', n: 3 }]);
 });

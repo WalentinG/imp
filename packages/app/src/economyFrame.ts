@@ -1,15 +1,15 @@
-// Общее у пяти разделов «Хозяйства»: товары на синем полотне, рабочие на левом свитке, еда и перевозка на правом, таблички «Приказ хода» и «Выйдет». Раздел говорит только, что положить на полотно (`Look`).
-// На телефоне свитков и табличек нет: рабочие, еда и перевозка стоят строками под содержимым листа.
+// Общее у пяти разделов «Хозяйства»: товары на синем полотне, труд и рабочие на левом свитке, «Нужно в ход» на правом. Раздел говорит только, что положить на полотно (`Look`).
+// На телефоне свитков нет: рабочие и «Нужно в ход» стоят строками под содержимым листа.
 import type { Good, WorkerLevel } from '@imp/rules/content';
-import { el, fill } from './dom.ts';
+import { el } from './dom.ts';
 import { seenOf, type Draft } from './draft.ts';
 import { showCloth, type Cloth, type Sources } from './economyBar.ts';
 import type { Scene } from './economyParts.ts';
-import { crewSide, storesSide } from './economySides.ts';
-import { freeLabor, madeTag, orderTag } from './economyTags.ts';
+import { crewSide, freeLabor, showLabor } from './economySides.ts';
 import { isPc } from './fit.ts';
 import type { HireSection } from './hirePage.ts';
 import { icon } from './icons.ts';
+import { needSide } from './needSide.ts';
 import type { Party } from './party.ts';
 import { quickSale } from './quickSale.ts';
 import type { ShellParts } from './shell.ts';
@@ -21,7 +21,6 @@ export interface EconomyActions {
   market(): void;
   land(worker: Worker): void;
   food(): void;
-  haul(): void;
 }
 
 /** Содержимое одного раздела: всё, кроме имени экрана и самих разделов. */
@@ -36,9 +35,9 @@ export interface Look extends Partial<Cloth> {
 export interface EconomyFrame {
   /** Партия глазами игрока для содержимого листа. */
   scene(party: Party): Scene;
-  /** Полотно, свитки, таблички и лист вокруг содержимого `inside`. Своё (`rightTag`, `hot`, `brief`) раздел пишет поверх. */
+  /** Полотно, свитки и лист вокруг содержимого `inside`. Своё (`hot`, `brief`) раздел пишет поверх. */
   around(scene: Scene, party: Party, inside: HTMLElement, look?: Look): PageParts;
-  /** Кого попросили показать в разделе найма: коснулись рабочего на свитке или лица на «Приказе хода». Ответ один раз. */
+  /** Кого попросили показать в разделе найма: коснулись рабочего на свитке. Ответ один раз. */
   asked(section: HireSection): string | undefined;
 }
 
@@ -46,7 +45,7 @@ export type EconomySection = 'Мастерские' | HireSection;
 
 export function economyFrame(actions: EconomyActions, go: (section: EconomySection) => void): EconomyFrame {
   const stock = el('div', { className: 'stock' });
-  const [orders, made] = [el('div', { className: 'ec-tag' }), el('div', { className: 'ec-tag' })];
+  const work = el('span', { className: 'ec-labor', role: 'img' });
   let look: Look = {};
   let want: readonly [HireSection, string] | null = null;
   const open = (section: HireSection, of: string): void => ((want = [section, of]), go(section));
@@ -65,8 +64,7 @@ export function economyFrame(actions: EconomyActions, go: (section: EconomySecti
         seen, me, draft, set: actions.draft,
         preview(next) {
           showCloth(stock, scene, next, { shelf: look.shelf ?? 'made', price: look.price ?? {} }, { ...sources, sale: quickSale(seen, next, me).total });
-          fill(orders, ...orderTag(scene, next, open));
-          fill(made, ...madeTag(scene, next));
+          showLabor(work, scene, next);
         },
       };
       return scene;
@@ -74,15 +72,15 @@ export function economyFrame(actions: EconomyActions, go: (section: EconomySecti
     around(scene, { events, draft }, inside, now = {}) {
       look = now;
       scene.preview(draft);
-      const crew = crewSide(scene, events, look.man, (level: WorkerLevel) => open('Рабочие', level));
-      const stores = storesSide(scene, events, { food: actions.food, haul: actions.haul });
+      const crew = crewSide(scene, events, look.man, (level: WorkerLevel) => open('Рабочие', level), isPc() && work);
+      const need = needSide(scene.seen, draft, scene.me, actions.food);
       const { free } = freeLabor(scene, draft);
       const said = String(free).replace('-', '−');
       return {
-        top: stock, hot: `Свободного труда: ${said}`, brief: el('span', { className: 'ec-brief' }, icon('work'), said),
+        top: stock, brief: el('span', { className: 'ec-brief' }, icon('work'), said),
         ...(isPc()
-          ? { left: [crew], right: [stores], leftTag: [orders], rightTag: [made], page: el('div', { className: 'eco' }, inside) }
-          : { page: el('div', { className: 'eco' }, inside, stores, crew) }),
+          ? { left: [crew], right: [need], page: el('div', { className: 'eco' }, inside) }
+          : { page: el('div', { className: 'eco' }, inside, need, crew) }),
       };
     },
     asked(section) {

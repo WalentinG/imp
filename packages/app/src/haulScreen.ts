@@ -1,16 +1,16 @@
-// Экран «Перевозка»: что едет в столицу в этот ход. Лист — все товары двумя колонками, у каждого полоса (`haulStrip.ts`); на полотне — сколько по суше и морем и трюмы;
-// свитки — «Нужно в ход» и корабль, таблички — «Пропадёт» и «Авто» (`haulSides.ts`). Строки считает `haulRows.ts`, приказ `holds` — `holdSplit.ts`, решает движок. Вид — haul.css.
+// Экран «Перевозка»: что едет в столицу в этот ход. Лист — все товары двумя колонками, у каждого полоса (`haulStrip.ts`); на полотне — сколько по суше и морем, трюмы и «Авто»;
+// свитки — «Нужно в ход» (`needSide.ts`) и корабль (`haulSides.ts`). Что пропадёт, говорит лист «Конец хода». Строки считает `haulRows.ts`, приказ `holds` — `holdSplit.ts`, решает движок. Вид — haul.css.
 import { isRich } from '@imp/rules/content';
 import { button, el, fill } from './dom.ts';
 import { seenOf, type Draft } from './draft.ts';
 import { figure, titled } from './economyParts.ts';
 import { isPc } from './fit.ts';
-import { plannedFreight, type Why } from './freight.ts';
 import { HAUL_COLUMNS, haulRows, holdUse, moves, type HaulRow } from './haulRows.ts';
-import { foodLine, holdBar, legend, lostRows, needRoll, shipRoll } from './haulSides.ts';
+import { holdBar, legend, shipRoll } from './haulSides.ts';
 import { haulStrip } from './haulStrip.ts';
-import { checkHold, evenHolds, haulPlan, holdSplitOf, holdsCaption, withHold } from './holdSplit.ts';
+import { checkHold, evenHolds, holdSplitOf, holdsCaption, withHold } from './holdSplit.ts';
 import { icon } from './icons.ts';
+import { needSide } from './needSide.ts';
 import type { Party } from './party.ts';
 import { shell, type ShellExits } from './shell.ts';
 import { named } from './shellParts.ts';
@@ -25,12 +25,6 @@ export interface HaulActions {
   draft(next: Draft): void;
   /** Окно «Еда». */
   food(): void;
-  /** На карту, к инженеру: груз без дороги. */
-  road(): void;
-  /** «Наука»: уровень перевозки поднимает она. */
-  science(): void;
-  /** Верфь: трюмов не хватило. */
-  yard(): void;
 }
 
 type Way = 'sea' | 'land';
@@ -46,7 +40,6 @@ export function haulScreen(actions: HaulActions, exits: ShellExits): HaulScreen 
     const rows = haulRows(seen, draft, me);
     const split = holdSplitOf(seen, draft, me);
     const use = holdUse(seen, draft, me);
-    const { lost } = plannedFreight(seen, me, haulPlan(seen, draft, me));
     const all = [...rows.values()];
     const total = (of: (row: HaulRow) => number): number => all.reduce((sum, row) => sum + of(row), 0);
     const [land, sea] = [total((r) => r.land), total((r) => r.loaded)];
@@ -63,7 +56,7 @@ export function haulScreen(actions: HaulActions, exits: ShellExits): HaulScreen 
       if (!moves(row)) return pale(row, name, pic);
       const shown = only === 'sea' ? { ...row, land: 0 } : only === 'land' ? { ...row, waiting: 0, loaded: 0 } : row;
       const from = shown.ports.map((p) => `${p.name} ${p.n}`).join(', ');
-      const hot = `${name}: ${[shown.land && `по суше ${shown.land}`, shown.waiting && `порты: ${from}`].filter(Boolean).join(' · ')}`;
+      const hot = `${name}: ${[shown.land && `по суше ${shown.land}`, shown.waiting && `порты: ${from}`, row.stuck && `не доедет ${row.stuck}`].filter(Boolean).join(' · ')}`;
       const n = el('b', { textContent: String(shown.land + shown.loaded) });
       const face = named(button('', () => tell(hot), 'sh-bare hl-face'), hot);
       face.append(pic, el('span', { textContent: name }));
@@ -80,10 +73,6 @@ export function haulScreen(actions: HaulActions, exits: ShellExits): HaulScreen 
       return node;
     };
 
-    /** Причина «не хватило трюмов»: свободные есть — раздать поровну, нет — строить корабли. */
-    const canEven = split.own && split.market > 0;
-    const fix = (why: Why): void => (why === 'road' ? actions.road() : why === 'level' ? actions.science() : canEven ? actions.draft(evenHolds(seen, draft, me)) : actions.yard());
-    const losses = (limit: number): HTMLElement[] => lostRows(lost, fix, canEven ? 'раздать трюмы поровну' : 'на верфь', limit);
     const auto = named(button('Авто', () => actions.draft(evenHolds(seen, draft, me)), `sh-gold hl-auto${split.own ? '' : ' on'}`), split.own ? 'Вернуть деление движку: поровну' : 'Трюмы делятся поровну сами');
     auto.ariaPressed = String(!split.own);
 
@@ -95,15 +84,13 @@ export function haulScreen(actions: HaulActions, exits: ShellExits): HaulScreen 
 
     const common = {
       title: 'Перевозка', hot: `Свободно трюмов: ${use.free} из ${use.all}`, brief: el('span', { className: 'hl-brief' }, icon('ship:merchant'), `${use.free}/${use.all}`),
-      top: el('div', { className: 'hl-top' }, sums, holds),
+      top: el('div', { className: 'hl-top' }, sums, holds, isPc() && auto),
       help: ['По суше груз едет сам, трюмы не нужны.', 'Морем каждая единица занимает трюм корабля, что стоит дома.', 'Коснитесь полосы или стрелок, чтобы поделить трюмы. «Авто» делит поровну.', 'Свободные трюмы достаются рынку.'],
     };
     if (isPc()) {
       view.show(party, {
-        ...common, left: needRoll(seen, draft, me, actions.food), right: shipRoll(use, split),
+        ...common, left: [needSide(seen, draft, me, actions.food)], right: shipRoll(use, split),
         page: el('div', { className: 'hl-sheet' }, ...HAUL_COLUMNS.map((goods) => el('div', {}, ...goods.map((good) => line(rows.get(good)!))))),
-        leftTag: [el('h3', { textContent: 'Пропадёт' }), ...(lost.length ? losses(lost.length > 2 ? 1 : 2) : [el('span', { className: 'hl-calm', textContent: 'ничего — всё доедет' })])],
-        rightTag: [el('h3', { textContent: 'Трюмы' }), el('span', { className: 'hl-calm', textContent: split.own ? 'делите вы' : 'поровну, сами' }), auto],
       });
       return;
     }
@@ -116,11 +103,10 @@ export function haulScreen(actions: HaulActions, exits: ShellExits): HaulScreen 
     const none = all.filter((row) => !moves(row));
     view.show(party, {
       ...common,
-      page: el('div', { className: 'hl-list' }, foodLine(seen, draft, me, actions.food),
+      page: el('div', { className: 'hl-list' }, needSide(seen, draft, me, actions.food),
         el('div', { className: 'hl-tabs' }, tab('sea', 'Морем', sea), tab('land', 'По суше', land)),
         ...(mine.length ? mine.map((row) => line(row, way)) : [el('p', { className: 'hl-calm', textContent: way === 'sea' ? 'В портах груза нет — все трюмы рынку.' : 'По суше ничего не едет.' })]),
         way === 'sea' && mine.length > 0 && el('div', { className: 'hl-even' }, el('span', { className: 'hl-calm', textContent: split.own ? 'Трюмы делите вы' : 'Трюмы делятся поровну' }), auto),
-        lost.length > 0 && el('div', { className: 'hl-losts' }, el('h3', { textContent: 'Пропадёт' }), ...losses(5)),
         el('div', { className: 'hl-none' }, el('h3', { textContent: 'Пока не возим' }), el('div', {}, ...none.map((row) => {
           const b = button('', () => tell(paleWord(row)), 'sh-bare');
           b.append(figure('goods', row.good));
