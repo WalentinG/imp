@@ -8,8 +8,9 @@ import { makeWorld } from '@imp/worlds';
 import { bot } from '../src/index.ts';
 import { fortGoal } from '../src/bot/forts.ts';
 import { freighters } from '../src/bot/haul.ts';
-import { homeOf, islander, minorsOf, powersOf, shipsOf } from '../src/bot/parts.ts';
+import { homeOf, islander, minorsOf, neighboursOf, powersOf, provincesOf, shipsOf } from '../src/bot/parts.ts';
 import { landing } from '../src/bot/sea.ts';
+import { reach, shoreOf } from '../src/bot/threat.ts';
 import { foodIncome } from '../src/bot/works.ts';
 import { seatedAt } from '../tournament/fair/game.ts';
 import { SIX } from '../tournament/maps.ts';
@@ -80,4 +81,24 @@ test('Ъ14: свой остров укрепляют раньше заморск
   const taken = patch(patch(start, 'politics', { owners: { ...owners, [abroad]: ISLE } }), 'civilians', { forts: { ...forts, [start.board.provinces.get(abroad)!.town!]: 0 } });
   assert.deepEqual(fortGoal(withScience(taken, ISLE, 'mineEngineering'), ISLE), FORT_WORK[2]!.cost, 'второй уровень дома');
   assert.deepEqual(fortGoal(taken, ISLE), FORT_WORK[1]!.cost, 'дома всё, что открыто, уже есть: первый уровень за морем');
+});
+
+/** Область острова рядом со столицей, к которой можно пристать. */
+const beach = provincesOf(start, ISLE).find((p) => neighboursOf(start.board, p).includes(homeOf(start, ISLE)) && shoreOf(start, p) !== null && shoreOf(start, p) !== shoreOf(start, homeOf(start, ISLE)))!;
+const hostile = (game: Game): Game => patch(game, 'diplomacy', { wars: [['france', ISLE]] });
+
+test('Ъ68: десант считают по сильнейшим полкам, и остров встречает его в области, у которой встал флот', () => {
+  const carracks = [1, 2].map((i) => ({ id: `f-${i}`, owner: 'france', kind: 'carrack', damage: 0, points: 0, at: shoreOf(start, beach), mission: { kind: 'anchor', courage: 'normal' } }));
+  const foe = [...troops('france', homeOf(start, 'france'), 4, 'pikemen'), ...troops('france', homeOf(start, 'france'), 6, 'arquebusiers')];
+  const game = hostile(patch(armed(at(ISLE, 12), foe), 'navy', { ships: carracks }));
+  assert.deepEqual(new Set(reach(game, 'france', beach).map((r) => r.kind)), new Set(['arquebusiers']));
+  const sent = bot(game, ISLE).filter((o) => o.order === 'march' && o.to === beach);
+  assert.ok(sent.length > 0, 'гарнизон у берега');
+});
+
+test('Ъ68: потерянную область острова отбивают раньше прочих, даже когда у врага полков больше', () => {
+  const { owners } = start.state.modules.politics as { owners: Record<number, string> };
+  const lost = patch(armed(at(ISLE, 9), at('france', 14), troops('france', beach, 1, 'bowmen')), 'politics', { owners: { ...owners, [beach]: 'france' } });
+  const hits = bot(hostile(patch(lost, 'navy', { ships: [] })), ISLE).filter((o) => o.order === 'attack').map((o) => o.to);
+  assert.equal(hits[0], beach);
 });

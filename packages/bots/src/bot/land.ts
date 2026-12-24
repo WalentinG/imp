@@ -3,12 +3,16 @@ import type { Game, PowerId } from '@imp/rules';
 import type { ProvinceId } from '@imp/rules/board';
 import type { Regiment } from '@imp/rules/modules/army';
 import { armyOf, fight, fortIn, postedIn, wins } from './force.ts';
-import { homeOf, neighboursOf, pol } from './parts.ts';
+import { homelands } from './stance.ts';
+import { homeOf, islander, neighboursOf, pol } from './parts.ts';
 
-/** Стоит ли брать: столица врага кончает войну (Э6), ничью никто не отбивает; за остальное бот берётся, если полков не меньше, чем у врага, или если отобьётся на следующий ход от всех сразу. */
+/** Ъ68: потерянная область своего острова: пока враг на ней, к столице он идёт по суше. */
+const foothold = (game: Game, power: PowerId, to: ProvinceId): boolean => islander(game, power) && homelands(game, power).includes(to);
+
+/** Стоит ли брать: столица врага кончает войну (Э6), свою на острове отбивают всегда (Ъ68), ничью никто не отбивает; за остальное бот берётся, если полков не меньше, чем у врага, или если отобьётся на следующий ход от всех сразу. */
 export function keeps(game: Game, army: readonly Regiment[], to: ProvinceId): boolean {
   const owner = pol(game).owners[to];
-  if (owner === undefined || homeOf(game, owner) === to) return true;
+  if (owner === undefined || homeOf(game, owner) === to || foothold(game, army[0]!.owner, to)) return true;
   const enemy = armyOf(game, owner);
   if (army.length >= enemy.length) return true;
   const { losses, silenced } = fight(game, army, postedIn(game, to), to);
@@ -21,12 +25,12 @@ interface Target {
   readonly from: ProvinceId;
 }
 
-/** Куда ударить: сперва столица врага, потом область, из которой видно больше целей; откуда — из своей соседней. `foes` — чьи области брать, undefined — ничьи. */
+/** Куда ударить: сперва своя потерянная область острова, потом столица врага, потом область, из которой видно больше целей; откуда — из своей соседней. `foes` — чьи области брать, undefined — ничьи. */
 export function landTarget(game: Game, power: PowerId, foes: readonly (string | undefined)[], army: readonly Regiment[], shut: (to: ProvinceId) => boolean = () => false): Target | null {
   const { owners } = pol(game);
   const capitals = foes.flatMap((f) => (f ? [homeOf(game, f)] : []));
   const near = (p: ProvinceId): readonly ProvinceId[] => neighboursOf(game.board, p);
-  const worth = (to: ProvinceId): number => (capitals.includes(to) ? 100 : 0) + near(to).filter((p) => owners[p] !== power).length;
+  const worth = (to: ProvinceId): number => (foothold(game, power, to) ? 200 : 0) + (capitals.includes(to) ? 100 : 0) + near(to).filter((p) => owners[p] !== power).length;
   const posted = (p: ProvinceId): number => army.filter((r) => r.province === p).length;
   return (
     [...game.board.provinces.keys()]

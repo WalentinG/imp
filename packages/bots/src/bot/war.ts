@@ -82,10 +82,10 @@ export function warfare(game: Game, power: PowerId, left: Game | null, character
   });
   const army = regimentsOf(game, power).filter((r) => isFit(r) && r !== better);
 
-  // Сперва гарнизоны от нынешних врагов. Кто сильнее каждого из них, держит одну столицу и землю за морем, к которой подошёл вражеский флот: остальные полки нужнее в ударе.
+  // Сперва гарнизоны от нынешних врагов. Кто сильнее каждого из них, держит одну столицу и землю за морем, к которой подошёл вражеский флот: остальные полки нужнее в ударе. Остров держит и свои (Ъ68): высадившись в пустую, враг идёт на столицу по суше уже всем войском.
   const beyond = new Set(outlands(game, power));
   const strong = rivals.every((r) => strengthOf(game, power) > strengthOf(game, r));
-  const posts = garrison(game, power, rivals, army, strong ? [homeOf(game, power), ...byWorth(game, power).filter((p) => beyond.has(p))] : byWorth(game, power));
+  const posts = garrison(game, power, rivals, army, strong && !islander(game, power) ? [homeOf(game, power), ...byWorth(game, power).filter((p) => beyond.has(p))] : byWorth(game, power));
   const strike = army.filter((r) => ![...posts.values()].some((post) => post.includes(r)));
   const prey = preyOf(game, power, character);
   // Ъ12: столицу от всех, кто достаёт, держат раньше, чем бьют.

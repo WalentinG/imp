@@ -2,7 +2,7 @@
 // Полк бьёт только оттуда, где стоял в начале хода, а переходы защитника идут раньше боёв, поэтому угроза видна точно.
 import type { Game, PowerId } from '@imp/rules';
 import { coastTouches, portZone, type ProvinceId, type ZoneId } from '@imp/rules/board';
-import { SHIPS } from '@imp/rules/content';
+import { REGIMENTS, SHIPS } from '@imp/rules/content';
 import type { Regiment } from '@imp/rules/modules/army';
 import { alliesOf } from '@imp/rules/modules/diplomacy';
 import { armyOf } from './force.ts';
@@ -16,14 +16,17 @@ export function shoreOf(game: Game, to: ProvinceId): ZoneId | null {
   return zone !== null && coastTouches(game.board, to, zone) ? zone : null;
 }
 
-/** Полки державы, которые могут напасть на область: стоят рядом или в порту, а у берега их корабли — тогда не больше, чем трюмов. Чужих заданий не видно, поэтому десантом считается любой корабль в зоне. */
+/** Сколько огня в полку: без огня форт не взять. */
+const punch = (r: Regiment): number => REGIMENTS[r.kind].fire * (100 - r.losses);
+
+/** Полки державы, которые могут напасть на область: стоят рядом или в порту, а у берега их корабли — тогда не больше, чем трюмов, и сильнейшие (Ъ68). Чужих заданий не видно, поэтому десантом считается любой корабль в зоне. */
 export function reach(game: Game, foe: PowerId, to: ProvinceId): Regiment[] {
   const army = armyOf(game, foe);
   const near = neighboursOf(game.board, to);
   const shore = shoreOf(game, to);
   const room = shore === null ? 0 : nav(game).ships.filter((s) => s.owner === foe && s.at === shore).reduce((sum, s) => sum + SHIPS[s.kind].holds, 0);
   const ports = [homeOf(game, foe), ...civ(game).ports.map((cell) => game.board.cells[cell]!.province)];
-  const aboard = room ? army.filter((r) => !near.includes(r.province) && ports.includes(r.province)).slice(0, room) : [];
+  const aboard = room ? army.filter((r) => !near.includes(r.province) && ports.includes(r.province)).sort((a, b) => punch(b) - punch(a)).slice(0, room) : [];
   return [...army.filter((r) => near.includes(r.province)), ...aboard];
 }
 
