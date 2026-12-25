@@ -1,5 +1,5 @@
 // Письмо «Перед концом хода»: только то, что игрок упустил и ещё может исправить (`idleSpots.ts`), и отряды без приказа; касание строки ведёт туда.
-// Ход кончает сургучная печать. Всё при деле — письмо из одной строки. Вид — plan.css.
+// Ход кончает сургучная печать. Всё при деле — письма нет: часы сразу кончают ход. Вид — plan.css.
 import { el, fill } from './dom.ts';
 import { idleSpots, type IdleSpot } from './idleSpots.ts';
 import type { Party } from './party.ts';
@@ -19,6 +19,7 @@ export interface SheetActions {
 
 export interface TurnSheet {
   readonly root: HTMLElement;
+  /** Нечего сказать — письмо не открывается, ход кончается сразу. */
   open(party: Party, act: SheetActions): void;
   close(): void;
 }
@@ -47,11 +48,12 @@ export function turnSheet(): TurnSheet {
         ...spots.map((s) => row(signOf(s.sign), s.title, s.count ?? 0, () => act.fix(s.to))),
         ...(idle ? [row(waiters[0]!.art, 'Ждут приказа', idle, () => waiters[0]!.go())] : []),
       ];
+      if (!rows.length) return act.go();
       const seal = el('button', { type: 'button', className: 'et-seal', onclick: () => (close(), act.go()) }, 'Закончить', el('br'), 'ход');
       fill(letter,
         el('button', { type: 'button', className: 'et-shut', textContent: '✕', ariaLabel: 'Вернуться на карту', onclick: close }),
-        el('h2', { textContent: rows.length ? 'Перед концом хода' : 'Все при деле' }),
-        rows.length > 0 && el('div', { className: 'et-rows' }, ...rows), seal);
+        el('h2', { textContent: 'Перед концом хода' }),
+        el('div', { className: 'et-rows' }, ...rows), seal);
       root.hidden = false;
       seal.focus({ preventScroll: true });
     },
