@@ -12,8 +12,11 @@
 .mk-have>.stop{color:var(--loss)}
 .mk-n{font-size:24px;line-height:1;text-align:center}
 /* Закрыто наукой: оттиск без краски */
-.mk.shut>:is(.mk-in,.mk-out){filter:grayscale(1) sepia(.35);opacity:.45}
-.mk.shut h3,.mk.shut small{color:#8a7650}
+/* Фильтр один и на самой картинке: вложенный в фильтр родителя у части браузеров не рисуется. */
+.mk.shut>:is(.mk-in,.mk-out)>.fig{filter:grayscale(1) sepia(.35);opacity:.6}
+.mk.shut .mk-about>:is(h3,small){color:#6b5a3a}
+.mk .tech{font-size:16px;white-space:nowrap}
+.mk-put{display:flex;align-items:center}
 /* Шкала (madeBar.ts): деление — закладка; золото — в плане, пустое — можно, штрих — держит труд или чужие приказы */
 .mtrack{position:relative;height:15px;border-radius:8px;background:#5f3c123d;box-shadow:inset 0 1px 3px #3c1e0080;cursor:pointer;touch-action:pan-y;user-select:none}
 .mtrack:focus-visible{outline:2px solid #8a5a16;outline-offset:3px}
@@ -25,30 +28,27 @@
 .mtrack .cut{left:calc(var(--at) / var(--max) * 100%);width:1px;border-radius:0;background:#6b430f59}
 
 .is-pc .mk-list{grid-template-rows:repeat(5,minmax(0,1fr));grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0 28px;margin-top:4px}
-.is-pc .mk{grid-template-columns:78px 14px 74px 162px 42px minmax(0,1fr) 42px;gap:0 5px}
+.is-pc .mk{grid-template-columns:78px 14px 62px minmax(0,1fr) auto;gap:0 5px}
 .is-pc .mk:nth-child(5n+1){border-top:0}
-.is-pc .mk-in>.fig{width:48px;height:48px}.is-pc .mk-in>.fig+.fig{margin-left:-17px}
-.is-pc .mk-out>.fig{width:74px;height:74px}
-.is-pc .mk-about{gap:3px;padding-left:4px}
-.is-pc .mk.shut{grid-template-columns:78px 14px 74px minmax(0,1fr) 156px}.is-pc .mk.shut>.tech{font-size:16px}
+.is-pc .mk-in>.fig{width:46px;height:46px}.is-pc .mk-in>.fig+.fig{margin-left:-16px}
+.is-pc .mk-out>.fig{width:62px;height:62px}
+.is-pc .mk-about{gap:3px;padding:0 8px 0 6px}
+.is-pc .mk-n{width:36px}
 
 .is-ph .plant{flex:none}
-.is-ph .mk{grid-template-columns:52px 9px 42px minmax(0,1fr) 42px 26px 42px;gap:0 3px;height:49px}
+.is-ph .mk{grid-template-columns:52px 9px 42px minmax(0,1fr) auto;gap:0 3px;height:49px}
 .is-ph .mk:first-child{border-top:0}
 .is-ph .mk-in>.fig{width:34px;height:34px}.is-ph .mk-in>.fig+.fig{margin-left:-15px}
 .is-ph .mk-out>.fig{width:42px;height:42px}
 .is-ph .mk-to{font-size:18px}.is-ph .mk-use{display:none}
-.is-ph .mk-about{gap:2px;padding-left:2px}
+.is-ph .mk-about{gap:2px;padding:0 5px 0 2px}
 .is-ph .mk-about>h3{font-size:15px}.is-ph .mk-about>small{font-size:13px}
 .is-ph .mtrack{height:12px}.is-ph .mtrack::before{content:"";position:absolute;inset:-14px 0}
-.is-ph .mk-n{font-size:21px}
-.is-ph .mk.shut{grid-template-columns:52px 9px 42px minmax(0,1fr) 126px}.is-ph .mk.shut>.tech{font-size:14px;gap:3px}.is-ph .mk.shut .tech>.ico{width:24px;height:24px}
+.is-ph .mk-n{width:28px;font-size:21px}
+.is-ph .mk .tech{font-size:15px;gap:3px}.is-ph .mk .tech>.ico{width:22px;height:22px}
 
-/* Производство: две колонки по сторонам сгиба, запасы рядом с выпуском. */
-.is-pc .plant .mk-list{gap:0 38px}
-.is-pc .plant .mk{grid-template-columns:66px 14px 60px 154px 42px minmax(0,1fr) 42px;gap:0 4px}
-.is-pc .plant .mk.shut{grid-template-columns:66px 14px 60px minmax(0,1fr) 145px}
-.is-pc .plant .mk-out>.fig{width:60px;height:60px}
-.plant .mk-about h3{color:#183c47}
+/* Две колонки по сторонам сгиба, с полем до края страницы. */
+.is-pc .plant .mk-list{gap:0 46px;padding:0 8px}
+.plant .mk:not(.shut) h3{color:#183c47}
 .plant .mk-have{font-weight:700}
 .plant .mtrack .fill{background:linear-gradient(#3e7182,#143748)}

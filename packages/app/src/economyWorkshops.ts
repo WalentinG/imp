@@ -1,4 +1,4 @@
-// «Завод»: строка на каждый рецепт — сырьё, товар, имя, для чего он, шкала делений (`madeBar.ts`), сколько есть и сколько можно, «−», число, «+». Закрытый наукой стоит на своём месте оттиском, с именем науки. Вид — plant.css.
+// «Завод»: строка на каждый рецепт — сырьё, товар, имя, для чего он, шкала делений (`madeBar.ts`), сколько есть и сколько можно, рядом вместе «−», число, «+». Закрытый наукой стоит в тех же колонках оттиском, имя науки — под его именем. Вид — plant.css.
 import { RECIPES, RECIPE_IDS, type Good, type RecipeId } from '@imp/rules/content';
 import { TECHNOLOGY, recipeOpen, type TechnologyState } from '@imp/rules/modules/technology';
 import { el } from './dom.ts';
@@ -44,8 +44,8 @@ export function workshops(scene: Scene): HTMLElement {
     // Стоп назван, только когда прибавить уже нельзя.
     const stop = !top ? 'нет сырья' : can > n ? '' : can >= top ? 'всё сырьё' : by === 'labor' ? 'нет труда' : 'сырьё занято';
     const have = Math.max(0, leftOf(seen, draft, me, RECIPES[id].output as Good));
-    return row(id, about(id, track, el('small', { className: 'mk-have' }, `есть ${have} · `, stop ? el('span', { className: can >= top && top ? '' : 'stop', textContent: stop }) : `можно ${can}`)), minus, shown, plus);
+    return row(id, about(id, track, el('small', { className: 'mk-have' }, `есть ${have} · `, stop ? el('span', { className: can >= top && top ? '' : 'stop', textContent: stop }) : `можно ${can}`)), el('span', { className: 'mk-put' }, minus, shown, plus));
   }
 
-  return el('div', { className: 'mk-list' }, ...RECIPE_IDS.map((id) => (open(id) ? working(id) : row(id, about(id), science(techThat((t) => t.recipe === id))))));
+  return el('div', { className: 'mk-list' }, ...RECIPE_IDS.map((id) => (open(id) ? working(id) : row(id, about(id, science(techThat((t) => t.recipe === id)))))));
 }
