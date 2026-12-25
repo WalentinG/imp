@@ -48,7 +48,7 @@ function spread(selector: string): string[] {
 function read(file: string, css: string): Sheets {
   const rules: Rule[] = [];
   const keyframes: { file: string; name: string }[] = [];
-  const text = css.replace(/\/\*[^]*?\*\//g, '').replace(/"[^"]*"|url\([^)]*\)/g, '""');
+  const text = css.replace(/\/\*[^]*?\*\//g, '').replace(/url\("[^"]*"\)|"[^"]*"|url\([^)]*\)/g, '""');
   const walk = (from: number, to: number, parents: readonly Rule[]): void => {
     for (let i = from; i < to; ) {
       let open = i;
