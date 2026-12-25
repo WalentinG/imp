@@ -54,6 +54,8 @@ export interface ForceCard {
   rows(party: Party, x: number, y: number, view: RowsView): HTMLElement[];
   /** Кто из названных отмечен: им и приказ, и «Пусть стоят». */
   marked(party: Party, names: readonly string[]): string[];
+  /** Отметить или снять одного: в книге войск. */
+  toggle(name: string): void;
   /** Отметить названных снова. */
   mark(names: readonly string[]): void;
 }
@@ -176,7 +178,8 @@ export function forceCard(actions: ForceActions): ForceCard {
   }
 
   const mark = (names: readonly string[]): void => names.forEach((name) => off.delete(name));
-  return { rows, marked, mark };
+  const toggle = (name: string): void => void (off.has(name) ? off.delete(name) : off.add(name));
+  return { rows, marked, toggle, mark };
 }
 
 /** «мушкетёры × 3, пикинёры». */

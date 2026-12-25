@@ -1,7 +1,7 @@
-// Панель выбранных полков или кораблей: кто пойдёт, четыре приказа, как в Imperialism II, и смелость флота (Щ24). Строки по видам под ней — `forceCard.ts`; на узком телефоне их место в книге.
+// Панель выбранных полков или кораблей: кто пойдёт, книга и четыре приказа, как в Imperialism II, роспуск и смелость флота (Щ24). Строки по видам под ней — `forceCard.ts`; на узком телефоне их место в книге.
 import { COURAGES, type Courage } from '@imp/rules/content';
 import { COURAGE_SAYS } from './courage.ts';
-import { el } from './dom.ts';
+import { button, el } from './dom.ts';
 import { titled } from './economyParts.ts';
 import { hpBar } from './forceTiles.ts';
 import { orderBar, type OrderButton } from './orderBar.ts';
@@ -17,6 +17,8 @@ export interface TroopFace {
   /** Средняя сила отмеченных, %. */
   readonly strength: number;
   readonly buttons: readonly OrderButton[];
+  /** Вопрос вместо кнопок: точно ли распустить. */
+  readonly sure: { readonly text: string; yes(): void; no(): void } | null;
   /** Смелость отмеченных кораблей; у них разная — `null`. У полков её нет. */
   readonly courage?: { readonly now: Courage | null; set(next: Courage): void };
   readonly shut: HTMLElement;
@@ -34,10 +36,10 @@ function braveBar({ now, set }: NonNullable<TroopFace['courage']>): HTMLElement 
   }));
 }
 
-export function troopPanel({ art, title, names, all, strength, buttons, courage, shut }: TroopFace, many: string): HTMLElement {
+export function troopPanel({ art, title, names, all, strength, buttons, sure, courage, shut }: TroopFace, many: string): HTMLElement {
   return el('div', { className: 'unit fbrief' },
     el('div', { className: 'face' }, art),
-    el('div', { className: 'say' }, el('h3', {}, el('span', { className: 'fwide', textContent: title }), el('span', { className: 'fthin', textContent: briefName(names, many) })), orderBar(...buttons)),
+    el('div', { className: 'say' }, el('h3', {}, el('span', { className: 'fwide', textContent: title }), el('span', { className: 'fthin', textContent: briefName(names, many) })), sure ? el('div', { className: 'sure' }, el('span', { textContent: sure.text }), button('Да', sure.yes, 'yes'), button('Нет', sure.no)) : orderBar(...buttons)),
     shut,
     el('div', { className: 'fline' },
       el('span', { className: 'bhp', title: `сила ${strength}%` }, hpBar(strength), el('b', { textContent: `${strength}%` }), el('small', { textContent: briefCount(names.length, all) })),

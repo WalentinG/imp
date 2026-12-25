@@ -23,7 +23,7 @@ export function bookSheet(): BookSheet {
   const shut = button('×', () => close(), 'tree-close');
   shut.title = shut.ariaLabel = 'Закрыть';
   const slot = el('div', { className: 'bk-slot' });
-  const sheet = el('div', { className: 'sheet', role: 'dialog', ariaModal: 'true' }, head, shut, slot);
+  const sheet = el('div', { className: 'sheet sh-win', role: 'dialog', ariaModal: 'true' }, head, shut, slot);
   const root = el('div', { className: 'tree-veil bk-veil', hidden: true }, sheet);
   let body: SheetBody | null = null;
   root.onclick = (event) => event.target === root && close();

@@ -9,6 +9,7 @@ import type { Draft } from './draft.ts';
 import { leftOf } from './economyLimits.ts';
 import { amount, figure, titled } from './economyParts.ts';
 import { regimentLock, regimentState, regimentStats, shipLock, shipStats, type Stat } from './forceFacts.ts';
+import { disbandButton, disbandForce } from './forceDisband.ts';
 import { healthTone } from './forceHealth.ts';
 import { plain } from './orderWords.ts';
 import { word } from './words.ts';
@@ -63,7 +64,7 @@ export interface DetailActions {
 }
 
 /** Кнопка улучшения: «▲ в …» с ценой; нельзя — бледная, касание говорит причину. Нет кнопки — строка, почему. */
-function better(seen: Game, me: PowerId, draft: Draft, toggle: Toggle | undefined, lock: string, kind: 'regiment' | 'ship', act: DetailActions): HTMLElement {
+export function better(seen: Game, me: PowerId, draft: Draft, toggle: Toggle | undefined, lock: string, kind: 'regiment' | 'ship', act: Pick<DetailActions, 'draft' | 'say'>): HTMLElement {
   if (!toggle) return el('small', { className: 'flock', textContent: `▲ ${lock}` });
   const able = toggle.on || toggle.verdict.ok;
   const why = toggle.verdict.ok ? '' : plain(toggle.verdict.reason);
@@ -85,7 +86,7 @@ export function regimentDetail(seen: Game, me: PowerId, draft: Draft, r: Regimen
     el('div', { className: 'fhead' }, el('b', { textContent: titled(word('regiment', r.kind)) }), el('small', { textContent: `${word('arm', REGIMENTS[r.kind].arm)} · ${state}` }), el('span', { className: 'fhp' }, `сила ${s.strength}%`)),
     stats(regimentStats(r.kind)),
     el('small', { className: 'fnote' }, `потери ${s.losses} · разбит при ${s.breaks} · медали `, el('em', { className: 'fmed', textContent: '★'.repeat(s.medals) || '—' }), ` из 4`),
-    el('div', { className: 'fdo' }, sleepButton(asleep, act), better(seen, me, draft, upgradeToggle(seen, me, draft, [r]), regimentLock(seen, me, r.kind), 'regiment', act)));
+    el('div', { className: 'fdo' }, sleepButton(asleep, act), better(seen, me, draft, upgradeToggle(seen, me, draft, [r]), regimentLock(seen, me, r.kind), 'regiment', act), disbandButton(() => act.draft(disbandForce(draft, me, 'regiments', [r.id])))));
 }
 
 /** Карточка корабля под плитками; куда плыть — касанием карты. */
@@ -95,5 +96,5 @@ export function shipDetail(seen: Game, me: PowerId, draft: Draft, ship: Ship, du
     el('div', { className: 'fhead' }, el('b', { textContent: titled(word('ship', ship.kind)) }), el('small', { textContent: `${word('shipClass', SHIPS[ship.kind].class)} · ${state}` }), el('span', { className: 'fhp' }, `корпус ${Math.max(0, 100 - ship.damage)}%`)),
     stats(shipStats(ship.kind)),
     el('small', { className: 'fnote', textContent: duty }),
-    el('div', { className: 'fdo' }, sleepButton(asleep, act), better(seen, me, draft, refitToggle(seen, me, draft, ship), shipLock(seen, me, ship), 'ship', act)));
+    el('div', { className: 'fdo' }, sleepButton(asleep, act), better(seen, me, draft, refitToggle(seen, me, draft, ship), shipLock(seen, me, ship), 'ship', act), disbandButton(() => act.draft(disbandForce(draft, me, 'ships', [ship.id])))));
 }

@@ -76,7 +76,7 @@ export function foodWindow(party: Party, go: FoodGo): HTMLElement {
     el('button', { type: 'button', className: 'fgo', title: 'Строитель поднимет пашню, пастбище или рыбный промысел', onclick: then(() => go.land('builder')) }, figure('units', 'builder'), 'Поднять пашню ›'),
     el('button', { type: 'button', className: 'fgo', title: 'Инженер проведёт дорогу: еда с клеток без пути доедет', onclick: then(() => go.land('engineer')) }, figure('units', 'engineer'), 'Дорога ›'));
 
-  const sheet = el('div', { className: 'sheet food', role: 'dialog', ariaModal: 'true', ariaLabel: 'Еда' },
+  const sheet = el('div', { className: 'sheet sh-win food', role: 'dialog', ariaModal: 'true', ariaLabel: 'Еда' },
     el('div', { className: 'f-head' }, figure('goods', 'grain'), el('h3', { textContent: 'Еда' }), el('small', { textContent: powerName(me) })),
     shut,
     cards,

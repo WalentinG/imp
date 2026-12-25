@@ -38,7 +38,7 @@ export function scienceCard(scene: ScienceScene, id: TechId, close: () => void):
   const say = state === 'known' ? 'Изучена' : state === 'shut' ? titled(waits(scene, id)) : project ? `${project.pay} за ход: ${forecast(project)}${project.help ? `, помощь держав +${project.help} в ход` : ''}` : start && 'reason' in start ? plain(start.reason) : '';
   const act = (text: string, go: () => void, look = 'sh-gold'): HTMLElement => button(text, () => (close(), go()), look);
   const shut = named(button('×', close, 'sci-x'), 'Закрыть');
-  const sheet = el('div', { className: 'sci-win', role: 'dialog', ariaModal: 'true', ariaLabel: nameOf(id) },
+  const sheet = el('div', { className: 'sh-win sci-win', role: 'dialog', ariaModal: 'true', ariaLabel: nameOf(id) },
     shut,
     el('div', { className: 'sci-top' }, techPicture(id), el('div', {}, el('h2', { textContent: nameOf(id) }), el('p', { textContent: titled(gives(id)) }), el('p', { className: project && project.turns !== null ? 'sci-state' : 'sci-state no', textContent: say })), state !== 'known' && cost(scene, id)),
     wise(scene, id),

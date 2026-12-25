@@ -13,7 +13,7 @@ export function unitWindow(name: string, art: HTMLElement): UnitWindow {
   const shut = el('button', { type: 'button', className: 'tree-close', title: 'Закрыть', ariaLabel: 'Закрыть', textContent: '×', onclick: close });
   const body = el('div', { className: 'card ubody' });
   const root = el('div', { className: 'tree-veil', onclick: (event: MouseEvent) => event.target === root && close() },
-    el('div', { className: 'sheet uwin', role: 'dialog', ariaModal: 'true', ariaLabel: name }, el('div', { className: 'uhead' }, art, el('h3', { textContent: name })), shut, body));
+    el('div', { className: 'sheet sh-win uwin', role: 'dialog', ariaModal: 'true', ariaLabel: name }, el('div', { className: 'uhead' }, art, el('h3', { textContent: name })), shut, body));
   root.onkeydown = (event) => event.key === 'Escape' && close();
   queueMicrotask(() => shut.focus());
   return { root, show: (...nodes) => void fill(body, ...nodes), close };

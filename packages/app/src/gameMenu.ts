@@ -19,7 +19,7 @@ export interface GameMenu {
 }
 
 export function gameMenu(actions: MenuActions): GameMenu {
-  const sheet = el('div', { className: 'sheet', role: 'dialog', ariaModal: 'true', ariaLabel: 'Меню партии' });
+  const sheet = el('div', { className: 'sheet sh-win', role: 'dialog', ariaModal: 'true', ariaLabel: 'Меню партии' });
   const root = el('section', { className: 'menu', hidden: true }, sheet);
   const close = (): void => void (root.hidden = true);
   root.onclick = (event) => event.target === root && close();

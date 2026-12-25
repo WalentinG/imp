@@ -92,7 +92,7 @@
 .sh-roll .sci-medal:not([aria-pressed=true])>i{filter:saturate(.7) brightness(.88)}
 /* Окно науки */
 .sci-veil{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:#140a0499}
-.sci-win{position:relative;width:680px;max-height:78%;padding:26px 34px;border-radius:5px;background:#f8edcb url(art/shell/parch.webp) 50%/cover;background-blend-mode:soft-light;box-shadow:0 0 0 2px #6e430c,0 0 0 8px #d8a640,0 0 0 9px #fbe3a0,0 0 0 11px #6e430c,0 18px 50px #000b;overflow:auto}
+.sci-win{position:relative;width:680px;max-height:78%;padding:26px 34px;overflow:auto}
 .sci-win>.sci-x{position:absolute;right:6px;top:4px;width:42px;height:42px;font-size:32px}
 .sci-top{display:flex;align-items:center;gap:22px;padding-right:26px;--pic:116px}.sci-top>div{flex:1}.sci-win h2{margin:0;font:700 29px/1.05 var(--sc)}.sci-win p{margin:6px 0 0;font-size:18px}.sci-win .sci-state{color:var(--gain);font-weight:700}.sci-win .sci-state.no{color:var(--loss)}
 .sci-win .sci-cost{min-width:112px}.sci-win .sci-cost>.sci-price{font-size:30px}.sci-win .sci-less{max-width:none}.sci-win .sci-less>small{font-size:17px}

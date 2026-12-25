@@ -6,7 +6,7 @@ export type Section = 'riches' | 'production' | 'works' | 'market' | 'science' |
 const ORDERS: Readonly<Record<string, Section>> = {
   produce: 'production', recruit: 'production', train: 'production', hire: 'production',
   trade: 'market', research: 'science',
-  enlist: 'forces', build: 'forces', march: 'forces', attack: 'forces', sail: 'forces', mission: 'forces', upgrade: 'forces', refit: 'forces', disband: 'forces', sleep: 'forces', wake: 'forces',
+  enlist: 'forces', build: 'forces', march: 'forces', attack: 'forces', sail: 'forces', mission: 'forces', upgrade: 'forces', refit: 'forces', disband: 'forces', demob: 'forces', scrap: 'forces', sleep: 'forces', wake: 'forces',
   consulate: 'countries', embassy: 'countries', join: 'countries', pact: 'countries', war: 'countries', peace: 'countries', ally: 'countries', leave: 'countries', aid: 'countries',
 };
 

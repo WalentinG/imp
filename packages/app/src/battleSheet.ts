@@ -64,7 +64,7 @@ function scale(a: Side, d: Side): HTMLElement | null {
 
 /** Лист боя; `toMap` — перейти на клетку области (нет клетки — кнопки нет), `back` — закрыть лист; `kicker` — строка над именем области. */
 export function battleSheet(view: BattleView, back: () => void, toMap: (() => void) | null, kicker = `Бой за область · ${view.rounds ? roundsWord(view.rounds) : 'без боя'}`): HTMLElement {
-  const sheet = el('div', { className: `sheet ${view.role}`, role: 'dialog', ariaLabel: `Бой за область ${view.place}` },
+  const sheet = el('div', { className: `sheet sh-win ${view.role}`, role: 'dialog', ariaLabel: `Бой за область ${view.place}` },
     el('div', { className: 'b-top' }, el('small', { textContent: kicker }), el('h3', { textContent: view.place }),
       el('p', { className: `b-verdict${view.bad ? ' bad' : view.role === 'watched' ? '' : ' good'}`, textContent: view.verdict }),
       el('button', { type: 'button', className: 'b-shut', textContent: '×', title: 'Закрыть', ariaLabel: 'Закрыть', onclick: back })),

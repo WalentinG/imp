@@ -22,7 +22,7 @@ const BY_RESOURCE: Readonly<Record<string, Sound>> = {
 /** Звук приказа по его имени; `improve` решает клетка. */
 const BY_ORDER: Readonly<Record<string, Sound>> = {
   prospect: 'pick', road: 'hoe', rail: 'rail', port: 'hammer', fort: 'hammer', town: 'hammer',
-  move: 'steps', buy: 'coins', sleep: 'sleep', wake: 'wake', disband: 'cancel',
+  move: 'steps', buy: 'coins', sleep: 'sleep', wake: 'wake', disband: 'cancel', demob: 'cancel', scrap: 'cancel',
   hire: 'coins', recruit: 'coins', train: 'coins', enlist: 'coins', trade: 'coins', aid: 'coins',
   produce: 'anvil', build: 'hammer', upgrade: 'hammer', refit: 'hammer', research: 'quill',
   consulate: 'seal', embassy: 'seal', join: 'seal', pact: 'seal', ally: 'seal', leave: 'seal',

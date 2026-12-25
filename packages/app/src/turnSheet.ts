@@ -24,7 +24,7 @@ export interface TurnSheet {
 }
 
 export function turnSheet(): TurnSheet {
-  const letter = el('div', { className: 'et-letter', role: 'dialog', ariaModal: 'true', ariaLabel: 'Конец хода' });
+  const letter = el('div', { className: 'sh-win et-letter', role: 'dialog', ariaModal: 'true', ariaLabel: 'Конец хода' });
   const root = el('section', { className: 'endturn', hidden: true }, letter);
   const close = (): void => void (root.hidden = true);
   root.onclick = (event) => event.target === root && close();

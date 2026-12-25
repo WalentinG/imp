@@ -13,6 +13,8 @@ import { drop, put, rouse, seenOf, type Draft } from './draft.ts';
 import { draftMarks } from './draftMarks.ts';
 import { courageOf, withCourage } from './courage.ts';
 import { forceCard } from './forceCard.ts';
+import { disbandForce } from './forceDisband.ts';
+import { forceBook } from './forceWindow.ts';
 import { regimentHealth, shipHealth } from './forceHealth.ts';
 import { forceStops, waitingAt, type Stop } from './forceQueue.ts';
 import { braved, byZone, forceOrderOf, forcesAt, putForce, whole, type Key, type Point } from './forceOrders.ts';
@@ -161,9 +163,10 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
   /** Приказ отдан — очередь идёт к следующему; никого не осталось — выбор снимается. */
   function give(order: Order): void {
     actions.draft(put(party.draft, order));
-    if (others()) return next();
-    close();
+    onward();
   }
+  /** К следующему ждущему; никого не осталось — выбор снимается. */
+  const onward = (): void => (others() ? next() : close());
 
   /** Приказ полкам или кораблям отдан или отменён. Остановка с приказом — очередь идёт дальше. Ждать некому, а на клетке карточки их больше нет — она идёт за ними: там виден приказ и его отмена. */
   function orderForces(draft: Draft): void {
@@ -195,16 +198,23 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
   /** Отмеченные спят, пока их не разбудят. Кто ещё ждёт на этой остановке, отмечен заново; никого — очередь идёт дальше. */
   function stay(stop: Stop, names: readonly string[]): void {
     force.mark(stop.names);
-    actions.sleep([...party.asleep, ...names]);
-    if (!waits(stop) && others()) next();
+    actions.sleep([...new Set([...party.asleep, ...names])]);
+    if (!waits(stop)) onward();
   }
 
   /** Готовы: отмеченные стоят этот ход, а в новом снова ждут. */
   function done(stop: Stop, names: readonly string[]): void {
     force.mark(stop.names);
+    if (names.some((name) => asleep.has(name))) actions.sleep(party.asleep.filter((name) => !names.includes(name)));
     rest(names);
-    if (!waits(stop) && others()) next();
+    if (!waits(stop)) onward();
   }
+
+  /** Кому кнопки панели: ждущие, а если выбрали спящих или готовых — они: их можно снова уложить или послать. */
+  const handled = (stop: Stop): string[] => {
+    const idle = idleAt(stop);
+    return force.marked(party, idle.length ? idle : stop.names.filter((name) => !forceOrderOf(party.draft, stop.key, name)));
+  };
 
   /** Войска клетки разделами: корабли, потом полки; свой город — и пустые разделы с «Нанять ›». */
   function troopRows({ x, y }: Point, town: { port: boolean } | undefined): HTMLElement[] {
@@ -274,17 +284,20 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     const fleet = key === 'ships' ? (now?.key === 'ships' ? now.list : all.ships.list) : [];
     const levels = new Set(fleet.map((s) => courageOf(party.draft, s, berth)));
     const book = (): void => {
-      win = unitWindow(key === 'ships' ? 'Корабли' : 'Полки', troopArt(key, kind));
+      win = unitWindow(key === 'ships' ? 'Флот' : 'Гарнизон', troopArt(key, kind));
       document.body.append(win.root);
       render();
     };
     return troopPanel({
-      art: troopArt(key, kind), title: key === 'ships' ? 'Флот' : 'Гарнизон', names: list.map((t) => troopName(key, t.kind)), all: all[key].list.length, strength, shut: cross(),
+      art: troopArt(key, kind), title: key === 'ships' ? 'Флот' : 'Гарнизон',
+      sure: asking && now ? { text: `Распустить${list.length > 1 ? ` всех отмеченных: ${list.length}` : ''}? Затраты не вернут`, yes: () => ((asking = false), actions.draft(disbandForce(party.draft, party.me, key, list.map(({ id }) => id)))), no: () => ((asking = false), render()) } : null,
+      names: list.map((t) => troopName(key, t.kind)), all: all[key].list.length, strength, shut: cross(),
       buttons: [
         { name: 'tome', label: key === 'ships' ? 'Книга флота: каждый корабль, улучшение' : 'Книга гарнизона: каждый полк, улучшение', go: book },
+        { name: 'disband', label: list.length > 1 ? `Распустить: ${list.length}` : 'Распустить', go: now ? () => ((asking = true), render()) : null },
         { name: 'next', label: left ? `Следующий, ждут приказа: ${left}` : 'Больше никто не ждёт', go: left ? next : null, count: left },
         { name: 'done', label: 'Готовы: стоят этот ход', go: stop && still.length ? () => done(stop, still) : null },
-        { name: 'stay', label: 'Спать: обороняют место и не ждут приказа, пока не разбудят', go: stop && still.length ? () => stay(stop, still) : null },
+        { name: 'stay', label: still.length && still.every((name) => asleep.has(name)) ? 'Спать дальше' : 'Спать: обороняют место и не ждут приказа, пока не разбудят', go: stop && still.length ? () => stay(stop, still) : null },
       ],
       ...(fleet.length && {
         courage: {
@@ -337,7 +350,7 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
       return [panel];
     }
     const [left, stop] = [others(), stopHere()];
-    const still = stop ? force.marked(party, idleAt(stop)) : [];
+    const still = stop ? handled(stop) : [];
     // Над списком войск: у большого флота он длиннее карточки.
     const calls = (): HTMLElement | null => (left || still.length ? el('div', { className: 'does' },
       still.length > 0 && brass('stay', 'Спать: не ждать приказа, пока не разбудят', () => stay(stop!, still)),
@@ -406,7 +419,8 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     root.classList.toggle('lone', !picked && !chosen);
     fill(root, ...body());
     if (win && !(win.root.isConnected && key && picked)) (win.close(), (win = null));
-    win?.show(...troopRows(picked!, undefined));
+    const book = win && here();
+    if (book) win!.show(...forceBook({ party, seen, going: going()?.list.map(({ id }) => id) ?? [], draft: orderForces, toggle: (name) => (force.toggle(name), render()), say: (text) => ((said = text), render()) }, book.key, book[book.key].list), said ? line(said, 'note') : null);
     actions.menu(question && tapMenu(seen, party.draft, party.me, question.at, question.answer, order, supply));
     actions.waiting(ready().length);
   }
