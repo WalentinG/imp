@@ -21,6 +21,9 @@ const kindOf = (id: unknown): string => String(id).split('-').at(-2) ?? String(i
 const BRIEF: Readonly<Record<string, (d: Data, where: (cell: unknown) => string, good: (cell: unknown) => string) => Brief>> = {
   'civilians/improved': (d, where, good) => ({ what: good(d.cell) ? `Улучшено: ${good(d.cell)}` : 'Клетка улучшена', about: [`уровень ${d.level}`, where(d.cell)].filter(Boolean).join(', ') }),
   'civilians/roadBuilt': (d, where) => ({ what: 'Дорога построена', about: where(d.from) }),
+  'civilians/railBuilt': (d, where) => ({ what: 'Рельсы проложены', about: where(d.from) }),
+  'civilians/townUpgraded': (d, where) => ({ what: 'Город улучшен', about: where(d.cell) }),
+  'civilians/disbanded': (d) => ({ what: 'Отряд распущен', about: word('unit', kindOf(d.unit)) }),
   'civilians/portBuilt': (d, where) => ({ what: 'Порт построен', about: where(d.cell) }),
   'civilians/fortBuilt': (d, where) => ({ what: 'Форт построен', about: [`уровень ${d.level}`, where(d.cell)].filter(Boolean).join(', ') }),
   'civilians/surveyed': (d, where) => ({ what: d.found ? `Найдено: ${word('good', d.found)}` : 'Разведка: руды нет', about: where(d.cell) }),
