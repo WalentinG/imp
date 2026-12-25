@@ -1,11 +1,11 @@
-// «Нужно в ход» — одно и то же на «Хозяйстве» и «Перевозке», как в оригинале: сколько еды и роскоши съедят за ход, только значки и числа. Не хватает — число красное; склад и привоз — в «горячем тексте», касание открывает окно «Еда». Вид — food.css.
+// «Нужно в ход» — одно и то же на «Хозяйстве» и «Перевозке», как в оригинале: сколько еды и роскоши съедят за ход, только значки и числа. Не хватает — число красное; склад и привоз — в «горячем тексте», касание открывает «Кто что ест». Вид — food.css.
 import type { Game, PowerId } from '@imp/rules';
 import { FOODS } from '@imp/rules/content';
 import { button, el } from './dom.ts';
 import type { Draft } from './draft.ts';
 import { figure, titled } from './economyParts.ts';
 import { EATERS, foodBudget } from './foodBudget.ts';
-import { luxuryOf } from './foodLands.ts';
+import { luxuryOf } from './luxury.ts';
 import { named } from './shellParts.ts';
 import { word } from './words.ts';
 

@@ -126,7 +126,6 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
   /** Строка письма ведёт туда, где это исправляют. */
   const fix = (to: IdleSpot['to']): void => {
     if (to === 'yard') return hire('Флот');
-    if (to === 'food') return openFood();
     if (typeof to === 'string' && to !== 'capital') return open(to === 'holds' ? 'Перевозка' : placeOf(to));
     const at = to === 'capital' ? capital(last) : to;
     open('Карта');

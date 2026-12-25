@@ -34,7 +34,7 @@ export interface IdleSpot {
   /** Сколько простаивает, голодает или уйдёт в долг. */
   readonly count?: number;
   /** Куда ведёт касание: вкладка игры, «верфь» в «Найме», деление трюмов на «Перевозке», окно «Еда», столица или место на карте. */
-  readonly to: 'Хозяйство' | 'Рынок' | 'Наука' | 'Страны' | 'yard' | 'holds' | 'food' | 'capital' | Point;
+  readonly to: 'Хозяйство' | 'Рынок' | 'Наука' | 'Страны' | 'yard' | 'holds' | 'capital' | Point;
 }
 
 const SPENT: Readonly<Record<Held, Exclude<IdleSpot['to'], Point>>> = { science: 'Наука', market: 'Рынок', countries: 'Страны', other: 'Хозяйство' };
@@ -71,9 +71,9 @@ export function idleSpots(party: Party): IdleSpot[] {
 
   const { hungry, lasts } = foodBudget(seen, draft, me);
   const starving = EATERS.reduce((n, who) => n + hungry[who], 0);
-  if (starving) spots.push({ id: 'hungry', sign: 'fig:goods/grain', title: 'Не хватит еды', count: starving, to: 'food' });
+  if (starving) spots.push({ id: 'hungry', sign: 'fig:goods/grain', title: 'Не хватит еды', count: starving, to: 'holds' });
   // Этот ход сыты, а на следующий запаса уже не хватит.
-  else if (lasts !== null && lasts <= 1) spots.push({ id: 'food', sign: 'fig:goods/grain', title: 'Еда кончается', to: 'food' });
+  else if (lasts !== null && lasts <= 1) spots.push({ id: 'food', sign: 'fig:goods/grain', title: 'Еда кончается', to: 'holds' });
 
   const home = seen.board.cells[capitalOf(seen.state.modules[POLITICS] as PoliticsState, me)]?.province;
   if (!spots.some((s) => s.province === home) && openCapital(party)) spots.push({ id: 'capital', sign: 'arm:lineInfantry', title: 'Столица без защиты', to: 'capital' });
