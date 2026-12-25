@@ -58,8 +58,8 @@ function weakSpots(party: Party): IdleSpot[] {
   const shown = weak.length > 4 ? weak.slice(0, 3) : weak;
   const rest = weak.slice(shown.length);
   return [
-    ...shown.map((t): IdleSpot => ({ id: 'threat', province: t.province, sign: t.near ? `fig:regiments/${t.regiment}` : `fig:ships/${t.ship}`, title: `${fateWord(t)}: ${t.name}`, note: threatForce(t), to: t.town! })),
-    ...(rest.length ? [{ id: 'threat', sign: `fig:regiments/${rest[0]!.regiment ?? 'levies'}`, title: 'Не устоят ещё', count: rest.length, to: rest[0]!.town! } as const] : []),
+    ...shown.map((t): IdleSpot => ({ id: 'threat', province: t.province, sign: 'deed:war', title: `${fateWord(t)}: ${t.name}`, note: threatForce(t), to: t.town! })),
+    ...(rest.length ? [{ id: 'threat', sign: 'deed:war', title: 'Не устоят ещё', count: rest.length, to: rest[0]!.town! } as const] : []),
   ];
 }
 

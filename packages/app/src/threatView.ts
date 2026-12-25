@@ -1,35 +1,33 @@
-// Окно «Угроза» после новостей: на какие области могут напасть в этот ход и устоят ли они; ниже — кто без войны подошёл к границе. Нечего сказать — окна нет.
+// «Угроза» после новостей: стол полководца, на нём карта похода (`threatScene.ts`); областей несколько — ярлыки под картой, первой самая слабая. Нечего сказать — окна нет.
 // Содержание — threats.ts, вид — threat.css.
-import { el } from './dom.ts';
+import { el, fill } from './dom.ts';
 import type { Point } from './forceOrders.ts';
-import { flagImg, signOf } from './signView.ts';
-import { arrivals, fateWord, guardWords, threatForce, threats, type Threat } from './threats.ts';
 import type { Party } from './party.ts';
-import { regimentsWord } from './battleView.ts';
-import { powerName } from './words.ts';
+import { stagesOf, threatScene } from './threatScene.ts';
+import { arrivals, threats } from './threats.ts';
 
 /** `look` — закрыть и показать место на карте; `done` — закрыть. */
 export function threatView(party: Party, look: (at: Point) => void, done: () => void): HTMLElement | null {
-  const [danger, came] = [threats(party), arrivals(party)];
-  if (!danger.length && !came.length) return null;
+  const stages = stagesOf(threats(party), arrivals(party));
+  if (!stages.length) return null;
   const close = (then: () => void): void => (veil.remove(), then());
-  const row = (foes: readonly string[], sign: string, name: string, lines: readonly string[], town: Point | undefined, fate?: string, falls = false): HTMLElement =>
-    el('button', { type: 'button', className: `th-row${falls ? ' falls' : ''}`, onclick: () => close(town ? () => look(town) : done) },
-      el('i', {}, signOf(sign), el('span', {}, ...foes.map(flagImg))),
-      el('span', {}, el('b', { textContent: name }), ...lines.map((text) => el('small', { textContent: text }))),
-      fate === undefined ? null : el('em', { textContent: fate }));
-  const veil = el('div', { className: 'threat' }, el('div', { className: 'sh-win th-sheet', role: 'dialog', ariaModal: 'true', ariaLabel: danger.length ? 'Угроза нападения' : 'Войска у границы' },
-    el('header', { className: danger.length ? 'th-head' : 'th-head calm' }, el('h2', { textContent: danger.length ? 'Угроза нападения' : 'Войска у границы' }), el('p', { textContent: danger.length ? 'Враг может ударить в конце этого хода' : 'Войны нет: этим ходом не нападут' })),
-    el('div', { className: 'th-rows' },
-      // Строка на область: ответ — по самому опасному врагу, он в списке первый.
-      ...[...new Set(danger.map((t) => t.province))].map((province) => {
-        const all = danger.filter((t) => t.province === province);
-        const [t] = all as [Threat, ...Threat[]];
-        return row(all.map((o) => o.foe), t.ship && !t.near ? `fig:ships/${t.ship}` : `fig:regiments/${t.regiment}`, t.name, [...all.map(threatForce), guardWords(t)], t.town, fateWord(t), t.falls);
-      }),
-      danger.length > 0 && came.length > 0 && el('h3', { textContent: 'Подошли к границе, войны нет' }),
-      ...came.map((t) => row([t.foe], `fig:regiments/${t.regiment}`, t.name, [`${powerName(t.foe)}: ${regimentsWord(t.near)}`], t.town))),
-    el('button', { type: 'button', className: 'th-go', textContent: 'Понятно', onclick: () => close(done) })));
+  const act = (text: string, className: string, onclick: () => void): HTMLElement => el('button', { type: 'button', className, textContent: text, onclick });
+  const [title, field, tabs] = [el('p', { className: 'th-title' }), el('div', { className: 'th-field' }), el('div', { className: 'th-tabs' })];
+  const show = (at: number): void => {
+    const stage = stages[at]!;
+    title.textContent = stage.tone === 'calm' ? 'Чужие войска у границы' : 'Враг может ударить этим ходом';
+    fill(field, threatScene(stage));
+    if (stages.length > 1) fill(tabs, ...stages.map((s, i) => {
+      const b = act(s.name, `th-tab ${s.tone}${i === at ? ' on' : ''}`, () => show(i));
+      b.ariaLabel = `${s.name}: ${s.fate.toLowerCase()}`;
+      return b;
+    }));
+    go.onclick = () => close(stage.town ? () => look(stage.town!) : done);
+  };
+  const go = act('На карту', 'th-go', done);
+  const veil = el('div', { className: 'threat' }, el('div', { className: 'th-desk', role: 'dialog', ariaModal: 'true', ariaLabel: 'Угроза нападения' },
+    title, field, tabs, el('div', { className: 'th-acts' }, go, act('Понятно', 'th-go main', () => close(done)))));
+  show(0);
   veil.onkeydown = (e) => void (e.key === 'Escape' && close(done));
   return veil;
 }

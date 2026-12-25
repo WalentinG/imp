@@ -1,6 +1,6 @@
 // Угрозы: на какие области игрока враг может напасть в конце этого хода — по суше из соседних областей (Ч1) и с кораблей, которые уже держат высадку (Щ42).
 // Полки и форты видны всем (Ъ5), поэтому шанс устоять считает движок (`odds.ts`): враг бьёт всем, что может. DOM нет.
-import type { PowerId } from '@imp/rules';
+import type { Game, PowerId } from '@imp/rules';
 import { borders } from '@imp/rules/board';
 import type { RegimentKind, ShipKind } from '@imp/rules/content';
 import { ARMY, isBroken, type ArmyState, type Marched, type Regiment } from '@imp/rules/modules/army';
@@ -20,6 +20,12 @@ import type { Party } from './party.ts';
 import { provinceCell, provinceName } from './places.ts';
 import { powerName } from './words.ts';
 
+/** Рисунок города: своя столица державы, прочие — город; стены — по форту. */
+export interface City {
+  readonly kind: string;
+  readonly fort: number;
+}
+
 export interface Threat {
   readonly foe: PowerId;
   readonly province: number;
@@ -30,6 +36,10 @@ export interface Threat {
   readonly near: number;
   /** Корабли с высадкой у этой области. */
   readonly landing: Landing | null;
+  /** Виды полков у границы и своих в городе, сильные впереди. */
+  readonly army: readonly RegimentKind[];
+  readonly guard: readonly RegimentKind[];
+  readonly city: City;
   readonly regiment: RegimentKind | undefined;
   readonly ship: ShipKind | undefined;
   /** Свои целые полки там после приказов черновика и форт. */
@@ -48,13 +58,38 @@ export interface Arrival {
   readonly name: string;
   readonly town: Point | undefined;
   readonly near: number;
-  readonly regiment: RegimentKind | undefined;
+  readonly army: readonly RegimentKind[];
+  readonly guard: readonly RegimentKind[];
+  readonly city: City;
 }
 
 /** С такого шанса врага область под угрозой и с такого почти наверняка падёт. */
 const [RISKY, DOOMED] = [15, 85];
 /** Чем кончится удар, словом. */
 export const fateWord = ({ risk }: Pick<Threat, 'risk'>): string => (risk >= DOOMED ? 'Не устоит' : risk >= RISKY ? 'Может пасть' : 'Устоит');
+
+const CAPITALS: Readonly<Record<string, string>> = { Lisbon: 'portugal', Madrid: 'spain', London: 'england', Paris: 'france', Amsterdam: 'holland', Stockholm: 'sweden' };
+
+function cityOf({ board, state }: Game, province: number): City {
+  const land = state.modules[CIVILIANS] as CiviliansState;
+  const town = board.towns.find((t) => t.province === province);
+  if (!town) return { kind: 'town', fort: 0 };
+  return { kind: CAPITALS[town.name] ? `capital-${CAPITALS[town.name]}` : land.towns.includes(town.cell) ? 'town-up' : 'town', fort: fortOf(land, town.cell) };
+}
+
+/** Виды полков, сильнейшие первыми. */
+function kindsOf(regiments: readonly Regiment[]): RegimentKind[] {
+  const rest = [...regiments];
+  const out: RegimentKind[] = [];
+  while (rest.length) out.push(rest.splice(rest.findIndex((r) => r.kind === strongestRegiment(rest)), 1)[0]!.kind);
+  return out;
+}
+
+/** Свои целые полки области после приказов черновика. */
+function guardOf(seen: Game, { me, draft }: Party, province: number): Regiment[] {
+  const { town, cells } = seen.board.provinces.get(province)!;
+  return forcesAt(seen, me, seen.board.cells[town ?? cells[0]!]!, draft).regiments.filter((r) => !isBroken(r));
+}
 
 function scene(party: Party) {
   const { me } = party;
@@ -106,6 +141,9 @@ export function threats(party: Party): Threat[] {
         town: provinceCell(seen, me, province),
         near: near.length,
         landing,
+        army: kindsOf(near),
+        guard: kindsOf(guardOf(seen, party, province)),
+        city: cityOf(seen, province),
         regiment: strongestRegiment(near),
         ship: landing?.kind,
         ours: ours.filter((r) => !isBroken(r)).length,
@@ -129,7 +167,7 @@ export function arrivals(party: Party): Arrival[] {
     const fresh = fit.filter((r) => r.owner === foe && came.has(r.id));
     return mine.flatMap((province): Arrival[] => {
       const near = fresh.filter((r) => borders(seen.board, r.province, province));
-      return near.length ? [{ foe, province, name: provinceName(seen, me, province), town: provinceCell(seen, me, province), near: near.length, regiment: strongestRegiment(near) }] : [];
+      return near.length ? [{ foe, province, name: provinceName(seen, me, province), town: provinceCell(seen, me, province), near: near.length, army: kindsOf(near), guard: kindsOf(guardOf(seen, party, province)), city: cityOf(seen, province) }] : [];
     });
   });
 }
@@ -137,6 +175,3 @@ export function arrivals(party: Party): Arrival[] {
 /** «Испания: у границы 3 полка, с моря до 6». */
 export const threatForce = ({ foe, near, landing }: Threat): string =>
   `${powerName(foe)}: ${[near && `у границы ${regimentsWord(near)}`, landing && `с моря до ${landing.room}${near ? '' : ' полков'}`].filter(Boolean).join(', ')}`;
-
-/** «Ваших 2 полка, форт 1». */
-export const guardWords = ({ ours, fort }: Threat): string => [ours ? `Ваших там ${regimentsWord(ours)}` : 'Ваших полков там нет', fort && `форт ${fort}`].filter(Boolean).join(', ');
