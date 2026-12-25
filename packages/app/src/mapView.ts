@@ -10,6 +10,7 @@ import { aimCursor } from './aimCursor.ts';
 import { drawHover, drawMarks, drawWaiting, veilPath, type Marks } from './mapMarks.ts';
 import { miniMap } from './miniMap.ts';
 import { beatWorkers, drawWorkers, posed } from './workers.ts';
+import { zoomFor } from './shipZoom.ts';
 import type { Menu } from './tapMenu.ts';
 import { clearOf, freeMiddle, type Box } from './mapRoom.ts';
 
@@ -113,6 +114,27 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
   const shift = (dx: number, dy: number): void => {
     const y = (canvases.clientHeight / 2 - dy - at.top) / at.cell - 0.5;
     map?.look((canvases.clientWidth / 2 - dx - at.left) / at.cell - 0.5 - (y & 1) / 2, y);
+    // Новую камеру карта сообщит только со следующим кадром, а следующий сдвиг может прийти раньше.
+    at = { ...at, left: at.left + dx, top: at.top + dy };
+  };
+  /** Сторона клетки до выбора корабля; `null` — карта не отдалена. */
+  let land: number | null = null;
+  /** Масштаб под выбранного (`shipZoom.ts`); сам он остаётся на том же месте экрана. */
+  const rescale = (): void => {
+    const { chosen } = marks;
+    if (!map || !placed || !chosen) return;
+    const next = zoomFor(chosen.kind, at.cell, land);
+    land = next.land;
+    const k = next.cell / at.cell;
+    if (Math.abs(k - 1) < 0.01) return;
+    const [w, h] = [canvases.clientWidth, canvases.clientHeight];
+    const spot = (): [number, number] => [at.left + around(chosen.x + (chosen.y & 1) / 2 + 0.5, (w / 2 - at.left) / at.cell, round) * at.cell, at.top + (chosen.y + 0.5) * at.cell];
+    const [x, y] = spot();
+    map.zoomBy(k);
+    at = { left: w / 2 + (at.left - w / 2) * k, top: h / 2 + (at.top - h / 2) * k, cell: next.cell };
+    if (x < 0 || y < 0 || x > w || y > h) return;
+    const [nx, ny] = spot();
+    shift(x - nx, y - ny);
   };
 
   let menu: Menu | null = null;
@@ -132,6 +154,8 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
   let drawn: Camera | null = null;
   /** Камера сдвинулась: отметки и рамка мини-карты едут за ней. */
   const follow = (camera: Camera): void => {
+    // Никто не выбран, а масштаб сменил сам игрок: прежний возвращать незачем.
+    if (!marks.chosen && Math.abs(camera.cell / at.cell - 1) > 0.01) land = null;
     at = camera;
     hang();
     const [dx, dy] = drawn ? [at.left - drawn.left, at.top - drawn.top] : [0, 0];
@@ -156,6 +180,7 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
       if (Math.hypot(x - w / 2, y - h / 2) > 1) return shift(x - w / 2, y - h / 2);
     }
     placed = true;
+    rescale();
     if (wanted) focus(...wanted);
   };
   const focus = (x: number, y: number, onlyHidden = false): void => {
@@ -325,6 +350,7 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
       if (map && bare && last && JSON.stringify(marks.sleeping ?? []) !== naps) showBoard(map, bare, last);
       aimed = null;
       pen();
+      rescale();
     },
     show(game, me, draft) {
       const same = last?.game === game && last.me === me;

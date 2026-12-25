@@ -69,7 +69,7 @@ export interface CellCard {
   look(x: number, y: number): void;
   /** Выбрать свой отряд этого вида — сперва ждущего приказа — и поставить карту на нём; нет такого — ничего. */
   call(kind: string): void;
-  /** Кто ждёт приказа — лицами, в порядке прошлого хода: касание выбирает его и ставит карту на нём. */
+  /** Кто ждёт приказа — лицами, в порядке ходов: касание выбирает его и ставит карту на нём. */
   waiters(): Waiter[];
   show(party: Party): void;
 }
@@ -143,9 +143,9 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
   const ownTown = (id: number): boolean => seen.board.towns.some((t) => t.cell === id) && (seen.state.modules[POLITICS] as PoliticsState).owners[seen.board.cells[id]!.province] === party.me;
   const current = (): string | undefined => chosen ?? stopHere()?.id;
   type Move = Parameters<typeof visit>[1];
-  /** Все, кому можно дать приказ, в порядке прошлого хода игрока; новые — в конце: отряды, полки, корабли. */
+  /** Все, кому можно дать приказ, по видам, см. `rhythm.ts`: отряды, полки, корабли. */
   const everyone = (): { id: string; names: readonly string[]; go(move?: Move): void }[] =>
-    inRhythm([...own().map((u) => ({ id: u.id, names: [u.id], go: (move?: Move) => choose(u, move) })), ...stops.map((s) => ({ id: s.id, names: s.names, go: (move?: Move) => visit(s, move) }))], party.rhythm);
+    inRhythm([...own().map((u) => ({ id: u.id, kind: u.kind, names: [u.id], go: (move?: Move) => choose(u, move) })), ...stops.map((s) => ({ id: s.id, kind: s.key === 'ships' ? 'fleet' : 'army', names: s.names, go: (move?: Move) => visit(s, move) }))], party.rhythm);
   /** Кто ждёт приказа. */
   const ready = (): string[] => [...queue(), ...stops.filter(waits)].map(({ id }) => id);
   /** Сколько ждут, кроме того, кто в карточке. */
@@ -244,7 +244,7 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
   const troopArt = (key: Key, kind: string): HTMLElement =>
     key === 'ships' ? figure('ships', kind, `ship:${SHIPS[kind as keyof typeof SHIPS].class}`) : figure('regiments', kind, `arm:${REGIMENTS[kind as keyof typeof REGIMENTS].arm}`);
   const troopName = (key: Key, kind: string): string => word(key === 'ships' ? 'ship' : 'regiment', kind);
-  /** Свободный режим: кто ждёт приказа — фигурами в порядке прошлого хода, кто спит или стоит — строкой. */
+  /** Свободный режим: кто ждёт приказа — фигурами в порядке ходов, кто спит или стоит — строкой. */
   function waiters(): Waiter[] {
     const list = ready();
     return everyone().filter(({ id }) => list.includes(id)).map(({ id, go }) => {
@@ -537,7 +537,7 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
       resting = new Set(now.resting);
       asleep = new Set(now.asleep);
       if (!fresh) return render();
-      // Новый ход: первый ждущий уже выбран, как в оригинале, — тот, с кого игрок начал прошлый ход; карта сразу на нём.
+      // Новый ход: первый ждущий уже выбран, как в оригинале, ; карта сразу на нём.
       stops = forceStops(now.game, now.me);
       [picked, armed, question] = [null, false, null];
       const list = ready();

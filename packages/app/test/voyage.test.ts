@@ -11,6 +11,7 @@ import { forceStops } from '../src/forceQueue.ts';
 import { drawMarks, type Art } from '../src/mapMarks.ts';
 import { begin, endTurn, loadParty, saveParty, type Party } from '../src/party.ts';
 import { inRhythm, nextRhythm } from '../src/rhythm.ts';
+import { zoomFor } from '../src/shipZoom.ts';
 import { hiddenCells } from '../src/unknown.ts';
 import { findWorld } from './world.ts';
 
@@ -70,13 +71,22 @@ test('Куда плывёт корабль: подсвечена его зона
   assert.equal(drawMarks({ ...none, hints: zone!, zones: [{ cells: zone! }, { cells: zone! }] }, 40, art).split('app-hints').length, 3);
 });
 
-test('Порядок ходов: новый ход предлагает тех же в том же порядке, занятые и новые — после', () => {
+test('Порядок ходов: исследователь, строитель, инженер, войска, корабль; внутри вида — как в прошлый ход', () => {
   const party = begin(findWorld(1), 'portugal');
   const orders = [sail(party.me, ids(party), 'home'), { power: party.me, order: 'move', unit: 'b' }, { power: party.me, order: 'produce' }];
   const rhythm = nextRhythm({ rhythm: ['a', 'b'] }, orders);
   assert.deepEqual(rhythm, [...ids(party), 'b', 'a']);
-  const items = [{ names: ['new'] }, { names: ['a'] }, { names: ['b'] }, { names: ids(party).slice(1) }];
-  assert.deepEqual(inRhythm(items, rhythm).map(({ names }) => names[0]), [ids(party)[1], 'b', 'a', 'new']);
+  const items = [['fleet', ids(party)[1]!], ['army', 'r'], ['engineer', 'e'], ['builder', 'new'], ['builder', 'a'], ['builder', 'b'], ['explorer', 'x']].map(([kind, name]) => ({ kind: kind!, names: [name!] }));
+  assert.deepEqual(inRhythm(items, rhythm).map(({ names }) => names[0]), ['x', 'b', 'a', 'new', 'e', 'r', ids(party)[1]]);
   assert.deepEqual(loadParty(saveParty({ ...party, rhythm })).rhythm, rhythm);
   assert.deepEqual(loadParty(JSON.stringify({ ...JSON.parse(saveParty(party)), rhythm: undefined })).rhythm, []);
+});
+
+test('Масштаб: корабль отдаляет карту, другой корабль её не трогает, отряд возвращает прежний', () => {
+  const ship = zoomFor('fleet', 58, null);
+  assert.ok(ship.cell < 58 && ship.cell > 35);
+  assert.deepEqual(zoomFor('fleet', 50, ship.land), { cell: 50, land: 58 });
+  assert.deepEqual(zoomFor('engineer', 50, ship.land), { cell: 58, land: null });
+  assert.deepEqual(zoomFor('army', 44, null), { cell: 44, land: null });
+  assert.equal(zoomFor('fleet', 20, null).cell, 20);
 });
