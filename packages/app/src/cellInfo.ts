@@ -8,6 +8,7 @@ import { links } from '@imp/rules/modules/transport';
 import type { Draft } from './draft.ts';
 import { draftBoard, draftMarks, type Mark } from './draftMarks.ts';
 import type { Point } from './forceOrders.ts';
+import { landingForce, landings } from './landings.ts';
 import { offerAt } from './lots.ts';
 import { oreName, powerName, unitName, workName } from './names.ts';
 import { provinceName } from './places.ts';
@@ -91,7 +92,9 @@ export function cellInfo(game: Game, seen: Game, me: PowerId, x: number, y: numb
   const works = land.works.filter((w) => w.cell === cell.id || w.to === cell.id).map((w) => `${workName(w.kind)}, осталось ходов: ${w.turnsLeft}`);
 
   const join = (parts: readonly (string | null)[]): string => parts.filter(Boolean).join(' · ');
-  const rest = [...(ships ? [ships] : []), ...(sale ? [sale] : []), ...(works.length ? [`строится: ${works.join('; ')}`] : [])];
+  // Чужая высадка: у кораблей и у города, к которому они пришли.
+  const landed = landings({ game, me }).filter((l) => same(l.at) || (l.town && same(l.town))).map((l) => `десант: ${l.name} — ${landingForce(l)}`);
+  const rest = [...landed, ...(ships ? [ships] : []), ...(sale ? [sale] : []), ...(works.length ? [`строится: ${works.join('; ')}`] : [])];
   return {
     lines: [join(first), join([whose, `стоит: ${stand.join(', ') || 'никого'}`]), ...(carry ? [carry] : []), ...rest],
     units: land.units.filter((u) => u.power === me && same(placeOf(seen, marks, u))),

@@ -127,8 +127,8 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
   const fix = (to: IdleSpot['to']): void => {
     if (to === 'yard') return hire('Флот');
     if (to === 'food') return openFood();
-    if (to !== 'capital') return open(to === 'holds' ? 'Перевозка' : placeOf(to));
-    const at = capital(last);
+    if (typeof to === 'string' && to !== 'capital') return open(to === 'holds' ? 'Перевозка' : placeOf(to));
+    const at = to === 'capital' ? capital(last) : to;
     open('Карта');
     if (at) card.look(at.x, at.y);
   };
@@ -175,7 +175,7 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
     strip.replaceChildren(who(), ...sums());
     side.realm(powerName(me), flag, `${game.state.year} год · ход ${game.state.turn}`, sums());
     map.show(game, me, now.draft);
-    map.mark({ battles: front.spots(now), hits: front.hits(now) });
+    map.mark({ battles: front.spots(now), hits: front.hits(now), landings: front.landings(now) });
     card.show(now);
     tome.show(now);
     for (const name of Object.keys(panes)) stale.add(name);

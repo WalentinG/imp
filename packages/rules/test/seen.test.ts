@@ -25,6 +25,9 @@ const busy = ((): Game => {
   game = patch(game, 'diplomacy', { ...part('diplomacy'), aid: { ...part('diplomacy').aid, [ME]: { alba: 100 }, spain: { alba: 500 } } });
   game = patch(game, 'transport', { split: { ...part('transport').split, [ME]: { timber: 1 }, spain: { timber: 2 } }, used: { ...part('transport').used, [ME]: 1, spain: 2 } });
   game = patch(game, 'technology', { ...part('technology'), france: { ...part('technology').france, plan: { hussars: 100 }, saved: { hussars: 60 } } });
+  // Высадка видна (Щ53), поэтому тайной остаётся чужой дозор.
+  const scout = nav(game).ships.find((s) => s.owner !== ME && s.mission)!.id;
+  game = patch(game, 'navy', { ships: nav(game).ships.map((s) => (s.id === scout ? { ...s, mission: { kind: 'patrol', courage: 'normal' } } : s)) });
   return game;
 })();
 
@@ -78,7 +81,7 @@ test('Ъ6: скрыты чужие склад, долг, рабочие, пла�
   assert.ok(Object.values(shelf(seen, 'france')).every((n) => n === 0));
   assert.deepEqual(civ(seen).deposits, civ(seen).surveys[ME]);
   assert.deepEqual(civ(seen).works.filter((w) => w.kind === 'survey').map((w) => w.power), [ME]);
-  assert.ok(nav(seen).ships.every((s) => s.owner === ME || !s.mission || s.mission.kind === 'anchor'));
+  assert.ok(nav(seen).ships.every((s) => s.owner === ME || !s.mission || s.mission.kind === 'anchor' || s.mission.kind === 'landing'));
 });
 
 test('Ъ6: чужое скрытое меняется — увиденное прежнее', () => {

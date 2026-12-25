@@ -1,7 +1,7 @@
 // Закрытая земля Нового Света (Й5, Й6): что из стоящего на карте держава не видит. Одно на `viewFor` и `seenBy`.
 
 import type { DeepReadonly, PowerId } from '../core/index.ts';
-import type { Board, CellId, ProvinceId } from '../board/index.ts';
+import { landingCell, type Board, type CellId, type ProvinceId } from '../board/index.ts';
 import type { GameState } from '../engine/index.ts';
 import { CIVILIANS, hiddenFrom, type CiviliansState } from '../modules/civilians/api.ts';
 import { seaCell, type Ship } from '../modules/navy/api.ts';
@@ -15,7 +15,9 @@ export interface Sight {
   readonly province: (id: ProvinceId) => boolean;
   /** Полки области видно, если открыта клетка, на которой их показывают. */
   readonly regiments: (id: ProvinceId) => boolean;
-  /** Корабль в море показывают на `seaCell`; свой видно всегда. */
+  /** Щ53: клетка корабля в море: чужой с высадкой — у берега цели, если область известна; прочие — на `seaCell`. Дома — null. */
+  readonly berth: (ship: DeepReadonly<Ship>) => CellId | null;
+  /** Корабль в море видно, если открыта его клетка (`berth`); свой видно всегда. */
   readonly ship: (ship: DeepReadonly<Ship>) => boolean;
 }
 
@@ -28,14 +30,24 @@ export function armyCell(board: Board, province: ProvinceId): CellId {
 export function sightOf(board: Board, state: GameState, power: PowerId): Sight {
   const hidden = hiddenFrom(board, state.settings, state.modules[CIVILIANS] as CiviliansState, power);
   const cell = (id: CellId): boolean => !hidden.has(id);
+  const province = (id: ProvinceId): boolean => board.provinces.get(id)!.cells.some(cell);
+  const berth = ({ owner, at, spot, mission }: DeepReadonly<Ship>): CellId | null => {
+    if (at === undefined) return null;
+    const shore = owner !== power && mission?.kind === 'landing' && province(mission.to!) ? landingCell(board, mission.to!, at, cell) : null;
+    return shore ?? seaCell(board, { at, spot });
+  };
   return {
     hidden,
     cell,
-    province: (id) => board.provinces.get(id)!.cells.some(cell),
+    province,
+    berth,
     regiments: (id) => cell(armyCell(board, id)),
-    ship: ({ owner, at, spot }) => owner === power || at === undefined || cell(seaCell(board, { at, spot })),
+    ship: (ship) => ship.owner === power || ship.at === undefined || cell(berth(ship)!),
   };
 }
+
+/** Щ53: на какой клетке держава видит корабль в море; дома — null. */
+export const shipCell = (board: Board, state: GameState, power: PowerId): Sight['berth'] => sightOf(board, state, power).berth;
 
 /** Чьи области и колонии держава видит: о колонии знает, если знает хоть одну её область. */
 export function realms({ owners: all, colonies }: PoliticsState, sight: Sight): Pick<PoliticsState, 'owners' | 'colonies'> {

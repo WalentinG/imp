@@ -7,7 +7,7 @@ import type { Ore, UnitKind } from '../content/index.ts';
 import type { GameState } from '../engine/index.ts';
 import { ARMY, type ArmyState } from '../modules/army/api.ts';
 import { CIVILIANS, knownDeposits, type CiviliansState } from '../modules/civilians/api.ts';
-import { NAVY, seaCell, type NavyState } from '../modules/navy/api.ts';
+import { NAVY, type NavyState } from '../modules/navy/api.ts';
 import { POLITICS, capitalCells, capitalOf, type PoliticsState } from '../modules/politics/api.ts';
 import { armyCell, realms, sightOf } from './closed.ts';
 
@@ -46,7 +46,7 @@ export interface ArmyView {
   /** Число полков. */
   size: number;
 }
-/** Корабли одной державы в одном месте: в зоне моря — первая клетка зоны, дома — клетка порта-столицы. */
+/** Корабли одной державы на одной клетке: в море — где флот стоит (Щ51), чужой с высадкой — у берега цели (Щ53), дома — клетка порта-столицы. */
 export interface FleetView {
   x: number;
   y: number;
@@ -145,11 +145,11 @@ export function viewFor(board: Board, state: GameState, power: PowerId): BoardVi
     return here.length ? [{ ...xy(armyCell(board, id)), owner: here[0]!.owner, size: here.length }] : [];
   });
 
-  /** Щ15: корабли в зоне или дома, по одному отряду на державу и место. */
+  /** Щ15: корабли в зоне или дома, по одному отряду на державу и клетку. */
   const ships = (state.modules[NAVY] as NavyState).ships.filter(sight.ship);
-  const spot = (s: (typeof ships)[number]): string => `${s.owner}|${s.at ?? 0}`;
+  const spot = (s: (typeof ships)[number]): string => `${s.owner}|${sight.berth(s) ?? 'home'}`;
   const fleets = [...new Map(ships.map((s) => [spot(s), s])).values()].map((first): FleetView => {
-    const id = first.at === undefined ? capitalOf(politics, first.owner) : seaCell(board, { at: first.at, spot: first.spot });
+    const id = sight.berth(first) ?? capitalOf(politics, first.owner);
     return { ...xy(id), owner: first.owner, size: ships.filter((s) => spot(s) === spot(first)).length };
   });
 

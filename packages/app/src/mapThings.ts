@@ -18,6 +18,9 @@ export const WRECK = shade(13, 3.6, 1, '#0a2230') + SMOKE + picture('wreck', 26,
 /** Перехваченный груз. */
 export const CARGO = shade(12, 3.4, 1, '#0a2230') + picture('cargo', 23, 13.5, 3.5);
 
+/** Якорь: чужие корабли встали под высадку. */
+export const ANCHOR = [[INK, 5.4], ['#e9dcc0', 2.6]].map(([color, width]) => `<g fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"><circle cy="-17" r="2.6"/><path d="M0 -14.400V1M-5 -11H5M-8.500 -6C-8 -1 -4 1 0 1S8 -1 8.500 -6"/></g>`).join('');
+
 /** Флаг врага на древке, воткнутый в землю; своего рисунка у флага нет — ничего. */
 export const flagpole = (href: string | null, x: number, y: number): string =>
   !href ? '' : `<g transform="translate(${x} ${y})"><path d="M0 0V-25" stroke="${INK}" stroke-width="2.400" stroke-linecap="round"/><path d="M0 0V-25" stroke="#a5743f" stroke-width="1.300" stroke-linecap="round"/><circle cy="-25.500" r="1.400" fill="#d9a441" stroke="${INK}" stroke-width=".5"/><image href="${href}" x="1" y="-24.500" width="16.500" height="11" preserveAspectRatio="none"/><path d="M1 -24.500h16.500v11h-16.500z" fill="none" stroke="${INK}" stroke-width=".7"/></g>`;

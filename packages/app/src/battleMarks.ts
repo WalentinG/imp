@@ -62,7 +62,7 @@ export function swords(hit: boolean, bad: boolean): string {
 }
 
 /** Стрела от города нападавших к полю боя: толстая, с лёгким изгибом; морем — пунктиром. */
-function arrow([ax, ay]: Pair, [bx, by]: Pair, k: number, color: string, sea: boolean): string {
+export function arrow([ax, ay]: Pair, [bx, by]: Pair, k: number, color: string, sea: boolean): string {
   const far = Math.hypot(bx - ax, by - ay);
   if (far < 34 * k) return '';
   const [mx, my] = [(ax + bx) / 2 - (by - ay) * 0.14, (ay + by) / 2 + (bx - ax) * 0.14];

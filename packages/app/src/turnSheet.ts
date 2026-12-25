@@ -30,8 +30,8 @@ export function turnSheet(): TurnSheet {
   const close = (): void => void (root.hidden = true);
   root.onclick = (event) => event.target === root && close();
   root.onkeydown = (event) => event.key === 'Escape' && close();
-  const row = (art: HTMLElement | null, title: string, count: number, go: () => void): HTMLElement =>
-    el('button', { type: 'button', className: 'et-row', onclick: () => (close(), go()) }, el('i', {}, art), el('span', { textContent: title }), el('b', { textContent: count > 0 ? String(count) : '' }), el('em', { textContent: '›' }));
+  const row = (art: HTMLElement | null, title: string, count: number, go: () => void, note?: string): HTMLElement =>
+    el('button', { type: 'button', className: 'et-row', onclick: () => (close(), go()) }, el('i', {}, art), el('span', {}, title, !!note && el('small', { textContent: note })), el('b', { textContent: count > 0 ? String(count) : '' }), el('em', { textContent: '›' }));
 
   return {
     root,
@@ -45,7 +45,7 @@ export function turnSheet(): TurnSheet {
       const waiters = act.waiters.filter(({ id }) => !units.some((u) => u.id === id && stalled(seen, draft, u)));
       const idle = waiters.length;
       const rows = [
-        ...spots.map((s) => row(signOf(s.sign), s.title, s.count ?? 0, () => act.fix(s.to))),
+        ...spots.map((s) => row(signOf(s.sign), s.title, s.count ?? 0, () => act.fix(s.to), s.note)),
         ...(idle ? [row(waiters[0]!.art, 'Ждут приказа', idle, () => waiters[0]!.go())] : []),
       ];
       if (!rows.length) return act.go();

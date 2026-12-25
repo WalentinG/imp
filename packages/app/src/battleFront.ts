@@ -3,6 +3,7 @@ import { hitsOf, type Hit } from './against.ts';
 import { battleAt, battleSpots, swords, type BattleSpot } from './battleMarks.ts';
 import { battleView } from './battleView.ts';
 import { el } from './dom.ts';
+import { landings, type Landing } from './landings.ts';
 import type { Point } from './forceOrders.ts';
 import type { Party } from './party.ts';
 
@@ -11,9 +12,11 @@ export interface BattleFront {
   spots(party: Party): readonly BattleSpot[];
   /** Прочее против игрока за ход, с местом на карте. */
   hits(party: Party): readonly Hit[];
+  /** Чужие высадки, которые видно сейчас. */
+  landings(party: Party): readonly Landing[];
   /** Кнопка «Бой» в карточке клетки города, где был бой; иначе `null`. */
   button(party: Party, x: number, y: number): HTMLElement | null;
-  /** Куда смотреть после итога хода: область, где напали на игрока, иначе где ему навредили, иначе где напал он. */
+  /** Куда смотреть после итога хода: область, где напали на игрока, иначе где у его берега встал десант, иначе где ему навредили, иначе где напал он. */
   first(party: Party): Point | undefined;
 }
 
@@ -24,10 +27,13 @@ export function battleFront(show: (province: number) => void): BattleFront {
   const spots = (party: Party): readonly BattleSpot[] => (party.events === seen ? cached : ((seen = party.events), (cached = battleSpots(party))));
   let struck: { events: Party['events']; hits: readonly Hit[] } | null = null;
   const hits = (party: Party): readonly Hit[] => (struck?.events === party.events ? struck : (struck = { events: party.events, hits: hitsOf(party) })).hits;
+  let moored: { game: Party['game']; list: readonly Landing[] } | null = null;
+  const landed = (party: Party): readonly Landing[] => (moored?.game === party.game ? moored : (moored = { game: party.game, list: landings(party) })).list;
   return {
     spots,
     hits,
-    first: (party) => spots(party).find((s) => s.hit)?.at ?? hits(party)[0]?.at ?? spots(party)[0]?.at,
+    landings: landed,
+    first: (party) => spots(party).find((s) => s.hit)?.at ?? landed(party).find((l) => l.mine)?.at ?? hits(party)[0]?.at ?? spots(party)[0]?.at,
     button(party, x, y) {
       const spot = battleAt(spots(party), x, y);
       if (!spot) return null;

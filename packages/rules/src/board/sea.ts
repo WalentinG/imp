@@ -1,7 +1,7 @@
 // Морские зоны (Щ15–Щ17): их считает движок по карте, в сетке Grid v1 их нет.
 // Зона у берега — связные клетки моря, которым ближе всего одна и та же область; открытое море делится на полосы.
 
-import { passable, type Board, type CellId, type ProvinceId } from './board.ts';
+import { distance, passable, type Board, type CellId, type ProvinceId } from './board.ts';
 
 /** Номер зоны: от 1, по порядку наименьших номеров клеток. */
 export type ZoneId = number;
@@ -125,6 +125,15 @@ export function zoneSteps(board: Board, from: ZoneId, to: ZoneId): number | null
     layer = next;
   }
   return steps.get(to) ?? null;
+}
+
+/** Щ53: где у берега стоит флот с высадкой: клетка зоны у суши области без гор, ближняя к её городу; сперва из тех, что `open`. Такой нет — null. */
+export function landingCell(board: Board, province: ProvinceId, zone: ZoneId, open: (id: CellId) => boolean): CellId | null {
+  const { zoneOf } = seaZones(board);
+  const { cells = [], town = null } = board.provinces.get(province) ?? {};
+  const shore = [...new Set(cells.filter((id) => passable(board.cells[id]!)).flatMap((id) => board.cells[id]!.neighbors.filter((n) => zoneOf.get(n) === zone && open(n))))];
+  const from = board.cells[town ?? cells[0] ?? 0]!;
+  return shore.sort((a, b) => distance(board, board.cells[a]!, from) - distance(board, board.cells[b]!, from) || a - b)[0] ?? null;
 }
 
 /** Берег области касается зоны: клетка суши области без гор (Ь47) соседствует с клеткой зоны. */

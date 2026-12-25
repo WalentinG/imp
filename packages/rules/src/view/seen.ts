@@ -21,7 +21,7 @@ import { realms, sightOf, type Sight } from './closed.ts';
 const NO_SHELF = Object.fromEntries([...GOODS, 'limit'].map((good) => [good, 0])) as Shelf;
 const NO_CREDIT: Credit = { incomes: [], rate: 0, inDebt: false, over: 0 };
 const NO_WORKERS = Object.fromEntries(WORKER_LEVELS.map((level) => [level, { total: 0, sick: 0 }])) as Workers;
-/** Чужой корабль в море виден, а задание — нет: он будто стоит, как после перехода. */
+/** Чужой корабль в море виден, а задание — нет: он будто стоит, как после перехода. Высадка у известной области видна (Щ53). */
 const AT_ANCHOR: Mission = { kind: 'anchor', courage: 'normal' };
 
 /** Земля без того, что стоит на закрытых клетках; дорога видна, когда открыты оба конца. */
@@ -44,7 +44,7 @@ function hidden(power: PowerId, sight: Sight): Readonly<Record<string, (part: ne
     [TRANSPORT]: ({ split, used }: TransportState) => ({ split: others<TransportState['split'][string]>(split, () => null), used: others(used, () => 0) }),
     [DIPLOMACY]: (diplomacy: DiplomacyState) => ({ ...diplomacy, aid: others(diplomacy.aid, () => ({})) }),
     [TECHNOLOGY]: (science: TechnologyState) => others(science, ({ plan: _, saved: __, ...open }) => ({ ...open, plan: {}, saved: {} })),
-    [NAVY]: ({ ships }: NavyState) => ({ ships: ships.filter(sight.ship).map((s) => (s.owner === power || !s.mission ? s : { ...s, mission: AT_ANCHOR })) }),
+    [NAVY]: ({ ships }: NavyState) => ({ ships: ships.filter(sight.ship).map((s) => (s.owner === power || !s.mission || (s.mission.kind === 'landing' && sight.province(s.mission.to!)) ? s : { ...s, mission: AT_ANCHOR })) }),
     // Г31: держава знает только то, что разведала сама; чужую разведку не видно, как и в viewFor.
     [CIVILIANS]: (land: CiviliansState) => ({
       ...land,

@@ -15,6 +15,8 @@ import { countOf } from './economyOrders.ts';
 import { EATERS, foodBudget } from './foodBudget.ts';
 import { forcesAt } from './forceOrders.ts';
 import { holdSplitOf } from './holdSplit.ts';
+import { landingForce, landings } from './landings.ts';
+import type { Point } from './forceOrders.ts';
 import type { Party } from './party.ts';
 import { purseOf, type Held } from './purse.ts';
 import { openTechs, researchPlanOf, science, stepOf } from './researchOrders.ts';
@@ -22,16 +24,18 @@ import { lotsOf, tradePlanOf } from './tradeOrders.ts';
 import { freeLabor } from './turnAhead.ts';
 
 export interface IdleSpot {
-  readonly id: 'hungry' | 'food' | 'capital' | 'debt' | 'science' | 'workers' | 'yard' | 'cargo';
+  readonly id: 'landing' | 'hungry' | 'food' | 'capital' | 'debt' | 'science' | 'workers' | 'yard' | 'cargo';
   readonly sign: string;
   readonly title: string;
+  /** Вторая строка, мельче: чей десант и какой силы. */
+  readonly note?: string;
   /** Сколько простаивает, голодает или уйдёт в долг. */
   readonly count?: number;
-  /** Куда ведёт касание: вкладка игры, «верфь» в «Найме», деление трюмов на «Перевозке», окно «Еда» или столица на карте. */
-  readonly to: 'Хозяйство' | 'Рынок' | 'Наука' | 'Страны' | 'yard' | 'holds' | 'food' | 'capital';
+  /** Куда ведёт касание: вкладка игры, «верфь» в «Найме», деление трюмов на «Перевозке», окно «Еда», столица или место на карте. */
+  readonly to: 'Хозяйство' | 'Рынок' | 'Наука' | 'Страны' | 'yard' | 'holds' | 'food' | 'capital' | Point;
 }
 
-const SPENT: Readonly<Record<Held, IdleSpot['to']>> = { science: 'Наука', market: 'Рынок', countries: 'Страны', other: 'Хозяйство' };
+const SPENT: Readonly<Record<Held, Exclude<IdleSpot['to'], Point>>> = { science: 'Наука', market: 'Рынок', countries: 'Страны', other: 'Хозяйство' };
 
 /** После приказов хода в столице ни одного целого полка, новых не нанимают, а держава воюет с другой или рядом виден полк державы не из союзных. */
 function openCapital({ me, draft, ...party }: Party): boolean {
@@ -50,7 +54,8 @@ function openCapital({ me, draft, ...party }: Party): boolean {
 export function idleSpots(party: Party): IdleSpot[] {
   const { me, draft } = party;
   const seen = seenOf(party);
-  const spots: IdleSpot[] = [];
+  // Самое срочное: корабли уже у берега, атака — в конце этого хода (Щ42).
+  const spots: IdleSpot[] = landings(party).filter((l) => l.mine).map((l) => ({ id: 'landing', sign: `fig:ships/${l.kind}`, title: `Десант: ${l.name}`, note: landingForce(l), to: l.town ?? l.at }));
 
   const { hungry, lasts } = foodBudget(seen, draft, me);
   const starving = EATERS.reduce((n, who) => n + hungry[who], 0);
