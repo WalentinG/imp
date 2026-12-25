@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 const ORES = ['iron', 'coal', 'copper', 'tin', 'silver', 'gold', 'gems', 'diamonds'];
 
-test('Отзыв автора: у каждой найденной руды своя куча с киркой на карте', () => {
+test('Отзыв автора: у каждой найденной руды на карте знак её товара', () => {
   const table = JSON.parse(readFileSync(new URL('../../atlas/assets/sprites.json', import.meta.url), 'utf8')) as { name: string }[];
   for (const ore of ORES) assert.ok(table.some((row) => row.name === `find-${ore}`), ore);
 });

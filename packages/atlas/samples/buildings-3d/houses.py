@@ -55,7 +55,6 @@ ORES=dict(
  tin=(('6e7674','b4bcb6'),('74756e','b8b8ae'),('8e8f86','d4d4c8')),diamonds=(('5a9cc4','c4ecfa'),('8cc4e0','eefaff'),('5aa8d4','b8ecff')),
  none=(('5e564a','948a78'),('4e4a42','847e74'),('6a655a','9c968a')))
 for n,(roof,a,b) in ORES.items(): MATS.update({'roof-'+n:(*roof,.8,'tile' if n in('coal','gems','none') else 'plank'),'lump-'+n:(*a,3,'stone'),'vein-'+n:(*b,3,'stone')})
-MATS.update(steel=('5a626a','c4ccd2',1,None),haft=('8a5c2c','d8a860',2,None))
 ICO=[(0,11,5),(0,5,1),(0,1,7),(0,7,10),(0,10,11),(1,5,9),(5,11,4),(11,10,2),(10,7,6),(7,1,8),(3,9,4),(3,4,2),(3,2,6),(3,6,8),(3,8,9),(4,9,5),(2,4,11),(6,2,10),(8,6,7),(9,8,1)]
 def lump(k,m,u,v,z,r,shade=1): # гранёная глыба
     p=(1+5**.5)/2; P=[(-1,p,0),(1,p,0),(-1,-p,0),(1,-p,0),(0,-1,p),(0,1,p),(0,-1,-p),(0,1,-p),(p,0,-1),(p,0,1),(-p,0,-1),(-p,0,1)]
@@ -72,12 +71,6 @@ def mine(k,ore='none'): # каменный дом с трубой под кры�
         k.push(*uv(.75,.7)); k.box('stone',0,0,0,.85,.85,4.1,taper=.8); k.box('foot',0,0,4,.95,.95,.26); k.M.pop()
         walls(k,'stone',2.6,2.1,1.5); gable(k,'roof-'+ore,'stone',2.6,2.1,1.5,1.55,o=.4)
     pile(k,ore,-.75,-1.35,1.3,(9,6,3,1))
-def find(k,ore): # находка: глыбы на земле и кирка поперёк
-    pile(k,ore,0,0,1.75,(12,9,5,2))
-    P=lambda u,z,v=-1.75:(*uv(u,v),z)
-    k.rod('haft',P(1.75,2.5),P(-.95,.95),.15,n=8,tint=1)
-    H=[P(-1.75,2.05),P(-1.3,1.6),P(-.9,.95),P(-.72,.3),P(-.75,-.35)]
-    for i,(p,q) in enumerate(zip(H,H[1:])): k.rod('steel',p,q,(.07,.17,.2,.15)[i],(.17,.2,.15,.05)[i],n=8,tint=1.1)
 def meat(k): walls(k,'barnred',2.6,2.6,2.0); gable(k,'night','barnred',2.6,2.6,2.0,1.45,o=.22,edge='white',knee=.62); door(k,2.6,1.05,1.3,'white'); door(k,2.66,.7,1.1)
 def wool(k): walls(k,'plaster',2.4,2.4,2.2); hip(k,'plum',2.4,2.4,2.2,2.1); door(k,2.4,.6,1.1); windows(k,2.4,(-.55,.55),1)
 def tin(k):
@@ -107,5 +100,5 @@ def diamonds(k):
     k.box('plank',0,0,3,.7,.7,.3)
     for u,v,r,h in((0,-.2,.75,2.1),(-.85,-.6,.5,1.2),(.8,-.75,.45,1.0)): k.push(*uv(u,v)); k.lathe('gem',[(r*.75,0),(r,h*.55),(.03,h)],6,1); k.M.pop()
 ALL=dict(grain=grain,timber=timber,mine=mine,meat=meat,wool=wool,tin=tin,horses=horses,scrub=scrub,sugar=sugar,tobacco=tobacco,cotton=cotton,spices=spices,furs=furs,diamonds=diamonds)
-ALL.update({'mine-'+n:(lambda k,n=n:mine(k,n)) for n in ORES if n not in('tin','diamonds','none')},**{'find-'+n:(lambda k,n=n:find(k,n)) for n in ORES if n!='none'})
+ALL.update({'mine-'+n:(lambda k,n=n:mine(k,n)) for n in ORES if n not in('tin','diamonds','none')})
 
