@@ -71,7 +71,7 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
     } });
   const exits: ShellExits = { back: () => (play('page'), open('Карта')), report: () => review() };
   const toLand = (worker: string): void => (open('Карта'), card.call(worker));
-  const openFood = (): void => void root.append(foodWindow(last, { haul: () => open('Перевозка'), land: toLand, look }));
+  const openFood = (): void => void root.append(foodWindow(last));
   const freight = haulScreen({ draft: (next) => show(actions.setDraft(next)), food: openFood }, exits);
   const economy = economyScreen(party, { draft: (next) => show(actions.setDraft(next)), market: () => open('Рынок'), land: toLand, food: openFood }, exits);
   const market = marketScreen(party, { draft: (next) => show(actions.setDraft(next)), haul: () => open('Перевозка') }, exits);

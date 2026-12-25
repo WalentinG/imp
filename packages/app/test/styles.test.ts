@@ -9,7 +9,7 @@ const root = new URL('../', import.meta.url);
 const COMMON: Readonly<Record<string, string>> = {
   'index.html': 'game card main danger gain turn hp acts ico step lit',
   'shell.css': 'shell sh-* dock',
-  'economy.css': 'eco fig amt etabs tpic cross',
+  'economy.css': 'eco fig amt etabs tpic',
   'countries.css': 'flag sign soft countries c-map at-name atlas',
   'book.css': 'book tree-veil',
   'science.css': 'art',
