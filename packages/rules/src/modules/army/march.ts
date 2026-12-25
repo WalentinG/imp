@@ -71,21 +71,23 @@ export interface Move extends Task {
 }
 
 /** У полка один приказ за ход: приказ, где хоть один полк уже занят, отменяется целиком. */
-export function assign(orders: readonly Order[]): { marches: Move[]; attacks: Move[]; upgrades: Task[]; dropped: Order[] } {
+export function assign(orders: readonly Order[]): { marches: Move[]; attacks: Move[]; upgrades: Task[]; demobs: Task[]; dropped: Order[] } {
   const busy = new Set<string>();
   const marches: Move[] = [];
   const attacks: Move[] = [];
   const upgrades: Task[] = [];
+  const demobs: Task[] = [];
   const dropped: Order[] = [];
-  for (const order of orders.filter((o) => ['march', 'attack', 'upgrade'].includes(o.order))) {
+  for (const order of orders.filter((o) => ['march', 'attack', 'upgrade', 'demob'].includes(o.order))) {
     const names = order.regiments as readonly string[];
     if (names.some((id) => busy.has(id))) dropped.push(order);
     else {
       for (const id of names) busy.add(id);
       const task: Task = { order, power: order.power, names };
       if (order.order === 'upgrade') upgrades.push(task);
+      else if (order.order === 'demob') demobs.push(task);
       else (order.order === 'march' ? marches : attacks).push({ ...task, to: order.to as ProvinceId });
     }
   }
-  return { marches, attacks, upgrades, dropped };
+  return { marches, attacks, upgrades, demobs, dropped };
 }

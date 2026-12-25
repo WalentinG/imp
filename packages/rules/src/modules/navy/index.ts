@@ -20,6 +20,7 @@ import { feed } from './feed.ts';
 import { intercept } from './intercept.ts';
 import { checkRefit, refitCost, refits, refitted } from './refit.ts';
 import { checkMission, checkSail } from './sail.ts';
+import { checkScrap, scrap } from './scrap.ts';
 import { newShip } from './ships.ts';
 import { landings } from './landing.ts';
 import { meetings } from './meet.ts';
@@ -45,7 +46,7 @@ export const navy = defineModule<NavyState>({
     return { ships };
   },
 
-  orders: ifPlaying({ build: checkBuild, refit: checkRefit, sail: checkSail, mission: checkMission }),
+  orders: ifPlaying({ build: checkBuild, refit: checkRefit, sail: checkSail, mission: checkMission, scrap: checkScrap }),
 
   phases: {
     orders: (ctx) => ({
@@ -102,7 +103,8 @@ export const navy = defineModule<NavyState>({
           events.push({ type: 'navy/refitted', data: { power, ship: was.id, from: was.kind, kind } satisfies Refitted });
         }
       }
-      return { state: { ships }, events };
+      const left = scrap(ships, ctx.orders); // Щ52
+      return { state: { ships: left.ships }, events: [...events, ...left.events] };
     },
 
     // Щ6: корабли едят после рабочих, раньше полков.

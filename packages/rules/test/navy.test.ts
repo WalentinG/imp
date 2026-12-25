@@ -256,3 +256,15 @@ test('приёмка 8а: партия на portugal.json в 20 ходов ст�
   assert.deepEqual(nav(straight).ships.map((s) => s.id), ['portugal-carrack-1', 'portugal-carrack-2', 'portugal-carrack-3', 'portugal-carrack-4']);
   assert.equal(saveGame(run(true)), saveGame(straight));
 });
+
+test('Щ52: распущенный корабль этот ход ещё возит и уходит в production без возврата; второй приказ на него отпадает', () => {
+  const scrap = (...ships: string[]): Order => ({ power: P, order: 'scrap', ships });
+  const game = hulls('superiorHullDesign');
+  const { game: next, events } = resolveTurn(game, [scrap(C1)]);
+  assert.deepEqual(nav(next).ships.map((s) => s.id), [C2]);
+  assert.deepEqual(saidIn(events, 'navy/disbanded'), [{ power: P, ship: C1 }]);
+  assert.deepEqual([saidIn(events, 'navy/holds')[0].holds, holdsOf(nav(next), P)], [6, 3]);
+  assert.equal(saidIn(events, 'navy/lost').length, 0);
+  assert.deepEqual([why(game, scrap()), why(game, scrap(C1, C1)), why(duo(), scrap('spain-carrack-1'))], ['нет кораблей', 'корабль назван дважды', 'нет такого корабля']);
+  assert.deepEqual(saidIn(resolveTurn(stocked(game, { [P]: { lumber: 99, castIron: 99, cloth: 99 } }), [refit([C1], 'fluyte'), scrap(C1)]).events, 'navy/disbanded'), []);
+});

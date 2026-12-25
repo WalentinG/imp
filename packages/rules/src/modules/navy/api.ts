@@ -151,6 +151,12 @@ export interface Medal {
   readonly medals: number;
 }
 
+/** Данные события navy/disbanded: корабль распущен приказом `scrap` (Щ52). */
+export interface Disbanded {
+  readonly power: PowerId;
+  readonly ship: string;
+}
+
 /** Данные события navy/refitted: корабль переделан и стал другого вида (Щ9). */
 export interface Refitted {
   readonly power: PowerId;

@@ -1,9 +1,9 @@
-// У корабля один приказ за ход (раздел 9 свода «Флот»): из двух приказов `refit`, `sail`, `mission` на один корабль действует первый.
+// У корабля один приказ за ход (раздел 9 свода «Флот»): из двух приказов `refit`, `sail`, `mission`, `scrap` на один корабль действует первый.
 
 import type { Order } from '../../core/index.ts';
 
 /** Приказы, которые занимают корабль. */
-const BUSY: readonly string[] = ['refit', 'sail', 'mission'];
+const BUSY: readonly string[] = ['refit', 'sail', 'mission', 'scrap'];
 
 export interface Busy {
   readonly order: Order;

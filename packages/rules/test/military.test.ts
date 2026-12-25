@@ -139,3 +139,19 @@ test('учёные боты учат прежние 43 науки: военны�
   assert.deepEqual(CIVIL.filter((id) => TECHS[id].regiment || TECHS[id].needs.some((need) => !CIVIL.includes(need))), []);
   assert.deepEqual(TECH_IDS.slice(43)[0], 'organisedRegiments');
 });
+
+test('Ш15: распущенный полк уходит в production — без возврата материалов и крестьянина, не ест; чужого не распустить', () => {
+  const demob = (...regiments: string[]): Order => ({ power: P, order: 'demob', regiments });
+  const [pike, bow] = ['portugal-pikemen-1', 'portugal-bowmen-1'];
+  const game = front([[P, 'pikemen', 1], [P, 'bowmen', 1]]);
+  const [gone, kept] = [resolveTurn(game, [demob(pike)]), resolveTurn(game, [])];
+  assert.deepEqual(arm(gone.game).filter((r) => r.owner === P).map((r) => r.id), [bow]);
+  assert.deepEqual(said(gone.events, 'army/disbanded'), [{ power: P, regiment: pike }]);
+  assert.deepEqual([said(gone.events, 'army/died').length, said(gone.events, 'stock/spent').length], [0, said(kept.events, 'stock/spent').length]);
+  assert.equal(ind(gone.game).workers[P]!.peasant.total, ind(kept.game).workers[P]!.peasant.total);
+  const mouths = (events: typeof gone.events): number => Object.values(said(events, 'army/fed').find((d) => d.power === P)!.eaten as Bundle).reduce((n, x) => n + (x ?? 0), 0) + (said(events, 'army/fed').find((d) => d.power === P)!.hungry as number);
+  assert.equal(mouths(kept.events) - mouths(gone.events), 1);
+  assert.deepEqual([why(game, demob('spain-pikemen-1')), why(game, demob(pike, pike)), why(game, demob(pike))], ['нет такого полка', 'полк повторяется', null]);
+  // Один приказ за ход: первый действует, второй отпадает.
+  assert.equal(said(resolveTurn(game, [demob(pike), demob(pike, bow)]).events, 'army/orderDropped').length, 1);
+});

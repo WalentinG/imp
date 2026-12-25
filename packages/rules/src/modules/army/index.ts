@@ -7,7 +7,7 @@
 // Настройки: modules.army = { start: ['bowmen'], extra: { spain: ['pikemen'] } } — полки на старте, в столице: `start` у каждой
 // державы (Ь37; без настройки их нет), `extra` — у отдельных (Ъ30, Ъ31).
 //
-// Наём — enlist.ts, улучшение — upgrade.ts, приказы полкам — march.ts, атаки через море — landing.ts, атаки хода — campaign.ts, один бой — battle.ts, гарнизоны стран — garrison.ts, еда — feed.ts.
+// Наём — enlist.ts, улучшение — upgrade.ts, роспуск — demob.ts, приказы полкам — march.ts, атаки через море — landing.ts, атаки хода — campaign.ts, один бой — battle.ts, гарнизоны стран — garrison.ts, еда — feed.ts.
 
 import type { GameEvent, PowerId } from '../../core/index.ts';
 import type { ProvinceId } from '../../board/index.ts';
@@ -22,6 +22,7 @@ import { ARMY, type ArmyState, type Battle, type Died, type Enlisted, type Fed, 
 import { campaign } from './campaign.ts';
 import { embark } from './landing.ts';
 import { checkEnlist, musters, newRegiment } from './enlist.ts';
+import { checkDemob, demob } from './demob.ts';
 import { feed } from './feed.ts';
 import { settleMinor, settlePower, settleTribe } from './garrison.ts';
 import { assign, checkAttack, checkMarch } from './march.ts';
@@ -44,7 +45,7 @@ export const army = defineModule<ArmyState>({
     return state;
   },
 
-  orders: ifPlaying({ enlist: checkEnlist, march: checkMarch, attack: checkAttack, upgrade: checkUpgrade }),
+  orders: ifPlaying({ enlist: checkEnlist, march: checkMarch, attack: checkAttack, upgrade: checkUpgrade, demob: checkDemob }),
 
   phases: {
     orders: (ctx) => ({
@@ -95,7 +96,9 @@ export const army = defineModule<ArmyState>({
       const nobodys = ctx.events.filter((e) => e.type === 'politics/fallen').flatMap((e) => (e.data as Fallen).provinces);
       const alive = ctx.self.regiments.filter((r) => !fallen.includes(r.owner) || nobodys.includes(r.province));
       const stranded = alive.filter((r) => !fallen.includes(r.owner) && nobodys.includes(r.province));
-      const { regiments, events } = upgrade(alive.filter((r) => !stranded.includes(r)), ctx.orders, ctx); // Ш12
+      const { regiments: better, events } = upgrade(alive.filter((r) => !stranded.includes(r)), ctx.orders, ctx); // Ш12
+      const { regiments, events: released } = demob(better, ctx.orders); // Ш15
+      events.push(...released);
       events.unshift(...stranded.map((r) => ({ type: 'army/died', data: { power: r.owner, regiment: r.id, reason: 'некуда вернуться' } satisfies Died })));
       // Й44: хозяин пал — у освобождённого племени снова гарнизон Й15.
       for (const { data } of ctx.events.filter((e) => e.type === 'politics/freed')) settleTribe(regiments, ctx.board, ctx.read<PoliticsState>(POLITICS), (data as Freed).tribe);

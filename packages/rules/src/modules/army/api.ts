@@ -54,6 +54,12 @@ export interface Upgraded {
   readonly kind: RegimentKind;
 }
 
+/** Данные события army/disbanded: полк распущен приказом `demob` (Ш15). */
+export interface Disbanded {
+  readonly power: PowerId;
+  readonly regiment: string;
+}
+
 /** Данные события army/medal: полк получил медаль (Ш13). */
 export interface Medal {
   /** Владелец полка: держава или малая страна. */
