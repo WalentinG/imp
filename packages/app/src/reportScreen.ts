@@ -25,8 +25,8 @@ export interface ReportActions {
 
 export interface ReportScreen {
   readonly root: HTMLElement;
-  /** Показать итог последнего хода; `done` — игрок прочёл всё. */
-  open(party: Party, done?: () => void): void;
+  /** Показать итог последнего хода; `done` — итог закрыт: прочитан или, с `go`, покинут по строке — `go` ведёт на её место. */
+  open(party: Party, done?: (go?: () => void) => void): void;
   /** Только лист «Бои», на бое за эту область. */
   fight(party: Party, province: number): void;
 }
@@ -53,14 +53,19 @@ export function reportScreen(actions: ReportActions): ReportScreen {
   const close = (): void => void (root.hidden = true);
   const act = (text: string, onclick: () => void): HTMLElement => el('button', { type: 'button', textContent: text, onclick });
 
-  function run(party: Party, only: number | null, done?: () => void): void {
+  function run(party: Party, only: number | null, done?: (go?: () => void) => void): void {
     const said = report(party);
     const { ending } = said;
     const fights: readonly Fight[] = fightsOf(party);
     const sheets: Sheet[] = only !== null ? ['Бои'] : [...(ending ? ['Конец' as const] : []), ...(fights.length ? ['Бои' as const] : []), 'Торговля'];
     let sheet = sheets[0]!;
     let at = Math.max(0, fights.findIndex((f) => f.id === String(only)));
-    const leave = (line: Line): void => (close(), actions.go(line));
+    const leave = (line: Line): void => {
+      const go = (): void => actions.go(line);
+      close();
+      if (done) done(go);
+      else go();
+    };
     const seen = seenOf(party);
     const studies = studiesOf(seen, party.me, researchPlanOf(seen, party.study.auto ? autoPlan(party).draft : party.draft, party.me));
     const turn = party.game.state.turn - 1;
