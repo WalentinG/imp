@@ -5,8 +5,10 @@ import type { PowerId } from '../../core/index.ts';
 import { MEDALS, type RegimentKind } from '../../content/index.ts';
 import type { Tally } from '../industry/api.ts';
 
-/** Расчёт боя без случайности (Ч17): бот узнаёт исход заранее той же функцией, что и движок. */
-export { battle, type BattleResult, type Fighter } from './battle.ts';
+/** Бой той же функцией, что в движке: без `roll` — средний исход, с `diceOf(new Rng(…))` — один из возможных (Ч17). */
+export { battle, type BattleResult, type Fighter, type Roll } from './battle.ts';
+export { diceOf } from './luck.ts';
+export { Rng } from '../../core/index.ts';
 
 export const ARMY = 'army';
 
@@ -108,6 +110,14 @@ export interface Battle {
   readonly losses: readonly Toll[];
   /** Уровень форта до боя и после (Ч21); 0 — форта нет. */
   readonly fort: { readonly from: number; readonly to: number };
+  /** В записях до 26.12.2026 его нет. */
+  readonly luck?: Luck;
+}
+
+/** Ч17: сколько у сторон вышло метких и слабых ударов. */
+export interface Luck {
+  readonly attacker: { readonly strong: number; readonly weak: number };
+  readonly defender: { readonly strong: number; readonly weak: number };
 }
 
 /** Потери одного полка до боя и после. */

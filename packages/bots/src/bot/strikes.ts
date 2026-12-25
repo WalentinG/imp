@@ -2,7 +2,7 @@
 import type { Game, Order, PowerId } from '@imp/rules';
 import type { ProvinceId } from '@imp/rules/board';
 import type { Regiment } from '@imp/rules/modules/army';
-import { postedIn, wins } from './force.ts';
+import { postedIn, takes } from './force.ts';
 import { take } from './garrison.ts';
 import { keeps, landTarget } from './land.ts';
 import { neighboursOf } from './parts.ts';
@@ -10,7 +10,7 @@ import { neighboursOf } from './parts.ts';
 /** Сколько первых из `ready` хватает, чтобы взять область и удержать её; 0 — не взять и всеми. */
 function enough(game: Game, ready: readonly Regiment[], to: ProvinceId): number {
   const posts = postedIn(game, to);
-  for (let n = 1; n <= ready.length; n++) if (wins(game, ready.slice(0, n), posts, to) && keeps(game, ready.slice(0, n), to)) return n;
+  for (let n = 1; n <= ready.length; n++) if (takes(game, ready.slice(0, n), posts, to) && keeps(game, ready.slice(0, n), to)) return n;
   return 0;
 }
 

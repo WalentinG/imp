@@ -2,7 +2,7 @@
 
 import type { Board, CellId } from '../../board/index.ts';
 import { CAPITAL_RING_LEVEL } from '../../content/index.ts';
-import { cellsOf, type PoliticsState } from '../politics/api.ts';
+import { capitalOf, cellsOf, type PoliticsState } from '../politics/api.ts';
 import type { CiviliansState } from './api.ts';
 
 /** К8, З2: стартовый уровень клеткам, которые дают ресурс. Руда — только с `ores` и там, где месторождение есть. */
@@ -19,10 +19,10 @@ export function raise(state: CiviliansState, board: Board, cells: readonly CellI
 const byWater = (board: Board, town: CellId): boolean =>
   [town, ...board.cells[town]!.neighbors].some((n) => board.cells[n]!.terrain!.water || board.cells[n]!.river);
 
-/** З2, З3: земля и порты у всех городов малой страны; отрядов у неё нет (З4). */
-export function settleMinor(state: CiviliansState, board: Board, politics: PoliticsState, minor: string): void {
+/** З2, З3: земля и порты у всех городов малой страны, у племени — только у столицы (Й12); отрядов у них нет (З4). */
+export function settleMinor(state: CiviliansState, board: Board, politics: PoliticsState, minor: string, tribe: boolean): void {
   const own = new Set(cellsOf(board, politics, minor));
-  for (const { cell } of board.towns.filter((t) => own.has(t.cell))) {
+  for (const { cell } of board.towns.filter((t) => (tribe ? t.cell === capitalOf(politics, minor) : own.has(t.cell)))) {
     raise(state, board, board.cells[cell]!.neighbors.filter((n) => own.has(n)), true);
     if (byWater(board, cell)) state.ports.push(cell);
   }

@@ -100,11 +100,13 @@ test('Ч19: после победы в область входит вся арм
   const start = front([['portugal', 'pikemen', 2], ['portugal', 'pikemen', 2], ['portugal', 'pikemen', 2], ['spain', 'pikemen', 3], ['spain', 'pikemen', 3], ['spain', 'levies', 3, 60]]);
   const attack = hit(3, 'portugal-pikemen-1', 'portugal-pikemen-2', 'portugal-pikemen-3');
   const { game, events } = step(start, [attack]);
-  assert.deepEqual(arm(game).filter((r) => r.owner === 'portugal').map((r) => [r.province, r.losses]), [[3, 50], [3, 2], [3, 0]]);
+  assert.deepEqual(arm(game).filter((r) => r.owner === 'portugal').map((r) => r.province), [3, 3, 3]);
+  assert.equal(where(game, 'portugal-pikemen-1')![1], 50); // разбит, но вошёл со всеми
   assert.deepEqual(arm(game).filter((r) => r.owner === 'spain').map((r) => r.province), [4, 4, 4]);
   assert.deepEqual(said(events, 'army/died'), []);
   assert.deepEqual(said(events, 'army/marched'), [{ power: 'spain', regiments: ['spain-pikemen-1', 'spain-pikemen-2', 'spain-levies-1'], from: 3, to: 4 }]);
   assert.deepEqual(said(events, 'army/captured'), [{ power: 'portugal', from: 'spain', province: 3 }]);
+  assert.deepEqual(Object.keys(said(events, 'army/battle')[0].luck), ['attacker', 'defender']); // Ч17
   // Область 4 уже не испанская: бежать некуда.
   const alone = patch(start, 'politics', { ...pol(start), owners: { ...pol(start).owners, 4: 'france' } });
   const cornered = step(alone, [attack]);
@@ -137,7 +139,7 @@ test('Ч21: в бою разбиты все пушки — форт теряет
   assert.deepEqual([fort(won.game), said(won.events, 'army/battle')[0].fort], [undefined, { from: 1, to: 0 }]);
   assert.deepEqual(said(won.events, 'civilians/fortBroken'), [{ province: 3, cell: at(won.game, 4, 0), level: 0 }]);
   // Пушка разбита, но пикинёры за стеной устояли.
-  const held = step(front([...archers, ['spain', 'pikemen', 3], ['spain', 'pikemen', 3]], { fort: 1 }), [attack]);
+  const held = step(front([...archers, ...Array.from({ length: 5 }, (): ['spain', 'pikemen', number] => ['spain', 'pikemen', 3])], { fort: 1 }), [attack]);
   assert.deepEqual([said(held.events, 'army/battle')[0].won, fort(held.game)], [false, undefined]);
   // Одна пушка из двух цела — уровень прежний.
   assert.equal(fort(step(front(archers, { fort: 2 }), [attack]).game), 2);

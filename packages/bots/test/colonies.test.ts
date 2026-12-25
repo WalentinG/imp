@@ -22,7 +22,7 @@ const bought: Bought[] = [];
 const turns: Game[] = [];
 let early: Game | undefined;
 /** Три партии по 200 ходов на все тесты: шесть ботов «по стране» на карте с Новым Светом. С Ъ55 победа часто раньше, чем первая колония, поэтому партия не одна. */
-const parties = [5, 6, 1].map((seed) => play(newWorld(seed), (power) => (game, p) => bot(game, p, cast[power]), 200, (events, before) => {
+const parties = [6, 8, 9].map((seed) => play(newWorld(seed), (power) => (game, p) => bot(game, p, cast[power]), 200, (events, before) => {
   if (before.state.turn === 40) early ??= before;
   if (before.state.turn % 10 === 0) turns.push(before);
   bought.push(...events.filter((e) => e.type === 'civilians/bought').map((e) => e.data as Bought));

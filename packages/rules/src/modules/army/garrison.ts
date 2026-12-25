@@ -2,7 +2,7 @@
 
 import type { Board, ProvinceId } from '../../board/index.ts';
 import type { DeepReadonly } from '../../core/index.ts';
-import { GARRISON, TRIBE_GARRISON, isRegiment, type RegimentKind } from '../../content/index.ts';
+import { GARRISON, TRIBE_GUARDS, TRIBE_JOINS, TRIBE_WEALTH, isRegiment, landWorth, type RegimentKind } from '../../content/index.ts';
 import { capitalOf, type PoliticsState } from '../politics/api.ts';
 import type { Regiment } from './api.ts';
 import { newRegiment } from './enlist.ts';
@@ -21,10 +21,27 @@ export function settlePower(regiments: Regiment[], board: Board, politics: DeepR
   settler(regiments, power)(kinds, seat(board, politics, power));
 }
 
+/** Й15: чем богаче земля области, тем больше в ней полков. Смотрим на то, что видно по карте: что под горами на самом деле, гарнизон не выдаёт. */
+const wealthOf = (board: Board, province: ProvinceId): number => {
+  const worth = board.provinces.get(province)!.cells.reduce((sum, cell) => sum + landWorth(board.cells[cell]!.code), 0);
+  return TRIBE_WEALTH.filter((step) => worth >= step).length;
+};
+
 /** Й15: у племени полки в каждой области, какая у него есть. */
 export function settleTribe(regiments: Regiment[], board: Board, politics: DeepReadonly<PoliticsState>, tribe: string): void {
-  const settle = settler(regiments, tribe);
   const capital = seat(board, politics, tribe);
-  settle(TRIBE_GARRISON.capital, capital);
-  for (const id of board.provinces.keys()) if (id !== capital && politics.owners[id] === tribe) settle(TRIBE_GARRISON.province, id);
+  for (const id of [capital, ...[...board.provinces.keys()].filter((p) => p !== capital && politics.owners[p] === tribe)]) {
+    const { pikemen, bowmen } = TRIBE_GUARDS[id === capital ? 'capital' : 'province'][wealthOf(board, id)]!;
+    settler(regiments, tribe)([...Array<RegimentKind>(pikemen).fill('pikemen'), ...Array<RegimentKind>(bowmen).fill('bowmen')], id);
+  }
+}
+
+/** Й41: кто из полков племени переходит хозяину колонии; остальные расходятся по домам — даром войска не достаётся, и кормить его не надо. */
+export function joining(guards: readonly Regiment[], capital: ProvinceId): Regiment[] {
+  const taken = new Map<string, number>();
+  return guards.filter(({ province, kind }) => {
+    const key = `${province}:${kind}`;
+    taken.set(key, (taken.get(key) ?? 0) + 1);
+    return taken.get(key)! <= TRIBE_JOINS[province === capital ? 'capital' : 'province'];
+  });
 }

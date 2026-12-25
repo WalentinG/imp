@@ -48,7 +48,7 @@ test('Й25: строитель, инженер и путеец входят в �
   assert.equal(unit(turn(turn(office, [cmd('move', BUILDER, 4, 4)])), BUILDER)!.cell, at(office, 4, 4));
 });
 
-test('Й26: дороги, рельсы, порты и форты строят на любой клетке этой страны за материалы державы; строителю нужна купленная клетка', () => {
+test('Й26: дороги, рельсы и порты строят на любой клетке этой страны за материалы державы; строителю нужна купленная клетка', () => {
   const game = stand(welcome(), { [ENGINEER]: [4, 4], [BUILDER]: [3, 4], [RAILMAN]: [2, 4] });
   assert.equal(why(game, cmd('improve', BUILDER)), 'земля не куплена');
   // Дорога, потом по ней рельсы; материалы — со склада Португалии.
@@ -59,9 +59,10 @@ test('Й26: дороги, рельсы, порты и форты строят н
   assert.ok(hasRail(civ(railed), at(game, 5, 4), at(game, 4, 4)));
   assert.equal(unit(railed, RAILMAN)!.cell, at(game, 5, 4)); // Ж5: идёт вперёд и за границей
   assert.ok(civ(turn(railed)).ports.includes(at(game, 1, 3)));
-  // Й12: форта у племени нет, инженер державы с посольством его ставит.
-  const fort = turn(turn(game, [cmd('fort', ENGINEER)]));
-  assert.equal(civ(fort).forts[at(game, 4, 4)], 1);
+  // Й12: форта у племени нет и поставить его нельзя, пока земля племени; на своей — можно.
+  assert.equal(why(game, cmd('fort', ENGINEER)), 'у племён фортов не строят');
+  assert.equal(why(patch(game, 'politics', { ...pol(game), colonies: { aztec: 'portugal' } }), cmd('fort', ENGINEER)), 'у племён фортов не строят');
+  assert.equal(why(patch(game, 'politics', { ...pol(game), owners: { ...pol(game).owners, 6: 'portugal' } }), cmd('fort', ENGINEER)), 'принят');
   // За границу страны участок не выходит: в другую область той же страны — можно.
   assert.equal(why(stand(game, { [ENGINEER]: [4, 3] }), cmd('road', ENGINEER, 4, 2)), 'принят');
   const split = patch(game, 'politics', { ...pol(game), owners: { ...pol(game).owners, 7: 'alba' } });

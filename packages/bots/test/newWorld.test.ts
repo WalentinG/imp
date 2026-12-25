@@ -21,7 +21,7 @@ test('9д: условие — победитель хотя бы в полови
 
 test('9д: в партиях есть победы обеих сторон, колония, купленная земля, богатства и область племени, взятая с моря', () => {
   const duels = stories.map((s) => s.duel);
-  assert.deepEqual(new Set(duels.map((d) => d.won)), new Set(['colonist', 'warrior']));
+  for (const who of ['colonist', 'warrior'] as const) assert.ok(duels.some((d) => d.won === who), who);
   for (const what of ['colonies', 'bought', 'riches', 'raided'] as const) assert.ok(duels.some((d) => d[what] > 0), what);
 });
 

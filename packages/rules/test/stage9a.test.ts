@@ -46,7 +46,7 @@ test('9а: каракка и старатель за 10 ходов открыв�
   // Португальский старатель стоит у ацтеков, флот — у их берега: Испания не знает ни о том, ни о другом.
   const abroad = (view: typeof mine) => [view.units, view.fleets.filter((f) => f.y < 8)].map((list) => list.filter((i) => i.y < 8).length);
   assert.deepEqual([abroad(mine), abroad(theirs)], [[1, 1], [0, 0]]);
-  assert.deepEqual([mine, theirs].map((v) => v.armies.filter((a) => a.owner === 'aztec').map((a) => a.size)), [[2, 4], []]);
+  assert.deepEqual([mine, theirs].map((v) => v.armies.filter((a) => a.owner === 'aztec').map((a) => a.size)), [[6, 8], []]);
   assert.ok(Object.keys(mine.levels).some((k) => k === '3,4') && !Object.keys(theirs.levels).some((k) => k === '3,4'));
 });
 

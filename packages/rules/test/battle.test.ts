@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { FIELD_ROUNDS, GUNS, REGIMENTS, SIEGE_ROUNDS, type RegimentKind } from '../src/content/index.ts';
 import { deepFreeze } from '../src/engine/index.ts';
+import { Rng, diceOf } from '../src/modules/army/api.ts';
 import { battle, type BattleResult, type Fighter } from '../src/modules/army/battle.ts';
 
 type Force = Partial<Record<RegimentKind, number>>;
@@ -91,9 +92,29 @@ test('Ч16: разбитый не бьёт, и по нему не бьют; пр
   assert.ok(tolls(fight({ bowmen: 9 }, { levies: 3 })).every((n) => n <= 50));
 });
 
-test('Ч17: случайности нет: одни и те же армии дают один итог', () => {
+test('Ч17: удар гуляет на 30% вокруг среднего, изредка слабый или меткий; случай — только от состояния потока', () => {
+  const { roll, luck } = diceOf(new Rng(1));
+  const seen = (blow: number): Set<number> => new Set(Array.from({ length: 2000 }, () => roll(blow, true)));
+  // Целый полк бьёт на 7 — выходит 5–9; раненый на 3 — 2–4. Слабый удар — половина, меткий — полтора.
+  assert.deepEqual([...seen(7)].sort((a, b) => a - b), [4, 5, 6, 7, 8, 9, 11]);
+  assert.deepEqual([...seen(3)].sort((a, b) => a - b), [2, 3, 4, 5]);
+  assert.deepEqual([roll(0, true), roll(1, false) >= 1], [0, true]);
+  const { strong, weak } = luck.attacker;
+  assert.ok(strong > 300 && strong < 500 && weak > 300 && weak < 500, `${strong}, ${weak}`);
+  const mean = Array.from({ length: 5000 }, () => roll(100, true)).reduce((a, b) => a + b, 0) / 5000;
+  assert.ok(Math.abs(mean - 100) < 2); // в среднем бой прежний
+});
+
+test('Ч17: равный бой решает случай, перевес — нет; тот же поток — тот же бой', () => {
+  const share = (ours: Force, theirs: Force): number => Array.from({ length: 200 }, (_, i) => battle(force(ours), force(theirs), 0, 'royal', diceOf(new Rng(i)).roll).won).filter(Boolean).length / 200;
+  assert.ok(share({ pikemen: 5 }, { pikemen: 3 }) > 0.97);
+  assert.ok(share({ pikemen: 3 }, { pikemen: 5 }) < 0.03);
+  const even = share({ pikemen: 4 }, { pikemen: 4 });
+  assert.ok(even > 0.2 && even < 0.8, String(even));
   const armies = deepFreeze([force({ bowmen: 7, pikemen: 3 }), force({ pikemen: 2, arquebusiers: 2 })]);
-  assert.deepEqual(battle(armies[0]!, armies[1]!, 1), battle(armies[0]!, armies[1]!, 1));
+  const once = (): BattleResult => battle(armies[0]!, armies[1]!, 1, 'royal', diceOf(new Rng(7)).roll);
+  assert.deepEqual(once(), once());
+  assert.deepEqual(battle(armies[0]!, armies[1]!, 1), battle(armies[0]!, armies[1]!, 1)); // без случая — средний исход
 });
 
 test('Ч18: бой кончается, когда некому биться или вышли раунды; атакующий победил, если остался один', () => {

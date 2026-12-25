@@ -6,7 +6,7 @@ import { cellAt, type Board, type Cell, type CellId } from '../../board/index.ts
 import { FORT_WORK, LEVEL_WORK, NO_PORT_TERRAIN, PORT_WORK, RAIL_WORK, TOWN_WORK, roadWork, type Bundle, type Good, type UnitKind } from '../../content/index.ts';
 import type { ReadCtx } from '../../engine/index.ts';
 import { DIPLOMACY, type DiplomacyState } from '../diplomacy/api.ts';
-import { POLITICS, capitalCells, ownerOf, type PoliticsState } from '../politics/api.ts';
+import { POLITICS, capitalCells, ownerOf, tribesOnMap, type PoliticsState } from '../politics/api.ts';
 import { STOCK, has, type StockState } from '../stock/api.ts';
 import { TECHNOLOGY, fortCap, levelCap, railTerrain, townsOpen, type TechnologyState } from '../technology/api.ts';
 import { links } from '../transport/api.ts';
@@ -154,6 +154,7 @@ export function inspect(order: Order, env: Env): Task | string {
     case 'fort': {
       if (shut) return shut;
       if (!board.towns.some((t) => t.cell === here.id)) return 'не город';
+      if (tribesOnMap(env.settings).includes(ownerOf(board, politics, here.id) ?? '')) return 'у племён фортов не строят'; // Й12
       const level = fortOf(state, here.id);
       if (!FORT_WORK[level + 1]) return 'предел уровня';
       return level >= fortCap(env.science, unit.power) ? 'нужна наука' : task(here.id, 'fort', FORT_WORK[level + 1]!);

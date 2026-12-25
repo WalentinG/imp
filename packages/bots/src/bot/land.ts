@@ -2,7 +2,7 @@
 import type { Game, PowerId } from '@imp/rules';
 import type { ProvinceId } from '@imp/rules/board';
 import type { Regiment } from '@imp/rules/modules/army';
-import { armyOf, fight, fortIn, postedIn, wins } from './force.ts';
+import { armyOf, fight, fortIn, postedIn, takes } from './force.ts';
 import { homelands } from './stance.ts';
 import { homeOf, islander, neighboursOf, pol } from './parts.ts';
 
@@ -38,7 +38,7 @@ export function landTarget(game: Game, power: PowerId, foes: readonly (string | 
       .flatMap((to) => {
         // Где полков уже больше, оттуда и бить: меньше идти.
         const from = near(to).filter((p) => owners[p] === power).sort((a, b) => posted(b) - posted(a))[0];
-        return from !== undefined && wins(game, army, postedIn(game, to), to) && keeps(game, army, to) ? [{ to, from }] : [];
+        return from !== undefined && takes(game, army, postedIn(game, to), to) && keeps(game, army, to) ? [{ to, from }] : [];
       })
       .sort((a, b) => worth(b.to) - worth(a.to))[0] ?? null
   );

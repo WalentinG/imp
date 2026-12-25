@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { loadGame, resolveTurn, saveGame, type Game, type Order } from '../src/index.ts';
+import { joining } from '../src/modules/army/garrison.ts';
 import { playing, provincesHeld } from '../src/modules/politics/api.ts';
 import { mission, shipOf, why } from './fleets.ts';
 import { hit } from './front.ts';
@@ -16,7 +17,9 @@ const RICH = { grain: 500, money: 20_000 };
 function colony(host = P): Game {
   const game = charted(stocked(tribes({ trade: { minors: [{ id: 'aztec' }] } }), { [P]: RICH, [S]: RICH }));
   const owned = patch(game, 'politics', { ...pol(game), colonies: { aztec: host } });
-  const ours = patch(owned, 'army', { regiments: arm(game).map((r) => (r.owner === 'aztec' ? { ...r, owner: host } : r)) });
+  const guards = arm(game).filter((r) => r.owner === 'aztec');
+  const joined = joining(guards, 6); // Й41
+  const ours = patch(owned, 'army', { regiments: arm(game).filter((r) => !guards.includes(r) || joined.includes(r)).map((r) => (r.owner === 'aztec' ? { ...r, owner: host } : r)) });
   return ties(ours, { relations: { [P]: { alba: 40, tupi: 40 }, [S]: { alba: 40, tupi: 40 } } });
 }
 /** Восемь рыцарей Испании дома, её каракки у берегов областей. */
@@ -78,9 +81,10 @@ test('Й44: у освобождённого племени снова гарни
     return warring(patch(patch(game, 'civilians', { ...civ(game), forts: {} }), 'politics', { ...pol(game), owners: { ...pol(game).owners, ...owners } }), [S, P]);
   };
   const garrison = (game: Game): [number, string][] => arm(game).filter((r) => r.owner === 'aztec').map((r) => [r.province, r.kind]);
-  const capital = ['pikemen', 'pikemen', 'bowmen', 'bowmen'].map((kind) => [6, kind]);
+  const posts = garrison(tribes());
+  const capital = posts.filter(([province]) => province === 6);
   const { game } = step(bare({}), [assault(1)]);
-  assert.deepEqual(garrison(game), [...capital, [7, 'pikemen'], [7, 'bowmen']]);
+  assert.deepEqual(garrison(game), posts);
   assert.deepEqual(garrison(step(bare({ 7: S }), [assault(1)]).game), capital);
   // Один раз: дальше гарнизон сам не растёт.
   assert.deepEqual(garrison(step(game).game), garrison(game));

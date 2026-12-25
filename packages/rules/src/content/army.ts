@@ -60,11 +60,15 @@ export const isRegiment = (name: unknown): name is RegimentKind => typeof name =
 
 /** Ш2: полки в столице малой страны в начале партии [Н]. */
 export const GARRISON: readonly RegimentKind[] = ['pikemen', 'pikemen', 'arquebusiers', 'arquebusiers'];
-/** Й15: полки племени в столице и в каждой другой его области: состав [М], число [Н]. */
-export const TRIBE_GARRISON: { readonly capital: readonly RegimentKind[]; readonly province: readonly RegimentKind[] } = Object.freeze({
-  capital: ['pikemen', 'pikemen', 'bowmen', 'bowmen'],
-  province: ['pikemen', 'bowmen'],
-});
+/** Й15: сколько пикинёров и лучников у племени в области бедной, средней и богатой: состав [М], число [Н]. */
+export const TRIBE_GUARDS = Object.freeze({
+  capital: [{ pikemen: 3, bowmen: 3 }, { pikemen: 4, bowmen: 4 }, { pikemen: 5, bowmen: 5 }],
+  province: [{ pikemen: 2, bowmen: 1 }, { pikemen: 2, bowmen: 2 }, { pikemen: 3, bowmen: 3 }],
+} as const);
+/** Й15: с какой цены земли, в долларах за единицу с каждой клетки, область средняя и с какой богатая [Н]. */
+export const TRIBE_WEALTH: readonly number[] = [1050, 1200];
+/** Й41: столько полков каждого вида из столицы и из другой области переходят хозяину колонии [Н]. */
+export const TRIBE_JOINS = Object.freeze({ capital: 2, province: 1 });
 
 /** Ш8: потери полка за ход без еды; на 100 полк погибает [Н]. */
 export const HUNGER_LOSS = 25;
@@ -85,5 +89,7 @@ export type GunKind = keyof typeof GUNS;
 /** Ч7: дистанции раундов под стенами и в поле [Н]. */
 export const SIEGE_ROUNDS: readonly number[] = [13, 11, 9, 7, 5, 3, 1, 1, 1, 1];
 export const FIELD_ROUNDS: readonly number[] = [6, 3, 1, 1, 1, 1, 1, 1];
+/** Ч17: разброс удара в процентах; один удар из `odds` слабый и один меткий, их сила — тоже в процентах [Н]. */
+export const LUCK = Object.freeze({ spread: 30, odds: 10, weak: 50, strong: 150 });
 /** Ч12: на сколько процентов меньше потери за целой стеной, по уровню форта [Н]. */
 export const COVER: Readonly<Record<number, number>> = Object.freeze({ 1: 20, 2: 30, 3: 40 });

@@ -1,6 +1,8 @@
 // Числа Нового Света. Источник: «Свод правил — новый свет», разделы 5 и 6.
 
-import type { Bundle, Good } from './goods.ts';
+import type { Bundle, Good, Ore } from './goods.ts';
+import { NEW_WORLD_DEPOSITS } from './land.ts';
+import { terrainOf, type Resource } from './terrain.ts';
 import { START_PRICE, isTradeGood } from './trade.ts';
 
 /** Й34: сколько долларов даёт единица богатства: пряности [М], остальные [И]. */
@@ -27,4 +29,13 @@ export const COLONY_RELATION = 100;
 export function landPrice(good: Good): number | null {
   if (isRich(good)) return LAND_UNITS * RICHES[good];
   return isTradeGood(good) && good !== 'horses' ? LAND_UNITS * START_PRICE[good] : null;
+}
+
+/** Й15: чего ждать от клетки Нового Света: руда — по шансу и весам, а не по тому, что под землёй на самом деле. */
+export function landWorth(code: string): number {
+  const { resource, needsSurvey } = terrainOf(code);
+  const priceOf = (good: Resource | Ore): number => (good in RICHES ? RICHES[good as Rich] : isTradeGood(good) ? START_PRICE[good] : 0);
+  if (!needsSurvey) return resource ? priceOf(resource) : 0;
+  const { chance, kinds } = NEW_WORLD_DEPOSITS[code]!;
+  return (chance * kinds.reduce((sum, [ore, weight]) => sum + weight * priceOf(ore), 0)) / kinds.reduce((sum, [, weight]) => sum + weight, 0);
 }

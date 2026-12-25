@@ -5,7 +5,7 @@ import { SHIPS } from '@imp/rules/content';
 import type { Regiment } from '@imp/rules/modules/army';
 import { berthsAt, might, placeOf, speedOf, stepsBetween, type Ship } from '@imp/rules/modules/navy';
 import { capitalOf } from '@imp/rules/modules/politics';
-import { armyOf, postedIn, wins } from './force.ts';
+import { armyOf, postedIn, takes, wins } from './force.ts';
 import { homeOf, isMerchant, nav, overland, pol, powersOf, shipsOf } from './parts.ts';
 import type { Prey } from './overseas.ts';
 import { shoreOf } from './threat.ts';
@@ -51,7 +51,7 @@ export function landing(game: Game, power: PowerId, foes: readonly (string | und
     const posts = postedIn(game, to);
     const owner = owners[to];
     const sure = owner === undefined || !powersOf(game).includes(owner) || wins(game, force, armyOf(game, owner), to);
-    const enough = force.findIndex((_, i) => wins(game, force.slice(0, i + 1), posts, to)) + 1;
+    const enough = force.findIndex((_, i) => takes(game, force.slice(0, i + 1), posts, to)) + 1;
     return enough ? [{ to, sure, zone, force, enough }] : [];
   });
   return plans.sort((a, b) => set(b.to) - set(a.to) || Number(b.sure) - Number(a.sure) || turns(a.zone) - turns(b.zone) || capital(b.to) - capital(a.to) || a.to - b.to)[0] ?? null;

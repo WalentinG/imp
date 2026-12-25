@@ -1,8 +1,9 @@
 // Нападение на племена: правила Й16–Й19, Й50 и таблица «Чем берётся племя» свода «Новый Свет».
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { RegimentKind } from '../src/content/index.ts';
+import { TRIBE_GUARDS, type RegimentKind } from '../src/content/index.ts';
 import { resolveTurn, type Game, type GameEvent, type Order } from '../src/index.ts';
+import { battle, type Fighter } from '../src/modules/army/api.ts';
 import { hiddenFrom } from '../src/modules/civilians/api.ts';
 import { mission, shipOf, why } from './fleets.ts';
 import { go, hit } from './front.ts';
@@ -114,21 +115,14 @@ test('Й50: область Нового Света открывается цел
 });
 
 test('Чем берётся племя: таблица раздела 4', () => {
-  const armies: [RegimentKind, number][][] = [[['knights', 3]], [['bowmen', 2], ['pikemen', 1]], [['pikemen', 6]], [['knights', 6]]];
-  const result = (province: number, army: [RegimentKind, number][]): string => {
-    const base = province === 5 ? warring(game0, [P, 'alba']) : game0;
-    // В область 7 идут по суше, остальные берут с моря.
-    const start = province === 7 ? inland(base) : ashore(base, province);
-    const own = patch(start, 'army', { regiments: arm(start).filter((r) => r.owner !== P) });
-    const ready = troops(own, ...army.map(([kind, n]): [string, RegimentKind, number, number] => [P, kind, province === 7 ? 6 : 1, n]));
-    const { events, game } = step(ready, [hit(province, ...army.flatMap(([kind, n]) => names(kind, n)))]);
-    const [fight] = said(events, 'army/battle');
-    const lost = said(events, 'army/died').filter((d) => d.power === P).length + arm(game).filter((r) => r.owner === P && r.losses >= 50).length;
-    return fight.won ? `взято${lost ? `, разбито ${lost}` : ''}` : 'отбито';
-  };
-  assert.deepEqual(armies.map((a) => result(7, a)), Array(4).fill('взято'));
-  assert.deepEqual(armies.map((a) => result(8, a)), ['отбито', 'отбито', 'взято, разбито 1', 'взято, разбито 1']);
-  assert.deepEqual(armies.map((a) => result(5, a)), Array(4).fill('отбито'));
+  const squad = (kinds: Partial<Record<RegimentKind, number>>, side: string): Fighter[] =>
+    Object.entries(kinds).flatMap(([kind, n]) => Array.from({ length: n! }, (_, i) => ({ id: `${side}-${kind}-${i}`, kind: kind as RegimentKind, losses: 0, points: 0 })));
+  const least = (guards: Partial<Record<RegimentKind, number>>, army: (n: number) => Partial<Record<RegimentKind, number>>): number =>
+    Array.from({ length: 20 }, (_, i) => i + 1).find((n) => battle(squad(army(n), 'a'), squad(guards, 'd'), 0).won)!;
+  const table = (where: 'province' | 'capital'): number[][] =>
+    TRIBE_GUARDS[where].map((guards) => [least(guards, (n) => ({ pikemen: Math.ceil(n / 2), bowmen: Math.floor(n / 2) })), least(guards, (knights) => ({ knights }))]);
+  assert.deepEqual(table('province'), [[4, 3], [5, 4], [7, 5]]);
+  assert.deepEqual(table('capital'), [[7, 5], [9, 7], [11, 8]]);
 });
 
 test('За племя не заступаются: нападение не рождает просьбы о защите', () => {

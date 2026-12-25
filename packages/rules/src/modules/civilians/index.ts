@@ -9,7 +9,7 @@ import type { CellId } from '../../board/index.ts';
 import { DEPOSITS, NEW_WORLD_DEPOSITS, START_FORT, START_UNITS, UNIT_COST, type Ore } from '../../content/index.ts';
 import { defineModule } from '../../engine/index.ts';
 import type { Battle } from '../army/api.ts';
-import { POLITICS, capitalOf, cellsOf, fallenIn, ifPlaying, minorsOnMap, newWorld, ownerOf, startingPolitics, type PoliticsState } from '../politics/api.ts';
+import { POLITICS, capitalOf, cellsOf, fallenIn, ifPlaying, minorsOnMap, newWorld, ownerOf, startingPolitics, tribesOnMap, type PoliticsState } from '../politics/api.ts';
 import { claim, granted } from '../stock/api.ts';
 import { CIVILIANS, unitAt, type CiviliansState } from './api.ts';
 import { evict } from './access.ts';
@@ -63,7 +63,7 @@ export const civilians = defineModule<CiviliansState>({
         state.units.push(newUnit(state, power, kind, cell));
       });
     }
-    for (const minor of minorsOnMap(settings)) settleMinor(state, board, politics, minor);
+    for (const minor of minorsOnMap(settings)) settleMinor(state, board, politics, minor, tribesOnMap(settings).includes(minor));
     return state;
   },
 

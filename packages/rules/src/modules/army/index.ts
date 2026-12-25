@@ -24,7 +24,7 @@ import { embark } from './landing.ts';
 import { checkEnlist, musters, newRegiment } from './enlist.ts';
 import { checkDemob, demob } from './demob.ts';
 import { feed } from './feed.ts';
-import { settleMinor, settlePower, settleTribe } from './garrison.ts';
+import { joining, settleMinor, settlePower, settleTribe } from './garrison.ts';
 import { assign, checkAttack, checkMarch } from './march.ts';
 import { checkUpgrade, payUpgrades, upgrade } from './upgrade.ts';
 
@@ -57,15 +57,17 @@ export const army = defineModule<ArmyState>({
       ],
     }),
 
-    victory: ({ self, events }) => {
+    victory: ({ self, events, board, settings, read }) => {
       const out: GameEvent[] = [];
       let regiments = self.regiments as Regiment[];
       for (const event of events) {
         if (event.type !== 'diplomacy/joined') continue;
         const { power, minor } = event.data as Joined;
-        const moved = regiments.filter((r) => r.owner === minor).map((r) => r.id);
+        const guards = regiments.filter((r) => r.owner === minor);
+        const tribe = tribesOnMap(settings).includes(minor);
+        const moved = (tribe ? joining(guards, board.cells[capitalOf(read<PoliticsState>(POLITICS), minor)]!.province) : guards).map((r) => r.id);
         out.push({ type: 'army/joined', data: { power, minor, regiments: moved } satisfies GarrisonJoined });
-        regiments = regiments.map((r) => (r.owner === minor ? { ...r, owner: power } : r));
+        regiments = regiments.filter((r) => r.owner !== minor || moved.includes(r.id)).map((r) => (r.owner === minor ? { ...r, owner: power } : r));
       }
       return { state: { regiments }, events: out };
     },

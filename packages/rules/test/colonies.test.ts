@@ -92,8 +92,9 @@ test('Й40: представительства, отношения и пакты
   assert.deepEqual([why(game, cmd('move', BUILDER, 4, 4)), why(game, cmd('road', ENGINEER, 4, 4)), why(game, { ...cmd('move', 'spain-explorer-1', 3, 3), power: S })], ['принят', 'принят', 'чужая клетка']);
 });
 
-test('Й41: полки племени переходят хозяину; его полки ходят в колонию и стоят там', () => {
+test('Й41: хозяину переходят шесть полков племени, прочие расходятся; его полки ходят в колонию и стоят там', () => {
   assert.deepEqual(said(founded.events, 'army/joined').map((j) => [j.power, j.minor, j.regiments.length]), [[P, 'aztec', 6]]);
+  assert.equal(arm(colony).some((r) => r.owner === 'aztec'), false);
   assert.deepEqual(arm(colony).filter((r) => r.owner === P).map((r) => r.province), [6, 6, 6, 6, 7, 7]);
   const [inland] = arm(colony).filter((r) => r.province === 7).map((r) => r.id);
   const order = (province: number, power = P): Order => ({ ...go(province, inland!), power });

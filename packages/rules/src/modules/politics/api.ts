@@ -137,6 +137,10 @@ const given = (settings: Settings): PoliticsSettings => (settings.modules[POLITI
 /** Й12: имена племён в порядке настройки. */
 export const tribesOnMap = (settings: Settings): readonly string[] => Object.keys(given(settings).tribes ?? {});
 
+/** Й1: чьей была область Нового Света в начале партии: народ на ней остаётся и под новым хозяином. */
+export const nativesOf = (settings: Settings): Readonly<Record<ProvinceId, string>> =>
+  Object.fromEntries(Object.entries(given(settings).tribes ?? {}).flatMap(([tribe, own]) => own.provinces.map((p) => [p, tribe])));
+
 /** З1, Й12: имена малых стран, которые стоят на карте, в порядке настройки; племена — тоже малые страны, они последние. */
 export const minorsOnMap = (settings: Settings): readonly string[] => [...Object.keys(given(settings).minors ?? {}), ...tribesOnMap(settings)];
 

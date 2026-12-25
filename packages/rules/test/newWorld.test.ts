@@ -30,10 +30,10 @@ test('9д, карта: у всех племён одинаковая земля 
   assert.deepEqual([...'utcnidbM'].filter((code) => !cellsOf('aztec').some((c) => c.code === code)), []);
 });
 
-test('9д, карта: города племён — порты, и от каждой державы туда доходят морем', () => {
+test('9д, карта: города племён у моря, порт — только в столице (Й12); от каждой державы туда доходят морем', () => {
   for (const province of overseas(game.state.settings)) {
     const town = board.provinces.get(province)!.town!;
-    assert.ok(civ(game).ports.includes(town), `область ${province}`);
+    assert.equal(civ(game).ports.includes(town), Object.values(pol(game).capitals).includes(town), `область ${province}`);
     for (const power of SIX) assert.notEqual(stepsBetween(board, pol(game), power, 'home', portZone(board, town)!), null);
   }
 });

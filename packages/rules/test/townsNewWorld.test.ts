@@ -25,9 +25,9 @@ function goods(game: Game): Record<string, number> {
 }
 
 test('Й36: улучшенный город Нового Света на своей земле делает ещё ткань из хлопка, сахар, сигары и шляпы', () => {
-  const raw = { cotton: 8, sugarCane: 12, tobacco: 5, furs: 9 };
+  const raw = { cotton: 8, sugarCane: 12, tobacco: 5, furs: 8 };
   const none = { cloth: 0, sugar: 0, cigars: 0, hats: 0 };
-  // Область 6: 8 тростника, 5 табака, 4 хлопка; область 7: 9 мехов, 4 тростника, 4 хлопка. Табак и мех у самих городов — уровня 1 с начала партии (З2).
+  // Область 6: 8 тростника, 5 табака, 4 хлопка; область 7: 8 мехов, 4 тростника, 4 хлопка. Табак у столицы — уровня 1 с начала партии (З2, Й12).
   // Сырьё не тратится, остаток пропадает (Ж11).
   assert.deepEqual(goods(towns()), { ...raw, cloth: 2, sugar: 3, cigars: 1, hats: 2 });
   // Закрытый рецепт город не делает (Ж13).
@@ -35,7 +35,7 @@ test('Й36: улучшенный город Нового Света на сво�
   assert.deepEqual(goods(towns({ known: [] })), { ...raw, ...none });
   // Земля племени — не своя.
   assert.deepEqual(Object.values(goods(towns({ owner: 'aztec' }))).filter(Boolean), []);
-  // Та же область 7, но в Старом Свете: её город этих рецептов не знает, у области 6 всё прежнее. Стартового меха у Тулы нет: она не город племени.
+  // Та же область 7, но в Старом Свете: её город этих рецептов не знает, у области 6 всё прежнее.
   const old = { ...TRIBES, powers: { ...TRIBES.powers, portugal: { provinces: [1, 2, 7], capital: [2, 9] } }, tribes: { aztec: { provinces: [6] }, tupi: { provinces: [8] } } };
-  assert.deepEqual(goods(towns({ modules: { politics: old } })), { ...raw, furs: 8, cloth: 1, sugar: 2, cigars: 1, hats: 0 });
+  assert.deepEqual(goods(towns({ modules: { politics: old } })), { ...raw, cloth: 1, sugar: 2, cigars: 1, hats: 0 });
 });
