@@ -67,4 +67,4 @@
 
 ## Постройки: картинки от Астры
 
-Запрос и три картинки к нему — `samples/houses-astra/`. Когда листы готовы: разрежь по постройкам, ширина 256 px, замени `assets/sprites/house-*.webp`, `anchor` в sprites.json по низу стен, проверь `npm run -s show -- <тип>`. Удали `samples/houses-astra/` и этот раздел, рецепты в `samples/buildings-3d` — после «да» автора.
+Запрос и картинки к нему — `samples/houses-astra/`. Лист 1 в игре, ждём листы 2–4. Новый лист: положи рядом `sheet-N.webp`, имена по местам — в `SHEETS` файла cut.py, `python3 cut.py N`, `anchor` в sprites.json по низу стен, `npm run -s show -- <тип>`. Рецепт заменённого домика убери из `samples/buildings-3d/houses.py`. После листа 4 удали запрос, три jpg и этот раздел.

@@ -94,11 +94,6 @@ def spices(k):
     k.add('eave',[(-1.8,-1.5,1.2),(1.8,-1.5,1.2),(1.8,1.3,2.4),(-1.8,1.3,2.4)],[(3,2,1,0)],1)
     for m,u,v in(('paprika',-1.3,-1.3),('turmeric',0,-1.75),('clove',1.3,-1.3)): cone(k,m,u,v,.68,.95)
 def furs(k): walls(k,'log',2.5,2.5,2.0); hip(k,'snow',2.5,2.5,2.0,1.9,o=.35); door(k,2.5,.6,1.1); windows(k,2.5,(.3,))
-def diamonds(k):
-    for x in(-1.25,1.25):
-        for y in(-1.25,1.25): k.beam('plank',(x,y,0),(x*.12,y*.12,3.1),.3,tint=1)
-    k.box('plank',0,0,3,.7,.7,.3)
-    for u,v,r,h in((0,-.2,.75,2.1),(-.85,-.6,.5,1.2),(.8,-.75,.45,1.0)): k.push(*uv(u,v)); k.lathe('gem',[(r*.75,0),(r,h*.55),(.03,h)],6,1); k.M.pop()
-ALL=dict(grain=grain,timber=timber,mine=mine,meat=meat,wool=wool,tin=tin,horses=horses,scrub=scrub,sugar=sugar,tobacco=tobacco,cotton=cotton,spices=spices,furs=furs,diamonds=diamonds)
-ALL.update({'mine-'+n:(lambda k,n=n:mine(k,n)) for n in ORES if n not in('tin','diamonds','none')})
+ALL=dict(grain=grain,timber=timber,mine=mine,meat=meat,wool=wool,tin=tin,horses=horses,scrub=scrub,sugar=sugar,tobacco=tobacco,cotton=cotton,spices=spices,furs=furs)
+ALL.update({'mine-'+n:(lambda k,n=n:mine(k,n)) for n in('iron','coal','copper')})
 
