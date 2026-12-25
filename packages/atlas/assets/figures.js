@@ -2,6 +2,7 @@
 // Корабли, полки и отряды знаков картинками: корабль и полк — сильнейший из своих, полк и отряд — на подставке цвета державы.
 // Издали картинку не прочесть: там signs.js рисует простой знак.
 function createFigures({ctx,S,sprite,spriteAt,live}){
+const dyed=createDye({sprite});
 const NEAR=.5; // отряд от 24 точек экрана: мельче фигуру не прочесть
 // Занятие отряда (pose): 'sleep' — своя картинка, 'work' — кадры unit-<вид>-work-<n>; их нет — картинка обычная.
 const FRAMES=4,posed=s=>'unit-'+s.unit+(s.pose==='work'?'-work-'+(s.frame||1):s.pose?'-'+s.pose:'');
@@ -60,7 +61,7 @@ function base(x,y,color,k=1){ // подставка
 }
 function draw(s){
  if(moves(s))return;
- const [x,y,w,h]=box(s),{zoom,dpr}=live,image=spriteAt(imageOf(s),w*zoom*dpr);
+ const [x,y,w,h]=box(s),{zoom,dpr}=live,image=spriteAt(s.kind==='fleet'?dyed(imageOf(s),s.color):imageOf(s),w*zoom*dpr);
  if(s.kind==='fleet'){ctx.drawImage(image,x,y,w,h);return}
  base(x+w/2,y+h-.04*S,s.color,.78*(s.ordered?DONE:1));
  const tile=edged(image,'plain'),gx=w*(tile.width/image.width-1)/2,gy=h*(tile.height/image.height-1)/2;
@@ -81,7 +82,7 @@ function outlined(body,wide,hollow){
 // Отряд, полк или корабль крупнее в grow раз, низ на прежнем месте; glow — выбранный, в белой кайме; grey — серый силуэт.
 function portrait(s,{grow=1.4,glow=true,grey=false}={}){
  if(!imageOf(s))return null;
- const ship=s.kind==='fleet',{image:full}=imageOf(s),[x,y,w,h]=box(s),wide=HIGH*full.width/full.height;
+ const ship=s.kind==='fleet',{image:full}=ship&&!grey?dyed(imageOf(s),s.color):imageOf(s),[x,y,w,h]=box(s),wide=HIGH*full.width/full.height;
  const key=[nameOf(s),grey?'':s.color,grey,glow].join('/');
  if(!pictures.has(key)){
   const figure=edged(full,ship?(grey?'ship':'bare'):grey?'grey':'plain'),ex=(figure.width/full.width-1)/2*wide,ey=(figure.height/full.height-1)/2*HIGH;

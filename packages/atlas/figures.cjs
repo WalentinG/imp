@@ -24,6 +24,14 @@ module.exports=async(view,map,{grid,all})=>{
  const [a,b]=[as('carrack'),as('shipOfTheLine')]
  assert(!(await shot(a,43,20,near)).equals(await shot(b,43,20,near)),'картинка корабля не сменилась')
  assert((await shot(a,43,20,far)).equals(await shot(b,43,20,far)),'издали должен быть простой знак')
+ // Паруса в цвет державы: у другой краски другой корабль — и на карте, и выбранный; каждому виду своя маска.
+ {
+  const fleet=all.fleets[at],dyed=color=>({...all,colors:{...all.colors,[fleet.owner]:color}}),look=async color=>[await shot(dyed(color),43,20,near),map.portrait({...fleet,kind:'fleet'}).image]
+  const [red,blue]=[await look('#c8102e'),await look('#2a52be')]
+  assert(!red[0].equals(blue[0]),'корабль не сменил краску');assert.notEqual(red[1],blue[1],'выбранный корабль не сменил краску')
+  const names=require('./assets/sprites.json').filter(s=>s.name.startsWith('ship-')).map(s=>s.name)
+  for(const name of names.filter(n=>!n.endsWith('-sail')))assert(names.includes(name+'-sail'),'нет маски парусов: '+name)
+ }
  // Полки: фигура сильнейшего вблизи, издали щит; выбранные — крупной картинкой.
  {
   const n=all.armies.findIndex(a=>a.x===39&&a.y===16),army=all.armies[n<0?0:n],troop=kind=>({...all,armies:all.armies.map(a=>a===army?{...a,kind}:a)})
