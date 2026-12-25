@@ -32,7 +32,8 @@ export function iconSvg(name: string, size: number): string | null {
 export function icon(name: string): HTMLElement | null {
   const place = iconPlace(name);
   if (!place) return null;
-  const node = el('i', { className: 'ico', ariaHidden: 'true' });
+  // Алмаз сверкает и на экранах, как на карте (`gleam.ts`).
+  const node = el('i', { className: name === 'diamonds' ? 'ico gleam' : 'ico', ariaHidden: 'true' });
   node.style.backgroundPosition = `${(place[0] * 100) / (COLS - 1)}% ${(place[1] * 100) / (ROWS - 1)}%`;
   return node;
 }

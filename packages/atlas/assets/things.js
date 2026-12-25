@@ -95,5 +95,5 @@ function level(k){
  drawWork('scaffold',16,19,1,k)
 }
 const work=(kind,k=1)=>(WORKS[kind==='rail'?'road':kind]||scaffold)(k);
-return {flag,pennant,ore,stake,work};
+return {flag,pennant,ore,stake,work,ORE};
 }

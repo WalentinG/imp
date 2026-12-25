@@ -10,6 +10,7 @@ import { aimCursor } from './aimCursor.ts';
 import { drawHover, drawMarks, drawWaiting, veilPath, type Marks } from './mapMarks.ts';
 import { miniMap } from './miniMap.ts';
 import { beatWorkers, drawWorkers, posed } from './workers.ts';
+import { drawStars, starsOf } from './gleam.ts';
 import { zoomFor } from './shipZoom.ts';
 import type { Menu } from './tapMenu.ts';
 import { clearOf, freeMiddle, type Box } from './mapRoom.ts';
@@ -77,6 +78,9 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
   const site = yard.appendChild(document.createElementNS(SVG, 'g'));
   const crew = site.appendChild(document.createElementNS(SVG, 'g'));
   beatWorkers(crew);
+  // Блеск алмазов — под всеми.
+  const gleams = el('div', { className: 'gleams' });
+  gleams.style.inset = `${-SPARE}px`;
   /** На карте по кругу отметки повторены слева и справа: у шва видно обе стороны. */
   const repeat = (of: SVGGElement, id: string): SVGUseElement[] => {
     of.id = id;
@@ -91,7 +95,7 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
   let round = 0;
   const mini = miniMap((x, y) => map?.look(x, y));
   const status = el('div', { className: 'mapnote' });
-  const root = el('div', { className: 'mapwrap' }, canvases, yard, pulse, layer, status);
+  const root = el('div', { className: 'mapwrap' }, canvases, gleams, yard, pulse, layer, status);
 
   const say = (text: string, ...more: HTMLElement[]): void => {
     fill(status, el('p', { textContent: text }), ...more);
@@ -168,8 +172,9 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
         rings();
         workers();
       }
+      gleam();
     }
-    layer.style.transform = pulse.style.transform = yard.style.transform = far ? '' : `translate(${dx}px,${dy}px)`;
+    layer.style.transform = pulse.style.transform = yard.style.transform = gleams.style.transform = far ? '' : `translate(${dx}px,${dy}px)`;
     mini.frame(at, canvases.clientWidth, canvases.clientHeight);
     // Кадр до первого показа (`first`) снят ещё не у столицы.
     if (first || placed) return;
@@ -215,8 +220,17 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
     }) : [];
     crew.innerHTML = drawWorkers(all, CELL);
   };
+  /** Вспышки стоят в точках слоя при камере `drawn`; ничего не сменилось — круг не начинается заново. */
+  let sparks = '';
+  const gleam = (): void => {
+    if (!map || first || !drawn) return;
+    const camera = { ...drawn, left: drawn.left + SPARE, top: drawn.top + SPARE };
+    const next = drawStars(starsOf(map.finds(), camera, canvases.clientWidth + 2 * SPARE, canvases.clientHeight + 2 * SPARE, round));
+    if (next !== sparks) gleams.innerHTML = sparks = next;
+  };
   const pen = (): void => {
     if (!map || first) return;
+    gleam();
     rings();
     workers();
     pens.innerHTML = drawMarks({ ...marks, round }, CELL, map);

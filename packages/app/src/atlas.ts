@@ -43,6 +43,12 @@ export interface Portrait extends Cell {
   readonly height: number;
 }
 
+/** Найденная руда, нарисованная на карте: середина и ширина рисунка в клетках. */
+export interface Find extends Cell {
+  readonly ore: string;
+  readonly width: number;
+}
+
 /** То, чем пользуется экран; полный список — `packages/atlas/README.md`. */
 export interface AtlasMap {
   open(grid: Grid, options?: { keepView?: boolean }): void;
@@ -54,6 +60,8 @@ export interface AtlasMap {
   portrait(at: Chosen, look?: { grow?: number; glow?: boolean }): Portrait | null;
   /** Кадры работающего отряда: сам он на карте не нарисован; не работает или издали — null. */
   frames(at: Chosen, glow?: boolean): readonly Portrait[] | null;
+  /** Найденная руда без шахты. */
+  finds(): readonly Find[];
   /** Где стоит фигура; нет на клетке — null. */
   foot(at: Chosen): Foot | null;
   /** Тот же отряд на клетке, откуда он уходит: серый силуэт; `look` — другой вид. */

@@ -98,6 +98,8 @@ async function openMap({onCell=()=>{},onHover,onView,spare=0,frame=true,validate
   portrait:(at,look)=>active?.board?signs.portrait(at,look):null,
   // Работающий отряд (units.pose:'work') на карте не нарисован: его кадры, четыре таких же картинки, меняет слой страницы. Не работает, нет кадров или издали — null.
   frames:(at,glow)=>active?.board?signs.frames(at,glow):null,
+  // Найденная руда на карте: [{ore,x,y,width}], середина и ширина рисунка в клетках при этом масштабе.
+  finds:()=>active?.board?signs.finds():[],
   // Где стоит фигура: {x,y,rx,ry,flat} в клетках; издали — круг знака (flat:false).
   foot:at=>active?.board?signs.foot(at):null,
   // Тот же отряд на другой клетке, обычно там, откуда уходит: картинка и foot.

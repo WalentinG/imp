@@ -158,6 +158,8 @@ function ghost(at,from,look={grow:1,glow:false,grey:true}){
  const picture=figures.portrait(old,look);
  return picture&&{...picture,foot:figures.foot(old)}
 }
+// Найденная руда без шахты: {ore,x,y,width} в клетках, x,y — середина рисунка.
+const finds=()=>spots(live.zoom).filter(p=>p.s.kind==='deposit').map(({s,x,y,k})=>({ore:s.ore,x:x/S,y:y/(S*live.K),width:things.ORE*k/S}));
 // Флот, чей корабль нарисован под точкой; издали корабля нет.
 function shipAt(u,v){
  if(!current())return null;
@@ -174,5 +176,5 @@ function figureAt(u,v,pad=0){
  }
  return best?{x:best.x,y:best.y,owner:best.owner,kind:best.kind==='army'?'army':best.unit}:null
 }
-return {drawBorders,drawSigns,spots,portrait,frames,foot,ghost,shipAt,figureAt,townGlow:figures.townGlow};
+return {drawBorders,drawSigns,spots,portrait,frames,finds,foot,ghost,shipAt,figureAt,townGlow:figures.townGlow};
 }
