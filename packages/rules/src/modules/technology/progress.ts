@@ -1,7 +1,7 @@
 // Числа науки и проекта: места, цена для отставшего, вклад, шанс (У2, У8, У9, У12, У13, У30, У31). Одни на движок, ботов и экран.
 
 import type { DeepReadonly, PowerId } from '../../core/index.ts';
-import { CATCH_UP, FOREIGN_KNOWLEDGE, PROJECTS, TECHS, type TechId } from '../../content/index.ts';
+import { CATCH_UP, FOREIGN_KNOWLEDGE, MAX_PAYMENT, PROJECTS, TECHS, type TechId } from '../../content/index.ts';
 import type { TechnologyState } from './api.ts';
 
 /** У2, У13: сколько проектов держава ведёт одновременно. */
@@ -39,7 +39,7 @@ export interface Project extends TechPrice {
   readonly of: number;
   /** У9: чужие знания за ход. */
   readonly help: number;
-  /** У31: сколько долларов спишут: не больше, чем нужно для верного открытия. */
+  /** Сколько долларов спишут: не больше предела У5 (в старом сохранении план бывает больше) и не больше, чем нужно для верного открытия (У31). */
   readonly pay: number;
   /** Весь вклад хода: деньги с прибавкой У12, вниз, и чужие знания. */
   readonly gain: number;
@@ -52,6 +52,6 @@ export function projectOf(state: DeepReadonly<TechnologyState>, power: PowerId, 
   const [was, of] = [saved[id] ?? 0, 2 * cost.price];
   const help = Math.round((cost.knowers.length * cost.price * FOREIGN_KNOWLEDGE) / 100);
   const percent = known.reduce((sum, own) => sum + TECHS[own].boost, 100);
-  const pay = Math.min(money, Math.max(0, Math.ceil(((of - was - help) * 100) / percent)));
+  const pay = Math.min(money, (cost.full * MAX_PAYMENT) / 100, Math.max(0, Math.ceil(((of - was - help) * 100) / percent)));
   return { ...cost, was, of, help, pay, gain: Math.floor((pay * percent) / 100) + help };
 }

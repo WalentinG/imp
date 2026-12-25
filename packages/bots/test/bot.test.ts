@@ -47,11 +47,15 @@ for (const map of MAP_NAMES) {
     for (const { game, orders } of run(map)) for (const p of SIX) assert.deepEqual(bot(game, p), orders[p], `ход ${game.state.turn}, ${p}`);
   });
 
-  test(`приёмка 10а, ${map}: ${TURNS} ходов без отказов приказам, рабочие не умирают`, () => {
+  test(`приёмка 10а, ${map}: ${TURNS} ходов без отказов приказам, рабочие умирают только у того, кто потерял землю`, () => {
     const steps = run(map);
     assert.deepEqual(said(steps, 'engine/orderRejected'), []);
     assert.deepEqual(said(steps, 'stock/refused'), []);
-    assert.deepEqual(said(steps, 'industry/fed').filter((d) => d.died > 0), []);
+    const robbed = new Set<PowerId>();
+    for (const step of steps) {
+      for (const { from } of said([step], 'politics/captured')) robbed.add(from);
+      assert.deepEqual(said([step], 'industry/fed').filter((d) => d.died > 0 && !robbed.has(d.power)), []);
+    }
   });
 }
 

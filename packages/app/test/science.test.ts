@@ -74,20 +74,20 @@ test('Наука: «Авто» берёт только то, что остане
 });
 
 test('Наука: денег мало — сперва путь к цели, вклад частью, а не всё-или-ничего', () => {
-  const plan = planOf(studied(withMoney(start(), PURSE + 60), { goal: 'bayonet', auto: true }));
+  const plan = planOf(studied(withMoney(start(), PURSE + 30), { goal: 'bayonet', auto: true }));
   const paid = Object.entries(plan).filter(([, n]) => n > 0);
-  assert.equal(paid.reduce((sum, [, n]) => sum + n, 0), 60);
+  assert.equal(paid.reduce((sum, [, n]) => sum + n, 0), 30);
   assert.ok(paid.every(([id]) => pathTo('bayonet').includes(id as TechId)));
 });
 
 test('Наука: наука пути к цели занимает место чужой цели, которой не хватило денег', () => {
-  const party = withMoney(start(), PURSE + 40);
+  const party = withMoney(start(), PURSE + 20);
   const tech = party.game.state.modules[TECHNOLOGY] as TechnologyState;
   const busy = { ...party, game: { ...party.game, state: { ...party.game.state, modules: { ...party.game.state.modules, [TECHNOLOGY]: { ...tech, [party.me]: { ...tech[party.me]!, plan: { landEnclosure: 0, sawMill: 0, superiorHullDesign: 0 } } } } } } };
   const plan = planOf(studied(busy, { goal: 'bayonet', auto: true }));
   assert.equal(Object.keys(plan).length, 3);
   assert.ok('mineEngineering' in plan && Object.keys(plan).filter((id) => id === 'sawMill' || id === 'superiorHullDesign').length === 1);
-  assert.equal(plan.landEnclosure, 40);
+  assert.equal(plan.landEnclosure, 20);
 });
 
 /** Партия, где `tech` знают первые `n` соперников, а своя держава знает ещё и `mine`. */
@@ -103,7 +103,7 @@ function wise(tech: TechId, n: number, mine: readonly TechId[] = []): Party {
 test('У9, У12, У30, У31: цена, вклад, списанное и срок проекта на экране — те же, что посчитает движок; чужие науки игроку видны', () => {
   const tech: TechId = 'moneyLending';
   let compared = 0;
-  for (const [n, mine] of [[0, []], [3, []], [5, ['sawMill', 'printingPress']]] as const) for (const money of [0, 80]) {
+  for (const [n, mine] of [[0, []], [3, []], [5, ['sawMill', 'printingPress']]] as const) for (const money of [0, 40]) {
     let party = wise(tech, n, [...TECHS[tech].needs, ...mine]);
     const seen = seenOf(party);
     const project = projectOf(seen, party.me, tech, money);

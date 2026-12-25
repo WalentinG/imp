@@ -32,7 +32,7 @@ export function embassies(game: Game, power: PowerId): Order[] {
   const relation = (minor: string, of = power): number => relationOf(state, of, minor);
   const orders: Order[] = [];
   const open = embassiesOpen(tec(game), power);
-  if (!open && game.state.turn === 1) orders.push(research({ diplomaticExpertise: 40 }, power));
+  if (!open && game.state.turn === 1) orders.push(research({ diplomaticExpertise: 20 }, power));
 
   // Ближе к согласию — раньше.
   const minors = minorsLeft(game.state.settings, pol(game)).sort((a, b) => relation(b) - relation(a));

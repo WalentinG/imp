@@ -119,13 +119,15 @@ export const sci = (game: Game, power = 'portugal'): Science => tec(game)[power]
 /** Наука державы с подменой: studying(game, { known: ['sawMill'], saved: { seedDrill: 100 } }). */
 export const studying = (game: Game, part: Partial<Science>, power = 'portugal'): Game =>
   patch(game, 'technology', { ...tec(game), [power]: { ...sci(game, power), ...part } });
-/** Приказ науки: research({ sawMill: 40 }). */
+/** Приказ науки: research({ sawMill: 20 }). */
 export const research = (plan: object, power = 'portugal'): Order => ({ power, order: 'research', plan });
+/** Та же партия с другими бросками науки: сценарию нужно открытие к своему ходу, а срок науки случаен. */
+export const rolling = (game: Game, technology: number): Game => ({ ...game, state: { ...game.state, rng: { ...game.state.rng, technology } } });
 /** Та же партия, но ближайшие четыре броска науки больше 0,7: проект с меньшим шансом не откроется. */
 export function unlucky(game: Game): Game {
   let state = 0;
   for (let rng = new Rng(state); ![0, 0, 0, 0].every(() => rng.float() > 0.7); rng = new Rng(state)) state++;
-  return { ...game, state: { ...game.state, rng: { ...game.state.rng, technology: state } } };
+  return rolling(game, state);
 }
 export const unit = (game: Game, id: string) => civ(game).units.find((u) => u.id === id);
 

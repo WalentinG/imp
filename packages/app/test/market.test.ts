@@ -108,7 +108,7 @@ test('Часть 7: отказ науки называет причину; сн�
   const seen = seenOf(party);
   const [tech] = openTechs(seen, [], party.me);
   const verdict = checkResearch(seen, [], party.me, tech!, mostOf(tech!) + 1);
-  assert.ok(!verdict.ok && /больше пятой части цены/.test(verdict.reason));
+  assert.ok(!verdict.ok && /больше десятой части цены/.test(verdict.reason));
   const draft = withResearch(seen, [], party.me, tech!, 0);
   assert.deepEqual(draft, [{ power: party.me, order: 'research', plan: { [tech!]: 0 } }]);
   assert.deepEqual(withResearch(seen, draft, party.me, tech!, null), []);

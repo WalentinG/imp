@@ -24,7 +24,7 @@ export function checkResearch(order: Order, ctx: ReadCtx): Verdict {
     const goods = unfound(ctx, order.power, id);
     if (goods) return no(`для ${id} сначала нужно найти в Новом Свете: ${goods.join(' или ')}`);
     if (!Number.isSafeInteger(money) || (money as number) < 0) return no(`число для ${id} не целое или меньше нуля`);
-    if ((money as number) * 100 > TECHS[id].price * MAX_PAYMENT) return no(`на ${id} больше пятой части цены за ход`);
+    if ((money as number) * 100 > TECHS[id].price * MAX_PAYMENT) return no(`на ${id} больше десятой части цены за ход`);
     total += projectOf(all, order.power, id, money as number, ctx.turn).pay;
   }
   if (entries.length > placesOf(science.known)) return no('проектов больше, чем мест');

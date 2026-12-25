@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { GOODS, type Bundle } from '../src/content/index.ts';
 import { loadGame, saveGame, type Game, type GameEvent, type Order } from '../src/index.ts';
 import type { Claim, Deposit } from '../src/modules/stock/api.ts';
-import { BUILDER, ENGINEER, arm, at, civ, cmd, ind, research, shelf, solo } from './helpers.ts';
+import { BUILDER, ENGINEER, arm, at, civ, cmd, ind, research, rolling, shelf, solo } from './helpers.ts';
 import { playScript } from './journal.ts';
 import { said } from './lands.ts';
 
@@ -12,7 +12,7 @@ const order = (name: string, fields: object): Order => ({ power: 'portugal', ord
 
 /** Лес (4,2) с дорогой, ткань из шерсти; наука на форт — на свои деньги, полки — по мере ткани и крестьян. */
 const SCRIPT: Readonly<Record<number, Order[]>> = {
-  1: [research({ mineEngineering: 40 }), cmd('road', ENGINEER, 4, 3), cmd('move', BUILDER, 4, 2), order('enlist', { kind: 'pikemen', count: 1 }), order('recruit', { count: 1 })],
+  1: [research({ mineEngineering: 20 }), cmd('road', ENGINEER, 4, 3), cmd('move', BUILDER, 4, 2), order('enlist', { kind: 'pikemen', count: 1 }), order('recruit', { count: 1 })],
   2: [cmd('improve', BUILDER), order('march', { regiments: ['portugal-pikemen-1'], to: 2 })],
   3: [cmd('road', ENGINEER, 4, 2), order('produce', { plan: { clothWool: 1 } })],
   4: [cmd('move', ENGINEER, 4, 4)],
@@ -21,7 +21,7 @@ const SCRIPT: Readonly<Record<number, Order[]>> = {
 };
 const TURNS = 20;
 const START: Bundle = { lumber: 10, castIron: 10, bronze: 4, grain: 8, paper: 6, cloth: 4, money: 2500 };
-const start = (): Game => solo({ stock: { start: START } });
+const start = (): Game => rolling(solo({ stock: { start: START } }), 6);
 
 test('приёмка 7а: нанято 3 полка, форт поднят, полки сыты, склад сходится до единицы', () => {
   let game = start();

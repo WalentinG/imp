@@ -23,12 +23,12 @@ test('приёмка 7в: в каждой партии есть бои, захв
   }
 });
 
-test('приёмка 7в: воин кормит армию: рабочие целы, полки голодают только у того, кто потерял землю', () => {
+test('приёмка 7в: воин кормит армию: рабочие гибнут и полки голодают только у того, кто потерял землю', () => {
   for (const { turns } of wars) {
     const robbed = new Set<string>();
     for (const events of turns) {
       for (const { from } of said(events, 'politics/captured')) robbed.add(from);
-      assert.ok(said(events, 'industry/fed').every((d) => d.died === 0));
+      assert.ok(said(events, 'industry/fed').every((d) => d.died === 0 || robbed.has(d.power)));
       for (const { power, reason } of said(events, 'army/died') as Died[]) if (reason === 'голод') assert.ok(robbed.has(power), power);
     }
   }

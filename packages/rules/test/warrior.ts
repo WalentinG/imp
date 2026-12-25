@@ -9,8 +9,9 @@ import { fortOf } from '../src/modules/civilians/api.ts';
 import type { DiplomacyState } from '../src/modules/diplomacy/api.ts';
 import { capitalOf, minorsLeft, playing } from '../src/modules/politics/api.ts';
 import { gunsOf, regimentOpen } from '../src/modules/technology/api.ts';
+import { holdsOf } from '../src/modules/navy/api.ts';
 import type { Lots } from '../src/modules/trade/api.ts';
-import { arm, civ, ind, patch, pol, shelf, stocked, tec } from './helpers.ts';
+import { arm, civ, ind, nav, patch, pol, shelf, stocked, tec } from './helpers.ts';
 import { CHEAPEST, RESERVE, study } from './scholar.ts';
 import { foodIncome, shipsOf, steward, workersOf } from './steward.ts';
 
@@ -104,7 +105,7 @@ function aim(game: Game, power: PowerId, foes: readonly (PowerId | undefined)[],
 /** Заявки на пушку, когда наука открыта: сперва лошадь, с ней — бронза. */
 function gunBids(game: Game, power: PowerId): Lots {
   const { horses, bronze, money } = shelf(game, power);
-  if (!regimentOpen(tec(game), power, 'horseArtillery') || money < RESERVE) return {};
+  if (!regimentOpen(tec(game), power, 'horseArtillery') || money < RESERVE || !holdsOf(nav(game), power)) return {}; // без трюмов заявок нет
   return horses < 1 ? { horses: 1 } : bronze < 2 ? { bronze: 2 - bronze } : {};
 }
 

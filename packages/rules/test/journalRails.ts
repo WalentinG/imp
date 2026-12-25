@@ -1,7 +1,7 @@
 // Партия путейца: дорога до Порту, лес вокруг неё, улучшение города, рельсы. Печать: npm run journal:rails.
 import { pathToFileURL } from 'node:url';
 import type { Game, Order } from '../src/index.ts';
-import { BUILDER, ENGINEER, RAILMAN, cmd, research, solo } from './helpers.ts';
+import { BUILDER, ENGINEER, RAILMAN, cmd, research, rolling, solo } from './helpers.ts';
 import { playScript } from './journal.ts';
 
 const BUILDER2 = 'portugal-builder-2';
@@ -19,7 +19,7 @@ export const SCRIPT: Readonly<Record<number, Order[]>> = {
   6: [cmd('move', ENGINEER, 4, 4)],
   7: [cmd('move', BUILDER3, 5, 1)],
   8: [cmd('town', BUILDER3)],
-  10: [research({ roadConstruction: 120 })], // до неё дороги простые
+  10: [research({ roadConstruction: 60 })], // до неё дороги простые
   11: [cmd('move', BUILDER3, 5, 2)],
   12: improve, // лес 2
   14: improve, // лес 3
@@ -34,9 +34,9 @@ export const TURNS = 28;
 
 /** Всё нужное известно с начала, кроме «строительства дорог»: его открывают в партии, чтобы показать простую дорогу. */
 export const railGame = (): Game =>
-  solo({
+  rolling(solo({
     technology: { known: ['sawMill', 'windSawMill', 'circularSaw', 'landEnclosure', 'ironMining', 'nationalBureaucracy', 'earlySteamEngine'] },
     stock: { start: { lumber: 101, castIron: 98, steel: 3, paper: 9, grain: 8, money: 2100 } },
-  });
+  }), 6);
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) console.log(playScript(railGame(), 1, TURNS, SCRIPT).text);

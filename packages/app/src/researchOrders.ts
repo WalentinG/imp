@@ -14,16 +14,19 @@ const given = (draft: Draft, me: PowerId): Order | undefined => draft.find((o) =
 /** Ноль в плане науки значим, поэтому сравниваются и сами ключи. */
 const same = (a: Table, b: Table): boolean => Object.keys(a).length === Object.keys(b).length && Object.keys(a).every((key) => a[key] === b[key]);
 
+/** Вклады старого сохранения бывают больше предела У5 — урезаются, иначе движок не примет новый приказ. */
+const capped = (plan: ResearchPlan): ResearchPlan => Object.fromEntries((Object.entries(plan) as [TechId, number][]).map(([id, money]) => [id, Math.min(money, mostOf(id))]));
+
 /** План науки на этот ход: из черновика, а без приказа — тот, что помнит движок. */
-export const researchPlanOf = (seen: Game, draft: Draft, me: PowerId): ResearchPlan => (given(draft, me)?.plan ?? science(seen, me).plan) as ResearchPlan;
+export const researchPlanOf = (seen: Game, draft: Draft, me: PowerId): ResearchPlan => capped((given(draft, me)?.plan ?? science(seen, me).plan) as ResearchPlan);
 
 /** Сколько спишут за каждый проект плана: не больше, чем нужно для верного открытия (У31). */
 export const studyBill = (seen: Game, draft: Draft, me: PowerId): [TechId, number][] =>
   (Object.entries(researchPlanOf(seen, draft, me)) as [TechId, number][]).map(([id, money]) => [id, projectOf(seen, me, id, money).pay]);
 export const studyCost = (seen: Game, draft: Draft, me: PowerId): number => studyBill(seen, draft, me).reduce((sum, [, n]) => sum + n, 0);
 
-/** Шаг вклада и самый большой вклад за ход: двадцатая и пятая часть полной цены (У5). */
-export const stepOf = (tech: TechId): number => TECHS[tech].price / 20;
+/** Шаг вклада и самый большой вклад за ход: сороковая и десятая часть полной цены (У5). */
+export const stepOf = (tech: TechId): number => TECHS[tech].price / 40;
 export const mostOf = (tech: TechId): number => (TECHS[tech].price * MAX_PAYMENT) / 100;
 
 /** Приказ, каким он станет: `money` — вклад за ход, `null` — проект снят. Ноль — проект ждёт чужих знаний. */

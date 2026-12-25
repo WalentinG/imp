@@ -111,7 +111,7 @@ export function steward(game: Game, power: PowerId, regiments = 0): Order[] {
     ...scholarBot(game, power).map((order) => {
       if (order.order !== 'trade') return order;
       const offers = Object.fromEntries(Object.entries(order.offers as Lots).map(([good, n]) => [good, Math.min(n!, own[good as Good] - (KEEP[good as keyof typeof KEEP] ?? 0))]).filter(([, n]) => (n as number) > 0));
-      const need = KEPT.filter((good) => own[good] < KEEP[good] && (good !== 'cloth' || spare > 0)).map((good) => [good, Math.min(holds, KEEP[good] - own[good])] as const);
+      const need = KEPT.filter((good) => own[good] < KEEP[good] && (good !== 'cloth' || spare > 0)).map((good) => [good, Math.min(holds, KEEP[good] - own[good])] as const).filter(([, n]) => n > 0); // без трюмов заявок нет
       const bids = Object.fromEntries([...need, ...Object.entries(order.bids as Lots)].slice(0, MAX_BIDS));
       return { ...order, bids, offers };
     }),

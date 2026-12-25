@@ -251,7 +251,7 @@ test('Д2: деньги тратятся на отряды, обучение и 
   const game = open({ money: 2000, paper: 9, cloth: 4, timber: 4, lumber: 9, castIron: 9 });
   const road = { power: 'portugal', order: 'road', unit: 'portugal-engineer-1', x: 4, y: 3 };
   assert.equal(shelf(turn(game, [road, recruit(2), produce({ paper: 2 })])).money, 2000);
-  assert.equal(shelf(turn(game, [hire, train({ apprentice: 1 }), research({ sawMill: 40 })])).money, 2000 - 500 - 100 - 40);
+  assert.equal(shelf(turn(game, [hire, train({ apprentice: 1 }), research({ sawMill: 20 })])).money, 2000 - 500 - 100 - 20);
 });
 
 test('Д4: доходов и налогов на этом этапе нет', () => {

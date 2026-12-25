@@ -112,10 +112,10 @@ test('У3, Ф2: всё запланированное отнимается ср�
   const bare = [{ power: on.me, order: 'research', plan: {} }];
   const [money, lumber] = [leftOf(seen, bare, on.me, 'money'), leftOf(seen, bare, on.me, 'lumber')];
   const draft = [
-    { power: on.me, order: 'research', plan: { [Object.keys(TECHS)[0]!]: 120 } },
+    { power: on.me, order: 'research', plan: { [Object.keys(TECHS)[0]!]: 20 } },
     { power: on.me, order: 'trade', bids: {}, offers: { lumber: 2 } },
   ];
-  assert.equal(leftOf(seen, draft, on.me, 'money'), money - 120);
+  assert.equal(leftOf(seen, draft, on.me, 'money'), money - 20);
   assert.equal(leftOf(seen, draft, on.me, 'lumber'), lumber - 2);
 });
 
