@@ -244,7 +244,7 @@ test('Лист «Торговля»: у каждой новости коротк
     own('industry/recruited', { count: 2 }),
     own('industry/trained', { level: 'journeyman', count: 3 }),
   )).lines;
-  assert.equal(lines.length, 16);
+  assert.equal(lines.length, 19);
   for (const line of lines) assert.ok(isNews(line) && isShort(line) && drawn(line), line.text);
   const said = grouped(lines).map(({ what, about, n }) => [what, about, n]);
   assert.deepEqual(said.filter(([what]) => !String(what).startsWith('Улучшено')), [
@@ -252,6 +252,9 @@ test('Лист «Торговля»: у каждой новости коротк
     ['Разведка: руды нет', 'Лондон', 2],
     ['Найдено: железо', 'Лондон', 1],
     ['Порт построен', 'Лондон', 1],
+    ['Рельсы проложены', 'Лондон', 1],
+    ['Город улучшен', 'Лондон', 1],
+    ['Отряд распущен', 'инженер', 1],
     ['Форт построен', 'уровень 2, Лондон', 1],
     ['Земля куплена', 'Лондон', 1],
     ['Нанят строитель', '', 1],
