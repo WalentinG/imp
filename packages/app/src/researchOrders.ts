@@ -1,6 +1,6 @@
 // Приказ `research` в черновике: план науки целиком, один на державу. DOM здесь нет.
 // Без приказа действует план, который помнит движок (У3); план, равный ему, приказа не требует.
-import type { Game, Order, PowerId, Verdict } from '@imp/rules';
+import { nextYear, type Game, type Order, type PowerId, type Verdict } from '@imp/rules';
 import { MAX_PAYMENT, TECHS, TECH_IDS, type TechId } from '@imp/rules/content';
 import { TECHNOLOGY, type ResearchPlan, type Science, type TechnologyState } from '@imp/rules/modules/technology';
 import { check, type Draft } from './draft.ts';
@@ -9,6 +9,9 @@ import { projectOf } from './scienceSum.ts';
 type Table = Readonly<Record<string, number>>;
 
 export const science = (seen: Game, me: PowerId): Science => (seen.state.modules[TECHNOLOGY] as TechnologyState)[me]!;
+
+/** Год хода `turn`. */
+export const yearOf = (seen: Game, turn: number): number => Array.from({ length: turn - 1 }).reduce<number>(nextYear, seen.state.settings.startYear);
 
 const given = (draft: Draft, me: PowerId): Order | undefined => draft.find((o) => o.power === me && o.order === 'research');
 /** Ноль в плане науки значим, поэтому сравниваются и сами ключи. */

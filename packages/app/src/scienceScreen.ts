@@ -7,9 +7,9 @@ import { seenOf, type Draft } from './draft.ts';
 import { isPc } from './fit.ts';
 import { icon } from './icons.ts';
 import type { Party } from './party.ts';
-import { openTechs, researchPlanOf, science, studyCost, withResearch } from './researchOrders.ts';
+import { openTechs, researchPlanOf, science, studyCost, withResearch, yearOf } from './researchOrders.ts';
 import { scienceCard } from './scienceCard.ts';
-import { branches, medals, scienceList, scroll, type Choice } from './scienceList.ts';
+import { LOOKS, branches, medals, scienceList, scroll, type Choice, type Look } from './scienceList.ts';
 import { nameOf, type ScienceScene } from './scienceParts.ts';
 import { goalCard, places, signed } from './sciencePlaces.ts';
 import { projectOf, techPrice } from './scienceSum.ts';
@@ -40,13 +40,14 @@ export function scienceScreen(first: Party, actions: { draft(next: Draft): void;
   function sceneOf(now: Party): ScienceScene {
     const { me, draft, study: { goal, auto } } = now;
     const seen = seenOf(now);
-    const { known } = science(seen, me);
+    const { known, since } = science(seen, me);
     const plan = researchPlanOf(seen, draft, me);
     const open = new Set(openTechs(seen, draft, me));
     const scene: ScienceScene = {
       seen, me, draft, goal, auto, known,
       overseas: newWorld(seen.state.settings).size > 0,
       state: (id) => (known.includes(id) ? 'known' : id in plan ? 'going' : open.has(id) ? 'open' : 'shut'),
+      year: (id) => (since?.[id] ? yearOf(seen, since[id]) : null),
       price: (id) => techPrice(seen, me, id),
       project: (id, money) => projectOf(seen, me, id, money),
       put(id, money) {
@@ -96,15 +97,22 @@ export function scienceScreen(first: Party, actions: { draft(next: Draft): void;
     const looks = medals(choice, (look) => choose({ look, branch: look === 'way' ? null : choice.branch }));
     fill(page,
       el('div', { className: 'sci-left' }, pc && signed(el('i', { className: 'sci-mark', textContent: '⚑' }), 'Цель'), goalCard(scene), pc && signed(el('img', { src: 'art/shell/m_sci.svg', alt: '' }), 'Изучаются'), places(scene)),
-      pc ? scroll(filter, list) : el('div', { className: 'sci-right' }, el('div', { className: 'sci-line' }, looks, el('span', { textContent: 'Авто' }), autoSwitch(now.study)), filter, list));
+      pc ? scroll(choice.look === 'known' ? 'Изученные науки' : 'Что изучать', filter, list) : el('div', { className: 'sci-right' }, el('div', { className: 'sci-line' }, looks, el('span', { textContent: 'Авто' }), autoSwitch(now.study)), filter, list));
     const all = TECH_IDS.filter((id) => scene.overseas || !isNewWorldTech(id));
     const spent = studyCost(scene.seen, scene.draft, scene.me);
     const next = pc && soon(scene);
+    /** Число слева открывает свой список. */
+    const pick = (look: Look, node: HTMLElement): HTMLElement => {
+      const b = named(button('', () => choose({ look, branch: null }), 'sci-pick'), `${LOOKS[look]}: показать`);
+      b.ariaPressed = String(choice.look === look);
+      b.append(node);
+      return b;
+    };
     view.show(now, {
       title: 'Наука', page, help: HELP,
       left: [
-        fact(icon('Наука'), scene.known.length, `наук из ${all.length}`),
-        fact(null, all.filter((id) => scene.state(id) === 'open').length, 'можно изучать'),
+        pick('known', fact(icon('Наука'), scene.known.length, `изучено из ${all.length}`)),
+        pick('open', fact(null, all.filter((id) => scene.state(id) === 'open').length, 'можно изучать')),
         fact(icon('money'), spent, 'на науку в ход'),
       ],
       right: pc ? [looks] : [],

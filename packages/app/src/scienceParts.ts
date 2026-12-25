@@ -24,6 +24,8 @@ export interface ScienceScene {
   readonly overseas: boolean;
   readonly known: readonly TechId[];
   state(id: TechId): TechState;
+  /** В каком году изучена своей державой; известна с начала партии — `null`. */
+  year(id: TechId): number | null;
   /** Цена для своей державы: старая, новая, кто знает и из чего скидка. */
   price(id: TechId): TechPrice;
   /** Числа проекта при вкладе `money` за ход. */

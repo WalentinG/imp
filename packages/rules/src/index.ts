@@ -4,4 +4,4 @@ export { applyChanges, boardChanges, type BoardView, type Change } from './view/
 export type { Game, GameOptions, TurnResult } from './game.ts';
 export type { Answer, GameEvent, Order, PowerId, Question, Verdict } from './core/index.ts';
 export type { Board, Cell, Grid } from './board/index.ts';
-export { PHASES, defineModule, type GameState, type PhaseId, type RulesModule } from './engine/index.ts';
+export { PHASES, defineModule, nextYear, type GameState, type PhaseId, type RulesModule } from './engine/index.ts';

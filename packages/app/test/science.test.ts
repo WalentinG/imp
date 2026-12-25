@@ -8,7 +8,7 @@ import { TECHNOLOGY, type Advanced, type TechnologyState } from '@imp/rules/modu
 import { PURSE, autoPlan, leftTo, pathTo, scienceMoney, studied } from '../src/autoStudy.ts';
 import { seenOf } from '../src/draft.ts';
 import { begin, endTurn, loadParty, saveParty, type Party } from '../src/party.ts';
-import { science, studyCost } from '../src/researchOrders.ts';
+import { science, studyCost, yearOf } from '../src/researchOrders.ts';
 import { listed } from '../src/scienceList.ts';
 import { pathAround } from '../src/sciencePath.ts';
 import type { ScienceScene, TechState } from '../src/scienceParts.ts';
@@ -156,6 +156,15 @@ test('Наука: в списке сперва открытые, из них —
   assert.deepEqual(all.slice(0, 3), ['moneyLending', 'superiorHullDesign', 'landEnclosure']);
   assert.equal(all.at(-1), 'sawMill');
   assert.ok(all.length < TECH_IDS.length);
+  assert.deepEqual(listed({ ...scene, known: ['landEnclosure', 'sawMill'] }, { look: 'known', branch: null }), ['sawMill', 'landEnclosure']); // от новых к старым
   assert.equal(listed(scene, { look: 'open', branch: null }).length, 3);
   assert.equal(listed(scene, { look: 'way', branch: null }).at(-1), 'modernForts');
+});
+
+test('Наука: год изучения — год того хода, когда её открыли', () => {
+  let party = start();
+  for (let n = 0; n < 3; n++) {
+    assert.equal(yearOf(seenOf(party), party.game.state.turn), party.game.state.year);
+    party = endTurn(party);
+  }
 });

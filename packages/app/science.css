@@ -60,6 +60,10 @@
 .sci-branches>button{position:relative;display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;height:34px;padding:0 4px;border:0;border-radius:4px;background:#5a3f1a38;box-shadow:inset 0 0 0 1px #6b430f66;color:#3d260b;font-size:15.5px;font-weight:700;line-height:1}
 .sci-branches>button:hover:not([aria-pressed=true]){background:#fff3cf99}.sci-branches>[aria-pressed=true]{background:linear-gradient(#ffe9a6,#dca53c);box-shadow:inset 0 0 0 2px #7a1f12,0 1px 3px #3c1e0066}
 .sci-branches .ico{flex:none;width:24px;height:24px;margin:0}.sci-branches b{position:absolute;right:-3px;top:-6px;min-width:18px;padding:0 4px;border-radius:9px;background:#3f5a17;color:#fff6d6;font-size:12.5px;line-height:18px}
+/* Изученные: год вместо цены; число слева — кнопка к списку */
+.sci-list.known>.sci-row{opacity:1}.sci-row.known .sci-cost>small{color:var(--soft);font-size:16px;white-space:nowrap}
+.sci-pick{width:112px;margin-block:5px;padding:8px 4px;border:0;border-radius:8px;background:#fff6ce80;box-shadow:inset 0 0 0 1.5px #b98a3a;color:inherit;font:inherit}
+.sci-pick:hover{background:#fff3cf99}.sci-pick[aria-pressed=true]{background:#ffe9a6b3;box-shadow:inset 0 0 0 2px #7a1f12}
 /* «Авто» */
 .sci-auto{position:relative;flex:none;width:66px;height:34px;padding:0;border:0;border-radius:17px;background:#b9a57a;box-shadow:inset 0 0 0 2px #6e430c}
 .sci-auto>i{position:absolute;left:3px;top:3px;width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 35% 28%,#ffeab0,#d9a03a 60%,#8a5a16);box-shadow:0 0 0 1px #6e430c;transition:left .12s}
@@ -113,7 +117,7 @@
 .sci-right{margin-top:7px}.sci-line{display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:15px;font-weight:700}
 .is-ph .sci-branches{display:flex;gap:4px;margin-bottom:6px;padding-top:6px;overflow:auto hidden;scrollbar-width:none}.is-ph .sci-branches>button{flex:1 0 auto;min-width:44px;height:40px;padding:0 6px}.is-ph .sci-branches .ico{width:30px;height:30px}.is-ph .sci-branches b{right:0;font-size:12px}
 .is-ph .sci-branches>button:not([aria-pressed=true])>.ico+span{display:none}
-.is-ph .sci-medals{display:flex;flex:1;gap:4px}.is-ph .sci-medal{display:flex;flex:1 0 auto;align-items:center;justify-content:center;gap:3px;height:40px;padding:0 5px;border-radius:20px;background:#fff6ce99;box-shadow:inset 0 0 0 1.5px #b98a3a;font-size:13.5px}.is-ph .sci-medal>i>img{display:block;width:21px;height:21px}.is-ph .sci-medal[aria-pressed=true]{background:linear-gradient(#ffe9a6,#dca53c);box-shadow:inset 0 0 0 2px #7a1f12}
+.is-ph .sci-medals{display:flex;flex:1;gap:4px}.is-ph .sci-medal{display:flex;flex:1 0 auto;align-items:center;justify-content:center;gap:3px;height:40px;padding:0 5px;border-radius:20px;background:#fff6ce99;box-shadow:inset 0 0 0 1.5px #b98a3a;font-size:13.5px}.is-ph .sci-medal>i{display:none}.is-ph .sci-medal[aria-pressed=true]{background:linear-gradient(#ffe9a6,#dca53c);box-shadow:inset 0 0 0 2px #7a1f12}
 .is-ph .sci-list{border-top:3px double var(--line)}.is-ph .sci-list>.sh-empty{padding:20px 0}
 .is-ph .sci-row{gap:2px;min-height:62px;padding:3px 0;--pic:42px}.is-ph .sci-row .sci-say>b{font-size:15px}.is-ph .sci-row .sci-say>span{font-size:13px}.is-ph .sci-row .sci-body{gap:7px}
 .is-ph .sci-cost{min-width:0}.is-ph .sci-cost>.sci-price{font-size:17.5px}.is-ph .sci-row .sci-less{max-width:86px}.is-ph .sci-less>small{font-size:12.5px}.is-ph .sci-aim{width:40px;height:44px}.is-ph .sci-done{width:40px}
@@ -132,7 +136,8 @@
 .is-pc .sci-places{flex:auto;min-height:min-content}
 .is-pc .sci-place{flex:1 0 74px;min-height:74px}
 .is-pc .science-screen .sh-roll.r>.sh-in{overflow:auto}
-.is-pc .science-screen .sci-medals{gap:20px;padding:12px 0;height:auto}
+.is-pc .science-screen .sci-medal>i{width:80px;height:80px}.is-pc .science-screen .sci-medal>i>img{width:46px;height:46px}
+.is-pc .science-screen .sci-medals{gap:14px;padding:12px 0;height:auto}
 .is-pc .science-screen .sci-medals::before{height:100%}
 .is-pc .science-screen .sci-medals::after{display:none}
 .sci-goal:not(.empty){background:linear-gradient(110deg,#fff9e0b3,#dfbb6240);border:3px double #a07536}
