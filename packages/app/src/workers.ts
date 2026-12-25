@@ -4,7 +4,7 @@ import type { DraftBoard } from './draftMarks.ts';
 import type { MapBoard } from './mapData.ts';
 
 /** Кто делает стройку этого вида. */
-const HANDS: Readonly<Record<string, string>> = { level: 'builder', town: 'builder', road: 'engineer', port: 'engineer', fort: 'engineer' };
+const HANDS: Readonly<Record<string, string>> = { level: 'builder', town: 'builder', road: 'engineer', port: 'engineer', fort: 'engineer', survey: 'explorer', prospect: 'explorer' };
 
 /** Снимок, где у отрядов сказано, чем заняты: `work` — его стройка на этой клетке, `sleep` — спит. Стоящий ждёт. */
 export function posed<T extends Pick<MapBoard, 'units' | 'works'> & DraftBoard>(board: T, sleeping: readonly Chosen[]): T {
@@ -21,10 +21,11 @@ export function posed<T extends Pick<MapBoard, 'units' | 'works'> & DraftBoard>(
 type Show = readonly (readonly [number, number])[];
 /** Удар: замах держится `lift` мс, потом вниз, удар, подъём. */
 const stroke = (lift: number): Show => [[0, lift], [1, 90], [2, 230], [3, 190]];
-/** Номер кадра и сколько он держится, мс. Строитель: замах, удары без остановки, замах то короче, то длиннее. Инженер: наводит прибор, смотрит, правит треногу, смотрит, записывает. Дольше 0,8 с кадр не стоит: иначе кажется, что игра зависла. */
+/** Номер кадра и сколько он держится, мс. Строитель: замах, удары без остановки, замах то короче, то длиннее. Инженер: наводит прибор, смотрит, правит треногу, смотрит, записывает. Исследователь: ведёт трубой сверху вниз, приседает и встаёт. Дольше 0,8 с кадр не стоит: иначе кажется, что игра зависла. */
 const SHOWS: Readonly<Record<string, Show>> = {
   builder: [...stroke(300), ...stroke(380), ...stroke(300), ...stroke(460)],
   engineer: [[0, 500], [1, 700], [2, 600], [1, 600], [0, 400], [1, 600], [3, 750]],
+  explorer: [[0, 600], [1, 650], [2, 550], [3, 750], [2, 300], [1, 500]],
 };
 const showOf = (kind: string): Show => SHOWS[kind] ?? SHOWS.builder!;
 const loopOf = (kind: string): number => showOf(kind).reduce((sum, [, ms]) => sum + ms, 0);
