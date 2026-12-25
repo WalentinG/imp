@@ -11,6 +11,7 @@ import { SIGNS } from '../src/countryParts.ts';
 import { ART } from '../src/economyArt.ts';
 import { ICONS } from '../src/icons.ts';
 import { readSign } from '../src/reportSigns.ts';
+import { grouped } from '../src/newsWords.ts';
 import { report, type Line } from '../src/turnReport.ts';
 import { TECH_IDS } from '@imp/rules/content';
 import { aimed } from '../src/unitOrders.ts';
@@ -31,6 +32,9 @@ const drawn = ({ sign }: Line): boolean => {
   if (kind === 'fig') return !!group && group in ART && !!name;
   return !!name;
 };
+/** Новость листа «Торговля»: строки с товарами показаны в «Сделали». */
+const isNews = (line: Line): boolean => line.rank === 1 && !line.bad && !line.goods;
+const isShort = ({ brief }: Line): boolean => !!brief && brief.what.length > 0 && brief.what.length <= 24 && (brief.about ?? '').length <= 40;
 const texts = (party: Party): string[] => report(party).lines.map((line) => line.text);
 const withEvents = (party: Party, ...events: GameEvent[]): Party => ({ ...party, events });
 /** Партия, где область за областью отдана державе: так тест доводит её до победы или падения. */
@@ -207,5 +211,53 @@ test('Часть 10: партия идёт — конца нет; за 30 ход
     assert.equal(lines.filter((text) => text.startsWith('Отказ')).length, mine.length);
     for (const text of lines) assert.doesNotMatch(text, /undefined|NaN|\[object/);
     for (const line of report(party).lines) assert.ok(drawn(line), `${line.sign} — ${line.text}`);
+    for (const line of report(party).lines) if (isNews(line)) assert.ok(isShort(line), line.text);
   }
+});
+
+test('Лист «Торговля»: у каждой новости короткая подпись — что и где; одинаковые — одной строкой с числом', () => {
+  const party = start();
+  const { me, game } = party;
+  const seen = seenOf(party);
+  const home = capitalOf(politics(game), me);
+  const other = seen.board.towns.find((t) => t.province !== game.board.cells[home]!.province && politics(game).owners[t.province] === me)!;
+  const crop = seen.board.cells.find((c) => c.terrain?.resource === 'grain')!;
+  const own = (type: string, data: object): GameEvent => ({ type, data: { power: me, ...data } });
+  const lines = report(withEvents(party,
+    own('civilians/roadBuilt', { from: home, to: 0 }),
+    own('civilians/roadBuilt', { from: other.cell, to: 0 }),
+    own('civilians/surveyed', { cell: home, found: null }),
+    own('civilians/surveyed', { cell: home, found: null }),
+    own('civilians/surveyed', { cell: home, found: 'iron' }),
+    own('civilians/improved', { cell: crop.id, level: 1 }),
+    own('civilians/portBuilt', { cell: home }),
+    own('civilians/fortBuilt', { cell: home, level: 2 }),
+    own('civilians/bought', { cell: home, price: 100 }),
+    own('civilians/hired', { kind: 'builder', cell: home }),
+    own('army/enlisted', { kind: 'pikemen' }),
+    own('navy/built', { kind: 'indiaman' }),
+    own('army/disbanded', { regiment: `${me}-arquebusiers-1` }),
+    own('navy/disbanded', { ship: `${me}-carrack-1` }),
+    own('industry/recruited', { count: 2 }),
+    own('industry/trained', { level: 'journeyman', count: 3 }),
+  )).lines;
+  assert.equal(lines.length, 16);
+  for (const line of lines) assert.ok(isNews(line) && isShort(line) && drawn(line), line.text);
+  const said = grouped(lines).map(({ what, about, n }) => [what, about, n]);
+  assert.deepEqual(said.filter(([what]) => !String(what).startsWith('Улучшено')), [
+    ['Дорога построена', `Лондон; ${provinceName(seen, me, other.province)}`, 2],
+    ['Разведка: руды нет', 'Лондон', 2],
+    ['Найдено: железо', 'Лондон', 1],
+    ['Порт построен', 'Лондон', 1],
+    ['Форт построен', 'уровень 2, Лондон', 1],
+    ['Земля куплена', 'Лондон', 1],
+    ['Нанят строитель', '', 1],
+    ['Новый полк', 'пикинёры', 1],
+    ['Новый корабль', 'ост-индский корабль', 1],
+    ['Полк распущен', 'аркебузиры', 1],
+    ['Корабль распущен', 'каракка', 1],
+    ['Новый крестьянин', '', 2],
+    ['Новый подмастерье', '', 3],
+  ]);
+  assert.ok(said.some(([what]) => what === 'Улучшено: зерно'));
 });

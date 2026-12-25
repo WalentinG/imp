@@ -15,6 +15,7 @@ import { provinceCell, provinceName } from './places.ts';
 import { claimText, REPEATED } from './refusals.ts';
 import { allianceSign, orderSign } from './reportSigns.ts';
 import { NEW_WORLD, colonyLine, discoveries } from './newWorldReport.ts';
+import { briefOf, type Brief } from './newsWords.ts';
 import { moneyOf, total, type Coin } from './turnMoney.ts';
 import { purseOf, type Purse } from './purse.ts';
 import { knowledge } from './unknown.ts';
@@ -30,6 +31,8 @@ export interface Line {
   /** Порядок: 0 — важное, 1 — построено и нанято, 2 — открыто, 3 — привезено, 4 — рынок. */
   readonly rank: number;
   readonly text: string;
+  /** Короткая подпись новости для листа «Торговля» (`newsWords.ts`); у строк с `goods` её нет. */
+  readonly brief?: Brief;
   /** Отказ или потеря: строка выделяется. */
   readonly bad?: true;
   /** Куда ведёт строка: на клетку или на вкладку. */
@@ -210,7 +213,8 @@ export function report(party: Party): Report {
     } else if (OWN[event.type] && d.power === me) {
       const [rank, write] = OWN[event.type]!;
       const line = write(d, at, land);
-      if (line) lines.push({ rank, ...line });
+      const brief = briefOf(event, seen, me);
+      if (line) lines.push({ rank, ...line, ...(brief ? { brief } : {}) });
     }
   }
   for (const [key, { good, sold, price, count, with: sides }] of deals) {
