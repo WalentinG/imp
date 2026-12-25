@@ -40,7 +40,7 @@ function row(book: ForceBook, key: Key, f: Face, alone: boolean): HTMLElement {
   mark.title = mark.ariaLabel = `${name}: ${on ? 'пойдёт по приказу; коснитесь — останется' : 'останется; коснитесь — пойдёт'}`;
   mark.ariaPressed = String(on);
   return el('div', { className: `fb-row${f.broken ? ' broken' : ''}` },
-    alone || order ? null : mark,
+    alone || order || f.broken ? null : mark,
     f.art,
     el('div', { className: 'fb-who' },
       el('b', {}, name, f.medals > 0 && el('em', { textContent: ` ${'★'.repeat(f.medals)}` })),

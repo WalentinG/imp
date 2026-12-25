@@ -109,7 +109,8 @@ export function forceCard(actions: ForceActions): ForceCard {
         return order.order === 'attack' ? [act, ...forecastRow(party, Number(order.to))] : [act];
       }).flat();
       if (!free.length) return view.kinds ? ordered : [head, ...ordered];
-      const names = free.map(({ id }) => id);
+      // Разбитому приказа не дать: его не отметить, и остальным он не мешает.
+      const names = free.filter((item) => !face(item).broken).map(({ id }) => id);
       const chosen = view.armed && view.key === key;
       const going = chosen ? marked(party, names) : [];
       const tiles = free.map((item) => {
@@ -117,6 +118,10 @@ export function forceCard(actions: ForceActions): ForceCard {
         const stands = party.asleep.includes(item.id);
         // Касание: не выбраны — выбран один этот; выбран и не открыт — открыть; открыт — снять (последнего не снять).
         const tap = (): void => {
+          if (!names.includes(item.id)) {
+            focus = focus === item.id ? null : item.id;
+            return chosen ? actions.redraw() : actions.choose(key);
+          }
           if (!chosen) {
             names.forEach((name) => off.add(name));
             off.delete(item.id);
@@ -137,18 +142,20 @@ export function forceCard(actions: ForceActions): ForceCard {
         };
         return forceTile({ ...face(item), on, focus: chosen && focus === item.id, asleep: stands, label: label(item) }, tap);
       });
-      const open = chosen ? free.find((item) => item.id === focus && going.includes(item.id)) : undefined;
+      const open = chosen ? free.find((item) => item.id === focus && (going.includes(item.id) || !names.includes(item.id))) : undefined;
       const act = (item: T): DetailActions => ({ draft: actions.draft, sleep: () => actions.sleep(item.id), wake: () => actions.wake(item.id), say: actions.say });
-      if (view.kinds) return [...ordered, ...kinds(free, going, face), ...(open ? [detail(open, act(open))] : [])];
+      if (view.kinds) return [...ordered, ...kinds(free, going, names, face), ...(open ? [detail(open, act(open))] : [])];
       return [head, ...ordered, el('div', { className: 'ftiles' }, ...tiles), open ? detail(open, act(open)) : null].filter((n): n is HTMLElement => !!n);
     }
 
-    /** Строка на вид, как в оригинале: картинка, имя, средняя сила и ◀ сколько пойдёт ▶ из скольких. Сильные идут первыми. Касание картинки — карточка сильнейшего. */
-    function kinds<T extends { id: string; kind: string }>(free: readonly T[], going: readonly string[], face: (item: T) => Pick<TileFace, 'art' | 'name' | 'strength'>): HTMLElement[] {
+    /** Строка на вид, как в оригинале: картинка, имя, средняя сила и ◀ сколько пойдёт ▶ из скольких. Сильные идут первыми. Под именем — кто спит и кто разбит: разбитые в счёт не идут. Касание картинки — карточка сильнейшего. */
+    function kinds<T extends { id: string; kind: string }>(free: readonly T[], going: readonly string[], able: readonly string[], face: (item: T) => Pick<TileFace, 'art' | 'name' | 'strength'>): HTMLElement[] {
       return [...new Set(free.map(({ kind }) => kind))].map((kind) => {
         const mine = free.filter((item) => item.kind === kind).sort((a, b) => face(b).strength - face(a).strength);
-        const [on, out] = [mine.filter(({ id }) => going.includes(id)), mine.filter(({ id }) => !going.includes(id))];
+        const [on, out] = [mine.filter(({ id }) => going.includes(id)), mine.filter(({ id }) => able.includes(id) && !going.includes(id))];
         const { art, name } = face(mine[0]!);
+        const fit = mine.filter(({ id }) => able.includes(id));
+        const state = kindState(fit.filter(({ id }) => party.asleep.includes(id)).length, mine.length - fit.length);
         const strength = Math.round(mine.reduce((sum, item) => sum + face(item).strength, 0) / mine.length);
         const less = button('◀', () => (off.add(on.at(-1)!.id), actions.redraw()), 'fstep');
         less.disabled = !on.length || going.length === 1;
@@ -164,8 +171,8 @@ export function forceCard(actions: ForceActions): ForceCard {
         more.title = more.ariaLabel = `${titled(name)}: послать на одного больше`;
         const look = button('', () => ((focus = on.some(({ id }) => id === focus) ? null : on[0]?.id ?? null), actions.redraw()), 'flook');
         look.title = look.ariaLabel = `${titled(name)}, сила ${strength}%: свойства`;
-        look.append(art, el('span', {}, el('b', { textContent: titled(name) }), hpBar(strength)));
-        return el('div', { className: on.length ? 'fkind' : 'fkind none' }, look, less, el('b', { className: 'fnum', textContent: String(on.length) }), more, el('small', { textContent: `из ${mine.length}` }));
+        look.append(art, el('span', {}, el('b', { textContent: titled(name) }), hpBar(strength), state && el('small', { textContent: state })));
+        return el('div', { className: on.length ? 'fkind' : 'fkind none' }, look, less, el('b', { className: 'fnum', textContent: String(on.length) }), more, el('small', { textContent: `из ${fit.length}` }));
       });
     }
 
@@ -181,6 +188,9 @@ export function forceCard(actions: ForceActions): ForceCard {
   const toggle = (name: string): void => void (off.has(name) ? off.delete(name) : off.add(name));
   return { rows, marked, toggle, mark };
 }
+
+/** Строка под видом войск: «спит 1 · разбит 2»; все бодры и целы — пусто. */
+export const kindState = (asleep: number, broken: number): string => [asleep && `${asleep > 1 ? 'спят' : 'спит'} ${asleep}`, broken && `${broken > 1 ? 'разбиты' : 'разбит'} ${broken}`].filter(Boolean).join(' · ');
 
 /** «мушкетёры × 3, пикинёры». */
 function tally(labels: readonly string[]): string {

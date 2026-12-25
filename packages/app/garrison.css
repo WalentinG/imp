@@ -36,6 +36,7 @@
 .card .bravesay{flex:1 0 100%;margin:0;font-size:14px;color:var(--soft);text-align:right}
 .fkind{display:grid;grid-template-columns:minmax(0,1fr) 36px 24px 36px 38px;align-items:center;gap:2px;min-height:54px;border-bottom:1px solid #e6d8b6}.fkind small{color:var(--soft);font-size:14px;text-align:right;white-space:nowrap}.fnum{text-align:center;font-size:20px}
 .flook{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:8px;padding:2px 0;border:0;border-radius:10px;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}.flook:hover{background:#efe3c480}.flook .fig{width:64px;height:48px;object-fit:contain}.flook b{font-size:15px;line-height:1.1}.flook .hp{display:block;width:90%;height:6px;margin-top:4px}.fkind.none .fig{opacity:.4}
+.flook span small{display:block;margin-top:3px;font-size:13px;text-align:left}
 .fstep{width:36px;height:36px;padding:0;border:0;background:none;color:#a86f16;font-size:20px;line-height:1;cursor:pointer}.fstep:hover{color:#6b4a12}.fstep:disabled{opacity:.25;cursor:default}
 .waits .wakeall{margin-left:8px;padding:0 2px;border:0;background:none;color:var(--ink);font:inherit;font-weight:700;text-decoration:underline;text-decoration-color:var(--gold);cursor:pointer}
 @media (max-width:699px){

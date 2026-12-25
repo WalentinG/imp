@@ -5,6 +5,7 @@ import { play } from './soundPlayer.ts';
 import { cellAt } from '@imp/rules/board';
 import { POLITICS, type PoliticsState } from '@imp/rules/modules/politics';
 import { REGIMENTS, SHIPS, type Courage } from '@imp/rules/content';
+import { isBroken } from '@imp/rules/modules/army';
 import type { Unit } from '@imp/rules/modules/civilians';
 import type { Chosen, Spot } from './atlas.ts';
 import { cellInfo, civilians, placeOf } from './cellInfo.ts';
@@ -195,10 +196,13 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     redraw: () => ((question = null), render()),
   });
   const rest = (names: readonly string[]): void => actions.rest([...party.resting, ...names]);
-  /** Отмеченные спят, пока их не разбудят. Кто ещё ждёт на этой остановке, отмечен заново; никого — очередь идёт дальше. */
+  /** Отмеченные спят, пока их не разбудят. Кто ещё ждёт на этой остановке, отмечен заново. */
   function stay(stop: Stop, names: readonly string[]): void {
     force.mark(stop.names);
-    actions.sleep([...new Set([...party.asleep, ...names])]);
+    // Уснули все — спят и разбитые: оправятся и гарнизон не разбудят.
+    const all = idleAt(stop).every((name) => names.includes(name));
+    const broken = all && stop.key === 'regiments' ? here()?.regiments.list.filter(isBroken).map(({ id }) => id) ?? [] : [];
+    actions.sleep([...new Set([...party.asleep, ...names, ...broken])]);
     if (!waits(stop)) onward();
   }
 
@@ -234,7 +238,8 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     const all = here();
     if (!all) return null;
     const free = (key: Key, list: readonly { id: string }[]): Set<string> => new Set(force.marked(party, list.map(({ id }) => id).filter((id) => !forceOrderOf(party.draft, key, id))));
-    const names = free(all.key, all[all.key].list);
+    // Разбитому приказа не дать: с ним движок отказал бы и целым.
+    const names = free(all.key, all.key === 'ships' ? all.ships.list : all.regiments.list.filter((r) => !isBroken(r)));
     if (!names.size) return null;
     return all.key === 'ships' ? { key: 'ships', list: all.ships.list.filter(({ id }) => names.has(id)) } : { key: 'regiments', list: all.regiments.list.filter(({ id }) => names.has(id)) };
   }
@@ -551,7 +556,7 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
       resting = new Set(now.resting);
       asleep = new Set(now.asleep);
       if (!fresh) return render();
-      // Новый ход: первый ждущий уже выбран, как в оригинале, ; карта сразу на нём.
+      // Новый ход: первый ждущий уже выбран, как в оригинале; карта сразу на нём.
       stops = forceStops(now.game, now.me);
       [picked, armed, question] = [null, false, null];
       const list = ready();
