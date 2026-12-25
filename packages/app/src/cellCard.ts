@@ -208,7 +208,7 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
 
   /** Войска клетки разделами: корабли, потом полки; свой город — и пустые разделы с «Нанять ›». */
   function troopRows({ x, y }: Point, town: { port: boolean } | undefined): HTMLElement[] {
-    return [...force.rows(party, x, y, { armed, key: troops, town }), said ? line(said, 'note') : null].filter((n): n is HTMLElement => !!n);
+    return [...force.rows(party, x, y, { armed, key: here()?.key ?? troops, town }), said ? line(said, 'note') : null].filter((n): n is HTMLElement => !!n);
   }
 
   /** Чьи войска в карточке: если на клетке и полки, и корабли — выбранный род. */
@@ -332,7 +332,7 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
         ask: (on) => ((asking = on), render()),
         close,
         supply,
-        troops: here.regiments.length || here.ships.length ? { sign: icon(here.ships.length ? `ship:${SHIPS[here.ships[0]!.kind].class}` : `arm:${REGIMENTS[here.regiments[0]!.kind].arm}`), go: () => ((chosen = null), (armed = true), (picked = { x, y }), (question = null), render()) } : null,
+        troops: here.regiments.length || here.ships.length ? { sign: icon(here.ships.length ? `ship:${SHIPS[here.ships[0]!.kind].class}` : `arm:${REGIMENTS[here.regiments[0]!.kind].arm}`), go: () => ((chosen = null), (troops = here.ships.length ? 'ships' : 'regiments'), (armed = true), (picked = { x, y }), (question = null), render()) } : null,
       });
       return [panel];
     }

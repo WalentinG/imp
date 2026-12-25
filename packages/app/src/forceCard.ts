@@ -91,6 +91,8 @@ export function forceCard(actions: ForceActions): ForceCard {
     /** Раздел одного рода войск: приказы из черновика с отменой, потом плитки свободных и карточка выбранной. */
     function group<T extends { id: string; kind: string }>(key: Key, title: string, all: readonly T[], face: (item: T) => Omit<TileFace, 'on' | 'focus' | 'asleep' | 'label'>, label: (item: T) => string, detail: (item: T, act: DetailActions) => HTMLElement, show: boolean): HTMLElement[] {
       if (!all.length && !show) return [];
+      // Не город: выбран флот — только о флоте, выбраны полки — только о полках.
+      if (!view.town && view.key !== key) return [];
       const free = all.filter((item) => !forceOrderOf(draft, key, item.id));
       const dozing = free.filter((item) => party.asleep.includes(item.id)).length;
       const head = el('div', { className: 'fsec' }, el('span', { textContent: title }), el('small', { textContent: `${all.length}${dozing ? ` · ${dozing} спят` : ''}` }));
@@ -104,11 +106,6 @@ export function forceCard(actions: ForceActions): ForceCard {
         const act = el('div', { className: 'acts' }, el('b', { textContent: `${who}: ${orderText(seen, order)}` }), brass('undo', 'Отменить приказ', () => actions.draft(dropForce(draft, order))));
         return order.order === 'attack' ? [act, ...forecastRow(party, Number(order.to))] : [act];
       }).flat();
-      if (view.kinds && view.key !== key) {
-        const swap = button('', () => actions.choose(key), 'fswap');
-        swap.append(el('span', { textContent: title }), el('b', { textContent: String(all.length) }), '›');
-        return [swap];
-      }
       if (!free.length) return view.kinds ? ordered : [head, ...ordered];
       const names = free.map(({ id }) => id);
       const chosen = view.armed && view.key === key;
