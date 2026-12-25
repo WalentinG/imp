@@ -50,7 +50,7 @@ function pennant(color,count,k=1){
  ctx.strokeText(count,-.6,-5.3,10);
  ctx.fillStyle='#fff';ctx.fillText(count,-.6,-5.3,10);ctx.restore()
 }
-// Находка: та же картинка, что у товара на экранах (samples/ores-3d). Начало координат — середина.
+// Находка: та же картинка, что у товара на экранах (samples/ores). Начало координат — середина.
 // Тонкая песочная кайма и мягкая тень: без неё серая и чёрная руда теряется на скалах.
 const ORE=36,outlinedOres=new Map();
 function outlinedOre(kind){
