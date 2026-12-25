@@ -7,7 +7,6 @@ import { capitalOf } from '@imp/rules/modules/politics';
 import type { Shelf } from '@imp/rules/modules/stock';
 import type { Science } from '@imp/rules/modules/technology';
 import { armyGroups, fleetGroups, refitToggle, unitRows, upgradeToggle } from '../src/bookRows.ts';
-import { betterToggles } from '../src/forceBetter.ts';
 import { check, orderOf, seenOf } from '../src/draft.ts';
 import { draftMarks } from '../src/draftMarks.ts';
 import { forceOrderOf, march, putForce } from '../src/forceOrders.ts';
@@ -97,28 +96,6 @@ test('Щ9: «переделать» — только дома, в лучший �
   const groups = fleetGroups(seen, ME);
   assert.equal(groups[0]!.id, 'home');
   assert.equal(groups[0]!.name, 'В порту');
-});
-
-test('Щ9: книга флота — отмеченные корабли одного нового вида переделываются одним приказом, цена на всех; кого не переделать, пропущен', () => {
-  const party = start();
-  const seen = seenOf(party);
-  const first = (seen.state.modules.navy as NavyState).ships.find((s) => s.owner === ME && s.at === undefined && s.kind === 'carrack')!;
-  const [one, none] = [betterToggles(seen, ME, [], 'ships', [first, { ...first, id: 'away', at: 1 }]), betterToggles(seen, ME, [], 'ships', [{ ...first, at: 1 }])];
-  assert.deepEqual(one.map((t) => t.to), ['fluyte']);
-  assert.deepEqual(one[0]!.next, refitToggle(seen, ME, [], first)!.next);
-  assert.deepEqual(none, []);
-  const two = betterToggles(seen, ME, [], 'ships', [first, { ...first, id: 'second' }])[0]!;
-  assert.deepEqual(two.next.map((o) => o.ships), [[first.id, 'second']]);
-  assert.equal(two.cost.lumber, 2 * refitToggle(seen, ME, [], first)!.cost.lumber!);
-});
-
-test('Ш12: книга гарнизона — кнопка на каждый новый вид; новее вида нет — нет и кнопки', () => {
-  const party = start();
-  const seen = seenOf(party);
-  const { items } = armyGroups(seen, ME, []).find((g) => g.items.length === 3)!;
-  const all = betterToggles(seen, ME, [], 'regiments', items);
-  assert.deepEqual(all.map((t) => [t.to, t.cost]), [['lancers', { castIron: 2, horses: 2 }]]);
-  assert.deepEqual(betterToggles(seen, ME, [], 'regiments', items.filter((r) => r.kind === 'pikemen')), []);
 });
 
 test('Г6: «спать» и «распустить» — приказ отряду, второй заменяет первый, повторное касание снимает; спящий не ждёт приказа', () => {

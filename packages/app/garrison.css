@@ -48,27 +48,31 @@
 .card .fight{display:flex;align-items:center;gap:10px;width:100%;margin:6px 0;padding:6px 10px;border:2px solid #c98a1f;border-radius:12px;background:#fff8e6;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
 .card .fight.bad{border-color:var(--bad);background:#fbe9e2}
 .card .fight svg{flex:none;width:40px;height:40px}.card .fight span{display:grid;flex:1;min-width:0}.card .fight small{color:var(--soft);font-size:13px}.card .fight b{font-size:16px;line-height:1.15}.card .fight>i{font-style:normal;font-size:24px;color:#8a7650}
-/* Книга флота или гарнизона (forceWindow.ts): строй фигур, отмеченный — на золотой подставке */
-.tree-veil .sheet.fb-win{width:max-content;min-width:min(560px,calc(100vw - 32px));max-width:calc(100vw - 48px);padding:26px 40px 24px}
+/* Книга флота или гарнизона (forceWindow.ts): строй фигур, отмеченный — на золотой подставке. Клетка — три строки общей сетки: фигура, «улучшить», «распустить», поэтому кнопки ряда стоят ровно */
+.tree-veil .sheet.fb-win{width:max-content;min-width:min(480px,calc(100vw - 32px));max-width:calc(100vw - 48px);padding:26px 40px 24px}
 .fb-win .uhead h3{font-size:34px;line-height:1}
-.fb-line{display:grid;grid-template-columns:repeat(var(--n),minmax(0,148px));justify-content:center;align-items:start;gap:16px 6px;padding:22px 0 18px}
-.fb-one{position:relative;display:grid;justify-items:center;gap:5px;min-width:0;padding:0;border:0;border-radius:8px;background:none;color:#2b1d13;font:inherit;line-height:1.1;cursor:pointer}
+.fb-line{display:grid;grid-template-columns:repeat(var(--n),minmax(0,148px));justify-content:center;gap:0 14px;padding-top:22px}
+.fb-cell{display:grid;grid-row:span 3;grid-template-rows:subgrid;min-width:0;padding-bottom:18px}
+.fb-one{position:relative;display:grid;align-content:start;justify-items:center;gap:5px;min-width:0;padding:0 0 10px;border:0;border-radius:8px;background:none;color:#2b1d13;font:inherit;line-height:1.1;cursor:pointer}
 .fb-one::before{content:'';position:absolute;left:12%;right:12%;top:156px;height:28px;box-sizing:border-box;border:2px solid #6e430c;border-radius:50%;background:#d8a640;opacity:0}.fb-one.on::before{opacity:1}
 .fb-one>.fig{position:relative;display:block;width:100%;height:170px;margin-bottom:17px;object-fit:contain;object-position:50% 100%}
 .fb-one>b{font-size:21px;line-height:1.05}.fb-one>em{color:#a8650f;font-style:normal;font-size:16px;line-height:1}.fb-one>small{font-size:17px}
 .fb-one>.hp{flex:none;width:70%;height:7px}
-/* Корабли шире и ниже полков */
-.fb-line.sea{grid-template-columns:repeat(var(--n),minmax(0,196px))}.sea>.fb-one::before{top:130px}.sea>.fb-one>.fig{height:146px}
 .fb-one.pale{color:#6b5a3e}.fb-one.pale>.fig{filter:grayscale(1);opacity:.42}.fb-one.pale:hover>.fig{opacity:.65}
-.fb-do{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px 12px;padding-top:14px;border-top:2px solid #a9701f}.fb-do>b{margin-right:auto;font-size:24px}
-.fb-act{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 20px;border:1.5px solid #6e430c;border-radius:23px;background:#fff8e4;color:#8a1f14;font:700 19px/1 Alegreya,serif;cursor:pointer}.fb-act:hover{filter:brightness(1.05)}
-.fb-act.up{background:linear-gradient(#f9dc8b,#d69c3a);color:#2c1804}.fb-act.up.pale{filter:saturate(.35);opacity:.7}.fb-act.danger{border-color:#8a1f14;background:#a01f12;color:#fff}
-.fb-act>span{font-size:19px}.fb-act>span .fig{width:32px;height:32px;margin:0}
-.fb-win .note{margin:10px 0 0;color:#8a1f14;font-size:17px}
+.fb-up{grid-row:2;display:grid;align-content:center;justify-items:center;gap:1px;min-width:0;min-height:52px;margin-bottom:4px;padding:4px 6px;border:1.5px solid #6e430c;border-radius:12px;background:linear-gradient(#f9dc8b,#d69c3a);color:#2c1804;font:700 17px/1.1 Alegreya,serif;cursor:pointer}.fb-up:hover{filter:brightness(1.05)}
+.fb-up>span{max-width:100%}.fb-up>span+span{gap:5px;font-size:17px}.fb-up>span .fig{width:24px;height:24px;margin:0}
+.fb-up.pale{filter:saturate(.35);opacity:.7}
+.fb-end{grid-row:3;min-height:40px;padding:0 6px;border:1.5px solid #8a1f1466;border-radius:12px;background:#fff8e480;color:#8a1f14;font:700 17px/1 Alegreya,serif;cursor:pointer}.fb-end:hover{background:#8a1f1414}
+.fb-end.danger{border-color:#8a1f14;background:#a01f12;color:#fff}.fb-end.undo{border-color:#6e430c;background:#fff8e4;color:#2c1804}
+.fb-count{display:block;padding-top:14px;border-top:2px solid #a9701f;font-size:24px}
+/* Причина отказа видна и в прокрученном окне */
+.fb-win .note{position:sticky;bottom:8px;z-index:1;margin:10px 0 0;padding:8px 12px;border-radius:8px;background:#f3dfb4;color:#8a1f14;font-size:17px}
+/* Корабли шире и ниже полков */
+.fb-line.sea{grid-template-columns:repeat(var(--n),minmax(0,190px))}.sea .fb-one::before{top:130px}.sea .fb-one>.fig{height:146px}
 @media (max-width:699px){
-  .tree-veil .sheet.fb-win{width:calc(100vw - 24px);min-width:0;max-width:none;padding:20px 18px 18px}.fb-win .uhead h3{font-size:28px}
-  .fb-line{grid-template-columns:repeat(var(--ph),minmax(0,118px));gap:14px 4px;padding:14px 0 16px}
+  .tree-veil .sheet.fb-win{width:calc(100vw - 24px);min-width:0;max-width:none;padding:20px 14px 18px}.fb-win .uhead h3{font-size:28px}
+  .fb-line,.fb-line.sea{grid-template-columns:repeat(var(--ph),minmax(0,118px));gap:0 6px;padding-top:14px}
   .fb-one::before{top:117px;height:26px}.fb-one>.fig{height:130px}.fb-one>b{font-size:17px}.fb-one>small{font-size:15px}
-  .fb-line.sea{grid-template-columns:repeat(var(--ph),minmax(0,118px))}.sea>.fb-one::before{top:88px}.sea>.fb-one>.fig{height:102px}
-  .fb-do{justify-content:flex-start}.fb-do>b{flex:1 0 100%}.fb-act{padding:0 14px}
+  .sea .fb-one::before{top:88px}.sea .fb-one>.fig{height:102px}
+  .fb-up{padding:4px 2px;font-size:15px}.fb-up>span+span{gap:3px;font-size:15px}.fb-up>span .fig{width:20px;height:20px}.fb-end{font-size:16px}
 }

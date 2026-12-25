@@ -272,8 +272,6 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
   }
   /** Окно «Детали» выбранных войск: открыто, пока они выбраны, и перерисовывается с карточкой. */
   let win: UnitWindow | null = null;
-  /** Разбитый, выбранный в книге: его можно только распустить или улучшить. */
-  let fallen: string | null = null;
   /** Отметить или снять в книге. Спящий среди бодрых сперва просыпается: иначе он не пойдёт. */
   function tick(name: string): void {
     said = '';
@@ -303,7 +301,7 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     const levels = new Set(fleet.map((s) => courageOf(party.draft, s, berth)));
     const book = (): void => {
       win = unitWindow(key === 'ships' ? 'Флот' : 'Гарнизон', null, 'fb-win');
-      [said, fallen] = ['', null];
+      said = '';
       document.body.append(win.root);
       render();
     };
@@ -439,7 +437,7 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     fill(root, ...body());
     if (win && !(win.root.isConnected && key && picked)) (win.close(), (win = null));
     const book = win && here();
-    if (book) win!.show(...forceBook({ party, seen, going: going()?.list.map(({ id }) => id) ?? [], fallen, fall: (name) => (([said, fallen] = ['', name]), render()), draft: (next) => (([said, fallen] = ['', null]), orderForces(next, true)), toggle: tick, say: (text) => ((said = text), render()) }, book.key, book[book.key].list), said ? line(said, 'note') : null);
+    if (book) win!.show(...forceBook({ party, seen, going: going()?.list.map(({ id }) => id) ?? [], draft: (next) => ((said = ''), orderForces(next, true)), toggle: tick, say: (text) => ((said = text), render()) }, book.key, book[book.key].list), said ? line(said, 'note') : null);
     actions.menu(question && tapMenu(seen, party.draft, party.me, question.at, question.answer, order, supply));
     actions.waiting(ready().length);
   }

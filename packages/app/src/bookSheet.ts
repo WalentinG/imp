@@ -26,8 +26,15 @@ export function bookSheet(): BookSheet {
   const sheet = el('div', { className: 'sheet sh-win', role: 'dialog', ariaModal: 'true' }, head, shut, slot);
   const root = el('div', { className: 'tree-veil bk-veil', hidden: true }, sheet);
   let body: SheetBody | null = null;
-  root.onclick = (event) => event.target === root && close();
+  root.onclick = (event) => {
+    if (event.target === root) close();
+    keepFocus();
+  };
   root.onkeydown = (event) => event.key === 'Escape' && close();
+  /** Кнопку под курсором перерисовали — фокус остаётся в окне, и Esc его закрывает. */
+  function keepFocus(): void {
+    if (!root.hidden && !root.contains(document.activeElement)) shut.focus();
+  }
   function close(): void {
     root.hidden = true;
     body = null;
@@ -45,7 +52,9 @@ export function bookSheet(): BookSheet {
       shut.focus();
     },
     show(now) {
-      if (body && !root.hidden) body.show(now);
+      if (!body || root.hidden) return;
+      body.show(now);
+      keepFocus();
     },
   };
 }
