@@ -7,6 +7,7 @@ import { capitalOf } from '@imp/rules/modules/politics';
 import type { Shelf } from '@imp/rules/modules/stock';
 import type { Science } from '@imp/rules/modules/technology';
 import { armyGroups, fleetGroups, refitToggle, unitRows, upgradeToggle } from '../src/bookRows.ts';
+import { betterToggles } from '../src/forceBetter.ts';
 import { check, orderOf, seenOf } from '../src/draft.ts';
 import { draftMarks } from '../src/draftMarks.ts';
 import { forceOrderOf, march, putForce } from '../src/forceOrders.ts';
@@ -38,32 +39,32 @@ function start(): Party {
 test('Книга: полки по областям — имя области по городу, у каждой клетка для карты; «улучшить все» только где больше одного полка', () => {
   const party = start();
   const groups = armyGroups(seenOf(party), ME, []);
-  assert.equal(groups.reduce((n, g) => n + g.rows.length, 0), 4);
-  const home = groups.find((g) => g.rows.length === 3)!;
+  assert.equal(groups.reduce((n, g) => n + g.items.length, 0), 4);
+  const home = groups.find((g) => g.items.length === 3)!;
   assert.ok(home.at && !home.name.startsWith('№'));
   assert.ok(home.all, 'в столице три полка — есть «все»');
-  assert.equal(groups.find((g) => g.rows.length === 1)!.all, undefined);
+  assert.equal(groups.find((g) => g.items.length === 1)!.all, undefined);
 });
 
 test('Ш12: «улучшить» — приказ upgrade в черновике, вместе на все материалы; нет новее вида — нет и кнопки; повторное касание снимает', () => {
   const party = start();
   const seen = seenOf(party);
-  const home = armyGroups(seen, ME, []).find((g) => g.rows.length === 3)!;
-  const [k1, k2, pike] = home.rows;
-  assert.equal(pike!.item.kind, 'pikemen');
-  assert.equal(pike!.better, undefined, 'новее пикинёров ничего не открыто');
-  const one = k1!.better!;
+  const home = armyGroups(seen, ME, []).find((g) => g.items.length === 3)!;
+  const [k1, k2, pike] = home.items;
+  assert.equal(pike!.kind, 'pikemen');
+  assert.equal(upgradeToggle(seen, ME, [], [pike!]), undefined, 'новее пикинёров ничего не открыто');
+  const one = upgradeToggle(seen, ME, [], [k1!])!;
   assert.equal(one.to, 'lancers');
   assert.ok(one.verdict.ok);
-  assert.deepEqual(one.next.map((o) => [o.order, o.regiments]), [['upgrade', [k1!.item.id]]]);
+  assert.deepEqual(one.next.map((o) => [o.order, o.regiments]), [['upgrade', [k1!.id]]]);
   // Лошадь одна: второго рыцаря вместе с первым уже не улучшить.
-  const both = upgradeToggle(seen, ME, one.next, [k2!.item])!;
+  const both = upgradeToggle(seen, ME, one.next, [k2!])!;
   assert.equal(both.verdict.ok, false);
-  const all = armyGroups(seen, ME, []).find((g) => g.rows.length === 3)!.all!;
+  const all = armyGroups(seen, ME, []).find((g) => g.items.length === 3)!.all!;
   assert.equal(all.verdict.ok, false);
   assert.deepEqual(all.cost, { castIron: 2, horses: 2 });
   // Снова касание — приказа нет.
-  const again = armyGroups(seen, ME, one.next).find((g) => g.rows.length === 3)!.rows[0]!.better!;
+  const again = upgradeToggle(seen, ME, one.next, [k1!])!;
   assert.ok(again.on);
   assert.deepEqual(again.next, []);
 });
@@ -71,12 +72,11 @@ test('Ш12: «улучшить» — приказ upgrade в черновике,
 test('Ш12: у полка один приказ — улучшение забирает его из похода, поход его забирает обратно', () => {
   const party = start();
   const seen = seenOf(party);
-  const home = armyGroups(seen, ME, []).find((g) => g.rows.length === 3)!;
-  const [k1, , pike] = home.rows.map((r) => r.item.id) as [string, string, string];
+  const home = armyGroups(seen, ME, []).find((g) => g.items.length === 3)!;
+  const [k1, , pike] = home.items.map((r) => r.id) as [string, string, string];
   const going = putForce([], march(ME, [k1, pike], 1));
-  const up = upgradeToggle(seen, ME, going, [home.rows[0]!.item])!;
+  const up = upgradeToggle(seen, ME, going, [home.items[0]!])!;
   assert.deepEqual(up.next.map((o) => [o.order, o.regiments]), [['march', [pike]], ['upgrade', [k1]]]);
-  assert.equal(armyGroups(seen, ME, up.next).find((g) => g.rows.length === 3)!.rows[0]!.order, undefined, 'улучшение не считается прочим приказом');
   const back = putForce(up.next, march(ME, [k1], 1));
   assert.equal(forceOrderOf(back, 'regiments', k1)?.order, 'march');
   assert.equal(back.filter((o) => o.order === 'upgrade').length, 0);
@@ -94,9 +94,31 @@ test('Щ9: «переделать» — только дома, в лучший �
   assert.deepEqual(refitToggle(seen, ME, toggle.next, home)!.next, []);
   const away: Ship = { ...home, at: 1 };
   assert.equal(refitToggle(seen, ME, [], away), undefined);
-  const groups = fleetGroups(seen, ME, []);
+  const groups = fleetGroups(seen, ME);
   assert.equal(groups[0]!.id, 'home');
   assert.equal(groups[0]!.name, 'В порту');
+});
+
+test('Щ9: книга флота — отмеченные корабли одного нового вида переделываются одним приказом, цена на всех; кого не переделать, пропущен', () => {
+  const party = start();
+  const seen = seenOf(party);
+  const first = (seen.state.modules.navy as NavyState).ships.find((s) => s.owner === ME && s.at === undefined && s.kind === 'carrack')!;
+  const [one, none] = [betterToggles(seen, ME, [], 'ships', [first, { ...first, id: 'away', at: 1 }]), betterToggles(seen, ME, [], 'ships', [{ ...first, at: 1 }])];
+  assert.deepEqual(one.map((t) => t.to), ['fluyte']);
+  assert.deepEqual(one[0]!.next, refitToggle(seen, ME, [], first)!.next);
+  assert.deepEqual(none, []);
+  const two = betterToggles(seen, ME, [], 'ships', [first, { ...first, id: 'second' }])[0]!;
+  assert.deepEqual(two.next.map((o) => o.ships), [[first.id, 'second']]);
+  assert.equal(two.cost.lumber, 2 * refitToggle(seen, ME, [], first)!.cost.lumber!);
+});
+
+test('Ш12: книга гарнизона — кнопка на каждый новый вид; новее вида нет — нет и кнопки', () => {
+  const party = start();
+  const seen = seenOf(party);
+  const { items } = armyGroups(seen, ME, []).find((g) => g.items.length === 3)!;
+  const all = betterToggles(seen, ME, [], 'regiments', items);
+  assert.deepEqual(all.map((t) => [t.to, t.cost]), [['lancers', { castIron: 2, horses: 2 }]]);
+  assert.deepEqual(betterToggles(seen, ME, [], 'regiments', items.filter((r) => r.kind === 'pikemen')), []);
 });
 
 test('Г6: «спать» и «распустить» — приказ отряду, второй заменяет первый, повторное касание снимает; спящий не ждёт приказа', () => {

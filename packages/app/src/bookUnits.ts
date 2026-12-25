@@ -37,7 +37,7 @@ function unitLine(ledger: Ledger, row: UnitRow): HTMLElement {
     : row.disband.on || !row.disband.verdict.ok
       ? toggleButton(ledger, row.disband, 'Распустить', 'Распустить отряд')
       : button('Распустить', () => ledger.ask(unit.id), 'bk-act');
-  return el('div', { className: `bk-row crew${order ? ' busy' : ''}${row.disband.on ? ' gone' : ''}` },
+  return el('div', { className: `bk-row${order ? ' busy' : ''}${row.disband.on ? ' gone' : ''}` },
     look,
     el('div', { className: 'bk-who' }, el('b', { textContent: titled(name) }), el('small', {}, row.place, ' · ', onMap(ledger, row.at, `${name}, ${row.place}`))),
     doing,

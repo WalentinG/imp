@@ -169,8 +169,8 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
   /** К следующему ждущему; никого не осталось — выбор снимается. */
   const onward = (): void => (others() ? next() : close());
 
-  /** Приказ полкам или кораблям отдан или отменён. Остановка с приказом — очередь идёт дальше. Ждать некому, а на клетке карточки их больше нет — она идёт за ними: там виден приказ и его отмена. */
-  function orderForces(draft: Draft): void {
+  /** Приказ полкам или кораблям отдан или отменён; `linger` — из книги: очередь ждёт, пока её закроют. Остановка с приказом — очередь идёт дальше. Ждать некому, а на клетке карточки их больше нет — она идёт за ними: там виден приказ и его отмена. */
+  function orderForces(draft: Draft, linger = false): void {
     question = null;
     const stop = stopHere();
     const given = draft.some((o) => !party.draft.includes(o));
@@ -182,7 +182,7 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
       if (!regiments.length && !ships.length) picked = now?.to ?? was?.from ?? picked;
     }
     actions.draft(draft);
-    if (given && stop && !waits(stop) && others()) return nextAfter(stop.id);
+    if (!linger && given && stop && !waits(stop) && others()) return nextAfter(stop.id);
     if (picked) actions.focus(picked.x, picked.y, true);
   }
   const force = forceCard({
@@ -272,6 +272,19 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
   }
   /** Окно «Детали» выбранных войск: открыто, пока они выбраны, и перерисовывается с карточкой. */
   let win: UnitWindow | null = null;
+  /** Разбитый, выбранный в книге: его можно только распустить или улучшить. */
+  let fallen: string | null = null;
+  /** Отметить или снять в книге. Спящий среди бодрых сперва просыпается: иначе он не пойдёт. */
+  function tick(name: string): void {
+    said = '';
+    const now = going()?.list.map(({ id }) => id) ?? [];
+    if (!now.includes(name) && asleep.has(name) && now.some((id) => !asleep.has(id))) {
+      force.mark([name]);
+      return actions.sleep(party.asleep.filter((id) => id !== name));
+    }
+    force.toggle(name);
+    render();
+  }
   const cross = (): HTMLElement => {
     const b = button('✕', close, 'x');
     b.title = b.ariaLabel = 'Закрыть';
@@ -289,7 +302,8 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     const fleet = key === 'ships' ? (now?.key === 'ships' ? now.list : all.ships.list) : [];
     const levels = new Set(fleet.map((s) => courageOf(party.draft, s, berth)));
     const book = (): void => {
-      win = unitWindow(key === 'ships' ? 'Флот' : 'Гарнизон', troopArt(key, kind));
+      win = unitWindow(key === 'ships' ? 'Флот' : 'Гарнизон', null, 'fb-win');
+      [said, fallen] = ['', null];
       document.body.append(win.root);
       render();
     };
@@ -298,7 +312,7 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
       sure: asking && now ? { text: `Распустить${list.length > 1 ? ` всех отмеченных: ${list.length}` : ''}? Затраты не вернут`, yes: () => ((asking = false), actions.draft(disbandForce(party.draft, party.me, key, list.map(({ id }) => id)))), no: () => ((asking = false), render()) } : null,
       names: list.map((t) => troopName(key, t.kind)), all: all[key].list.length, strength, shut: cross(),
       buttons: [
-        { name: 'tome', label: key === 'ships' ? 'Книга флота: каждый корабль, улучшение' : 'Книга гарнизона: каждый полк, улучшение', go: book },
+        { name: 'tome', label: key === 'ships' ? 'Книга флота: каждый корабль, кто пойдёт' : 'Книга гарнизона: каждый полк, кто пойдёт', go: book },
         { name: 'disband', label: list.length > 1 ? `Распустить: ${list.length}` : 'Распустить', go: now ? () => ((asking = true), render()) : null },
         { name: 'next', label: left ? `Следующий, ждут приказа: ${left}` : 'Больше никто не ждёт', go: left ? next : null, count: left },
         { name: 'done', label: 'Готовы: стоят этот ход', go: stop && still.length ? () => done(stop, still) : null },
@@ -425,7 +439,7 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     fill(root, ...body());
     if (win && !(win.root.isConnected && key && picked)) (win.close(), (win = null));
     const book = win && here();
-    if (book) win!.show(...forceBook({ party, seen, going: going()?.list.map(({ id }) => id) ?? [], draft: actions.draft, toggle: (name) => (force.toggle(name), render()), say: (text) => ((said = text), render()) }, book.key, book[book.key].list), said ? line(said, 'note') : null);
+    if (book) win!.show(...forceBook({ party, seen, going: going()?.list.map(({ id }) => id) ?? [], fallen, fall: (name) => (([said, fallen] = ['', name]), render()), draft: (next) => (([said, fallen] = ['', null]), orderForces(next, true)), toggle: tick, say: (text) => ((said = text), render()) }, book.key, book[book.key].list), said ? line(said, 'note') : null);
     actions.menu(question && tapMenu(seen, party.draft, party.me, question.at, question.answer, order, supply));
     actions.waiting(ready().length);
   }

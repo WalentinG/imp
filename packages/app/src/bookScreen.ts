@@ -1,6 +1,6 @@
 // «Книга» столицы: свои полки, корабли и отряды списком (Army, Navy и Civilian Book оригинала) и разделы, что приносят снаружи.
 // Вкладки у неё нет: разделы — кнопки в карточке своей столицы; окно «Книга» (`bookSheet.ts`) открывается на разделе, закладки разделов — в нём же.
-// Касание — на карту к выбранному; здесь же приказы, которым нет места на карте: улучшить, переделать, спать, распустить.
+// Касание — на карту к выбранному; здесь же «▲ все» у области и приказы отрядам: спать, распустить.
 import type { Game, PowerId } from '@imp/rules';
 import { ARMY, type ArmyState } from '@imp/rules/modules/army';
 import { CIVILIANS, type CiviliansState } from '@imp/rules/modules/civilians';
@@ -26,8 +26,6 @@ export interface BookActions {
   draft(next: Draft): void;
   /** Перейти на карту и показать клетку. */
   look(x: number, y: number): void;
-  /** Записать спящих полков и корабли. */
-  sleep(names: readonly string[]): void;
   /** «Нанять ›» в пустом разделе. */
   hire(section: 'Армия' | 'Флот' | 'Отряды'): void;
   /** Выбрать на карте свой отряд этого вида. */
@@ -122,7 +120,6 @@ export function bookScreen(first: Party, actions: BookActions, extra: readonly B
       seen, party: now,
       set: (next) => ((said = ''), (asking = null), actions.draft(next)),
       look: actions.look,
-      sleep: actions.sleep,
       hire: actions.hire,
       call: actions.call,
       say: (text) => ((said = text), show(party)),

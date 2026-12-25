@@ -83,7 +83,7 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
   const look = (x: number, y: number): void => (tome.close(), open('Карта'), card.look(x, y));
   const front = battleFront((province) => result.fight(last, province));
   const call = (kind: string): void => (tome.close(), open('Карта'), card.call(kind));
-  const book = bookScreen(party, { draft: (next) => show(actions.setDraft(next)), look, sleep: (names) => show(actions.setAsleep(names)), hire, call }, [landsPage({ look, call })]);
+  const book = bookScreen(party, { draft: (next) => show(actions.setDraft(next)), look, hire, call }, [landsPage({ look, call })]);
   /** «Державы» — со счёта областей: это гонка к победе. */
   const powers = powersPage();
   const race = { root: el('div', { className: 'bk-body' }), show: (now: Party) => void fill(race.root, powers.render(now)) };

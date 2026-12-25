@@ -2,13 +2,13 @@
 // `upgrade` (Ш12), `refit` (Щ9), `sleep` и `disband` (Г6). Повторное касание снимает приказ. DOM здесь нет.
 import type { Game, Order, PowerId, Verdict } from '@imp/rules';
 import { REGIMENTS, REGIMENT_KINDS, SHIPS, SHIP_KINDS, UNIT_KINDS, type Bundle, type RegimentKind, type ShipKind } from '@imp/rules/content';
-import { ARMY, isBroken, medalsOf, strengthOf, type ArmyState, type Regiment } from '@imp/rules/modules/army';
+import { ARMY, isBroken, type ArmyState, type Regiment } from '@imp/rules/modules/army';
 import { CIVILIANS, type CiviliansState, type Unit, type Work } from '@imp/rules/modules/civilians';
 import { NAVY, seaCell, type NavyState, type Ship } from '@imp/rules/modules/navy';
 import { POLITICS, capitalOf, type PoliticsState } from '@imp/rules/modules/politics';
 import { TECHNOLOGY, regimentOpen, shipOpen, type TechnologyState } from '@imp/rules/modules/technology';
 import { check, drop, orderOf, put, rouse, type Draft } from './draft.ts';
-import { apart, forceOrderOf, putForce, type Key, type Point } from './forceOrders.ts';
+import { apart, putForce, type Key, type Point } from './forceOrders.ts';
 import { provinceCell, provinceName } from './places.ts';
 import { hiddenCells } from './unknown.ts';
 
@@ -23,19 +23,12 @@ export interface Toggle {
   readonly cost: Bundle;
 }
 
-export interface ForceRow<T> {
-  readonly item: T;
-  /** Прочий приказ черновика: поход, атака, плавание, задание. */
-  readonly order?: Order;
-  /** Улучшить или переделать; нет новее вида (или корабль не дома) — нет и кнопки. */
-  readonly better?: Toggle;
-}
 export interface Group<T> {
   readonly id: string;
   readonly name: string;
   /** Куда смотреть на карте. */
   readonly at: Point | undefined;
-  readonly rows: readonly ForceRow<T>[];
+  readonly items: readonly T[];
   /** Улучшить всех в области, если есть кого. */
   readonly all?: Toggle;
 }
@@ -99,12 +92,6 @@ export function refitToggle(seen: Game, me: PowerId, draft: Draft, ship: Ship): 
   return { on, verdict: check(seen, order), next: putForce(draft, order), to, cost };
 }
 
-/** Прочий приказ полку или кораблю: тот, что не дала сама книга. */
-const otherOrder = (draft: Draft, key: Key, id: string, own: string): Order | undefined => {
-  const order = forceOrderOf(draft, key, id);
-  return order?.order === own ? undefined : order;
-};
-
 /** Полки по областям, в порядке областей; разбитые — в конце своей области. */
 export function armyGroups(seen: Game, me: PowerId, draft: Draft): Group<Regiment>[] {
   const mine = (seen.state.modules[ARMY] as ArmyState).regiments.filter((r) => r.owner === me);
@@ -116,7 +103,7 @@ export function armyGroups(seen: Game, me: PowerId, draft: Draft): Group<Regimen
       id: `p${province}`,
       name: provinceName(seen, me, province),
       at: provinceCell(seen, me, province) ?? (cell === undefined ? undefined : point(seen, cell)),
-      rows: here.map((r) => ({ item: r, order: otherOrder(draft, 'regiments', r.id, 'upgrade'), better: upgradeToggle(seen, me, draft, [r]) })),
+      items: here,
       all: here.length > 1 ? upgradeToggle(seen, me, draft, here) : undefined,
     };
   });
@@ -131,7 +118,7 @@ function nearTown(seen: Game, me: PowerId, at: Point): string | undefined {
 }
 
 /** Корабли: сначала дома, в порту столицы, потом по зонам моря. */
-export function fleetGroups(seen: Game, me: PowerId, draft: Draft): Group<Ship>[] {
+export function fleetGroups(seen: Game, me: PowerId): Group<Ship>[] {
   const mine = (seen.state.modules[NAVY] as NavyState).ships.filter((s) => s.owner === me);
   const capital = capitalOf(seen.state.modules[POLITICS] as PoliticsState, me);
   const places = [...new Set(mine.map((s) => s.at ?? 0))].sort((a, b) => a - b);
@@ -141,7 +128,7 @@ export function fleetGroups(seen: Game, me: PowerId, draft: Draft): Group<Ship>[
     const at = zone ? point(seen, seaCell(seen.board, { at: zone, spot: first.spot })) : capital === undefined ? undefined : point(seen, capital);
     const near = zone && at ? nearTown(seen, me, at) : undefined;
     const name = zone ? (near ? `Море · ${near}` : 'Море') : 'В порту';
-    return { id: zone ? `z${zone}` : 'home', name, at, rows: here.map((s) => ({ item: s, order: otherOrder(draft, 'ships', s.id, 'refit'), better: refitToggle(seen, me, draft, s) })) };
+    return { id: zone ? `z${zone}` : 'home', name, at, items: here };
   });
 }
 
@@ -186,7 +173,3 @@ export function unitRows(seen: Game, me: PowerId, draft: Draft): UnitRow[] {
     }));
 }
 
-/** Полоса силы полка (Ш14) или целости корабля, 0–100. */
-export const strength = (r: Regiment): number => strengthOf(r.losses, medalsOf(r.points));
-export const hull = (s: Ship): number => 100 - s.damage;
-export { isBroken, medalsOf };

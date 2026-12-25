@@ -38,7 +38,7 @@ export const LANDING_NOTE = 'Высадка идёт три хода: выйти
 const medals = (n: number): string => (n ? `, медалей ${n}` : '');
 const regimentLabel = (r: Regiment): string => `${word('regiment', r.kind)}${isBroken(r) ? ', разбит' : `, сила ${regimentHealth(r).strength}%`}${medals(regimentHealth(r).medals)}`;
 const shipLabel = (s: Ship): string => `${word('ship', s.kind)}, корпус ${shipHealth(s).strength}%${medals(shipHealth(s).medals)}`;
-const duty = (seen: Game, s: Ship): string => (s.mission ? `${word('task', s.mission.kind)}${s.mission.to ? ` у области ${provinceName(seen, s.owner, s.mission.to)}` : ''}${s.mission.courage === 'normal' ? '' : `, ${word('courage', s.mission.courage)}`}` : 'в порту столицы');
+const duty = (seen: Game, s: Ship): string => (s.mission ? `${word('task', s.mission.kind)}${s.mission.to ? ` у области ${provinceName(seen, s.owner, s.mission.to)}` : ''}${s.mission.courage === 'normal' ? '' : `, ${word('courage', s.mission.courage)}`}` : '');
 
 /** Что показать: выбраны ли войска клетки и чьи; город — с пустыми разделами и «Нанять ›». */
 export interface RowsView {
@@ -170,15 +170,15 @@ export function forceCard(actions: ForceActions): ForceCard {
         more.disabled = !out.length;
         more.title = more.ariaLabel = `${titled(name)}: послать на одного больше`;
         const look = button('', () => ((focus = on.some(({ id }) => id === focus) ? null : on[0]?.id ?? null), actions.redraw()), 'flook');
-        look.title = look.ariaLabel = `${titled(name)}, сила ${strength}%: свойства`;
+        look.title = look.ariaLabel = `${titled(name)}, сила ${strength}%: карточка`;
         look.append(art, el('span', {}, el('b', { textContent: titled(name) }), hpBar(strength), state && el('small', { textContent: state })));
         return el('div', { className: on.length ? 'fkind' : 'fkind none' }, look, less, el('b', { className: 'fnum', textContent: String(on.length) }), more, el('small', { textContent: `из ${fit.length}` }));
       });
     }
 
-    const ships = group('ships', view.town ? 'В порту' : 'Корабли', here.ships, (s) => ({ art: figure('ships', s.kind, `ship:${SHIPS[s.kind].class}`), name: word('ship', s.kind), ...shipHealth(s), sub: `огонь ${SHIPS[s.kind].fire} · трюм ${SHIPS[s.kind].holds}` }),
-      (s) => `${shipLabel(s)} (${duty(seen, s)})`, (s, act) => shipDetail(seen, me, draft, s, duty(seen, s), party.asleep.includes(s.id), act), !!view.town?.port);
-    const regiments = group('regiments', view.town ? 'Войско' : 'Полки', here.regiments, (r) => ({ art: figure('regiments', r.kind, `arm:${REGIMENTS[r.kind].arm}`), name: word('regiment', r.kind), ...regimentHealth(r), broken: isBroken(r), sub: isBroken(r) ? 'разбит' : `сила ${regimentHealth(r).strength}` }),
+    const ships = group('ships', view.town ? 'В порту' : 'Корабли', here.ships, (s) => ({ art: figure('ships', s.kind, `ship:${SHIPS[s.kind].class}`), name: word('ship', s.kind), ...shipHealth(s) }),
+      (s) => [shipLabel(s), duty(seen, s)].filter(Boolean).join(', '), (s, act) => shipDetail(seen, me, draft, s, duty(seen, s), party.asleep.includes(s.id), act), !!view.town?.port);
+    const regiments = group('regiments', view.town ? 'Войско' : 'Полки', here.regiments, (r) => ({ art: figure('regiments', r.kind, `arm:${REGIMENTS[r.kind].arm}`), name: word('regiment', r.kind), ...regimentHealth(r), broken: isBroken(r) }),
       regimentLabel, (r, act) => regimentDetail(seen, me, draft, r, party.asleep.includes(r.id), act), !!view.town);
     const landing = here.ships.some((s) => s.mission?.kind === 'landing' || forceOrderOf(draft, 'ships', s.id)?.kind === 'landing');
     return [...ships, ...regiments, ...(landing ? [el('p', { className: 'note', textContent: LANDING_NOTE })] : [])];
