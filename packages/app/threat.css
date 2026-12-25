@@ -1,0 +1,23 @@
+/* Окно «Угроза» (threatView.ts): пергамент с красной лентой; строка области — кто, сколько и устоит ли она. */
+.game>.threat{grid-area:1/1/-1/-1;position:absolute;inset:0;z-index:4;display:grid;place-items:center;background:#1a0503b8}
+.th-sheet{display:flex;flex-direction:column;box-sizing:border-box;width:min(600px,calc(100vw - 32px));max-height:calc(100dvh - 48px);padding:0 0 20px}
+.th-head{flex:none;display:block;margin:0;padding:16px 20px 14px;background:linear-gradient(#a52a1c,#7c1710);box-shadow:inset 0 -3px #d8a640;color:#fff0cf;text-align:center}
+.th-head.calm{background:linear-gradient(#8a641f,#6a4812)}
+.th-head :is(h2,p){display:block;text-align:center}
+.th-head h2{margin:0;color:inherit;font:700 30px/1.1 'Alegreya SC',Alegreya,serif;letter-spacing:1px;text-align:center}
+.th-head p{margin:5px 0 0;color:inherit;font-size:18px;text-align:center}
+.th-rows{flex:0 1 auto;min-height:0;overflow:auto;padding:4px 30px;scrollbar-width:thin}
+.th-rows h3{margin:16px 0 2px;color:#6a4812;font:700 19px/1.1 'Alegreya SC',Alegreya,serif;text-align:left}
+.th-row{display:grid;grid-template-columns:72px minmax(0,1fr) auto;align-items:center;gap:14px;width:100%;min-height:84px;padding:8px 4px;border:0;border-bottom:1px solid #9674464d;border-radius:0;background:none;color:#2b1d13;text-align:left;cursor:pointer}
+.th-row:hover{background:#fff6d899}
+.th-row>i{position:relative;display:grid;place-items:center;height:66px}.th-row>i :is(img,.fig,.ico):not(.flag){width:62px;height:64px;margin:0;object-fit:contain}
+.th-row>i>span{position:absolute;right:0;bottom:0;display:flex;gap:2px}.th-row>i .flag{width:28px;height:19px}
+.th-row b{display:block;font:700 23px/1.1 Alegreya,serif}.th-row small{display:block;margin-top:3px;font:500 17px/1.2 Alegreya,serif}
+.th-row>em{color:#3d6b2c;font:700 19px/1 Alegreya,serif;white-space:nowrap}.th-row.falls>em{padding:7px 10px;border-radius:4px;background:#a52a1c;color:#fff0cf}
+.th-go{flex:none;align-self:center;min-width:220px;min-height:50px;margin-top:16px;padding:0 20px;border:2px solid #6e430c;border-radius:6px;background:linear-gradient(#a52a1c,#7c1710);color:#fff0cf;font:700 21px/1 'Alegreya SC',Alegreya,serif;cursor:pointer}
+.th-go:hover{filter:brightness(1.15)}
+@media (max-width:640px){
+  .th-head h2{font-size:25px}.th-head p{font-size:16px}.th-rows{padding:2px 14px}
+  .th-row{grid-template-columns:54px minmax(0,1fr) auto;gap:10px}.th-row>i :is(img,.fig,.ico):not(.flag){width:52px;height:56px}
+  .th-row b{font-size:21px}.th-row small{font-size:16px}.th-row>em{font-size:16px}.th-row.falls>em{padding:6px 7px}
+}

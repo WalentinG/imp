@@ -1,4 +1,4 @@
-// Чужая высадка у своего берега: карта, письмо «Перед концом хода» и карточка (Щ42, Щ53).
+// Чужая высадка у своего берега: карта и карточка (Щ42, Щ53).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { coastTouches, seaZones } from '@imp/rules/board';
@@ -9,7 +9,6 @@ import { POLITICS, type PoliticsState } from '@imp/rules/modules/politics';
 import { resolveTurn } from '@imp/rules';
 import { cellInfo } from '../src/cellInfo.ts';
 import { seenOf } from '../src/draft.ts';
-import { idleSpots } from '../src/idleSpots.ts';
 import { drawLandings } from '../src/landingMarks.ts';
 import { landings } from '../src/landings.ts';
 import { mapData } from '../src/mapData.ts';
@@ -34,7 +33,7 @@ const resolve = (party: Party, ...orders: Parameters<typeof resolveTurn>[1][numb
   return { ...party, game, events };
 };
 
-test('якорь брошен в один ход, атака — не раньше следующего; между ними высадку видно на карте, в письме и в карточке', () => {
+test('якорь брошен в один ход, атака — не раньше следующего; между ними высадку видно на карте и в карточке', () => {
   const ids = fleet.map((s) => s.id);
   const regiments = (war.game.state.modules[ARMY] as ArmyState).regiments.filter((r) => r.owner === FOE).slice(0, 1).map((r) => r.id);
   const near = withGame(war, { [NAVY]: { ships: (modules[NAVY] as NavyState).ships.map((s) => (s.owner === FOE ? { ...s, at: zone, mission: { kind: 'anchor', courage: 'normal' } } : s)) } });
@@ -51,10 +50,6 @@ test('якорь брошен в один ход, атака — не раньш
   assert.ok(mapData(hasty.game, hasty.me).board.fleets.some((f) => f.owner === FOE && f.x === landing!.at.x && f.y === landing!.at.y && f.kind));
   assert.match(drawLandings([landing!], 40, (x) => x * 40), /app-landing hit.*flags\/spain/);
 
-  const first = idleSpots(hasty)[0]!;
-  assert.equal(first.id, 'landing');
-  assert.equal(first.title, `Десант: ${landing!.name}`);
-  assert.equal(first.note, `Испания · кораблей: ${fleet.length}, огонь ${landing!.fire} · полков: до ${landing!.room}`);
   assert.ok(cellInfo(hasty.game, seenOf(hasty), hasty.me, landing!.at.x, landing!.at.y).notes.some((n) => n.startsWith('десант: ')));
 
   const struck = resolve(hasty, attack);

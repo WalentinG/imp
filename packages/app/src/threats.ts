@@ -1,0 +1,132 @@
+// Угрозы: на какие области игрока враг может напасть в конце этого хода — по суше из соседних областей (Ч1) и с кораблей, которые уже держат высадку (Щ42).
+// Бой без случайностей (Ч17), полки и форты видны всем (Ъ5), поэтому движок скажет, устоит ли область, если враг ударит всем, что может. DOM нет.
+import type { PowerId } from '@imp/rules';
+import { borders } from '@imp/rules/board';
+import type { RegimentKind, ShipKind } from '@imp/rules/content';
+import { ARMY, battle, isBroken, type ArmyState, type Marched, type Regiment } from '@imp/rules/modules/army';
+import { CIVILIANS, fortOf, type CiviliansState } from '@imp/rules/modules/civilians';
+import { alliedWith, atWar } from '@imp/rules/modules/diplomacy';
+import { POLITICS, capitalOf, playing, rulerOf, type PoliticsState } from '@imp/rules/modules/politics';
+import { TECHNOLOGY, gunsOf, type TechnologyState } from '@imp/rules/modules/technology';
+import { portsOf } from '@imp/rules/modules/transport';
+import { regimentsWord } from './battleView.ts';
+import { diplomacy } from './countryOrders.ts';
+import { seenOf } from './draft.ts';
+import { forcesAt, type Point } from './forceOrders.ts';
+import { landings, type Landing } from './landings.ts';
+import { strongestRegiment } from './mapData.ts';
+import type { Party } from './party.ts';
+import { provinceCell, provinceName } from './places.ts';
+import { powerName } from './words.ts';
+
+export interface Threat {
+  readonly foe: PowerId;
+  readonly province: number;
+  readonly name: string;
+  /** Город области: туда ведёт касание. */
+  readonly town: Point | undefined;
+  /** Сколько целых полков врага стоит у границы. */
+  readonly near: number;
+  /** Корабли с высадкой у этой области. */
+  readonly landing: Landing | null;
+  readonly regiment: RegimentKind | undefined;
+  readonly ship: ShipKind | undefined;
+  /** Свои целые полки там после приказов черновика и форт. */
+  readonly ours: number;
+  readonly fort: number;
+  /** Враг возьмёт область, если ударит всем, что может. */
+  readonly falls: boolean;
+}
+
+/** Войны нет, но чужие полки пришли к границе в этот ход: напасть они могут не раньше, чем через ход (Ю2). */
+export interface Arrival {
+  readonly foe: PowerId;
+  readonly province: number;
+  readonly name: string;
+  readonly town: Point | undefined;
+  readonly near: number;
+  readonly regiment: RegimentKind | undefined;
+}
+
+function scene(party: Party) {
+  const { me } = party;
+  const seen = seenOf(party);
+  const politics = seen.state.modules[POLITICS] as PoliticsState;
+  return {
+    seen,
+    politics,
+    mine: [...seen.board.provinces.keys()].filter((p) => rulerOf(politics, p) === me),
+    rivals: playing(seen.board, seen.state.settings, politics).filter((p) => p !== me),
+    fit: (seen.state.modules[ARMY] as ArmyState).regiments.filter((r) => r.owner !== me && !isBroken(r)),
+  };
+}
+
+/** Сперва те, что не устоят, потом столица, потом где врагов больше. Союзники и малые страны не нападают (Ю4). */
+export function threats(party: Party): Threat[] {
+  const { me, draft } = party;
+  const { seen, politics, mine, rivals, fit } = scene(party);
+  const foes = rivals.filter((p) => atWar(diplomacy(seen), me, p));
+  if (!foes.length) return [];
+  const { board } = seen;
+  const land = seen.state.modules[CIVILIANS] as CiviliansState;
+  const guns = gunsOf(seen.state.modules[TECHNOLOGY] as TechnologyState, me);
+  const moored = landings(party);
+  const home = board.cells[capitalOf(politics, me)]?.province;
+  const found = foes.flatMap((foe) => {
+    const army = fit.filter((r) => r.owner === foe);
+    const ports = new Set(portsOf(board, politics, land, foe).map((cell) => board.cells[cell]!.province));
+    return mine.flatMap((province): (Threat & { size: number })[] => {
+      const near = army.filter((r) => borders(board, r.province, province));
+      const landing = moored.find((l) => l.foe === foe && l.province === province) ?? null;
+      if (!near.length && !landing) return [];
+      // Худший случай: на корабли садятся сильнейшие из тех, кто стоит в портах (Щ43, Щ44).
+      const pool = landing ? army.filter((r) => !near.includes(r) && ports.has(r.province)) : [];
+      const aboard: Regiment[] = [];
+      while (landing && aboard.length < landing.room && aboard.length < pool.length) {
+        const rest = pool.filter((r) => !aboard.includes(r));
+        aboard.push(rest.find((r) => r.kind === strongestRegiment(rest))!);
+      }
+      const attackers = [...near, ...aboard];
+      const { town, cells } = board.provinces.get(province)!;
+      const ours = forcesAt(seen, me, board.cells[town ?? cells[0]!]!, draft).regiments;
+      const fort = town === null ? 0 : fortOf(land, town);
+      return [{
+        foe,
+        province,
+        name: provinceName(seen, me, province),
+        town: provinceCell(seen, me, province),
+        near: near.length,
+        landing,
+        regiment: strongestRegiment(near),
+        ship: landing?.kind,
+        ours: ours.filter((r) => !isBroken(r)).length,
+        fort,
+        falls: attackers.length > 0 && battle(attackers, ours, fort, guns).won,
+        size: attackers.length,
+      }];
+    });
+  });
+  return found.sort((a, b) => Number(b.falls) - Number(a.falls) || Number(b.province === home) - Number(a.province === home) || b.size - a.size).map(({ size: _, ...threat }) => threat);
+}
+
+/** Чужие полки, которые в этот ход подошли к границе без войны; союзники не в счёт. */
+export function arrivals(party: Party): Arrival[] {
+  const { me, events } = party;
+  const { seen, mine, rivals, fit } = scene(party);
+  const ties = diplomacy(seen);
+  const came = new Set(events.filter((e) => e.type === 'army/marched').flatMap((e) => (e.data as Marched).regiments));
+  return rivals.filter((p) => !atWar(ties, me, p) && !alliedWith(ties, me, p)).flatMap((foe) => {
+    const fresh = fit.filter((r) => r.owner === foe && came.has(r.id));
+    return mine.flatMap((province): Arrival[] => {
+      const near = fresh.filter((r) => borders(seen.board, r.province, province));
+      return near.length ? [{ foe, province, name: provinceName(seen, me, province), town: provinceCell(seen, me, province), near: near.length, regiment: strongestRegiment(near) }] : [];
+    });
+  });
+}
+
+/** «Испания: у границы 3 полка, с моря до 6». */
+export const threatForce = ({ foe, near, landing }: Threat): string =>
+  `${powerName(foe)}: ${[near && `у границы ${regimentsWord(near)}`, landing && `с моря до ${landing.room}${near ? '' : ' полков'}`].filter(Boolean).join(', ')}`;
+
+/** «Ваших 2 полка, форт 1». */
+export const guardWords = ({ ours, fort }: Threat): string => [ours ? `Ваших там ${regimentsWord(ours)}` : 'Ваших полков там нет', fort && `форт ${fort}`].filter(Boolean).join(', ');

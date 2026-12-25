@@ -15,7 +15,7 @@ import { countOf } from './economyOrders.ts';
 import { EATERS, foodBudget } from './foodBudget.ts';
 import { forcesAt } from './forceOrders.ts';
 import { holdSplitOf } from './holdSplit.ts';
-import { landingForce, landings } from './landings.ts';
+import { threatForce, threats } from './threats.ts';
 import type { Point } from './forceOrders.ts';
 import type { Party } from './party.ts';
 import { purseOf, type Held } from './purse.ts';
@@ -24,11 +24,13 @@ import { lotsOf, tradePlanOf } from './tradeOrders.ts';
 import { freeLabor } from './turnAhead.ts';
 
 export interface IdleSpot {
-  readonly id: 'landing' | 'hungry' | 'food' | 'capital' | 'debt' | 'science' | 'workers' | 'yard' | 'cargo';
+  readonly id: 'threat' | 'hungry' | 'food' | 'capital' | 'debt' | 'science' | 'workers' | 'yard' | 'cargo';
   readonly sign: string;
   readonly title: string;
-  /** Вторая строка, мельче: чей десант и какой силы. */
+  /** Вторая строка, мельче: кто угрожает и какой силой. */
   readonly note?: string;
+  /** Область под угрозой. */
+  readonly province?: number;
   /** Сколько простаивает, голодает или уйдёт в долг. */
   readonly count?: number;
   /** Куда ведёт касание: вкладка игры, «верфь» в «Найме», деление трюмов на «Перевозке», окно «Еда», столица или место на карте. */
@@ -50,12 +52,22 @@ function openCapital({ me, draft, ...party }: Party): boolean {
     (seen.state.modules[ARMY] as ArmyState).regiments.some((r) => rivals.includes(r.owner) && borders(seen.board, r.province, home.province!));
 }
 
+/** Самое срочное: области, которые после приказов хода не устоят, если враг ударит; по строке на область, от силы три, остальные — числом. */
+function weakSpots(party: Party): IdleSpot[] {
+  const weak = threats(party).filter((t, i, all) => t.falls && t.town && all.findIndex((o) => o.province === t.province) === i);
+  const shown = weak.length > 4 ? weak.slice(0, 3) : weak;
+  const rest = weak.slice(shown.length);
+  return [
+    ...shown.map((t): IdleSpot => ({ id: 'threat', province: t.province, sign: t.near ? `fig:regiments/${t.regiment}` : `fig:ships/${t.ship}`, title: `Не устоит: ${t.name}`, note: threatForce(t), to: t.town! })),
+    ...(rest.length ? [{ id: 'threat', sign: `fig:regiments/${rest[0]!.regiment ?? 'levies'}`, title: 'Не устоят ещё', count: rest.length, to: rest[0]!.town! } as const] : []),
+  ];
+}
+
 /** `party` — с черновиком, каким он уйдёт в ход (при «Авто» — с планом бота). */
 export function idleSpots(party: Party): IdleSpot[] {
   const { me, draft } = party;
   const seen = seenOf(party);
-  // Самое срочное: корабли уже у берега, атака — в конце этого хода (Щ42).
-  const spots: IdleSpot[] = landings(party).filter((l) => l.mine).map((l) => ({ id: 'landing', sign: `fig:ships/${l.kind}`, title: `Десант: ${l.name}`, note: landingForce(l), to: l.town ?? l.at }));
+  const spots = weakSpots(party);
 
   const { hungry, lasts } = foodBudget(seen, draft, me);
   const starving = EATERS.reduce((n, who) => n + hungry[who], 0);
@@ -63,7 +75,8 @@ export function idleSpots(party: Party): IdleSpot[] {
   // Этот ход сыты, а на следующий запаса уже не хватит.
   else if (lasts !== null && lasts <= 1) spots.push({ id: 'food', sign: 'fig:goods/grain', title: 'Еда кончается', to: 'food' });
 
-  if (openCapital(party)) spots.push({ id: 'capital', sign: 'arm:lineInfantry', title: 'Столица без защиты', to: 'capital' });
+  const home = seen.board.cells[capitalOf(seen.state.modules[POLITICS] as PoliticsState, me)]?.province;
+  if (!spots.some((s) => s.province === home) && openCapital(party)) spots.push({ id: 'capital', sign: 'arm:lineInfantry', title: 'Столица без защиты', to: 'capital' });
 
   const { treasury, money, held } = purseOf(seen, draft, me);
   if (treasury >= 0 && money < 0) spots.push({ id: 'debt', sign: 'money', title: 'Уходим в долг', count: -money, to: SPENT[held[0]!.key] });
