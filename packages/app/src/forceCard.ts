@@ -104,7 +104,7 @@ export function forceCard(actions: ForceActions): ForceCard {
       }
       const given = [...new Set(all.map((item) => forceOrderOf(draft, key, item.id)).filter((o): o is Order => !!o))];
       const ordered = given.map((order) => {
-        const who = tally(all.filter((item) => (order[key] as string[]).includes(item.id)).map(label));
+        const who = tally(all.filter((item) => (order[key] as string[]).includes(item.id)).map((item) => titled(face(item).name)));
         const act = el('div', { className: 'acts' }, el('b', { textContent: `${who}: ${orderText(seen, order)}` }), brass('undo', 'Отменить приказ', () => actions.draft(dropForce(draft, order))));
         return order.order === 'attack' ? [act, ...forecastRow(party, Number(order.to))] : [act];
       }).flat();

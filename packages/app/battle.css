@@ -45,7 +45,7 @@
 .battle .b-go .begin.main{background:var(--sea);color:#fff}
 @media (max-width:999px){
   .battle{place-items:end stretch;padding:0}
-  .battle .sheet{--rim:14px;width:100%;max-height:94dvh;padding:8px 8px max(10px,env(safe-area-inset-bottom))}
+  .battle .sheet{width:100%;max-height:94dvh;padding:8px 8px max(10px,env(safe-area-inset-bottom))}
   .battle .b-top h3{font-size:24px}.battle .b-verdict{font-size:18px}
   .battle .b-sides{grid-template-columns:1fr}.battle .b-side+.b-side{border-left:0;border-top:1px solid var(--thin)}
   .battle .b-side{padding:8px 2px 2px}

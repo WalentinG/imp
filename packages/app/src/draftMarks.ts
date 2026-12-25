@@ -77,6 +77,8 @@ export function draftMarks(seen: Game, me: PowerId, draft: Draft): Mark[] {
     if (Array.isArray(order.regiments)) return ofForces(order, 'regiments', (state.modules[ARMY] as ArmyState).regiments, (r) => town(r.province), () => town(Number(order.to)));
     // Сменили только смелость: корабли ждут, где стояли.
     if (order.stance === true) return [];
+    // Распускаемые до конца хода стоят со всеми.
+    if (order.order === 'scrap') return [];
     if (Array.isArray(order.ships)) {
       const at = ({ at: zone, spot }: Ship): Point | null => (zone === undefined ? home() : point(seaCell(board, { at: zone, spot })));
       const { to } = order;

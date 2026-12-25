@@ -73,7 +73,7 @@
 .bk-veil .tome .etabs{display:flex;justify-content:flex-start;gap:4px 22px;margin:-4px 0 6px;padding:0 0 4px;border-bottom:1px solid #d8c9a4}.bk-veil .tome .etabs button{flex-direction:row;gap:6px;font:400 20px/1 Alegreya,serif}.bk-veil .tome .etabs .tpic{width:34px;height:34px}.bk-veil .tome .etabs .bk-count{position:static;margin-left:2px}
 .bk-veil .sheet{height:min(760px,calc(100dvh - 48px))}
 @media (max-width:699px){.game .card>.realm{flex:1 0 100%;margin:2px 0}.realm-tab{width:58px}.realm-tab .tpic,.realm-tab .tpic .ico,.realm-tab .tpic .fig{width:32px;height:32px}}
-@media (max-width:699px){.bk-veil .sheet{--rim:14px;width:calc(100vw - 12px);min-width:0;padding:10px 8px}.bk-veil h3{margin-left:6px}}
+@media (max-width:699px){.bk-veil .sheet{width:calc(100vw - 12px);min-width:0;padding:10px 8px}.bk-veil h3{margin-left:6px}}
 @media (max-width:699px){.bk-veil .tome .etabs{gap:0;justify-content:space-between;flex-wrap:nowrap}.bk-veil .tome .etabs button{flex-direction:column;gap:1px;font-size:13px}.bk-veil .tome .etabs .tpic{width:28px;height:28px}.bk-veil .tome .etabs .bk-count{position:absolute;top:0;right:0}.bk-row{padding:6px 8px}.bk-acts{grid-area:auto;grid-column:1/-1;justify-content:flex-start}.bk-row .bk-look .fig{width:52px;height:52px}.bk-row{grid-template-columns:52px minmax(0,1fr)}.bk-row{grid-template-areas:"fig who" "hp hp" "scales scales"}.bk-row.ship{grid-template-areas:"fig who" "nums nums" "duty duty"}.bk-row.crew{grid-template-areas:"fig who" "doing doing"}}
 .bk-veil .sheet{max-width:none}.bk-veil .eco .etabs{border-bottom:0}
 .bk-veil .sheet{grid-template-columns:minmax(0,1fr)}.bk-slot{min-width:0}

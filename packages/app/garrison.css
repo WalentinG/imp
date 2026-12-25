@@ -49,3 +49,14 @@
 .card .fight{display:flex;align-items:center;gap:10px;width:100%;margin:6px 0;padding:6px 10px;border:2px solid #c98a1f;border-radius:12px;background:#fff8e6;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
 .card .fight.bad{border-color:var(--bad);background:#fbe9e2}
 .card .fight svg{flex:none;width:40px;height:40px}.card .fight span{display:grid;flex:1;min-width:0}.card .fight small{color:var(--soft);font-size:13px}.card .fight b{font-size:16px;line-height:1.15}.card .fight>i{font-style:normal;font-size:24px;color:#8a7650}
+/* Книга флота или гарнизона (forceWindow.ts): строка на корабль или полк */
+.fb-hint{margin:0 0 4px;color:#6b5636;font-size:16px}
+.fb-rows{display:grid}
+.fb-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:12px 6px;border-top:1px solid #9674464d}
+.fb-row>.fig{flex:none;width:92px;height:72px;object-fit:contain}.fb-row.broken>.fig{filter:grayscale(1) sepia(.3);opacity:.5}
+.fb-mark{flex:none;width:32px;height:32px;min-height:0;padding:0;border:2px solid #a9701f;border-radius:50%;background:#fff8e4;color:#2c1804;font:700 18px/1 Alegreya,serif;cursor:pointer}.fb-mark.on{background:linear-gradient(#f9dc8b,#d69c3a)}
+.fb-who{display:grid;gap:3px;flex:1 1 170px;min-width:0}.fb-who>b{font:700 21px/1.05 'Alegreya SC',Alegreya,serif}.fb-who em{color:#a8650f;font-style:normal;font-size:15px}.fb-who small{color:#6b5636;font-size:15px}
+.fb-hp{display:flex;align-items:center;gap:8px}.fb-hp .hp{width:110px;height:8px;flex:none}.fb-hp b{font-size:15px}
+.fb-stats{display:flex;gap:14px;text-align:center}.fb-stats span{display:grid}.fb-stats b{font-size:20px;line-height:1.1}.fb-stats small{color:#6b5636;font-size:13px}
+.fb-do{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px 12px;margin-left:auto}
+@media (max-width:699px){.fb-row{gap:6px 10px;padding:10px 0}.fb-row>.fig{width:64px;height:52px}.fb-who{flex-basis:130px}.fb-stats{order:1;flex:1 0 100%;justify-content:space-between}.fb-do{order:2;flex:1 0 100%}}

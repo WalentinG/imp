@@ -8,9 +8,9 @@ import { button, el } from './dom.ts';
 import type { Draft } from './draft.ts';
 import { figure, titled } from './economyParts.ts';
 import { regimentLock, regimentStats, shipLock, shipStats, type Stat } from './forceFacts.ts';
-import { disbandButton, disbandForce } from './forceDisband.ts';
+import { disbandButton, disbandForce, without } from './forceDisband.ts';
 import { regimentHealth, shipHealth } from './forceHealth.ts';
-import { dropForce, forceOrderOf, putForce, type Key } from './forceOrders.ts';
+import { forceOrderOf, type Key } from './forceOrders.ts';
 import { better, hpBar } from './forceTiles.ts';
 import { orderText } from './orderWords.ts';
 import type { Party } from './party.ts';
@@ -29,13 +29,6 @@ export interface ForceBook {
 
 interface Face { readonly id: string; readonly kind: string; readonly art: HTMLElement; readonly sort: string; readonly strength: number; readonly medals: number; readonly stats: readonly Stat[]; readonly up: HTMLElement | null; readonly broken: boolean }
 
-/** Приказ без одного имени: прочие в нём остаются. */
-function without(draft: Draft, key: Key, id: string): Draft {
-  const order = forceOrderOf(draft, key, id)!;
-  const left = (order[key] as string[]).filter((name) => name !== id);
-  return left.length ? putForce(dropForce(draft, order), { ...order, [key]: left }) : dropForce(draft, order);
-}
-
 function row(book: ForceBook, key: Key, f: Face, alone: boolean): HTMLElement {
   const { party, seen, going } = book;
   const { draft, me } = party;
@@ -46,7 +39,7 @@ function row(book: ForceBook, key: Key, f: Face, alone: boolean): HTMLElement {
   const mark = button(on ? '✓' : '', () => book.toggle(f.id), `fb-mark${on ? ' on' : ''}`);
   mark.title = mark.ariaLabel = `${name}: ${on ? 'пойдёт по приказу; коснитесь — останется' : 'останется; коснитесь — пойдёт'}`;
   mark.ariaPressed = String(on);
-  return el('div', { className: `fb-row${on && !alone ? ' on' : ''}${f.broken ? ' broken' : ''}` },
+  return el('div', { className: `fb-row${f.broken ? ' broken' : ''}` },
     alone || order ? null : mark,
     f.art,
     el('div', { className: 'fb-who' },

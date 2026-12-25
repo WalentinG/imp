@@ -7,6 +7,7 @@ import { NAVY, type NavyState } from '@imp/rules/modules/navy';
 import { capitalOf, rulerOf } from '@imp/rules/modules/politics';
 import type { Shelf } from '@imp/rules/modules/stock';
 import { check, seenOf } from '../src/draft.ts';
+import { disbandForce, without } from '../src/forceDisband.ts';
 import { attack, attackReach, dropForce, forceOrderOf, forcesAt, landingReach, march, marchReach, mission, putForce, sail, sailReach } from '../src/forceOrders.ts';
 import { forceStops, waitingAt } from '../src/forceQueue.ts';
 import { orderText } from '../src/orderWords.ts';
@@ -154,4 +155,19 @@ test('Часть 11: «Пусть стоит» лежит в записи, ст�
   const after = endTurn(back);
   assert.deepEqual(after.resting, []);
   assert.deepEqual(waitingAt(forceStops(after.game, ME)[0]!, after.draft, new Set(after.resting)), names);
+});
+
+test('Ш15, Щ52: роспуск собирает имена в один приказ, забирает их из прежних и снимается поштучно; движок его принимает', () => {
+  const party = begin(findWorld(1), 'england');
+  const seen = seenOf(party);
+  const ships = (seen.state.modules.navy as { ships: { id: string; owner: string }[] }).ships.filter((s) => s.owner === 'england').map(({ id }) => id);
+  const one = disbandForce([], 'england', 'ships', [ships[0]!]);
+  const two = disbandForce(one, 'england', 'ships', [ships[1]!]);
+  assert.deepEqual(two, [{ power: 'england', order: 'scrap', ships: [ships[0], ships[1]] }]);
+  assert.deepEqual(without(two, 'ships', ships[0]!), [{ power: 'england', order: 'scrap', ships: [ships[1]] }]);
+  assert.ok(two.every((order) => check(seen, order).ok));
+  const left = (endTurn(party, two).game.state.modules.navy as { ships: { id: string; owner: string }[] }).ships.filter((s) => s.owner === 'england');
+  assert.equal(left.length, ships.length - 2);
+  const pikes = [{ power: 'england', order: 'march', regiments: ['a', 'b'], to: 1 }];
+  assert.deepEqual(disbandForce(pikes, 'england', 'regiments', ['a']).map((o) => [o.order, o.regiments]), [['march', ['b']], ['demob', ['a']]]);
 });

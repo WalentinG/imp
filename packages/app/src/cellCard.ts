@@ -420,7 +420,7 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     fill(root, ...body());
     if (win && !(win.root.isConnected && key && picked)) (win.close(), (win = null));
     const book = win && here();
-    if (book) win!.show(...forceBook({ party, seen, going: going()?.list.map(({ id }) => id) ?? [], draft: orderForces, toggle: (name) => (force.toggle(name), render()), say: (text) => ((said = text), render()) }, book.key, book[book.key].list), said ? line(said, 'note') : null);
+    if (book) win!.show(...forceBook({ party, seen, going: going()?.list.map(({ id }) => id) ?? [], draft: actions.draft, toggle: (name) => (force.toggle(name), render()), say: (text) => ((said = text), render()) }, book.key, book[book.key].list), said ? line(said, 'note') : null);
     actions.menu(question && tapMenu(seen, party.draft, party.me, question.at, question.answer, order, supply));
     actions.waiting(ready().length);
   }

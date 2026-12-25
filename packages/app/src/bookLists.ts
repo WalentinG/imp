@@ -11,6 +11,7 @@ import { amount, figure, titled } from './economyParts.ts';
 import { regimentLock, regimentState, regimentStats, shipLock, shipStats, type Stat } from './forceFacts.ts';
 import { haulOf } from './haul.ts';
 import { haulPlan } from './holdSplit.ts';
+import { disbandButton, disbandForce, without } from './forceDisband.ts';
 import { hpBar } from './forceTiles.ts';
 import { icon } from './icons.ts';
 import { signIcon } from './mapSigns.ts';
@@ -101,6 +102,13 @@ function sleepButton(ledger: Ledger, id: string): HTMLButtonElement {
   return asleep.includes(id) ? button('Разбудить', () => ledger.sleep(asleep.filter((n) => n !== id)), 'bk-act') : button('ᶻ Спать', () => ledger.sleep([...asleep, id]), 'bk-act');
 }
 
+/** «Спать» и «Распустить»; распускаемому — отмена. */
+function standButtons(ledger: Ledger, key: 'regiments' | 'ships', id: string, order: Order | undefined): (HTMLElement | null)[] {
+  const { draft, me } = ledger.party;
+  if (order) return [order.order === 'demob' || order.order === 'scrap' ? button('Отменить приказ', () => ledger.set(without(draft, key, id)), 'bk-act') : null];
+  return [sleepButton(ledger, id), disbandButton(() => ledger.set(disbandForce(draft, me, key, [id])))];
+}
+
 /** Улучшение: кнопка с ценой или строка, почему нельзя. */
 function better(ledger: Ledger, toggle: Toggle | undefined, lock: string, kind: 'regiment' | 'ship'): HTMLElement {
   if (!toggle) return el('small', { className: 'bk-lock', textContent: `▲ ${lock}` });
@@ -120,7 +128,7 @@ function regimentRow(ledger: Ledger, row: ForceRow<Regiment>, at: Group<Regiment
     el('div', { className: 'bk-hp' }, el('span', {}, el('small', { textContent: 'сила' }), hpBar(s.strength), el('b', { textContent: String(s.strength) })),
       el('small', { textContent: `потери ${s.losses} · разбит при ${s.breaks}` }), el('span', { className: 'bk-stars', title: `медалей: ${s.medals} из 4` }, '★'.repeat(s.medals), el('i', { textContent: '★'.repeat(4 - s.medals) }))),
     scales(regimentStats(r.kind)),
-    el('div', { className: 'bk-acts' }, better(ledger, row.better, regimentLock(ledger.seen, ledger.party.me, r.kind), 'regiment'), row.order ? null : sleepButton(ledger, r.id)));
+    el('div', { className: 'bk-acts' }, better(ledger, row.better, regimentLock(ledger.seen, ledger.party.me, r.kind), 'regiment'), ...standButtons(ledger, 'regiments', r.id, row.order)));
 }
 
 export function armyPage(ledger: Ledger): HTMLElement[] {
@@ -147,7 +155,7 @@ function shipRow(ledger: Ledger, row: ForceRow<Ship>, at: Group<Ship>['at']): HT
       el('span', { className: 'bk-hull' }, el('small', { textContent: 'корпус' }), hpBar(hull), el('b', { textContent: `${hull}%` }))),
     numbers(shipStats(s.kind)),
     el('div', { className: 'bk-duty' }, el('small', { textContent: duty(ledger.seen, s) }), state(ledger, row.order, ledger.party.asleep.includes(s.id))),
-    el('div', { className: 'bk-acts' }, better(ledger, row.better, shipLock(ledger.seen, ledger.party.me, s), 'ship'), row.order ? null : sleepButton(ledger, s.id)));
+    el('div', { className: 'bk-acts' }, better(ledger, row.better, shipLock(ledger.seen, ledger.party.me, s), 'ship'), ...standButtons(ledger, 'ships', s.id, row.order)));
 }
 
 export function fleetPage(ledger: Ledger): HTMLElement[] {
