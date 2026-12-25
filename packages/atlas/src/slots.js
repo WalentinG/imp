@@ -1,10 +1,18 @@
-// Места в клетке. Дорога идёт по прямой через середину клетки к шести соседям, домики стоят перед ней плотным рядом у нижнего края, слева направо.
-// Уровень N — N одинаковых домиков, размер у всех один: ряд короче клетки, поэтому виден счёт и видно, чьи домики.
-// От дороги места не зависят: дорога не обходит дома, а дома не двигаются из-за дороги.
-// dx — от середины клетки, dy — низ домика от середины; доли ширины и высоты клетки. Плоскость та же, что у сетки: высота рельефа ряд не поднимает.
+// Места в клетке. Уровень N — N одинаковых домиков вплотную, размер у всех один; крыши видны все, по ним и считается уровень.
+// Раскладка по форме крыши: шатры и навесы — квадратом 2×2, высокие башенки — ромбом, двускатные — друг за другом наискось, коньки гребёнкой.
+// Все стоят в нижней половине клетки, дорога идёт через её середину. От дороги места не зависят, улучшение прежних домиков не двигает.
+// dx — от середины клетки, dy — низ домика от середины; доли ширины и высоты клетки. Плоскость та же, что у сетки: высота рельефа домики не поднимает.
 const HOUSE_WIDTH=.3
-const SLOTS=[[-.33,.37],[-.145,.41],[.04,.37],[.225,.41]]
-// Место в воде, у самого берега, на реке или под городом — сдвигается весь ряд, порядок и шаг прежние.
+const SQUARE=[[-.13,.325],[.13,.325],[-.13,.48],[.13,.48]]
+const DIAMOND=[[-.12,.37],[.12,.375],[0,.48],[0,.265]]
+const FILE=[[-.142,.285],[-.047,.35],[.048,.415],[.143,.48]]
+const GABLED='gpFruc',GABLED_ORES=['silver','copper','iron','coal'] // клетки и руды с двускатной крышей
+const TOWERS=['gold','gems','diamonds']
+function slotsOf(w,x,y){
+ const cell=w.grid.cells[y][x],ore=cell==='d'?'diamonds':w.board?.deposits?.[x+','+y]
+ return GABLED.includes(cell)||GABLED_ORES.includes(ore)?FILE:TOWERS.includes(ore)?DIAMOND:SQUARE
+}
+// Место в воде, у самого берега, на реке или под городом — сдвигаются все домики клетки, раскладка прежняя.
 // Сдвиг выбран сразу для всех четырёх мест и зависит только от земли и города: улучшение добавляет домик, а прежние стоят, где стояли.
 const DRY=.5,RIVER=.17 // запас от воды (мера берега сетки) и от середины реки (клетки)
 const CITY={capital:{half:.56,top:.72},town:{half:.37,top:.3}} // город: полширины и верх над серединой его клетки
@@ -12,7 +20,7 @@ const rowShifts=new WeakMap()
 function houseRow(w,x,y){
  if(!rowShifts.has(w.mesh))rowShifts.set(w.mesh,new Map())
  const known=rowShifts.get(w.mesh),cities=(w.grid.towns||[]).filter(t=>Math.abs(t.x-x)<2&&t.y>=y&&t.y<=y+1)
- const key=[x,y,...cities.flatMap(t=>[t.x,t.y,t.type,t.dx,t.dy])].join()
+ const key=[x,y,w.board?.deposits?.[x+','+y],...cities.flatMap(t=>[t.x,t.y,t.type,t.dx,t.dy])].join()
  if(!known.has(key))known.set(key,findRow(w,x,y,cities))
  return known.get(key)
 }
@@ -34,7 +42,7 @@ function findRow(w,x,y,cities){
  for(let up=0;up<=6;up++)for(const side of [0,.06,-.06,.12,-.12,.18,-.18]){
   const dy=-.08*up
   let cost=-dy+Math.abs(side)
-  for(const [a,b] of SLOTS)for(const edge of [-.12,0,.12])cost+=10*lack(cx+a+side+edge,cy+b+dy)
+  for(const [a,b] of slotsOf(w,x,y))for(const edge of [-.12,0,.12])cost+=10*lack(cx+a+side+edge,cy+b+dy)
   if(cost<best-1e-9){best=cost;place=[side,dy]}
  }
  return place
@@ -50,7 +58,7 @@ function groundRow(mesh,u,v){
 }
 // Место номер n (с нуля) в клетке: занятые домиками — первые, следующее ждёт стройку.
 function houseSlot(w,x,y,n){
- const [dx,dy]=houseRow(w,x,y),[a,b]=SLOTS[Math.min(n,SLOTS.length-1)]
+ const [dx,dy]=houseRow(w,x,y),slots=slotsOf(w,x,y),[a,b]=slots[Math.min(n,slots.length-1)]
  return [a+dx,b+dy]
 }
-const houseSlots=(w,x,y)=>SLOTS.slice(0,w.grid.levels?.[x+','+y]||0).map((_,n)=>houseSlot(w,x,y,n))
+const houseSlots=(w,x,y)=>slotsOf(w,x,y).slice(0,w.grid.levels?.[x+','+y]||0).map((_,n)=>houseSlot(w,x,y,n))
