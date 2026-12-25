@@ -9,6 +9,7 @@ import { PURSE, autoPlan, leftTo, pathTo, scienceMoney, studied } from '../src/a
 import { seenOf } from '../src/draft.ts';
 import { begin, endTurn, loadParty, saveParty, type Party } from '../src/party.ts';
 import { science, studyCost, yearOf } from '../src/researchOrders.ts';
+import { chronicle } from '../src/scienceAnnals.ts';
 import { listed } from '../src/scienceList.ts';
 import { pathAround } from '../src/sciencePath.ts';
 import type { ScienceScene, TechState } from '../src/scienceParts.ts';
@@ -156,7 +157,6 @@ test('Наука: в списке сперва открытые, из них —
   assert.deepEqual(all.slice(0, 3), ['moneyLending', 'superiorHullDesign', 'landEnclosure']);
   assert.equal(all.at(-1), 'sawMill');
   assert.ok(all.length < TECH_IDS.length);
-  assert.deepEqual(listed({ ...scene, known: ['landEnclosure', 'sawMill'] }, { look: 'known', branch: null }), ['sawMill', 'landEnclosure']); // от новых к старым
   assert.equal(listed(scene, { look: 'open', branch: null }).length, 3);
   assert.equal(listed(scene, { look: 'way', branch: null }).at(-1), 'modernForts');
 });
@@ -167,4 +167,11 @@ test('Наука: год изучения — год того хода, когд
     assert.equal(yearOf(seenOf(party), party.game.state.turn), party.game.state.year);
     party = endTurn(party);
   }
+});
+
+test('Наука: летопись — по годам, от новых к старым; известное с начала — последним', () => {
+  const years: Record<string, number> = { sawMill: 1510, landEnclosure: 1522, cropRotation: 1522 };
+  const known: TechId[] = ['mineEngineering', 'sawMill', 'landEnclosure', 'cropRotation'];
+  assert.deepEqual(chronicle({ known, year: (id) => years[id] ?? null }), [[1522, ['cropRotation', 'landEnclosure']], [1510, ['sawMill']], [null, ['mineEngineering']]]);
+  assert.deepEqual(chronicle({ known: [], year: () => null }), []);
 });

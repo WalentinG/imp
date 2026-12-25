@@ -36,6 +36,8 @@ export interface ScienceScene {
   aim(id: TechId): void;
   /** Окно науки. */
   look(id: TechId): void;
+  /** Летопись изученных наук. */
+  annals(): void;
 }
 
 export const nameOf = (id: TechId): string => titled(word('tech', id));

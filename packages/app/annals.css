@@ -1,0 +1,26 @@
+/* «Летопись наук» (scienceAnnals.ts): лист пергамента с опалённым краем, годы киноварью на полях, рисунки — как гравюры, внизу печать державы. */
+.annals{position:absolute;inset:0;z-index:4;display:grid;place-items:center;background:#140a0499;color:#2b1a0c}
+.an-sheet{position:relative;display:flex;flex-direction:column;box-sizing:border-box;width:980px;height:760px;padding:16px 46px 40px;border:22px solid transparent;border-image:url(art/shell/sheet.webp) 40 fill/40px stretch;filter:drop-shadow(0 18px 26px #000b)}
+.an-head{flex:none;display:block;padding-bottom:10px;border-bottom:4px double #6b3f1599;text-align:center}
+.an-head h2{display:block;margin:0;text-align:center;color:#4a1c10;font:700 46px/1 var(--sc);letter-spacing:3px}.an-head p{display:block;margin:6px 0 0;text-align:center;font-size:19px;font-style:italic}
+.an-body{flex:1;min-height:0;padding-bottom:64px;overflow:hidden auto;scrollbar-width:thin;scrollbar-color:#a8743a transparent;-webkit-mask:linear-gradient(#000 calc(100% - 70px),transparent);mask:linear-gradient(#000 calc(100% - 70px),transparent)}
+.an-year{display:grid;grid-template-columns:112px 1fr;padding:10px 0}.an-year+.an-year{border-top:1px solid #6b3f1540}
+.an-year>h3{margin:0;padding:14px 14px 0 0;border-right:1.5px solid #a3301c80;color:#a3240f;font:700 27px/1 var(--sc);text-align:right}
+.an-year>.an-old{padding-top:20px;font-size:20px}
+.an-year>div{display:grid;grid-template-columns:1fr 1fr;gap:2px 14px;padding-left:16px}
+.an-entry{display:flex;align-items:center;gap:12px;min-width:0;min-height:62px;padding:2px 6px;border:0;border-radius:3px;background:none;color:inherit;font:inherit;text-align:left}
+.an-entry:hover{background:#7a481a1f}
+.an-entry>i{flex:none;mix-blend-mode:multiply;filter:grayscale(1) sepia(.55) contrast(1.15)}
+.an-entry .art :is(.fig,.ico){width:56px;height:56px;margin:0;object-fit:contain}.an-entry .art>b{color:#2b1a0c;font-size:17px;-webkit-text-stroke:4px #ecd9a8}
+.an-entry b{font-size:20px;line-height:1.1}.an-entry small{display:block;margin-top:2px;color:#6b4a26;font-size:16px;line-height:1.15}
+.an-none{padding:90px 0;font-size:24px;font-style:italic;text-align:center}
+.an-seal{position:absolute;right:26px;bottom:-26px;display:grid;place-items:center;width:112px;height:112px;background:url(art/premium/wax.webp) 50%/contain no-repeat;filter:drop-shadow(0 5px 6px #0007);pointer-events:none}
+.an-seal>img{width:44px;height:29px;object-fit:cover;border-radius:3px;opacity:.75;mix-blend-mode:luminosity}
+.an-shut{position:absolute;right:4px;top:4px;z-index:1;width:44px;height:44px;padding:0;border:0;background:none;color:#7a2a14;font-size:32px;line-height:1}
+.is-ph .annals{place-items:start center}.is-ph .an-sheet{width:376px;height:calc(var(--tall) - 176px);margin-top:62px;padding:14px 8px 20px;border-width:18px;border-image-width:26px}
+.is-ph .an-head h2{font-size:31px;letter-spacing:1px}.is-ph .an-head p{font-size:16px}
+.is-ph .an-year{grid-template-columns:64px 1fr;padding:6px 0}.is-ph .an-year>h3{padding:16px 8px 0 0;font-size:20px}.is-ph .an-year>.an-old{padding:20px 5px 0 0;font-size:14px}.is-ph .an-year>div{grid-template-columns:1fr;padding-left:8px}
+.is-ph .an-entry{gap:8px}.is-ph .an-entry b{font-size:17px}.is-ph .an-entry small{font-size:14px}.is-ph .an-entry .art :is(.fig,.ico){width:46px;height:46px}
+.is-ph .an-seal{right:8px;bottom:-30px;width:88px;height:88px}.is-ph .an-seal>img{width:34px;height:23px}
+@media (prefers-reduced-motion:no-preference){.an-sheet{animation:an-lay .3s ease-out}}
+@keyframes an-lay{from{opacity:0;translate:0 -24px;rotate:-1.5deg}}

@@ -8,8 +8,9 @@ import { isPc } from './fit.ts';
 import { icon } from './icons.ts';
 import type { Party } from './party.ts';
 import { openTechs, researchPlanOf, science, studyCost, withResearch, yearOf } from './researchOrders.ts';
+import { annals } from './scienceAnnals.ts';
 import { scienceCard } from './scienceCard.ts';
-import { LOOKS, branches, medals, scienceList, scroll, type Choice, type Look } from './scienceList.ts';
+import { branches, medals, scienceList, scroll, type Choice } from './scienceList.ts';
 import { nameOf, type ScienceScene } from './scienceParts.ts';
 import { goalCard, places, signed } from './sciencePlaces.ts';
 import { projectOf, techPrice } from './scienceSum.ts';
@@ -30,11 +31,16 @@ export function scienceScreen(first: Party, actions: { draft(next: Draft): void;
   let party = first;
   let choice: Choice = { look: 'all', branch: null };
   let card: HTMLElement | null = null;
+  let sheet: HTMLElement | null = null;
 
   const choose = (next: Choice): void => ((choice = next), show(party));
   const close = (): void => {
     card?.remove();
     card = null;
+  };
+  const fold = (): void => {
+    sheet?.remove();
+    sheet = null;
   };
 
   function sceneOf(now: Party): ScienceScene {
@@ -61,6 +67,10 @@ export function scienceScreen(first: Party, actions: { draft(next: Draft): void;
         close();
         card = view.root.firstElementChild!.appendChild(scienceCard(scene, id, close));
       },
+      annals() {
+        fold();
+        sheet = view.root.firstElementChild!.appendChild(annals(scene, fold));
+      },
     };
     return scene;
   }
@@ -84,6 +94,7 @@ export function scienceScreen(first: Party, actions: { draft(next: Draft): void;
   function show(now: Party): void {
     party = now;
     close();
+    fold();
     const scene = sceneOf(now);
     const pc = isPc();
     const top = page.querySelector('.sci-list')?.scrollTop ?? 0;
@@ -95,24 +106,25 @@ export function scienceScreen(first: Party, actions: { draft(next: Draft): void;
     const list = scienceList(scene, choice);
     const filter = branches(scene, choice, (branch) => choose({ look: choice.look === 'way' ? 'all' : choice.look, branch }));
     const looks = medals(choice, (look) => choose({ look, branch: look === 'way' ? null : choice.branch }));
+    // На телефоне боковых чисел нет: летопись открывает кнопка в ряду.
+    if (!pc) looks.append(named(button(`Изучено ${scene.known.length}`, () => scene.annals(), 'sci-medal'), 'Летопись изученных наук'));
     fill(page,
       el('div', { className: 'sci-left' }, pc && signed(el('i', { className: 'sci-mark', textContent: '⚑' }), 'Цель'), goalCard(scene), pc && signed(el('img', { src: 'art/shell/m_sci.svg', alt: '' }), 'Изучаются'), places(scene)),
-      pc ? scroll(choice.look === 'known' ? 'Изученные науки' : 'Что изучать', filter, list) : el('div', { className: 'sci-right' }, el('div', { className: 'sci-line' }, looks, el('span', { textContent: 'Авто' }), autoSwitch(now.study)), filter, list));
+      pc ? scroll(filter, list) : el('div', { className: 'sci-right' }, el('div', { className: 'sci-line' }, looks, el('span', { textContent: 'Авто' }), autoSwitch(now.study)), filter, list));
     const all = TECH_IDS.filter((id) => scene.overseas || !isNewWorldTech(id));
     const spent = studyCost(scene.seen, scene.draft, scene.me);
     const next = pc && soon(scene);
-    /** Число слева открывает свой список. */
-    const pick = (look: Look, node: HTMLElement): HTMLElement => {
-      const b = named(button('', () => choose({ look, branch: null }), 'sci-pick'), `${LOOKS[look]}: показать`);
-      b.ariaPressed = String(choice.look === look);
+    /** Число слева — кнопка к своему списку. */
+    const pick = (say: string, go: () => void, node: HTMLElement): HTMLElement => {
+      const b = named(button('', go, 'sci-pick'), say);
       b.append(node);
       return b;
     };
     view.show(now, {
       title: 'Наука', page, help: HELP,
       left: [
-        pick('known', fact(icon('Наука'), scene.known.length, `изучено из ${all.length}`)),
-        pick('open', fact(null, all.filter((id) => scene.state(id) === 'open').length, 'можно изучать')),
+        pick('Летопись изученных наук', () => scene.annals(), fact(icon('Наука'), scene.known.length, `изучено из ${all.length}`)),
+        pick('Показать, что можно изучать', () => choose({ look: 'open', branch: null }), fact(null, all.filter((id) => scene.state(id) === 'open').length, 'можно изучать')),
         fact(icon('money'), spent, 'на науку в ход'),
       ],
       right: pc ? [looks] : [],

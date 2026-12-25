@@ -12,10 +12,10 @@ import { emptyNote, heading, named } from './shellParts.ts';
 import { BRANCHES, BRANCH_SIGN, branchOf, techPicture, type Branch } from './techFace.ts';
 import { gives } from './techText.ts';
 
-/** Медали: можно изучать, все, изученные, путь к цели. */
-export const LOOKS = { open: 'Можно изучать', all: 'Все науки', known: 'Изученные', way: 'Путь к цели' } as const;
+/** Медали: можно изучать, все, путь к цели. Изученные — отдельным листом, `scienceAnnals.ts`. */
+export const LOOKS = { open: 'Можно изучать', all: 'Все науки', way: 'Путь к цели' } as const;
 /** Те же, коротко: на телефоне они в одной строке с «Авто». */
-const SHORT: Readonly<Record<keyof typeof LOOKS, string>> = { open: 'Можно', all: 'Все', known: 'Изучены', way: 'К цели' };
+const SHORT: Readonly<Record<keyof typeof LOOKS, string>> = { open: 'Можно', all: 'Все', way: 'К цели' };
 export type Look = keyof typeof LOOKS;
 
 export interface Choice {
@@ -26,11 +26,10 @@ export interface Choice {
 
 const here = (overseas: boolean): TechId[] => TECH_IDS.filter((id) => overseas || !isNewWorldTech(id));
 
-/** Какие науки в списке и в каком порядке: открытые — сперва самые дешёвые по нынешней цене, — потом закрытые, потом изученные. Изученные отдельно — от новых к старым. Путь — по шагам. */
+/** Какие науки в списке и в каком порядке: открытые — сперва самые дешёвые по нынешней цене, — потом закрытые, потом изученные. Путь — по шагам. */
 export function listed(scene: ScienceScene, { look, branch }: Choice): TechId[] {
   if (look === 'way') return scene.goal ? pathTo(scene.goal, scene.overseas).filter((id) => !scene.known.includes(id)) : [];
   const ids = here(scene.overseas).filter((id) => !branch || branchOf(id) === branch);
-  if (look === 'known') return scene.known.filter((id) => ids.includes(id)).reverse();
   const of = (state: string): TechId[] => ids.filter((id) => scene.state(id) === state);
   const open = of('open').sort((a, b) => scene.price(a).price - scene.price(b).price || scene.price(b).less - scene.price(a).less);
   return look === 'open' ? open : [...open, ...of('shut').sort((a, b) => TECHS[a].tier - TECHS[b].tier), ...of('known')];
@@ -71,17 +70,16 @@ export function scienceList(scene: ScienceScene, choice: Choice): HTMLElement {
   // Самая дешёвая из открытых — и только если подешевела: полная цена первой науки — не находка.
   const first = ids.find((id) => scene.state(id) === 'open');
   const best = first && scene.price(first).less > 0 ? first : null;
-  if (ids.length) return el('div', { className: `sci-list ${choice.look}` }, ...ids.map((id) => row(scene, id, choice.look !== 'way' && id === best)));
-  return el('div', { className: 'sci-list' }, choice.look === 'way' ? emptyNote('Наука', 'Выберите цель: ⚑ у любой науки') : emptyNote('Наука', choice.look === 'known' ? 'Здесь пока ничего не изучено' : 'Здесь сейчас нечего изучать'));
+  if (ids.length) return el('div', { className: 'sci-list' }, ...ids.map((id) => row(scene, id, choice.look !== 'way' && id === best)));
+  return el('div', { className: 'sci-list' }, choice.look === 'way' ? emptyNote('Наука', 'Выберите цель: ⚑ у любой науки') : emptyNote('Наука', 'Здесь сейчас нечего изучать'));
 }
 
-/** Шесть разделов и «Все»; число — сколько наук можно изучать, а в «Изученных» — сколько изучено. */
+/** Шесть разделов и «Все»; число — сколько наук можно изучать. */
 export function branches(scene: ScienceScene, choice: Choice, go: (branch: Branch | null) => void): HTMLElement {
-  const mine = choice.look === 'known';
-  const open = here(scene.overseas).filter((id) => scene.state(id) === (mine ? 'known' : 'open'));
+  const open = here(scene.overseas).filter((id) => scene.state(id) === 'open');
   const one = (name: Branch | null): HTMLElement => {
     const n = open.filter((id) => !name || branchOf(id) === name).length;
-    const b = named(button('', () => go(name)), `${name ?? 'Все разделы'}: ${mine ? 'изучено' : 'можно изучать'} ${n}`);
+    const b = named(button('', () => go(name)), `${name ?? 'Все разделы'}: можно изучать ${n}`);
     b.ariaPressed = String(choice.look !== 'way' && choice.branch === name);
     b.append(...[name && icon(BRANCH_SIGN[name]), el('span', { textContent: name ?? 'Все' }), n > 0 && el('b', { textContent: String(n) })].filter((x) => x instanceof Node));
     return b;
@@ -100,5 +98,5 @@ export function medals(choice: Choice, go: (look: Look) => void): HTMLElement {
 }
 
 /** Свиток: закатанный верх на точёных катушках, под ним лист со списком. */
-export const scroll = (title: string, head: HTMLElement, list: HTMLElement): HTMLElement =>
-  el('div', { className: 'sci-scroll' }, ...['tl', 'tr', 'bl', 'br'].map((at) => el('i', { className: `sci-knob ${at}` })), el('div', { className: 'sci-sheet' }, list), el('div', { className: 'sci-head' }, heading(title), head));
+export const scroll = (head: HTMLElement, list: HTMLElement): HTMLElement =>
+  el('div', { className: 'sci-scroll' }, ...['tl', 'tr', 'bl', 'br'].map((at) => el('i', { className: `sci-knob ${at}` })), el('div', { className: 'sci-sheet' }, list), el('div', { className: 'sci-head' }, heading('Что изучать'), head));
