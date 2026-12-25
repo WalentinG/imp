@@ -25,14 +25,14 @@ function scene(kinds: readonly RegimentKind[], bare = true): { party: Party; to:
   return { party: { ...party, game: { ...game, state: { ...game.state, modules } } }, to, names: ours.map((r) => r.id) };
 }
 
-test('Ч3, Ч17: расчёт атаки — все посланные в область полки одна армия; итог тот же, что даст движок', () => {
+test('Ч3, Ч17: расчёт атаки — все посланные в область полки одна армия; итог — шанс по многим боям', () => {
   const { party, to, names } = scene(['culverin', 'culverin']);
   const draft = [attack('spain', [names[0]!], to), attack('spain', [names[1]!], to)];
   assert.deepEqual(attackersOf(draft, 'spain', to), names);
   const plan = attackForecast({ ...party, draft }, to)!;
   assert.equal(plan.view.attacker.troops.length, 2);
   assert.deepEqual(plan.view.fort, { from: 1, to: 1 });
-  assert.equal(plan.won, false);
+  assert.deepEqual([plan.won, plan.chance, plan.say, plan.mood], [false, 0, 'Не возьмёте', 'bad']);
   assert.equal(plan.why, 'пушка форта бьёт с 9, ваши — с 5');
 });
 
@@ -41,7 +41,7 @@ test('Ч10: без ружей, луков и пушек форт не взять
   assert.equal(attackForecast(blunt.party, blunt.to, blunt.names)?.why, 'без ружей, луков и пушек форт не взять');
   const guns = scene(['horseArtillery', 'horseArtillery', 'calivermen']);
   const plan = attackForecast(guns.party, guns.to, guns.names)!;
-  assert.ok(plan.won);
+  assert.ok(plan.won && plan.chance > 50);
   assert.deepEqual(plan.view.fort, { from: 1, to: 0 });
 });
 
@@ -50,4 +50,18 @@ test('Расчёт атаки показывает гарнизон област
   const plan = attackForecast(party, to, names)!;
   assert.ok(plan.view.defender.troops.length > 0);
   assert.equal(plan.view.defender.who, 'alba');
+});
+
+test('Ч17: чем больше войска, тем выше шанс; бой на грани — не «возьмёте»; расчёт не прыгает', () => {
+  const chance = (n: number): number => {
+    const { party, to, names } = scene(Array.from({ length: n }, () => 'bowmen' as const));
+    const plan = attackForecast(party, to, names)!;
+    assert.deepEqual(attackForecast(party, to, names), plan);
+    assert.equal(plan.view.verdict, `${plan.say} · ${plan.chance}%`);
+    assert.equal(plan.view.attacker.won, plan.chance >= 50); // лист не спорит с шансом
+    return plan.chance;
+  };
+  const row = [2, 4, 5, 6, 9].map(chance);
+  assert.deepEqual(row, [...row].sort((a, b) => a - b));
+  assert.ok(row[0]! < 5 && row.at(-1)! >= 95 && row.some((c) => c >= 5 && c < 95), row.join());
 });

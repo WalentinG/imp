@@ -35,6 +35,12 @@ test('Бои: одинаковые полки с одной судьбой — �
   assert.deepEqual(scoreOf([f!]), { taken: 1, gone: 0, mine: 0, theirs: 2 });
 });
 
+test('Ч17: кому заметно повезло с ударами, про того и сказано', () => {
+  const tolls = (attacker: object, defender: object): string[] => fightsOf(at(fight({ luck: { attacker, defender } })))[0]!.camps.map((c) => c.toll);
+  assert.deepEqual(tolls({ strong: 3, weak: 0 }, { strong: 0, weak: 2 }), ['никого не было · повезло', 'никого не было · не повезло']);
+  assert.deepEqual(tolls({ strong: 2, weak: 1 }, { strong: 0, weak: 0 }), ['никого не было', 'никого не было']);
+});
+
 test('Бои: морской бой — корабли сторон с силой по урону, потопленный — погиб', () => {
   const [f] = fightsOf(at({ type: 'navy/battle', data: { zone: 1, seeker: 'england', found: 'spain', winner: 'spain', rounds: 1, ships: [{ id: 'england-carrack-1', owner: 'england', before: 0, after: 100 }, { id: 'spain-carrack-1', owner: 'spain', before: 10, after: 40 }] } }));
   assert.deepEqual([f!.place, f!.verdict, f!.tone, f!.lost], ['Морской бой', 'Победа', 'good', { mine: 0, theirs: 1 }]);

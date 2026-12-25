@@ -203,17 +203,17 @@ function tally(labels: readonly string[]): string {
 function forecastRow(party: Party, to: number): HTMLElement[] {
   const plan = attackForecast(party, to);
   if (!plan) return [];
-  const { view, won, why } = plan;
+  const { view, chance, mood, why } = plan;
   const army = view.attacker.troops.length;
-  const say = won ? 'Возьмёте' : why ? `Не возьмёте: ${why}` : 'Не возьмёте';
+  const say = `${plan.say}, ${chance}%${why ? `: ${why}` : ''}`;
   const open = (): void => {
-    const sheet = battleSheet(view, () => sheet.remove(), null, `Расчёт боя: идут все ${army} посланных сюда · по тому, что видно сейчас`);
+    const sheet = battleSheet(view, () => sheet.remove(), null, `Расчёт боя: идут все ${army} посланных сюда · так бой пойдёт скорее всего`);
     document.body.append(sheet);
   };
-  const row = button('', open, `forecast ${won ? 'good' : 'bad'}`);
+  const row = button('', open, `forecast ${mood}`);
   row.title = row.ariaLabel = `${say}. В бою полков ${army}; защита: ${view.fort.from ? `форт уровня ${view.fort.from}, ` : ''}полков ${view.defender.troops.length}. Расчёт боя`;
   const count = (sign: string, n: number): HTMLElement => el('span', {}, icon(sign), el('b', { textContent: String(n) }));
-  row.append(el('b', { textContent: won ? 'Возьмёте' : 'Не возьмёте' }), ...(why ? [el('small', { textContent: why })] : []),
+  row.append(el('b', { textContent: `${plan.say} · ${chance}%` }), ...(why ? [el('small', { textContent: why })] : []),
     el('span', { className: 'fc-sides' }, count('arm:lineInfantry', army), el('i', { textContent: 'против' }), view.fort.from > 0 && count('fort', view.fort.from), count('arm:lineInfantry', view.defender.troops.length), el('i', { textContent: '›' })));
   return [row];
 }

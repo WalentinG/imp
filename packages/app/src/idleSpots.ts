@@ -15,7 +15,7 @@ import { countOf } from './economyOrders.ts';
 import { EATERS, foodBudget } from './foodBudget.ts';
 import { forcesAt } from './forceOrders.ts';
 import { holdSplitOf } from './holdSplit.ts';
-import { threatForce, threats } from './threats.ts';
+import { fateWord, threatForce, threats } from './threats.ts';
 import type { Point } from './forceOrders.ts';
 import type { Party } from './party.ts';
 import { purseOf, type Held } from './purse.ts';
@@ -58,7 +58,7 @@ function weakSpots(party: Party): IdleSpot[] {
   const shown = weak.length > 4 ? weak.slice(0, 3) : weak;
   const rest = weak.slice(shown.length);
   return [
-    ...shown.map((t): IdleSpot => ({ id: 'threat', province: t.province, sign: t.near ? `fig:regiments/${t.regiment}` : `fig:ships/${t.ship}`, title: `Не устоит: ${t.name}`, note: threatForce(t), to: t.town! })),
+    ...shown.map((t): IdleSpot => ({ id: 'threat', province: t.province, sign: t.near ? `fig:regiments/${t.regiment}` : `fig:ships/${t.ship}`, title: `${fateWord(t)}: ${t.name}`, note: threatForce(t), to: t.town! })),
     ...(rest.length ? [{ id: 'threat', sign: `fig:regiments/${rest[0]!.regiment ?? 'levies'}`, title: 'Не устоят ещё', count: rest.length, to: rest[0]!.town! } as const] : []),
   ];
 }

@@ -4,7 +4,7 @@ import { cellAt } from '@imp/rules/board';
 import { REGIMENTS, REGIMENT_KINDS, SHIP_KINDS, type RegimentKind, type ShipKind } from '@imp/rules/content';
 import { ARMY, medalsOf, strengthOf, type ArmyState, type Regiment } from '@imp/rules/modules/army';
 import { NAVY, might, type NavyState, type Ship } from '@imp/rules/modules/navy';
-import { POLITICS, type PoliticsState } from '@imp/rules/modules/politics';
+import { POLITICS, nativesOf, type PoliticsState } from '@imp/rules/modules/politics';
 import { minorGreys } from './countryColors.ts';
 import { seenOf } from './draft.ts';
 import { maskGrid } from './landMask.ts';
@@ -81,11 +81,14 @@ export interface MapData {
   readonly board: MapBoard;
 }
 
+/** Чей народ живёт в открытых областях Нового Света: по нему карта рисует селение, а не европейский замок. */
+const natives = (game: Game, { owners }: Snapshot): Record<string, string> => Object.fromEntries(Object.entries(nativesOf(game.state.settings)).filter(([province]) => province in owners));
+
 /** `hidden` — закрытые клетки; обычно те, что в снимке. */
 export function mapData(game: Game, me: PowerId, hidden?: readonly string[]): MapData {
   const board = viewFor(game, me);
   const { version, layout, w, h, seed, cells, provinces, rivers, provinceSquares, riverSquares, cellSize, edgeX, edgeY } = maskGrid(game.grid, hidden ?? board.hidden) as Grid & Record<string, unknown>;
-  const land = { version, layout, w, h, seed, cells, provinces, rivers, provinceSquares, riverSquares, cellSize, edgeX, edgeY };
+  const land = { version, layout, w, h, seed, cells, provinces, rivers, provinceSquares, riverSquares, cellSize, edgeX, edgeY, art: { tribes: natives(game, board) } };
   return {
     grid: Object.fromEntries(Object.entries(land).filter(([, v]) => v !== undefined)) as unknown as Grid,
     board: { ...board, me, names: landNames(board), colors: Object.fromEntries(minorGreys(game.state.settings)), armies: armiesOf(game, me, board.armies), fleets: fleetsOf(game, me, board.fleets), towns: board.towns.map((t) => ({ ...t, id: t.name, name: townName(t.name) })) },

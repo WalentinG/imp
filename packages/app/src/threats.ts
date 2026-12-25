@@ -1,9 +1,9 @@
 // Угрозы: на какие области игрока враг может напасть в конце этого хода — по суше из соседних областей (Ч1) и с кораблей, которые уже держат высадку (Щ42).
-// Бой без случайностей (Ч17), полки и форты видны всем (Ъ5), поэтому движок скажет, устоит ли область, если враг ударит всем, что может. DOM нет.
+// Полки и форты видны всем (Ъ5), поэтому шанс устоять считает движок (`odds.ts`): враг бьёт всем, что может. DOM нет.
 import type { PowerId } from '@imp/rules';
 import { borders } from '@imp/rules/board';
 import type { RegimentKind, ShipKind } from '@imp/rules/content';
-import { ARMY, battle, isBroken, type ArmyState, type Marched, type Regiment } from '@imp/rules/modules/army';
+import { ARMY, isBroken, type ArmyState, type Marched, type Regiment } from '@imp/rules/modules/army';
 import { CIVILIANS, fortOf, type CiviliansState } from '@imp/rules/modules/civilians';
 import { alliedWith, atWar } from '@imp/rules/modules/diplomacy';
 import { POLITICS, capitalOf, playing, rulerOf, type PoliticsState } from '@imp/rules/modules/politics';
@@ -15,6 +15,7 @@ import { seenOf } from './draft.ts';
 import { forcesAt, type Point } from './forceOrders.ts';
 import { landings, type Landing } from './landings.ts';
 import { strongestRegiment } from './mapData.ts';
+import { oddsOf } from './odds.ts';
 import type { Party } from './party.ts';
 import { provinceCell, provinceName } from './places.ts';
 import { powerName } from './words.ts';
@@ -34,7 +35,9 @@ export interface Threat {
   /** Свои целые полки там после приказов черновика и форт. */
   readonly ours: number;
   readonly fort: number;
-  /** Враг возьмёт область, если ударит всем, что может. */
+  /** Шанс врага взять область, если он ударит всем, что может, 0–100. */
+  readonly risk: number;
+  /** Риск заметный: не меньше RISKY. */
   readonly falls: boolean;
 }
 
@@ -47,6 +50,11 @@ export interface Arrival {
   readonly near: number;
   readonly regiment: RegimentKind | undefined;
 }
+
+/** С такого шанса врага область под угрозой и с такого почти наверняка падёт. */
+const [RISKY, DOOMED] = [15, 85];
+/** Чем кончится удар, словом. */
+export const fateWord = ({ risk }: Pick<Threat, 'risk'>): string => (risk >= DOOMED ? 'Не устоит' : risk >= RISKY ? 'Может пасть' : 'Устоит');
 
 function scene(party: Party) {
   const { me } = party;
@@ -61,7 +69,7 @@ function scene(party: Party) {
   };
 }
 
-/** Сперва те, что не устоят, потом столица, потом где врагов больше. Союзники и малые страны не нападают (Ю4). */
+/** Сперва где риск выше, потом столица, потом где врагов больше. Союзники и малые страны не нападают (Ю4). */
 export function threats(party: Party): Threat[] {
   const { me, draft } = party;
   const { seen, politics, mine, rivals, fit } = scene(party);
@@ -90,6 +98,7 @@ export function threats(party: Party): Threat[] {
       const { town, cells } = board.provinces.get(province)!;
       const ours = forcesAt(seen, me, board.cells[town ?? cells[0]!]!, draft).regiments;
       const fort = town === null ? 0 : fortOf(land, town);
+      const risk = attackers.length ? oddsOf(attackers, ours, fort, guns).chance : 0;
       return [{
         foe,
         province,
@@ -101,12 +110,13 @@ export function threats(party: Party): Threat[] {
         ship: landing?.kind,
         ours: ours.filter((r) => !isBroken(r)).length,
         fort,
-        falls: attackers.length > 0 && battle(attackers, ours, fort, guns).won,
+        risk,
+        falls: risk >= RISKY,
         size: attackers.length,
       }];
     });
   });
-  return found.sort((a, b) => Number(b.falls) - Number(a.falls) || Number(b.province === home) - Number(a.province === home) || b.size - a.size).map(({ size: _, ...threat }) => threat);
+  return found.sort((a, b) => b.risk - a.risk || Number(b.province === home) - Number(a.province === home) || b.size - a.size).map(({ size: _, ...threat }) => threat);
 }
 
 /** Чужие полки, которые в этот ход подошли к границе без войны; союзники не в счёт. */

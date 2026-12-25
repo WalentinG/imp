@@ -8,7 +8,7 @@ import { NAVY, type NavyState } from '@imp/rules/modules/navy';
 import { POLITICS, capitalOf, type PoliticsState } from '@imp/rules/modules/politics';
 import { idleSpots } from '../src/idleSpots.ts';
 import { begin, type Party } from '../src/party.ts';
-import { arrivals, guardWords, threatForce, threats } from '../src/threats.ts';
+import { arrivals, fateWord, guardWords, threatForce, threats } from '../src/threats.ts';
 import { march } from '../src/forceOrders.ts';
 import { findWorld } from './world.ts';
 
@@ -38,6 +38,7 @@ test('враг у границы: область без полков не уст
   assert.match(guardWords(bare), /^Ваших полков там нет/);
   const held = withGame(warring(near), army(troop(FOE, next, 1), ...[1, 2, 3, 4, 5].map((n) => troop(calm.me, weak, n))));
   assert.equal(row(held)!.falls, false);
+  assert.deepEqual([fateWord(bare), fateWord(row(held)!), fateWord({ risk: 40 })], ['Не устоит', 'Устоит', 'Может пасть']); // Ч17
 });
 
 test('конец хода: слабая область — первой строкой, пока полки не пришли по приказу; крепкая — нет', () => {

@@ -36,6 +36,12 @@ test('Новый Свет: рисунок карты не зависит от т
   assert.deepEqual(provinceSquares, ['11200344', '11200344'], 'клетка x чётного ряда — квадраты 2x − 1 и 2x');
 });
 
+test('Й12: селения племён рисует их народ; о закрытых областях карта этого не знает', () => {
+  const tribes = (party: Party): object => (mapData(party.game, ME).grid as unknown as { art: { tribes: object } }).art.tribes;
+  assert.deepEqual(tribes(start()), {});
+  assert.deepEqual([...new Set(Object.values(tribes(found)))], ['inca']);
+});
+
 test('Новый Свет: имена на карте русские, неизвестных племён на ней нет', () => {
   const names = (party: Party): string => mapData(party.game, ME).board.towns.map((t) => t.name).join('\n');
   const [before, after] = [names(start()), names(found)];

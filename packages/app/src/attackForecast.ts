@@ -1,23 +1,33 @@
-// Расчёт боя до хода: бой без случайностей (Ч17), поэтому движок по тому, что видно сейчас, скажет итог заранее.
+// Расчёт боя до хода: удары гуляют (Ч17), поэтому тот же бой по тому, что видно сейчас, сыгран много раз — отсюда шанс; на листе — обычный из этих боёв, с тем исходом, что выпадает чаще.
 // Армия — все полки игрока, посланные в эту область (Ч3); защита — видимые чужие полки там и форт с его пушками. DOM нет.
 import type { PowerId } from '@imp/rules';
 import { GUNS, REGIMENTS } from '@imp/rules/content';
-import { ARMY, battle, medalsOf, type ArmyState, type Regiment } from '@imp/rules/modules/army';
+import { ARMY, medalsOf, type ArmyState, type BattleResult, type Regiment } from '@imp/rules/modules/army';
 import { CIVILIANS, fortOf, type CiviliansState } from '@imp/rules/modules/civilians';
 import { POLITICS, hostOf, rulerOf, type PoliticsState } from '@imp/rules/modules/politics';
 import { TECHNOLOGY, gunsOf, type TechnologyState } from '@imp/rules/modules/technology';
 import { sideName, sideOf, troopOf, verdictFor, type BattleView, type Side } from './battleView.ts';
 import { seenOf, type Draft } from './draft.ts';
+import { oddsOf } from './odds.ts';
 import type { Party } from './party.ts';
 import { provinceCell, provinceName } from './places.ts';
 import { knowledge } from './unknown.ts';
 
 export interface Forecast {
   readonly view: BattleView;
+  /** Чаще победа, чем поражение. */
   readonly won: boolean;
+  /** Сколько боёв из ста выиграны, 0–100. */
+  readonly chance: number;
+  /** То же словом: «Возьмёте», «Шансы равны». */
+  readonly say: string;
+  readonly mood: 'good' | 'even' | 'bad';
   /** Почему не взять, одной фразой; нечего сказать — null. */
   readonly why: string | null;
 }
+
+/** Шанс словом: от такого числа и выше. */
+const WORDS = [[95, 'Возьмёте', 'good'], [65, 'Скорее возьмёте', 'good'], [35, 'Шансы равны', 'even'], [5, 'Скорее не возьмёте', 'bad'], [0, 'Не возьмёте', 'bad']] as const;
 
 /** Какие полки игрока черновик шлёт атаковать область `to`. */
 export const attackersOf = (draft: Draft, me: PowerId, to: number): string[] =>
@@ -36,7 +46,12 @@ export function attackForecast(party: Party, to: number, names: readonly string[
   const town = seen.board.provinces.get(to)?.town ?? null;
   const fort = town === null ? 0 : fortOf(seen.state.modules[CIVILIANS] as CiviliansState, town);
   const guns = gunsOf(seen.state.modules[TECHNOLOGY] as TechnologyState, owner === null ? null : hostOf(politics, owner));
-  const result = battle(ours, theirs, fort, guns);
+  const { chance, played } = oddsOf(ours, theirs, fort, guns);
+  const [, say, mood] = WORDS.find(([from]) => chance >= from)!;
+  // Лист не спорит с шансом: из боёв с частым исходом — средний по потерям игрока.
+  const toll = (b: BattleResult): number => b.losses.reduce((sum, l) => sum + (names.includes(l.regiment) ? l.to - l.from : 0), 0);
+  const usual = played.filter((b) => b.won === chance >= 50).sort((a, b) => toll(a) - toll(b));
+  const result = usual[Math.floor(usual.length / 2)]!;
   const after = new Map(result.losses.map((l) => [l.regiment, l]));
   const known = knowledge(party);
   // Как в отчёте о бое: сила до и после, свойства вида; судьба — если бой пойдёт так (Ч19, Ч20).
@@ -57,10 +72,11 @@ export function attackForecast(party: Party, to: number, names: readonly string[
     attacker,
     defender,
     ...verdictFor(me, attacker, defender, result.won),
-    verdict: result.won ? 'Возьмёте' : 'Не возьмёте',
+    verdict: `${say} · ${chance}%`,
+    bad: mood === 'bad',
     after: [],
   };
-  return { view, won: result.won, why: result.won ? null : whyNot(ours, fort, GUNS[guns].range) };
+  return { view, won: result.won, chance, say, mood, why: mood !== 'bad' ? null : whyNot(ours, fort, GUNS[guns].range) };
 }
 
 /** Ч10, Г28: форт не замечает полков без ружей и луков, а пушка форта бьёт дальше на 1. */
