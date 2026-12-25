@@ -7,7 +7,7 @@ const root = new URL('../', import.meta.url);
 
 /** Общие классы: описывает их только лист-хозяин, прочие правят лишь у себя (`.food .fig`); `sh-*` — все имена с этим началом. Нужен новый общий — впишите; классу одного экрана здесь не место, дайте ему своё имя. */
 const COMMON: Readonly<Record<string, string>> = {
-  'index.html': 'game card main danger gain turn hp acts ico gleam step lit',
+  'index.html': 'game card main danger gain turn hp acts ico gleam sheen step lit',
   'shell.css': 'shell sh-* dock',
   'economy.css': 'eco fig amt etabs tpic',
   'countries.css': 'flag sign soft countries c-map at-name atlas',

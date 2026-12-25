@@ -22,6 +22,13 @@ export const iconPlace = (name: string): readonly [col: number, row: number] | n
   return at < 0 ? null : [at % COLS, Math.floor(at / COLS)];
 };
 
+/** Камни сверкают гранями, по слиткам пробегает блик. */
+export const STONES: ReadonlySet<string> = new Set(['diamonds', 'gems']);
+export const METALS: ReadonlySet<string> = new Set(['gold', 'silver']);
+
+/** То же место для `background-position` и `mask-position`. */
+export const spotOf = ([col, row]: readonly [number, number]): string => `${((col * 100) / (COLS - 1)).toFixed(3)}% ${((row * 100) / (ROWS - 1)).toFixed(3)}%`;
+
 /** Та же иконка внутри рисунка SVG, стороной `size`, серединой в нуле. */
 export function iconSvg(name: string, size: number): string | null {
   const place = iconPlace(name);
@@ -32,8 +39,9 @@ export function iconSvg(name: string, size: number): string | null {
 export function icon(name: string): HTMLElement | null {
   const place = iconPlace(name);
   if (!place) return null;
-  // Алмаз сверкает и на экранах, как на карте (`gleam.ts`).
-  const node = el('i', { className: name === 'diamonds' ? 'ico gleam' : 'ico', ariaHidden: 'true' });
-  node.style.backgroundPosition = `${(place[0] * 100) / (COLS - 1)}% ${(place[1] * 100) / (ROWS - 1)}%`;
+  // Драгоценное играет и на экранах, как на карте (`gleam.ts`).
+  const node = el('i', { className: STONES.has(name) ? `ico gleam ${name}` : 'ico', ariaHidden: 'true' });
+  node.style.backgroundPosition = spotOf(place);
+  if (METALS.has(name)) node.innerHTML = `<b class="sheen ${name}" style="-webkit-mask-position:${spotOf(place)};mask-position:${spotOf(place)}"></b>`;
   return node;
 }

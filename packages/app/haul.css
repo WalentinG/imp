@@ -74,7 +74,7 @@
 .is-ph .hl-list>.hl-calm{padding:14px 0}
 .hl-none{padding:10px 0;border-top:1px solid #9a6b2866}.hl-none>div{display:grid;grid-template-columns:repeat(7,1fr)}
 .hl-none button{display:grid;place-items:center;min-height:44px}.hl-none .fig{width:32px;height:32px;filter:grayscale(1) sepia(.45) contrast(.8);opacity:.45}
-.hl-row.none .gleam::after,.hl-none .gleam::after{display:none}
+:is(.hl-row.none,.hl-none) :is(.gleam,.sheen)::after{display:none}
 .hl-brief{display:flex;align-items:center;gap:2px}
 
 /* Грузовая ведомость. Цвет ячеек соответствует виду перевозки. */

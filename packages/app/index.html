@@ -75,9 +75,14 @@ header .who{min-height:40px;padding:0 6px;border:0;background:none;font-weight:7
 .pulse{animation:wait 1.8s ease-in-out infinite;will-change:transform,opacity}@keyframes wait{50%{opacity:.3}}@media (prefers-reduced-motion:reduce){.pulse{animation:none}}
 .gleams{position:absolute;overflow:hidden;pointer-events:none;will-change:transform}
 /* Вспышка на грани алмаза: четыре луча */
-.gleams>i,.ico.gleam::after{position:absolute;translate:-50% -50%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100'%3E%3CradialGradient id='g'%3E%3Cstop stop-color='%23fff'/%3E%3Cstop offset='.35' stop-color='%23d6eeff' stop-opacity='.75'/%3E%3Cstop offset='1' stop-color='%23bfe2ff' stop-opacity='0'/%3E%3C/radialGradient%3E%3Ccircle r='24' fill='url(%23g)'/%3E%3Cpath d='M0-50L3.5-3.5 50 0 3.5 3.5 0 50-3.5 3.5-50 0-3.5-3.5Z' fill='%23fff'/%3E%3C/svg%3E") 50%/contain no-repeat;opacity:0;animation:gleam 3.4s ease-in-out infinite}
-.ico.gleam{position:relative}.ico.gleam::after{content:"";left:24%;top:30%;width:85%;height:85%}
-@keyframes gleam{0%,24%,100%{opacity:0;transform:scale(.2) rotate(-25deg)}10%{opacity:1;transform:scale(1)}}@media (prefers-reduced-motion:reduce){.gleams>i,.ico.gleam::after{animation:none}}
+.gleams>i,.ico.gleam::after{position:absolute;translate:-50% -50%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100'%3E%3CradialGradient id='g'%3E%3Cstop stop-color='%23fff'/%3E%3Cstop offset='.35' stop-color='%23d6eeff' stop-opacity='.75'/%3E%3Cstop offset='1' stop-color='%23bfe2ff' stop-opacity='0'/%3E%3C/radialGradient%3E%3Ccircle r='24' fill='url(%23g)'/%3E%3Cpath d='M0-50L3.5-3.5 50 0 3.5 3.5 0 50-3.5 3.5-50 0-3.5-3.5Z' fill='%23fff'/%3E%3C/svg%3E") 50%/contain no-repeat;opacity:0;animation:gleam 3.4s ease-in-out var(--late,0s) infinite}
+.ico.gleam,.ico:has(>.sheen){position:relative}.ico.gems{--late:-1.6s}.ico.gleam::after{content:"";left:24%;top:30%;width:85%;height:85%}
+/* Блик на слитке: светлая полоса бежит под маской из самой иконки; золото и серебро по очереди */
+.sheen{position:absolute;overflow:hidden;-webkit-mask:url(icons.webp) 0 0/700% 900% no-repeat;mask:url(icons.webp) 0 0/700% 900% no-repeat}.gleams>.sheen{translate:-50% -50%}.ico>.sheen{inset:0}.ico>.silver{--late:-1.7s}
+.sheen::after{content:"";position:absolute;inset:-20% 0;background:linear-gradient(100deg,#fff0 34%,#fffbe080 45%,#fffffff0 50%,#fffbe080 55%,#fff0 66%);transform:translateX(-110%);animation:sheen 3.4s ease-in-out var(--late,0s) infinite}
+.srow.off :is(.gleam,.sheen)::after{display:none}
+@keyframes sheen{0%{transform:translateX(-110%)}38%,100%{transform:translateX(110%)}}
+@keyframes gleam{0%,24%,100%{opacity:0;transform:scale(.2) rotate(-25deg)}10%{opacity:1;transform:scale(1)}}@media (prefers-reduced-motion:reduce){.gleams>i,.ico.gleam::after,.sheen::after{animation:none}}
 .marks:not(.pulse)>g>path{fill:#0a1218;opacity:.6}
 .mapnote{z-index:1;position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:24px;text-align:center;background:#112c36;color:#fff8e7}
 .card{box-sizing:border-box;background:#f8f2e3 url(art/decor/paper.webp) 0 0/320px;overflow:auto;font-size:16px}.card:empty{display:none}.card>.acts:first-child{margin:0}
