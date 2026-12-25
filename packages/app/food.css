@@ -1,39 +1,31 @@
-/* Окно «Еда» (foodWindow.ts, foodParts.ts): разделы прямо на пергаменте через тонкую черту — едоки, запас, роскошь, откуда везут */
-.tree-veil .food{--gain:#3f5a17;--loss:#a3240f;--soft:#5a3f1a;width:min(1000px,calc(100vw - 40px));max-width:none;min-width:0;gap:0;padding:22px 34px 24px;font-size:17px;line-height:1.15}
+/* Окно «Еда» (foodWindow.ts, foodParts.ts): кладовая — доски стены, две полки с ярлыками, на полу едоки и привоз */
+.tree-veil .food{width:min(1000px,calc(100vw - 40px));max-width:none;min-width:0;gap:0;padding:18px 0 16px;background:radial-gradient(70% 70% at 50% 30%,#ffca7a40,#0000 65%),radial-gradient(90% 95% at 50% 45%,#0000 50%,#0009),url(art/shell/wood.webp) 50%/cover;background-blend-mode:normal;color:#ffeec2}
 .food .fig,.food .fig>.ico{margin:0;object-fit:contain}
-.food h3{margin:0 40px 14px 0;font-size:32px;line-height:1}
-.food section{display:grid;gap:12px;min-width:0;padding:14px 0 18px;border-top:1px solid #9a6b2859}.food section:last-child{padding-bottom:0}
-.food h4{display:flex;align-items:baseline;gap:12px;margin:0;color:#7a2a12;font:700 20px/1 var(--sc)}
-.food small{color:var(--soft);font-size:16px}.food h4 small{font:400 16px/1 Alegreya,serif}
 .food b{font-variant-numeric:tabular-nums lining-nums}
-.food .good{color:var(--gain)}.food .bad{color:var(--loss)}
-.food .fsaid{margin:0;color:var(--soft);font-size:16px}.food .fsaid.bad{color:var(--loss);font-weight:700}
-.food .fw-row{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 36px}
-.food .fwho{display:grid;justify-items:center;gap:4px}.food .fwho small b{color:#2b1d13;font-size:19px}.food .fwho em{color:var(--loss);font-style:normal;font-weight:700}
-.food .fw-pics{display:flex;align-items:flex-end}.food .fw-pics .fig,.food .fw-pics .fig>.ico{width:auto;height:64px}.food .fw-pics>.fig+.fig{margin-left:-8px}
-.food .fw-kind{display:flex;align-items:flex-end}.food .fw-kind+.fw-kind{margin-left:10px}.food .fw-kind b{font-size:19px}
-.food .fw-sum{display:grid;justify-items:end;margin-left:auto}.food .fw-sum b{font-size:44px;line-height:1}
-.food .fstock{display:grid;grid-template-columns:repeat(3,136px) 1fr 260px;align-items:center}
-.food .fs-one,.food .fs-all{display:grid;justify-items:center}.food .fs-one .fig,.food .fs-one .fig>.ico{width:84px;height:84px}.food .fs-one b,.food .fs-all b{font-size:32px;line-height:1.05}
-.food .fs-one.zero{opacity:.5}
-.food .fs-all{align-self:stretch;align-content:end;margin-left:12px;border-left:1px solid #9a6b2859}.food .fs-all b{font-size:52px;line-height:1}
-.food .fs-sum{display:grid;justify-items:end;gap:5px;text-align:right}.food .fs-sum b{font-size:40px;line-height:1}.food .fs-sum strong{font-size:23px}
-.food .fluxs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 18px}
-.food .fluxs.none{display:flex;align-items:center;gap:12px}.food .fluxs.none .fig,.food .fluxs.none .fig>.ico{width:44px;height:44px;filter:grayscale(1) sepia(.35);opacity:.5}
-.food .flux{display:flex;align-items:center;gap:10px;min-width:0}.food .flux>.fig,.food .flux>.fig>.ico{flex:none;width:64px;height:64px}
-.food .flux+.flux{padding-left:18px;border-left:1px solid #9a6b2859}.food .flux.idle>.fig{filter:grayscale(1) sepia(.35);opacity:.5}
-.food .fx-main{display:grid;flex:1;gap:2px;min-width:0}.food .fx-n{display:flex;align-items:baseline;gap:6px}.food .fx-n b{font-size:32px;line-height:1}
-.food .fx-net{font-size:20px;font-weight:700}.food .fx-net:empty{display:none}
-.food .fx-who{display:grid;grid-template-columns:auto auto;align-items:end;justify-items:center}.food .fx-who .fig{width:auto;height:48px}.food .fx-who b{font-size:19px}.food .fx-who small{grid-column:1/-1;font-size:14px}
-.food .flands{display:flex;flex-wrap:wrap;gap:8px 30px}
-.food .fland{display:flex;align-items:center;gap:8px}.food .fl-g{display:flex;align-items:center;gap:3px;font-size:19px}.food .fl-g .fig,.food .fl-g .fig>.ico{width:32px;height:32px}
-@media (max-width:700px){.tree-veil .food{padding:16px 14px 18px;font-size:16px}
-  .food h3{margin-bottom:10px;font-size:27px}.food section{gap:10px;padding:12px 0 14px}.food small,.food h4 small,.food .fsaid{font-size:15px}
-  .food .fw-row{gap:10px 20px}.food .fw-pics .fig,.food .fw-pics .fig>.ico{height:50px}.food section{position:relative}.food .fw-sum{position:absolute;top:8px;right:0;display:flex;align-items:baseline;gap:5px}.food .fw-sum b{font-size:27px}
-  .food .fstock{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 0}.food .fs-one .fig,.food .fs-one .fig>.ico{width:62px;height:62px}.food .fs-one b{font-size:27px}.food .fs-all{margin-left:0}.food .fs-all b{font-size:38px}
-  .food .fs-sum{grid-column:1/-1;grid-template-columns:auto 1fr;justify-items:start;align-items:baseline;gap:4px 14px;text-align:left}.food .fs-sum b{font-size:32px}.food .fs-sum strong{font-size:20px}.food .fs-sum small{grid-column:1/-1}
-  .food .fluxs{grid-template-columns:minmax(0,1fr);gap:12px}.food .flux+.flux{padding-left:0;border-left:0}.food .fx-main{grid-template-columns:auto 1fr;align-items:baseline;gap:2px 12px}.food .fx-main>small{grid-column:1/-1}.food .flux>.fig,.food .flux>.fig>.ico{width:50px;height:50px}.food .fx-n b{font-size:27px}
-  .food .flands{gap:6px 18px}}
+.food .tree-close{color:#f6dfa8}.food .tree-close:hover{background:#ffde8230}
+.food .f-plaque{display:grid;place-items:center;justify-self:center;width:470px;height:72px;background:url(art/shell/head366.webp) 50%/100% 100% no-repeat}
+.food .f-plaque h3{margin:0;color:#2b1d13;font:700 33px/1 Alegreya,serif;white-space:nowrap}.food .bad,.food .f-plaque .bad{color:#a01f12}
+.food .f-shelf{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:14px;padding:14px 40px 0}
+.food .f-shelf::before{content:"";position:absolute;left:0;right:0;top:138px;height:24px;background:url(art/shell/plank.webp) 0 50%/1200px 30px;box-shadow:inset 0 2px 0 #e0a25c99,inset 0 -5px 7px #0009,0 12px 16px #000b}
+.food .f-ware{position:relative;display:grid;justify-items:center;grid-template-rows:128px auto}
+.food .f-ware>.fig,.food .f-ware>.fig>.ico{width:124px;height:128px}.food .f-ware>.fig{filter:drop-shadow(0 5px 5px #000b)}
+.food .f-tag{display:grid;justify-items:center;min-width:104px;padding:4px 12px 6px;border-radius:3px;background:#f8edcb url(art/shell/parch.webp) 50%/cover;background-blend-mode:soft-light;box-shadow:0 0 0 1.5px #6e430c,0 4px 7px #000b;color:#2b1d13}
+.food .f-tag b{font-size:38px;line-height:1}.food .f-tag small{font-size:18px;line-height:1.1;white-space:nowrap}
+.food .f-ware.zero>.fig{filter:grayscale(1);opacity:.5}.food .f-ware.zero .f-tag b{color:#7d6b4d}
+.food .f-shelf.fine::before{top:112px}.food .fine .f-ware{grid-template-rows:102px auto}.food .fine .f-ware>.fig,.food .fine .f-ware>.fig>.ico{width:100px;height:102px}.food .fine .f-tag b{font-size:32px}
+.food .f-floor{display:flex;justify-content:space-between;gap:28px;padding:2px 40px 0}
+.food .f-floor section{display:grid;align-content:start;gap:8px;min-width:0}.food .f-floor h4{margin:0;font:700 22px/1 var(--sc)}.food .f-floor h4 b{font:700 30px/1 Alegreya,serif}
+.food .f-floor section>div{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 11px}.food .f-floor span:not(.fig){display:flex;align-items:flex-end;gap:3px;font-size:24px;line-height:1}
+.food .f-crowd img.fig{width:auto;height:76px;filter:drop-shadow(0 4px 4px #000b)}.food .f-crowd .ships img.fig{height:68px}
+.food .f-cargo{flex:none}.food .f-cargo .fig,.food .f-cargo .fig>.ico{width:58px;height:58px}.food .f-cargo span:not(.fig){align-items:center}.food .f-cargo>div{min-height:76px;align-items:center}
+.food .f-said{margin:12px 40px 0;color:#ffd0b8;font-size:18px;font-weight:700}
+@media (max-width:700px){.tree-veil .food{width:calc(100vw - 28px);padding:12px 0}
+  .food .f-plaque{width:290px;height:46px;margin-top:22px}.food .f-plaque h3{font-size:21px}
+  .food .f-shelf{margin-bottom:8px;padding:8px 8px 0}.food .f-shelf::before,.food .f-shelf.fine::before{top:86px;height:18px}.food .f-ware,.food .fine .f-ware{grid-template-rows:82px auto}.food .f-ware>.fig,.food .f-ware>.fig>.ico,.food .fine .f-ware>.fig,.food .fine .f-ware>.fig>.ico{width:80px;height:82px}
+  .food .f-tag{min-width:72px;padding:3px 6px 4px}.food .f-tag b,.food .fine .f-tag b{font-size:28px}.food .f-tag small{font-size:15px}
+  .food .f-floor{flex-direction:column;gap:12px;padding:2px 16px 0}.food .f-floor h4{font-size:19px}.food .f-floor h4 b{font-size:25px}.food .f-floor section>div{gap:6px 12px}.food .f-floor span:not(.fig){font-size:20px}
+  .food .f-crowd img.fig{height:58px}.food .f-crowd .ships img.fig{height:52px}.food .f-cargo .fig,.food .f-cargo .fig>.ico{width:42px;height:42px}.food .f-cargo>div{min-height:0}
+  .food .f-said{margin:10px 16px 0;font-size:16px}}
 
 /* «Нужно в ход» (needSide.ts): правый свиток «Хозяйства», левый «Перевозки»; на телефоне — строка */
 .need-side{display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:8px;background:none;color:inherit}
