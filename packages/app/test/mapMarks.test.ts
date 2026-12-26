@@ -34,11 +34,11 @@ test('Отзыв автора: под курсором отряд крупнее
   assert.ok(drawHover({ cell, figure: null }, { hints: [] }, 40, art).includes('app-cell'));
 });
 
-test('Отзыв автора: на карте нет значков — ни на клетках выбора, ни после приказа, ни у спящего; у порта стоят сваи', () => {
+test('Отзыв автора: на карте нет значков — ни на клетках выбора, ни после приказа, ни у спящего — и нет рамок на клетках работы; у порта стоят сваи', () => {
   const hints = ['move', 'road', 'improve', 'grain', 'no:port'].map((sign, x) => ({ x, y: 1, sign }));
   const order = { from: { x: 1, y: 1 }, to: { x: 4, y: 1 }, sign: 'improve', key: 'unit' as const, names: ['a'] };
   const drawn = drawMarks({ ...none, hints, orders: [order], sleeping: [chosen] }, 40, art);
-  assert.ok(drawn.includes('app-hints') && drawn.includes('app-nap') && !drawn.includes('<circle') && !drawn.includes('app-pier'));
+  assert.ok(!drawn.includes('app-hints') && !drawn.includes('#fffbe8') && drawn.includes('app-nap') && !drawn.includes('<circle') && !drawn.includes('app-pier'));
   assert.ok(drawMarks({ ...none, hints: [{ x: 1, y: 1, sign: 'port' }] }, 40, art).includes('app-pier'));
 });
 

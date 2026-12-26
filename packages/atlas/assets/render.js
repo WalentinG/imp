@@ -23,7 +23,8 @@ const drawMarshes=createMarshPainter({ctx,S,live});
 const overlay=createOverlay({ctx,S,shift,project,codes,provinceNumber,live});
 const figures=createFigures({ctx,S,sprite,spriteAt,live});
 const signs=createSigns({ctx,S,shift,live,placeSigns,provinceNumber,figures,shipBerths,sprite,spriteAt});
-const realm=createRealm({ctx,S,shift,live,provinceNumber});
+const realm=createRealm({ctx,S,shift,live});
+const frontier=createFrontier({ctx,S,live,provinceNumber,randomField});
 const names=createNames({ctx,S,shift,live,placeNames,provinceNumber});
 
 let drawPlot;
@@ -88,9 +89,10 @@ function layers(w,h){
 
  function boundaryLayer(){
  if(showBorders){
-  stroke(borders,'#fffbe680',Math.max(.7,.42/zoom))
+  stroke(frontier.within(borders),'#fffbe680',Math.max(.7,.42/zoom))
  }
- signs.drawBorders()
+ signs.drawTints()
+ frontier.draw()
  realm.draw()
  // A provincial boundary passes underneath the bridge deck.
  drawCrossings(visible)

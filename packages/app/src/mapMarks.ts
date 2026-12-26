@@ -16,7 +16,7 @@ export interface Marks {
   readonly picked: string | null;
   /** Выбранный отряд или флот: вместо рамки — его фигура в белой кайме, размер прежний. */
   readonly chosen: Chosen | null;
-  /** Клетки, куда можно нажать; `sign` — что там произойдёт, у порта на берегу стоят сваи, `dark` — неоткрытое, под тенью его красят ярче; `far` — работа там ничего не даст: линия бледная. */
+  /** Клетки, куда можно нажать; сами не обведены — загораются под курсором. `sign` — что там произойдёт, у порта на берегу стоят сваи, `dark` — неоткрытое, его край под тенью обведён; `far` — работа там ничего не даст: под курсором бледнее. */
   readonly hints: readonly { readonly x: number; readonly y: number; readonly sign?: string; readonly dark?: boolean; readonly far?: boolean }[];
   readonly orders: readonly Mark[];
   /** Где исследователь уже искал и ничего нет; найденную руду карта показывает сама. */
@@ -123,10 +123,8 @@ export function drawMarks({ picked, chosen, hints, orders, barren = [], sent = [
   // Спит — фигура приглушена, но не прозрачна, как силуэт старого места.
   const dim = sleeping.map((at) => art.portrait(at, { grow: 1, glow: false })).map((p) => (p ? picture(p, 'app-nap', s).replace('<image', '<image filter="url(#app-nap)"') : '')).join('');
   const nap = dim && `<filter id="app-nap" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0.12"/><feComponentTransfer><feFuncR type="linear" slope="0.82" intercept="0.05"/><feFuncG type="linear" slope="0.82" intercept="0.05"/><feFuncB type="linear" slope="0.82" intercept="0.07"/></feComponentTransfer></filter>${dim}`;
-  // Куда можно: область и зона моря — по своей границе, клетки работы — ровным квадратом; рядом стоящие — одна фигура.
-  const apart = zones.filter((z) => !z.goal);
-  const area = apart.length ? apart.map(({ cells }) => border(art.outline(cells), 'app-hints', s, 0.8, 0.05)).join('') : squareMark(hints.filter((h) => !h.far && !h.dark), 'app-hints', s, { line: 0.8, fill: 0.05 });
-  const faint = squareMark(hints.filter((h) => h.far), 'app-far', s, { line: 0.3 });
+  // Куда можно: область и зона моря — по своей границе; клетки работы не обведены, квадрат только под курсором (`drawHover`).
+  const area = zones.filter((z) => !z.goal).map(({ cells }) => border(art.outline(cells), 'app-hints', s, 0.8, 0.05)).join('');
   const dark = hints.filter((h) => h.dark);
   const edge = dark.length ? border(art.outline(dark), 'app-dark', s, 0.8, 0.22) : '';
   const piers = hints.filter((h) => h.sign === 'port' && !(chosen && h.x === chosen.x && h.y === chosen.y)).map((h) => thing(PIER, h, 'app-pier'));
@@ -141,7 +139,7 @@ export function drawMarks({ picked, chosen, hints, orders, barren = [], sent = [
   const town = picked === null || own ? null : art.townGlow(x!, y!);
   const cell = picked === null || own ? '' : town ? picture(town, 'app-picked', s) : squareMark([{ x: x!, y: y! }], 'app-picked', s);
   const fights = drawBattles(battles, s, art.outline, (path, color) => border(path, 'app-battles', s, 1, 0.14, color), left, round) + drawHits(hits, s, left) + drawLandings(landings, s, left, round);
-  return fights + area + faint + edge + goals + empty.join('') + piers.join('') + ghosts + nap + cell + (chosen ? past.map((from) => trail(chosen, from, s, art, round)).join('') : '') + (figure ? picture(figure, 'app-chosen', s) : '') + lines.join('');
+  return fights + area + edge + goals + empty.join('') + piers.join('') + ghosts + nap + cell + (chosen ? past.map((from) => trail(chosen, from, s, art, round)).join('') : '') + (figure ? picture(figure, 'app-chosen', s) : '') + lines.join('');
 }
 
 /** Под курсором: клетка в ровном тонком квадрате; свой отряд или корабль крупнее; город обведён. */
@@ -166,7 +164,7 @@ export function drawHover({ cell, figure, self = null, signs = [] }: Hover, { hi
     const fits = !!zone || hints.some(here) || signs.length > 0;
     // Работа есть, но товара на неё уже нет — красноватым, как и запрет у курсора.
     const color = signs.some((n) => n.startsWith('no:')) ? '#f0998a' : '#a9e4ff';
-    const lit = zone ? border(art.outline(zone), 'app-hover', s, 1, 0.2, color) : fits ? squareMark([cell], 'app-hover', s, { color, fill: 0.2 }) : faint;
+    const lit = zone ? border(art.outline(zone), 'app-hover', s, 1, 0.2, color) : fits ? squareMark([cell], 'app-hover', s, { color, ...(hints.find(here)?.far ? { line: 0.6, fill: 0.1 } : { fill: 0.2 }) }) : faint;
     return lit + me;
   }
   if (lifted) return me;

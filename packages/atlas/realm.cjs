@@ -10,13 +10,20 @@ module.exports=async(view,map,{all},camera)=>{
  const owners=[...new Set(Object.values(all.owners))],names=Object.fromEntries(owners.map(id=>[id,[russian[id]]]))
  const at=(x,y)=>{const {left,top,cell}=camera();return [left+(x+(y&1)/2+.5)*cell,top+(y+.5)*cell,cell]}
 
- // Граница своей страны видна вблизи и издали, но только по суше: у державы на материке её много, на берегу ничего не меняется.
- const own={me:'france',seat:all.towns.find(t=>t.type==='capital'&&all.owners[t.province]==='france')}
- // Вблизи порог под тонкую сплошную линию: около трёх точек экрана, тёмный край общий с линией стран под ней.
- for(const zoom of [.7,.36,.15]){
-  const found=points(await shot({...all,me:own.me},own.seat.x,own.seat.y,zoom),await shot(all,own.seat.x,own.seat.y,zoom)).length
-  assert(found>width*height*(zoom>.5?.006:.004),'своя граница не видна при '+zoom+': '+found)
+ // Граница держав: краска каждой страны — на её стороне, по обе стороны от линии; линия рваная, поэтому точек немного, но видна и издали.
+ const seat=all.towns.find(t=>t.type==='capital'&&all.owners[t.province]==='france'),grey={...all,me:'france',colors:Object.fromEntries(owners.map(id=>[id,'#808080']))}
+ await shot(all,seat.x,seat.y,.7)
+ const usual=Object.fromEntries(owners.map(id=>[id,map.color(id)]))
+ for(const zoom of [.7,.36]){
+  const bare=await shot(grey,seat.x,seat.y,zoom)
+  const own=points(await shot({...grey,colors:{...grey.colors,france:'#ff0000'}},seat.x,seat.y,zoom),bare).length
+  const both=points(await shot({...grey,colors:Object.fromEntries(owners.map(id=>[id,'#ff0000']))},seat.x,seat.y,zoom),bare).length
+  assert(own>width*height*.002&&both>own*1.3,'граница не двухцветная при '+zoom+': '+[own,both])
  }
+ // Краски карта помнит всю партию: вернуть прежние.
+ await shot({...all,colors:usual},seat.x,seat.y,.7)
+ // Своя страна плотнее чужих.
+ assert(points(await shot({...all,me:'france'},seat.x,seat.y,.7),await shot(all,seat.x,seat.y,.7)).length>300,'своя граница не отличается')
  // Англия здесь одна на острове: по берегу линии нет, и кадр тот же.
  assert.equal(points(await shot({...all,me:'england'},40,18,.36),await shot(all,40,18,.36)).length,0,'граница по берегу')
 

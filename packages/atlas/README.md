@@ -41,7 +41,7 @@ Grid v1 → traceWater → mountainPlan → buildRelief → surfaceMesh → plac
 ```js
 const map=await Atlas.openMap({onCell:({x,y,province,owner})=>{}}) // один раз; без WebGL 2 — ошибка
 map.open(grid)      // мир партии: земля считается здесь и только здесь; {keepView:true} — камера остаётся
-map.show(board)     // снимок viewFor целиком; можно добавить me — чья граница толстая, names — {владелец:[имя, вторая строка]} и colors — {владелец:краска} вместо своих
+map.show(board)     // снимок viewFor целиком; можно добавить me — чья граница плотнее, names — {владелец:[имя, вторая строка]} и colors — {владелец:краска} вместо своих
 map.look(x,y,zoom)  // камера на клетку; zoom можно не давать
 map.zoomBy(k)       // масштаб вокруг середины: кнопки «+» и «−»
 map.reveal(x,y)     // подвинуть ровно настолько, чтобы клетка была в кадре целиком

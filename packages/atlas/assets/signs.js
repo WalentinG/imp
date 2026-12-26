@@ -1,5 +1,5 @@
 'use strict';
-// Знаки партии поверх карты: предметы из placeSigns (things.js) и линия по границе двух владельцев.
+// Знаки партии поверх карты: предметы из placeSigns (things.js) и заливка стран издали.
 // Корабли, полки и отряды вблизи — картинками (figures.js). Издали значок растёт, но не выходит к соседям; флаг области растёт сильнее и лежит под остальными.
 function createSigns({ctx,S,shift,live,placeSigns,provinceNumber,figures,shipBerths,sprite,spriteAt}){
 const things=createThings({ctx,sprite,spriteAt,live});
@@ -53,7 +53,7 @@ const PAINT={
  plan(s,k){things.work(s.work,k)},
  work(s,k){things.work(s.work,k)}
 };
-let board,signs=[],rim=null,tints=[];
+let board,signs=[],tints=[];
 // Заливка страны по четвертям клеток: видна издали, где флаги и полосы уже мелкие.
 function tintPaths(active){
  const {W,H,K}=live,paths=new Map(),of=sign=>board.owners?.[provinceNumber(sign)];
@@ -71,18 +71,8 @@ function tintPaths(active){
  }
  return [...paths].map(([owner,path])=>[active.colors.get(owner),path])
 }
-// Линия границы — там, где владельцы по обе стороны разные.
 function refresh(active){
- board=active.board;signs=placeSigns(active);tints=[];rim=null;
- if(!board)return;
- const L=active.grid.cellSize??128,k=S/L,{K}=live;
- rim=new Path2D();
- active.borders.forEach((points,n)=>{
-  const owners=active.borderSides[n].map(sign=>board.owners?.[provinceNumber(sign)]);
-  if(owners[0]===owners[1])return;
-  points.forEach(([x,y],i)=>rim[i?'lineTo':'moveTo'](x*k,y*k*K));
- });
- tints=tintPaths(active)
+ board=active.board;signs=placeSigns(active);tints=board?tintPaths(active):[]
 }
 function current(){
  const {active}=live;
@@ -91,14 +81,13 @@ function current(){
 }
 // Серая краска кладётся плотнее: иначе сквозь неё видна трава и страна кажется зелёной.
 const isGrey=color=>{const c=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16));return Math.max(...c)-Math.min(...c)<16}
-// Граница держав — одна сплошная светлая линия с тёмным краем; чья земля, говорят флаги. Свою страну красит realm.js.
-function drawBorders(){
+// Издали земля страны залита её краской; саму границу рисует frontier.js.
+function drawTints(){
  if(!current())return;
  const far=Math.min(1,Math.max(0,(.55-live.zoom)/.35));
+ if(!far)return;
  ctx.save();
- if(far)for(const [color,path] of tints){ctx.globalAlpha=(isGrey(color)?.6:.42)*far;ctx.fillStyle=color;ctx.fill(path)}
- ctx.globalAlpha=1;ctx.lineCap='butt';
- if(rim)for(const [color,w] of [['#2b1d0f',Math.max(3,2/live.zoom)],['#e2d3aa',Math.max(1.5,1/live.zoom)]]){ctx.strokeStyle=color;ctx.lineWidth=w;ctx.stroke(rim)}
+ for(const [color,path] of tints){ctx.globalAlpha=(isGrey(color)?.6:.42)*far;ctx.fillStyle=color;ctx.fill(path)}
  ctx.restore()
 }
 // Середина и размер каждого знака при масштабе zoom: по ним рисуются знаки и обходят их имена стран.
@@ -176,5 +165,5 @@ function figureAt(u,v,pad=0){
  }
  return best?{x:best.x,y:best.y,owner:best.owner,kind:best.kind==='army'?'army':best.unit}:null
 }
-return {drawBorders,drawSigns,spots,portrait,frames,finds,foot,ghost,shipAt,figureAt,townGlow:figures.townGlow};
+return {drawTints,drawSigns,spots,portrait,frames,finds,foot,ghost,shipAt,figureAt,townGlow:figures.townGlow};
 }
