@@ -88,7 +88,7 @@ const beach = provincesOf(start, ISLE).find((p) => neighboursOf(start.board, p).
 const hostile = (game: Game): Game => patch(game, 'diplomacy', { wars: [['france', ISLE]] });
 
 test('Ъ68: десант считают по сильнейшим полкам, и остров встречает его в области, у которой встал флот', () => {
-  const carracks = [1, 2].map((i) => ({ id: `f-${i}`, owner: 'france', kind: 'carrack', damage: 0, points: 0, at: shoreOf(start, beach), mission: { kind: 'anchor', courage: 'normal' } }));
+  const carracks = [1, 2].map((i) => ({ id: `f-${i}`, owner: 'france', kind: 'carrack', damage: 0, points: 0, at: shoreOf(start, beach), mission: { kind: 'landing', courage: 'normal', to: beach } }));
   const foe = [...troops('france', homeOf(start, 'france'), 4, 'pikemen'), ...troops('france', homeOf(start, 'france'), 6, 'arquebusiers')];
   const game = hostile(patch(armed(at(ISLE, 12), foe), 'navy', { ships: carracks }));
   assert.deepEqual(new Set(reach(game, 'france', beach).map((r) => r.kind)), new Set(['arquebusiers']));

@@ -4,8 +4,9 @@ import type { ProvinceId } from '@imp/rules/board';
 import type { Regiment } from '@imp/rules/modules/army';
 import { SHIPS, isRich } from '@imp/rules/content';
 import { knownDeposits } from '@imp/rules/modules/civilians';
-import { armyOf, wins } from './force.ts';
-import { civ, homeOf, overland, provincesOf, shipsOf } from './parts.ts';
+import { armyOf, risks, wins } from './force.ts';
+import { berthsAt } from '@imp/rules/modules/navy';
+import { civ, homeOf, nav, overland, provincesOf, shipsOf } from './parts.ts';
 import { goodAt } from './prospect.ts';
 import { reach, strangers } from './threat.ts';
 
@@ -22,7 +23,7 @@ export function byWorth(game: Game, power: PowerId): ProvinceId[] {
   return provincesOf(game, power).sort((a, b) => Number(near.has(b)) - Number(near.has(a)) || (worth(b) > worth(a) ? 1 : worth(b) < worth(a) ? -1 : a - b));
 }
 
-/** Кому из `army` стоять в гарнизонах областей `only`, по очереди, чтобы ни один из `foes` их не взял; область, которую не удержать и всеми, кроме столицы, не держат. */
+/** Кому из `army` стоять в гарнизонах областей `only`, по очереди, чтобы ни один из `foes` их не взял; область, которую не удержать и всеми, кроме столицы, не держат. Ъ74: где враг держит высадку — с запасом на случай, а не хватает на запас — всеми, если средний бой за них. */
 export function garrison(game: Game, power: PowerId, foes: readonly PowerId[], army: readonly Regiment[], only: readonly ProvinceId[]): Posts {
   const home = homeOf(game, power);
   const posts = new Map<ProvinceId, readonly Regiment[]>();
@@ -32,8 +33,9 @@ export function garrison(game: Game, power: PowerId, foes: readonly PowerId[], a
     if (!threats.length) continue;
     // Кто уже здесь, тот и остаётся.
     const ready = [...free.filter((r) => r.province === p), ...free.filter((r) => r.province !== p)];
+    const falls = foes.some((f) => berthsAt(nav(game), f, p)) ? risks : wins;
     let n = 0;
-    while (n < ready.length && threats.some((t) => wins(game, t, ready.slice(0, n), p))) n++;
+    while (n < ready.length && threats.some((t) => falls(game, t, ready.slice(0, n), p))) n++;
     if (p !== home && threats.some((t) => wins(game, t, ready.slice(0, n), p))) continue;
     if (!n) continue;
     posts.set(p, ready.slice(0, n));

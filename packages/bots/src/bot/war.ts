@@ -7,13 +7,14 @@ import { tribesOnMap } from '@imp/rules/modules/politics';
 import type { Character } from '../character.ts';
 import { friendsOf } from './embassy.ts';
 import { WEAK, armyOf, isFit } from './force.ts';
+import { defence } from './defence.ts';
 import { byWorth, garrison, homeGuard, take } from './garrison.ts';
 import { landTarget } from './land.ts';
 import { menace } from './leader.ts';
 import { newest } from './muster.ts';
 import { appeal } from './path.ts';
-import { preyOf } from './overseas.ts';
-import { affords, dip, homeOf, islander, minorsOf, outlands, powersOf, regimentsOf } from './parts.ts';
+import { preyOf, withoutShip } from './overseas.ts';
+import { affords, dip, homeOf, islander, minorsOf, powersOf, regimentsOf } from './parts.ts';
 import { reinforce, strikes } from './strikes.ts';
 import { landing, seaOrders } from './sea.ts';
 import type { Sign } from './stance.ts';
@@ -82,10 +83,8 @@ export function warfare(game: Game, power: PowerId, left: Game | null, character
   });
   const army = regimentsOf(game, power).filter((r) => isFit(r) && r !== better);
 
-  // Сперва гарнизоны от нынешних врагов. Кто сильнее каждого из них, держит одну столицу и землю за морем, к которой подошёл вражеский флот: остальные полки нужнее в ударе. Остров держит и свои (Ъ68): высадившись в пустую, враг идёт на столицу по суше уже всем войском.
-  const beyond = new Set(outlands(game, power));
-  const strong = rivals.every((r) => strengthOf(game, power) > strengthOf(game, r));
-  const posts = garrison(game, power, rivals, army, strong && !islander(game, power) ? [homeOf(game, power), ...byWorth(game, power).filter((p) => beyond.has(p))] : byWorth(game, power));
+  // Сперва оборона от нынешних врагов: гарнизоны и вылазка флота к высадке у своего берега.
+  const { posts, orders: sorties, ships, calm } = defence(game, power, rivals, army);
   const strike = army.filter((r) => ![...posts.values()].some((post) => post.includes(r)));
   const prey = preyOf(game, power, character);
   // Ъ12: столицу от всех, кто достаёт, держат раньше, чем бьют.
@@ -93,15 +92,16 @@ export function warfare(game: Game, power: PowerId, left: Game | null, character
   const field = strike.filter((r) => !kept.includes(r));
   const land = reinforce(game, strikes(game, power, [...enemies, ...prey.tribes], field, prey.shut), field);
   const guard = !islander(game, power) ? [] : homeGuard(game, power, strike);
-  const sea = seaOrders(game, power, rivals, enemies, strike.filter((r) => !guard.includes(r)), land.length > 0, prey);
+  const sea = seaOrders(ships.reduce(withoutShip, game), power, rivals, enemies, strike.filter((r) => !guard.includes(r)), land.length > 0, prey);
   // Кому дела не нашлось — в гарнизоны от всех, кто достаёт, а не только от врагов (Ъ12).
   const busy = new Set([...land, ...sea].flatMap((o) => (o.regiments ?? []) as string[]));
-  const rest = garrison(game, power, strangers(game, power), strike.filter((r) => !busy.has(r.id)), byWorth(game, power).filter((p) => !posts.has(p)));
+  const rest = garrison(calm, power, strangers(game, power), strike.filter((r) => !busy.has(r.id)), byWorth(game, power).filter((p) => !posts.has(p)));
   return [
     ...(better ? [{ power, order: 'upgrade', regiments: [better.id] }] : []),
     ...take(power, posts),
     ...take(power, rest),
     ...land,
+    ...sorties,
     ...sea,
     // Ъ54: из ямы — мир с каждым, кто не слабее.
     ...enemies.filter((e) => truce(e) || ((signs.includes('capital') || signs.includes('land')) && strengthOf(game, e) >= strengthOf(game, power)) || (pointless(game, power, e, army) && !waits(game, power, e))).map((to) => ({ power, order: 'peace', to })),

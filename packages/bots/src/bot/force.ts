@@ -2,7 +2,7 @@
 import type { Game } from '@imp/rules';
 import type { ProvinceId } from '@imp/rules/board';
 import { battle, isBroken, type BattleResult, type Regiment, type Roll } from '@imp/rules/modules/army';
-import { tribesOnMap } from '@imp/rules/modules/politics';
+import { rulerOf, tribesOnMap } from '@imp/rules/modules/politics';
 import { PLAIN_TRIBE, TRIBE_ARMIES, TRIBE_GROWTH } from '@imp/rules/content';
 import { fortOf } from '@imp/rules/modules/civilians';
 import { gunsOf } from '@imp/rules/modules/technology';
@@ -34,11 +34,14 @@ export function fortIn(game: Game, province: ProvinceId): number {
 
 /** Бой за область: с её фортом и пушками её владельца. */
 export const fight = (game: Game, attackers: readonly Regiment[], defenders: readonly Regiment[], to: ProvinceId, fort = fortIn(game, to), roll?: Roll): BattleResult =>
-  battle(attackers, defenders, fort, gunsOf(tec(game), pol(game).owners[to] ?? null), roll);
+  battle(attackers, defenders, fort, gunsOf(tec(game), rulerOf(pol(game), to)), roll);
 export const wins = (game: Game, attackers: readonly Regiment[], defenders: readonly Regiment[], to: ProvinceId): boolean => fight(game, attackers, defenders, to).won;
 
-/** Ъ71: запас своей атаки, в процентах удара. С ним удачны 96 атак из 100, без него — 86. */
+/** Ъ71, Ъ74: запас на случай, в процентах удара. С ним удачны 96 своих атак из 100, без него — 86; гарнизон держит 95 раз из 100, без него — 80. */
 const CARE = 10;
 const unlucky: Roll = (blow, attacker) => Math.floor((blow * (attacker ? 100 - CARE : 100 + CARE)) / 100);
+const lucky: Roll = (blow, attacker) => unlucky(blow, !attacker);
 /** Возьмёт ли область своя армия, даже если случай немного против неё. */
 export const takes = (game: Game, attackers: readonly Regiment[], defenders: readonly Regiment[], to: ProvinceId): boolean => fight(game, attackers, defenders, to, undefined, unlucky).won;
+/** Ъ74: может ли враг взять свою область, если случай немного за него. */
+export const risks = (game: Game, attackers: readonly Regiment[], defenders: readonly Regiment[], to: ProvinceId): boolean => fight(game, attackers, defenders, to, undefined, lucky).won;

@@ -115,7 +115,7 @@ test('Ъ12: к захваченной области подошёл вражес
   const orders = (near: boolean): Order[] => {
     const game = patch(conquered({}, crew), 'diplomacy', { wars: [[ME, foe]] });
     const armed = withArmy(game, troops(ME, homeOf(base, ME), 5, 'musketeers'), troops(foe, homeOf(base, foe), 3, 'musketeers'));
-    const ships = navy.ships.map((s) => (s.owner === ME ? { ...s, at: shoreOf(base, prey)!, mission: { kind: 'landing', courage: 'normal', to: prey } } : s.owner === foe && near ? { ...s, at: shoreOf(base, shore)!, mission: { kind: 'anchor', courage: 'normal' } } : s));
+    const ships = navy.ships.map((s) => (s.owner === ME ? { ...s, at: shoreOf(base, prey)!, mission: { kind: 'landing', courage: 'normal', to: prey } } : s.owner === foe && near ? { ...s, at: shoreOf(base, shore)!, mission: { kind: 'landing', courage: 'normal', to: shore } } : s));
     return decide(patch(armed, 'navy', { ships }));
   };
   const going = (orders: readonly Order[], order: string, to: number): number => orders.filter((o) => o.order === order && o.to === to).flatMap((o) => o.regiments as string[]).length;

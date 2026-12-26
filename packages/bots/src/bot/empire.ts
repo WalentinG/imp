@@ -6,7 +6,7 @@ import { unionsOpen } from '@imp/rules/modules/technology';
 import { armyOf, wins } from './force.ts';
 import { hidden } from './overseas.ts';
 import { dip, homeOf, powersOf, provincesOf, tec } from './parts.ts';
-import { reach, strangers } from './threat.ts';
+import { closing, reach, strangers } from './threat.ts';
 
 /** Ы30: у зовущего втрое больше и областей, и неразбитых полков. */
 const hopeless = (game: Game, power: PowerId, empire: PowerId): boolean =>
@@ -19,10 +19,10 @@ const blind = (game: Game, power: PowerId): boolean =>
     return hidden(game, power).has(town ?? cells[0]!);
   });
 
-/** Столицу возьмут, даже если в ней встанут все полки. */
+/** Столицу возьмут, даже если в ней встанут все полки. Флот у берега считается и без высадки: нанятый сейчас полк встанет только к следующему ходу. */
 export function doomed(game: Game, power: PowerId): boolean {
   const home = homeOf(game, power);
-  return strangers(game, power).some((foe) => wins(game, reach(game, foe, home), armyOf(game, power), home));
+  return strangers(game, power).some((foe) => wins(game, reach(game, foe, home, closing(game, foe, home)), armyOf(game, power), home));
 }
 
 export function unions(game: Game, power: PowerId): Order[] {

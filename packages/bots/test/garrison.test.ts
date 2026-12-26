@@ -30,8 +30,8 @@ test('Ъ12: гарнизон — и от соседа без войны, и от
   assert.ok(held.length > 0);
   assert.ok(!wins(near, troops(FOE, 6, 6), troops(US, 3, 5).filter((r) => held.includes(r.id)), 2));
   assert.deepEqual(at(bot(withArmy(border, troops(US, 3, 5), troops(FOE, 4, 6)), US), 2), []);
-  // На островах — корабли в зоне: возьмут на борт не больше полков, чем трюмов.
-  const raid = patch(withArmy(islands, troops(US, 3, 5), troops(FOE, 6, 8)), 'navy', { ships: [{ id: 'f-galleon-1', owner: FOE, kind: 'galleon', damage: 0, points: 0, at: 1, mission: { kind: 'anchor', courage: 'normal' } }] });
+  // На островах — корабли, которые держат высадку: возьмут на борт не больше полков, чем трюмов.
+  const raid = patch(withArmy(islands, troops(US, 3, 5), troops(FOE, 6, 8)), 'navy', { ships: [{ id: 'f-galleon-1', owner: FOE, kind: 'galleon', damage: 0, points: 0, at: 1, mission: { kind: 'landing', courage: 'normal', to: 1 } }] });
   assert.equal(reach(raid, FOE, 1).length, 6);
   assert.equal(reach(withArmy(islands, troops(FOE, 6, 6)), FOE, 1).length, 0);
   const posted = bot(war(raid), US).filter((o) => o.order === 'march').flatMap((o) => o.regiments as string[]);
