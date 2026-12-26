@@ -55,6 +55,48 @@ function createLandscape(grid,sprites,S){
   if(theme.profiles)return sprites['nw-'+choice]
   return sprites['nw-'+theme.mountain+'-'+choice]
  }
+ // Reuse silhouettes across groves. The shear pivots at the trunk, so the
+ // anchor used for road clearance and the base of the shadow stay together.
+ const crowns=new Map(),stands=new Map()
+ function crown(base,pose,palm){
+  if(!pose)return base
+  const name=base.name+'-pose'+pose
+  if(crowns.has(name))return crowns.get(name)
+  const image=document.createElement('canvas'),src=base.image
+  image.width=src.width;image.height=src.height
+  const ctx=image.getContext('2d'),x=image.width*base.anchor[0],y=image.height*base.anchor[1]
+  ctx.translate(x,y)
+  ctx.transform(pose%2 ? -.92 : .92,0,(pose===1?-1:1)*(palm ? .083 : .048),1,0,0)
+  ctx.drawImage(src,-x,-y)
+  const result={...base,name,image}
+  crowns.set(name,result)
+  return result
+ }
+ function variedCrown(set,n,u,v,palm,closed){
+  const i=Math.floor(u*2),j=Math.floor(v*2),key=i+','+j
+  const count=palm||(!closed&&set==='jungle')?2:4
+  let best,score=Infinity
+  for(let q=0;q<count*3;q++){
+   const k=(n+q)%(count*3),pose=Math.floor(k/count)
+   const base=closed?sprites['nw-jungle-'+(3+k%4)]:pick(set,k%count)
+   if(!base)continue
+   let cost=0
+   for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++){
+    const near=stands.get(a+','+b)
+    if(!near)continue
+    for(const t of near)if(t.base===base){
+     const d=(t.u-u)**2+(t.v-v)**2
+     if(d<.25)cost+=(.25-d)*(t.pose===pose?5:1)
+    }
+   }
+   if(cost<score){best={base,pose,u,v};score=cost}
+   if(!cost)break
+  }
+  if(!best)return
+  if(!stands.has(key))stands.set(key,[])
+  stands.get(key).push(best)
+  return crown(best.base,best.pose,palm)
+ }
  // Sample the same continuous field across staggered cell boundaries.
  // Keep the original anchors and let placement own river and crop clearance.
  function tropical(o,theme,n,original){
@@ -76,7 +118,7 @@ function createLandscape(grid,sprites,S){
   const patch=noise(u,v,1.36,734)+.36*noise(u,v,.52,735)
   const grove=smooth(clamp(.34+.96*patch+shore*.8-slope*1.8-(andes ? .13 : 0)))
   const roll=rand(Math.round(o.x),Math.round(o.y),741)
-  const palm=o.scale<.74&&roll<(.04+.72*grove)
+  const palm=o.scale<.74&&roll<(.035+.56*grove)
   const vigor=clamp(.24+.66*cover+.35*noise(u,v,.84,739)-.55*slope)
   const width=palm?1.18+.78*grove+.24*vigor:
    andes?1.02+.39*vigor:1.03+.46*vigor
@@ -84,11 +126,12 @@ function createLandscape(grid,sprites,S){
   // Lowland rainforest overlaps the Andean canopy away from rocky slopes.
   const lowland=andes&&slope<.13&&noise(u,v,1.68,845)+.5*grove>.39
   const set=palm?theme.understory:andes&&!lowland?'yunga':'jungle'
-  const sprite=set==='jungle'&&(cover>.48||n%5!==0)
-   ?sprites['nw-jungle-'+(3+n%4)]:pick(set,n)
+  const closed=set==='jungle'&&(cover>.48||n%5!==0)
+  const sprite=variedCrown(set,n,u,v,palm,closed)
   if(!sprite)return {sprite:original}
   const rim=1-.32*smooth(clamp(shore*2.2))-.13*(1-cover)
-  return {sprite,w:S*rim*Math.min(palm?1.18:1.39,o.scale*width)}
+  const height=palm ? .91+.36*rand(Math.round(o.x),Math.round(o.y),846):.86+.21*vigor+.13*noise(u,v,.54,850)
+  return {sprite,h:o.ratio*height,w:S*rim*Math.min(palm?1.18:1.39,o.scale*width)}
  }
  function nature(o,original){
   const [x,y]=o.cell,id=province(x,y)
@@ -212,6 +255,22 @@ function createLandscape(grid,sprites,S){
  // Feather only the uphill edges. Neighbour centres use the staggered grid
  // and the same height projection as the parcels and mountain anchors.
  function plot(kind,o,u,v,project){
+  const bed=planting(kind,o,u,v,project)
+  if(!bed.material||!CROPS[kind])return bed
+  const L=grid.cellSize??128,X=o.x/L,Y=o.y/L-o.scale*.246
+  const span=(o.axes[0]+o.axes[2])*o.scale
+  // Follow the height mesh along the bed. Limit displacement to the tile
+  // padding and damp it beside cliffs, where a field must not fold over.
+  const curve=[],center=noise(X,Y,.43,849)
+  for(let k=-6;k<=6;k++){
+   const a=X+span*k/12
+   const delta=project(a,Y)[1]-v
+   const ripple=noise(a,Y,.43,849)-center
+   curve.push(Math.round(16*Math.tanh((delta*1.85+ripple*2.8)/4)))
+  }
+  return {...bed,curve}
+ }
+ function planting(kind,o,u,v,project){
   const [x,y]=o.cell
   const theme=LAND_THEMES[art.themes?.[province(x,y)]??art.theme]
   // Group the five cane textures by local growing conditions.
