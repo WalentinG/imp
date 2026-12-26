@@ -55,11 +55,28 @@ function plantationRows(o){
  const cross=rowField.noise(x,y,1.92,348)+.24*bend>0
  return (cross?1:-1)*(5+Math.round(4*bend))
 }
+// Warp once at cache resolution, before lighting and road cutouts. Integer
+// source columns avoid alpha seams where the direction of the slope changes.
+function bendBed(tile,curve,w){
+ const out=makeCanvas()
+ out.width=tile.width;out.height=tile.height
+ const c=out.getContext('2d')
+ let start=0,last=0
+ for(let x=0;x<=tile.width;x++){
+  const t=clamp(((x+.5)/2.5-5)/w)*(curve.length-1)
+  const i=Math.min(curve.length-2,Math.floor(t))
+  const dy=Math.round(mix(curve[i],curve[i+1],t-i)*2.5/4)
+  if(dy===last&&x<tile.width)continue
+  if(x>start)c.drawImage(tile,start,0,x-start,tile.height,start,last,x-start,tile.height)
+  start=x;last=dy
+ }
+ return out
+}
 function drawPlot(ctx,o){
  const {A,B,D,E,variant,u,v}=o;
  const w=A+D,h=E-B;
  const rows=o.stand==='reed'||o.material?.name?.startsWith('nw-cane-')?plantationRows(o):0
- const key=[o.material?.name,variant,A,B,D,E,o.slopes,rows].join('/');
+ const key=[o.material?.name,variant,A,B,D,E,o.slopes,rows,o.curve].join('/');
  let tile=plotCache.get(key);
  if(tile){plotCache.delete(key);plotCache.set(key,tile)}else{
   // Меньше, чем пашен в кадре, — и каждый кадр рисует их все заново.
@@ -68,6 +85,7 @@ function drawPlot(ctx,o){
   const pen=tile.getContext('2d');pen.scale(2.5,2.5);pen.lineCap=pen.lineJoin='round';
   if(o.material)paintMaterial(pen,o,w,h,rows)
   else paintWheat(pen,{...o,u:w/2+5,v:h/2+6})
+  if(o.curve)tile=bendBed(tile,o.curve,w)
   plotCache.set(key,tile)
  }
  ctx.drawImage(illuminate(tile,o.light),u-w/2-5,v-h/2-6,w+10,h+12)
