@@ -246,7 +246,7 @@ void main(){
 gl.linkProgram(program);
 if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
 gl.useProgram(program);
-let count;
+let count,rows;
 const debugUniform=gl.getUniformLocation(program,'diagnostic')
 const view=gl.getUniformLocation(program,'view'),seamUniform=gl.getUniformLocation(program,'seam');
 gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
@@ -267,6 +267,10 @@ function upload(mesh,K,groundData){
  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,indices);
  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,ids,gl.STATIC_DRAW);
  count=ids.length;
+ // Сетка идёт рядами сверху вниз: кадру нужны только ряды, которые с учётом высоты попадают в окно.
+ let low=Infinity,high=-Infinity;
+ for(let i=2;i<verts.length;i+=10){low=Math.min(low,verts[i]);high=Math.max(high,verts[i])}
+ rows={across:mesh.cols-1,first:verts[1]*64,step:(verts[mesh.cols*10+1]-verts[1])*64,low,high};
 }
 // over — ещё одна копия карты по кругу, правее уже нарисованной.
 function draw(cx,cy,zoom,w,h,diagnostic,over=false){
@@ -274,7 +278,9 @@ function draw(cx,cy,zoom,w,h,diagnostic,over=false){
  gl[over?'enable':'disable'](gl.BLEND);gl.uniform1f(seamUniform,over?1:0);
  gl.uniform1i(debugUniform,diagnostic);
  gl.uniform4f(view,cx,cy,zoom*2/w,-zoom*2/h);
- gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_INT,0);
+ const {across,first,step,low,high}=rows,total=count/(across*6),half=h/2/zoom;
+ const from=Math.max(0,Math.floor((cy-half+low-first)/step)-1),to=Math.min(total,Math.ceil((cy+half+high-first)/step)+1);
+ if(to>from)gl.drawElements(gl.TRIANGLES,(to-from)*across*6,gl.UNSIGNED_INT,from*across*24);
 }
 function bindTextures(images){
  ['meadow','hill','deep','shoal'].forEach((name,i)=>{
