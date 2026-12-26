@@ -154,7 +154,8 @@ export function inspect(order: Order, env: Env): Task | string {
     case 'fort': {
       if (shut) return shut;
       if (!board.towns.some((t) => t.cell === here.id)) return 'не город';
-      if (tribesOnMap(env.settings).includes(ownerOf(board, politics, here.id) ?? '')) return 'у племён фортов не строят'; // Й12
+      const owner = ownerOf(board, politics, here.id) ?? '';
+      if (tribesOnMap(env.settings).includes(owner) && politics.colonies[owner] !== unit.power) return 'у племён фортов не строят'; // Й12: только хозяин в своей колонии
       const level = fortOf(state, here.id);
       if (!FORT_WORK[level + 1]) return 'предел уровня';
       return level >= fortCap(env.science, unit.power) ? 'нужна наука' : task(here.id, 'fort', FORT_WORK[level + 1]!);

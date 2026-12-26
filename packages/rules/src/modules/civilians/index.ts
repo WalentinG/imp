@@ -1,6 +1,6 @@
 // civilians — строитель, инженер, старатель, путеец, купец и их работа на земле (К1–К8, Г1–Г32, Ж1–Ж5, Ж8–Ж10), форты (Г25–Г27), покупка отрядов (О1–О5) и земли (Й20–Й24).
 //
-// Ход: в фазе 0 модуль объявляет складу расход по принятым приказам; в фазе победы пропадают покупки в новых колониях и присоединённых странах; в сухопутной фазе форты теряют уровни (Ч21), столицы павших держав становятся городами с портом (Э5); в фазе гражданских
+// Ход: в фазе 0 модуль объявляет складу расход по принятым приказам; в фазе победы пропадают покупки в новых колониях и присоединённых странах; в сухопутной фазе форты теряют уровни (Ч21), столицы павших держав становятся городами с портом (Э5), столицы павших племён — улучшенными городами (Й55), форты свободных племён исчезают (Й12); в фазе гражданских
 // пропадают покупки на земле, сменившей хозяина (lots.ts), отряды на потерянной земле гибнут или возвращаются (access.ts), оплаченные приказы исполняются, стройки продвигаются
 // на ход (works.ts), появляются купленные отряды (hire.ts), последними открываются земли Нового Света (explore.ts).
 
@@ -91,7 +91,10 @@ export const civilians = defineModule<CiviliansState>({
 
     // Ч21: в бою разбиты все пушки — форт теряет уровень. Э5: столица павшей державы — обычный город, порт в ней остаётся (П3).
     land: ({ self, board, settings, events, read }) => {
-      const lost = fallenIn(events).filter((c) => settings.powers.includes(c)).map((c) => capitalOf(read<PoliticsState>(POLITICS), c));
+      const politics = read<PoliticsState>(POLITICS);
+      const fallen = fallenIn(events);
+      const tribes = tribesOnMap(settings);
+      const lost = fallen.filter((c) => settings.powers.includes(c)).map((c) => capitalOf(politics, c));
       const ports = [...self.ports, ...lost].sort((a, b) => a - b);
       const forts = { ...self.forts };
       const out: GameEvent[] = [];
@@ -104,7 +107,14 @@ export const civilians = defineModule<CiviliansState>({
         else delete forts[cell];
         out.push({ type: 'civilians/fortBroken', data: { province, cell, level: fort.to } });
       }
-      return out.length || lost.length ? { state: { ...(self as CiviliansState), forts, ports }, events: out } : {};
+      // Й12: свободное племя форта не держит — ни оставшегося от павшего хозяина, ни из партий, начатых до этого правила.
+      const free = tribes.filter((tribe) => !(tribe in politics.colonies));
+      const stale = board.towns.filter(({ cell }) => forts[cell] && free.includes(ownerOf(board, politics, cell) ?? '')).map(({ cell }) => cell);
+      for (const cell of stale) delete forts[cell];
+      // Й55: взятая столица племени — улучшенный город. Записи о ней в politics уже нет, место — с начала партии.
+      const seats = fallen.filter((c) => tribes.includes(c)).map((c) => capitalOf(startingPolitics(board, settings), c)).filter((cell) => !self.towns.includes(cell));
+      const towns = [...self.towns, ...seats].sort((a, b) => a - b);
+      return out.length || lost.length || stale.length || seats.length ? { state: { ...(self as CiviliansState), forts, ports, towns }, events: out } : {};
     },
 
     civilians: (ctx) => {

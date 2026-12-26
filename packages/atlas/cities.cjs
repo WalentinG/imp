@@ -66,13 +66,21 @@ initialize().then(()=>{
  const tribes=objects.filter(o=>o.layer===4)
  assert.equal(tribes.length,global.cityNewWorld.towns.length)
  for(const o of tribes)assert(o.sprite.name.startsWith('nw-')&&!o.sprite.cityKey,'Новый Свет: '+o.sprite.name)
- // Форт (и в партиях, начатых, когда он был у племён с начала) не превращает селение в европейский город.
+ // Форт в колонии не превращает селение в европейский город.
  for(const f of [1,2,3]){
   active.grid.forts=active.grid.towns.map(({x,y})=>({x,y,level:f}))
   refreshGame()
   const names=new Map(tribes.map(o=>[o.cell.join(','),o.sprite.name]))
   for(const o of objects.filter(o=>o.layer===4))assert.equal(o.sprite.cityKey,names.get(o.cell.join(','))+'/f'+f)
  }
+ // Взяла держава — обычный город; столица приходит улучшенной.
+ active.grid.forts=[]
+ active.grid.towns=active.grid.towns.map(t=>({...t,type:'town',taken:true,...(t.type==='capital'&&{upgraded:true})}))
+ const seats=active.grid.towns.filter(t=>t.upgraded).length
+ refreshGame()
+ const kinds=objects.filter(o=>o.layer===4).map(o=>o.sprite.cityKey)
+ assert(seats>0);assert.equal(kinds.filter(k=>k==='town-up/f0').length,seats)
+ assert.equal(kinds.filter(k=>k==='town/f0').length,kinds.length-seats)
  console.log('cities: 14 cities × 4 forts, roads, fall, refresh, New World passed')
 })
 `)

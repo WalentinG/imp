@@ -25,8 +25,8 @@ export type MapArmy = Snapshot['armies'][number] & { readonly kind?: RegimentKin
 
 /** Снимок для карты: чья это страна, что написать на земле каждого владельца, по строкам, какой корабль у флота и какой полк у войска. */
 export interface MapBoard extends Omit<Snapshot, 'fleets' | 'armies' | 'towns'> {
-  /** `name` — подпись по-русски, `id` — имя из движка: по нему карта узнаёт свою картинку столицы. */
-  towns: (Snapshot['towns'][number] & { readonly id: string })[];
+  /** `name` — подпись по-русски, `id` — имя из движка: по нему карта узнаёт свою картинку столицы. `taken` — городом владеет держава: селения племени на нём уже нет. */
+  towns: (Snapshot['towns'][number] & { readonly id: string; readonly taken?: true })[];
   fleets: MapFleet[];
   armies: MapArmy[];
   readonly me: PowerId;
@@ -92,7 +92,7 @@ export function mapData(game: Game, me: PowerId, hidden?: readonly string[]): Ma
   const land = { version, layout, w, h, seed, cells, provinces, rivers, provinceSquares, riverSquares, cellSize, edgeX, edgeY, art: { tribes: natives(game, board) } };
   return {
     grid: Object.fromEntries(Object.entries(land).filter(([, v]) => v !== undefined)) as unknown as Grid,
-    board: { ...board, me, names: landNames(board), colors: Object.fromEntries(minorGreys(game.state.settings)), armies: armiesOf(game, me, board.armies), fleets: fleetsOf(game, me, board.fleets), towns: board.towns.map((t) => ({ ...t, id: t.name, name: townName(t.name) })) },
+    board: { ...board, me, names: landNames(board), colors: Object.fromEntries(minorGreys(game.state.settings)), armies: armiesOf(game, me, board.armies), fleets: fleetsOf(game, me, board.fleets), towns: board.towns.map((t) => ({ ...t, id: t.name, name: townName(t.name), ...(game.state.settings.powers.includes(board.owners[t.province] ?? '') && { taken: true as const }) })) },
   };
 }
 

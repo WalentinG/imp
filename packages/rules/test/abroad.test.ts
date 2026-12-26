@@ -59,9 +59,10 @@ test('Й26: дороги, рельсы и порты строят на любо�
   assert.ok(hasRail(civ(railed), at(game, 5, 4), at(game, 4, 4)));
   assert.equal(unit(railed, RAILMAN)!.cell, at(game, 5, 4)); // Ж5: идёт вперёд и за границей
   assert.ok(civ(turn(railed)).ports.includes(at(game, 1, 3)));
-  // Й12: форта у племени нет и поставить его нельзя, пока земля племени; на своей — можно.
+  // Й12: форта у племени нет и поставить его нельзя, пока земля племени; в своей колонии и на своей земле — можно, в чужой колонии — нет.
   assert.equal(why(game, cmd('fort', ENGINEER)), 'у племён фортов не строят');
-  assert.equal(why(patch(game, 'politics', { ...pol(game), colonies: { aztec: 'portugal' } }), cmd('fort', ENGINEER)), 'у племён фортов не строят');
+  assert.equal(why(patch(game, 'politics', { ...pol(game), colonies: { aztec: 'portugal' } }), cmd('fort', ENGINEER)), 'принят');
+  assert.notEqual(why(patch(game, 'politics', { ...pol(game), colonies: { aztec: 'spain' } }), cmd('fort', ENGINEER)), 'принят');
   assert.equal(why(patch(game, 'politics', { ...pol(game), owners: { ...pol(game).owners, 6: 'portugal' } }), cmd('fort', ENGINEER)), 'принят');
   // За границу страны участок не выходит: в другую область той же страны — можно.
   assert.equal(why(stand(game, { [ENGINEER]: [4, 3] }), cmd('road', ENGINEER, 4, 2)), 'принят');

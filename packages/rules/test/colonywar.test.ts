@@ -68,6 +68,24 @@ test('Й44: хозяин пал — колония снова племя, отн
   assert.equal(saveGame(loadGame(saveGame(game))), saveGame(game));
 });
 
+test('Й12: форт колонии остаётся, пока есть хозяин; у свободного племени его нет', () => {
+  const walled = (game: Game): Game => patch(game, 'civilians', { ...civ(game), forts: { ...civ(game).forts, [at(game, 4, 4)]: 1 } });
+  const fort = (game: Game): number | undefined => civ(game).forts[at(game, 4, 4)];
+  assert.equal(fort(step(walled(colony())).game), 1);
+  assert.equal(fort(step(walled(tribes())).game), undefined, 'форт из партии, начатой до правила');
+  const bare = invasion(1, walled(colony()));
+  const open = patch(bare, 'civilians', { ...civ(bare), forts: { [at(bare, 4, 4)]: 1 } });
+  const { game, events } = step(warring(open, [S, P]), [assault(1)]);
+  assert.deepEqual([said(events, 'politics/freed'), fort(game)], [[{ tribe: 'aztec' }], undefined]);
+});
+
+test('Й55: взятая столица племени — улучшенный город, прочие его города — обычные', () => {
+  const { game } = step(warring(invasion(6), [S, P]), [assault(6)]);
+  assert.deepEqual([pol(game).owners[6], civ(game).towns], [S, [at(game, 4, 4)]]);
+  const other = step(warring(invasion(7), [S, P]), [assault(7)]).game;
+  assert.deepEqual([pol(other).owners[7], civ(other).towns], [S, []]);
+});
+
 /** Испания безнадёжна: одна область и колония против трёх областей и двадцати полков. */
 function hopeless(): Game {
   const game = studying(troops(colony(S), [P, 'knights', 1, 20]), { known: ['diplomaticExpertise', 'empireBuilding'] });

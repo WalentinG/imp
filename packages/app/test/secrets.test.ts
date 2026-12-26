@@ -42,6 +42,16 @@ test('Й12: селения племён рисует их народ; о зак�
   assert.deepEqual([...new Set(Object.values(tribes(found)))], ['inca']);
 });
 
+test('Й55: селение племени на карте — пока оно у племени; взяла держава — обычный город', () => {
+  const taken = (party: Party): number[] => mapData(party.game, ME).board.towns.filter((t) => t.taken).map((t) => t.province);
+  const { owners } = mapData(found.game, ME).board;
+  const inca = Object.keys(owners).map(Number).filter((p) => owners[p] === 'inca');
+  assert.ok(inca.length > 0 && taken(found).length > 0 && !taken(found).some((p) => inca.includes(p)));
+  const state = structuredClone(found.game.state) as typeof found.game.state & { modules: { politics: { owners: Record<number, string> } } };
+  state.modules.politics.owners[inca[0]!] = ME;
+  assert.ok(taken({ ...found, game: { ...found.game, state } }).includes(inca[0]!));
+});
+
 test('Новый Свет: имена на карте русские, неизвестных племён на ней нет', () => {
   const names = (party: Party): string => mapData(party.game, ME).board.towns.map((t) => t.name).join('\n');
   const [before, after] = [names(start()), names(found)];
