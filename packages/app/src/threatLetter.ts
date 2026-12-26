@@ -1,4 +1,4 @@
-// Лист письма об угрозе: дата, обращение, текст от руки, рисунок пером и подпись; печать — просто печать. Рисунки — art/letter (scripts/pen-art.py), вид — threat.css.
+// Лист донесения об угрозе: заголовок, несколько строк шрифтом игры и рисунок пером. Рисунки — art/letter (scripts/pen-art.py), вид — threat.css.
 import type { RegimentKind } from '@imp/rules/content';
 import { el } from './dom.ts';
 import { flagImg } from './signView.ts';
@@ -18,17 +18,15 @@ const camp = ({ foe, army, landing }: Letter['foes'][number], most: number): HTM
 /** Путь врага к городу красными чернилами. */
 const WAY = '<svg viewBox="0 0 200 90" aria-hidden="true"><g fill="none" stroke="#a3271a" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"><path d="M194 24C150 8 88 14 24 60" stroke-dasharray="13 9"/><path d="M44 62L20 63L29 40"/></g></svg>';
 
-export function threatLetter({ name, city, guard, foes, text, verdict, grave }: Letter, year: number): HTMLElement {
+export function threatLetter({ head, name, city, guard, foes, lines, verdict, grave }: Letter, year: number): HTMLElement {
   const way = el('div', { className: 'lt-way' });
   way.innerHTML = WAY;
   return el('article', { className: 'lt-sheet' },
-    el('p', { className: 'lt-date', textContent: `${name}, ${year} год` }),
-    el('h2', { textContent: 'Ваше Величество!' }),
-    el('p', { className: 'lt-text' }, `${text} `, el('span', { className: grave ? 'grave' : '', textContent: verdict })),
+    el('p', { className: 'lt-date', textContent: `Донесение · ${year} год` }),
+    el('h2', { textContent: head }),
+    el('div', { className: 'lt-text' }, ...lines.map((text) => el('p', { textContent: text })), el('p', { className: grave ? 'grave' : 'calm', textContent: verdict })),
     el('div', { className: `lt-draw${foes.some((f) => f.landing) ? ' shore' : ''}` },
       el('div', { className: 'lt-home' }, el('div', { className: 'lt-city' }, drawn(`${city.kind}-${Math.min(3, city.fort)}`), el('span', { className: 'lt-label', textContent: name })), guard.length > 0 && rank(guard, 4)),
       way,
-      el('div', { className: 'lt-foes' }, ...foes.slice(0, 3).map((f) => camp(f, foes.length > 1 ? 3 : SHOWN)))),
-    el('p', { className: 'lt-sign', textContent: 'Комендант города' }),
-    el('i', { className: 'lt-wax' }));
+      el('div', { className: 'lt-foes' }, ...foes.slice(0, 3).map((f) => camp(f, foes.length > 1 ? 3 : SHOWN)))));
 }

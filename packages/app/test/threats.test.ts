@@ -38,8 +38,9 @@ test('враг у границы: область без полков не уст
   assert.equal(threatForce(bare), 'Испания: у границы 2 полка');
   assert.deepEqual([bare.army, bare.guard], [['guards', 'guards'], []]);
   const [letter] = lettersOf([bare], []);
-  assert.match(letter!.text, /^У самой границы стоят полки Испании, числом два\. Напасть могут уже этим ходом\. В городе ни одного нашего полка, /);
-  assert.deepEqual([letter!.verdict, letter!.grave], ['Если ударят, города нам не удержать!', true]);
+  assert.equal(letter!.lines[0], 'Испания — 2 полка у границы.');
+  assert.match(letter!.lines[1]!, /^В городе полков нет, /);
+  assert.deepEqual([letter!.verdict, letter!.grave], ['Если нападут этим ходом, город не удержать.', true]);
   const held = withGame(warring(near), army(troop(FOE, next, 1), ...[1, 2, 3, 4, 5].map((n) => troop(calm.me, weak, n))));
   assert.equal(row(held)!.falls, false);
   assert.deepEqual([fateWord(bare), fateWord(row(held)!), fateWord({ risk: 40 })], ['Не устоит', 'Устоит', 'Может пасть']); // Ч17
@@ -63,7 +64,7 @@ test('десант: считаются полки из портов врага, 
   const threat = row(fleet, to)!;
   assert.equal(threat.falls, true);
   assert.equal(threatForce(threat), `Испания: с моря до ${threat.landing!.room} полков`);
-  assert.match(lettersOf([threat], [])[0]!.text, /^У берега брос(ил|или) якорь корабл(ь|и) Испании.* может быть до \S+ полков\./);
+  assert.match(lettersOf([threat], [])[0]!.lines[0]!, /^Испания — \d+ корабл\S+ на якоре, на борту до \d+ полк(а|ов)\.$/);
   assert.equal(row(withGame(fleet, army()), to)!.falls, false);
 });
 

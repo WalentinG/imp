@@ -1,4 +1,4 @@
-# Рисунки письма об угрозе (threatLetter.ts): полки, корабли, города и холмы игры, переведённые в перо и лёгкую акварель.
+# Рисунки донесения об угрозе (threatLetter.ts): полки, корабли, города и холмы игры, переведённые в перо и лёгкую акварель.
 # Новый полк или корабль — запустить снова. Из packages: python3 app/scripts/pen-art.py. Нужны Pillow, numpy, opencv.
 import glob, os, random
 import cv2, numpy as np
