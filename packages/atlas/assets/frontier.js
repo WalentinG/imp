@@ -37,7 +37,7 @@ function current(){const {active}=live;if(active!==land||active.board!==board)re
 function draw(){
  current();
  if(!sides.length)return;
- const {active,zoom}=live,w=Math.max(2.2,1.5/zoom),gap=Math.round(w*6.5)/10;
+ const {active,zoom}=live,w=Math.max(3.1,2.1/zoom),gap=Math.round(w*6.5)/10;
  ctx.save();ctx.lineCap=ctx.lineJoin='round';
  for(const [owner,path] of strokes(gap)){
   ctx.globalAlpha=owner===board.me?.8:.62;
