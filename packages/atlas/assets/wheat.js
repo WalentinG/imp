@@ -46,24 +46,34 @@ function wheatTile(variant,rows){
 }
 // Cache the full plot with its fence and vegetation. Reuse one draw call on pan or zoom.
 const plotCache=new Map();
+// Align neighbouring beds in groups. Use map coordinates so zoom and redraws
+// never change the rows. The footprint used by roads and shores stays fixed.
+const rowField=randomField(5813)
+function plantationRows(o){
+ const x=o.u/S,y=o.v/S
+ const bend=rowField.noise(x,y,1.35,127)
+ const cross=rowField.noise(x,y,1.92,348)+.24*bend>0
+ return (cross?1:-1)*(5+Math.round(4*bend))
+}
 function drawPlot(ctx,o){
  const {A,B,D,E,variant,u,v}=o;
  const w=A+D,h=E-B;
- const key=[o.material?.name,variant,A,B,D,E,o.slopes].join('/');
+ const rows=o.stand==='reed'||o.material?.name?.startsWith('nw-cane-')?plantationRows(o):0
+ const key=[o.material?.name,variant,A,B,D,E,o.slopes,rows].join('/');
  let tile=plotCache.get(key);
  if(tile){plotCache.delete(key);plotCache.set(key,tile)}else{
   // Меньше, чем пашен в кадре, — и каждый кадр рисует их все заново.
   if(plotCache.size>=1024)plotCache.delete(plotCache.keys().next().value);
   tile=makeCanvas();tile.width=Math.ceil((w+10)*2.5);tile.height=Math.ceil((h+12)*2.5);
   const pen=tile.getContext('2d');pen.scale(2.5,2.5);pen.lineCap=pen.lineJoin='round';
-  if(o.material)paintMaterial(pen,o,w,h)
+  if(o.material)paintMaterial(pen,o,w,h,rows)
   else paintWheat(pen,{...o,u:w/2+5,v:h/2+6})
   plotCache.set(key,tile)
  }
  ctx.drawImage(illuminate(tile,o.light),u-w/2-5,v-h/2-6,w+10,h+12)
 }
 // The two diagonals of the artwork follow the very same parcel axes as grain.
-function paintMaterial(pen,o,w,h){
+function paintMaterial(pen,o,w,h,rows){
  const {A,B,D,E,material}=o
  pen.save()
  pen.translate(w/2+5,h/2+6)
@@ -106,6 +116,10 @@ function paintMaterial(pen,o,w,h){
   pen.fillStyle=fade;pen.fillRect(-w/2,-h/2,w,h)
  }else if(o.stand){
   const cane=o.stand==='reed'
+  if(cane){
+   pen.rotate((Math.abs(rows)-5)*.055)
+   if(rows>0)pen.scale(-1,1)
+  }
   const rise=Math.min(6,h*(cane?.52:.32))
   pen.shadowColor='#151707b0';pen.shadowBlur=3;pen.shadowOffsetY=2
   pen.drawImage(material.image,-w*.54,-h*.5-rise,w*1.08,h+rise)
@@ -136,7 +150,13 @@ function paintMaterial(pen,o,w,h){
   }
  }else{
   pen.transform(A+D,B+E,D-A,E-B,0,0)
-  pen.drawImage(material.image,-.49,-.54,.98,1.04)
+  if(rows){
+   // Reflect inside the parcel diamond to exchange its two planting axes.
+   pen.shadowColor='#221b0ed9';pen.shadowBlur=3;pen.shadowOffsetY=3
+   if(rows>0)pen.scale(-1,1)
+   pen.rotate((Math.abs(rows)-5)*.047)
+   pen.drawImage(material.image,-.48,-.56,.96,1.05)
+  }else pen.drawImage(material.image,-.49,-.54,.98,1.04)
  }
  pen.restore()
 }
