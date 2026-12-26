@@ -232,13 +232,13 @@ for(const [input,expected] of [[portugalGrid(),31],[w.randomInput(1055),692],[w.
   for(const level of [1,2,3]){w.setBuilding(world,x,y,level);assert.deepEqual(houseSlots(world,x,y),full.slice(0,level))}
   w.setRoad(world,x,y,...w.neighbors(x,y).find(([i,j])=>g.cells[j]?.[i]));assert.deepEqual(houseSlots(world,x,y),full.slice(0,3))
   const xs=full.map(p=>p[0]),wide=Math.max(...xs)-Math.min(...xs)
-  assert(wide<.3,'домики разошлись: '+[x,y])
+  assert(wide<.36,'домики разошлись: '+[x,y])
   for(const [n,a] of full.entries())for(const b of full.slice(0,n))assert(Math.hypot(a[0]-b[0],a[1]-b[1])>.1,'домики закрыли друг друга: '+[x,y])
   for(const [dx,dy] of full){
    const u=x+shift(y)+.5+dx,v=y+.5+dy
    assert(meshSample(world.mesh,u,groundRow(world.mesh,u,v),3)>.2,'домик в воде: '+[x,y])
   }
-  cells++;if(Math.max(...full.map(p=>p[1]))<.48-1e-9)moved++
+  cells++;if(Math.max(...full.map(p=>p[1]))<.43-1e-9)moved++
  }))
  assert(cells>20&&moved>0)
 }

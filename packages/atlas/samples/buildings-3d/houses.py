@@ -42,11 +42,6 @@ def hip(k,m,w,d,z,rh,o=.32,top=0): # четыре ската к вершине �
     k.add(m,[(-a,-b,z),(a,-b,z),(a,b,z),(-a,b,z),(-top,0,z+rh),(top,0,z+rh)],[(0,1,5,4),(1,2,5),(2,3,4,5),(3,0,4)],[.88]*4+[1.12]*2)
 def cone(k,m,u,v,r,h): k.push(*uv(u,v)); k.lathe(m,[(r,0),(r*.9,h*.25),(.04,h)],14,1); k.M.pop()
 def uv(u,v): return ((u+v)/math.sqrt(2),(v-u)/math.sqrt(2)) # u вправо по экрану, v вглубь
-def grain(k): walls(k,'plaster',2.8,2.2,2.1); gable(k,'tile','plaster',2.8,2.2,2.1,1.5); door(k,2.8,.6,1.1); windows(k,2.2,(-.7,.6))
-def timber(k):
-    with k.at(.35,.5): walls(k,'board',2.8,2.2,1.8); gable(k,'honey','board',2.8,2.2,1.8,1.5,o=.4); windows(k,2.2,(.5,))
-    with k.at(-.75,-1.5):
-        for y,z in((-.5,.46),(.5,.46),(0,1.28)): k.rod('bark',(-1.5,y,z),(.3,y,z),.5,n=14,cap='cut',tint=1)
 # Руда: крыша шахты, глыбы и вторая краска глыб — те же цвета, что у значков товаров; без руды — серая дранка и пустая порода.
 ORES=dict(
  iron=(('46525e','8c9cac'),('6e2618','a8482e'),('8a5a48','b88a74')),coal=(('121216','3c3c46'),('101014','34343c'),('26262e','5a5a66')),
@@ -71,13 +66,9 @@ def mine(k,ore='none'): # каменный дом с трубой под кры�
         k.push(*uv(.75,.7)); k.box('stone',0,0,0,.85,.85,4.1,taper=.8); k.box('foot',0,0,4,.95,.95,.26); k.M.pop()
         walls(k,'stone',2.6,2.1,1.5); gable(k,'roof-'+ore,'stone',2.6,2.1,1.5,1.55,o=.4)
     pile(k,ore,-.75,-1.35,1.3,(9,6,3,1))
-def meat(k): walls(k,'barnred',2.6,2.6,2.0); gable(k,'night','barnred',2.6,2.6,2.0,1.45,o=.22,edge='white',knee=.62); door(k,2.6,1.05,1.3,'white'); door(k,2.66,.7,1.1)
-def wool(k): walls(k,'plaster',2.4,2.4,2.2); hip(k,'plum',2.4,2.4,2.2,2.1); door(k,2.4,.6,1.1); windows(k,2.4,(-.55,.55),1)
 def tin(k):
     with k.at(.5,.4): walls(k,'stone',2.5,2.2,1.9); gable(k,'teal','stone',2.5,2.2,1.9,1.45); windows(k,2.2,(.3,)); k.rod('plank',(-1.7,0,.9),(-1.3,0,.9),1.05,n=18,cap='eave',tint=1)
     with k.at(-1.2,-.9): k.box('stone',0,0,0,2.1,2.1,.3); k.box('water',0,0,.24,1.7,1.7,.1)
-def horses(k): walls(k,'plaster',3.5,2,1.75); gable(k,'blue','plaster',3.5,2,1.75,1.25); k.box('dark',0,-1.02,.06,1.5,.08,1.25)
-def scrub(k): k.lathe('brick',[(1.62,0),(1.62,.3),(1.5,.32),(1.42,.9),(1.05,1.55),(.45,1.95),(.3,2.1),(.02,2.1)],24,1); k.box('foot',-1.45,0,0,.5,1.1,1.05); k.box('fire',-1.68,0,.08,.1,.65,.6)
 def sugar(k):
     with k.at(.45,.3): walls(k,'pink',2.6,2.2,1.4); gable(k,'green','pink',2.6,2.2,1.4,1.4); windows(k,2.2,(.4,),.6)
     cone(k,'white',-1.35,-1.2,.62,1.7); cone(k,'white',-.25,-1.75,.5,1.35)
@@ -94,6 +85,6 @@ def spices(k):
     k.add('eave',[(-1.8,-1.5,1.2),(1.8,-1.5,1.2),(1.8,1.3,2.4),(-1.8,1.3,2.4)],[(3,2,1,0)],1)
     for m,u,v in(('paprika',-1.3,-1.3),('turmeric',0,-1.75),('clove',1.3,-1.3)): cone(k,m,u,v,.68,.95)
 def furs(k): walls(k,'log',2.5,2.5,2.0); hip(k,'snow',2.5,2.5,2.0,1.9,o=.35); door(k,2.5,.6,1.1); windows(k,2.5,(.3,))
-ALL=dict(grain=grain,timber=timber,mine=mine,meat=meat,wool=wool,tin=tin,horses=horses,scrub=scrub,sugar=sugar,tobacco=tobacco,cotton=cotton,spices=spices,furs=furs)
+ALL=dict(mine=mine,tin=tin,sugar=sugar,tobacco=tobacco,cotton=cotton,spices=spices,furs=furs)
 ALL.update({'mine-'+n:(lambda k,n=n:mine(k,n)) for n in('iron','coal','copper')})
 

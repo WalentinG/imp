@@ -4,7 +4,8 @@ import numpy as np
 from PIL import Image,ImageChops,ImageFilter
 from scipy import ndimage
 here=os.path.dirname(os.path.abspath(__file__)); n=int(sys.argv[1])
-SHEETS={1:[['mine-gold','mine-silver'],['mine-gems','diamonds']]}
+SHEETS={1:[['mine-gold','mine-silver'],['mine-gems','diamonds']],
+ 3:[['grain','meat','wool'],['horses','timber','scrub']]}
 def lighten(a): # серебро на карте тускнело: холодный металл и камни светлее, дерево прежнее
     c=a[...,:3]/255; k=np.clip(1-(c.max(2)-c.min(2))*2.2,0,1)[...,None]; a[...,:3]=(c*(1-k)+np.clip(c**.8*1.06,0,1)*k)*255
 rows=SHEETS[n]; A=np.array(Image.open(f'{here}/sheet-{n}.webp').convert('RGBA')); alpha=A[...,3].astype(float); H,W=alpha.shape
@@ -20,4 +21,5 @@ for i in range(1,count+1):
     a=ImageChops.offset(out.getchannel('A'),5,0).filter(ImageFilter.GaussianBlur(1.2)); rim=Image.new('RGBA',out.size,(58,36,20,0)); rim.putalpha(a.point(lambda v:int(v*.62))); rim.alpha_composite(out)
     a=np.array(rim.crop(rim.getbbox())).astype(float)
     if name=='mine-silver': lighten(a)
+    if name=='timber': c=(a[...,:3]/255)**.88; g=c.mean(2,keepdims=True); a[...,:3]=255*np.clip((g+(c-g)*1.3)*[1.08,1.02,.9],0,1) # тёмное дерево терялось у леса: медовее
     Image.fromarray(a.round().astype('uint8')).save(f'{here}/../../assets/sprites/house-{name}.webp',quality=92,method=6); print(name,a.shape[1],a.shape[0])

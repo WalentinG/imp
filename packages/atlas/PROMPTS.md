@@ -67,7 +67,7 @@
 
 ## Постройки: картинки от Астры
 
-Запрос и картинки к нему — `samples/houses-astra/`. Лист 1 в игре, ждём листы 2–4. Новый лист: положи рядом `sheet-N.webp`, имена по местам — в `SHEETS` файла cut.py, `python3 cut.py N`, `anchor` в sprites.json по низу стен, `npm run -s show -- <тип>`. Рецепт заменённого домика убери из `samples/buildings-3d/houses.py`. После листа 4 удали запрос, три jpg и этот раздел.
+Запрос и картинки к нему — `samples/houses-astra/`. Листы 1 и 3 в игре, ждём 2 и 4. Новый лист: положи рядом `sheet-N.webp`, имена по местам — в `SHEETS` файла cut.py, `python3 cut.py N`, `anchor` в sprites.json по низу стен, `npm run -s show -- <тип>`. Рецепт заменённого домика убери из `samples/buildings-3d/houses.py`. После листа 4 удали запрос, три jpg и этот раздел.
 
 ## Войска племён: картинки от Астры
 
