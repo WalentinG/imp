@@ -26,7 +26,7 @@ export interface MapView {
   /** Мини-карта: место ей даёт правая панель. */
   readonly mini: HTMLElement;
   zoom(factor: number): void;
-  /** К своей столице в обычном масштабе — том, с которого партия открылась. */
+  /** К своей столице. Масштаб меняется, только если карту отдалил корабль: возвращается тот, что был до него. */
   home(): void;
   /** Показать снимок державы и приказы черновика на нём; место на карте и отметки остаются. Другой черновик землю не пересчитывает. */
   show(game: Game, me: PowerId, draft: Draft): void;
@@ -123,8 +123,6 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
     // Новую камеру карта сообщит только со следующим кадром, а следующий сдвиг может прийти раньше.
     at = { ...at, left: at.left + dx, top: at.top + dy };
   };
-  /** Обычный масштаб: сторона клетки при первом показе. */
-  let usual = 0;
   /** Сторона клетки до выбора корабля; `null` — карта не отдалена. */
   let land: number | null = null;
   /** Масштаб вокруг середины окна. Новую камеру карта сообщит только со следующим кадром, а сдвиг придёт раньше. */
@@ -191,7 +189,6 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
     if (first || placed) return;
     if (!centred) {
       centred = true;
-      usual = at.cell;
       const [w, h] = [canvases.clientWidth, canvases.clientHeight];
       const { x, y } = freeMiddle(w, h, covered());
       if (Math.hypot(x - w / 2, y - h / 2) > 1) return shift(x - w / 2, y - h / 2);
@@ -364,7 +361,7 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
     zoom: (factor) => map?.zoomBy(factor),
     home() {
       if (!home) return;
-      if (placed && Math.abs(usual / at.cell - 1) > 0.01) scale(usual / at.cell);
+      if (placed && land !== null) scale(land / at.cell);
       land = null;
       focus(home.x, home.y);
     },
