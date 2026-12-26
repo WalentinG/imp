@@ -72,23 +72,35 @@ function bendBed(tile,curve,w){
  }
  return out
 }
+// Ключ пашни собирается один раз на предмет, а не на каждый кадр.
+const plotKeys=new WeakMap();
+let plotLimit=1024,plotTick=0;
 function drawPlot(ctx,o){
  const {A,B,D,E,variant,u,v}=o;
  const w=A+D,h=E-B;
- const rows=o.stand==='reed'||o.material?.name?.startsWith('nw-cane-')?plantationRows(o):0
- const key=[o.material?.name,variant,A,B,D,E,o.slopes,rows,o.curve].join('/');
- let tile=plotCache.get(key);
- if(tile){plotCache.delete(key);plotCache.set(key,tile)}else{
-  // Меньше, чем пашен в кадре, — и каждый кадр рисует их все заново.
-  if(plotCache.size>=1024)plotCache.delete(plotCache.keys().next().value);
-  tile=makeCanvas();tile.width=Math.ceil((w+10)*2.5);tile.height=Math.ceil((h+12)*2.5);
+ const rowsOf=()=>o.stand==='reed'||o.material?.name?.startsWith('nw-cane-')?plantationRows(o):0
+ let key=plotKeys.get(o);
+ if(!key)plotKeys.set(o,key=[o.material?.name,variant,A,B,D,E,o.slopes,rowsOf(),o.curve,o.light].join('/'));
+ let plot=plotCache.get(key);
+ plotTick++;
+ if(plot){plotCache.delete(key);plotCache.set(key,plot)}else{
+  // Самая давняя пашня ещё в кадре — значит, их в кадре больше, чем мест: мест становится вдвое больше, иначе каждый кадр рисовал бы все заново.
+  if(plotCache.size>=plotLimit){
+   const [old,{at}]=plotCache.entries().next().value;
+   if(plotTick-at<=plotLimit)plotLimit*=2;else plotCache.delete(old)
+  }
+  let tile=makeCanvas();tile.width=Math.ceil((w+10)*2.5);tile.height=Math.ceil((h+12)*2.5);
   const pen=tile.getContext('2d');pen.scale(2.5,2.5);pen.lineCap=pen.lineJoin='round';
-  if(o.material)paintMaterial(pen,o,w,h,rows)
+  if(o.material)paintMaterial(pen,o,w,h,rowsOf())
   else paintWheat(pen,{...o,u:w/2+5,v:h/2+6})
   if(o.curve)tile=bendBed(tile,o.curve,w)
-  plotCache.set(key,tile)
+  // Храним пашню уже со светом своего места: одна картинка вместо двух.
+  const lit=illuminate(tile,o.light);
+  if(lit!==tile)tile.width=tile.height=0;
+  plotCache.set(key,plot={tile:lit,at:0})
  }
- ctx.drawImage(illuminate(tile,o.light),u-w/2-5,v-h/2-6,w+10,h+12)
+ plot.at=plotTick;
+ ctx.drawImage(plot.tile,u-w/2-5,v-h/2-6,w+10,h+12)
 }
 // The two diagonals of the artwork follow the very same parcel axes as grain.
 function paintMaterial(pen,o,w,h,rows){
