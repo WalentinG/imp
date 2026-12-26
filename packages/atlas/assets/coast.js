@@ -27,10 +27,8 @@ function createCoastPainter({ctx,sprite,spriteAt,shadow,S,live,shift}){
   return image
  }
  function skerry(x,y,k,w,h){
-  const m=k%4
-  wash[m]??=foam(m+1)
-  ctx.drawImage(wash[m],x-.84*w,y-.69*h,1.68*w,1.16*h)
-  place(x,y,k,w,h)
+  const img=spriteAt(stones[k],w*live.zoom*live.dpr),[tile,left,top]=joined(img,k,9),side=img.width
+  ctx.drawImage(tile,x-w*(.5+left/side),y-h*(FOOT[k>>2]+top/side),w*tile.width/side,h*tile.height/side)
  }
  function prepare(sheet){
   const side=sheet.width/4
@@ -41,13 +39,25 @@ function createCoastPainter({ctx,sprite,spriteAt,shadow,S,live,shift}){
    stones[i]={name:'granite-'+i,image}
   }
  }
+ // Камень вместе со своей тенью — одной картинкой на кадр; у камня в воде (way 9) под ними ещё и пена.
+ // Камень лежит в ней точка в точку, поля — целое число точек: рисунок прежний. way 0–7 — край, тающий к суше.
+ const FOOT=[.66,.78,.69,.78],joins=new WeakMap()
+ function joined(img,k,way){
+  let tiles=joins.get(img)
+  if(!tiles)joins.set(img,tiles=[])
+  if(tiles[way])return tiles[way]
+  const s=img.width,foot=FOOT[k>>2],sea=way===9
+  const left=sea?Math.ceil(.34*s):0,top=sea?Math.max(0,Math.ceil((.69-foot)*s)):0
+  const tile=document.createElement('canvas')
+  tile.width=left+s+Math.ceil((sea?.34:.05)*s);tile.height=top+s+(sea?Math.max(0,Math.ceil((foot-.53)*s)):0)
+  const c=tile.getContext('2d')
+  if(sea)c.drawImage(wash[k%4]??=foam(k%4+1),left-.34*s,top+(foot-.69)*s,1.68*s,1.16*s)
+  c.drawImage(shadow,left+.09*s,top+(foot-.17)*s,.96*s,.38*s)
+  c.drawImage(way<8?blend(img,way):img,left,top)
+  return tiles[way]=[tile,left,top]
+ }
  // Fade the landward side only, leaving the seaward silhouette sharp.
- const edges=new WeakMap()
- function blend(img,angle){
-  let tiles=edges.get(img)
-  if(!tiles)edges.set(img,tiles=[])
-  const index=(Math.round(angle*4/Math.PI)+8)%8
-  if(tiles[index])return tiles[index]
+ function blend(img,index){
   const tile=document.createElement('canvas'),s=img.width
   tile.width=tile.height=s
   const c=tile.getContext('2d')
@@ -57,14 +67,23 @@ function createCoastPainter({ctx,sprite,spriteAt,shadow,S,live,shift}){
   mask.addColorStop(0,'#000');mask.addColorStop(.41,'rgba(0,0,0,.92)');mask.addColorStop(1,'transparent')
   c.globalCompositeOperation='destination-in'
   c.fillStyle=mask;c.fillRect(0,0,s,s)
-  return tiles[index]=tile
+  return tile
  }
  function place(x,y,k,w,h,angle){
   const img=spriteAt(stones[k],w*live.zoom*live.dpr)
-  const foot=[.66,.78,.69,.78][k>>2]
-  ctx.drawImage(shadow,x-w*.41,y-h*.17,w*.96,h*.38)
-  ctx.drawImage(angle===undefined?img:blend(img,angle),x-w*.5,y-h*foot,w,h)
+  const [tile]=joined(img,k,angle===undefined?8:(Math.round(angle*4/Math.PI)+8)%8)
+  ctx.drawImage(tile,x-w*.5,y-h*FOOT[k>>2],w*tile.width/img.width,h)
  }
+// Камень пляжа с тенью под ним — тоже одной картинкой.
+const shore=[]
+function strandTile(atlas,side,kind){
+ const tile=document.createElement('canvas'),top=kind%2?.81:.93
+ tile.width=side+Math.ceil(.18*side);tile.height=side+Math.ceil((top-.67)*side)
+ const c=tile.getContext('2d')
+ c.drawImage(shadow,.04*side,(top-.19)*side,1.14*side,.52*side)
+ c.drawImage(atlas,(kind%2)*side,Math.floor(kind/2)*side,side,side,0,0,side,side)
+ return {name:'strand-'+kind,image:tile} // мельче его делает spriteAt, как и прочие картинки
+}
 // Cache waterline crossings at the foot of coastal mountain cells.
 const headlands=new WeakMap()
 function drawHeadlands(visible){
@@ -121,9 +140,8 @@ function drawCliffs(rocks,visible){
  for(const [x,y,kind,size] of active.mesh.strand){
   const u=x*S,v=(y*S-live.world.height(x,y))*K,w=size*S
   if(!visible(u,v))continue
-  const h=w*(kind===2?.95:.78)
-  ctx.drawImage(shadow,u-.46*w,v-.19*h,w*1.14,h*.52)
-  ctx.drawImage(atlas,(kind%2)*side,Math.floor(kind/2)*side,side,side,u-w*.5,v-h*(kind%2?.81:.93),w,h)
+  const h=w*(kind===2?.95:.78),full=shore[kind]??=strandTile(atlas,side,kind),wide=w*full.image.width/side
+  ctx.drawImage(spriteAt(full,wide*live.zoom*live.dpr),u-w*.5,v-h*(kind%2?.81:.93),wide,h*full.image.height/side)
  }
  for(const [u,v,theta,id,len,rock,depth,t,ledge] of rocks){
   if(!visible(u,v*K))continue
