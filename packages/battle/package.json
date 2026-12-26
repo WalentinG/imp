@@ -1,0 +1,22 @@
+{
+  "name": "@imp/battle",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Полигон тактического боя: поле, полки, ход за ходом, компьютерный командир. От игры отдельно",
+  "type": "module",
+  "exports": "./src/core/index.ts",
+  "scripts": {
+    "typecheck": "tsc -p . --incremental --tsBuildInfoFile node_modules/.cache/tsc.tsbuildinfo",
+    "test": "tsc -p . --incremental --tsBuildInfoFile node_modules/.cache/tsc.tsbuildinfo && node --disable-warning=ExperimentalWarning --test test/*.test.ts",
+    "duel": "node --disable-warning=ExperimentalWarning test/duel.ts",
+    "build": "esbuild src/main.ts --bundle --format=esm --target=es2022 --minify --outfile=dist/battle.js && sh scripts/assets.sh"
+  },
+  "dependencies": {
+    "@imp/rules": "*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.9.0"
+  }
+}

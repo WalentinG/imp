@@ -1,0 +1,96 @@
+/* Полигон боя. Сцена 1440 × 900 в единицах сцены; масштаб --k считает main.ts. bt- — бой, st- — лист диспозиции. */
+html,body{height:100%;margin:0;overflow:hidden;background:#150c05 url(art/shell/wood.webp) 50%/cover}
+body{font:500 17px/1.2 Alegreya,'Trebuchet MS',sans-serif;font-variant-numeric:lining-nums tabular-nums;color:#2a1a0c;-webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#battle{position:fixed;inset:0;display:grid;place-items:center}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button:disabled{cursor:default}
+.bt-turn-phone{display:none;position:fixed;inset:0;z-index:9;margin:0;place-items:center;padding:40px;background:#150c05ee;color:#ffe3a0;font:700 24px/1.3 'Alegreya SC',serif;text-align:center}
+.upright .bt-turn-phone{display:grid}
+
+.bt-stage{--sc:'Alegreya SC',Alegreya,serif;position:relative;flex:none;width:1440px;height:900px;zoom:var(--k,1);overflow:hidden;background:#23130a;box-shadow:0 0 0 3px #c8922f,0 0 0 6px #4a2c0c,0 10px 40px #000a}
+.bt-head{display:flex;justify-content:space-between;align-items:center;box-sizing:border-box;height:26px;padding:0 18px;background:linear-gradient(#d9d2c0,#a59c86 55%,#8c846f);box-shadow:inset 0 -2px 0 #5c543f,inset 0 1px 0 #fff8;color:#2b2416;font:700 16px/1 var(--sc);letter-spacing:.3px}
+.bt-field{display:block;width:1440px;height:778px;touch-action:none}
+
+/* Нижняя планка: тёмное сукно в латунной оправе, как в оригинале */
+.bt-foot{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:12px;box-sizing:border-box;height:96px;padding:6px 20px 4px;background:linear-gradient(#0c2630e6,#081a22f2),url(art/shell/cloth.webp) 50%/auto 100%;box-shadow:inset 0 4px 0 #c8922f,inset 0 6px 0 #5c3a0c,inset 0 0 40px #000a;color:#f3e6c4}
+.bt-crest{flex:none;width:86px;height:70px;border-radius:50%;background:#1b3a46 50%/64px 44px no-repeat;box-shadow:0 0 0 3px #c8922f,0 0 0 5px #4a2c0c,inset 0 0 14px #000a}
+.bt-crest.tribe{background:radial-gradient(#b06ad0,#5d2a7a)}
+.bt-btn{display:grid;place-items:center;flex:none;width:58px;height:58px;padding:0;border:0;border-radius:50%;background:url(art/shell/btn.webp) 50%/100% 100%;color:#3a2208;filter:drop-shadow(0 2px 3px #000a);font:700 21px/1 var(--sc)}
+.bt-btn svg{width:32px;height:32px}
+.bt-btn:hover:not(:disabled){filter:drop-shadow(0 2px 3px #000a) brightness(1.12)}
+.bt-btn:active:not(:disabled){translate:0 1px}
+.bt-btn:disabled{filter:grayscale(.7) brightness(.62)}
+.bt-btn.lit{box-shadow:0 0 0 3px #fff3a8,0 0 16px #ffd24a}
+.bt-pair{display:flex;gap:4px;padding:3px 6px;border-radius:36px;box-shadow:inset 0 0 0 2px #c8922f88}
+.bt-small{display:grid;grid-template-columns:repeat(2,38px);gap:5px 6px}
+.bt-small .bt-btn{width:38px;height:38px;font-size:15px}.bt-small svg{width:22px;height:22px}
+.bt-info{position:relative;flex:none;box-sizing:border-box;width:330px;height:74px;padding:7px 14px 0;border-radius:6px;background:#12352a;box-shadow:0 0 0 2px #c8922f,inset 0 0 18px #0009;text-align:center;line-height:1.12}
+.bt-info>b{display:block;overflow:hidden;font:700 18px/1.1 var(--sc);color:#ffe3a0;white-space:nowrap;text-overflow:ellipsis}
+.bt-info>span{display:block;font-size:15px;color:#cfe0c8}
+.bt-info>p{margin:1px 0 0;font-size:15px;color:#e9dfc4}.bt-info>p b{color:#fff}
+.bt-info.empty>*{visibility:hidden}
+.bt-info.empty::after{content:"Выберите полк";position:absolute;inset:0;display:grid;place-items:center;color:#9fb5a8;font:700 18px var(--sc)}
+.bt-bar{display:flex;height:6px;background:#201408;box-shadow:0 0 0 1px #201408}
+.bt-bar>i:nth-child(1){background:#35c234}.bt-bar>i:nth-child(2){background:#a9aaa2}.bt-bar>i:nth-child(3){background:#d0281e}
+.bt-info>.bt-bar{position:absolute;left:14px;right:14px;bottom:5px;height:5px}
+.bt-hot{flex:1;display:grid;place-items:center;box-sizing:border-box;min-width:0;height:60px;padding:4px 14px;border-radius:5px;background:linear-gradient(#b9b3a4,#928b7a);box-shadow:0 0 0 2px #5c543f,inset 0 2px 6px #0006;color:#221a0d;font-size:17px;line-height:1.12;text-align:center}
+.bt-end{flex:none;height:54px;padding:0 20px;border:0;border-radius:27px;background:linear-gradient(#f7dfa0,#c98a1f 60%,#8a5a12);box-shadow:0 0 0 2px #5c3a0c,0 2px 5px #000a,inset 0 1px 0 #fff8;color:#3a2208;font:700 19px/1 var(--sc)}
+.bt-end:disabled{filter:grayscale(.7) brightness(.62)}
+.bt-end:hover:not(:disabled){filter:brightness(1.08)}
+
+/* Листы поверх поля: итог, справка, вопрос */
+.bt-sheet{position:absolute;inset:26px 0 96px;z-index:3;display:grid;place-items:center;background:#0a0603a6}
+.bt-sheet[hidden]{display:none}
+.bt-paper{box-sizing:border-box;padding:26px 40px 24px;background:#efe2bd url(art/shell/parch.webp) 50%/cover;box-shadow:0 0 0 1px #8a6a3a,0 14px 40px #000c;color:#2a1a0c}
+.bt-paper h1,.bt-paper h2{margin:0;font:700 40px/1 var(--sc);text-align:center}
+.bt-paper h3{margin:0 0 8px;font:700 21px/1 var(--sc)}
+.bt-row{display:flex;justify-content:center;gap:16px;margin-top:20px}
+.bt-go{min-width:190px;height:52px;padding:0 26px;border:0;border-radius:4px;background:linear-gradient(#8a2b1c,#6d1d12);box-shadow:0 0 0 2px #3d0d07,0 3px 6px #0007,inset 0 1px 0 #ffffff40;color:#ffe9c0;font:700 21px/1 var(--sc)}
+.bt-go.plain{background:none;box-shadow:0 0 0 2px #7a5a2a;color:#3d260b}
+.bt-go:disabled{filter:grayscale(1);opacity:.5}
+.bt-go:hover:not(:disabled){filter:brightness(1.1)}
+.bt-flag{display:inline-block;width:22px;height:15px;margin-right:8px;box-shadow:0 0 0 1px #2b1a0b;vertical-align:-1px}
+.bt-result{width:980px}.bt-why{margin:8px 0 16px;font-size:20px;text-align:center;color:#5a3f1a}
+.bt-sides{display:grid;grid-template-columns:1fr 1fr;gap:34px}
+.bt-sides ul{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;margin:0;padding:0;list-style:none}
+.bt-sides li{display:grid;grid-template-columns:44px 1fr;align-items:center;gap:0 8px;font-size:15px;line-height:1.1}
+.bt-sides li img{grid-row:span 2;width:44px;height:44px;object-fit:contain}
+.bt-sides li span{display:grid}.bt-sides li small{color:#5a3f1a;font-size:14px}
+.bt-sides li .bt-bar{grid-column:2}
+.bt-sides li.dead img,.bt-sides li.captured img{filter:grayscale(1);opacity:.45}.bt-sides li.dead small{color:#a3240f}
+.bt-help{width:760px}.bt-help p{margin:10px 0 0;font-size:18px;line-height:1.25}.bt-ours{padding-top:8px;border-top:1px solid #8a6a3a88}
+.bt-ask{width:520px;text-align:center}.bt-ask p{font-size:19px}
+
+/* Лист диспозиции */
+.st{display:grid;place-items:center;background:#23130a url(art/shell/wood.webp) 50%/cover}
+.st-sheet{width:1400px;height:868px;padding:16px 26px 14px;display:flex;flex-direction:column}
+.st-sheet h1{font-size:38px}.st-lead{margin:4px 0 10px;text-align:center;color:#5a3f1a}
+.st-cols{flex:1;display:grid;grid-template-columns:318px 1fr 318px;gap:18px;min-height:0}
+.st-side,.st-pool{display:flex;flex-direction:column;gap:8px;min-height:0;padding:10px 12px;border-radius:3px;box-shadow:inset 0 0 0 1px #8a6a3a88;cursor:pointer}
+.st-pool{cursor:default}
+.st-side.active{box-shadow:inset 0 0 0 3px #c8922f,0 0 14px #c8922f66;background:#fff6d640}
+.st h3 small{font:500 15px Alegreya,serif;color:#5a3f1a}
+.st-chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.st-chips>span{color:#5a3f1a}
+.st-chip{height:34px;padding:0 12px;border:0;border-radius:17px;background:#fff8e2;box-shadow:inset 0 0 0 1px #9a7a44;font-size:16px}
+.st-chip.on{background:#6d1d12;box-shadow:none;color:#ffe9c0;font-weight:700}
+.st-flag{width:36px;height:26px;padding:0;border:0;border-radius:2px;background:var(--c);box-shadow:0 0 0 1px #2b1a0b;opacity:.55}
+.st-flag img{display:block;width:100%;height:100%;object-fit:cover}
+.st-flag.on{opacity:1;box-shadow:0 0 0 1px #2b1a0b,0 0 0 4px #c8922f}
+.st-medal{width:22px;height:22px;padding:0;border:0;border-radius:50%;background:#d9cba3;box-shadow:inset 0 0 0 1px #8a6a3a;font-size:14px;line-height:1}
+.st-medal.on{background:radial-gradient(circle at 35% 30%,#fff3b0,#d9a21f);box-shadow:inset 0 0 0 1px #6b4a08}.st-medal.zero{background:none}
+.st-roster{flex:1;display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:86px;gap:4px;align-content:start;min-height:0}
+.st-roster p{grid-column:1/-1;margin:20px 6px;color:#5a3f1a;text-align:center}
+.st-unit{position:relative;display:grid;grid-template-rows:1fr auto;justify-items:center;min-width:0;padding:2px 2px 3px;border:0;border-radius:3px;background:none;line-height:1}
+.st-unit img{width:100%;height:100%;min-height:0;object-fit:contain;filter:drop-shadow(0 2px 2px #0005)}
+.st-unit b{max-width:100%;overflow:hidden;font-size:12.500px;font-weight:700;white-space:nowrap;text-overflow:ellipsis}
+.st-unit small{font-size:12.500px;color:#5a3f1a}
+.st-unit:hover{background:#fff6d6aa;box-shadow:inset 0 0 0 1px #c8922f}
+.st-roster .st-unit:hover::after{content:"×";position:absolute;right:3px;top:1px;color:#a3240f;font:700 20px/1 serif}
+.st-pool{gap:4px}
+.st-era{display:grid;grid-template-columns:74px repeat(8,1fr);gap:2px;height:118px}
+.st-era>i{align-self:center;font:700 16px/1.05 var(--sc);color:#5a3f1a}
+.st-era .st-unit{grid-template-rows:76px auto auto;height:118px}
+.st-era .st-unit img,.st-roster .st-unit img{height:100%}
+.st-roster .st-unit{grid-template-rows:64px auto}
+.st-field{display:flex;flex-wrap:wrap;align-items:center;gap:8px 22px;margin-top:10px}
+.st-go{margin-left:auto;min-width:230px;height:56px;font-size:25px}

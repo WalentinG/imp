@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        package: [worlds, bots, sketch, gridtools]
+        package: [worlds, bots, sketch, gridtools, battle]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
