@@ -4,7 +4,7 @@ import { createGame, loadGame, resolveTurn, saveGame, seenBy, type Game, type Ga
 import { POLITICS, playing, type PoliticsState } from '@imp/rules/modules/politics';
 import { makeWorld, type World } from '@imp/worlds';
 import { NO_STUDY, autoPlan, studied, type Study } from './autoStudy.ts';
-import { homeForces, nextAsleep } from './forceSleep.ts';
+import { firstAsleep, homeForces, nextAsleep } from './forceSleep.ts';
 import { seenOf } from './draft.ts';
 import { fitted } from './economyLimits.ts';
 import { filled } from './holdFill.ts';
@@ -56,7 +56,7 @@ export function findWorld(number: number): Found {
 export function begin({ number, made }: Found, me: PowerId): Party {
   if (!made.options.powers.includes(me)) throw new Error(`В мире ${number} нет державы ${me}`);
   const game = createGame(made.grid, made.options, made.seed);
-  return { game, me, world: number, events: [], draft: [], resting: [], asleep: homeForces(game, me), rhythm: [], study: NO_STUDY, resigned: false };
+  return { game, me, world: number, events: [], draft: [], resting: [], asleep: firstAsleep(game, me), rhythm: [], study: NO_STUDY, resigned: false };
 }
 
 export const politics = (game: Game): PoliticsState => game.state.modules[POLITICS] as PoliticsState;

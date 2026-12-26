@@ -16,6 +16,12 @@ export function homeForces({ board, state }: Game, me: PowerId): string[] {
   ];
 }
 
+/** Кто спит в первом ходу: только полки. Корабли в порту ждут приказа, чтобы игрок сразу отправил их в море. */
+export function firstAsleep(game: Game, me: PowerId): string[] {
+  const ships = new Set((game.state.modules[NAVY] as NavyState).ships.map(({ id }) => id));
+  return homeForces(game, me).filter((id) => !ships.has(id));
+}
+
 const ordered = (orders: readonly Order[]): Set<string> =>
   new Set(orders.filter((o) => !isStance(o)).flatMap((o) => [...(Array.isArray(o.regiments) ? (o.regiments as string[]) : []), ...(Array.isArray(o.ships) ? (o.ships as string[]) : [])]));
 

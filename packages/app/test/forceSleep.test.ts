@@ -32,8 +32,17 @@ test('Сон войск: полки в столице и корабли в её 
   const party = start();
   assert.ok(ships(party).length > 0, 'в мире 1 у Голландии есть корабли');
   assert.deepEqual(homeForces(party.game, ME).sort(), [...home, ...ships(party)].sort());
+});
+
+test('Сон войск: в первый ход спят только полки, корабли ждут приказа; со второго корабли в порту спят', () => {
   const first = begin(findWorld(1), ME);
-  assert.deepEqual([...first.asleep].sort(), homeForces(first.game, ME).sort(), 'с начала партии дома все спят');
+  const fleet = ships(first);
+  assert.ok(fleet.length > 0);
+  assert.deepEqual([...first.asleep].sort(), homeForces(first.game, ME).filter((id) => !fleet.includes(id)).sort());
+  const waits = forceStops(first.game, ME).flatMap((s) => waitingAt(s, first.draft, new Set(first.asleep)));
+  assert.ok(fleet.every((id) => waits.includes(id)));
+  const second = endTurn(first, []);
+  assert.ok(ships(second).every((id) => second.asleep.includes(id)));
 });
 
 test('Сон войск: спящих очередь не предлагает, и сон держится из хода в ход, пока не дан приказ', () => {
