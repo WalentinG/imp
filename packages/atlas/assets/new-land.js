@@ -55,6 +55,39 @@ function createLandscape(grid,sprites,S){
   if(theme.profiles)return sprites['nw-'+choice]
   return sprites['nw-'+theme.mountain+'-'+choice]
  }
+ // Sample the same continuous field across staggered cell boundaries.
+ // Keep the original anchors and let placement own river and crop clearance.
+ function tropical(o,theme,n,original){
+  const [x,y]=o.cell,L=grid.cellSize??128,u=o.x/L,v=o.y/L
+  const andes=theme===LAND_THEMES.south
+  let forest=0,coast=0,rock=0,total=0
+  for(const [i,j] of [[x,y],...neighbors(x,y)]){
+   const c=grid.cells[j]?.[i]
+   if(!c)continue
+   const d=Math.hypot(i+shift(j)+.5-u,j+.5-v)
+   const t=smooth(clamp(1-d/1.32))
+   total+=t
+   if(c==='F')forest+=t
+   if(c==='~')coast+=t
+   if(c==='M'||c==='b')rock+=t
+  }
+  total=total||1
+  const cover=forest/total,shore=coast/total,slope=rock/total
+  const patch=noise(u,v,1.36,734)+.36*noise(u,v,.52,735)
+  const grove=smooth(clamp(.34+.96*patch+shore*.8-slope*1.8-(andes ? .13 : 0)))
+  const roll=rand(Math.round(o.x),Math.round(o.y),741)
+  const palm=o.scale<.74&&roll<(.04+.72*grove)
+  const vigor=clamp(.24+.66*cover+.35*noise(u,v,.84,739)-.55*slope)
+  const width=palm?1.1+.65*grove+.24*vigor:
+   andes?1.02+.39*vigor:1.03+.46*vigor
+  // The first two jungle images have tall, open trunks. Reserve them for margins.
+  const set=palm?theme.understory:andes?'yunga':'jungle'
+  const sprite=set==='jungle'&&(cover>.48||n%5!==0)
+   ?sprites['nw-jungle-'+(3+n%4)]:pick(set,n)
+  if(!sprite)return {sprite:original}
+  const rim=1-.32*smooth(clamp(shore*2.2))-.13*(1-cover)
+  return {sprite,w:S*rim*Math.min(palm?1.08:1.39,o.scale*width)}
+ }
  function nature(o,original){
   const [x,y]=o.cell,id=province(x,y)
   const theme=LAND_THEMES[art.themes?.[id]??art.theme]
@@ -68,15 +101,12 @@ function createLandscape(grid,sprites,S){
    case 'tree':
     set=theme.forests?.[tribe]||theme.forest
     if(theme.autumn&&set==='woods'&&noise(x,y,2.3,32)+n%17/17>.41)set='autumn'
-    if(set===theme.forest&&theme.understory&&o.scale<.6&&n%4!==0)set=theme.understory
+    if(set===theme.forest&&theme.understory)return tropical(o,theme,n,original)
     break
    case 'shrub':case 'scrub':set=theme.scrub;break
   }
   const sprite=(o.kind==='peak'&&theme.peaks?peak(theme,x,y):pick(set,n))||original
-  if(theme.foothills&&o.kind==='tree'&&sprite!==original){
-   const scale=set==='palm'?1.58:1.27
-   return {sprite,w:o.scale*S*scale}
-  }
+
   if(set==='thorn'&&o.kind==='tree')return {sprite,w:o.scale*S*.77}
   if(o.kind==='peak'&&sprite!==original){
    const width=theme.peakWidth??1
