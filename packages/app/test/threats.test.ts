@@ -9,7 +9,7 @@ import { POLITICS, capitalOf, type PoliticsState } from '@imp/rules/modules/poli
 import { idleSpots } from '../src/idleSpots.ts';
 import { begin, type Party } from '../src/party.ts';
 import { arrivals, fateWord, threatForce, threats } from '../src/threats.ts';
-import { stagesOf } from '../src/threatScene.ts';
+import { lettersOf } from '../src/threatWords.ts';
 import { march } from '../src/forceOrders.ts';
 import { findWorld } from './world.ts';
 
@@ -37,7 +37,9 @@ test('враг у границы: область без полков не уст
   assert.deepEqual([bare.near, bare.ours, bare.falls], [2, 0, true]);
   assert.equal(threatForce(bare), 'Испания: у границы 2 полка');
   assert.deepEqual([bare.army, bare.guard], [['guards', 'guards'], []]);
-  assert.equal(stagesOf([bare], [])[0]!.tone, 'doom');
+  const [letter] = lettersOf([bare], []);
+  assert.match(letter!.text, /^У самой границы стоят полки Испании, числом два\. Напасть могут уже этим ходом\. В городе ни одного нашего полка, /);
+  assert.deepEqual([letter!.verdict, letter!.grave], ['Если ударят, города нам не удержать!', true]);
   const held = withGame(warring(near), army(troop(FOE, next, 1), ...[1, 2, 3, 4, 5].map((n) => troop(calm.me, weak, n))));
   assert.equal(row(held)!.falls, false);
   assert.deepEqual([fateWord(bare), fateWord(row(held)!), fateWord({ risk: 40 })], ['Не устоит', 'Устоит', 'Может пасть']); // Ч17
@@ -61,6 +63,7 @@ test('десант: считаются полки из портов врага, 
   const threat = row(fleet, to)!;
   assert.equal(threat.falls, true);
   assert.equal(threatForce(threat), `Испания: с моря до ${threat.landing!.room} полков`);
+  assert.match(lettersOf([threat], [])[0]!.text, /^У берега брос(ил|или) якорь корабл(ь|и) Испании.* может быть до \S+ полков\./);
   assert.equal(row(withGame(fleet, army()), to)!.falls, false);
 });
 
