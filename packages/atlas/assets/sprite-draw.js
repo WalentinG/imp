@@ -56,14 +56,12 @@ glade.width=glade.height=96;
  g.addColorStop(0,LEAF);g.addColorStop(1,LEAF+'00');c.fillStyle=g;c.fillRect(0,0,96,96)
 }
 function treeShade(s,u,v,w,h,ax,ay,light,crowd){
- const share=a=>1-(1-a)**(1/crowd),reach=s.reach??REACH.tree;
- ctx.save();ctx.translate(u,v);
+ const share=a=>1-(1-a)**(1/crowd),before=ctx.globalAlpha;
  ctx.globalAlpha=share(.42*clamp(light,.6,1.12));
- ctx.save();ctx.transform(1,0,-reach,-reach*SUN.y/SUN.x*live.K,0,0);
- ctx.drawImage(silhouette(s,LEAF),-w*(ax+5/86),-h*(ay+5/86),w*96/86,h*96/86);ctx.restore();
+ slant(silhouette(s,LEAF),s.reach??REACH.tree,u,v,w,h,ax,ay);
  ctx.globalAlpha=share(.5);
- ctx.drawImage(glade,-w*.52,-h*.2,w*1.14,h*.36);
- ctx.restore()
+ ctx.drawImage(glade,u-w*.52,v-h*.2,w*1.14,h*.36);
+ ctx.globalAlpha=before
 }
 const REACH={town:.32,tree:.54,herd:.69,unit:.68,building:.44};
 function silhouette(s,color){
@@ -81,23 +79,38 @@ function silhouette(s,color){
  }
  return silhouettes.get(s)
 }
+// Силуэт, положенный на землю от солнца: наклон запечён в картинку заранее, и на кадр уходит один drawImage
+// без save и transform. Наклон берётся ступенями по 1/200 — тень сдвигается меньше чем на точку экрана.
+const slanted=new WeakMap(),HIGH=48;
+function slant(shape,reach,u,v,w,h,ax,ay){
+ const lean=Math.round(reach*h/w*200),k=lean/200,drop=reach*SUN.y/SUN.x*live.K;
+ let tiles=slanted.get(shape);
+ if(!tiles)slanted.set(shape,tiles=new Map());
+ let tile=tiles.get(lean);
+ if(!tile){
+  if(tiles.size>=64)tiles.delete(tiles.keys().next().value);
+  tile=document.createElement('canvas');
+  tile.width=Math.ceil(96*(1+k));tile.height=HIGH;
+  const c=tile.getContext('2d'),a=tile.width/(96*(1+k));
+  c.setTransform(a,0,-a*k,-HIGH/96,a*96*k,HIGH);c.drawImage(shape,0,0);
+  tiles.set(lean,tile)
+ }
+ // Низ силуэта лежит точно, вся неточность ступени — у вершины тени.
+ const wide=w*96/86,tall=h*96/86,low=tall-h*(ay+5/86);
+ ctx.drawImage(tile,u-w*(ax+5/86)-k*w/h*low,v-drop*low,wide*(1+k),drop*tall)
+}
 function castShadow(s,u,v,w,h,ax,ay,light){
- const {K}=live;
  const kind=s.cast;
  if(!kind)return;
- const herd=kind==='herd',unit=kind==='unit',field=kind==='field';
- ctx.save();
- ctx.translate(u,v);
- if(field){
+ const herd=kind==='herd',unit=kind==='unit',before=ctx.globalAlpha;
+ if(kind==='field'){
   ctx.globalAlpha=.55;
-  ctx.translate(w*.029,h*.065)
+  ctx.drawImage(silhouette(s,'#10100b'),u+w*.029-w*(ax+5/86),v+h*.065-h*(ay+5/86),w*96/86,h*96/86)
  }else{
-  const reach=s.reach??REACH[kind];
   ctx.globalAlpha=(herd?.60:.49)*clamp(light,.47,1.12);
-  ctx.transform(1,0,-reach,-reach*SUN.y/SUN.x*K,0,0)
+  slant(silhouette(s,'#10100b'),s.reach??REACH[kind],u,v,w,h,ax,ay)
  }
- ctx.drawImage(silhouette(s,'#10100b'),-w*(ax+5/86),-h*(ay+5/86),w*96/86,h*96/86);
- ctx.restore();
+ ctx.globalAlpha=before;
  if(herd||unit){
   ctx.globalAlpha=.88;
   ctx.drawImage(shadow,u-w*.49,v-h*.12,w*1.07,h*.26);

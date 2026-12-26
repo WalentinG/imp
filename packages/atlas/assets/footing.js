@@ -58,7 +58,7 @@ function draw(rows,visible){
   const u=(row.left+row.right)/2,v=row.base-.5
   if(!visible(u,v))continue
   const {bare,soil}=strip(row)
-  ctx.save();ctx.globalCompositeOperation='destination-out';put(bare,u,v);ctx.restore()
+  ctx.globalCompositeOperation='destination-out';put(bare,u,v);ctx.globalCompositeOperation='source-over'
   put(soil,u,v)
   for(const site of row.sites){
    const {u,v,w,sprite:s,light}=site,h=w*s.image.height/s.image.width
