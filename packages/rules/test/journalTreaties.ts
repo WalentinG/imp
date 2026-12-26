@@ -8,8 +8,8 @@ import { neighbours } from './neighbours.ts';
 import { SIX } from './six.ts';
 import { ally, defender } from './sworn.ts';
 
-/** Номера партий; до У30 (22.12.2026) — 1, 2 и 3: присоединение и заступничество бывают не в каждой. */
-export const SEEDS = [2, 3, 11] as const;
+/** Номера партий; до 26.12.2026 (Г2: свои отряды стоят вместе) — 2, 3 и 11, до У30 (22.12.2026) — 1, 2 и 3: присоединение и заступничество бывают не в каждой. */
+export const SEEDS = [2, 3, 13] as const;
 
 /** Каждая вторая держава — заступник, остальные — воины. */
 export const DEFENDERS: readonly string[] = SIX.filter((_, i) => i % 2 === 1);
@@ -48,7 +48,7 @@ export function pacts({ turns }: War): string {
   ].join('\n');
 }
 
-/** Журнал партий 2, 3 и 11 текстом: его печатает `npm run journal:treaties` и сверяет приёмка. */
+/** Журнал партий текстом: его печатает `npm run journal:treaties` и сверяет приёмка. */
 export const treatiesJournal = (wars: readonly War[]): string => wars.map((war, i) => `Партия ${SEEDS[i]}\n${war.text}\n  Итог\n${pacts(war)}\n${tally(war)}\n`).join('\n');
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) console.log(treatiesJournal(SEEDS.map((seed) => playTreaties(seed))));

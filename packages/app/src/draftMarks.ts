@@ -1,6 +1,5 @@
 // Приказы черновика на карте: кто где встанет, что начнёт строить, каким значком. Партию они не меняют. DOM здесь нет.
 import type { Game, Order, PowerId } from '@imp/rules';
-import { cellAt } from '@imp/rules/board';
 import { ARMY, type ArmyState } from '@imp/rules/modules/army';
 import { CIVILIANS, type CiviliansState, type Unit } from '@imp/rules/modules/civilians';
 import { NAVY, seaCell, type NavyState, type Ship } from '@imp/rules/modules/navy';
@@ -23,7 +22,7 @@ export interface Mark {
   readonly names: readonly string[];
   /** Куда нацелен приказ, если отряд туда не идёт: берег высадки. */
   readonly goal?: Point;
-  /** Дальний конец участка дороги: инженер встаёт туда, если клетка свободна (Г20а). */
+  /** Дальний конец участка дороги: инженер встаёт туда (Г20а). */
   readonly road?: Point;
   /** Стройка на клетке `to`: вид, как в снимке движка, и срок. */
   readonly work?: { readonly kind: string; readonly turns: number };
@@ -51,10 +50,8 @@ export function draftMarks(seen: Game, me: PowerId, draft: Draft): Mark[] {
     const mark = { from, to: aim, sign: order.order, key: 'unit' as const, names: [unit.id], who: { owner: me, kind: unit.kind } };
     const kind = WORKS[order.order];
     const work = kind && { kind, turns: specOf(seen, order)?.turns ?? 1 };
-    // Г20а, Ж5: инженер и путеец встают на дальний конец участка, если там нет своего отряда.
-    const section = order.order === 'road' || order.order === 'rail';
-    const taken = section && units.some((u) => u.power === me && u.cell === cellAt(board, aim.x, aim.y)?.id);
-    return { ...mark, ...(taken && { to: from }), ...(order.order === 'road' && { road: aim }), ...(work && { work }) };
+    // Г20а, Ж5: инженер и путеец встают на дальний конец участка — это и есть `to`.
+    return { ...mark, ...(order.order === 'road' && { road: aim }), ...(work && { work }) };
   };
   /** Один приказ полкам или кораблям из разных мест — отметка на каждое место. */
   const ofForces = <T extends { id: string }>(order: Order, key: Key, all: readonly T[], from: (item: T) => Point | null, to: (item: T) => Point | null, goal?: Point | null): Mark[] => {

@@ -1,4 +1,4 @@
-// Приёмка части 8г: шесть воинов с флотом на островах, 150 ходов, партии 2, 3 и 4 («Свод правил — флот», раздел 11). Журнал — npm run journal:sea.
+// Приёмка части 8г: шесть воинов с флотом на островах, 150 ходов, партии 2, 4 и 5 («Свод правил — флот», раздел 11). Журнал — npm run journal:sea.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { loadGame, saveGame } from '../src/index.ts';

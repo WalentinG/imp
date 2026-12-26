@@ -11,8 +11,8 @@ import { islands } from './islands.ts';
 import { TURNS, playWar, tally, type War } from './journalWar.ts';
 import { said } from './lands.ts';
 
-/** Номера партий; до У30 (22.12.2026) — 1, 2 и 3: перехват бывает не в каждой. */
-export const SEEDS = [2, 3, 4] as const;
+/** Номера партий; до 26.12.2026 (Г2: свои отряды стоят вместе) — 2, 3 и 4, до У30 (22.12.2026) — 1, 2 и 3: перехват и бой бывают не в каждой. */
+export const SEEDS = [2, 4, 5] as const;
 
 const total = (goods: Bundle): number => GOODS.reduce((sum, good) => sum + (goods[good] ?? 0), 0);
 const count = <T,>(list: readonly T[], test: (x: T) => boolean): number => list.filter(test).length;
@@ -59,7 +59,7 @@ export function fleetTally({ turns, games }: War): string {
   ].join('\n');
 }
 
-/** Журнал партий 1, 2 и 3 текстом: его печатает `npm run journal:sea` и сверяет приёмка. */
+/** Журнал партий текстом: его печатает `npm run journal:sea` и сверяет приёмка. */
 export const seaJournal = (wars: readonly War[]): string => wars.map((war, i) => `Партия ${SEEDS[i]}\n${war.text}\n  Итог\n${fleetTally(war)}\n${tally(war)}\n`).join('\n');
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) console.log(seaJournal(SEEDS.map((seed) => playSea(seed))));

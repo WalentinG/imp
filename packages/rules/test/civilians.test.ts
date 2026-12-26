@@ -100,14 +100,22 @@ test('Г1: в начале у державы строитель, инженер 
   assert.equal(unit(game, ENGINEER)!.cell, at(game, 4, 4));
 });
 
-test('Г2: на клетке один гражданский отряд', () => {
+test('Г2: свои отряды стоят на одной клетке вместе, а работает на ней один; дорога с клетки стройке не мешает', () => {
   const game = solo();
   assert.equal(new Set(civ(game).units.map((u) => u.cell)).size, 3);
-  assert.equal(reason(game, cmd('move', BUILDER, 4, 4)), 'клетка занята');
+  assert.equal(reason(game, cmd('move', BUILDER, 4, 4)), null);
   const result = resolveTurn(game, [cmd('move', BUILDER, 4, 3), cmd('move', EXPLORER, 4, 3)]);
   assert.equal(unit(result.game, BUILDER)!.cell, at(game, 4, 3));
-  assert.equal(unit(result.game, EXPLORER)!.cell, at(game, 5, 4));
-  assert.deepEqual(result.events.find((e) => e.type === 'civilians/orderDropped')!.data, { order: cmd('move', EXPLORER, 4, 3), reason: 'клетка занята' });
+  assert.equal(unit(result.game, EXPLORER)!.cell, at(game, 4, 3));
+  assert.equal(result.events.some((e) => e.type === 'civilians/orderDropped'), false);
+  // Строитель поднимает пашню два хода; инженер приходит к нему и ведёт дорогу дальше, не дожидаясь.
+  const met = turn(game, [cmd('improve', BUILDER, 5, 3), cmd('move', ENGINEER, 5, 3)]);
+  assert.deepEqual([unit(met, BUILDER)!.cell, unit(met, ENGINEER)!.cell], [at(game, 5, 3), at(game, 5, 3)]);
+  assert.equal(civ(met).works.length, 1);
+  assert.equal(reason(met, cmd('port', ENGINEER)), 'здесь уже строят');
+  const led = turn(met, [cmd('road', ENGINEER, 4, 3)]);
+  assert.deepEqual([civ(led).roads.length, unit(led, ENGINEER)!.cell], [1, at(game, 4, 3)]);
+  assert.equal(levelOf(civ(led), at(game, 5, 3)), levelOf(civ(game), at(game, 5, 3)) + 1);
 });
 
 test('Г3: отряд не ест; новый покупается за деньги и бумагу и появляется на следующий ход', () => {
@@ -232,14 +240,16 @@ test('Г15: улучшение и разведка на другой клетк�
   assert.equal(reason(game, cmd('prospect', EXPLORER, 5, 3)), 'не клетка руды');
   assert.equal(reason(game, cmd('improve', BUILDER, 99, 99)), 'нет такой клетки');
   const engineer = game.board.cells[unit(game, ENGINEER)!.cell]!;
-  assert.equal(reason(game, cmd('improve', BUILDER, engineer.x, engineer.y)), 'клетка занята');
+  assert.notEqual(reason(game, cmd('improve', BUILDER, engineer.x, engineer.y)), 'клетка занята');
 });
 
 test('Г15: двое своих на одну клетку — работает первый, второй получает отказ; без x, y работа идёт на месте', () => {
   const game = solo();
-  const both = resolveTurn(game, [cmd('move', ENGINEER, 5, 3), cmd('improve', BUILDER, 5, 3)]);
+  const second = { ...unit(game, BUILDER)!, id: 'portugal-builder-2' };
+  const pair = patch(game, 'civilians', { ...civ(game), units: [...civ(game).units, second] });
+  const both = resolveTurn(pair, [cmd('improve', second.id, 5, 3), cmd('improve', BUILDER, 5, 3)]);
   const dropped = both.events.filter((e) => e.type === 'civilians/orderDropped').map((e) => (e.data as { reason: string }).reason);
-  assert.deepEqual(dropped, ['клетка занята']);
+  assert.deepEqual(dropped, ['здесь уже работает другой отряд']);
   assert.equal(unit(both.game, BUILDER)!.cell, unit(game, BUILDER)!.cell);
   const there = turn(game, [cmd('move', BUILDER, 5, 3)]);
   assert.deepEqual(civ(turn(there, [cmd('improve', BUILDER, 5, 3)])), civ(turn(there, [cmd('improve', BUILDER)])));
@@ -267,13 +277,14 @@ test('Г20: инженер строит дорогу из своей клетк�
   }
 });
 
-test('Г20а: достроив дорогу, инженер переходит на её дальний конец, если там нет своего отряда', () => {
+test('Г20а: достроив дорогу, инженер переходит на её дальний конец, даже если там свой отряд', () => {
   const game = solo();
   const done = turn(game, [cmd('road', ENGINEER, 4, 3)]);
   assert.equal(unit(done, ENGINEER)!.cell, at(game, 4, 3));
-  // Строитель в тот же ход встал на дальний конец: дорога лежит, инженер остался.
+  // Строитель в тот же ход встал на дальний конец: инженер приходит к нему.
   const met = turn(game, [cmd('road', ENGINEER, 4, 3), cmd('move', BUILDER, 4, 3)]);
-  assert.deepEqual([civ(met).roads.length, unit(met, ENGINEER)!.cell], [1, at(game, 4, 4)]);
+  assert.deepEqual([civ(met).roads.length, unit(met, ENGINEER)!.cell, unit(met, BUILDER)!.cell], [1, at(game, 4, 3), at(game, 4, 3)]);
+  assert.equal(reason(met, cmd('move', ENGINEER, 4, 4)), null); // назад по готовой дороге — просто переход
   // Через горы стройка идёт три хода, и всё это время инженер стоит на своей клетке.
   let hard = turn(game, [cmd('move', ENGINEER, 5, 3)]);
   hard = turn(hard, [cmd('road', ENGINEER, 6, 4)]);

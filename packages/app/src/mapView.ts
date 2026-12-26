@@ -41,7 +41,7 @@ export interface MapView {
 }
 
 /** `covers` — что лежит поверх карты: под ним клетку не видно. */
-export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chosen) => void, covers: () => readonly HTMLElement[]): MapView {
+export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chosen, far?: boolean) => void, covers: () => readonly HTMLElement[]): MapView {
   let map: AtlasMap | null = null;
   let last: { game: Game; me: PowerId } | null = null;
   /** Приказы, которые видно на карте, и снимок без них. */
@@ -254,6 +254,11 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
     const here = ship?.owner === me ? [{ ...ship, kind: 'fleet' }] : [...shown.units, ...shown.armies.map((a) => ({ ...a, kind: 'army' }))].filter((u) => u.owner === me && u.x === x && u.y === y);
     return here.find((c) => !taken(c)) ?? null;
   };
+  /** На клетке свой отряд, и он нарисован знаком, а не фигурой. */
+  const farAt = (x: number, y: number): boolean => {
+    const at = shown?.units.find((u) => u.owner === last?.me && u.x === x && u.y === y);
+    return !!at && map?.foot(at)?.flat === false;
+  };
   /** Курсор на выбранном: на его фигуре, корабле или клетке. */
   const selfAt = (under: Spot): Chosen | null => {
     const { chosen } = marks;
@@ -283,8 +288,8 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
   /** Значки у курсора: ответ клетки считается один раз, пока не сменились клетка и отметки. */
   let aimed: { key: string; signs: readonly string[] } | null = null;
   const aimAt = (spot: Spot): readonly string[] => {
-    const key = JSON.stringify([spot.x, spot.y, spot.ship, spot.who]);
-    if (aimed?.key !== key) aimed = { key, signs: marks.aim?.(spot) ?? [] };
+    const key = JSON.stringify([spot.x, spot.y, spot.ship, spot.who, farAt(spot.x, spot.y)]);
+    if (aimed?.key !== key) aimed = { key, signs: marks.aim?.({ ...spot, far: farAt(spot.x, spot.y) }) ?? [] };
     return aimed.signs;
   };
   const showBoard = (on: AtlasMap, board: MapBoard, of: { game: Game; me: PowerId }): void => {
@@ -296,11 +301,11 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
   const ride = (on: AtlasMap, before: readonly Mark[]): void => {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const known = new Set(before.map((m) => `${m.names}:${m.to.x},${m.to.y}`));
-    for (const { from, to, key, names } of planned) {
+    for (const { from, to, key, names, who } of planned) {
       if (known.has(`${names}:${to.x},${to.y}`) || (from.x === to.x && from.y === to.y)) continue;
       // Корабль обходит сушу, а прямой путь шёл бы через неё: он просто встаёт на новое место.
       if (key === 'ships') continue;
-      const kind = key === 'regiments' ? 'army' : shown!.units.find((u) => 'ordered' in u && u.x === to.x && u.y === to.y)?.kind;
+      const kind = key === 'regiments' ? 'army' : who?.kind;
       const at = kind && { ...to, owner: last!.me, kind };
       const [start, end] = at ? [on.ghost(at, from, { grow: 1, glow: false }), on.foot(at)] : [null, null];
       if (!start || !end) continue;
@@ -340,7 +345,7 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
     say('Загружаю карту: 11 МБ, один раз…');
     const tap = ({ x, y, ship, who }: Spot): void => {
       const before = calls;
-      onCell(x, y, ship && ship.owner === last?.me ? ship : undefined, who ?? undefined);
+      onCell(x, y, ship && ship.owner === last?.me ? ship : undefined, who ?? undefined, farAt(x, y));
       // Карточка могла вырасти и закрыть клетку. Очередь уже увела карту к следующему — не возвращать.
       if (calls === before) focus(who?.x ?? x, who?.y ?? y, true);
     };

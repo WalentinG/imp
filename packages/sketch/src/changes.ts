@@ -38,8 +38,8 @@ export function applyChange(world: World, change: Change): void {
     case 'army': b.armies = put(b.armies, c.x, c.y, c.owner, c.size > 0 ? { x: c.x, y: c.y, owner: c.owner, size: c.size } : null); break;
     case 'fleet': b.fleets = put(b.fleets, c.x, c.y, c.owner, c.size > 0 ? { x: c.x, y: c.y, owner: c.owner, size: c.size } : null); break;
     case 'deposit': set(b.deposits, `${c.x},${c.y}`, c.kind); break;
-    case 'unit': b.units = put(b.units, c.x, c.y, c.owner, c.kind ? { x: c.x, y: c.y, owner: c.owner, kind: c.kind } : null); break;
-    case 'work': b.works = b.works.filter((work) => work.x !== c.x || work.y !== c.y).concat(c.turnsLeft > 0 ? [{ x: c.x, y: c.y, kind: c.kind, turnsLeft: c.turnsLeft }] : []); break;
+    case 'unit': b.units = c.kind ? [...b.units, { x: c.x, y: c.y, owner: c.owner, kind: c.kind }] : put(b.units, c.x, c.y, c.owner, null); break;
+    case 'work': b.works = c.turnsLeft > 0 ? [...b.works, { x: c.x, y: c.y, kind: c.kind, turnsLeft: c.turnsLeft }] : b.works.filter((work) => work.x !== c.x || work.y !== c.y); break;
     default: break;
   }
 }

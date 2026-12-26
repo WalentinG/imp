@@ -21,6 +21,8 @@ export interface Spot extends Cell {
   readonly ship?: Chosen | null;
   /** Отряд или полк (`army`), в чью фигуру попали: она бывает нарисована и над соседней клеткой. */
   readonly who?: Chosen | null;
+  /** Карта отдалена: вместо фигур знаки, и касание клетки со своим отрядом — это касание отряда. */
+  readonly far?: boolean;
 }
 
 /** Кого выбрали: вид отряда, `army` — полки, `fleet` — флот. */

@@ -84,16 +84,16 @@ test('Ж4: участок стоит 1 доску и 1 сталь и готов 
   assert.deepEqual([shelf(both.game).steel, civ(both.game).rails.length], [9, 1]);
 });
 
-test('Ж5: закончив участок, путеец переходит на его дальний конец, если там никого нет; дальше — по новому приказу', () => {
+test('Ж5: закончив участок, путеец переходит на его дальний конец, даже если там свой отряд; дальше — по новому приказу', () => {
   const game = crew(4, 3);
   const laid = turn(game, [cmd('rail', RAILMAN, 5, 2)]);
   assert.equal(unit(laid, RAILMAN)!.cell, at(game, 5, 2));
   assert.equal(civ(turn(laid)).rails.length, 1); // без приказа стоит
   const next = turn(laid, [cmd('rail', RAILMAN, 5, 1)]);
   assert.deepEqual([civ(next).rails.length, unit(next, RAILMAN)!.cell], [2, at(game, 5, 1)]);
-  // Инженер в тот же ход занял дальний конец: рельсы лежат, путеец остался.
+  // Инженер в тот же ход встал на дальний конец: путеец приходит к нему.
   const met = turn(game, [cmd('rail', RAILMAN, 5, 2), cmd('move', ENGINEER, 5, 2)]);
-  assert.deepEqual([civ(met).rails.length, unit(met, RAILMAN)!.cell], [1, at(game, 4, 3)]);
+  assert.deepEqual([civ(met).rails.length, unit(met, RAILMAN)!.cell], [1, at(game, 5, 2)]);
 });
 
 const link = (game: Game, x: number, y: number) => links(game.board, pol(game), civ(game), tec(game), 'portugal').get(at(game, x, y))!;

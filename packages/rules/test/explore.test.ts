@@ -110,15 +110,15 @@ test('Й11: на скрытую клетку отряд не послать; ч�
   assert.equal(unit(turn(home, [cmd('move', EXPLORER, 4, 4)]), EXPLORER)!.cell, at(start, 4, 4));
 });
 
-test('Й27: на клетке один отряд от каждой державы, чужой не мешает', () => {
+test('Й27: на клетке стоят отряды разных держав и свои вместе', () => {
   const game = charted();
   const meet = resolveTurn(game, [cmd('move', EXPLORER, 4, 4), { ...cmd('move', SCOUT, 4, 4), power: 'spain' }]);
   assert.deepEqual(said(meet.events, 'civilians/orderDropped'), []);
   assert.deepEqual([EXPLORER, SCOUT].map((id) => unit(meet.game, id)!.cell), [at(game, 4, 4), at(game, 4, 4)]);
-  // Второй старатель своей державы на ту же клетку не встанет.
+  // И второй старатель своей державы встанет туда же.
   const second = { id: 'portugal-explorer-2', power: 'portugal', kind: 'explorer', cell: at(game, 1, 8), asleep: false };
   const more = patch(meet.game, 'civilians', { ...civ(meet.game), units: [...civ(meet.game).units, second] });
-  assert.equal(reason(more, cmd('move', second.id, 4, 4)), 'клетка занята');
+  assert.equal(reason(more, cmd('move', second.id, 4, 4)), null);
 });
 
 test('Й28: нельзя больше стоять — старатель возвращается домой; на захваченной земле гибнет', () => {

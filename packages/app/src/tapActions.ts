@@ -176,7 +176,7 @@ export function unitHints(seen: Game, unit: Unit): Hint[] {
     const goods = aims.get(cellOf(o));
     return goods ? { ...at, goods } : { ...at, far: true };
   };
-  const near = [...orders.map(hint), ...blockedNear(seen, unit)];
+  const near = [...orders.map(hint), ...blockedNear(seen, unit), ...stepsNear(seen, unit)];
   // Г21: дальние берега под порт — якорем, чтобы было видно, куда вести инженера.
   const shores = portSpots(seen, unit).map(({ step, short }) => ({ x: Number(step.x), y: Number(step.y), ...(short ? { sign: 'no:port', far: true } : { sign: 'port' }) }))
     .filter((o) => !near.some((h) => h.x === o.x && h.y === o.y));
@@ -190,6 +190,16 @@ function blockedNear(seen: Game, unit: Unit): Hint[] {
   return cells[unit.cell]!.neighbors.map((id) => cells[id]!).filter((c) => c.terrain && !c.terrain.water).flatMap(({ x, y }) => {
     const work = workAt(seen, unit, x, y);
     return !work.verdict.ok && work.verdict.reason === SHORT ? [{ x, y, sign: `no:${signOf(seen, unit, work.order)}`, far: true }] : [];
+  });
+}
+
+/** Соседние клетки, куда дорога или рельсы уже лежат: инженер и путеец туда просто идут, даже если там стоит свой отряд. */
+function stepsNear(seen: Game, unit: Unit): Hint[] {
+  if (unit.kind !== 'engineer' && unit.kind !== 'railBuilder') return [];
+  const { cells } = seen.board;
+  return cells[unit.cell]!.neighbors.map((id) => cells[id]!).flatMap(({ x, y }) => {
+    const [only, ...more] = unitAnswer(seen, unit, x, y)?.acts ?? [];
+    return only?.sign === 'sign:move' && !more.length ? [{ x, y, sign: 'move', far: true }] : [];
   });
 }
 

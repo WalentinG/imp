@@ -71,7 +71,7 @@ export interface CardActions {
 export interface CellCard {
   readonly root: HTMLElement;
   /** `ship` — коснулись своего корабля: он нарисован рядом со своей клеткой; `who` — фигуры отряда или полка, она заходит на соседние. Касание клетки на карте: приказ выбранному отряду, выбор отряда или сведения о клетке. */
-  pick(x: number, y: number, ship?: Point, who?: Chosen): void;
+  pick(x: number, y: number, ship?: Point, who?: Chosen, far?: boolean): void;
   /** Только показать клетку: выбор отряда снимается, приказа не будет. */
   look(x: number, y: number): void;
   /** Выбрать свой отряд этого вида — сперва ждущего приказа — и поставить карту на нём; нет такого — ничего. */
@@ -448,8 +448,11 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     actions.waiting(ready().length);
   }
 
+  /** Касание земли клетки, где стоит свой отряд, а не его фигуры: выбранный идёт туда же. Издали фигур нет, и такое касание выбирает отряд, если там не ждёт работа. */
+  const onGround = ({ x, y, who, far }: Spot, hinted: boolean, answer: Answer | null): boolean => (hinted || (!far && !!answer?.acts.length)) && !(who && who.x === x && who.y === y);
+
   /** Что сделает касание клетки — значки у курсора. Решает так же, как `pick`, но ничего не меняет: пусто — касание выберет отряд или ничего не прикажет. */
-  function aim({ x, y, ship, who }: Spot): string[] {
+  function aim({ x, y, ship, who, far }: Spot): string[] {
     const unit = unitOf(chosen);
     if (unit && idle(unit)) {
       const hinted = unitHints(seen, unit).some((h) => h.x === x && h.y === y);
@@ -457,8 +460,8 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
       // На фигуре: свой отряд выбирается, а сам выбранный отвечает работой своей клетки.
       if (body) return body.x === cellOf(unit).x && body.y === cellOf(unit).y && body.kind === unit.kind ? aimOf(unitAnswer(seen, unit, body.x, body.y, party.draft)) : [];
       const units = own().filter((u) => cellOf(u).x === x && cellOf(u).y === y);
-      const ground = hinted && !(who && who.x === x && who.y === y);
-      return !units.length || units.includes(unit) || ground ? aimOf(unitAnswer(seen, unit, x, y, party.draft)) : [];
+      const answer = unitAnswer(seen, unit, x, y, party.draft);
+      return !units.length || units.includes(unit) || onGround({ x, y, who, far }, hinted, answer) ? aimOf(answer) : [];
     }
     const go = unit ? null : going();
     if (!go) return [];
@@ -502,7 +505,7 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
 
   return {
     root,
-    pick(x, y, ship, who) {
+    pick(x, y, ship, who, far) {
       const unit = unitOf(chosen);
       const free = unit && idle(unit) ? unit : null;
       const go = going();
@@ -540,11 +543,13 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
         [troops, picked, armed] = [regiments.length ? 'regiments' : 'ships', at, !ownTown(cell.id)];
         return choose(undefined);
       }
-      const touched = body && mine && units.find((u) => u.kind === body.kind);
-      if (touched && unit?.kind !== touched.kind) return (play('tick'), choose(touched, null));
+      // Двое одного вида стоят вместе: касание фигуры берёт второго.
+      const kin = body && mine ? units.filter((u) => u.kind === body.kind) : [];
+      const touched = kin[(kin.findIndex((u) => u.id === chosen) + 1) % kin.length];
+      if (touched && touched.id !== chosen) return (play('tick'), choose(touched, null));
       const self = free && units.includes(free);
       // Земля клетки с работой — приказ, даже если там стоит свой отряд; его фигура — выбрать его.
-      const ground = hinted && !(who && who.x === x && who.y === y);
+      const ground = !body && onGround({ x, y, who, far }, hinted, answer);
       if (answer && (self || !units.length || go || ground)) return reply(answer, at);
       // Того же корабля или полка коснулись снова, а сказать нечего: выбор прежний.
       if (ship || (mine?.kind === 'army' && go)) return render();

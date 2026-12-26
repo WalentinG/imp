@@ -85,7 +85,7 @@ test('Часть 5: отказ называет причину, кнопка —
   assert.equal(refused(builder), 'нужна наука «Огораживание»');
   assert.equal(refused(explorer), 'не клетка руды');
   const home = seen.board.cells[engineer.cell]!;
-  assert.equal(reason(party, aimed(builder, 'move', home.x, home.y)), 'клетка занята');
+  assert.equal(reason(party, aimed(builder, 'move', home.x, home.y)), ''); // Г2: к своему отряду можно
   // Угол карты — океан Нового Света, он закрыт; открытое море есть у своей столицы.
   const sea = seen.board.cells.find((c) => c.terrain!.water && !viewFor(party.game, party.me).hidden.includes(`${c.x},${c.y}`))!;
   assert.equal(reason(party, aimed(engineer, 'road', sea.x, sea.y)), 'море');

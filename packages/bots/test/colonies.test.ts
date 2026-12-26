@@ -24,7 +24,7 @@ const turns: Game[] = [];
 let early: Game | undefined;
 /** На этой карте у племени одни столица и твердыня, обычных областей нет, поэтому гарнизоны убавлены: проверяем решения бота, а не силу племён.
  * Три партии по 200 ходов на все тесты: шесть ботов «по стране» на карте с Новым Светом. С Ъ55 победа часто раньше, чем первая колония, поэтому партия не одна. */
-const parties = [5, 8, 9].map((seed) => play(thin(newWorld(seed), 2), (power) => (game, p) => bot(game, p, cast[power]), 200, (events, before) => {
+const parties = [5, 8, 11].map((seed) => play(thin(newWorld(seed), 2), (power) => (game, p) => bot(game, p, cast[power]), 200, (events, before) => {
   if (before.state.turn === 40) early ??= before;
   if (before.state.turn % 10 === 0) turns.push(before);
   bought.push(...events.filter((e) => e.type === 'civilians/bought').map((e) => e.data as Bought));

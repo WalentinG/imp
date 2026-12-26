@@ -119,3 +119,17 @@ test('Г11, Г20: стройка берёт товар сразу — склад
   assert.match(answer.why!, /не хватает/);
   assert.ok(aimOf(answer)[0]!.startsWith('no:'));
 });
+
+test('Г2, Г20а: по готовой дороге инженер просто идёт на соседнюю клетку, даже если там стоит свой отряд', () => {
+  const { state } = party.game;
+  const land = civilians(party.game);
+  const engineer = unitOf(party, 'engineer');
+  const road = unitHints(seenOf(party), engineer).find((h) => h.sign === 'road')!;
+  const to = cellAt(party.game.board, road.x, road.y)!.id;
+  const roads = [...land.roads, [Math.min(engineer.cell, to), Math.max(engineer.cell, to)] as [number, number]];
+  const units = land.units.map((u) => (u.power === me && u.kind === 'builder' ? { ...u, cell: to } : u));
+  const seen = seenOf({ ...party, game: { ...party.game, state: { ...state, modules: { ...state.modules, civilians: { ...land, roads, units } } } } });
+  const answer = unitAnswer(seen, engineer, road.x, road.y)!;
+  assert.deepEqual([answer.acts.map((a) => a.order.order), !!answer.ask], [['move'], false]);
+  assert.deepEqual(unitHints(seen, engineer).find((h) => h.x === road.x && h.y === road.y), { x: road.x, y: road.y, sign: 'move', far: true });
+});

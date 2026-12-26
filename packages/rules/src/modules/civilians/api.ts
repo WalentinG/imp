@@ -94,7 +94,7 @@ const joined = (pairs: State['roads'], a: CellId, b: CellId): boolean => pairs.s
 export const hasRoad = (state: State, a: CellId, b: CellId): boolean => joined(state.roads, a, b);
 export const hasRail = (state: State, a: CellId, b: CellId): boolean => joined(state.rails, a, b);
 
-/** Й27: отряд державы на клетке; без `power` — первый, чей бы ни был. */
+/** Й27: первый отряд державы на клетке; без `power` — первый, чей бы ни был. */
 export const unitAt = (state: State, cell: CellId, power?: PowerId): DeepReadonly<Unit> | undefined => state.units.find((u) => u.cell === cell && (power === undefined || u.power === power));
 
 /** К2–К5: что клетка вырабатывает за ход; null — ничего. Рыба сюда не входит (К7, её собирает порт). */

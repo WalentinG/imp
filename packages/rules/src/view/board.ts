@@ -89,6 +89,7 @@ export const EMPTY_BOARD: BoardView = Object.freeze({ hidden: [], levels: {}, to
 const byCell = (a: { x: number; y: number }, b: { x: number; y: number }): number => a.y - b.y || a.x - b.x;
 /** По клетке, на одной клетке — по названию державы. */
 const byOwner = (a: UnitView | FleetView, b: UnitView | FleetView): number => byCell(a, b) || (a.owner < b.owner ? -1 : a.owner > b.owner ? 1 : 0);
+const byWord = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 const bySection = (a: RoadView, b: RoadView): number => a[1] - b[1] || a[0] - b[0] || a[3] - b[3] || a[2] - b[2];
 const keyOrder = (a: string, b: string): number => {
   const [ax, ay] = a.split(',').map(Number);
@@ -110,12 +111,12 @@ export function canonical(board: BoardView): BoardView {
     forts: [...board.forts].sort(byCell),
     armies: [...board.armies].sort(byCell),
     fleets: [...board.fleets].sort(byOwner),
-    units: [...board.units].sort(byOwner),
+    units: [...board.units].sort((a, b) => byOwner(a, b) || byWord(a.kind, b.kind)),
     owners: sortKeys(board.owners, (a, b) => Number(a) - Number(b)),
     colonies: sortKeys(board.colonies, (a, b) => (a < b ? -1 : 1)),
     lots: [...board.lots].sort(byCell),
     deposits: sortKeys(board.deposits, keyOrder),
-    works: [...board.works].sort(byCell),
+    works: [...board.works].sort((a, b) => byCell(a, b) || byWord(a.kind, b.kind) || a.turnsLeft - b.turnsLeft),
   };
 }
 

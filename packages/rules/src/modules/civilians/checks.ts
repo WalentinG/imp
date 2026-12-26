@@ -12,7 +12,7 @@ import { TECHNOLOGY, fortCap, levelCap, railTerrain, townsOpen, type TechnologyS
 import { links } from '../transport/api.ts';
 import { barred, offLimits, type Land } from './access.ts';
 import { offer } from './lots.ts';
-import { CIVILIANS, fortOf, hasRail, hasRoad, levelOf, lotOf, unitAt, type CiviliansState, type Unit, type WorkKind } from './api.ts';
+import { CIVILIANS, fortOf, hasRail, hasRoad, levelOf, lotOf, type CiviliansState, type Unit, type WorkKind } from './api.ts';
 
 type State = DeepReadonly<CiviliansState>;
 
@@ -55,9 +55,9 @@ const REMOTE: readonly string[] = ['improve', 'town', 'prospect', 'buy'];
 
 const nearWater = (board: Board, cell: Cell): boolean => cell.river || cell.neighbors.some((n) => board.cells[n]!.terrain?.water);
 
-/** Й27: идёт ли на клетке или на участке от неё до `target` чья-то стройка; разведка не мешает. */
-const underWay = (state: State, cell: CellId, target: CellId | null): boolean =>
-  state.works.some((w) => w.kind !== 'survey' && (w.cell === cell || (w.to === cell && w.cell === target)));
+/** Г2, Й27: идёт ли уже такая стройка: у дороги и рельсов — на том же участке, у прочих — на той же клетке. Дорога и стройка на клетке друг другу не мешают; разведка — никому. */
+const underWay = (state: State, cell: CellId, target: CellId | null, section: boolean): boolean =>
+  state.works.some((w) => w.kind !== 'survey' && (section ? w.to !== null && ((w.cell === cell && w.to === target) || (w.to === cell && w.cell === target)) : w.to === null && w.cell === cell));
 
 /** Проверка одного приказа по правилам свода (раздел 6). Строка — причина отказа. */
 export function inspect(order: Order, env: Env): Task | string {
@@ -73,7 +73,7 @@ export function inspect(order: Order, env: Env): Task | string {
   };
   const called = REMOTE.includes(order.order) && (order.x !== undefined || order.y !== undefined) ? there() : board.cells[unit.cell]!;
   const task = (target: CellId | null = null, kind: WorkKind | null = null, spec: { cost: Bundle; turns: number } | null = null): Task | string => {
-    if (kind && kind !== 'survey' && underWay(state, here.id, target)) return 'здесь уже строят';
+    if (kind && kind !== 'survey' && underWay(state, here.id, target, kind === 'road' || kind === 'rail')) return 'здесь уже строят';
     if (spec && env.stock && !has(env.stock, unit.power, spec.cost)) return 'не хватает материалов';
     return { order, unit, target, site: order.order === 'move' ? target! : here.id, cost: spec?.cost ?? null, work: kind ? { kind, turns: spec?.turns ?? 1 } : null };
   };
@@ -85,7 +85,6 @@ export function inspect(order: Order, env: Env): Task | string {
   if (order.order === 'wake') return unit.asleep ? task() : 'отряд не спит';
 
   if (typeof called === 'string') return called;
-  if (here.id !== unit.cell && unitAt(state, here.id, unit.power)) return 'клетка занята';
   const mine = (cell: Cell): boolean => ownerOf(board, politics, cell.id) === unit.power;
   /** Й26: дороги, рельсы, порты и форты строят и там, куда отряд пускает посольство. */
   const shut = barred(env, unit.power, unit.kind, here.id);
@@ -97,7 +96,7 @@ export function inspect(order: Order, env: Env): Task | string {
       const to = there();
       if (typeof to === 'string') return to;
       if (to.id === here.id) return 'отряд уже здесь';
-      return unitAt(state, to.id, unit.power) ? 'клетка занята' : task(to.id);
+      return task(to.id);
     }
     case 'improve': {
       const terrain = here.terrain!;

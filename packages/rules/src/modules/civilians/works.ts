@@ -3,7 +3,7 @@
 import type { DeepReadonly, GameEvent } from '../../core/index.ts';
 import type { Board, CellId } from '../../board/index.ts';
 import { ownerOf, type PoliticsState } from '../politics/api.ts';
-import { fortOf, levelOf, unitAt, type CiviliansState, type Work } from './api.ts';
+import { fortOf, levelOf, type CiviliansState, type Work } from './api.ts';
 
 /** Кладёт участок в список: меньший номер клетки первым, список по порядку. */
 function lay(sections: [CellId, CellId][], a: CellId, b: CellId): void {
@@ -29,8 +29,8 @@ export function advance(state: CiviliansState, board: Board, politics: DeepReado
       const road = work.kind === 'road';
       lay(road ? state.roads : state.rails, cell, to);
       events.push({ type: road ? 'civilians/roadBuilt' : 'civilians/railBuilt', data: { power, from: cell, to } });
-      // Г20а, Ж5: инженер и путеец идут на дальний конец участка, если там никого нет; на захваченную землю не идут (Э2).
-      if (!unitAt(state, to, power) && ownerOf(board, politics, to) === ownerOf(board, politics, cell)) {
+      // Г20а, Ж5: инженер и путеец идут на дальний конец участка, даже если там свой отряд; на захваченную землю не идут (Э2).
+      if (ownerOf(board, politics, to) === ownerOf(board, politics, cell)) {
         state.units.find((u) => u.id === work.unit)!.cell = to;
         events.push({ type: 'civilians/moved', data: { unit: work.unit, power, from: cell, to } });
       }

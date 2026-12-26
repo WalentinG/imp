@@ -52,9 +52,9 @@ test('Приказ виден сразу: дорога — все участки
   const road = targets(seenOf(party), engineer).find(empty)!;
   const next = give(party, road);
   assert.deepEqual(shown(next).plans, { roads: [[at.x, at.y, road.x, road.y]], works: [] });
-  // На занятый конец инженер не встанет: остаётся у себя.
+  // На дальнем конце свой отряд — инженер встаёт к нему.
   const busy = targets(seenOf(party), engineer).find((p) => !empty(p));
-  if (busy) assert.deepEqual(mine(give(party, busy), 'engineer'), [{ ...at, owner: 'england', ordered: true, kind: 'engineer' }]);
+  if (busy) assert.deepEqual(mine(give(party, busy), 'engineer'), [{ x: busy.x, y: busy.y, owner: 'england', ordered: true, kind: 'engineer' }]);
   assert.deepEqual(mine(next, 'engineer'), [{ x: road.x, y: road.y, owner: 'england', ordered: true, kind: 'engineer' }]);
   // Второй инженер вписан руками: показаны обе дороги.
   const { modules } = party.game.state;
@@ -92,13 +92,14 @@ test('Приказ виден сразу: после перезагрузки с
 
 test('Приказ виден сразу: ход отказал — отряд там, где его оставил движок, причина в итоге', () => {
   const party = start();
-  const order = far(party, 'builder');
-  const clash = give(party, order, { ...order, unit: unit(party, 'explorer').id });
-  const done = endTurn(clash);
-  assert.equal(unit(done, 'explorer').cell, unit(party, 'explorer').cell);
-  const at = cellOf(done, unit(done, 'explorer').cell);
-  assert.deepEqual(mine(done, 'explorer'), [{ ...at, owner: 'england', kind: 'explorer' }]);
-  assert.ok(report(done).lines.some(({ text }) => /клетка занята/.test(text)));
+  const work = targets(seenOf(party), unit(party, 'builder'))[0]!;
+  // Второй строитель вписан руками: работать на клетке может один (Г2).
+  const second = { ...unit(party, 'builder'), id: 'england-builder-9' };
+  const land = civilians(party.game);
+  const game = { ...party.game, state: { ...party.game.state, modules: { ...party.game.state.modules, civilians: { ...land, units: [...land.units, second] } } } };
+  const done = endTurn(give({ ...party, game }, work, { ...work, unit: second.id }));
+  assert.equal(civilians(done.game).units.find((u) => u.id === second.id)!.cell, second.cell);
+  assert.ok(report(done).lines.some(({ text }) => /здесь уже работает другой отряд/.test(text)));
 });
 
 /** Четыре полка в столице Англии: на старте их нет. */

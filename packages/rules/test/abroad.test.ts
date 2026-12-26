@@ -76,7 +76,7 @@ test('Й27: стройка на клетке или участке идёт од
   const game = both(1, 3);
   const started = turn(game, [cmd('port', ENGINEER)]); // два хода
   assert.equal(why(started, spanish(cmd('port', SPANISH_ENGINEER))), 'здесь уже строят');
-  assert.equal(why(started, spanish(cmd('road', SPANISH_ENGINEER, 1, 2))), 'здесь уже строят');
+  assert.equal(why(started, spanish(cmd('road', SPANISH_ENGINEER, 1, 2))), 'принят'); // дорога клетку не занимает (Г2)
   // Участок занят и с другого конца: холмы строятся два хода.
   const hill = stand(game, { [ENGINEER]: [4, 1], [SPANISH_ENGINEER]: [5, 1] });
   assert.ok(game.board.cells[at(game, 4, 1)]!.neighbors.includes(at(game, 5, 1)));

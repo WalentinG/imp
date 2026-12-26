@@ -14,12 +14,11 @@ interface Dropped {
 /** Участок дороги или рельсов, одинаково с обоих концов; у остальных приказов null. */
 const sectionOf = ({ unit, target, work }: Task): string | null => (work?.kind === 'road' || work?.kind === 'rail' ? [unit.cell, target].sort().join('-') : null);
 
-/** Й27: что приказ занимает на весь срок: клетку и участок. Разведка и переходы никому не мешают. */
+/** Г2, Й27: что приказ занимает на весь срок: дорога и рельсы — участок, прочие стройки — клетку. Разведка и переходы никому не мешают. */
 function sitesOf(task: Task): string[] {
   if (task.order.order === 'buy') return [`lot:${task.target}`]; // Й24
   if (!task.work || task.work.kind === 'survey') return [];
-  const section = sectionOf(task);
-  return [`${task.site}`, ...(section ? [section] : [])];
+  return [sectionOf(task) ?? `${task.site}`];
 }
 
 /** Й24, Й27: на одно место в один ход пришли двое — остаётся тот, кто раньше по Б3. */
@@ -37,7 +36,7 @@ function contest(tasks: readonly Task[], env: Env, dropped: Dropped[]): Task[] {
 }
 
 /**
- * У одной державы остаётся первый по порядку приказ: один на отряд (Г22), на клетке один её отряд (Г2, Й27),
+ * У одной державы остаётся первый по порядку приказ: один на отряд (Г22), на клетке одна её работа (Г2),
  * один участок дороги или рельсов — одна стройка. Потом державы делят места между собой.
  */
 export function plan(orders: readonly Order[], env: Env): { tasks: Task[]; dropped: Dropped[] } {
@@ -50,12 +49,13 @@ export function plan(orders: readonly Order[], env: Env): { tasks: Task[]; dropp
     let reason: string | null = typeof task === 'string' ? task : null;
     if (typeof task !== 'string') {
       const section = sectionOf(task);
-      const place = task.site !== task.unit.cell ? `${order.power}:${task.site}` : section && `${order.power}:${section}`;
+      // Стоять вместе можно, работать на одной клетке — нет: второй остаётся, где был.
+      const place = section ?? (task.work || order.order === 'buy' ? `${task.site}` : null);
       if (busy.has(task.unit.id)) reason = 'отряду уже отдан приказ';
-      else if (place && taken.has(place)) reason = section ? 'этот участок уже строят' : 'клетка занята';
+      else if (place && taken.has(`${order.power}:${place}`)) reason = section ? 'этот участок уже строят' : 'здесь уже работает другой отряд';
       else {
         busy.add(task.unit.id);
-        if (place) taken.add(place);
+        if (place) taken.add(`${order.power}:${place}`);
         tasks.push(task);
       }
     }

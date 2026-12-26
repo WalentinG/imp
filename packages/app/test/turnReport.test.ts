@@ -62,16 +62,20 @@ test('Часть 10: приказ, отклонённый проверкой, в
   assert.ok(line!.text.endsWith(verdict.reason.replace(party.me, 'Англия')), line!.text);
 });
 
-test('Часть 10: второй свой отряд, посланный в ту же клетку, виден в итоге с причиной', () => {
-  const party = start();
+test('Часть 10: второй свой строитель, посланный на ту же работу, виден в итоге с причиной', () => {
+  const first = start();
+  const { modules } = first.game.state;
+  const land = civilians(first.game);
+  const a = land.units.find((u) => u.power === first.me && u.kind === 'builder')!;
+  const b = { ...a, id: `${first.me}-builder-9` };
+  const party = { ...first, game: { ...first.game, state: { ...first.game.state, modules: { ...modules, civilians: { ...land, units: [...land.units, b] } } } } };
   const seen = seenOf(party);
-  const [a, b] = civilians(seen).units.filter((u) => u.power === party.me);
-  const cell = seen.board.cells.find((c) => [a!, b!].every((u) => u.cell !== c.id && check(seen, aimed(u, 'move', c.x, c.y)).ok))!;
-  const orders = [a!, b!].map((u) => aimed(u, 'move', cell.x, cell.y));
+  const cell = seen.board.cells.find((c) => c.id !== a.cell && check(seen, aimed(a, 'improve', c.x, c.y)).ok)!;
+  const orders = [a, b].map((u) => aimed(u, 'improve', cell.x, cell.y));
   const after = endTurn(party, orders);
   const refused = texts(after).filter((text) => text.startsWith('Отказ'));
   assert.equal(refused.length, 1);
-  assert.ok(refused[0]!.endsWith(`, идти, ${provinceName(seen, party.me, cell.province)} — клетка занята`), refused[0]);
+  assert.ok(refused[0]!.endsWith(' — здесь уже работает другой отряд'), refused[0]);
   assert.deepEqual(report(after).lines.find((l) => l.text === refused[0])!.cell, { x: cell.x, y: cell.y }, 'отказ ведёт на клетку');
   assert.equal(civilians(seenOf(after)).units.filter((u) => u.cell === cell.id).length, 1);
 });
