@@ -58,6 +58,25 @@ function createLandscape(grid,sprites,S){
  // Reuse silhouettes across groves. The shear pivots at the trunk, so the
  // anchor used for road clearance and the base of the shadow stay together.
  const crowns=new Map(),stands=new Map()
+ // Keep shadowed leaves green. Only light-catching clusters turn copper.
+ function bloom(base){
+  const name=base.name+'-bloom'
+  if(crowns.has(name))return crowns.get(name)
+  const image=document.createElement('canvas')
+  image.width=base.image.width;image.height=base.image.height
+  const ctx=image.getContext('2d')
+  ctx.drawImage(base.image,0,0)
+  const frame=ctx.getImageData(0,0,image.width,image.height),p=frame.data
+  for(let i=0;i<p.length;i+=4){
+   if(!p[i+3])continue
+   const t=smooth(clamp((p[i+1]-78)/94))*clamp((p[i]-p[i+2])/64)
+   p[i]+=96*t;p[i+1]-=62*t;p[i+2]+=8*t
+  }
+  ctx.putImageData(frame,0,0)
+  const result={...base,name,image}
+  crowns.set(name,result)
+  return result
+ }
  function crown(base,pose,palm){
   if(!pose)return base
   const name=base.name+'-pose'+pose
@@ -118,7 +137,9 @@ function createLandscape(grid,sprites,S){
   const patch=noise(u,v,1.36,734)+.36*noise(u,v,.52,735)
   const grove=smooth(clamp(.34+.96*patch+shore*.8-slope*1.8-(andes ? .13 : 0)))
   const roll=rand(Math.round(o.x),Math.round(o.y),741)
-  const palm=o.scale<.74&&roll<(.035+.56*grove)
+  // A continuous canopy shared across cell edges, with low brush in openings.
+  const clearing=smooth(clamp((noise(u,v,1.08,865)+.32*noise(u,v,.49,866)-.26)*1.8))
+  const palm=clearing<.6&&o.scale<.74&&roll<(.035+.56*grove)
   const vigor=clamp(.24+.66*cover+.35*noise(u,v,.84,739)-.55*slope)
   const width=palm?1.18+.78*grove+.24*vigor:
    andes?1.02+.39*vigor:1.03+.46*vigor
@@ -127,11 +148,12 @@ function createLandscape(grid,sprites,S){
   const lowland=andes&&slope<.13&&noise(u,v,1.68,845)+.5*grove>.39
   const set=palm?theme.understory:andes&&!lowland?'yunga':'jungle'
   const closed=set==='jungle'&&(cover>.48||n%5!==0)
-  const sprite=variedCrown(set,n,u,v,palm,closed)
+  let sprite=variedCrown(set,n,u,v,palm,closed)
   if(!sprite)return {sprite:original}
+  if(!palm&&o.scale<.78&&noise(u,v,.74,868)>.46&&n%3!==0)sprite=bloom(sprite)
   const rim=1-.32*smooth(clamp(shore*2.2))-.13*(1-cover)
   const height=palm ? .91+.36*rand(Math.round(o.x),Math.round(o.y),846):.86+.21*vigor+.13*noise(u,v,.54,850)
-  return {sprite,h:o.ratio*height,w:S*rim*Math.min(palm?1.18:1.39,o.scale*width)}
+  return {sprite,h:o.ratio*height*(1-.32*clearing),w:S*rim*(1-(o.scale>.7 ? .37 : .25)*clearing)*Math.min(palm?1.18:1.39,o.scale*width)}
  }
  function nature(o,original){
   const [x,y]=o.cell,id=province(x,y)
@@ -185,14 +207,16 @@ function createLandscape(grid,sprites,S){
    for(let k=0;k<5;k++){
     const r=t=>rand(x,y,seed+3*k+t)
     const along=(k-2)*.145+.1*(r(0)-.5)
-    const across=.45+.17*r(1)+.075*noise(X+along,Y-along,.43,842)
+    // Follow broad bends in the forest boundary across adjoining plantations.
+    const edge=noise(X+dx*.5-dy*along,Y+dy*.5+dx*along,1.14,867)
+    const across=.49+.12*r(1)+.22*edge+.06*noise(X+along,Y-along,.43,842)
     const a=X+dx*across-dy*along,b=Y+dy*across+dx*along
     const vigor=clamp(.52+.62*noise(a,b,.4,843)+.35*(r(2)-.5))
     if(vigor<.2)continue
     const variant=Math.floor(rand(x,y,seed+15+k)*4)
     const material=theme.foothills?pick('yunga',variant):pick('jungle',2+variant)
     if(!material)continue
-    const [u,v]=project(a,b),radius=S*(.084+.154*vigor)
+    const [u,v]=project(a,b),radius=S*(.084+.18*vigor+.07*edge)
     objects.push({id:-2,kind:'fringe',cell:[x,y],u,v,material,stand:'fringe',
      A:radius,D:radius,B:-radius*.69,E:radius*.69,
      light:lightAt(mesh,a,b),variant,layer:.05})
@@ -268,7 +292,23 @@ function createLandscape(grid,sprites,S){
    const ripple=noise(a,Y,.43,849)-center
    curve.push(Math.round(16*Math.tanh((delta*1.85+ripple*2.8)/4)))
   }
-  return {...bed,curve}
+  // Limit drift near the coast at the margin and let adjacent plots bend together.
+  const [i,j]=o.cell,id=province(i,j)
+  const theme=LAND_THEMES[art.themes?.[id]??art.theme]
+  if(!theme?.understory)return {...bed,curve}
+  let dx=0,dy=0
+  for(const [a,b] of neighbors(i,j)){
+   if(grid.cells[b]?.[a]!=='F')continue
+   const x=a+shift(b)+.5,y=b+.5
+   const weight=smooth(clamp((1.24-Math.hypot(X-x,Y-y))/.86))
+   const bend=weight*(.076+.126*noise((X+x)/2,(Y+y)/2,1.14,867))
+   dx+=(X-x)*bend;dy+=(Y-y)*bend
+  }
+  if(!dx&&!dy)return {...bed,curve}
+  const limit=neighbors(i,j).some(([a,b])=>grid.cells[b]?.[a]==='~') ? .027 : .105
+  const [left,top]=project(X+clamp(dx,-limit,limit),Y+clamp(dy,-limit,limit))
+  if(bed.slopes)bed.slopes=bed.slopes.map(([a,b,r])=>[a+u-left,b+v-top,r])
+  return {...bed,curve,u:left,v:top}
  }
  function planting(kind,o,u,v,project){
   const [x,y]=o.cell
