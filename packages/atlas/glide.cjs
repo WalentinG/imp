@@ -1,4 +1,4 @@
-// Карта с запасом: сдвиг едет готовой картинкой, слои не расходятся, прокрутка двигает, щипок масштабирует под курсором.
+// Карта с запасом: сдвиг едет готовой картинкой и дорисовывается полосами, слои не расходятся, прокрутка двигает, щипок масштабирует под курсором.
 const assert=require('node:assert/strict'),fs=require('fs')
 module.exports=async function glide(page,{grid,boards}){
  const view=page(),{canvas}=view,box={left:0,top:0,width:390,height:600}
@@ -19,15 +19,19 @@ module.exports=async function glide(page,{grid,boards}){
   return x
  }
  const wheel=(more)=>{canvas.onwheel({preventDefault(){},x:100,y:200,deltaX:0,deltaY:0,deltaMode:0,...more});view.paint()}
- const frames=()=>map.paintCount()
- // Два пальца: карта едет за ними, полного кадра нет.
- let n=frames(),from={...camera},x=together()
+ const frames=()=>map.paintCount(),parts=()=>map.patchCount(),centred='translate(-192px,-192px) scale(1)'
+ // Два пальца: карта едет за ними готовой картинкой — ни полного кадра, ни полос.
+ let n=frames(),m=parts(),from={...camera},x=together()
  wheel({deltaX:40,deltaY:10})
- assert.deepEqual([camera.left-from.left,camera.top-from.top],[-40,-10]);assert.equal(together(),x-40);assert.equal(frames(),n)
- rest();assert.equal(frames(),n,'малый сдвиг не перерисовывает карту и после остановки')
- // Запас кончился — ровно один полный кадр; слой хозяина едет без скачка.
- from={...camera};wheel({deltaX:180});assert.equal(frames(),n+1);assert.equal(camera.left-from.left,-180);together()
- wheel({deltaX:150});rest();assert.equal(frames(),n+2,'встала у края запаса — запас восстановлен')
+ assert.deepEqual([camera.left-from.left,camera.top-from.top],[-40,-10]);assert.equal(together(),x-40);assert.deepEqual([frames(),parts()],[n,m])
+ // Встала: запас дорисован полосой, слой хозяина на месте.
+ from={...camera};rest();assert.deepEqual([frames(),parts()],[n,m+1],'после остановки дорисована полоса, а не полный кадр')
+ assert.equal(styles[0].transform,centred);assert.deepEqual(camera,from)
+ // Камера ушла от середины картинки — полоса вместо полного кадра; слой хозяина едет без скачка.
+ from={...camera};wheel({deltaX:180});assert.deepEqual([frames(),parts()],[n,m+2]);assert.equal(camera.left-from.left,-180);assert.equal(styles[0].transform,centred)
+ wheel({deltaX:150});rest();assert.equal(frames(),n,'сдвиг на ширину окна обошёлся без полного кадра');assert.equal(styles[0].transform,centred)
+ // Прыжок дальше картинки — полный кадр.
+ map.look(5,5);view.paint();assert.equal(frames(),n+1);map.look(23,16);view.paint();rest()
  // Щипок: точка под курсором на месте.
  from={...camera};wheel({ctrlKey:true,deltaY:-10})
  assert(camera.cell>from.cell)
@@ -42,5 +46,6 @@ module.exports=async function glide(page,{grid,boards}){
  // Карточка под картой выросла: окно ниже, картинка та же.
  rest();n=frames();from={...camera};box.height=520;view.place({});view.paint()
  assert.equal(frames(),n);assert(Math.abs(camera.top-from.top)<1e-6)
+ // Снимок с другими дорогами и постройками — полный кадр; что делает снимок, где сменились только фигуры, — patch.cjs.
  map.show(boards[0]);view.paint();assert.equal(frames(),n+1)
 }

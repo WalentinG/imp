@@ -1,11 +1,25 @@
 'use strict';
-// Движение карты: готовая картинка с запасом по краям едет целиком, полный кадр рисуется, когда запас кончился или карта встала.
-// Без запаса (margin=0, редактор) каждый сдвиг — полный кадр, как раньше.
+// Движение карты: готовая картинка с запасом по краям едет целиком; ушла камера от её середины — открывшиеся полосы дорисовывает patch.js.
+// Полный кадр — при смене масштаба, размера и мира. Без запаса (margin=0, редактор) каждый сдвиг — полный кадр, как раньше.
 let margin=0; // точек экрана с каждой стороны; кратно 4, чтобы и при дробной плотности картинка ложилась точка в точку
 let frameBox=canvas; // окно карты на странице: канвы с запасом больше него
 let picture=null; // {cx,cy,zoom,w,h,dpr} — при какой камере нарисованы канвы; x,y,k — где они сейчас лежат
 let dirty=true,paintCount=0,resting=0;
 const REST=160; // мс без движения — карта встала
+// Карта по кругу (edgeX сетки): ширина круга в точках рисунка; у плоской карты — 0.
+const turn=()=>active.grid.edgeX==='wrap'?W*S:0;
+// Из всех копий точки u по кругу — ближайшая к v.
+const nearTurn=(u,v)=>turn()?u+Math.round((v-u)/turn())*turn():u;
+// По кругу весь мир виден не больше одного раза: мельче этого масштаба нет.
+const least=()=>turn()?viewW/turn():0;
+// Сдвиги копий карты, которые видны в окне шириной w: у плоской карты она одна.
+function copies(w){
+ const wide=turn();if(!wide)return [0];
+ const half=w/2/zoom+3*S,first=Math.floor((cx-half)/wide),last=Math.floor((cx+half)/wide);
+ return Array.from({length:last-first+1},(_,n)=>(first+n)*wide)
+}
+// Перед полным кадром камера встаёт на целую точку канвы: дальше картинка ходит по целым точкам и после любых сдвигов совпадает с полным кадром.
+function settle(){const q=zoom*dpr;cx=Math.round(cx*q)/q;cy=Math.round(cy*q)/q}
 // Картинка нарисована при текущей камере: w×h — её размер вместе с запасом.
 function painted(w,h){
  paintCount++;dirty=false;
@@ -32,12 +46,13 @@ function moved(){
  if(!margin){invalidate();return}
  schedule();clearTimeout(resting);resting=setTimeout(rest,REST)
 }
-// Карта встала: растянутая картинка или половина запаса — рисуем заново; иначе камера ложится на точки картинки.
+// Карта встала: растянутая картинка рисуется заново; иначе запас дорисовывается до полного и камера ложится на точки картинки.
 function rest(){
- if(!viewW||!picture||dirty)return;
- const {x,y,k,w,h}=picture,left=Math.min(-x,-y,x+w*k-viewW,y+h*k-viewH);
- if(k!==1||left<margin/2){invalidate();return}
- cx=picture.cx+(viewW/2-w/2-x)/zoom;cy=picture.cy+(viewH/2-h/2-y)/zoom
+ if(!viewW||!picture||dirty||sceneRevision!==active.revision)return;
+ if(picture.k!==1||!follow()){invalidate();return}
+ const {x,y,w,h}=picture;
+ cx=picture.cx+(viewW/2-w/2-x)/zoom;cy=picture.cy+(viewH/2-h/2-y)/zoom;
+ onFrame?.()
 }
 // Где в окне угол клетки 0,0: по картинке, чтобы слой хозяина страницы не расходился с ней и на полточки.
 function corner(){

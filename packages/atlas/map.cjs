@@ -150,6 +150,7 @@ async function main(){
  }
  signsVisible(view,map,party);assert.equal(map.buildCount(),builds)
  await require('./glide.cjs')(page,party)
+ await require('./patch.cjs')(page,party)
  await require('./figures.cjs')(view,map,party)
  await require('./plans.cjs')(page,party)
  await require('./hover.cjs')(page,party)

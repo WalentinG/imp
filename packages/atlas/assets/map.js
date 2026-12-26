@@ -112,7 +112,9 @@ async function openMap({onCell=()=>{},onHover,onView,spare=0,frame=true,validate
   // Контур клеток [{x,y}] линией границ: строка пути SVG в клетках.
   outline:cells=>active?outline(cells):'',
   buildCount:()=>landBuilds,
-  // Сколько полных кадров нарисовано: сдвиг карты и выбор отряда его почти не растят.
-  paintCount:()=>paintCount
+  // Сколько полных кадров нарисовано: сдвиг карты и выбор отряда его не растят.
+  paintCount:()=>paintCount,
+  // Сколько раз картинка дорисована частями: полосы при сдвиге.
+  patchCount:()=>patchCount
  }
 }

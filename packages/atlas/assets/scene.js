@@ -37,7 +37,8 @@ function install(data){
  borders=data.borders.map(points=>{
   const path=new Path2D();
   points.forEach(([x,y],i)=>path[i?'lineTo':'moveTo'](x*S/L,y*S*K/L));
-  path.center=[points[0][0]*S/L,points[0][1]*S*K/L];
+  const xs=points.map(p=>p[0]*S/L),ys=points.map(p=>p[1]*S*K/L);
+  path.box=[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)];
   return path
  });
  // Extend outgoing channels through the same two-cell apron as the mesh.

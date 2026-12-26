@@ -23,7 +23,7 @@
 | домики в клетке: раскладка, земля под ним, природа вокруг | src/slots.js, assets/footing.js, assets/clearing.js | test, снимок |
 | лес, скот | assets/trees.js, livestock.js, src/placement.js | proof 1056 |
 | карта без редактора | assets/map.js, pointer.js, map.html; снимок — src/game.js | map.cjs |
-| движение карты, запас картинки | assets/glide.js, pointer.js; кэш пашен — wheat.js | map.cjs (glide.cjs) |
+| движение карты, запас картинки | assets/glide.js (картинка едет целиком), patch.js (полосы вместо полного кадра), pointer.js; кэш пашен — wheat.js | map.cjs (glide.cjs, patch.cjs) |
 | приказы черновика: отряды поменьше, пунктир, леса, силуэт | assets/road-plan.js (planRoads), src/signs.js, scene.js | map.cjs (plans.cjs) |
 | выбор и курсор: белая кайма, контур областей | assets/figures.js (portrait, townGlow), outline.js, pointer.js | map.cjs (figures.cjs, hover.cjs) |
 | знаки партии: предметы вместо значков | src/signs.js, assets/signs.js, assets/things.js; картинки для них — PROMPTS.md, «Предметы на карте»; полный снимок — party.mjs, `all` | map.cjs, signs-proof |
