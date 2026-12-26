@@ -52,6 +52,8 @@ export interface CardActions {
   sleep(names: readonly string[]): void;
   mark(next: Partial<Marks>): void;
   focus(x: number, y: number, onlyHidden?: boolean): void;
+  /** Ждать приказа больше некому: карта — к столице в обычном масштабе. */
+  home(): void;
   /** Выбор у клетки; `null` — убрать. */
   menu(next: Menu | null): void;
   /** Сколько отрядов и остановок с полками и кораблями ещё ждут. */
@@ -161,15 +163,15 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     const from = all.findIndex(({ id }) => id === now);
     [...all.slice(from + 1), ...all.slice(0, from + 1)].find(({ id }) => id !== now && list.includes(id))?.go();
   }
-  /** Приказ отдан — очередь идёт к следующему; никого не осталось — выбор снимается. */
+  /** Приказ отдан — очередь идёт к следующему. */
   function give(order: Order): void {
     actions.draft(put(party.draft, order));
     onward();
   }
-  /** К следующему ждущему; никого не осталось — выбор снимается. */
-  const onward = (): void => (others() ? next() : close());
+  /** К следующему ждущему; никого не осталось — выбор снимается, карта возвращается к столице. */
+  const onward = (): void => (others() ? next() : (close(), actions.home()));
 
-  /** Приказ полкам или кораблям отдан или отменён; `linger` — из книги: очередь ждёт, пока её закроют. Остановка с приказом — очередь идёт дальше. Ждать некому, а на клетке карточки их больше нет — она идёт за ними: там виден приказ и его отмена. */
+  /** Приказ полкам или кораблям отдан или отменён; `linger` — из книги: очередь ждёт, пока её закроют. Остановка с приказом — очередь идёт дальше. Приказ отменён или из книги, а на клетке карточки их больше нет — она идёт за ними. */
   function orderForces(draft: Draft, linger = false): void {
     question = null;
     const stop = stopHere();
@@ -182,7 +184,7 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
       if (!regiments.length && !ships.length) picked = now?.to ?? was?.from ?? picked;
     }
     actions.draft(draft);
-    if (!linger && given && stop && !waits(stop) && others()) return nextAfter(stop.id);
+    if (!linger && given && stop && !waits(stop)) return others() ? nextAfter(stop.id) : onward();
     if (picked) actions.focus(picked.x, picked.y, true);
   }
   const force = forceCard({
@@ -356,7 +358,7 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
       const panel = unitPanel(seen, unit, party.draft, others(), asking, {
         next,
         cancel: (u) => (actions.draft(drop(party.draft, u.id)), choose(u)),
-        skip: resting.has(unit.id) ? null : () => (rest([unit.id]), others() ? next() : choose(undefined)),
+        skip: resting.has(unit.id) ? null : () => (rest([unit.id]), onward()),
         sleep: () => give({ power: party.me, order: 'sleep', unit: unit.id }),
         disband: () => give({ power: party.me, order: 'disband', unit: unit.id }),
         ask: (on) => ((asking = on), render()),

@@ -26,7 +26,7 @@ export interface MapView {
   /** Мини-карта: место ей даёт правая панель. */
   readonly mini: HTMLElement;
   zoom(factor: number): void;
-  /** К своей столице. */
+  /** К своей столице в обычном масштабе — том, с которого партия открылась. */
   home(): void;
   /** Показать снимок державы и приказы черновика на нём; место на карте и отметки остаются. Другой черновик землю не пересчитывает. */
   show(game: Game, me: PowerId, draft: Draft): void;
@@ -121,8 +121,16 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
     // Новую камеру карта сообщит только со следующим кадром, а следующий сдвиг может прийти раньше.
     at = { ...at, left: at.left + dx, top: at.top + dy };
   };
+  /** Обычный масштаб: сторона клетки при первом показе. */
+  let usual = 0;
   /** Сторона клетки до выбора корабля; `null` — карта не отдалена. */
   let land: number | null = null;
+  /** Масштаб вокруг середины окна. Новую камеру карта сообщит только со следующим кадром, а сдвиг придёт раньше. */
+  const scale = (k: number): void => {
+    const [w, h] = [canvases.clientWidth, canvases.clientHeight];
+    map?.zoomBy(k);
+    at = { left: w / 2 + (at.left - w / 2) * k, top: h / 2 + (at.top - h / 2) * k, cell: at.cell * k };
+  };
   /** Масштаб под выбранного (`shipZoom.ts`); сам он остаётся на том же месте экрана. */
   const rescale = (): void => {
     const { chosen } = marks;
@@ -134,8 +142,7 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
     const [w, h] = [canvases.clientWidth, canvases.clientHeight];
     const spot = (): [number, number] => [at.left + around(chosen.x + (chosen.y & 1) / 2 + 0.5, (w / 2 - at.left) / at.cell, round) * at.cell, at.top + (chosen.y + 0.5) * at.cell];
     const [x, y] = spot();
-    map.zoomBy(k);
-    at = { left: w / 2 + (at.left - w / 2) * k, top: h / 2 + (at.top - h / 2) * k, cell: next.cell };
+    scale(k);
     if (x < 0 || y < 0 || x > w || y > h) return;
     const [nx, ny] = spot();
     shift(x - nx, y - ny);
@@ -180,6 +187,7 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
     if (first || placed) return;
     if (!centred) {
       centred = true;
+      usual = at.cell;
       const [w, h] = [canvases.clientWidth, canvases.clientHeight];
       const { x, y } = freeMiddle(w, h, covered());
       if (Math.hypot(x - w / 2, y - h / 2) > 1) return shift(x - w / 2, y - h / 2);
@@ -350,7 +358,12 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
     root,
     mini: mini.root,
     zoom: (factor) => map?.zoomBy(factor),
-    home: () => void (home && focus(home.x, home.y)),
+    home() {
+      if (!home) return;
+      if (placed && Math.abs(usual / at.cell - 1) > 0.01) scale(usual / at.cell);
+      land = null;
+      focus(home.x, home.y);
+    },
     focus,
     menu(next) {
       menu?.root.remove();
