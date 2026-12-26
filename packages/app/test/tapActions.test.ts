@@ -16,18 +16,27 @@ const { me } = party;
 const unitOf = (on: Party, kind: string) => civilians(seenOf(on)).units.find((u) => u.power === me && u.kind === kind)!;
 const fleet = (on: Party): Troops => ({ key: 'ships', list: (seenOf(on).state.modules[NAVY] as NavyState).ships.filter((s) => s.owner === me) });
 
-test('Касание подсвеченной клетки: один приказ, и движок его примет; своя клетка и клетка без дороги (П5) — с вопросом', () => {
+test('Касание подсвеченной клетки: один приказ, и движок его примет; своя клетка — с вопросом, а строитель строит сразу везде', () => {
   const seen = seenOf(party);
   for (const kind of ['builder', 'engineer', 'explorer']) {
     const unit = unitOf(party, kind);
     const hints = unitHints(seen, unit);
     assert.ok(hints.length);
-    for (const { x, y, far } of hints) {
+    for (const { x, y } of hints) {
       const answer = unitAnswer(seen, unit, x, y)!;
       assert.ok(answer.acts.length && answer.acts.every(({ order }) => check(seen, order).ok));
-      assert.equal(answer.acts.length === 1 && !answer.ask, cellAt(seen.board, x, y)!.id !== unit.cell && !far, `${kind} ${x},${y}`);
+      assert.equal(answer.acts.length === 1 && !answer.ask, kind === 'builder' || cellAt(seen.board, x, y)!.id !== unit.cell, `${kind} ${x},${y}`);
     }
   }
+});
+
+test('Строитель на своей клетке с работой строит сразу, без окна', () => {
+  const seen = seenOf(party);
+  const unit = unitOf(party, 'builder');
+  const { x, y } = unitHints(seen, unit).find((h) => cellAt(seen.board, h.x, h.y)!.id !== unit.cell)!;
+  const answer = unitAnswer(seen, { ...unit, cell: cellAt(seen.board, x, y)!.id }, x, y)!;
+  assert.equal(answer.acts.length, 1);
+  assert.ok(!answer.ask);
 });
 
 test('Касание инженером: соседняя клетка — дорога, дальняя своя — переход, море молчит', () => {

@@ -49,9 +49,6 @@ export interface Hint extends Point {
   readonly goods?: readonly Good[];
 }
 
-/** Г11, П5: строитель поднимет клетку и без дороги, но товар с неё не доедет — касание сперва говорит это. */
-export const FAR = 'без дороги к столице или порту товар не доедет: сперва дорога инженера';
-
 const politics = (seen: Game): PoliticsState => seen.state.modules[POLITICS] as PoliticsState;
 const act = (sign: string, label: string, order: Order): Act => ({ sign, label, order });
 const reason = (order: Order, seen: Game): string => {
@@ -87,20 +84,19 @@ export function unitAnswer(seen: Game, unit: Unit, x: number, y: number, draft: 
   const cell = cellAt(seen.board, x, y);
   if (!cell?.terrain || cell.terrain.water || hiddenCells(seen, unit.power).has(cell.id)) return null;
   const work = workAt(seen, unit, x, y);
-  // Своя клетка: касание себя — ещё и выбор отряда, поэтому работа здесь всегда спрашивает (порт и форт — Г21, Г22).
+  // Своя клетка: касание себя — ещё и выбор отряда, поэтому работа здесь спрашивает (порт и форт — Г21, Г22). Строитель строит сразу и здесь.
   if (cell.id === unit.cell) {
     const here = choices(seen, unit).map((c) => (stuck(c.verdict) && shortFor(seen, draft, c.order) ? { ...c, verdict: { ok: false as const, reason: shortWhy(seen, draft, c.order) } } : c));
     const mineWork = work.verdict.ok && work.order.order !== 'move' && !shortFor(seen, draft, work.order);
     const acts = [...(mineWork ? [workAct(seen, unit, work.order, work.label)] : []), ...here.filter((c) => c.verdict.ok).map((c) => act(c.order.order, c.label, c.order))];
     const why = here.flatMap(({ label, verdict }) => (verdict.ok ? [] : [`${label}: ${plain(verdict.reason)}`])).join('. ');
     const short = acts.length ? undefined : here.find((c) => !c.verdict.ok && c.verdict.reason.startsWith('не хватает:'));
-    return acts.length || why ? { acts, ask: true, ...(why && { why }), ...(short && { blocked: short.order.order, need: needOf(seen, draft, short.order) }) } : null;
+    return acts.length || why ? { acts, ask: unit.kind !== 'builder', ...(why && { why }), ...(short && { blocked: short.order.order, need: needOf(seen, draft, short.order) }) } : null;
   }
   // Товара на работу нет на складе или его уже взяли другие приказы хода: значок перечёркнут, касание говорит, чего нет и кто даст, а не ведёт отряд.
   const short = stuck(work.verdict) ? shortWhy(seen, draft, work.order) : '';
   if (short) return { acts: [], ask: true, why: short, blocked: workAct(seen, unit, work.order, work.label).sign, need: needOf(seen, draft, work.order) };
   // Покупка тратит казну разом: сперва цена.
-  if (work.verdict.ok && work.order.order === 'improve' && roadless(seen, unit.power).has(cell.id)) return { acts: [workAct(seen, unit, work.order, work.label)], ask: true, why: FAR };
   if (work.verdict.ok) return { acts: [workAct(seen, unit, work.order, work.label)], ask: work.order.order === 'buy' };
   const step = aimed(unit, 'move', x, y);
   const go = check(seen, step).ok ? [act('sign:move', 'Идти сюда', step)] : [];

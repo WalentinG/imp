@@ -6,7 +6,7 @@ import { seenOf } from '../src/draft.ts';
 import { begin, endTurn } from '../src/party.ts';
 import { cellAt } from '@imp/rules/board';
 import { arrived, roadAims, roadless, workerFor } from '../src/supply.ts';
-import { FAR, unitAnswer, unitHints } from '../src/tapActions.ts';
+import { unitAnswer, unitHints } from '../src/tapActions.ts';
 import { waiting } from '../src/unitOrders.ts';
 import { STOCK, type StockState } from '@imp/rules/modules/stock';
 import { withCount } from '../src/economyOrders.ts';
@@ -34,12 +34,11 @@ test('П5, Г11: следующий шаг к товару — строител�
   assert.equal(workerFor(seen, 'england', 'cotton'), null);
 });
 
-test('П5: у строителя клетка без дороги бледная, касание сперва говорит, что товар не доедет', () => {
+test('П5: у строителя клетка без дороги бледная, но касание строит сразу', () => {
   const far = unitHints(seen, builder).find((h) => h.far)!;
   assert.ok(far);
   const answer = unitAnswer(seen, builder, far.x, far.y)!;
-  assert.equal(answer.ask, true);
-  assert.equal(answer.why, FAR);
+  assert.ok(!answer.ask && !answer.why);
   assert.equal(answer.acts[0]!.order.order, 'improve');
 });
 
