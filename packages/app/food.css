@@ -1,20 +1,29 @@
-/* Окно «Кто что ест» (foodWindow.ts): доски, табличка, строка на набор — слева едоки, справа их еда */
-.tree-veil .food{width:min(960px,calc(100vw - 40px));max-width:none;min-width:0;gap:0;padding:18px 40px 20px;background:radial-gradient(70% 70% at 50% 30%,#ffca7a40,#0000 65%),radial-gradient(90% 95% at 50% 45%,#0000 50%,#0009),url(art/shell/wood.webp) 50%/cover;background-blend-mode:normal;color:#ffeec2}
+/* «Роспись довольствия» (foodWindow.ts): лист с опалённым краем, как «Летопись наук»; рисунки — раскрашенные гравюры, числа и слова — чернилами от руки (шрифт Script — threat.css) */
+.tree-veil .food{width:min(980px,calc(100vw - 40px));max-width:none;min-width:0;gap:0;padding:14px 44px 6px;border:22px solid transparent;border-image:url(art/shell/sheet.webp) 40 fill/40px stretch;background:none;filter:drop-shadow(0 18px 26px #000b);color:#2b1a0c;rotate:-.5deg}
+.food h3{margin:0;color:#8f2412;font:700 40px/1 var(--sc);letter-spacing:2px;text-align:center}
+.food .f-note{margin:4px 0 0;padding-bottom:10px;border-bottom:4px double #6b3f1599;font:400 25px/1.1 Script,cursive;text-align:center}
+.food .tree-close{color:#7a2a14}.food .tree-close:hover{background:#7a481a26}
 .food .fig,.food .fig>.ico{margin:0;object-fit:contain}
-.food .tree-close{color:#f6dfa8}.food .tree-close:hover{background:#ffde8230}
-.food .f-plaque{display:grid;place-items:center;justify-self:center;width:440px;height:68px;margin-bottom:12px;background:url(art/shell/head366.webp) 50%/100% 100% no-repeat}
-.food .f-plaque h3{margin:0;color:#2b1d13;font:700 31px/1 Alegreya,serif;white-space:nowrap}
-.food .f-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:18px;padding:14px 0 18px}
-.food .f-fine{display:flex;justify-content:space-around;border-top:1px solid #d8a64059}.food .f-fine .f-row{grid-template-columns:auto auto;gap:8px;padding:16px 0 4px}
-.food .f-who{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 9px}.food .f-who>span{display:flex;align-items:flex-end;gap:3px}.food .f-who b{font-size:25px;line-height:1;font-variant-numeric:tabular-nums lining-nums}
-.food .f-who img.fig{width:auto;height:76px;max-width:92px;filter:drop-shadow(0 4px 4px #000b)}
-.food .f-what{display:flex;gap:4px}.food .f-what>span{display:grid;justify-items:center;width:92px;font-size:19px}.food .f-what small{font-size:18px;line-height:1.1}
-.food .f-what .fig,.food .f-what .fig>.ico{width:80px;height:80px}.food .f-what>span>.fig{filter:drop-shadow(0 4px 4px #000b)}
-@media (max-width:700px){.tree-veil .food{width:calc(100vw - 28px);padding:12px 16px 14px}
-  .food .f-plaque{width:270px;height:43px;margin:22px 0 6px}.food .f-plaque h3{font-size:20px}
-  .food .f-row{grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:10px 0 14px}.food>.f-row{grid-template-columns:minmax(0,1fr)}.food .f-fine{justify-content:space-between}.food .f-fine .f-row{grid-template-columns:auto;justify-items:center;padding:12px 0 2px}
-  .food .f-who{gap:8px 11px}.food .f-who b{font-size:20px}.food .f-who img.fig{height:58px;max-width:78px}
-  .food .f-what>span{width:76px}.food .f-what .fig,.food .f-what .fig>.ico{width:60px;height:60px}.food .f-what small{font-size:16px}}
+.food .fig{mix-blend-mode:multiply;filter:sepia(.42) saturate(.85) contrast(1.08)}
+.food .f-row{display:grid;grid-template-columns:minmax(0,1fr) 30px auto;align-items:center;gap:12px;padding:18px 0}
+.food .f-who{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:flex-end;gap:10px 5px}.food .f-who>span{display:flex;align-items:flex-end;gap:2px}.food .f-who b{font:400 33px/.8 Script,cursive}
+.food .f-who img.fig{width:auto;height:74px;max-width:86px}
+.food .f-brace{align-self:stretch;min-height:110px;color:#4a2a12}.food .f-dash{width:34px;height:10px;color:#4a2a12}.food :is(.f-brace,.f-dash) svg{display:block;width:100%;height:100%}
+.food .f-what{display:flex;gap:4px}.food .f-what>span{display:grid;justify-items:center;width:82px}.food .f-what small{font:400 25px/1 Script,cursive}
+.food .f-what .fig,.food .f-what .fig>.ico{width:78px;height:78px}
+.food .f-fine{display:flex;justify-content:space-around;border-top:1px solid #6b3f1566}.food .f-fine .f-row{grid-template-columns:auto 34px auto;gap:8px;padding:18px 0 8px}
+.food .f-sign{display:flex;align-items:center;justify-content:flex-end;gap:18px;font:400 28px/1 Script,cursive}
+.food .f-sign>i{position:relative;display:grid;place-items:center;width:84px;height:88px;background:url(art/premium/wax.webp) 50%/contain no-repeat;filter:drop-shadow(0 4px 5px #0007);rotate:9deg}.food .f-sign .flag{width:34px;height:23px;border-radius:3px;object-fit:cover;opacity:.75;mix-blend-mode:luminosity}
+@media (max-width:700px){.tree-veil .food{width:calc(100vw - 14px);padding:8px 8px 0;border-width:18px;border-image-width:26px;rotate:none}
+  .food h3{margin:0 24px;font-size:25px;letter-spacing:0}.food .tree-close{top:-12px;right:-10px}.food .f-note{padding-bottom:7px;font-size:21px}
+  .food>.f-row{grid-template-columns:minmax(0,1fr);gap:8px;justify-items:center;padding:12px 0}.food>.f-row>.f-who{justify-content:center}
+  .food .f-brace{width:24px;height:170px;min-height:0;align-self:center;rotate:90deg;margin:-76px 0 -74px}.food .f-dash{width:26px;rotate:90deg;margin:6px 0}
+  .food .f-who b{font-size:27px}.food .f-who img.fig{height:58px;max-width:78px}
+  .food .f-what>span{width:82px}.food .f-what .fig,.food .f-what .fig>.ico{width:60px;height:60px}.food .f-what small{font-size:22px}
+  .food .f-fine{justify-content:space-between}.food .f-fine .f-row{grid-template-columns:auto;gap:0;justify-items:center;padding:12px 0 4px}
+  .food .f-sign{font-size:23px}.food .f-sign>i{width:66px;height:70px}}
+@media (prefers-reduced-motion:no-preference){.tree-veil .food{animation:f-lay .3s ease-out}}
+@keyframes f-lay{from{opacity:0;translate:0 -24px;rotate:-2deg}}
 
 /* «Нужно в ход» (needSide.ts): правый свиток «Хозяйства», левый «Перевозки»; на телефоне — строка */
 .need-side{display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:8px;background:none;color:inherit}
