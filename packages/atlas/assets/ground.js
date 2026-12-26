@@ -204,15 +204,16 @@ void main(){
  float raking=clamp((blade-lee)*1.15,-.18,.19)*coverLight;
  float exposure=clamp(normal.z+.86*fine+raking,.41,1.72);
  // Keep lowland shadows open without flattening rock faces or the surf.
- exposure=mix(exposure,.97+(exposure-.93)*.63,coverLight);
+ // Тень холма на лугу вдвое мягче света: иначе она ложится грязным пятном.
+ exposure=mix(exposure,.97+(exposure-.93)*(exposure<.93?.32:.63),coverLight);
  float daylight=smoothstep(.52,1.23,exposure);
  soil*=mix(vec3(.93,1.015,1.06),vec3(1.18,1.14,.88),daylight)*exposure;
  soil+=vec3(.008,.013,.021)*(1.-daylight);
  soil+=vec3(.17,.15,.08)*(blade-.36)*coverLight;
- // Луг — один ровный тон, холм виден мягким светом склона, а не пестротой. Скалы, болото и земли Нового Света остаются собой.
+ // Луг — один ровный цвет, но свет и трава под ним целы: тон берёт яркость самой земли, а не закрашивает её. Скалы, болото и земли Нового Света остаются собой.
  float turfCover=(1.-ridgeRock)*(1.-.5*stone)*(1.-.6*wet)*(1.-max(regional.x,max(regional.y,regional.z)));
- vec3 turfTone=mix(vec3(.35,.455,.13),vec3(.43,.435,.18),foothill)*mix(.6,1.16,smoothstep(.55,1.3,normal.z));
- soil=mix(soil,turfTone,.45*turfCover);
+ vec3 turfTone=mix(vec3(.37,.475,.165),vec3(.46,.46,.215),foothill)*clamp(mix(1.,dot(soil,vec3(.3,.59,.11))/.36,.5),.74,1.3);
+ soil=mix(soil,turfTone,.68*turfCover);
  // Wet sand, windblown upper beach and a broken line of swash.
  float dune=shore+.58*detail+.43*grit+.38*(folds-.37)+.17*flow.x;
  float dry=smoothstep(.025,.20,shore+detail*.25+.14*(surge-.34));
@@ -236,6 +237,9 @@ void main(){
   color=vec4(mix(vec3(.06,.16,.21),diagnostic==1?clay:illumination,smoothstep(-.03,.03,relief.y)),shown);
   return;
  }
+ // Контраст и сочность — только суше: море и так глубокое.
+ soil=(soil-.32)*1.1+.34;
+ soil=mix(vec3(dot(soil,vec3(.3,.59,.11))),soil,1.05);
  vec3 rgb=mix(ocean,soil,smoothstep(-.035,.02,shore));
  color=vec4(clamp((rgb-.32)*1.045+.32+vec3(.009,.002,-.003),0.,1.),shown);
 }`);

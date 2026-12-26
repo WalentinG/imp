@@ -39,7 +39,7 @@ function shadeCanopy(s){
    d[k+2]*=light*.74
    continue
   }
-  const shade=.94-.48*depth+.11*sun
+  const shade=.98-.4*depth+.13*sun
   d[k]*=shade*.93
   d[k+1]*=shade
   d[k+2]=d[k+2]*shade+depth*5

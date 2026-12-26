@@ -28,6 +28,7 @@ pen.fillStyle=shade;pen.fillRect(0,0,96,96);
 // Cache a soft alpha silhouette per sprite, shared by all instances and zooms.
 const silhouettes=new Map();
 const litCache=new WeakMap()
+// Свет места: тень умножает краски, солнце их поднимает. Краска поверх картинки мутила бы её, как пелена.
 function illuminate(source,light){
  const level=Math.round(clamp(1.1-light,-.42,.6)*10)
  if(!level)return source
@@ -37,10 +38,12 @@ function illuminate(source,light){
  const tile=document.createElement('canvas')
  tile.width=source.width;tile.height=source.height
  const c=tile.getContext('2d');c.drawImage(source,0,0)
- c.globalCompositeOperation='source-atop'
- c.globalAlpha=level>0?level*.048:-level*.024
- c.fillStyle=level>0?'#142234':'#ffe0a0'
+ c.globalCompositeOperation=level>0?'multiply':'soft-light'
+ c.globalAlpha=level>0?level*.055:-level*.09
+ c.fillStyle=level>0?'#46506a':'#ffe9bd'
  c.fillRect(0,0,tile.width,tile.height)
+ c.globalCompositeOperation='destination-in';c.globalAlpha=1
+ c.drawImage(source,0,0)
  cache.set(level,tile)
  return tile
 }

@@ -2,14 +2,14 @@
 // Тон природы: каждой картинке — свой тон. Внутри леса или горы он ровняет крупные пятна, а сами тона разные по глубине:
 // лес тёмный, луг светлый, поле золотое. Так земля спокойна и не бледна. Сила — от 0 до 1.
 const NATURE_TONES=[
- [/^(firs|fir-|nw-taiga)/,'#28512f',.36],
- [/^(oaks|forest-|shrubs)/,'#47691f',.36],
+ [/^(firs|fir-|nw-taiga)/,'#2b5a30',.24],
+ [/^(oaks|forest-|shrubs)/,'#4d7420',.24],
  [/^nw-palm/,'#47722b',.32],
  [/^nw-(jungle|yunga)/,'#24542b',.32],
  [/^nw-woods/,'#386326',.4],
  [/^(scrub-tree|nw-thorn)/,'#7d7430',.28],
  [/^nw-autumn/,'#8e6a28',.36],
- [/^(peak|massif|crag|spur|saddle|rock|slope|hillock|nw-(andes|granite|cordillera|sierra|scarp))/,'#77715f',.26],
+ [/^(peak|massif|crag|spur|saddle|rock|slope|hillock|nw-(andes|granite|cordillera|sierra|scarp))/,'#7d7664',.16],
  [/^nw-red/,'#96664a',.28],
  [/^(sheep|cow|horses)/,'#8a7c4a',.12],
  [/^nw-cane/,'#a9b844',.42],
@@ -18,7 +18,7 @@ const NATURE_TONES=[
 ];
 // Краска ложится только на крупные пятна картинки: из точки вычитается размытый цвет вокруг неё и добавляется тон.
 // Мелкая фактура — хвоя, грани скал, колосья — остаётся целой и чуть усилена (crisp): сплошная вуаль мутила бы её, как плёнка.
-function calm(image,color,strength,crisp=1.18,canopy=false){
+function calm(image,color,strength,crisp,canopy){
  const w=image.width,h=image.height,layer=(a,b)=>{const t=document.createElement('canvas');t.width=a;t.height=b;return [t,t.getContext('2d')]};
  const [tile,c]=layer(w,h),[small,s]=layer(Math.max(2,Math.round(w/22)),Math.max(2,Math.round(h/22))),[wide,b]=layer(w,h);
  c.drawImage(image,0,0);s.imageSmoothingQuality='high';s.drawImage(image,0,0,small.width,small.height);
@@ -39,6 +39,7 @@ function calm(image,color,strength,crisp=1.18,canopy=false){
 function toneNature(sprites){
  for(const s of sprites){
   const tone=!s.type&&!s.use&&NATURE_TONES.find(([names])=>names.test(s.name))
-  if(tone)s.image=calm(s.image,tone[1],tone[2],1.18,/^nw-(jungle|yunga|palm)/.test(s.name))
+  const canopy=/^nw-(jungle|yunga|palm)/.test(s.name) // тропики: свои тени кроны, резкость прежняя
+  if(tone)s.image=calm(s.image,tone[1],tone[2],canopy?1.18:1.32,canopy)
  }
 }
