@@ -2,15 +2,17 @@
 import type { Game, PowerId } from '@imp/rules';
 import { SPARE, atlasMap, canvases, openLand, type AtlasMap, type Camera, type Chosen, type Spot } from './atlas.ts';
 import { button, el, fill } from './dom.ts';
+import { mapLayers } from './mapLayers.ts';
 import { seenOf, type Draft } from './draft.ts';
 import { around } from './forceOrders.ts';
 import { draftBoard, draftMarks, type DraftBoard, type Mark } from './draftMarks.ts';
 import { mapData, middleOf, type MapBoard } from './mapData.ts';
 import { aimCursor } from './aimCursor.ts';
-import { drawHover, drawMarks, drawWaiting, veilPath, type Marks } from './mapMarks.ts';
+import { drawHover, drawWaiting, markParts, veilPath, type Marks } from './mapMarks.ts';
 import { miniMap } from './miniMap.ts';
 import { beatWorkers, drawWorkers, posed } from './workers.ts';
-import { drawStars, starsOf } from './gleam.ts';
+import { starTags, starsOf } from './gleam.ts';
+import { watching } from './watching.ts';
 import { zoomFor } from './shipZoom.ts';
 import type { Menu } from './tapMenu.ts';
 import { clearOf, freeMiddle, type Box } from './mapRoom.ts';
@@ -20,6 +22,12 @@ const firstZoom = (): number => (canvases.clientWidth < 700 ? 0.7 : 0.9);
 /** Сторона клетки, в которой рисует `drawMarks`. */
 const CELL = 40;
 const SVG = 'http://www.w3.org/2000/svg';
+/** От каких отметок зависит слой: сменились только чужие — он не считается заново. Прочие отметки — дело слоя `pens`. */
+const RINGS: readonly string[] = ['waiting'];
+const CREW: readonly string[] = ['chosen'];
+const ASIDE: readonly string[] = ['waiting', 'aim', 'tool'];
+/** Отметка та же: данные — по содержимому, ответ клетки (`aim`) — только сам. */
+const sameMark = (a: unknown, b: unknown): boolean => a === b || (typeof a !== 'function' && typeof b !== 'function' && JSON.stringify(a ?? null) === JSON.stringify(b ?? null));
 
 export interface MapView {
   readonly root: HTMLElement;
@@ -62,42 +70,16 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
   let calls = 0;
   let wanted: Parameters<MapView['focus']> | null = null;
 
-  const layer = document.createElementNS(SVG, 'svg');
-  layer.setAttribute('class', 'marks');
-  Object.assign(layer.style, { inset: `${-SPARE}px`, width: `calc(100% + ${2 * SPARE}px)`, height: `calc(100% + ${2 * SPARE}px)` });
-  const moving = layer.appendChild(document.createElementNS(SVG, 'g'));
-  const veil = moving.appendChild(document.createElementNS(SVG, 'path'));
-  const marked = moving.appendChild(document.createElementNS(SVG, 'g'));
-  const pens = marked.appendChild(document.createElementNS(SVG, 'g'));
-  const glass = marked.appendChild(document.createElementNS(SVG, 'g'));
-  // Подставки ждущих — отдельный слой под отметками: он мигает целиком, и остальное из-за него не рисуется заново.
-  const pulse = layer.cloneNode(false) as SVGSVGElement;
-  pulse.classList.add('pulse');
-  const beat = pulse.appendChild(document.createElementNS(SVG, 'g'));
-  const beats = beat.appendChild(document.createElementNS(SVG, 'g'));
-  // Кто работает — ещё ниже: кадры меняются сами, отметки и подставки при этом стоят.
-  const yard = layer.cloneNode(false) as SVGSVGElement;
-  const site = yard.appendChild(document.createElementNS(SVG, 'g'));
-  const crew = site.appendChild(document.createElementNS(SVG, 'g'));
-  beatWorkers(crew);
-  // Блеск алмазов — под всеми.
-  const gleams = el('div', { className: 'gleams' });
-  gleams.style.inset = `${-SPARE}px`;
-  /** На карте по кругу отметки повторены слева и справа: у шва видно обе стороны. */
-  const repeat = (of: SVGGElement, id: string): SVGUseElement[] => {
-    of.id = id;
-    return [0, 1].map(() => {
-      const copy = of.parentNode!.appendChild(document.createElementNS(SVG, 'use'));
-      copy.setAttribute('href', `#${id}`);
-      return copy;
-    });
-  };
-  const echoes = [repeat(marked, 'marked'), repeat(beats, 'beats'), repeat(crew, 'crew')];
+  const layers = mapLayers();
+  const { marked, write } = layers;
   /** Ширина карты по кругу, в клетках; 0 — плоская. */
   let round = 0;
   const mini = miniMap((x, y) => map?.look(x, y));
   const status = el('div', { className: 'mapnote' });
-  const root = el('div', { className: 'mapwrap' }, canvases, gleams, yard, pulse, layer, status);
+  const root = el('div', { className: 'mapwrap' }, canvases, ...layers.nodes, status);
+  // Кто смотрит: карту не видят — слои стоят и не пересобираются, едет — стоят картинки (`watching.ts`).
+  const watch = watching(root, () => settle());
+  const beat = beatWorkers(layers.crew, watch);
 
   const say = (text: string, ...more: HTMLElement[]): void => {
     fill(status, el('p', { textContent: text }), ...more);
@@ -152,13 +134,15 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
   const lidOf = (): number => Math.max(0, ...covered().filter((b) => b.bottom < canvases.clientHeight / 2).map((b) => b.bottom));
   let menu: Menu | null = null;
   /** Меню — над клеткой, а у верхнего края под ней; за край окна не выходит. Клетка ушла из окна — меню не видно. */
+  /** Размер меню и край того, что вверху карты: меряются после смены меню и отметок, а не на каждый кадр движения. */
+  let hung: { wide: number; high: number; lid: number } | null = null;
   const hang = (): void => {
     if (!menu) return;
     const { root: node, at: { x, y } } = menu;
-    const [w, h, wide, high] = [canvases.clientWidth, canvases.clientHeight, node.offsetWidth, node.offsetHeight];
+    const { wide, high, lid } = (hung ??= { wide: node.offsetWidth, high: node.offsetHeight, lid: lidOf() });
+    const [w, h] = [canvases.clientWidth, canvases.clientHeight];
     const [cx, cy] = [at.left + around(x + (y & 1) / 2 + 0.5, (w / 2 - at.left) / at.cell, round) * at.cell, at.top + (y + 0.5) * at.cell];
     const top = cy - at.cell * 0.75 - high;
-    const lid = lidOf();
     node.style.visibility = cx < 0 || cy < 0 || cx > w || cy > h ? 'hidden' : '';
     node.style.left = `${Math.max(8, Math.min(w - wide - 8, cx - wide / 2))}px`;
     node.style.top = `${top > lid + 6 ? top : cy + at.cell * 0.75}px`;
@@ -170,20 +154,20 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
     // Никто не выбран, а масштаб сменил сам игрок: прежний возвращать незачем.
     if (!marks.chosen && Math.abs(camera.cell / at.cell - 1) > 0.01) land = null;
     at = camera;
+    watch.moved(at, canvases.clientWidth, canvases.clientHeight, round);
     hang();
     const [dx, dy] = drawn ? [at.left - drawn.left, at.top - drawn.top] : [0, 0];
     const far = !drawn || drawn.cell !== at.cell || Math.max(Math.abs(dx), Math.abs(dy)) > SPARE;
     if (far) {
       drawn = at;
-      const size = beat.getAttribute('transform')?.split('scale')[1];
-      for (const g of [moving, beat, site]) g.setAttribute('transform', `translate(${at.left + SPARE} ${at.top + SPARE}) scale(${at.cell / CELL})`);
-      if (size !== beat.getAttribute('transform')!.split('scale')[1]) {
+      if (layers.place(at, CELL)) {
         rings();
         workers();
+        stale.pens = true;
       }
       gleam();
     }
-    layer.style.transform = pulse.style.transform = yard.style.transform = gleams.style.transform = far ? '' : `translate(${dx}px,${dy}px)`;
+    layers.slide(far ? 0 : dx, far ? 0 : dy);
     mini.frame(at, canvases.clientWidth, canvases.clientHeight);
     // Кадр до первого показа (`first`) снят ещё не у столицы.
     if (first || placed) return;
@@ -218,8 +202,14 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
     shift(to.x - cx, to.y - cy);
   };
 
+  /** Что пора считать заново: сменились снимок, масштаб или отметки, от которых слой зависит. Остальное стоит. */
+  const stale = { rings: true, crew: true, pens: true, gleam: true };
+  const renew = (): void => void (stale.rings = stale.crew = stale.pens = stale.gleam = true);
   /** Размер знаков издали зависит от масштаба, поэтому подставки пересчитываются и с ним. */
-  const rings = (): void => void (beats.innerHTML = map && !first ? drawWaiting(marks.waiting ?? [], CELL, map) : '');
+  const rings = (): void => {
+    stale.rings = false;
+    write.rings(map && !first ? drawWaiting(marks.waiting ?? [], CELL, map) : '');
+  };
   /** Работающие; выбранный — в белой кайме. Издали их рисует сама карта знаком. */
   const workers = (): void => {
     const { chosen } = marks;
@@ -227,23 +217,57 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
       const frames = map!.frames(at, chosen?.x === at.x && chosen.y === at.y && chosen.kind === at.kind);
       return frames ? [{ at, frames }] : [];
     }) : [];
-    crew.innerHTML = drawWorkers(all, CELL);
+    stale.crew = false;
+    if (write.crew(drawWorkers(all, CELL))) beat.recast(all.map((worker) => worker.at));
   };
-  /** Вспышки стоят в точках слоя при камере `drawn`; ничего не сменилось — круг не начинается заново. */
-  let sparks = '';
+  /** Вспышки стоят в точках слоя при камере `drawn`; только те, что в окне: запас слоя за его краем не виден. Издали блеска нет. */
   const gleam = (): void => {
     if (!map || first || !drawn) return;
+    stale.gleam = false;
+    if (!watch.near) return layers.stars([]);
     const camera = { ...drawn, left: drawn.left + SPARE, top: drawn.top + SPARE };
-    const next = drawStars(starsOf(map.finds(), camera, canvases.clientWidth + 2 * SPARE, canvases.clientHeight + 2 * SPARE, round));
-    if (next !== sparks) gleams.innerHTML = sparks = next;
+    const [w, h, x0, y0] = [canvases.clientWidth, canvases.clientHeight, SPARE - (at.left - drawn.left), SPARE - (at.top - drawn.top)];
+    const stars = starsOf(map.finds(), camera, w + 2 * SPARE, h + 2 * SPARE, round);
+    layers.stars(starTags(stars.filter((s) => s.left + s.size > x0 && s.top + s.size > y0 && s.left - s.size < x0 + w && s.top - s.size < y0 + h)));
   };
+  /** Что из мигающего и дымящего в окне: нет ждущих — подставки не мигают, нет поля боя — дым стоит. */
+  const sights = (): void => {
+    root.classList.toggle('lull', !(marks.waiting ?? []).some((c) => watch.inView(c.x, c.y)));
+    const smokes = [...(marks.battles ?? []).map((b) => b.sign), ...(marks.hits ?? []).filter((hit) => hit.kind !== 'caught').map((hit) => hit.at)];
+    root.classList.toggle('smokeless', !smokes.some((p) => watch.inView(p.x, p.y)));
+  };
+  /** Отметки сменились, пока карту не видели: перерисовать, когда покажут. */
+  let held = false;
+  let queued = false;
   const pen = (): void => {
+    queued = held = false;
     if (!map || first) return;
-    gleam();
-    rings();
-    workers();
-    pens.innerHTML = drawMarks({ ...marks, round }, CELL, map);
+    if (stale.gleam) gleam();
+    if (stale.rings) rings();
+    if (stale.crew) workers();
+    if (stale.pens) {
+      stale.pens = false;
+      layers.pens(markParts({ ...marks, round }, CELL, map));
+    }
+    sights();
     hover(over);
+  };
+  /** Отметки сменились: перерисовать один раз, когда касание обработано до конца, — до ближайшего кадра. */
+  const later = (): void => {
+    if (!watch.seen) return void (held = true);
+    if (queued) return;
+    queued = true;
+    queueMicrotask(pen);
+  };
+  /** Карту показали или она встала: отложенное рисуется, блеск и мигание — по тому, что теперь в окне. */
+  const settle = (): void => {
+    if (!watch.seen) return;
+    if (held) pen();
+    else if (watch.calm) {
+      gleam();
+      sights();
+    }
+    beat.wake();
   };
   /** Свой отряд или флот под курсором, кроме уже выбранного. */
   const figureAt = ({ x, y, ship, who }: Spot): Chosen | null => {
@@ -278,7 +302,7 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
     // Пока выбирают место, голубым горит только то, где касание прикажет: курсор и подсветка говорят одно. Своя фигура, которую касание выберет, растёт, как обычно.
     const idle = marks.hints.length > 0 && !!marks.aim && !signs.length;
     const quiet = !map || !spot || (same && !figure && !self);
-    glass.innerHTML = quiet || !map || !spot ? '' : drawHover({ cell: { x: spot.x, y: spot.y }, figure, self, signs }, idle ? { hints: [] } : marks, CELL, map);
+    write.glass(quiet || !map || !spot ? '' : drawHover({ cell: { x: spot.x, y: spot.y }, figure, self, signs }, idle ? { hints: [] } : marks, CELL, map));
     const town = spot && shown?.towns.some((t) => t.x === spot.x && t.y === spot.y);
     const work = spot && marks.hints.some((h) => h.x === spot.x && h.y === spot.y);
     // Выбран тот, кто ждёт приказа, — курсор его инструмент; над другим своим отрядом и там, где нажать есть смысл, — рука.
@@ -292,10 +316,17 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
     if (aimed?.key !== key) aimed = { key, signs: marks.aim?.({ ...spot, far: farAt(spot.x, spot.y) }) ?? [] };
     return aimed.signs;
   };
+  /** Что карта показывает сейчас: снимок без приказов и ключ того, что в нём меняют приказы. */
+  let sent: { board: MapBoard; key: string } | null = null;
   const showBoard = (on: AtlasMap, board: MapBoard, of: { game: Game; me: PowerId }): void => {
     bare = board;
     shown = posed(draftBoard(board, seenOf(of), of.me, planned), marks.sleeping ?? []);
+    // Черновик и сон меняют в снимке только фигуры и стройки: те же — карта уже такая, рисовать её заново незачем.
+    const key = JSON.stringify([shown.units, shown.armies, shown.fleets, shown.plans]);
+    if (sent?.board === board && sent.key === key) return;
+    sent = { board, key };
     on.show(shown);
+    renew();
   };
   /** Приказ дан — отряд переезжает: его картинка скользит со старого места и гаснет на новом. */
   const ride = (on: AtlasMap, before: readonly Mark[]): void => {
@@ -323,18 +354,16 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
       openLand(map, grid, !first);
       showBoard(map, board, last);
       round = game.board.wrap ? game.board.w : 0;
-      for (const copies of echoes) copies.forEach((copy, i) => {
-        copy.style.display = round ? '' : 'none';
-        copy.setAttribute('x', String((i ? round : -round) * CELL));
-      });
-      veil.setAttribute('d', veilPath(board.hidden, CELL, round));
+      layers.wrap(round, CELL);
+      layers.veil(veilPath(board.hidden, CELL, round));
       mini.show(game, board, me, map.color);
       home = board.towns.find((t) => t.type === 'capital' && board.owners[t.province] === me) ?? home;
       // Первый показ — между столицей и серединой страны: столица у берега не оставляет пол-экрана моря.
       const middle = middleOf(game, board, me);
       if (first && home && middle) map.look(Math.round((home.x + middle.x) / 2), Math.round((home.y + middle.y) / 2), firstZoom());
       first = false;
-      pen();
+      renew();
+      later();
       status.hidden = true;
     } catch (error) {
       failed(error);
@@ -374,6 +403,7 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
     menu(next) {
       menu?.root.remove();
       menu = next;
+      hung = null;
       if (menu) root.append(menu.root);
       hang();
     },
@@ -385,11 +415,14 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
       root.append(note);
     },
     mark(next) {
-      const naps = JSON.stringify(marks.sleeping ?? []);
+      const changed = (Object.keys(next) as (keyof Marks)[]).filter((name) => !sameMark(marks[name], next[name]));
       marks = { ...marks, ...next };
-      if (map && bare && last && JSON.stringify(marks.sleeping ?? []) !== naps) showBoard(map, bare, last);
-      aimed = null;
-      pen();
+      if (changed.some((name) => RINGS.includes(name))) stale.rings = true;
+      if (changed.some((name) => CREW.includes(name))) stale.crew = true;
+      if (changed.some((name) => !ASIDE.includes(name))) stale.pens = true;
+      if (map && bare && last && changed.includes('sleeping')) showBoard(map, bare, last);
+      aimed = hung = null;
+      later();
       rescale();
     },
     show(game, me, draft) {
@@ -402,6 +435,8 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
       if (same && map && bare) {
         showBoard(map, bare, last);
         ride(map, before);
+        hung = null;
+        later();
       }
       else draw();
     },

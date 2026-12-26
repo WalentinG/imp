@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { drawMarks } from '../src/mapMarks.ts';
-import { drawWorkers, frameAt, posed } from '../src/workers.ts';
+import { beatAt, drawWorkers, frameAt, posed } from '../src/workers.ts';
 
 const at = { x: 2, y: 2, owner: 'england', kind: 'builder' };
 const frames = [1, 2, 3, 4].map((n) => ({ image: `frame-${n}`, x: 2, y: 2, width: 1, height: 1 }));
@@ -31,4 +31,17 @@ test('Просьба автора: виден один кадр; выбранн�
   const art = { portrait: () => ({ ...frames[0]!, image: 'still' }), frames: () => frames, townGlow: () => null, foot: () => null, ghost: () => null, outline: () => '' };
   const marks = drawMarks({ picked: '2,2', chosen: at, hints: [], orders: [] }, 40, art);
   assert.ok(!marks.includes('still') && !marks.includes('app-picked'));
+});
+
+test('Счёт кадров: будит его смена кадра — сколько ещё стоять текущему, известно заранее', () => {
+  for (const kind of ['builder', 'engineer', 'explorer']) {
+    for (let ms = 0; ms < 6000; ms += 37) {
+      const { frame, left } = beatAt(kind, ms);
+      assert.equal(frame, frameAt(kind, ms));
+      assert.ok(left > 0 && left <= 800);
+      // До смены кадр прежний, сразу после — следующий по порядку показа.
+      assert.equal(frameAt(kind, ms + left - 1), frame);
+      assert.equal(beatAt(kind, ms + left).left, beatAt(kind, ms + left + 1).left + 1);
+    }
+  }
 });

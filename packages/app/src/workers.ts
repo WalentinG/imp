@@ -30,39 +30,70 @@ const SHOWS: Readonly<Record<string, Show>> = {
 const showOf = (kind: string): Show => SHOWS[kind] ?? SHOWS.builder!;
 const loopOf = (kind: string): number => showOf(kind).reduce((sum, [, ms]) => sum + ms, 0);
 
-/** Какой кадр виден в миг `ms`. */
-export function frameAt(kind: string, ms: number): number {
+/** Какой кадр виден в миг `ms` и сколько ему ещё стоять, мс. */
+export function beatAt(kind: string, ms: number): { frame: number; left: number } {
   const loop = loopOf(kind);
   let left = ((ms % loop) + loop) % loop;
   for (const [frame, long] of showOf(kind)) {
-    if (left < long) return frame;
+    if (left < long) return { frame, left: long - left };
     left -= long;
   }
-  return 0;
+  return { frame: 0, left: 0 };
 }
+
+/** Какой кадр виден в миг `ms`. */
+export const frameAt = (kind: string, ms: number): number => beatAt(kind, ms).frame;
 
 /** Сдвиг по клетке: соседи не бьют в лад. */
 export const phaseOf = ({ x, y, kind }: Pick<Chosen, 'x' | 'y' | 'kind'>): number => ((x * 7 + y * 13) % 17) * (loopOf(kind) / 17);
 
 /** Кадры всех, кто работает; видимый выбирает `beat`. `s` — сторона клетки. */
 export const drawWorkers = (all: readonly { readonly at: Chosen; readonly frames: readonly Portrait[] }[], s: number): string =>
-  all.map(({ at, frames }) => `<g data-kind="${at.kind}" data-phase="${phaseOf(at)}">${frames.map(({ image, x, y, width, height }, n) => `<image href="${image}" x="${x * s}" y="${y * s}" width="${width * s}" height="${height * s}"${n === 3 ? '' : ' visibility="hidden"'}/>`).join('')}</g>`).join('');
+  all.map(({ at, frames }) => `<g data-kind="${at.kind}" data-phase="${phaseOf(at)}">${frames.map(({ image, x, y, width, height }, n) => `<image href="${image}" x="${x * s}" y="${y * s}" width="${width * s}" height="${height * s}"${n === REST ? '' : ' visibility="hidden"'}/>`).join('')}</g>`).join('');
 
-let timer: ReturnType<typeof setInterval> | undefined;
+/** Кадр, с которым слой нарисован (`drawWorkers`). */
+const REST = 3;
+let timer: ReturnType<typeof setTimeout> | undefined;
 
-/** Включать каждому его кадр. На скрытой вкладке слой стоит, без движения в настройках — тоже. Слой один: новый экран партии сменяет прежний. */
-export function beatWorkers(layer: SVGElement): void {
+/** Кто смотрит на слой (`watching.ts`): карта видна и стоит, клетка в окне. */
+interface Watch {
+  readonly calm: boolean;
+  inView(x: number, y: number): boolean;
+}
+
+export interface Beat {
+  /** Слой перерисован: вот клетки работающих, в порядке слоя. */
+  recast(cells: readonly { readonly x: number; readonly y: number }[]): void;
+  /** Карту снова видят или она встала: продолжить. */
+  wake(): void;
+}
+
+/** Включать каждому его кадр. Слой не меряется и не читается: кто на каком кадре, помнит сам счёт; будит его смена кадра у ближайшего, а не частый таймер. Счёт стоит, пока слой пуст, карту не видят или она едет (`watch.calm`); кто за краем окна, кадров не меняет; без движения в настройках — тоже. Слой один: новый экран партии сменяет прежний. */
+export function beatWorkers(layer: SVGElement, watch: Watch): Beat {
   const still = matchMedia('(prefers-reduced-motion: reduce)');
-  clearInterval(timer);
-  timer = setInterval(() => {
-    if (document.hidden || !layer.childElementCount || !layer.getClientRects().length) return;
-    for (const worker of layer.children) {
-      const { kind, phase } = (worker as SVGElement).dataset;
-      const frame = still.matches ? 3 : frameAt(kind!, performance.now() + Number(phase));
-      [...worker.children].forEach((image, n) => {
-        const seen = n === frame ? 'visible' : 'hidden';
-        if (image.getAttribute('visibility') !== seen) image.setAttribute('visibility', seen);
-      });
+  let cast: { images: Element[]; kind: string; phase: number; seen: number; x: number; y: number }[] = [];
+  const tick = (): void => {
+    clearTimeout(timer);
+    if (!cast.length || !watch.calm) return;
+    let [wait, any] = [400, false];
+    for (const worker of cast) {
+      if (!watch.inView(worker.x, worker.y)) continue;
+      any = true;
+      const { frame, left } = still.matches ? { frame: REST, left: wait } : beatAt(worker.kind, performance.now() + worker.phase);
+      wait = Math.min(wait, left);
+      if (frame === worker.seen) continue;
+      worker.images[worker.seen]?.setAttribute('visibility', 'hidden');
+      worker.images[frame]?.setAttribute('visibility', 'visible');
+      worker.seen = frame;
     }
-  }, 60);
+    // В окне никого — будить некому: счёт продолжит `wake`, когда карта встанет на новом месте.
+    if (any) timer = setTimeout(tick, Math.max(16, wait + 1));
+  };
+  return {
+    recast(cells) {
+      cast = [...layer.children].map((worker, n) => ({ images: [...worker.children], kind: (worker as SVGElement).dataset.kind!, phase: Number((worker as SVGElement).dataset.phase), seen: REST, x: cells[n]?.x ?? 0, y: cells[n]?.y ?? 0 }));
+      tick();
+    },
+    wake: tick,
+  };
 }

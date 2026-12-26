@@ -29,10 +29,11 @@ export function starsOf(finds: readonly Find[], at: Camera, w: number, h: number
   }));
 }
 
-export const drawStars = (stars: readonly Star[]): string =>
+/** Каждая вспышка своей строкой: слой держит прежние узлы, и круг у них не начинается заново. */
+export const starTags = (stars: readonly Star[]): string[] =>
   stars.map(({ left, top, size, delay, metal }) => {
     const style = `left:${left.toFixed(1)}px;top:${top.toFixed(1)}px;width:${size.toFixed(1)}px;height:${size.toFixed(1)}px;--late:${delay.toFixed(2)}s`;
     if (!metal) return `<i style="${style}"></i>`;
     const spot = spotOf(iconPlace(metal)!);
     return `<b class="sheen" style="${style};-webkit-mask-position:${spot};mask-position:${spot}"></b>`;
-  }).join('');
+  });

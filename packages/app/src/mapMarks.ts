@@ -107,7 +107,10 @@ export function drawWaiting(waiting: readonly Chosen[], s: number, art: Art): st
 }
 
 /** `s` — сторона клетки на рисунке. */
-export function drawMarks({ picked, chosen, hints, orders, barren = [], sent = [], zones = [], past = [], sleeping = [], battles = [], hits = [], landings = [], round = 0 }: Marks, s: number, art: Art): string {
+export const drawMarks = (marks: Marks, s: number, art: Art): string => markParts(marks, s, art).join('');
+
+/** Те же отметки частями, снизу вверх: слой пишет в DOM только ту часть, что сменилась, — спящие с их картинками не разбираются заново из-за другой выбранной клетки. */
+export function markParts({ picked, chosen, hints, orders, barren = [], sent = [], zones = [], past = [], sleeping = [], battles = [], hits = [], landings = [], round = 0 }: Marks, s: number, art: Art): string[] {
   const left = (x: number, y: number): number => (x + (y & 1) / 2) * s;
   const k = s / 40;
   /** Предмет на земле клетки, ближе к нижнему краю. */
@@ -139,7 +142,7 @@ export function drawMarks({ picked, chosen, hints, orders, barren = [], sent = [
   const town = picked === null || own ? null : art.townGlow(x!, y!);
   const cell = picked === null || own ? '' : town ? picture(town, 'app-picked', s) : squareMark([{ x: x!, y: y! }], 'app-picked', s);
   const fights = drawBattles(battles, s, art.outline, (path, color) => border(path, 'app-battles', s, 1, 0.14, color), left, round) + drawHits(hits, s, left) + drawLandings(landings, s, left, round);
-  return fights + area + edge + goals + empty.join('') + piers.join('') + ghosts + nap + cell + (chosen ? past.map((from) => trail(chosen, from, s, art, round)).join('') : '') + (figure ? picture(figure, 'app-chosen', s) : '') + lines.join('');
+  return [fights, area + edge + goals + empty.join('') + piers.join(''), ghosts, nap, cell, chosen ? past.map((from) => trail(chosen, from, s, art, round)).join('') : '', figure ? picture(figure, 'app-chosen', s) : '', lines.join('')];
 }
 
 /** Под курсором: клетка в ровном тонком квадрате; свой отряд или корабль крупнее; город обведён. */

@@ -51,13 +51,23 @@ export function miniMap(go: (x: number, y: number) => void): MiniMap {
   let [w, h, wide] = [1, 1, 1];
   let round = false;
   let span: Span = { x0: 0, cw: 1, y0: 0, ch: 1 };
+  /** Размер мини-карты, точек: меряется один раз, заново — когда она сменила размер. */
+  let size: [number, number, number, number] | null = null;
+  const [sizes, places]: [string[], string[]] = [[], []];
+  let again = (): void => {};
+  /** Мини-карта без рамки: ширина, высота и угол на странице, с долями точки — как считает вёрстка; убрана с экрана — `null`. */
+  const inner = (): [number, number, number, number] | null => {
+    const box = root.getBoundingClientRect();
+    return box.width ? [box.width - 2 * root.clientLeft, box.height - 2 * root.clientTop, box.left + root.clientLeft, box.top + root.clientTop] : null;
+  };
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => ((size = null), again())).observe(root);
   root.addEventListener('click', (e) => {
     const box = root.getBoundingClientRect();
     const y = Math.min(h - 1, Math.max(0, span.y0 + Math.floor(((e.clientY - box.top) / box.height) * span.ch)));
     const x = Math.floor(span.x0 + ((e.clientX - box.left) / box.width) * span.cw - (y & 1) / 2);
     go(round ? (x + w) % w : Math.min(w - 1, Math.max(0, x)), y);
   });
-  return {
+  const api: MiniMap = {
     root,
     show(game, board, me, color) {
       ({ w, h } = game.grid);
@@ -77,24 +87,37 @@ export function miniMap(go: (x: number, y: number) => void): MiniMap {
         return `<rect x="${at}" y="${y - span.y0}" width="1.05" height="1.05" fill="${dark ? '#2b2f36' : (owner && color(owner)) || '#e4e1d8'}"${owner === me || dark ? '' : ' opacity="0.6"'}/>`;
       });
       root.style.setProperty('--r', String(span.cw / span.ch));
+      size = null;
       root.innerHTML = `<svg viewBox="0 0 ${span.cw} ${span.ch}" preserveAspectRatio="none"><rect width="${span.cw}" height="${span.ch}" fill="#9cc3dd"/>${dots.join('')}</svg>`;
       root.append(...frames.filter(({ turn }) => round || !turn).map(({ box }) => box));
     },
     frame({ left, top, cell }, width, height) {
+      again = () => api.frame({ left, top, cell }, width, height);
+      // Мини-карта убрана — мерить нечего: рамка встанет, когда её откроют.
+      const [mw, mh, ox, oy] = (size ??= inner()) ?? [0, 0, 0, 0];
+      /** Доля мини-карты в её точках, по точкам экрана; `from` — угол мини-карты на странице: край встаёт туда же, куда его поставила бы вёрстка. */
+      const edge = (part: number, all: number, from = 0): number => (Math.round((from + part * all) * devicePixelRatio) - Math.round(from * devicePixelRatio)) / devicePixelRatio;
       /** Доля мини-карты: `from` и `size` — в точках большой карты. */
-      const part = (from: number, size: number, start: number, all: number, open = false): [string, string] => {
+      const part = (from: number, size: number, start: number, all: number, open = false): [number, number] => {
         const [a0, b0] = [from / cell - start, (from + size) / cell - start].map((n) => n / all) as [number, number];
         // За край замкнутой карты рамка уходит целиком, продолжение — у её копии; у остальных краёв она упирается.
-        const [a, b] = open ? [a0, b0] : [Math.max(0, a0), Math.min(1, b0)];
-        return [`${a * 100}%`, `${Math.max(0, b - a) * 100}%`];
+        return open ? [a0, b0] : [Math.max(0, a0), Math.max(Math.max(0, a0), Math.min(1, b0))];
       };
-      const [y, high] = part(-top, height, span.y0, span.ch);
-      for (const { turn, box } of frames) {
+      // Размер — сам по себе, а не разность округлённых краёв: иначе при сдвиге он дрожит на полточки, и рамка рисуется заново.
+      const [ya, yb] = part(-top, height, span.y0, span.ch);
+      const [y, tall] = [edge(ya, mh, oy), edge(yb - ya, mh)];
+      frames.forEach(({ turn, box }, i) => {
         // На карте по кругу рамка — от начала полосы, по кругу.
         const shift = round ? ((((-left / cell - span.x0) % w) + w) % w) + span.x0 + turn * w : -left / cell;
-        const [x, across] = part(shift * cell, width, span.x0, span.cw, round);
-        Object.assign(box.style, { left: x, top: y, width: across, height: high });
-      }
+        const [xa, xb] = part(shift * cell, width, span.x0, span.cw, round);
+        // Размер меняется только с масштабом; место — сдвигом готового слоя, без вёрстки и рисования.
+        const dims = `${edge(xb - xa, mw)},${tall}`;
+        if (sizes[i] !== dims) Object.assign(box.style, { width: `${edge(xb - xa, mw)}px`, height: `${tall}px` });
+        sizes[i] = dims;
+        const at = `translate(${edge(xa, mw, ox)}px,${y}px)`;
+        if (places[i] !== at) box.style.transform = places[i] = at;
+      });
     },
   };
+  return api;
 }
