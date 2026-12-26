@@ -17,6 +17,8 @@ export interface Marks {
   targets: Map<number, 'fire' | 'melee'>;
   /** Стены, по которым может бить выбранная артиллерия. */
   shell: Set<number>;
+  /** Куда достаёт огонь выбранного с его клетки. */
+  range: Set<number>;
   hover: number;
   zone: number[];
 }
@@ -27,6 +29,8 @@ export interface Scene {
   play(happenings: readonly Happening[]): Promise<void>;
   sync(): void;
   banner(text: string, sub?: string): void;
+  /** Полк, по фигуре которого пришлось касание; ближний к зрителю — первым. */
+  unitUnder(x: number, y: number): number | null;
   stop(): void;
 }
 
@@ -38,10 +42,22 @@ export function makeScene(canvas: HTMLCanvasElement, b: Battle, colors: readonly
   const ground = paintGround(b, seed, golden);
   const shown = new Map<number, Shown>();
   const land: Ground[] = [...b.ground];
-  const marks: Marks = { selected: null, dots: new Map(), targets: new Map(), shell: new Set(), hover: -1, zone: [] };
+  const marks: Marks = { selected: null, dots: new Map(), targets: new Map(), shell: new Set(), range: new Set(), hover: -1, zone: [] };
   let flag: { text: string; sub: string; age: number } | null = null;
   let shake = 0, alive = true, clock = 0;
-  const scene: Scene = { marks, speed: 1, play, sync, banner: (text, sub = '') => { flag = { text, sub, age: 0 }; }, stop: () => { alive = false; } };
+  const scene: Scene = { marks, speed: 1, play, sync, unitUnder, banner: (text, sub = '') => { flag = { text, sub, age: 0 }; }, stop: () => { alive = false; } };
+
+  function unitUnder(x: number, y: number): number | null {
+    let best: number | null = null, low = -Infinity;
+    for (const u of b.units) {
+      const s = shown.get(u.id)!;
+      if (s.alpha < 0.5) continue;
+      const img = image(u.gun ? gunArt(b.guns) : artOf(u.kind));
+      const h = tall(u.gun ? 'culverin' : u.kind), w = Math.max(44, img ? (h * img.naturalWidth) / img.naturalHeight : 44);
+      if (Math.abs(x - s.x) <= w / 2 && y >= s.y - h + 4 && y <= s.y + 20 && s.y > low) [best, low] = [u.id, s.y];
+    }
+    return best;
+  }
 
   function sync(): void {
     for (const u of b.units) {
@@ -309,6 +325,10 @@ export function makeScene(canvas: HTMLCanvasElement, b: Battle, colors: readonly
     ctx.save();
     if (shake > 0.3) { ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake); shake *= 0.85; }
     ctx.drawImage(ground, 0, 0);
+    for (const cell of marks.range) {
+      const p = center(cell);
+      ctx.fillStyle = '#ffe98a2e'; ctx.beginPath(); ctx.ellipse(p.x, p.y, DX * 0.5, DY * 0.56, 0, 0, 7); ctx.fill();
+    }
     for (const cell of marks.zone) dot(cell, false);
     for (const [cell, risk] of marks.dots) dot(cell, risk, cell === marks.hover);
     land.forEach((g, cell) => { if (g === 'breach') rubble(cell); });

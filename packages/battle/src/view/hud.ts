@@ -28,6 +28,8 @@ export interface Hud {
   crest(power: string): void;
   unit(b: Battle, u: Unit | null): void;
   hot(text: string): void;
+  /** Сдвиг поля вбок в пикселях экрана; без числа — прочитать. Дальше краёв не идёт. */
+  pan(to?: number): number;
   set(name: string, state: { off?: boolean; lit?: boolean; text?: string }): void;
 }
 
@@ -41,7 +43,7 @@ export function unitName(b: Battle, u: Unit): string {
 export function makeHud(host: HTMLElement): Hud {
   host.innerHTML = `<div class="bt-stage">
     <header class="bt-head"><b class="bt-title"></b><b class="bt-turn"></b></header>
-    <canvas class="bt-field"></canvas>
+    <div class="bt-view"><canvas class="bt-field"></canvas></div>
     <footer class="bt-foot">
       <i class="bt-crest"></i>${button('next')}${button('done')}
       <div class="bt-info"><b></b><span></span><p></p><i class="bt-bar"><i></i><i></i><i></i></i></div>
@@ -54,12 +56,20 @@ export function makeHud(host: HTMLElement): Hud {
   </div>`;
   const q = <T extends HTMLElement>(sel: string): T => host.querySelector<T>(sel)!;
   const info = q('.bt-info');
+  let pan = 0;
   return {
     root: q('.bt-stage'), canvas: q<HTMLCanvasElement>('.bt-field'), sheet: q('.bt-sheet'),
     title: (text) => { q('.bt-title').textContent = text; },
     turn: (text) => { q('.bt-turn').textContent = text; },
     crest: (power) => { q('.bt-crest').style.backgroundImage = power === 'tribe' ? '' : `url(art/flags/${power}.svg)`; q('.bt-crest').classList.toggle('tribe', power === 'tribe'); },
     hot: (text) => { q('.bt-hot').textContent = text; },
+    pan(to) {
+      if (to === undefined) return pan;
+      const spare = q('.bt-view').getBoundingClientRect().width - q('.bt-field').getBoundingClientRect().width;
+      pan = spare >= 0 ? 0 : Math.min(0, Math.max(spare, to));
+      q('.bt-field').style.translate = `${pan / (Number(getComputedStyle(document.documentElement).getPropertyValue('--k')) || 1)}px 0`;
+      return pan;
+    },
     unit(b, u) {
       info.classList.toggle('empty', !u);
       if (!u) return;

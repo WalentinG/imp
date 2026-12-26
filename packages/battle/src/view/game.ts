@@ -1,7 +1,7 @@
 // Бой на экране: чей ход, что выбрано, касания и клавиши, ход компьютера.
-import { act, attackKind, blow, canMove, canShell, charges, makeBattle, neighbors, pathTo, place, reachOf, riposte, sees, specOf, spread, think, unitAt, zone, type Action, type Battle, type Happening, type Plan, type Side, type Unit } from '../core/index.ts';
+import { reach, act, attackKind, blow, canMove, canShell, charges, distance, makeBattle, neighbors, pathTo, place, reachOf, riposte, sees, specOf, spread, think, unitAt, zone, type Action, type Battle, type Happening, type Plan, type Side, type Unit } from '../core/index.ts';
 import { makeHud, unitName } from './hud.ts';
-import { cellUnder } from './layout.ts';
+import { cellUnder, center } from './layout.ts';
 import { GROUND, POWER } from './names.ts';
 import { HELP, resultHtml } from './result.ts';
 import { makeScene } from './scene.ts';
@@ -36,23 +36,37 @@ export function startBattle(host: HTMLElement, match: Match, onExit: () => void)
   const sel = (): Unit | null => (marks.selected === null ? null : b.units[marks.selected]!);
   const ready = (u: Unit): boolean => u.side === b.side && u.fate === 'ok' && !u.done;
 
-  /** Откуда ударить врага, до которого надо дойти: с разгона, если выйдет, иначе ближайшая клетка. */
-  function approach(u: Unit, e: Unit): { cell: number; path: number[] } | null {
-    const s = specOf(b, u);
-    if (!canMove(b, u) || e.gun || s.melee <= 0 || s.arm === 'general') return null;
+  /** Откуда ударить врага, которого с места не достать: клинку — с разгона или ближайшая клетка, стрелку — самая дальняя, с которой достаёт. */
+  function approach(u: Unit, e: Unit): { cell: number; path: number[]; how: 'fire' | 'melee' } | null {
+    if (!canMove(b, u) || specOf(b, u).arm === 'general') return null;
     const reach = reachOf(b, u);
-    let best: { cell: number; path: number[]; score: number } | null = null;
-    for (const cell of neighbors(b.w, b.h, e.at)) {
-      if (!reach.cost.has(cell) || cell === u.at) continue;
+    let best: { cell: number; path: number[]; how: 'fire' | 'melee'; score: number } | null = null;
+    for (const [cell, cost] of reach.cost) {
+      if (cell === u.at) continue;
       const path = pathTo(reach, cell);
-      const score = (charges(b, u, e, path.length) ? 100 : 0) - reach.cost.get(cell)!;
-      if (!best || score > best.score) best = { cell, path, score };
+      const ghost = { ...u, at: cell, moved: u.moved + path.length };
+      const how = attackKind(b, ghost, e, cell);
+      if (!how) continue;
+      const score = how === 'melee' ? (charges(b, ghost, e, ghost.moved) ? 100 : 0) - cost : 10 * distance(b.w, cell, e.at) - cost;
+      if (!best || score > best.score) best = { cell, path, how, score };
     }
     return best;
   }
 
+  /** Почему выбранный полк не может ударить этого врага — словами, для строки подсказки. */
+  function whyNot(u: Unit, e: Unit): string {
+    const s = specOf(b, u), far = distance(b.w, u.at, e.at);
+    if (s.arm === 'general') return 'Генерал не бьётся: он возвращает дух соседним полкам.';
+    if (u.acted) return 'Этот полк уже бил в этот ход.';
+    if (e.gun && s.range < 2) return 'Пушку в стене клинком не достать: нужны ружья или артиллерия.';
+    if (s.arm === 'heavyArtillery' && u.moved > 0 && s.range >= far) return 'Тяжёлую артиллерию катили — в этот ход она не стреляет.';
+    if (s.fire > 0 && s.range >= far) return 'Через стену ружья бьют только по тем, кто стоит у неё.';
+    if (s.fire > 0) return `Далеко: дальность ${s.range}, до цели ${far}${s.arm === 'heavyArtillery' ? '. Тяжёлая артиллерия стреляет только с места.' : '.'}`;
+    return `Далеко: до цели ${far}, ход ${s.speed}.`;
+  }
+
   function refresh(): void {
-    marks.dots.clear(); marks.targets.clear(); marks.shell.clear(); marks.zone = [];
+    marks.dots.clear(); marks.targets.clear(); marks.shell.clear(); marks.range.clear(); marks.zone = [];
     const u = sel();
     if (deploying !== null) marks.zone = zone(b, deploying).filter((cell) => !b.units.some((x) => x.at === cell));
     else if (u && humanNow() && ready(u)) {
@@ -60,10 +74,13 @@ export function startBattle(host: HTMLElement, match: Match, onExit: () => void)
       if (canMove(b, u)) for (const cell of reachOf(b, u).cost.keys()) if (cell !== u.at) marks.dots.set(cell, foes.some((e) => sees(b, e, { ...u, at: cell }, e.at, cell)));
       for (const e of b.units) {
         if (e.side === u.side || (e.fate !== 'ok' && e.fate !== 'broken')) continue;
-        const how = attackKind(b, u, e) ?? (approach(u, e) ? 'melee' : null);
+        const how = attackKind(b, u, e) ?? approach(u, e)?.how;
         if (how) marks.targets.set(e.id, how);
       }
       b.ground.forEach((g, cell) => { if (g === 'wall' && canShell(b, u, cell)) marks.shell.add(cell); });
+      const s = specOf(b, u);
+      if (s.fire > 0 && s.range > 1 && !u.acted && !(s.arm === 'heavyArtillery' && u.moved > 0))
+        for (let cell = 0; cell < b.w * b.h; cell++) if (cell !== u.at && b.ground[cell] !== 'wall' && distance(b.w, u.at, cell) <= reach(b, u, u.at)) marks.range.add(cell);
     }
     const human = humanNow();
     hud.unit(b, u);
@@ -73,7 +90,7 @@ export function startBattle(host: HTMLElement, match: Match, onExit: () => void)
     hud.set('retreat', { off: !human }); hud.set('lock', { lit: locked, off: deploying !== null || !match.human[b.side] || !!b.over });
     hud.set('end', { off: deploying === null && !human, text: deploying !== null ? 'К бою!' : 'Конец хода' });
     if (deploying !== null) hud.hot('Коснитесь своего полка, потом зелёной точки. Готово — «К бою!»');
-    else if (human && marks.hover < 0) hud.hot(u ? 'Зелёная точка — перейти, прицел или сабли над врагом — ударить.' : 'Выберите полк.');
+    else if (human && marks.hover < 0) hud.hot(u ? `Точка — перейти, прицел или сабли над врагом — ударить${marks.range.size ? '; жёлтое — куда достаёт огонь' : ''}.` : 'Выберите полк.');
     else if (!human && !b.over) hud.hot(locked ? 'Бой ведёт компьютер. Замок вернёт его вам.' : `Ходит ${POWER[match.powers[b.side]]!.name}…`);
   }
 
@@ -152,7 +169,8 @@ export function startBattle(host: HTMLElement, match: Match, onExit: () => void)
         if (way) await order({ type: 'move', unit: u.id, to: way.cell });
       }
       if (u.fate === 'ok' && attackKind(b, u, x)) await order({ type: 'attack', unit: u.id, target: x.id });
-    } else if (marks.dots.has(cell)) await order({ type: 'move', unit: u.id, to: cell });
+    } else if (x) return hud.hot(whyNot(u, x));
+    else if (marks.dots.has(cell)) await order({ type: 'move', unit: u.id, to: cell });
     else if (marks.shell.has(cell)) await order({ type: 'shell', unit: u.id, cell });
     else return;
     return pump();
@@ -170,11 +188,11 @@ export function startBattle(host: HTMLElement, match: Match, onExit: () => void)
     let text = `${unitName(b, x)} · огонь ${s.fire}, удар ${s.melee}, броня ${s.armor}`;
     if (u && humanNow() && marks.targets.has(x.id)) {
       const now = attackKind(b, u, x), way = now ? null : approach(u, x);
-      const how = now ?? 'melee', run = way ? way.path.length : u.moved;
+      const how = now ?? way!.how, run = way ? way.path.length : u.moved;
       const ghost = way ? { ...u, at: way.cell } : u;
       const [lo, hi] = spread(blow(b, ghost, x, how, ghost.at, run));
       const [blo, bhi] = spread(how === 'melee' ? riposte(b, ghost, x) : 0);
-      text = `${unitName(b, x)}: ${how === 'fire' ? 'выстрел' : way ? 'подойти и ударить' : 'рукопашная'} снимет ${lo}–${hi}${how === 'melee' ? (bhi ? `, в ответ ${blo}–${bhi}` : ', без ответа') : ''}${how === 'melee' && charges(b, ghost, x, run) ? ' · с разгона' : ''}`;
+      text = `${unitName(b, x)}: ${how === 'fire' ? (way ? 'подойти и выстрелить —' : 'выстрел') : way ? 'подойти и ударить —' : 'рукопашная'} снимет ${lo}–${hi}${how === 'melee' ? (bhi ? `, в ответ ${blo}–${bhi}` : ', без ответа') : ''}${how === 'melee' && charges(b, ghost, x, run) ? ' · с разгона' : ''}`;
     } else if (x.side === b.side && x === u && s.arm === 'general') text = 'Генерал: коснитесь ещё раз — вернёт дух соседям';
     else if (x.reserved > 0) text += ' · сберёг огонь';
     return text;
@@ -182,19 +200,39 @@ export function startBattle(host: HTMLElement, match: Match, onExit: () => void)
 
   const point = (e: PointerEvent): number => {
     const box = hud.canvas.getBoundingClientRect();
-    return cellUnder(((e.clientX - box.left) * hud.canvas.width) / box.width, ((e.clientY - box.top) * hud.canvas.height) / box.height);
+    const x = ((e.clientX - box.left) * hud.canvas.width) / box.width, y = ((e.clientY - box.top) * hud.canvas.height) / box.height;
+    const cell = cellUnder(x, y);
+    // Точка хода под самым пальцем важнее фигуры, которая её заслоняет; иначе касание фигуры — это касание полка.
+    if (cell >= 0 && (marks.dots.has(cell) || marks.zone.includes(cell)) && Math.hypot(center(cell).x - x, center(cell).y - y) < 15) return cell;
+    const id = scene.unitUnder(x, y);
+    return id === null ? cell : b.units[id]!.at;
   };
-  hud.canvas.addEventListener('pointermove', (e) => {
-    const cell = point(e);
-    if (cell === marks.hover) return;
+  const feel = (cell: number): void => {
     marks.hover = cell;
     if (deploying === null && (humanNow() || b.over)) hud.hot(describe(cell));
+    hud.unit(b, (cell >= 0 ? unitAt(b, cell) : undefined) ?? sel());
+  };
+  /** Палец тянет поле вбок, если оно шире окна; короткое касание — приказ. */
+  let drag: { x: number; pan: number; moved: boolean } | null = null;
+  hud.canvas.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, pan: hud.pan(), moved: false }; hud.canvas.setPointerCapture(e.pointerId); });
+  hud.canvas.addEventListener('pointermove', (e) => {
+    if (drag && (drag.moved || Math.abs(e.clientX - drag.x) > 12)) { drag.moved = true; hud.pan(drag.pan + e.clientX - drag.x); return; }
+    const cell = point(e);
+    if (cell === marks.hover) return;
+    feel(cell);
     const x = cell >= 0 ? unitAt(b, cell) : undefined;
-    hud.unit(b, x ?? sel());
     hud.canvas.style.cursor = !humanNow() && deploying === null ? 'default' : x && marks.targets.has(x.id) ? 'crosshair' : marks.dots.has(cell) || marks.zone.includes(cell) || marks.shell.has(cell) || (x && x.side === (deploying ?? b.side)) ? 'pointer' : 'default';
   });
   hud.canvas.addEventListener('pointerleave', () => { marks.hover = -1; });
-  hud.canvas.addEventListener('pointerup', (e) => { const cell = point(e); marks.hover = cell; if (deploying === null && humanNow()) hud.hot(describe(cell)); void tap(cell); });
+  hud.canvas.addEventListener('pointercancel', () => { drag = null; });
+  hud.canvas.addEventListener('pointerup', (e) => {
+    const panned = drag?.moved;
+    drag = null;
+    if (panned) return;
+    const cell = point(e);
+    feel(cell);
+    void tap(cell);
+  });
 
   async function press(name: string): Promise<void> {
     wakeSound();
