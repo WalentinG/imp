@@ -3,7 +3,11 @@
 function createRangePainter({ctx,sprite,spriteAt,illuminate,shadow,clamp,smooth,mix,lightAt,SUN,S,live}){
 // Keep the alpha and fine detail of the atlas. A local light map spans the
 // summit, flanks and foot. Only visible ranges need a composited texture.
-const rockTiles=new Map()
+const rockTiles=new Map(),mask=document.createElement('canvas')
+mask.width=mask.height=32
+const pen=mask.getContext('2d')
+let rockLimit=128
+const gone=new WeakMap() // какую гору и когда вытеснили
 function rockTile(o){
  const {zoom,dpr,active}=live;
  const source=o.sprite.image,[ax,ay]=o.sprite.anchor
@@ -11,14 +15,13 @@ function rockTile(o){
  if(zoom<.95||o.w*zoom<54||o.sprite.lit==='flat')return illuminate(spriteAt(o.sprite,o.w*zoom*dpr),o.light)
  const cap=zoom<1.7?192:432
  const width=Math.min(source.width,cap)
- if(rockTiles.get(o)?.width===width)return rockTiles.get(o)
+ const ready=rockTiles.get(o)
+ if(ready?.width===width){rockTiles.delete(o);rockTiles.set(o,ready);return ready}
  const tile=document.createElement('canvas')
  tile.width=width;tile.height=Math.ceil(width*source.height/source.width)
  const c=tile.getContext('2d')
  c.drawImage(source,0,0,width,tile.height)
- const mask=document.createElement('canvas')
- mask.width=mask.height=32
- const pen=mask.getContext('2d'),pixels=pen.createImageData(32,32)
+ const pixels=pen.createImageData(32,32)
  const [cx,cy]=o.anchor
  const span=o.w/S
  for(let j=0;j<32;j++)for(let i=0;i<32;i++){
@@ -37,7 +40,14 @@ function rockTile(o){
  c.globalCompositeOperation='source-atop'
  c.drawImage(mask,0,0,width,tile.height)
  c.globalCompositeOperation='source-over'
- if(rockTiles.size>=128)rockTiles.delete(rockTiles.keys().next().value)
+ // Вытеснили и через миг рисуем снова — гор в кадре больше, чем мест: мест вдвое больше, иначе все они делались бы заново каждый кадр.
+ const now=performance.now()
+ if(!ready&&now-gone.get(o)<1000)rockLimit*=2
+ rockTiles.delete(o)
+ if(rockTiles.size>=rockLimit){
+  const old=rockTiles.keys().next().value
+  rockTiles.delete(old);gone.set(old,now)
+ }
  rockTiles.set(o,tile)
  return tile
 }
