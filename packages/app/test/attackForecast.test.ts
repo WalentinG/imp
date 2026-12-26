@@ -41,7 +41,7 @@ test('Ч10: без ружей, луков и пушек форт не взять
   assert.equal(attackForecast(blunt.party, blunt.to, blunt.names)?.why, 'без ружей, луков и пушек форт не взять');
   const guns = scene(['horseArtillery', 'horseArtillery', 'calivermen']);
   const plan = attackForecast(guns.party, guns.to, guns.names)!;
-  assert.ok(plan.won && plan.chance > 50);
+  assert.ok(plan.won && plan.chance! > 50);
   assert.deepEqual(plan.view.fort, { from: 1, to: 0 });
 });
 
@@ -58,10 +58,19 @@ test('Ч17: чем больше войска, тем выше шанс; бой �
     const plan = attackForecast(party, to, names)!;
     assert.deepEqual(attackForecast(party, to, names), plan);
     assert.equal(plan.view.verdict, `${plan.say} · ${plan.chance}%`);
-    assert.equal(plan.view.attacker.won, plan.chance >= 50); // лист не спорит с шансом
-    return plan.chance;
+    assert.equal(plan.view.attacker.won, plan.chance! >= 50); // лист не спорит с шансом
+    return plan.chance!;
   };
   const row = [2, 4, 5, 6, 9].map(chance);
   assert.deepEqual(row, [...row].sort((a, b) => a - b));
   assert.ok(row[0]! < 5 && row.at(-1)! >= 95 && row.some((c) => c >= 5 && c < 95), row.join());
+});
+
+test('Й5: город племени не открыт — гарнизона не видно, и победу расчёт не обещает', () => {
+  const party = begin(findWorld(1), 'spain');
+  const politics = party.game.state.modules[POLITICS] as PoliticsState;
+  const tribe = Number(Object.keys(politics.owners).find((p) => politics.owners[Number(p)] === 'aztec'));
+  const ours = (party.game.state.modules[ARMY] as ArmyState).regiments.filter((r) => r.owner === 'spain').map((r) => r.id);
+  const plan = attackForecast(party, tribe, ours)!;
+  assert.deepEqual([plan.chance, plan.say, plan.mood, plan.view.verdict], [null, 'Гарнизон не виден', 'even', 'Гарнизон не виден']);
 });

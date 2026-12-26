@@ -1,7 +1,7 @@
 // Завод и общие свитки «Хозяйства»: слова о товаре верны ценам движка, полотно и труд считают черновик.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { FORT_WORK, PORT_WORK, RECIPES, REGIMENTS, SHIPS, UNIT_COST, WORKERS } from '@imp/rules/content';
+import { FORT_WORK, PORT_WORK, RECIPES, REGIMENTS, REGIMENT_KINDS, SHIPS, UNIT_COST, WORKERS } from '@imp/rules/content';
 import { seenOf } from '../src/draft.ts';
 import { shelfOf } from '../src/economyNeeds.ts';
 import { withCount, type Line } from '../src/economyOrders.ts';
@@ -22,7 +22,7 @@ const give = (scene: Scene, ...lines: [Line, number][]): Scene => lines.reduce((
 test('Завод: «для чего» есть у каждого изделия и верно ценам движка', () => {
   for (const { output } of Object.values(RECIPES)) assert.ok(USE[output], output);
   const takes = (cost: object, good: string): boolean => good in cost;
-  const [ships, regiments] = [Object.values(SHIPS), Object.values(REGIMENTS)];
+  const [ships, regiments] = [Object.values(SHIPS), REGIMENT_KINDS.map((kind) => REGIMENTS[kind])];
   assert.ok(ships.every((s) => takes(s.cost, 'lumber')) && takes(PORT_WORK.cost, 'lumber'), 'доски: корабли и стройка');
   assert.ok(takes(WORKERS.apprentice.cost, 'paper') && takes(UNIT_COST, 'paper'), 'бумага: учёба и отряды');
   assert.ok(takes(PORT_WORK.cost, 'castIron') && regiments.some((r) => takes(r.cost, 'castIron')), 'чугун: стройка и оружие');

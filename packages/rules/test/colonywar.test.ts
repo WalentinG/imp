@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { loadGame, resolveTurn, saveGame, type Game, type Order } from '../src/index.ts';
-import { joining } from '../src/modules/army/garrison.ts';
+import { joining } from '../src/modules/army/tribes.ts';
 import { playing, provincesHeld } from '../src/modules/politics/api.ts';
 import { mission, shipOf, why } from './fleets.ts';
 import { hit } from './front.ts';
@@ -19,7 +19,7 @@ function colony(host = P): Game {
   const owned = patch(game, 'politics', { ...pol(game), colonies: { aztec: host } });
   const guards = arm(game).filter((r) => r.owner === 'aztec');
   const joined = joining(guards, 6); // Й41
-  const ours = patch(owned, 'army', { regiments: arm(game).filter((r) => !guards.includes(r) || joined.includes(r)).map((r) => (r.owner === 'aztec' ? { ...r, owner: host } : r)) });
+  const ours = patch(owned, 'army', { regiments: [...arm(game).filter((r) => !guards.includes(r)), ...joined.map((r) => ({ ...r, owner: host }))] });
   return ties(ours, { relations: { [P]: { alba: 40, tupi: 40 }, [S]: { alba: 40, tupi: 40 } } });
 }
 /** Восемь рыцарей Испании дома, её каракки у берегов областей. */

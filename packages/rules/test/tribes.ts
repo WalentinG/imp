@@ -1,8 +1,9 @@
 // Карта с Новым Светом («Свод правил — новый свет», раздел 11): внизу Португалия, Испания и малая страна Альба,
 // через три ряда моря — ацтеки (области 6 и 7, в них все шесть новых клеток) и тупи (область 8). Север ацтеков с берега не виден, у города области 7 нет порта.
 import { createGame, type Game, type Grid } from '../src/index.ts';
+import { tribesOnMap } from '../src/modules/politics/api.ts';
 import { newWorldCells } from '../src/modules/civilians/hidden.ts';
-import { at, civ, patch } from './helpers.ts';
+import { arm, at, civ, patch } from './helpers.ts';
 import { dip, ties } from './lands.ts';
 
 export const tribesGrid: Grid = {
@@ -59,6 +60,12 @@ export const TRIBES = {
 
 export const tribes = (modules: Record<string, unknown> = {}, seed = 1): Game =>
   createGame(tribesGrid, { powers: ['portugal', 'spain'], modules: { politics: TRIBES, ...modules } }, seed);
+
+/** Племена с малым гарнизоном, по `n` полков в области: для тестов, где важен захват, а не сила (Й15). */
+export const thin = (game: Game, n = 4): Game => {
+  const seen: Record<number, number> = {};
+  return patch(game, 'army', { regiments: arm(game).filter((r) => !tribesOnMap(game.state.settings).includes(r.owner) || (seen[r.province] = (seen[r.province] ?? 0) + 1) <= n) });
+};
 
 /** Португалия и Испания видят весь Новый Свет. */
 export function charted(game = tribes()): Game {

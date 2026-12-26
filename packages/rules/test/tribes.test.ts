@@ -1,9 +1,10 @@
 // Племена на карте: правила Й2, Й12, Й13 и Й15 свода «Новый Свет», по одному тесту на правило.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { GARRISON, TRIBE_GUARDS, TRIBE_WEALTH, landWorth } from '../src/content/index.ts';
+import { GARRISON, REGIMENT_KINDS, SETTLED, TRIBE_ARMIES, landWorth } from '../src/content/index.ts';
 import type { ReadCtx } from '../src/engine/index.ts';
-import { resolveTurn, type Game } from '../src/index.ts';
+import { resolveTurn, validate, type Game } from '../src/index.ts';
+import { settleTribe, tendTribe } from '../src/modules/army/tribes.ts';
 import { minorsLeft, minorsOnMap, provincesToWin, tribesOnMap } from '../src/modules/politics/api.ts';
 import { minorsAt } from '../src/modules/trade/minors.ts';
 import { arm, at, cells, civ, patch, pol } from './helpers.ts';
@@ -49,14 +50,59 @@ test('Й13: племя продаёт своё сырьё и покупает п
   assert.ok(deals.some((d) => d.buyer === 'aztec' && d.good === 'cloth'));
 });
 
-test('Й15: чем богаче земля области, тем больше в ней полков; в столице их больше всего', () => {
-  const kinds = (province: number): string[] => arm(tribes()).filter((r) => r.province === province).map((r) => `${r.owner}:${r.kind}`);
-  const guards = (tribe: string, { pikemen, bowmen }: { pikemen: number; bowmen: number }): string[] => [...Array(pikemen).fill(`${tribe}:pikemen`), ...Array(bowmen).fill(`${tribe}:bowmen`)];
-  const worth = (province: number): number => tribes().board.provinces.get(province)!.cells.reduce((sum, c) => sum + landWorth(tribes().board.cells[c]!.code), 0);
-  assert.deepEqual([6, 7, 8].map((p) => TRIBE_WEALTH.filter((step) => worth(p) >= step).length), [1, 2, 0]);
-  assert.deepEqual([kinds(6), kinds(7), kinds(8)], [guards('aztec', TRIBE_GUARDS.capital[1]), guards('aztec', TRIBE_GUARDS.province[2]), guards('tupi', TRIBE_GUARDS.capital[0])]);
-  assert.deepEqual(kinds(5), GARRISON.map((kind) => `alba:${kind}`));
-  assert.equal(new Set(arm(tribes()).map((r) => r.id)).size, arm(tribes()).length);
+const kinds = (game: Game, province: number): string[] => arm(game).filter((r) => r.province === province).map((r) => `${r.owner}:${r.kind}`);
+const count = (game: Game, province: number, kind: string): number => kinds(game, province).filter((k) => k.endsWith(`:${kind}`)).length;
+/** Партия на ходу `turn`. */
+const onTurn = (game: Game, turn: number): Game => ({ ...game, state: { ...game.state, turn } });
+
+test('Й15: у каждого племени свой упор; больше всего полков в столице, потом в твердыне — самой богатой области', () => {
+  const game = tribes();
+  assert.deepEqual([6, 7, 8].map((p) => kinds(game, p).length), [TRIBE_ARMIES.aztec!.sizes[2], TRIBE_ARMIES.aztec!.sizes[1], TRIBE_ARMIES.tupi!.sizes[2]]);
+  assert.deepEqual([count(game, 6, 'spearmen'), count(game, 6, 'clubmen'), count(game, 6, 'archers'), count(game, 8, 'archers')], [8, 6, 2, 10]);
+  assert.ok(arm(game).every((r) => r.kind !== 'horseWarriors'));
+  assert.deepEqual(kinds(game, 5), GARRISON.map((kind) => `alba:${kind}`));
+  assert.equal(new Set(arm(game).map((r) => r.id)).size, arm(game).length);
   // Руда идёт по шансу: гарнизон не выдаёт, что под горой на самом деле.
   assert.deepEqual(['t', 'i', 'd', 'M', 'b', '.'].map((code) => Math.round(landWorth(code))), [100, 50, 100, 75, 50, 0]);
+});
+
+test('Й15: войска племён держава не нанимает', () => {
+  const { game } = resolveTurn(tribes(), []);
+  assert.deepEqual(validate(game, { power: 'portugal', order: 'enlist', kind: 'horseWarriors', count: 1 }), { ok: false, reason: 'нет такого вида полка' });
+  assert.ok(!REGIMENT_KINDS.some((kind) => kind in SETTLED));
+});
+
+test('Й52: на 30-м, 60-м и 90-м ходу в каждой области племени ещё полк; в прочие ходы не растут', () => {
+  const size = (turn: number): number[] => [6, 7, 8].map((p) => kinds(resolveTurn(onTurn(tribes(), turn), []).game, p).length);
+  assert.deepEqual([29, 30, 31, 60, 90, 120].map(size), [[16, 12, 12], [17, 13, 13], [16, 12, 12], [17, 13, 13], [17, 13, 13], [16, 12, 12]]);
+  // Колония — войска хозяина: не растёт.
+  const colony = patch(onTurn(tribes(), 30), 'politics', { ...pol(tribes()), colonies: { aztec: 'portugal' } });
+  assert.deepEqual([6, 7].map((p) => kinds(resolveTurn(colony, []).game, p).length), [16, 12]);
+});
+
+test('Й53: конные племена пересаживаются сами: половина будущих конных на 60-м ходу, все — на 90-м; потери и медали остаются', () => {
+  const game = tribes();
+  const politics = { ...pol(game), owners: { ...pol(game).owners }, capitals: pol(game).capitals };
+  for (const p of [6, 7]) politics.owners[p] = 'sioux';
+  politics.capitals = { ...politics.capitals, sioux: politics.capitals.aztec! };
+  const horses = (list: readonly { kind: string; province: number }[]): number[] => [6, 7].map((p) => list.filter((r) => r.province === p && r.kind === 'horseWarriors').length);
+  let army = settleTribe([], game.board, politics, 'sioux');
+  assert.deepEqual(horses(army), [0, 0]);
+  army = army.map((r) => ({ ...r, losses: 25, points: 15 }));
+  const horsed: number[][] = [];
+  for (const turn of [30, 60, 90]) horsed.push(horses((army = tendTribe(army, game.board, politics, 'sioux', turn, new Set(army.map((r) => r.id))))));
+  assert.deepEqual(horsed, [[0, 0], [4, 3], [9, 8]]); // 80% от 11 и 9, пополам; 80% от 12 и 10
+  assert.ok(army.filter((r) => r.kind === 'horseWarriors').slice(0, 9).every((r) => r.losses === 25 && r.points === 15));
+  // Освобождённое племя (Й44) сразу такое, каким выросло бы.
+  assert.deepEqual(horses(settleTribe([], game.board, politics, 'sioux', 90)), [9, 8]);
+});
+
+test('Й54: раненый полк племени лечится, если не дрался; у малой страны Старого Света — нет', () => {
+  const game = tribes();
+  const hurt = patch(game, 'army', { regiments: arm(game).map((r) => ({ ...r, losses: 25 })) });
+  const after = arm(resolveTurn(hurt, []).game);
+  assert.ok(after.filter((r) => r.owner === 'aztec').every((r) => r.losses === 15));
+  assert.ok(after.filter((r) => r.owner === 'alba').every((r) => r.losses === 25));
+  const [one] = arm(hurt).filter((r) => r.owner === 'aztec');
+  assert.equal(tendTribe(arm(hurt), game.board, pol(game), 'aztec', 5, new Set([one!.id])).find((r) => r.id === one!.id)!.losses, 25);
 });

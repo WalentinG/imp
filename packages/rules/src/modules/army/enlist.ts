@@ -2,7 +2,7 @@
 
 import { OK, no, type DeepReadonly, type GameEvent, type Order, type PowerId, type Verdict } from '../../core/index.ts';
 import type { ProvinceId } from '../../board/index.ts';
-import { REGIMENTS, REGIMENT_KINDS, isRegiment, type Arm, type Bundle, type RegimentKind } from '../../content/index.ts';
+import { REGIMENTS, REGIMENT_KINDS, isRegiment, isTribal, type Arm, type Bundle, type RegimentKind } from '../../content/index.ts';
 import type { ReadCtx } from '../../engine/index.ts';
 import { INDUSTRY, type IndustryState } from '../industry/api.ts';
 import { crewAsked } from '../navy/api.ts';
@@ -21,7 +21,7 @@ export function newest(ctx: ReadCtx, power: PowerId, arm: Arm): RegimentKind | u
 /** { order: 'enlist', kind: 'pikemen', count: 2 }. */
 export function checkEnlist(order: Order, ctx: ReadCtx): Verdict {
   const { power, kind, count } = order;
-  if (!isRegiment(kind)) return no('нет такого вида полка');
+  if (!isRegiment(kind) || isTribal(kind)) return no('нет такого вида полка');
   if (!regimentOpen(ctx.read<TechnologyState>(TECHNOLOGY), power, kind)) return no('нужна наука');
   if (newest(ctx, power, REGIMENTS[kind].arm) !== kind) return no('вид устарел');
   if (!Number.isSafeInteger(count) || (count as number) < 1) return no('число не целое или меньше 1');

@@ -1,5 +1,7 @@
 // Картинки «Хозяйства»: `art/economy/<раздел>/<имя вида в content>.webp`. DOM здесь нет.
 // Новая картинка — файл в папке и его имя здесь; пока имени нет, на его месте иконка из `icons.webp`.
+import { SETTLED, isRegiment, isTribal, type RegimentKind } from '@imp/rules/content';
+
 export const ART = {
   goods: [],
   workers: ['peasant', 'apprentice', 'journeyman', 'master', 'sick'],
@@ -14,5 +16,9 @@ export const ART = {
 } as const satisfies Record<string, readonly string[]>;
 export type ArtGroup = keyof typeof ART;
 
+/** Войска племён (Й15): пока своих картинок нет — фигура полка, которым они станут у державы (Й41). */
+export const lookOf = (kind: RegimentKind): RegimentKind => (isTribal(kind) && !(ART.regiments as readonly string[]).includes(kind) ? SETTLED[kind] : kind);
+const drawn = (group: ArtGroup, name: string): string => (group === 'regiments' && isRegiment(name) ? lookOf(name) : name);
+
 /** Адрес картинки; её ещё нет — `null`. */
-export const artUrl = (group: ArtGroup, name: string): string | null => ((ART[group] as readonly string[]).includes(name) ? `art/economy/${group}/${name}.webp` : null);
+export const artUrl = (group: ArtGroup, name: string): string | null => ((ART[group] as readonly string[]).includes(drawn(group, name)) ? `art/economy/${group}/${drawn(group, name)}.webp` : null);

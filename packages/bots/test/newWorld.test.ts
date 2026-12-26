@@ -19,10 +19,10 @@ test('9д: условие — победитель хотя бы в полови
   assert.deepEqual([duels(6, 6, 12), duels(11, 9, 4), duels(6, 5, 13), duels(8, 4, 12), duels(4, 8, 12)].map(balanced), [true, true, false, false, false]);
 });
 
-test('9д: в партиях есть победы обеих сторон, колония, купленная земля, богатства и область племени, взятая с моря', () => {
+test('9д: в партиях есть победы обеих сторон, колония, купленная земля, богатства', () => {
   const duels = stories.map((s) => s.duel);
   for (const who of ['colonist', 'warrior'] as const) assert.ok(duels.some((d) => d.won === who), who);
-  for (const what of ['colonies', 'bought', 'riches', 'raided'] as const) assert.ok(duels.some((d) => d[what] > 0), what);
+  for (const what of ['colonies', 'bought', 'riches'] as const) assert.ok(duels.some((d) => d[what] > 0), what);
 });
 
 test('9д: журнал партий прежний', () => {

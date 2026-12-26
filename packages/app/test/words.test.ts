@@ -8,7 +8,7 @@ import { findWorld } from './world.ts';
 const CONTENT: Readonly<Partial<Record<WordGroup, readonly string[]>>> = {
   good: content.GOODS,
   recipe: content.RECIPE_IDS,
-  regiment: content.REGIMENT_KINDS,
+  regiment: Object.keys(content.REGIMENTS),
   arm: content.LINE,
   ship: content.SHIP_KINDS,
   shipClass: [...new Set(Object.values(content.SHIPS).map((ship) => ship.class))],

@@ -11,14 +11,14 @@ import { seenOf, type Draft } from './draft.ts';
 import { oddsOf } from './odds.ts';
 import type { Party } from './party.ts';
 import { provinceCell, provinceName } from './places.ts';
-import { knowledge } from './unknown.ts';
+import { hiddenCells, knowledge } from './unknown.ts';
 
 export interface Forecast {
   readonly view: BattleView;
   /** Чаще победа, чем поражение. */
   readonly won: boolean;
-  /** Сколько боёв из ста выиграны, 0–100. */
-  readonly chance: number;
+  /** Сколько боёв из ста выиграны, 0–100; города не видно, а с ним и гарнизона, — null. */
+  readonly chance: number | null;
   /** То же словом: «Возьмёте», «Шансы равны». */
   readonly say: string;
   readonly mood: 'good' | 'even' | 'bad';
@@ -47,7 +47,8 @@ export function attackForecast(party: Party, to: number, names: readonly string[
   const fort = town === null ? 0 : fortOf(seen.state.modules[CIVILIANS] as CiviliansState, town);
   const guns = gunsOf(seen.state.modules[TECHNOLOGY] as TechnologyState, owner === null ? null : hostOf(politics, owner));
   const { chance, played } = oddsOf(ours, theirs, fort, guns);
-  const [, say, mood] = WORDS.find(([from]) => chance >= from)!;
+  const blind = town !== null && hiddenCells(seen, me).has(town);
+  const [, say, mood] = blind ? ([0, 'Гарнизон не виден', 'even'] as const) : WORDS.find(([from]) => chance >= from)!;
   // Лист не спорит с шансом: из боёв с частым исходом — средний по потерям игрока.
   const toll = (b: BattleResult): number => b.losses.reduce((sum, l) => sum + (names.includes(l.regiment) ? l.to - l.from : 0), 0);
   const usual = played.filter((b) => b.won === chance >= 50).sort((a, b) => toll(a) - toll(b));
@@ -72,11 +73,11 @@ export function attackForecast(party: Party, to: number, names: readonly string[
     attacker,
     defender,
     ...verdictFor(me, attacker, defender, result.won),
-    verdict: `${say} · ${chance}%`,
+    verdict: blind ? say : `${say} · ${chance}%`,
     bad: mood === 'bad',
     after: [],
   };
-  return { view, won: result.won, chance, say, mood, why: mood !== 'bad' ? null : whyNot(ours, fort, GUNS[guns].range) };
+  return { view, won: result.won, chance: blind ? null : chance, say, mood, why: mood !== 'bad' ? null : whyNot(ours, fort, GUNS[guns].range) };
 }
 
 /** Ч10, Г28: форт не замечает полков без ружей и луков, а пушка форта бьёт дальше на 1. */

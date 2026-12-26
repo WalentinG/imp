@@ -5,21 +5,19 @@ import { GOODS, type Bundle, type Good } from '../src/content/index.ts';
 import { applyChanges, boardChanges, loadGame, resolveTurn, saveGame, viewFor, type Change, type Game, type GameEvent, type Order } from '../src/index.ts';
 import { mission, sail, why } from './fleets.ts';
 import { go, hit } from './front.ts';
-import { arm, at, civ, cmd, deal, patch, pol, shelf } from './helpers.ts';
+import { arm, at, civ, cmd, deal, pol, shelf } from './helpers.ts';
 import { aid, foe, said, to } from './lands.ts';
 import { names } from './raiders.ts';
-import { tribes } from './tribes.ts';
+import { thin, tribes } from './tribes.ts';
 
 const [P, S] = ['portugal', 'spain'];
-/** Ацтеков здесь столько, чтобы их брали три рыцаря: приёмка — о высадке и колонии, а не о силе гарнизона (Й15). */
-const thin = (game: Game): Game => patch(game, 'army', { regiments: arm(game).filter((r) => r.owner !== 'aztec' || Number(r.id.split('-')[2]) <= 3) });
 const start = (): Game =>
   thin(tribes({
     navy: { start: ['carrack', 'carrack', 'carrack', 'carrack'] },
     stock: { start: { grain: 900, fish: 100, meat: 300, cloth: 60, castIron: 20, horses: 10, paper: 20, money: 60_000 } },
     technology: { known: ['diplomaticExpertise', 'merchantCompanies'] },
     trade: { minors: [{ id: 'tupi', buys: { cloth: 1 } }] },
-  }));
+  }), 2);
 const [FIRST, SECOND] = [names('carrack', 2), names('carrack', 2, P, 3)];
 const [MINE, THEIRS] = ['portugal-merchant-1', 'spain-merchant-1'];
 const spanish = (order: Order): Order => ({ ...order, power: S });

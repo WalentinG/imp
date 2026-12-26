@@ -1,6 +1,7 @@
 // Полки и бой. Источник: «Свод правил — армия и бой», разделы 2, 3 и 5.
 
 import type { Bundle } from './goods.ts';
+import { isTribal } from './tribes.ts';
 
 /** Ч13: строй рода войск от первых к последним; пушки форта стоят перед всеми [Н]. */
 export const LINE = ['lightInfantry', 'lineInfantry', 'heavyInfantry', 'archers', 'heavyCavalry', 'lanceCavalry', 'lightCavalry', 'lightArtillery', 'heavyArtillery'] as const;
@@ -17,6 +18,9 @@ export interface RegimentSpec {
   /** Ш3: материалы за полк; к ним — один крестьянин. */
   readonly cost: Bundle;
 }
+
+/** Войска племён державы не нанимают. */
+const FREE: Bundle = {};
 
 /** Таблица полков раздела 2: свойства [М], цены [Н]. Виды одного рода стоят от старого к новому (У24); какая наука открывает вид, записано в её строке. */
 export const REGIMENTS = Object.freeze({
@@ -53,23 +57,19 @@ export const REGIMENTS = Object.freeze({
   carbineers: { arm: 'heavyCavalry', fire: 7, melee: 17, range: 5, armor: 5, speed: 9, cost: { cloth: 1, steel: 2, horses: 1 } },
   fieldArtillery: { arm: 'lightArtillery', fire: 10, melee: 3, range: 11, armor: 4, speed: 5, cost: { lumber: 1, steel: 3, horses: 1 } },
   siegeArtillery: { arm: 'heavyArtillery', fire: 17, melee: 2, range: 12, armor: 3, speed: 3, cost: { lumber: 1, steel: 5 } },
+  // Племена Нового Света (Й15): державы их не нанимают. Конных подогнали под бой с вики: девять отбились от десяти полков.
+  clubmen: { arm: 'lightInfantry', fire: 0, melee: 4, range: 1, armor: 3, speed: 4, cost: FREE },
+  spearmen: { arm: 'lineInfantry', fire: 0, melee: 5, range: 1, armor: 4, speed: 3, cost: FREE },
+  archers: { arm: 'archers', fire: 3, melee: 1, range: 4, armor: 2, speed: 3, cost: FREE },
+  horseWarriors: { arm: 'lightCavalry', fire: 3, melee: 9, range: 3, armor: 6, speed: 9, cost: FREE },
 } as const satisfies Readonly<Record<string, RegimentSpec>>);
 export type RegimentKind = keyof typeof REGIMENTS;
-export const REGIMENT_KINDS = Object.freeze(Object.keys(REGIMENTS)) as readonly RegimentKind[];
+/** Виды, которые нанимают державы; войск племён здесь нет. */
+export const REGIMENT_KINDS = Object.freeze(Object.keys(REGIMENTS).filter((kind) => !isTribal(kind))) as readonly RegimentKind[];
 export const isRegiment = (name: unknown): name is RegimentKind => typeof name === 'string' && Object.hasOwn(REGIMENTS, name);
 
 /** Ш2: полки в столице малой страны в начале партии [Н]. */
 export const GARRISON: readonly RegimentKind[] = ['pikemen', 'pikemen', 'arquebusiers', 'arquebusiers'];
-/** Й15: сколько пикинёров и лучников у племени в области бедной, средней и богатой: состав [М], число [Н]. */
-export const TRIBE_GUARDS = Object.freeze({
-  capital: [{ pikemen: 3, bowmen: 3 }, { pikemen: 4, bowmen: 4 }, { pikemen: 5, bowmen: 5 }],
-  province: [{ pikemen: 2, bowmen: 1 }, { pikemen: 2, bowmen: 2 }, { pikemen: 3, bowmen: 3 }],
-} as const);
-/** Й15: с какой цены земли, в долларах за единицу с каждой клетки, область средняя и с какой богатая [Н]. */
-export const TRIBE_WEALTH: readonly number[] = [1050, 1200];
-/** Й41: столько полков каждого вида из столицы и из другой области переходят хозяину колонии [Н]. */
-export const TRIBE_JOINS = Object.freeze({ capital: 2, province: 1 });
-
 /** Ш8: потери полка за ход без еды; на 100 полк погибает [Н]. */
 export const HUNGER_LOSS = 25;
 /** Ш9: сколько потерь восстанавливает за ход сытый полк [Н]. */

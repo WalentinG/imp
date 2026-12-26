@@ -2,6 +2,8 @@
 import type { Game } from '@imp/rules';
 import type { ProvinceId } from '@imp/rules/board';
 import { battle, isBroken, type BattleResult, type Regiment, type Roll } from '@imp/rules/modules/army';
+import { tribesOnMap } from '@imp/rules/modules/politics';
+import { PLAIN_TRIBE, TRIBE_ARMIES, TRIBE_GROWTH } from '@imp/rules/content';
 import { fortOf } from '@imp/rules/modules/civilians';
 import { gunsOf } from '@imp/rules/modules/technology';
 import { arm, civ, pol, regimentsOf, tec } from './parts.ts';
@@ -11,8 +13,19 @@ export const WEAK = 3;
 
 export const isFit = (r: Regiment): boolean => !isBroken(r);
 export const armyOf = (game: Game, owner: string): Regiment[] => regimentsOf(game, owner).filter(isFit);
+/** Ъ72: города племени не видно — не видно и гарнизона. Пустой такая область не бывает: бот считает, что там обычный гарнизон этого племени; ошибся — после боя город открыт (Й50). */
+function guessed(game: Game, province: ProvinceId): Regiment[] {
+  const tribe = pol(game).owners[province] ?? '';
+  if (!tribesOnMap(game.state.settings).includes(tribe) || tribe in pol(game).colonies) return [];
+  const { foot, sizes } = TRIBE_ARMIES[tribe] ?? PLAIN_TRIBE;
+  const n = sizes[0] + TRIBE_GROWTH.filter((t) => t < game.state.turn).length;
+  return Array.from({ length: n }, (_, i) => ({ id: `${tribe}-guess-${i}`, owner: tribe, kind: foot[i % foot.length]!, province, losses: 0, points: 0 }));
+}
 /** Кто стоит в области, чей бы он ни был. */
-export const postedIn = (game: Game, province: ProvinceId): Regiment[] => arm(game).filter((r) => r.province === province);
+export function postedIn(game: Game, province: ProvinceId): Regiment[] {
+  const seen = arm(game).filter((r) => r.province === province);
+  return seen.length ? seen : guessed(game, province);
+}
 
 export function fortIn(game: Game, province: ProvinceId): number {
   const { town } = game.board.provinces.get(province)!;

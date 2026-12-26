@@ -17,6 +17,7 @@ const recipe: Names = {
 };
 
 const regiment: Names = {
+  clubmen: 'дубинщики', spearmen: 'копейщики', archers: 'лучники племени', horseWarriors: 'конные воины',
   levies: 'ополчение', pikemen: 'пикинёры', arquebusiers: 'аркебузиры', bowmen: 'лучники', squires: 'оруженосцы', knights: 'рыцари', culverin: 'кулеврина',
   calivermen: 'каливерные стрелки', halberdiers: 'алебардисты', musketeers: 'мушкетёры', cossacks: 'казаки', lancers: 'уланы', harquebusiers: 'конные аркебузиры',
   horseArtillery: 'конная артиллерия', royalArtillery: 'королевская артиллерия', skirmishers: 'застрельщики', regulars: 'регулярная пехота', grenadiers: 'гренадеры',

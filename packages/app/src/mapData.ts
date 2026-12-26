@@ -7,6 +7,7 @@ import { NAVY, might, type NavyState, type Ship } from '@imp/rules/modules/navy'
 import { POLITICS, nativesOf, type PoliticsState } from '@imp/rules/modules/politics';
 import { minorGreys } from './countryColors.ts';
 import { seenOf } from './draft.ts';
+import { lookOf } from './economyArt.ts';
 import { maskGrid } from './landMask.ts';
 import { WORDS, powerName } from './words.ts';
 
@@ -57,7 +58,7 @@ function armiesOf(game: Game, me: PowerId, armies: Snapshot['armies']): MapArmy[
   return armies.map((army) => {
     const province = cellAt(board, army.x, army.y)?.province;
     const kind = strongestRegiment(regiments.filter((r) => r.owner === army.owner && r.province === province));
-    return kind ? { ...army, kind } : army;
+    return kind ? { ...army, kind: lookOf(kind) } : army;
   });
 }
 

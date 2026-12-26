@@ -1,7 +1,7 @@
 // Военные науки: правила У23–У26 и Ш12 свода «Армия и бой», по одному тесту на правило.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { GUNS, REGIMENTS, TECHS, TECH_IDS, type Bundle, type GunKind, type RegimentKind, type TechId } from '../src/content/index.ts';
+import { isTribal, GUNS, REGIMENTS, TECHS, TECH_IDS, type Bundle, type GunKind, type RegimentKind, type TechId } from '../src/content/index.ts';
 import { resolveTurn, validate, type Game, type Order } from '../src/index.ts';
 import { battle } from '../src/modules/army/battle.ts';
 import { gunsOf, levelCap, railTerrain } from '../src/modules/technology/api.ts';
@@ -44,7 +44,7 @@ test('таблица раздела 2: свойства и цены полков
     ['carbineers', 'heavyCavalry', 7, 17, 5, 5, 9, { cloth: 1, steel: 2, horses: 1 }], ['fieldArtillery', 'lightArtillery', 10, 3, 11, 4, 5, { lumber: 1, steel: 3, horses: 1 }],
     ['siegeArtillery', 'heavyArtillery', 17, 2, 12, 3, 3, { lumber: 1, steel: 5 }],
   ];
-  assert.deepEqual(Object.entries(REGIMENTS).slice(7).map(([kind, r]) => [kind, r.arm, r.fire, r.melee, r.range, r.armor, r.speed, r.cost]), rows);
+  assert.deepEqual(Object.entries(REGIMENTS).filter(([kind]) => !isTribal(kind)).slice(7).map(([kind, r]) => [kind, r.arm, r.fire, r.melee, r.range, r.armor, r.speed, r.cost]), rows);
   // Ч15 — только о тяжёлой артиллерии: конная бьёт ополчение на 30 и в первом раунде поля, и во втором.
   const gun = { id: 'gun', kind: 'horseArtillery', losses: 0, points: 0 } as const;
   assert.deepEqual([battle([gun], [{ id: 'foe', kind: 'levies', losses: 0, points: 0 }], 0).won, battle([gun], [{ id: 'foe', kind: 'levies', losses: 0, points: 0 }], 0).rounds], [true, 2]);

@@ -1,20 +1,21 @@
 // Нападение на племена: правила Й16–Й19, Й50 и таблица «Чем берётся племя» свода «Новый Свет».
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { TRIBE_GUARDS, type RegimentKind } from '../src/content/index.ts';
+import type { RegimentKind } from '../src/content/index.ts';
 import { resolveTurn, type Game, type GameEvent, type Order } from '../src/index.ts';
 import { battle, type Fighter } from '../src/modules/army/api.ts';
+import { settleTribe } from '../src/modules/army/tribes.ts';
 import { hiddenFrom } from '../src/modules/civilians/api.ts';
 import { mission, shipOf, why } from './fleets.ts';
 import { go, hit } from './front.ts';
 import { arm, at, civ, patch, pol, stocked } from './helpers.ts';
 import { aid, dip, foe, said, standings, step, ties, to, warring } from './lands.ts';
 import { ashore, names, troops } from './raiders.ts';
-import { charted, embassies, tribes } from './tribes.ts';
+import { charted, embassies, thin, tribes } from './tribes.ts';
 
 const [P, S] = ['portugal', 'spain'];
 const FLEET = Array.from({ length: 4 }, (_, i) => `${P}-carrack-${i + 1}`);
-const game0 = charted(stocked(tribes(), { [P]: { grain: 500, money: 9000 }, [S]: { grain: 500, money: 9000 } }));
+const game0 = charted(stocked(thin(tribes()), { [P]: { grain: 500, money: 9000 }, [S]: { grain: 500, money: 9000 } }));
 const bought = (game: Game, ...lots: [x: number, y: number, power: string][]): Game =>
   patch(game, 'civilians', { ...civ(game), lots: Object.fromEntries(lots.map(([x, y, power]) => [at(game, x, y), power])) });
 const dropped = (events: readonly GameEvent[]): string[] => said(events, 'army/orderDropped').map((d) => d.reason);
@@ -114,15 +115,26 @@ test('Й50: область Нового Света открывается цел
   assert.ok(said(events, 'civilians/discovered').every((d) => d.power === P));
 });
 
+test('Й50: кто бился за область и не взял, видит её город с гарнизоном', () => {
+  const game = inland();
+  const town = game.board.provinces.get(7)!.town!;
+  const blind = patch(patch(game, 'civilians', { ...civ(game), seen: { [P]: [at(game, 2, 1)], [S]: [] } }), 'army', { regiments: [...arm(tribes()).filter((r) => r.province === 7), ...arm(game).filter((r) => r.owner === P)] });
+  const sees = (g: Game, power: string): boolean => !hiddenFrom(g.board, g.state.settings, civ(g), power).has(town);
+  assert.equal(sees(blind, P), false);
+  const { game: next, events } = step(blind, [hit(7, 'portugal-knights-1')]);
+  assert.equal(said(events, 'army/battle')[0].won, false);
+  assert.deepEqual([sees(next, P), sees(next, S)], [true, false]);
+});
+
 test('Чем берётся племя: таблица раздела 4', () => {
-  const squad = (kinds: Partial<Record<RegimentKind, number>>, side: string): Fighter[] =>
-    Object.entries(kinds).flatMap(([kind, n]) => Array.from({ length: n! }, (_, i) => ({ id: `${side}-${kind}-${i}`, kind: kind as RegimentKind, losses: 0, points: 0 })));
-  const least = (guards: Partial<Record<RegimentKind, number>>, army: (n: number) => Partial<Record<RegimentKind, number>>): number =>
-    Array.from({ length: 20 }, (_, i) => i + 1).find((n) => battle(squad(army(n), 'a'), squad(guards, 'd'), 0).won)!;
-  const table = (where: 'province' | 'capital'): number[][] =>
-    TRIBE_GUARDS[where].map((guards) => [least(guards, (n) => ({ pikemen: Math.ceil(n / 2), bowmen: Math.floor(n / 2) })), least(guards, (knights) => ({ knights }))]);
-  assert.deepEqual(table('province'), [[4, 3], [5, 4], [7, 5]]);
-  assert.deepEqual(table('capital'), [[7, 5], [9, 7], [11, 8]]);
+  const squad = (kinds: Partial<Record<RegimentKind, number>>): Fighter[] => Object.entries(kinds).flatMap(([kind, n]) => Array.from({ length: n! }, (_, i) => ({ id: `a-${kind}-${i}`, kind: kind as RegimentKind, losses: 0, points: 0 })));
+  const game = tribes();
+  /** Скольких рыцарей довольно в среднем бою: столица ацтеков, их твердыня и столица тупи. */
+  const knights = (turn: number): number[] => {
+    const guards = ['aztec', 'tupi'].flatMap((tribe) => settleTribe([], game.board, pol(game), tribe, turn));
+    return [6, 7, 8].map((p) => Array.from({ length: 30 }, (_, i) => i + 1).find((n) => battle(squad({ knights: n }), guards.filter((r) => r.province === p), 0).won)!);
+  };
+  assert.deepEqual([knights(1), knights(90)], [[12, 9, 9], [14, 11, 12]]);
 });
 
 test('За племя не заступаются: нападение не рождает просьбы о защите', () => {

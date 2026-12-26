@@ -16,7 +16,7 @@ import { defineModule, extras } from '../../engine/index.ts';
 import type { Joined } from '../diplomacy/api.ts';
 import { draft } from '../industry/api.ts';
 import { eatenBy } from '../navy/api.ts';
-import { POLITICS, UNITED, capitalOf, fallenIn, goneWhy, ifPlaying, minorsOnMap, playing, startingPolitics, tribesOnMap, unitedIn, type Fallen, type Freed, type PoliticsState } from '../politics/api.ts';
+import { POLITICS, UNITED, capitalOf, fallenIn, goneWhy, ifPlaying, minorsLeft, minorsOnMap, playing, startingPolitics, tribesOnMap, unitedIn, type Fallen, type Freed, type PoliticsState } from '../politics/api.ts';
 import { STOCK, claim, granted, type StockState } from '../stock/api.ts';
 import { ARMY, type ArmyState, type Battle, type Died, type Enlisted, type Fed, type GarrisonJoined, type Marched, type Regiment } from './api.ts';
 import { campaign } from './campaign.ts';
@@ -24,7 +24,8 @@ import { embark } from './landing.ts';
 import { checkEnlist, musters, newRegiment } from './enlist.ts';
 import { checkDemob, demob } from './demob.ts';
 import { feed } from './feed.ts';
-import { joining, settleMinor, settlePower, settleTribe } from './garrison.ts';
+import { settleMinor, settlePower } from './garrison.ts';
+import { joining, settleTribe, tendTribe } from './tribes.ts';
 import { assign, checkAttack, checkMarch } from './march.ts';
 import { checkUpgrade, payUpgrades, upgrade } from './upgrade.ts';
 
@@ -39,7 +40,8 @@ export const army = defineModule<ArmyState>({
   init: ({ board, settings }) => {
     const politics = startingPolitics(board, settings);
     const state: ArmyState = { regiments: [] };
-    for (const minor of minorsOnMap(settings)) (tribesOnMap(settings).includes(minor) ? settleTribe : settleMinor)(state.regiments as Regiment[], board, politics, minor);
+    for (const minor of minorsOnMap(settings)) if (!tribesOnMap(settings).includes(minor)) settleMinor(state.regiments as Regiment[], board, politics, minor);
+    for (const tribe of tribesOnMap(settings)) state.regiments = settleTribe(state.regiments, board, politics, tribe);
     const start = (settings.modules[ARMY] as ArmySettings | undefined)?.start ?? [];
     for (const [power, kinds] of [...settings.powers.map((p) => [p, start] as const), ...extras<readonly RegimentKind[]>(settings, ARMY)]) settlePower(state.regiments as Regiment[], board, politics, power, kinds);
     return state;
@@ -65,9 +67,9 @@ export const army = defineModule<ArmyState>({
         const { power, minor } = event.data as Joined;
         const guards = regiments.filter((r) => r.owner === minor);
         const tribe = tribesOnMap(settings).includes(minor);
-        const moved = (tribe ? joining(guards, board.cells[capitalOf(read<PoliticsState>(POLITICS), minor)]!.province) : guards).map((r) => r.id);
-        out.push({ type: 'army/joined', data: { power, minor, regiments: moved } satisfies GarrisonJoined });
-        regiments = regiments.filter((r) => r.owner !== minor || moved.includes(r.id)).map((r) => (r.owner === minor ? { ...r, owner: power } : r));
+        const moved = (tribe ? joining(guards, board.cells[capitalOf(read<PoliticsState>(POLITICS), minor)]!.province) : guards);
+        out.push({ type: 'army/joined', data: { power, minor, regiments: moved.map((r) => r.id) } satisfies GarrisonJoined });
+        regiments = regiments.flatMap((r) => (r.owner === minor ? moved.filter((m) => m.id === r.id).map((m) => ({ ...m, owner: power })) : r));
       }
       return { state: { regiments }, events: out };
     },
@@ -99,11 +101,12 @@ export const army = defineModule<ArmyState>({
       const alive = ctx.self.regiments.filter((r) => !fallen.includes(r.owner) || nobodys.includes(r.province));
       const stranded = alive.filter((r) => !fallen.includes(r.owner) && nobodys.includes(r.province));
       const { regiments: better, events } = upgrade(alive.filter((r) => !stranded.includes(r)), ctx.orders, ctx); // Ш12
-      const { regiments, events: released } = demob(better, ctx.orders); // Ш15
+      const { regiments: kept, events: released } = demob(better, ctx.orders); // Ш15
+      let regiments = kept;
       events.push(...released);
       events.unshift(...stranded.map((r) => ({ type: 'army/died', data: { power: r.owner, regiment: r.id, reason: 'некуда вернуться' } satisfies Died })));
       // Й44: хозяин пал — у освобождённого племени снова гарнизон Й15.
-      for (const { data } of ctx.events.filter((e) => e.type === 'politics/freed')) settleTribe(regiments, ctx.board, ctx.read<PoliticsState>(POLITICS), (data as Freed).tribe);
+      for (const { data } of ctx.events.filter((e) => e.type === 'politics/freed')) regiments = settleTribe(regiments, ctx.board, ctx.read<PoliticsState>(POLITICS), (data as Freed).tribe, ctx.turn);
       const capital = (power: string): ProvinceId => ctx.board.cells[capitalOf(ctx.read<PoliticsState>(POLITICS), power)]!.province;
       for (const { order, kind, claim: id, short } of musters(ctx.orders, ctx)) {
         const { power } = order;
@@ -119,7 +122,7 @@ export const army = defineModule<ArmyState>({
       return { state: { regiments }, events };
     },
 
-    civilians: ({ self, board, settings, events: before, read }) => {
+    civilians: ({ self, board, settings, turn, events: before, read }) => {
       // Э12: в ход присоединения гарнизон не ест и не голодает.
       const joined = new Set(before.filter((e) => e.type === 'army/joined').flatMap((e) => (e.data as GarrisonJoined).regiments));
       const fought = new Set(before.filter((e) => e.type === 'army/battle').flatMap((e) => (e.data as Battle).losses.map((l) => l.regiment)));
@@ -139,6 +142,9 @@ export const army = defineModule<ArmyState>({
         const after = new Map(meal.regiments.map((r) => [r.id, r]));
         regiments = regiments.flatMap((r) => (eats(r, power) ? (after.get(r.id) ?? []) : r));
       }
+      // Й52–Й54: колония — уже войска хозяина, а павшее племя (Э6) не растёт.
+      const politics = read<PoliticsState>(POLITICS);
+      for (const tribe of tribesOnMap(settings).filter((t) => minorsLeft(settings, politics).includes(t) && !(t in politics.colonies))) regiments = tendTribe(regiments, board, politics, tribe, turn, fought);
       return { state: { regiments }, events };
     },
   },

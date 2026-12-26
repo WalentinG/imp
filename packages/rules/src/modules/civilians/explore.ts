@@ -3,13 +3,14 @@
 import type { GameEvent, PowerId } from '../../core/index.ts';
 import { seaZones, type CellId } from '../../board/index.ts';
 import type { PhaseCtx } from '../../engine/index.ts';
+import type { Battle } from '../army/api.ts';
 import { NAVY, type NavyState } from '../navy/api.ts';
 import { POLITICS, newWorld, rulerOf, type PoliticsState } from '../politics/api.ts';
 import type { CiviliansState, Discovered } from './api.ts';
 import { hiddenFrom, newShores } from './hidden.ts';
 
 /** Корабли и старатели открывают земли своей державе, своя область и своя колония открыты ей целиком; старатель разведывает клетку, на которой стоит. Меняет `state`. */
-export function explore(state: CiviliansState, { board, settings, read }: PhaseCtx<CiviliansState>): GameEvent[] {
+export function explore(state: CiviliansState, { board, settings, read, events: before }: PhaseCtx<CiviliansState>): GameEvent[] {
   const lands = newWorld(settings);
   if (!lands.size) return [];
   const events: GameEvent[] = [];
@@ -33,7 +34,9 @@ export function explore(state: CiviliansState, { board, settings, read }: PhaseC
     const sighted = [...zones].flatMap((zone) => around(cells[zone - 1]!).filter((id) => zoneOf.get(id) === zone || !board.cells[id]!.terrain!.water));
     const scouts = state.units.filter((u) => u.power === power && u.kind === 'explorer' && lands.has(board.cells[u.cell]!.province)).map((u) => u.cell);
     const own = [...lands].filter((p) => rulerOf(politics, p) === power).flatMap((p) => board.provinces.get(p)!.cells); // Й50
-    open(power, [...sighted, ...around(scouts), ...own]); // Й8
+    // Й50: кто бился за область, видит её город, а с ним и гарнизон.
+    const fought = before.filter((e) => e.type === 'army/battle' && (e.data as Battle).attacker === power).flatMap((e) => board.provinces.get((e.data as Battle).province)!.town ?? []).filter((c) => lands.has(board.cells[c]!.province));
+    open(power, [...sighted, ...around(scouts), ...own, ...fought]); // Й8
     // Й9: разведка клетки в Новом Свете — без приказа, в тот же ход.
     for (const cell of scouts) {
       if (!board.cells[cell]!.terrain!.needsSurvey || state.surveys[power]![cell] !== undefined) continue;

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
-import { REGIMENT_KINDS, SHIP_KINDS, UNIT_KINDS, WORKER_LEVELS } from '@imp/rules/content';
+import { REGIMENT_KINDS, SETTLED, SHIP_KINDS, UNIT_KINDS, WORKER_LEVELS } from '@imp/rules/content';
 import { ART, artUrl, type ArtGroup } from '../src/economyArt.ts';
 
 const root = new URL('../', import.meta.url);
@@ -14,6 +14,7 @@ test('Хозяйство: у каждого уровня рабочих, отр�
   has('workers', [...WORKER_LEVELS, 'sick']);
   has('units', UNIT_KINDS);
   has('regiments', REGIMENT_KINDS);
+  for (const kind of Object.keys(SETTLED)) assert.ok(artUrl('regiments', kind), kind); // Й15: племя без своей картинки — полком, которым станет
   has('ships', SHIP_KINDS);
 });
 

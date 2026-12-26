@@ -10,3 +10,4 @@ export * from './newWorld.ts';
 export * from './technology.ts';
 export * from './terrain.ts';
 export * from './trade.ts';
+export * from './tribes.ts';
