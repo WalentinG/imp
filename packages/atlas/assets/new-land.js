@@ -78,15 +78,17 @@ function createLandscape(grid,sprites,S){
   const roll=rand(Math.round(o.x),Math.round(o.y),741)
   const palm=o.scale<.74&&roll<(.04+.72*grove)
   const vigor=clamp(.24+.66*cover+.35*noise(u,v,.84,739)-.55*slope)
-  const width=palm?1.1+.65*grove+.24*vigor:
+  const width=palm?1.18+.78*grove+.24*vigor:
    andes?1.02+.39*vigor:1.03+.46*vigor
   // The first two jungle images have tall, open trunks. Reserve them for margins.
-  const set=palm?theme.understory:andes?'yunga':'jungle'
+  // Lowland rainforest overlaps the Andean canopy away from rocky slopes.
+  const lowland=andes&&slope<.13&&noise(u,v,1.68,845)+.5*grove>.39
+  const set=palm?theme.understory:andes&&!lowland?'yunga':'jungle'
   const sprite=set==='jungle'&&(cover>.48||n%5!==0)
    ?sprites['nw-jungle-'+(3+n%4)]:pick(set,n)
   if(!sprite)return {sprite:original}
   const rim=1-.32*smooth(clamp(shore*2.2))-.13*(1-cover)
-  return {sprite,w:S*rim*Math.min(palm?1.08:1.39,o.scale*width)}
+  return {sprite,w:S*rim*Math.min(palm?1.18:1.39,o.scale*width)}
  }
  function nature(o,original){
   const [x,y]=o.cell,id=province(x,y)
@@ -129,9 +131,38 @@ function createLandscape(grid,sprites,S){
   const [set,n]=style
   return sprites['nw-'+set+'-'+original.name+'-'+n]||original
  }
+ // Low crowns straddle the boundary between a forest and a planted cell.
+ // Draw on the plot layer below rivers, roads, buildings and tall trees.
+ function fringe(objects,project,mesh,x,y,theme){
+  const X=x+shift(y)+.5,Y=y+.5
+  for(const [i,j] of neighbors(x,y)){
+   if(!CROPS[grid.cells[j]?.[i]])continue
+   const dx=i+shift(j)+.5-X,dy=j+.5-Y
+   const seed=1200+100*(j-y+1)+20*(i-x+1)
+   for(let k=0;k<5;k++){
+    const r=t=>rand(x,y,seed+3*k+t)
+    const along=(k-2)*.145+.1*(r(0)-.5)
+    const across=.45+.17*r(1)+.075*noise(X+along,Y-along,.43,842)
+    const a=X+dx*across-dy*along,b=Y+dy*across+dx*along
+    const vigor=clamp(.52+.62*noise(a,b,.4,843)+.35*(r(2)-.5))
+    if(vigor<.2)continue
+    const variant=Math.floor(rand(x,y,seed+15+k)*4)
+    const material=theme.foothills?pick('yunga',variant):pick('jungle',2+variant)
+    if(!material)continue
+    const [u,v]=project(a,b),radius=S*(.084+.154*vigor)
+    objects.push({id:-2,kind:'fringe',cell:[x,y],u,v,material,stand:'fringe',
+     A:radius,D:radius,B:-radius*.69,E:radius*.69,
+     light:lightAt(mesh,a,b),variant,layer:.05})
+   }
+  }
+ }
  function addGround(objects,project,K,mesh){
   for(let y=0;y<grid.h;y++)for(let x=0;x<grid.w;x++){
    const kind=grid.cells[y][x],design=GROUND_ART[kind]
+   if(kind==='F'){
+    const id=province(x,y),theme=LAND_THEMES[art.themes?.[id]??art.theme]
+    if(theme?.understory&&!theme.forests?.[art.tribes?.[id]])fringe(objects,project,mesh,x,y,theme)
+   }
    if(!design)continue
    const n=Math.floor(rand(x,y,913)*65536)
    const material=pick(design.sets[n%design.sets.length],n)
@@ -183,6 +214,12 @@ function createLandscape(grid,sprites,S){
  function plot(kind,o,u,v,project){
   const [x,y]=o.cell
   const theme=LAND_THEMES[art.themes?.[province(x,y)]??art.theme]
+  // Group the five cane textures by local growing conditions.
+  if(theme===LAND_THEMES.central&&kind==='u'){
+   const lush=noise(u/S,v/S,1.7,852)+.29*noise(u/S,v/S,.52,853)
+   const n=lush<-.38?Math.abs(o.variant)%2:2+Math.floor(rand(x,y,913+o.variant)*3)
+   return {material:pick('cane',n)}
+  }
   if(theme?.fields?.[kind]){
    const set=theme.fields[kind]
    return {material:pick(set,o.variant+3*x+y),stand:set}
