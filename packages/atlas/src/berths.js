@@ -24,17 +24,21 @@ function shipBerths(w){
   return cells[j][i]!=='~'?1.2:hidden.has(i+','+j)?.1:0
  }
  // Флот дома (на клетке столицы) жмётся к своему городу: край картинки он может задеть, а середину (core) не закрывает.
- function price(x,y,home,core){
+ function price(x,y,home,core){ // near и fleet — берег и корабли рядом с этим флотом
   let sum=0
   for(const dx of [-.6,-.2,.2,.6])for(const dy of [-.5,-.2,.1])sum+=ground(x+dx,y+dy)
   for(const dy of [-.2,.2])sum+=ground(x-.8,y+dy) // у кормы кружок с числом
   const box=shipBox(x,y)
-  for(const other of shore)sum+=7*overlap(box,other.at===home?core:other)
-  for(const other of ships)sum+=6*overlap(box,other)
+  for(const other of near)sum+=7*overlap(box,other.at===home?core:other)
+  for(const other of fleet)sum+=6*overlap(box,other)
   return sum
  }
+ let near=shore,fleet=ships
  return (b.fleets||[]).map(o=>{
   const x0=o.x+shift(o.y)+.5,y0=o.y+.5,sea=cells[o.y]?.[o.x]==='~',home=sea?null:o.x+','+o.y,core=[x0-.45,y0-.45,x0+.45,y0+.45]
+  // Место ищется не дальше трёх клеток: остальной берег и чужие корабли картинку задеть не могут.
+  const close=box=>box[2]>x0-4&&box[0]<x0+4&&box[3]>y0-5&&box[1]<y0+4
+  near=shore.filter(close);fleet=ships.filter(close)
   let best=Infinity,at=null
   for(let j=-12;j<=14;j++)for(let i=-12;i<=12;i++){
    const x=x0+i/4,y=y0+j/4,far=Math.hypot(i/4,j/4-(sea?.6:0))

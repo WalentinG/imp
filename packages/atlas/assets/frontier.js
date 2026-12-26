@@ -6,8 +6,13 @@ const EARTH=[96,84,60]; // к этому тону приглушены крас�
 const NEAR=4.8; // ширина полосы вблизи
 let land,board,sides=[],inner=[],drawn=new Map();
 const muted=color=>'rgb('+[1,3,5].map((i,n)=>Math.round(parseInt(color.slice(i,i+2),16)*.66+EARTH[n]*.34)).join()+')';
+let owned='';
 function refresh(active){
- land=active;board=active.board;sides=[];inner=[];drawn=new Map();
+ // Владельцы прежние — полосы те же: снимок, где сменились только отряды, их не пересчитывает.
+ const now=JSON.stringify(active.board?.owners??null),same=active===land&&now===owned;
+ land=active;board=active.board;owned=now;
+ if(same)return;
+ sides=[];inner=[];drawn=new Map();
  const k=S/(active.grid.cellSize??128),{K}=live;
  active.borders.forEach((points,n)=>{
   const owners=active.borderSides[n].map(sign=>board?.owners?.[provinceNumber(sign)]);
