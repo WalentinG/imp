@@ -108,6 +108,8 @@ const capitals=new Map(Object.entries({
 const POWERS=new Set(['portugal','spain','england','france','holland','sweden'])
 const cityCache=new Map()
 const WALLS={town:.8,'town-up':.92}
+// Двор форта в долях рамки: наибольшие ширина и высота селения и его низ (за передней стеной), по уровням.
+const YARD=[,{w:.86,h:.74,foot:.75},{w:.84,h:.72,foot:.74},{w:.8,h:.7,foot:.7}]
 // Только сочетания, что есть на карте. Слои лежат в одной квадратной рамке (256 или 512; числа ниже — в точках рамки 256): уровень форта не двигает ядро.
 function city(t,level,base){
  const country=capitals.get(t.id??t.name)
@@ -118,20 +120,34 @@ function city(t,level,base){
  const f=Number.isInteger(level)?Math.max(0,Math.min(3,level)):0
  const cityKey=kind+'/f'+f
  if(cityCache.has(cityKey))return cityCache.get(cityKey)
- const N=sprite['city/'+kind].image.width,R=N/256
- const image=document.createElement('canvas')
+ const N=sprite['city/'+kind].image.width
+ const core=(c,N)=>c.drawImage(sprite['city/'+kind].image,0,0,N,N)
+ return layers(cityKey,like,f,N,WALLS[kind]??1,core,kind==='town'?178:kind==='town-up'?202:POWERS.has(country)?256:222)
+}
+// Селение племени с фортом: те же стены, внутри — рисунок своего народа, по ширине двора.
+function walled(base,level){
+ const f=Math.max(0,Math.min(3,level|0)),back=sprite['city/back-f'+f]
+ if(!f||!back)return base
+ const cityKey=base.name+'/f'+f
+ if(cityCache.has(cityKey))return cityCache.get(cityKey)
+ const {image:img}=base,like=base.name.includes('-capital-')?'capital':'town'
+ const core=(c,N)=>{
+  const k=Math.min(YARD[f].w*N/img.width,YARD[f].h*N/img.height)
+  c.drawImage(img,N/2-img.width*k/2,YARD[f].foot*N-img.height*k,img.width*k,img.height*k)
+ }
+ return layers(cityKey,like,f,back.image.width,1,core,like==='capital'?256:212)
+}
+function layers(cityKey,like,f,N,k,core,size){
+ const R=N/256,image=document.createElement('canvas')
  image.width=image.height=N
  const c=image.getContext('2d')
+ c.imageSmoothingQuality='high'
  // Стены нарисованы под столицу; у города меньше ядро — стены с пушками ужимаются к воротам (низ ядра, 128;203),
  // чтобы кольцо облегало дома, а не оставляло пустой двор. Ядро на месте при любом уровне.
- const k=WALLS[kind]??1
- c.imageSmoothingQuality='high'
- for(const name of f?['back-f'+f,kind,'front-f'+f,'guns-f'+f]:[kind]){
-  const img=sprite['city/'+name].image
-  if(name===kind)c.drawImage(img,0,0,N,N)
-  else c.drawImage(img,128*R*(1-k),203*R*(1-k),N*k,N*k)
- }
- const size=kind==='town'?178:kind==='town-up'?202:POWERS.has(country)?256:222
+ const wall=name=>c.drawImage(sprite['city/'+name].image,128*R*(1-k),203*R*(1-k),N*k,N*k)
+ if(f)wall('back-f'+f)
+ core(c,N)
+ if(f){wall('front-f'+f);wall('guns-f'+f)}
  const s={...sprite[like],image,cityKey,anchor:[.5,.87],cityScale:size/256,fortLevel:f}
  const contact=document.createElement('canvas')
  contact.width=contact.height=N
@@ -143,5 +159,5 @@ function city(t,level,base){
  cityCache.set(cityKey,s)
  return s
 }
-return {TOWN,contact:silhouettesForTown,prepare,city};
+return {TOWN,contact:silhouettesForTown,prepare,city,walled};
 }

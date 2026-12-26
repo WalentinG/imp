@@ -145,9 +145,9 @@ function layRoads(g){
  for(const o of siteSprites(active,L,(type,ore)=>(buildingSprite[type+'/'+ore]??buildingSprite[type])?.name)){
   const [u,v]=o.layer===3?[o.x/L*S,o.y/L*S*K]:project(o.x/L,o.y/L) // ряд домиков — в плоскости сетки, одной линией
   const key=o.cell.join(','),seat=o.layer===4&&seats.get(key)
-  // Селение племени рисует его народ; встал форт — город уже европейский, со стенами по уровню.
-  const plain=spriteFor(o.variant),base=seat&&forts.get(key)?plain:landscape.site(o,plain)
-  const art=seat&&['capital','town'].includes(base.name)?towns.city(seat,forts.get(key)??seat.fortLevel??0,base):base
+  // Селение племени рисует его народ, чьё бы оно ни было; форт ставит вокруг него стены по уровню.
+  const plain=spriteFor(o.variant),base=landscape.site(o,plain),level=seat?forts.get(key)??seat.fortLevel??0:0
+  const art=!seat?base:['capital','town'].includes(base.name)?towns.city(seat,level,base):towns.walled(base,level)
   sites.push({cell:o.cell,light:lightAt(active.mesh,o.x/L,o.y/L),id:o.variant,sprite:art,u,v,w:art.cityKey?1.28*art.cityScale*S:o.scale*S*(art.mapScale??1),h:1,layer:o.layer})
  }
  tracks=planTracks(g.roads);piers=planPiers(g)

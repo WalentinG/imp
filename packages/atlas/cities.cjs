@@ -66,6 +66,13 @@ initialize().then(()=>{
  const tribes=objects.filter(o=>o.layer===4)
  assert.equal(tribes.length,global.cityNewWorld.towns.length)
  for(const o of tribes)assert(o.sprite.name.startsWith('nw-')&&!o.sprite.cityKey,'Новый Свет: '+o.sprite.name)
+ // Форт (и в партиях, начатых, когда он был у племён с начала) не превращает селение в европейский город.
+ for(const f of [1,2,3]){
+  active.grid.forts=active.grid.towns.map(({x,y})=>({x,y,level:f}))
+  refreshGame()
+  const names=new Map(tribes.map(o=>[o.cell.join(','),o.sprite.name]))
+  for(const o of objects.filter(o=>o.layer===4))assert.equal(o.sprite.cityKey,names.get(o.cell.join(','))+'/f'+f)
+ }
  console.log('cities: 14 cities × 4 forts, roads, fall, refresh, New World passed')
 })
 `)
