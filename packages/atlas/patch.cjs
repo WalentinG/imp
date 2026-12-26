@@ -1,4 +1,4 @@
-// Частичный кадр совпадает с полным: полосы при сдвиге (и через шов карты по кругу).
+// Частичный кадр совпадает с полным: полосы при сдвиге (и через шов карты по кругу), изменившиеся места после снимка.
 // Ноля отличий не бывает и у двух полных кадров, сдвинутых на целую точку: края линий и уменьшенных картинок Skia сглаживает
 // по-разному в зависимости от места на канве и отсечения. Поэтому мерка — этот шум: мало точек, каждая отличается слабо, пятен нет.
 const assert=require('node:assert/strict'),fs=require('fs')
@@ -44,5 +44,27 @@ module.exports=async function patch(page,{grid,all}){
   partly('диагональ'+at,()=>{for(let n=0;n<12;n++)wheel(-45,-38)})
   partly('крупные шаги'+at,()=>{for(const [x,y] of [[300,0],[0,300],[-250,-200],[280,-190]])wheel(x,y)})
   if(round)partly('шов'+at,()=>{for(let n=0;n<grid.w*64*zoom/250+3;n++)wheel(250,n%2?6:-6)})
+  // Снимки: меняются только знаки и фигуры.
+  map.look(40,18,zoom);view.paint();rest()
+  const board=structuredClone(start),unit=board.units.find(u=>u.x===40&&u.y===18),army=board.armies.find(a=>a.x>=36&&a.y>12)||board.armies[0],fleet=board.fleets[0]
+  const order=(name,change,x,y)=>{
+   if(x!==undefined){map.look(x,y,zoom);view.paint();rest()}
+   change();partly(name+at,()=>map.show(structuredClone(board)))
+  }
+  order('отряд ушёл на соседнюю клетку',()=>{unit.x++;unit.ordered=true})
+  order('отряд спит',()=>{unit.pose='sleep';unit.ordered=false})
+  order('дорога и стройка в черновике',()=>{board.plans={roads:[[unit.x,unit.y,unit.x+1,unit.y]],works:[{x:unit.x,y:unit.y,kind:'level',turns:2},{x:unit.x-2,y:unit.y,kind:'port',turns:3}]}})
+  order('черновик снят',()=>{delete board.plans})
+  order('полк вырос и получил приказ',()=>{army.size+=3;army.ordered=true},army.x,army.y)
+  order('полк ушёл',()=>{army.x--;army.y--})
+  order('флот ушёл в море',()=>{fleet.x+=fleet.x>2?-2:2;fleet.kind='carrack'},fleet.x,fleet.y)
+  order('имя страны другое',()=>{board.names={...names,england:['Британия']}},40,18)
+  // Снимок и сдвиг в одном кадре.
+  unit.y++;partly('приказ со сдвигом'+at,()=>{map.show(structuredClone(board));canvas.onwheel({preventDefault(){},x:100,y:200,deltaX:90,deltaY:70,deltaMode:0})})
+  // Тот же снимок — рисовать нечего; сменились владельцы — полный кадр.
+  let full=map.paintCount(),parts=map.patchCount()
+  map.show(structuredClone(board));view.paint();assert.deepEqual([map.paintCount(),map.patchCount()],[full,parts],'тот же снимок перерисован')
+  const town=board.towns.find(t=>board.owners[t.province]);board.owners[town.province]=board.owners[town.province]==='france'?'spain':'france'
+  map.show(structuredClone(board));view.paint();assert.equal(map.paintCount(),full+1,'смена владельца — полный кадр')
  }
 }

@@ -39,8 +39,8 @@ function draw(){
  zoom=clamp(zoom,Math.max(.04,least()),8);
  cx=wide?cx-Math.floor(cx/wide)*wide:clamp(cx,0,(W+.5)*S);
  cy=clamp(cy,0,H*S*K);
- // Камера ушла — дорисовываются открывшиеся полосы; полный кадр — когда иначе нельзя.
- if(dirty||sceneRevision!==active.revision||!advance())fullFrame();
+ // Снимок сменился — перерисовываются изменившиеся места, камера ушла — открывшиеся полосы; полный кадр — когда иначе нельзя.
+ if(dirty||(sceneRevision!==active.revision?!retouch():!advance()))fullFrame();
  onFrame?.();
 }
 function fullFrame(){
@@ -50,7 +50,8 @@ function fullFrame(){
  painted(w,h);
  ctx.resetTransform();ctx.clearRect(0,0,canvas.width,canvas.height);
  land(w,h);
- if(!diagnostic)cover(w,h)
+ if(!diagnostic)cover(w,h);
+ marked=margin&&!diagnostic?census():null
 }
 // Каждая копия — та же карта, а камера отодвинута на круг. Земля:
 function land(w,h){

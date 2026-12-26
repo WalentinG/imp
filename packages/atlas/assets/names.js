@@ -52,15 +52,19 @@ function place(signs,roads){
  placed=placeNames(land,[S/2,S*K/2],wanted,taken(signs,roads),[Infinity,Infinity]).map(p=>({...p,lines:names[p.owner],mine:p.owner===board.me}));
  ctx.restore()
 }
-// signsAt(zoom) — середины и размер знаков при этом масштабе.
-function draw(visible,signsAt,roads=[]){
+// Где сейчас стоят имена: [{owner,size,x,y,lines,mine}]. signsAt(zoom) — середины и размер знаков при этом масштабе.
+function current(signsAt,roads=[]){
  const {active,zoom}=live;
- if(!active.board?.names)return;
+ if(!active.board?.names)return [];
  // Ступень снизу: до следующей имя и знаки на земле только мельче, чем при расчёте.
  const now=Math.floor(Math.log(zoom)/Math.log(STEP)+1e-6);
  if(active.board!==board||now!==step||marks!==live.objects){board=active.board;step=now;marks=live.objects;place(signsAt(STEP**step),roads)}
+ return placed
+}
+function draw(visible,signsAt,roads=[]){
+ const {zoom}=live;
  ctx.save();ctx.textAlign='center';ctx.lineJoin='round';ctx.strokeStyle='#1c1208e6';
- for(const {x,y,size,lines,mine} of placed){
+ for(const {x,y,size,lines,mine} of current(signsAt,roads)){
   if(!visible(x,y))continue;
   const px=SIZES[size]/zoom;
   const line=(text,px,y)=>{ctx.font=font(px);ctx.lineWidth=px*.24;ctx.strokeText(text,x,y);ctx.fillStyle=mine?'#ffd84d':'#fff6dc';ctx.fillText(text,x,y)};
@@ -69,5 +73,5 @@ function draw(visible,signsAt,roads=[]){
  }
  ctx.restore()
 }
-return {draw};
+return {draw,current,SIZES};
 }

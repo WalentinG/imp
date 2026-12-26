@@ -127,15 +127,17 @@ function clearPastures(g){
   }
  }
 }
-// Дороги и постройки те же — заново встают только фигуры: приказ в черновике дорог не пересчитывает.
+// Дороги и постройки те же — заново встают только фигуры: приказ в черновике дорог не пересчитывает. Ответ — пересчитаны ли.
 let laid=null,laidObjects=[]
 function refreshGame(){
  const g=active.grid,key=JSON.stringify([g.cells,g.towns,g.levels,g.roads,g.ports,g.forts,active.board?.forts,active.board?.deposits])
- if(laid?.key!==key||laid.nature!==naturalSprites){layRoads(g);laid={key,nature:naturalSprites};laidObjects=objects}
+ const relaid=laid?.key!==key||laid.nature!==naturalSprites
+ if(relaid){layRoads(g);laid={key,nature:naturalSprites};laidObjects=objects}
  planRoads()
  objects=laidObjects.slice()
  addFigures(g)
  sceneRevision=active.revision
+ return relaid
 }
 function layRoads(g){
  const L=g.cellSize??128;

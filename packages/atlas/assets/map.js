@@ -6,7 +6,8 @@
 // spare — запас картинки за краями окна, точек: с ним карта едет готовой картинкой; окно карты тогда — родитель канв, лишнее он обрезает.
 async function openMap({onCell=()=>{},onHover,onView,spare=0,frame=true,validateRoad=()=>false,onRoadOrder=()=>{}}={}){
  let engineer=null,pending=null
- function cancel(){engineer=pending=roadPreview=null;invalidate()}
+ // Режим дороги снят; кадр нужен, только если был нарисован её предпросмотр.
+ function cancel(){const shown=roadPreview;engineer=pending=roadPreview=null;if(shown)invalidate()}
  function order(x,y){
   const unit=engineer
   const next=roadOrder(unit,x,y,active.board||{})
@@ -73,7 +74,7 @@ async function openMap({onCell=()=>{},onHover,onView,spare=0,frame=true,validate
    if(!sized)resize(); // канва ещё скрыта: размер до первого показа — окно
    fit();invalidate()
   },
-  show(board){cancel();setBoard(active,board);invalidate()},
+  show(board){cancel();setBoard(active,board);schedule()}, // что перерисовать, решает кадр: marks.js
   selectEngineer({id,x,y,owner}={}){
    // viewFor intentionally strips unit IDs; the host owns the order's ID.
    const u=active.board?.units?.find(u=>u.x===x&&u.y===y&&u.owner===owner&&u.kind==='engineer')
@@ -112,9 +113,9 @@ async function openMap({onCell=()=>{},onHover,onView,spare=0,frame=true,validate
   // Контур клеток [{x,y}] линией границ: строка пути SVG в клетках.
   outline:cells=>active?outline(cells):'',
   buildCount:()=>landBuilds,
-  // Сколько полных кадров нарисовано: сдвиг карты и выбор отряда его не растят.
+  // Сколько полных кадров нарисовано: сдвиг карты, приказ отряду и выбор отряда его не растят.
   paintCount:()=>paintCount,
-  // Сколько раз картинка дорисована частями: полосы при сдвиге.
+  // Сколько раз картинка дорисована частями: полосы при сдвиге и изменившиеся места после снимка.
   patchCount:()=>patchCount
  }
 }
