@@ -264,10 +264,10 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     const list = ready();
     return everyone().filter(({ id }) => list.includes(id)).map(({ id, go }) => {
       const unit = unitOf(id);
-      if (unit) return { id, art: figure('units', unit.kind), name: unitName(unit.kind), count: 1, go: () => go('centre') };
+      if (unit) return { id, art: figure('units', unit.kind), pen: unit.kind, name: unitName(unit.kind), count: 1, go: () => go('centre') };
       const stop = stops.find((s) => s.id === id)!;
       const troops = troopsOf(stop, idleAt(stop));
-      return { id, art: troopArt(stop.key, troops[0]!.kind), name: troopName(stop.key, troops[0]!.kind), count: troops.length, go: () => go('centre') };
+      return { id, art: troopArt(stop.key, troops[0]!.kind), pen: troops[0]!.kind, name: troopName(stop.key, troops[0]!.kind), count: troops.length, go: () => go('centre') };
     });
   }
   /** Окно «Детали» выбранных войск: открыто, пока они выбраны, и перерисовывается с карточкой. */

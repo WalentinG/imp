@@ -1,4 +1,4 @@
-// Наука плана с накопленным, шансом и сроком — для итога хода; свободный труд мастерских — для письма «Перед концом хода». DOM нет.
+// Наука плана с накопленным, шансом и сроком — для итога хода; свободный труд мастерских — для листа «Перед концом хода». DOM нет.
 import type { Game, PowerId } from '@imp/rules';
 import { RECIPES, RECIPE_IDS, type TechId } from '@imp/rules/content';
 import { TECHNOLOGY, recipeOpen, type TechnologyState } from '@imp/rules/modules/technology';

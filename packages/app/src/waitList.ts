@@ -6,6 +6,8 @@ export interface Waiter {
   readonly id: string;
   /** Картинка отряда, полка или корабля. */
   readonly art: HTMLElement;
+  /** Он же рисунком пером: файл в `art/letter`. */
+  readonly pen: string;
   readonly name: string;
   /** Сколько их там ждёт: у полков и кораблей одной остановки. */
   readonly count: number;

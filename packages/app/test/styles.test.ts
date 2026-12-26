@@ -14,6 +14,7 @@ const COMMON: Readonly<Record<string, string>> = {
   'book.css': 'book tree-veil',
   'science.css': 'art',
   'ledger.css': 'bk-act realm',
+  'threat.css': 'lt-acts',
 };
 /** Карточка на карте описана в двух листах: для проверки это один экран. */
 const screenOf = (file: string): string => (file === 'garrison.css' ? 'index.html' : file);

@@ -120,10 +120,10 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
   let idle = 0;
   /** Итог поверх карты: два каркаса разом не открыты. */
   const review = (): void => (open('Карта'), result.open(last));
-  // «Закончить ход» сперва открывает письмо «Перед концом хода»: что упущено; ход — его печатью. Нечего сказать — ход кончается сразу.
+  // «Закончить ход» сперва открывает лист «Перед концом хода»: что упущено; ход кончает кнопка под ним. Нечего сказать — ход кончается сразу.
   const finish = (): void => (open('Карта'), show(actions.endTurn()), turnStart(last, { front, result, look: card.look, draft: (next) => (show(actions.setDraft(next)), last), append: (node) => root.append(node) }));
   const sheet = turnSheet();
-  /** Строка письма ведёт туда, где это исправляют. */
+  /** Рисунок на листе ведёт туда, где это исправляют. */
   const fix = (to: IdleSpot['to']): void => {
     if (to === 'yard') return hire('Флот');
     if (typeof to === 'string' && to !== 'capital') return open(to === 'holds' ? 'Перевозка' : placeOf(to));

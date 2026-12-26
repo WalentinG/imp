@@ -70,7 +70,7 @@ export const fateWord = ({ risk }: Pick<Threat, 'risk'>): string => (risk >= DOO
 
 const CAPITALS: Readonly<Record<string, string>> = { Lisbon: 'portugal', Madrid: 'spain', London: 'england', Paris: 'france', Amsterdam: 'holland', Stockholm: 'sweden' };
 
-function cityOf({ board, state }: Game, province: number): City {
+export function cityOf({ board, state }: Game, province: number): City {
   const land = state.modules[CIVILIANS] as CiviliansState;
   const town = board.towns.find((t) => t.province === province);
   if (!town) return { kind: 'town', fort: 0 };

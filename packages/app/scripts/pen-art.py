@@ -1,4 +1,4 @@
-# Рисунки донесения об угрозе (threatLetter.ts): полки, корабли, города и холмы игры, переведённые в перо и лёгкую акварель.
+# Рисунки донесений об угрозе (threatLetter.ts) и листа «Перед концом хода» (turnSheet.ts): полки, корабли, города и холмы игры, переведённые в перо и лёгкую акварель.
 # Новый полк или корабль — запустить снова. Из packages: python3 app/scripts/pen-art.py. Нужны Pillow, numpy, opencv.
 import glob, os, random
 import cv2, numpy as np
@@ -32,6 +32,13 @@ def save(im, name): im.save(f'{OUT}{name}.webp', quality=78, method=6)
 
 for path in sorted(glob.glob('app/art/economy/regiments/*.webp')): save(pen(fit(Image.open(path), h=230)), os.path.basename(path)[:-5])
 for path in sorted(glob.glob('app/art/economy/ships/*.webp')): save(pen(fit(Image.open(path), h=250)), os.path.basename(path)[:-5])
+
+# Дела листа «Перед концом хода» (turnSheet.ts): отряды, крестьянин, груз на волнах и три значка с листа иконок.
+for path in sorted(glob.glob('app/art/economy/units/*.webp')) + ['app/art/economy/workers/peasant.webp']: save(pen(fit(Image.open(path), h=230)), os.path.basename(path)[:-5])
+save(pen(fit(Image.open('app/art/map/thing-cargo.webp').convert('RGBA'), w=300)), 'cargo')
+icons = Image.open('app/icons.webp').convert('RGBA')
+for name, at in [('grain', 0), ('money', 28), ('book', 40)]:
+    cell = icons.crop((at % 7 * 128, at // 7 * 128, at % 7 * 128 + 128, at // 7 * 128 + 128)); save(pen(fit(cell.crop(cell.getbbox()), h=210), line=1.3), name)
 
 C = 'atlas/assets/cities/'
 for kind in ['capital-england', 'capital-france', 'capital-spain', 'capital-holland', 'capital-portugal', 'capital-sweden', 'town', 'town-up']:

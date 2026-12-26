@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { test } from 'node:test';
 import type { GameEvent } from '@imp/rules';
 import type { ShipKind } from '@imp/rules/content';
@@ -72,7 +73,7 @@ test('Простой: корабль — только когда груз ждё
   const p = loaded();
   const yard = idle(p).find((s) => s.id === 'yard')!;
   assert.ok(yard, 'трюмы заняты, груз ждёт');
-  const kind = yard.sign.split('/')[1] as ShipKind;
+  const kind = yard.pen as ShipKind;
   assert.ok(!ids({ ...p, draft: withCount(seenOf(p), p.draft, p.me, { order: 'build', of: kind }, 1) }).includes('yard'));
   const stock = p.game.state.modules[STOCK] as StockState;
   assert.ok(!ids(having(p, STOCK, { ...stock, [p.me]: { ...stock[p.me]!, lumber: 0 } })).includes('yard'));
@@ -171,4 +172,10 @@ test('Против вас: кто что сделал — в итоге и на 
   const hits = hitsOf(now);
   assert.equal(hits[0]!.kind, 'war');
   assert.ok(hits.every((h) => h.foe === 'spain'));
+});
+
+test('лист «Перед концом хода»: у каждого совета есть рисунок пером', () => {
+  const p = start();
+  for (const party of [p, rich(p), having(p, STOCK, { ...(p.game.state.modules[STOCK] as StockState), [p.me]: { ...(p.game.state.modules[STOCK] as StockState)[p.me]!, grain: 0, meat: 0, fish: 0 } })])
+    for (const { pen } of idle(party)) assert.ok(existsSync(new URL(`../art/letter/${pen}.webp`, import.meta.url)), pen);
 });

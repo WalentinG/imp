@@ -1,18 +1,15 @@
-/* Письмо «Перед концом хода» (turnSheet.ts): пергамент в багете посреди затемнённой карты, под ним — печать, она и кончает ход. */
-.game>.endturn{grid-area:1/1/-1/-1;position:absolute;inset:0;z-index:4;display:grid;place-items:center;padding-bottom:80px;background:#0b0704a8}
-.et-letter{position:relative;box-sizing:border-box;width:min(540px,calc(100vw - 32px));padding:28px 44px 94px;}
-.et-letter>h2{margin:0 0 10px;color:#183c47;font:700 27px/1.1 'Alegreya SC',Alegreya,serif;letter-spacing:1px;text-align:center}
-.et-row{display:grid;grid-template-columns:56px minmax(0,1fr) auto 12px;align-items:center;gap:12px;width:100%;min-height:66px;padding:6px 4px;border:0;border-bottom:1px solid #9674464d;border-radius:0;background:none;color:inherit;font:700 23px/1.1 Alegreya,serif;text-align:left;cursor:pointer}
-.et-row:hover{background:#fff6d899}
-.et-row.danger{color:#8a271c}
-.et-row>i{display:grid;place-items:center;width:54px;height:58px}.et-row>i :is(img,.fig,.ico){width:52px;height:54px;margin:0;object-fit:contain}
-.et-row>span>small{display:block;margin-top:4px;font:500 16px/1.2 Alegreya,serif;opacity:.8}
-.et-row>b{color:#8a271c;font-size:26px}.et-row>em{color:#8a5a16;font-size:26px;font-style:normal}
-.et-seal{position:absolute;left:50%;bottom:-74px;width:148px;height:148px;padding:0;translate:-50%;border:0;border-radius:50%;background:url(art/premium/wax.webp) 50%/contain no-repeat;filter:drop-shadow(0 6px 8px #0008);color:#ffe6b4;font:700 21px/1 'Alegreya SC',Alegreya,serif;text-shadow:0 2px 2px #3a0505;cursor:pointer}
-.et-seal:hover{filter:drop-shadow(0 8px 10px #000a) brightness(1.18)}.et-seal:active{scale:.96}
-.et-shut{position:absolute;right:6px;top:6px;width:44px;height:44px;padding:0;border:0;background:none;color:#8a5a16;font-size:20px;cursor:pointer}
+/* Лист «Перед концом хода» (turnSheet.ts): стол и лист — как у донесений (threat.css), дела — рисунки пером с подписью. */
+.game>.endturn{grid-area:1/1/-1/-1;position:absolute;inset:0;z-index:4;display:grid;overflow:auto;background:radial-gradient(#0000 40%,#0c0502d9),url(art/shell/wood.webp) 50%/cover}.game>.endturn[hidden]{display:none}
+.et-deeds{display:flex;flex-wrap:wrap;justify-content:center;gap:16px 10px;margin-top:20px}
+.et-deed{flex:0 0 calc(33.3% - 7px);display:grid;justify-items:center;align-content:start;padding:8px 4px 10px;border:0;border-radius:0;background:none;color:inherit;font:inherit;text-align:center;cursor:pointer}
+.et-deed img{height:132px;max-width:100%;margin-bottom:10px;object-fit:contain;object-position:50% 100%}
+.et-deed b{font:700 24px/1.1 Alegreya,serif}.et-deed small{margin-top:3px;font:500 19px/1.2 Alegreya,serif;text-wrap:balance}
+.et-deed.danger b{color:#9c2114}
+.et-deed:hover b{text-decoration:underline 1px;text-underline-offset:4px}.et-deed:hover img{scale:1.05}
+.et-deeds.many .et-deed{flex-basis:calc(25% - 8px)}.many .et-deed img{height:108px}.many .et-deed b{font-size:21px}.many .et-deed small{font-size:17px}
+.endturn .et-go{color:#ffd978;border-color:#ffd978;font-size:27px}
 @media (max-width:640px){
-  .et-letter{padding:20px 18px 84px}.et-letter>h2{font-size:23px}
-  .et-row{grid-template-columns:46px minmax(0,1fr) auto 10px;min-height:58px;font-size:20px}.et-row>i{width:44px;height:50px}.et-row>i :is(img,.fig,.ico){width:44px;height:46px}
-  .et-seal{width:134px;height:134px;bottom:-67px;font-size:19px}
+  .et-deeds{gap:10px 4px;margin-top:12px}.et-deed{flex-basis:calc(50% - 2px);padding:4px 2px 6px}.et-deed img{height:92px;margin-bottom:6px}.et-deed b{font-size:18px}.et-deed small{font-size:15px}
+  .et-deeds.many .et-deed{flex-basis:calc(33.3% - 3px)}.many .et-deed img{height:74px}.many .et-deed b{font-size:16px}.many .et-deed small{font-size:14px}
+  .endturn .lt-acts{gap:0 34px}.endturn .et-go{font-size:22px}
 }

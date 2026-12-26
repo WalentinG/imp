@@ -1,5 +1,5 @@
-// Письмо «Перед концом хода»: только то, что игрок упустил и ещё может исправить (`idleSpots.ts`), и отряды без приказа; касание строки ведёт туда.
-// Ход кончает сургучная печать. Всё при деле — письма нет: часы сразу кончают ход. Вид — plan.css.
+// Лист «Перед концом хода»: только то, что игрок упустил и ещё может исправить (`idleSpots.ts`), и отряды без приказа — рисунками пером с подписью; касание ведёт туда.
+// Лист тот же, что у донесений об угрозе (threat.css), дела на нём — plan.css. Всё при деле — листа нет: часы сразу кончают ход.
 import { el, fill } from './dom.ts';
 import { idleSpots, type IdleSpot } from './idleSpots.ts';
 import type { Party } from './party.ts';
@@ -7,10 +7,9 @@ import { CIVILIANS, type CiviliansState } from '@imp/rules/modules/civilians';
 import { seenOf } from './draft.ts';
 import { stalled } from './shortage.ts';
 import { autoPlan } from './autoStudy.ts';
-import { signOf } from './signView.ts';
-import type { Waiter } from './waitList.ts';
+import { tally, type Waiter } from './waitList.ts';
 
-/** Что умеет письмо: `go` — закончить ход, `fix` — туда, где простой исправляют. */
+/** Что умеет лист: `go` — закончить ход, `fix` — туда, где простой исправляют. */
 export interface SheetActions {
   readonly waiters: readonly Waiter[];
   go(): void;
@@ -19,19 +18,20 @@ export interface SheetActions {
 
 export interface TurnSheet {
   readonly root: HTMLElement;
-  /** Нечего сказать — письмо не открывается, ход кончается сразу. */
+  /** Нечего сказать — лист не открывается, ход кончается сразу. */
   open(party: Party, act: SheetActions): void;
   close(): void;
 }
 
 export function turnSheet(): TurnSheet {
-  const letter = el('div', { className: 'sh-win et-letter', role: 'dialog', ariaModal: 'true', ariaLabel: 'Конец хода' });
-  const root = el('section', { className: 'endturn', hidden: true }, letter);
+  const desk = el('div', { className: 'lt-desk' });
+  const root = el('section', { className: 'endturn', role: 'dialog', ariaModal: 'true', ariaLabel: 'Перед концом хода', hidden: true }, desk);
   const close = (): void => void (root.hidden = true);
   root.onclick = (event) => event.target === root && close();
   root.onkeydown = (event) => event.key === 'Escape' && close();
-  const row = (art: HTMLElement | null, title: string, count: number, go: () => void, note?: string, danger = false): HTMLElement =>
-    el('button', { type: 'button', className: danger ? 'et-row danger' : 'et-row', onclick: () => (close(), go()) }, el('i', {}, art), el('span', {}, title, !!note && el('small', { textContent: note })), el('b', { textContent: count > 0 ? String(count) : '' }), el('em', { textContent: '›' }));
+  const deed = (pen: string, title: string, note: string | undefined, go: () => void, danger = false): HTMLElement =>
+    el('button', { type: 'button', className: danger ? 'et-deed danger' : 'et-deed', onclick: () => (close(), go()) },
+      el('img', { src: `art/letter/${pen}.webp`, alt: '' }), el('b', { textContent: title }), !!note && el('small', { textContent: note.replace('у границы', 'у\u00a0границы') }));
 
   return {
     root,
@@ -41,21 +41,23 @@ export function turnSheet(): TurnSheet {
       const spots = idleSpots({ ...party, draft });
       const seen = seenOf(party);
       const { units } = seen.state.modules[CIVILIANS] as CiviliansState;
-      // Отряду без материалов приказа не дать — в письме его нет.
+      // Отряду без материалов приказа не дать — на листе его нет.
       const waiters = act.waiters.filter(({ id }) => !units.some((u) => u.id === id && stalled(seen, draft, u)));
-      const idle = waiters.length;
-      const rows = [
-        ...spots.map((s) => row(signOf(s.sign), s.title, s.count ?? 0, () => act.fix(s.to), s.note, s.id === 'threat')),
-        ...(idle ? [row(waiters[0]!.art, 'Ждут приказа', idle, () => waiters[0]!.go())] : []),
+      const deeds = [
+        ...spots.map((s) => deed(s.pen, s.title, s.note, () => act.fix(s.to), s.id === 'threat')),
+        ...(waiters.length ? [deed(waiters[0]!.pen, 'Ждут приказа', waiters.length > 3 ? `остановок: ${waiters.length}` : tally(waiters.map((w) => w.name)), () => waiters[0]!.go())] : []),
       ];
-      if (!rows.length) return act.go();
-      const seal = el('button', { type: 'button', className: 'et-seal', onclick: () => (close(), act.go()) }, 'Закончить', el('br'), 'ход');
-      fill(letter,
-        el('button', { type: 'button', className: 'et-shut', textContent: '✕', ariaLabel: 'Вернуться на карту', onclick: close }),
-        el('h2', { textContent: 'Перед концом хода' }),
-        el('div', { className: 'et-rows' }, ...rows), seal);
+      if (!deeds.length) return act.go();
+      const go = el('button', { type: 'button', className: 'et-go', textContent: 'Закончить ход', onclick: () => (close(), act.go()) });
+      fill(desk,
+        el('div', { className: 'lt-pile' }, el('article', { className: 'lt-sheet' },
+          el('p', { className: 'lt-date', textContent: `${party.game.state.year} год` }),
+          el('h2', { textContent: 'Перед концом хода' }),
+          el('div', { className: deeds.length > 6 ? 'et-deeds many' : 'et-deeds' }, ...deeds))),
+        el('div', { className: 'lt-acts' }, el('button', { type: 'button', textContent: 'Вернуться', onclick: close }), go));
       root.hidden = false;
-      seal.focus({ preventScroll: true });
+      root.scrollTop = 0;
+      go.focus({ preventScroll: true });
     },
   };
 }
