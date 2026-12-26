@@ -40,7 +40,7 @@
   .lt-camp.sea .lt-rank img{height:27cqh;max-width:36cqw}.lt-pole,.shore .lt-camp:not(.sea) .lt-pole{min-height:37cqh}.lt-pole>.flag{width:13cqw;height:8.700cqw}
   .lt-home{left:0;bottom:0}.lt-city img{height:38cqh;max-width:46cqw}.lt-home>.lt-rank{max-width:44cqw;margin:0 0 7cqh 1cqw}.lt-home>.lt-rank img{height:23cqh}
   .lt-way{left:56cqw;top:51cqh;width:26cqw;rotate:-38deg}
-  .lt-acts{flex-wrap:nowrap;gap:0 16px}.lt-acts button{min-height:44px;padding:0 2px;font-size:20px;white-space:nowrap}
+  .lt-acts{flex-wrap:nowrap;gap:0 14px;max-width:calc(100vw - 28px)}.lt-acts button{min-height:44px;padding:0 1px;font-size:19px;white-space:nowrap}
 }
 @media (prefers-reduced-motion:no-preference){.lt-sheet{animation:lt-drop .45s ease-out}}
 @keyframes lt-drop{from{opacity:0;translate:0 -40px;rotate:-5deg}}

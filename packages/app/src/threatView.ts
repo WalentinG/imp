@@ -18,7 +18,7 @@ export function threatView(party: Party, look: (at: Point) => void, done: () => 
     const letter = letters[at]!;
     const left = letters.length - at - 1;
     fill(pile, ...Array.from({ length: Math.min(2, left) }, () => el('div', { className: 'lt-under' })), threatLetter(letter, party.game.state.year));
-    fill(acts, act('На карту', () => close(letter.town ? () => look(letter.town!) : done)), left > 0 && act(left > 1 ? `Ещё письма · ${left}` : 'Ещё письмо', () => show(at + 1)), act(left > 0 ? 'Отложить все' : 'Отложить', () => close(done)));
+    fill(acts, act('На карту', () => close(letter.town ? () => look(letter.town!) : done)), left > 0 && act(left > 1 ? `Ещё письма · ${left}` : 'Ещё письмо', () => show(at + 1)), act('Отложить', () => close(done)));
   };
   const veil = el('div', { className: 'threat', role: 'dialog', ariaModal: 'true', ariaLabel: 'Письмо об угрозе' }, el('div', { className: 'lt-desk' }, pile, acts));
   show(0);
