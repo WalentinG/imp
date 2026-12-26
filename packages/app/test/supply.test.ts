@@ -6,7 +6,7 @@ import { seenOf } from '../src/draft.ts';
 import { begin, endTurn } from '../src/party.ts';
 import { cellAt } from '@imp/rules/board';
 import { arrived, roadAims, roadless, workerFor } from '../src/supply.ts';
-import { unitAnswer, unitHints } from '../src/tapActions.ts';
+import { unitAnswer, unitHints, warnOf } from '../src/tapActions.ts';
 import { waiting } from '../src/unitOrders.ts';
 import { STOCK, type StockState } from '@imp/rules/modules/stock';
 import { withCount } from '../src/economyOrders.ts';
@@ -34,11 +34,16 @@ test('П5, Г11: следующий шаг к товару — строител�
   assert.equal(workerFor(seen, 'england', 'cotton'), null);
 });
 
-test('П5: у строителя клетка без дороги бледная, но касание строит сразу', () => {
+test('П5: у строителя клетка без дороги бледная, но касание строит сразу, а строка после приказа говорит, что товар не доедет', () => {
   const far = unitHints(seen, builder).find((h) => h.far)!;
   assert.ok(far);
   const answer = unitAnswer(seen, builder, far.x, far.y)!;
   assert.ok(!answer.ask && !answer.why);
+  const { order } = answer.acts[0]!;
+  assert.match(warnOf(seen, order, [])!, /товар не доедет/);
+  assert.equal(warnOf(seen, order, [{ power: 'england', order: 'road', x: far.x, y: far.y }]), null, 'дорогу уже ведут');
+  const near = seen.board.cells[seen.board.cells[capital]!.neighbors.find((id) => !roadless(seen, 'england').has(id))!]!;
+  assert.equal(warnOf(seen, { ...order, x: near.x, y: near.y }, []), null, 'дорога есть');
   assert.equal(answer.acts[0]!.order.order, 'improve');
 });
 

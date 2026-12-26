@@ -36,7 +36,7 @@ import { carryRows, growthRows, levelTail, type FactActions } from './cellFacts.
 import { leftOf } from './economyLimits.ts';
 import { word } from './words.ts';
 import { townHead } from './townHead.ts';
-import { aimOf, troopAnswer, troopHints, unitAnswer, unitHints, type Answer, type Hint, type Troops } from './tapActions.ts';
+import { aimOf, troopAnswer, troopHints, unitAnswer, unitHints, warnOf, type Answer, type Hint, type Troops } from './tapActions.ts';
 import type { Source } from './shortage.ts';
 import type { Goal } from './cellYield.ts';
 import { tapMenu, type Menu } from './tapMenu.ts';
@@ -52,10 +52,12 @@ export interface CardActions {
   sleep(names: readonly string[]): void;
   mark(next: Partial<Marks>): void;
   focus(x: number, y: number, onlyHidden?: boolean): void;
-  /** Ждать приказа больше некому: карта — к столице в обычном масштабе. */
+  /** Ждать приказа больше некому: карта — к столице; отдалял корабль — в масштабе, что был до него. */
   home(): void;
   /** Выбор у клетки; `null` — убрать. */
   menu(next: Menu | null): void;
+  /** Короткая строка поверх карты: гаснет сама. */
+  hint(text: string): void;
   /** Сколько отрядов и остановок с полками и кораблями ещё ждут. */
   waiting(count: number): void;
   /** Открыть вкладку, где дадут недостающий отряду товар. */
@@ -165,8 +167,10 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
   }
   /** Приказ отдан — очередь идёт к следующему. */
   function give(order: Order): void {
+    const warn = warnOf(seen, order, party.draft);
     actions.draft(put(party.draft, order));
     onward();
+    if (warn) actions.hint(warn);
   }
   /** К следующему ждущему; никого не осталось — выбор снимается, карта возвращается к столице. */
   const onward = (): void => (others() ? next() : (close(), actions.home()));

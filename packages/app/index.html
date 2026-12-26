@@ -144,6 +144,7 @@ header .who{min-height:40px;padding:0 6px;border:0;background:none;font-weight:7
 /* Выбор у клетки: картинки приказов там, где коснулись */
 .tapmenu{position:absolute;z-index:3;box-sizing:border-box;max-width:min(300px,calc(100% - 16px));padding:8px;border:2px solid var(--gold);border-radius:14px;background:#fbf6e8;box-shadow:0 0 0 1px #2a1707,0 4px 14px #0009}
 .tapmenu>div{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}.tapmenu p{margin:2px 6px 4px;font-size:16px;text-align:center}.tapmenu p:last-child{margin-bottom:2px}
+.maphint{position:absolute;z-index:3;left:50%;translate:-50%;width:max-content;max-width:calc(100% - 24px);box-sizing:border-box;margin:0;padding:7px 16px;border:1px solid var(--gold);border-radius:18px;background:#fbf6e8;box-shadow:0 2px 8px #0008;font-size:17px;text-align:center;pointer-events:none;animation:maphint 3.5s forwards}@keyframes maphint{0%,100%{opacity:0}6%,85%{opacity:1}}
 .act{display:grid;justify-items:center;align-content:start;gap:2px;min-width:84px;padding:6px 8px;border:0;border-radius:10px;background:none;font-weight:700;font-size:16px;line-height:1.1}.act:hover{background:#efe3c4}.act .ico{width:46px;height:46px;margin:0}.act .arrow{background:none}
 .bill{display:inline-flex;align-items:center;gap:8px}.bill .amt{display:inline-flex;align-items:center;gap:2px}.bill .amt .fig,.bill img{width:22px;height:22px;object-fit:contain}.bill .bad b{color:var(--bad)}
 /* Узкий телефон: ряды — строка со страной, вкладка, карточка, рамка. Карта заходит и под строку. */

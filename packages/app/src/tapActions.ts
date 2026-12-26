@@ -229,6 +229,13 @@ export function troopHints(seen: Game, me: PowerId, troops: Troops, spot: Point)
   return { areas: [...areas.values()], signs };
 }
 
+/** П5: строитель поднял клетку, с которой товар не доедет, — сказать после приказа. Дорогу к ней уже ведут в этот ход — молчим. */
+export function warnOf(seen: Game, { order, power, x, y }: Order, draft: Draft): string | null {
+  const cell = order === 'improve' && typeof x === 'number' && typeof y === 'number' ? cellAt(seen.board, x, y) : undefined;
+  if (!cell || !roadless(seen, power).has(cell.id)) return null;
+  return draft.some((o) => o.order === 'road' && o.x === x && o.y === y) ? null : 'Нет дороги: товар не доедет';
+}
+
 /** Значки ответа для курсора: что сделает нажатие. */
 export const aimOf = (answer: Answer | null): string[] => {
   if (!answer) return [];

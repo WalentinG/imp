@@ -60,7 +60,7 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
   /** То же на узком телефоне: строка наверху. */
   const strip = el('header', { className: 'strip' });
   const map = mapView((...tap) => card.pick(...tap), () => [strip, side.tools, ribbon.root, card.root]);
-  const card = cellCard(party, { realm: (x, y) => realm(x, y), draft: (next) => show(actions.setDraft(next)), rest: (names) => show(actions.setResting(names)), sleep: (names) => show(actions.setAsleep(names)), mark: map.mark, focus: map.focus, home: map.home, menu: map.menu, waiting: (count) => ((idle = count), wait()), supply: (where) => (where === 'make' && economy.make(), open(where === 'make' ? 'Хозяйство' : 'Рынок')),
+  const card = cellCard(party, { realm: (x, y) => realm(x, y), draft: (next) => show(actions.setDraft(next)), rest: (names) => show(actions.setResting(names)), sleep: (names) => show(actions.setAsleep(names)), mark: map.mark, focus: map.focus, home: map.home, menu: map.menu, hint: map.hint, waiting: (count) => ((idle = count), wait()), supply: (where) => (where === 'make' && economy.make(), open(where === 'make' ? 'Хозяйство' : 'Рынок')),
     hire: (key) => hire(key === 'ships' ? 'Флот' : 'Армия'),
     goTo: ({ where, good }) => {
       const name = where === 'make' ? 'Хозяйство' : 'Рынок';
