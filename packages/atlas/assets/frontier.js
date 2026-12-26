@@ -1,8 +1,9 @@
 'use strict';
-// Граница держав по суше: рваные мазки приглушённой краски каждой страны на её стороне линии, без сплошной черты. По берегу границы нет: край земли виден и так.
+// Граница держав по суше: две сплошные полосы приглушённой краски, каждая на стороне своей страны; линия и края неровные, угловатые, как от руки. По берегу границы нет: край земли виден и так.
 function createFrontier({ctx,S,live,provinceNumber,randomField}){
 const {noise}=randomField(911);
 const EARTH=[96,84,60]; // к этому тону приглушены краски
+const NEAR=4.8; // ширина полосы вблизи
 let land,board,sides=[],inner=[],drawn=new Map();
 const muted=color=>'rgb('+[1,3,5].map((i,n)=>Math.round(parseInt(color.slice(i,i+2),16)*.66+EARTH[n]*.34)).join()+')';
 function refresh(active){
@@ -15,33 +16,34 @@ function refresh(active){
   owners.forEach((owner,i)=>owner&&sides.push({owner,line,turn:i?-1:1})) // первый — по левую руку линии на экране, см. borderSides
  })
 }
-// Мазки на расстоянии gap от линии: длина, просветы и отступ зависят только от места на карте.
-function strokes(gap){
- if(drawn.has(gap))return drawn.get(gap);
- const paths=new Map();
+// Полосы шириной w: излом линии у обеих общий, поэтому просвета между ними нет; рисунок зависит только от места на карте.
+function bands(w){
+ if(drawn.has(w))return drawn.get(w);
+ const paths=new Map(),grain=.045*w/NEAR;
  for(const {owner,line,turn} of sides){
   if(!paths.has(owner))paths.set(owner,new Path2D());
-  const path=paths.get(owner);let pen=false;
+  const path=paths.get(owner),inner=[],outer=[];
   line.forEach(([x,y],i)=>{
    const [ax,ay]=line[Math.max(0,i-1)],[bx,by]=line[Math.min(line.length-1,i+1)],far=Math.hypot(bx-ax,by-ay)||1;
-   const u=x/S+turn*7,v=y/S;
-   if(noise(u,v,.11,3)<-.18){pen=false;return}
-   const off=turn*gap*(1+.45*noise(u,v,.07,5));
-   path[pen?'lineTo':'moveTo'](x-(by-ay)/far*off,y+(bx-ax)/far*off);pen=true
-  })
+   const u=x/S,v=y/S,px=x+w*.55*noise(u,v,grain*1.6,3),py=y+w*.55*noise(u,v,grain*1.6,4);
+   const off=turn*w*(1+.5*noise(u+turn*7,v,grain,5));
+   inner.push([px,py]);outer.push([px-(by-ay)/far*off,py+(bx-ax)/far*off])
+  });
+  // Обход у всех кусков один, иначе на стыках они вычитаются.
+  const loop=inner.concat(outer.reverse());if(turn<0)loop.reverse();
+  loop.forEach(([x,y],i)=>path[i?'lineTo':'moveTo'](x,y));path.closePath()
  }
  if(drawn.size>12)drawn.clear();
- drawn.set(gap,paths);return paths
+ drawn.set(w,paths);return paths
 }
 function current(){const {active}=live;if(active!==land||active.board!==board)refresh(active)}
 function draw(){
  current();
  if(!sides.length)return;
- const {active,zoom}=live,w=Math.max(3.1,2.1/zoom),gap=Math.round(w*6.5)/10;
- ctx.save();ctx.lineCap=ctx.lineJoin='round';
- for(const [owner,path] of strokes(gap)){
-  ctx.globalAlpha=owner===board.me?.8:.62;
-  ctx.strokeStyle=muted(active.colors.get(owner));ctx.lineWidth=w;ctx.stroke(path)
+ const {active,zoom}=live,w=Math.round(Math.max(NEAR,3/zoom)*5)/5;
+ ctx.save();
+ for(const [owner,path] of bands(w)){
+  ctx.globalAlpha=owner===board.me?.8:.62;ctx.fillStyle=muted(active.colors.get(owner));ctx.fill(path)
  }
  ctx.restore()
 }

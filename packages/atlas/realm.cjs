@@ -10,7 +10,7 @@ module.exports=async(view,map,{all},camera)=>{
  const owners=[...new Set(Object.values(all.owners))],names=Object.fromEntries(owners.map(id=>[id,[russian[id]]]))
  const at=(x,y)=>{const {left,top,cell}=camera();return [left+(x+(y&1)/2+.5)*cell,top+(y+.5)*cell,cell]}
 
- // Граница держав: краска каждой страны — на её стороне, по обе стороны от линии; линия рваная, поэтому точек немного, но видна и издали.
+ // Граница держав: краска каждой страны — на её стороне, по обе стороны от линии; видна и издали.
  const seat=all.towns.find(t=>t.type==='capital'&&all.owners[t.province]==='france'),grey={...all,me:'france',colors:Object.fromEntries(owners.map(id=>[id,'#808080']))}
  await shot(all,seat.x,seat.y,.7)
  const usual=Object.fromEntries(owners.map(id=>[id,map.color(id)]))
