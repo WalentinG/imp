@@ -25,7 +25,7 @@ const figures=createFigures({ctx,S,sprite,spriteAt,live});
 const signs=createSigns({ctx,S,shift,live,placeSigns,provinceNumber,figures,shipBerths,sprite,spriteAt});
 const realm=createRealm({ctx,S,shift,live});
 const frontier=createFrontier({ctx,S,live,provinceNumber,randomField});
-const names=createNames({ctx,S,shift,live,placeNames,provinceNumber});
+const names=createNames({ctx,S,shift,live,namePlans,nameSpots,provinceNumber});
 
 let drawPlot;
 function terrain(){terrainLayer.upload(active.mesh,K,landscape.surface(active.mesh))}

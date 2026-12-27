@@ -1,8 +1,9 @@
 'use strict';
-// Имена стран поверх карты. Размер держится на экране, место ищет placeNames и меняет только с масштабом или снимком.
-function createNames({ctx,S,shift,live,placeNames,provinceNumber}){
+// Имена стран поверх карты. Размер держится на экране, место меняется только с масштабом или снимком.
+// Где имя может встать (namePlans), зависит от владельцев, букв и ступени масштаба — это хранится между снимками; мимо отрядов и знаков его ставит nameSpots.
+function createNames({ctx,S,shift,live,namePlans,nameSpots,provinceNumber}){
 const SIZES=[16,14,12,10,9,8],STEP=1.25; // пикселей экрана; ступень масштаба — как у кнопок «+» и «−»
-let board,step,marks,placed=[];
+let board,step,marks,placed=[],plans,known;
 const font=px=>'bold '+px+'px Georgia,serif';
 // Прямоугольники, которые имя не закрывает: города с подписями, фигуры, знаки и закрытое.
 function taken(signs,roads){
@@ -42,15 +43,19 @@ function taken(signs,roads){
 }
 function place(signs,roads){
  const {active,K}=live,zoom=STEP**step,names=active.board.names||{};
- const land=active.provinceSquares.map(row=>[...row].map(sign=>board.owners?.[provinceNumber(sign)]));
- ctx.save();
- const wanted=Object.entries(names).map(([owner,lines])=>({owner,sizes:SIZES.map(px=>{
-  ctx.font=font(px);
-  const wide=ctx.measureText(lines[0]).width,second=lines[1]?(ctx.font=font(px*.72),ctx.measureText(lines[1]).width):0;
-  return [(Math.max(wide,second)+6)/zoom,px*(lines[1]?2:1.2)/zoom]
- })}));
- placed=placeNames(land,[S/2,S*K/2],wanted,taken(signs,roads),[Infinity,Infinity]).map(p=>({...p,lines:names[p.owner],mine:p.owner===board.me}));
- ctx.restore()
+ const now=[step,K,JSON.stringify(board.owners),JSON.stringify(names)].join('|');
+ if(known!==active||plans.key!==now){
+  const land=active.provinceSquares.map(row=>[...row].map(sign=>board.owners?.[provinceNumber(sign)]));
+  ctx.save();
+  const wanted=Object.entries(names).map(([owner,lines])=>({owner,sizes:SIZES.map(px=>{
+   ctx.font=font(px);
+   const wide=ctx.measureText(lines[0]).width,second=lines[1]?(ctx.font=font(px*.72),ctx.measureText(lines[1]).width):0;
+   return [(Math.max(wide,second)+6)/zoom,px*(lines[1]?2:1.2)/zoom]
+  })}));
+  ctx.restore();
+  known=active;plans=Object.assign(namePlans(land,[S/2,S*K/2],wanted),{key:now})
+ }
+ placed=nameSpots(plans,taken(signs,roads),[Infinity,Infinity]).map(p=>({...p,lines:names[p.owner],mine:p.owner===board.me}))
 }
 // Где сейчас стоят имена: [{owner,size,x,y,lines,mine}]. signsAt(zoom) — середины и размер знаков при этом масштабе.
 function current(signsAt,roads=[]){

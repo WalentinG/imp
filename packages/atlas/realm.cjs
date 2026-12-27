@@ -1,5 +1,5 @@
 // Часть map.cjs: своя страна, имена стран, купленная земля и рельсы — по кадрам окна телефона.
-const assert=require('node:assert/strict'),{placeNames}=require('./dist/world')
+const assert=require('node:assert/strict'),{placeNames,namePlans,nameSpots}=require('./dist/world')
 const width=390,height=844
 // Имена как в игре: русские длиннее.
 const russian={england:'Англия',france:'Франция',holland:'Голландия',portugal:'Португалия',spain:'Испания',sweden:'Швеция',alba:'Шотландия',bern:'Берн',corsica:'Корсика',denmark:'Дания',flanders:'Фландрия',genoa:'Генуя'}
@@ -47,4 +47,7 @@ module.exports=async(view,map,{all},camera)=>{
  assert.deepEqual(ask([]),[{owner:'a',size:0,x:60,y:40}])
  const [moved]=ask([[50,30,70,50]]);assert(moved.size===0&&moved.x>=30&&moved.x<=90&&(moved.y<=20||moved.y>=60))
  assert.deepEqual(ask([[0,0,200,80]]),[])
+ // Заготовки мест живут между снимками: по одним и тем же ответ при любых отрядах тот же, что при расчёте с нуля.
+ const plans=namePlans(land,[10,10],[{owner:'a',sizes:[[60,20],[30,10]]}])
+ for(const taken of [[],[[50,30,70,50]],[[0,0,200,80]],[[40,0,80,80]],[]])assert.deepEqual(nameSpots(plans,taken,[500,500]),ask(taken))
 }
