@@ -183,7 +183,8 @@ function createLandscape(grid,sprites,S){
     const spread=width*(connected>1?1.22:.98)
     return {sprite,w:o.scale*S*spread,h:o.ratio*height/spread,foothills:true}
    }
-   return {sprite,w:o.scale*S*width,h:o.ratio*height/width}
+   const valley=theme===LAND_THEMES.central&&neighbors(x,y).some(([i,j])=>'Fu'.includes(grid.cells[j]?.[i]))
+   return {sprite,w:o.scale*S*width,h:o.ratio*height/width,foothills:valley}
   }
   if(theme.foothills&&['ridge','saddle','spur','rock'].includes(o.kind))return {sprite,foothills:true}
   return {sprite}
@@ -247,9 +248,9 @@ function createLandscape(grid,sprites,S){
  // the live settlement and do not contribute to road obstacles or navigable sea.
  function lake(site,K){
   if(!LAKE_TOWNS.has(site.sprite.name))return null
-  const a=site.w*.65,b=site.w*.52*K
+  const a=site.w*.91,b=site.w*.665*K
   return {id:-2,kind:'lake',cell:site.cell,u:site.u,v:site.v-site.w*.32*K,
-   A:a,D:a,B:-b,E:b,material:sprites['tex-shoal'],variant:0,light:site.light,layer:.1}
+   A:a,D:a,B:-b,E:b,material:sprites['tex-shoal'],variant:0,light:Math.max(1,site.light),layer:.1}
  }
  // Bake soft habitat weights once per installation, in unprojected mesh space.
  // Channel zero is the original coastline hardness. The other three are cosmetic.
