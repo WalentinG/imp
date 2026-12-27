@@ -57,6 +57,7 @@ function drawTreeline(o){
  if(o.foothills){
   // Follow the toe and each shoulder. Trees share the mountain layer so
   // passes, streams and fields can cut across the whole slope together.
+  const dry=o.sprite.name.startsWith('nw-red-')
   const [x,y]=o.anchor
   const h=o.w*o.sprite.image.height/o.sprite.image.width*o.h
   for(let i=0;i<19;i++){
@@ -64,8 +65,10 @@ function drawTreeline(o){
    const a=(i+.5)/19-.5
    const u=o.u+o.w*(a+.028*t),v=o.v-h*(.09+.085*f+.36*Math.abs(a))
    if(world.coast(u/S,v/(S*K))<.15||t<-.81)continue
-   const w=S*(.195+.10*t+.09*Math.abs(a))
-   const img=spriteAt(sprite['nw-yunga-'+(1+i%4)],w*zoom*dpr)
+   // Broken belts of scrub at the dry end of the valley.
+   if(dry&&f<-.47)continue
+   const w=dry?S*(.12+.045*t+.053*f):S*(.195+.10*t+.09*Math.abs(a))
+   const img=spriteAt(sprite[dry&&f<.25?'nw-thorn-'+(1+i%2):'nw-yunga-'+(1+i%4)],w*zoom*dpr)
    ctx.drawImage(shadow,u-.54*w,v-.23*w,w*1.18,.42*w)
    ctx.drawImage(illuminate(img,o.light*.94),u-w*.5,v-w*.75,w,w*.81)
   }
