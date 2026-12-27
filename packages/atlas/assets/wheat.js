@@ -105,36 +105,114 @@ function drawPlot(ctx,o){
  ctx.drawImage(tile,u-w/2-5,v-h/2-6,w+10,h+12)
 }
 // The two diagonals of the artwork follow the very same parcel axes as grain.
+// Lake districts are painted in the city's local coordinates. The gate
+// positions stay fixed when the lake grows or the camera changes scale.
+function paintLagoon(c,o,w,h){
+ const {rand,noise}=randomField(813)
+ const r=(i,k)=>rand(i,k,117)
+ c.save()
+ c.scale(w/222,h/162)
+ function line(x,y,u,v,size,color){
+  c.beginPath();c.moveTo(x,y);c.lineTo(u,v)
+  c.strokeStyle=color;c.lineWidth=size;c.stroke()
+ }
+ const bank=new Path2D(),points=[]
+ for(let k=0;k<320;k++){
+  const a=k*Math.PI/160,x=Math.cos(a),y=Math.sin(a)
+  const d=.92+.066*noise(4*x,4*y)+.038*noise(14*x,14*y)+.017*noise(39*x,39*y)
+  // Leave a floodplain between the east bank and the river.
+  const inlet=clamp((x-.54)*3)*smooth(clamp((.39-y)*2))
+  const u=106*x*d-6*y-23*inlet,v=78*y*d+5*x
+  points.push([u,v]);bank.lineTo(u,v)
+ }
+ bank.closePath()
+ for(const [size,color] of [[9,'#473e1a55'],[5,'#6b702e'],[2,'#bc985c']]){
+  c.strokeStyle=color;c.lineWidth=size;c.stroke(bank)
+ }
+ c.save();c.clip(bank)
+ c.drawImage(o.material.image,-111,-81,222,162)
+ c.save();c.scale(1,.74)
+ const depth=c.createRadialGradient(3,5,24,0,0,106)
+ for(const [t,col] of [[0,'#093d4bf7'],[.56,'#025965ee'],[.82,'#048284cb'],[1,'#739e6bc7']])depth.addColorStop(t,col)
+ c.fillStyle=depth;c.fillRect(-115,-115,230,230);c.restore()
+ for(const [size,col] of [[17,'#60b79838'],[7,'#abc37455'],[1,'#d6dfaa99']]){
+  c.lineWidth=size;c.strokeStyle=col;c.stroke(bank)
+ }
+ for(let i=0;i<2300;i++){
+  const x=210*r(i,1)-105,y=150*r(i,2)-75
+  const shine=noise(x,y,14,56)+r(i,3)
+  line(x,y,x+.45+2*r(i,4),y-.14,.18+.27*r(i,5),shine>.78?'#d2efdb62':'#012d4340')
+ }
+ c.restore()
+ // Stands of reeds and willow clumps break the outline of the shallows.
+ for(let i=0;i<320;i++){
+  const [x,y]=points[i]
+  if(noise(x,y,14,19)<-.32)continue
+  for(let j=0;j<6;j++){
+   const t=i*6+j,d=.91+.15*r(t,11),a=x*d,b=y*d
+   const s=.32+1.38*r(t,12)
+   line(a-s,b+.5,a+s,b+.4,s,'#172b18ab')
+   for(let k=0;k<4;k++){
+    const u=a+s*(r(t,20+k)-.5)*1.8,v=b-s*(.42+r(t,30+k)*1.9)
+    line(u,b,u-.2,v,s*.68,'#304820')
+    line(u-.2,v,u-.32,v-.3,s*.45,k%2?'#b0af44':'#799232')
+   }
+  }
+ }
+ // Raised garden beds separated by open channels, aligned with the quay.
+ function gardens(x,y,angle,cols,rows){
+  c.save();c.translate(x,y);c.rotate(angle);c.transform(1,0,-.32,1,0,0)
+  for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){
+   const a=i*6.2,b=j*10
+   c.fillStyle='#103a39';c.fillRect(a-.6,b,6,9.5)
+   c.fillStyle='#a8834d';c.fillRect(a,b,5,8.4)
+   for(let k=0;k<4;k++){
+    line(a+.6+k*1.18,b+.65,a+.6+k*1.18,b+7.7,1.04,['#576b1c','#82962c','#455f1a'][(i+j+k)%3])
+    for(let m=0;m<6;m++)line(a+.48+k*1.18,b+1+m*1.13,a+.78+k*1.18,b+.8+m*1.13,.38,'#d5c565')
+   }
+  }
+  c.restore()
+ }
+ gardens(27,27,.19,5,2);gardens(-66,9,-.26,4,2);gardens(50,-20,.23,3,2)
+ function dam(x,y,u,v){
+  const len=Math.hypot(u-x,v-y),a=Math.atan2(v-y,u-x)
+  // Stone abutments sit on a low, planted terrace.
+  const apron=c.createRadialGradient(u,v,1,u,v,15)
+  apron.addColorStop(0,'#b69a61');apron.addColorStop(.42,'#81733cf0');apron.addColorStop(1,'#63612700')
+  c.fillStyle=apron;c.fillRect(u-15,v-15,30,30)
+  for(let i=0;i<72;i++){
+   const p=u+20*r(i,40)-10,q=v+14*r(i,41)-7
+   if(Math.abs(q-v)<3)continue
+   line(p,q,p+.5,q-1.1,1.35,i%3?'#394416':'#999237')
+  }
+  c.save();c.translate(x,y);c.rotate(a)
+  const side=Math.sign(u-x)
+  for(const [size,col,off] of [[6,'#03282e94',1.6],[4.9,'#503825',0],[3.8,'#c69963',0],[2.5,'#967352',0],[.62,'#ffe5a5',-1.65]])
+   line(0,side*off,len,side*off,size,col)
+  for(let i=2;i<len;i+=3)line(i,-1.25,i,1.25,.32,'#513425a0')
+  for(let i=5;i<len-2;i+=9)for(const s of [-1,1]){
+   line(i,2*s,i,2*s-side*1.2,1.18,'#573720')
+   line(i-.34,2*s-side*1.2,i+.34,2*s-side*1.2,.78,'#ffe3ac')
+  }
+  c.restore()
+  for(const sign of [-1,1]){
+   const p=u-sign*3.1*Math.sin(a),q=v+sign*3.1*Math.cos(a)
+   c.fillStyle='#563823';c.fillRect(p-2.3,q-4,4.6,5.2)
+   c.fillStyle='#deb985';c.fillRect(p-2,q-4,3.1,4.3)
+   c.fillStyle='#893c25';c.fillRect(p-2.5,q-5.5,5,1.8)
+   c.fillStyle='#f9db9e';c.fillRect(p-2,q-6,4,.8)
+   c.fillStyle='#422b1c';c.fillRect(p-.95,q-2,1.2,2.4)
+  }
+ }
+ dam(-36,18,-68,50);dam(39,12,87,35);dam(-38,-8,-96,-2)
+ c.restore()
+}
 function paintMaterial(pen,o,w,h,rows){
  const {A,B,D,E,material}=o
  pen.save()
  pen.translate(w/2+5,h/2+6)
  if(o.kind==='lake'){
-  const {noise}=randomField(813)
-  // The texture and irregular shoreline are rasterized once in the plot cache.
-  const shore=new Path2D()
-  for(let k=0;k<128;k++){
-   const a=k*Math.PI/64,x=Math.cos(a),y=Math.sin(a)
-   const radius=.437+.043*noise(x*4,y*4)+.023*noise(x*15,y*15)+.012*noise(x*31,y*31)
-   shore.lineTo(w*x*radius,h*y*radius)
-  }
-  shore.closePath()
-  pen.lineWidth=3.2;pen.strokeStyle='#413d1ecc';pen.stroke(shore)
-  pen.lineWidth=1.5;pen.strokeStyle='#ab945b';pen.stroke(shore)
-  pen.save();pen.clip(shore)
-  pen.drawImage(material.image,-w/2,-h/2,w,h)
-  const depth=pen.createRadialGradient(0,0,0,0,0,h*.53)
-  depth.addColorStop(.48,'#064b51aa');depth.addColorStop(.8,'#007f7e88');depth.addColorStop(1,'#84ad7955')
-  pen.fillStyle=depth;pen.fillRect(-w/2,-h/2,w,h)
-  pen.lineWidth=3;pen.strokeStyle='#9bc78966';pen.stroke(shore)
-  pen.restore()
-  // Continue the two stone causeways on the artwork until they meet land.
-  for(const [x,y,dx,dy] of [[-.23,.145,-.405,.365],[.253,.099,.438,.225]]){
-   for(const [width,color,offset] of [[4.6,'#24251b98',.85],[3.8,'#59432e',0],[2.5,'#b39b78',0],[.55,'#efd5a1',-1]]){
-    pen.beginPath();pen.moveTo(w*x,h*y+offset);pen.lineTo(w*dx,h*dy+offset)
-    pen.lineWidth=width;pen.strokeStyle=color;pen.stroke()
-   }
-  }
+  paintLagoon(pen,o,w,h)
  }else if(o.groundPatch){
   const glow=pen.createRadialGradient(0,0,0,0,0,w/2)
   glow.addColorStop(0,o.tint);glow.addColorStop(.58,o.tint+'55');glow.addColorStop(1,o.tint+'00')
