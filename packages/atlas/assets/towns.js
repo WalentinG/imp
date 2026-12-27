@@ -48,10 +48,21 @@ function finishTown(s){
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
    const r=Math.hypot(x/w-.5,y/h-.5)
    const k=4*(y*w+x)
-   if(d[k+1]>d[k]*1.14&&d[k+2]>d[k]*1.09){
+   const water=d[k+1]>d[k]*1.14&&d[k+2]>d[k]*1.09
+   if(water){
     d[k]*=.43;d[k+1]*=1.06;d[k+2]*=1.17
    }
-   d[k+3]*=smooth(clamp((.52-r)/.12))
+   else{
+    const stone=clamp((d[k+1]-32)/96)
+    d[k]=d[k]*1.17+stone*26
+    d[k+1]=d[k+1]*1.14+stone*18
+    d[k+2]=d[k+2]*1.1+stone*12
+   }
+   // Feather water into the lagoon, preserving the temple against the sky.
+   const temple=smooth(clamp((.19-Math.abs(x/w-.5))/.105))*smooth(clamp((.39-y/h)/.16))
+   const fade=smooth(clamp((.51-r)/.13))
+   const opacity=water?fade*smooth(clamp((.41-r)/.13)):fade*1.21+temple*(1-fade)*1.38
+   d[k+3]=Math.min(255,d[k+3]*opacity)
   }
  }
  c.putImageData(frame,0,0)
