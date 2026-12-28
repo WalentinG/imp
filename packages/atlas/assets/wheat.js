@@ -108,14 +108,14 @@ function paintLagoon(c,o,w,h){
  const bank=new Path2D(),points=[]
  for(let k=0;k<320;k++){
   const a=k*Math.PI/160,x=Math.cos(a),y=Math.sin(a)
-  const d=.92+.066*noise(4*x,4*y)+.038*noise(14*x,14*y)+.017*noise(39*x,39*y)
+  const d=.902+.086*noise(4*x,4*y)+.051*noise(13*x,13*y)+.026*noise(37*x,37*y)+.013*noise(77*x,77*y)
   // Leave a floodplain between the east bank and the river.
   const inlet=clamp((x-.54)*3)*smooth(clamp((.39-y)*2))
   const u=106*x*d-6*y-23*inlet,v=78*y*d+5*x
   points.push([u,v]);bank.lineTo(u,v)
  }
  bank.closePath()
- for(const [size,color] of [[9,'#473e1a55'],[5,'#6b702e'],[2,'#bc985c']]){
+ for(const [size,color] of [[9,'#473e1a55'],[5,'#69622780'],[1.4,'#c1a36275']]){
   c.strokeStyle=color;c.lineWidth=size;c.stroke(bank)
  }
  c.save();c.clip(bank)
@@ -124,8 +124,19 @@ function paintLagoon(c,o,w,h){
  const depth=c.createRadialGradient(3,5,24,0,0,106)
  for(const [t,col] of [[0,'#093d4bf7'],[.56,'#025965ee'],[.82,'#048284cb'],[1,'#739e6bc7']])depth.addColorStop(t,col)
  c.fillStyle=depth;c.fillRect(-115,-115,230,230);c.restore()
- for(const [size,col] of [[17,'#60b79838'],[7,'#abc37455'],[1,'#d6dfaa99']]){
+ for(const [size,col] of [[16,'#60b79820'],[6,'#abc37424'],[1,'#d6dfaa5a']]){
   c.lineWidth=size;c.strokeStyle=col;c.stroke(bank)
+ }
+ // Mottled shallow silt and floating leaves soften the wet edge.
+ for(let i=0;i<points.length;i++){
+  const [x,y]=points[i]
+  const shoal=noise(x,y,16,311)
+  for(let j=0;j<14;j++){
+   const k=i*14+j,t=1-r(k,76)*(.065+.16*Math.max(0,shoal))
+   const u=x*t+r(k,90)*3,v=y*t+r(k,91)*2
+   line(u,v,u+2*r(k,75),v-.1,.4+1.3*r(k,72),j%2?'#98b66e52':'#18684955')
+   if(shoal>.3&&j%4===0)line(u,v,u+.75,v,.55,'#a1a53b')
+  }
  }
  for(let i=0;i<2300;i++){
   const x=210*r(i,1)-105,y=150*r(i,2)-75
@@ -136,10 +147,10 @@ function paintLagoon(c,o,w,h){
  // Stands of reeds and willow clumps break the outline of the shallows.
  for(let i=0;i<320;i++){
   const [x,y]=points[i]
-  if(noise(x,y,14,19)<-.32)continue
+  if(noise(x,y,14,19)<-.22)continue
   for(let j=0;j<6;j++){
    const t=i*6+j,d=.91+.15*r(t,11),a=x*d,b=y*d
-   const s=.32+1.38*r(t,12)
+   const s=.18+1.44*r(t,12)**2
    line(a-s,b+.5,a+s,b+.4,s,'#172b18ab')
    for(let k=0;k<4;k++){
     const u=a+s*(r(t,20+k)-.5)*1.8,v=b-s*(.42+r(t,30+k)*1.9)
@@ -178,19 +189,32 @@ function paintLagoon(c,o,w,h){
   const side=Math.sign(u-x)
   for(const [size,col,off] of [[6,'#03282e94',1.6],[4.9,'#503825',0],[3.8,'#c69963',0],[2.5,'#967352',0],[.62,'#ffe5a5',-1.65]])
    line(0,side*off,len,side*off,size,col)
-  for(let i=2;i<len;i+=3)line(i,-1.25,i,1.25,.32,'#513425a0')
+  // Stone courses and a timber span above the sluice.
+  for(let i=1;i<len;i+=2.2){
+   line(i,-1.25,i,1.25,.24,'#513425a0')
+   line(i,side*2.4,i+1.7,side*2.4,.65,'#c89b71')
+  }
+  const mid=len*.54
+  line(mid-3,side*2.9,mid+3,side*2.9,1.9,'#103232')
+  for(let i=-3;i<4;i++)line(mid+i,-2,mid+i,2,.91,i%2?'#76452a':'#ac7950')
+  for(const s of [-1,1])line(mid-4,s*2,mid+4,s*2,.52,'#ffda94')
   for(let i=5;i<len-2;i+=9)for(const s of [-1,1]){
    line(i,2*s,i,2*s-side*1.2,1.18,'#573720')
    line(i-.34,2*s-side*1.2,i+.34,2*s-side*1.2,.78,'#ffe3ac')
   }
   c.restore()
   for(const sign of [-1,1]){
-   const p=u-sign*3.1*Math.sin(a),q=v+sign*3.1*Math.cos(a)
-   c.fillStyle='#563823';c.fillRect(p-2.3,q-4,4.6,5.2)
-   c.fillStyle='#deb985';c.fillRect(p-2,q-4,3.1,4.3)
-   c.fillStyle='#893c25';c.fillRect(p-2.5,q-5.5,5,1.8)
-   c.fillStyle='#f9db9e';c.fillRect(p-2,q-6,4,.8)
-   c.fillStyle='#422b1c';c.fillRect(p-.95,q-2,1.2,2.4)
+   const p=u-sign*3.65*Math.sin(a),q=v+sign*3.65*Math.cos(a)
+   // Tapered gatehouses with a shaded return wall and stepped cornices.
+   for(let tier=0;tier<3;tier++){
+    const z=q-2.3*tier,b=2.85-tier*.41
+    c.fillStyle='#61391e';c.fillRect(p-b,z-2.8,b*2+1,3.7)
+    c.fillStyle='#e5bc87';c.fillRect(p-b,z-2.9,b*2-.5,2.9)
+    line(p-b-.23,z-2.55,p+b,z-2.55,.8,'#ae3920')
+    line(p-b-.4,z-3.2,p+b,z-3.2,.59,'#fff0bd')
+   }
+   c.fillStyle='#402113';c.fillRect(p-1.3,q-5.9,1.8,2.6)
+   line(p-1.8,q-8,p+2,q-8,.88,'#e8ba87')
   }
  }
  dam(-36,18,-68,50);dam(39,12,87,35);dam(-38,-8,-96,-2)
