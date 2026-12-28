@@ -45,7 +45,6 @@ function wheatTile(variant,rows){
  c.putImageData(dst,0,0);grainCache.set(key,tile);return tile
 }
 // Cache the full plot with its fence and vegetation. Reuse one draw call on pan or zoom.
-const plotCache=new Map();
 // Align neighbouring beds in groups. Use map coordinates so zoom and redraws
 // never change the rows. The footprint used by roads and shores stays fixed.
 const rowField=randomField(5813)
@@ -72,9 +71,8 @@ function bendBed(tile,curve,w){
  }
  return out
 }
-// Ключ пашни собирается один раз на предмет, а не на каждый кадр.
-const plotKeys=new WeakMap(),gone=new Map(); // gone: какую пашню и когда вытеснили
-let plotLimit=1024;
+// Ключ пашни собирается один раз на предмет, а не на каждый кадр. Предел кэша — по памяти (tiles.js).
+const plotKeys=new WeakMap(),plotCache=createTileStore(32*1048576);
 function drawPlot(ctx,o){
  const {A,B,D,E,variant,u,v}=o;
  const w=A+D,h=E-B;
@@ -82,25 +80,16 @@ function drawPlot(ctx,o){
  let key=plotKeys.get(o);
  if(!key)plotKeys.set(o,key=[o.material?.name,variant,A,B,D,E,o.slopes,rowsOf(),o.curve,o.light].join('/'));
  let tile=plotCache.get(key);
- if(tile){plotCache.delete(key);plotCache.set(key,tile)}else{
-  // Вытеснили и через миг рисуем снова — пашен в кадре больше, чем мест: мест становится вдвое больше, иначе каждый кадр рисовал бы все заново.
-  const now=performance.now();
-  if(now-gone.get(key)<1000)plotLimit*=2;
-  gone.delete(key);
-  if(plotCache.size>=plotLimit){
-   const old=plotCache.keys().next().value;
-   plotCache.delete(old);gone.set(old,now);
-   if(gone.size>plotLimit)gone.delete(gone.keys().next().value)
-  }
+ if(!tile){
   tile=makeCanvas();tile.width=Math.ceil((w+10)*2.5);tile.height=Math.ceil((h+12)*2.5);
   const pen=tile.getContext('2d');pen.scale(2.5,2.5);pen.lineCap=pen.lineJoin='round';
   if(o.material)paintMaterial(pen,o,w,h,rowsOf())
   else paintWheat(pen,{...o,u:w/2+5,v:h/2+6})
   if(o.curve)tile=bendBed(tile,o.curve,w)
   // Храним пашню уже со светом своего места: одна картинка вместо двух.
-  const lit=illuminate(tile,o.light);
+  const lit=illuminate(tile,o.light,false);
   if(lit!==tile)tile.width=tile.height=0;
-  plotCache.set(key,tile=lit)
+  plotCache.put(key,tile=lit)
  }
  ctx.drawImage(tile,u-w/2-5,v-h/2-6,w+10,h+12)
 }

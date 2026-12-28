@@ -27,14 +27,14 @@ shade.addColorStop(0,'#110d05bf');shade.addColorStop(1,'#15110300');
 pen.fillStyle=shade;pen.fillRect(0,0,96,96);
 // Cache a soft alpha silhouette per sprite, shared by all instances and zooms.
 const silhouettes=new Map();
-const litCache=new WeakMap()
+const lit=createTileStore(24*1048576)
 // Свет места: тень умножает краски, солнце их поднимает. Краска поверх картинки мутила бы её, как пелена.
-function illuminate(source,light){
+// keep:false — картинку хранит тот, кто просил (пашня).
+function illuminate(source,light,keep=true){
  const level=Math.round(clamp(1.1-light,-.42,.6)*10)
  if(!level)return source
- let cache=litCache.get(source)
- if(!cache){cache=new Map();litCache.set(source,cache)}
- if(cache.has(level))return cache.get(level)
+ const key=keep&&lit.id(source)+'/'+level,ready=keep&&lit.get(key)
+ if(ready)return ready
  const tile=document.createElement('canvas')
  tile.width=source.width;tile.height=source.height
  const c=tile.getContext('2d');c.drawImage(source,0,0)
@@ -44,8 +44,7 @@ function illuminate(source,light){
  c.fillRect(0,0,tile.width,tile.height)
  c.globalCompositeOperation='destination-in';c.globalAlpha=1
  c.drawImage(source,0,0)
- cache.set(level,tile)
- return tile
+ return keep?lit.put(key,tile):tile
 }
 // Дерево: тёмно-зелёная тень кроны и мягкое пятно у ствола. crowd — сколько теней ложится на это место:
 // каждая бледнее, и вместе лес затеняет землю не сильнее одного дерева.
@@ -81,19 +80,17 @@ function silhouette(s,color){
 }
 // Силуэт, положенный на землю от солнца: наклон запечён в картинку заранее, и на кадр уходит один drawImage
 // без save и transform. Наклон берётся ступенями по 1/200 — тень сдвигается меньше чем на точку экрана.
-const slanted=new WeakMap(),HIGH=48;
+// У леса наклонов больше сотни на силуэт: предел — по памяти, а не по числу, иначе издали они строились бы заново каждый кадр.
+const slanted=createTileStore(12*1048576),HIGH=48;
 function slant(shape,reach,u,v,w,h,ax,ay){
- const lean=Math.round(reach*h/w*200),k=lean/200,drop=reach*SUN.y/SUN.x*live.K;
- let tiles=slanted.get(shape);
- if(!tiles)slanted.set(shape,tiles=new Map());
- let tile=tiles.get(lean);
+ const lean=Math.round(reach*h/w*200),k=lean/200,drop=reach*SUN.y/SUN.x*live.K,key=slanted.id(shape)+'/'+lean;
+ let tile=slanted.get(key);
  if(!tile){
-  if(tiles.size>=64)tiles.delete(tiles.keys().next().value);
   tile=document.createElement('canvas');
   tile.width=Math.ceil(96*(1+k));tile.height=HIGH;
   const c=tile.getContext('2d'),a=tile.width/(96*(1+k));
   c.setTransform(a,0,-a*k,-HIGH/96,a*96*k,HIGH);c.drawImage(shape,0,0);
-  tiles.set(lean,tile)
+  slanted.put(key,tile)
  }
  // Низ силуэта лежит точно, вся неточность ступени — у вершины тени.
  const wide=w*96/86,tall=h*96/86,low=tall-h*(ay+5/86);
