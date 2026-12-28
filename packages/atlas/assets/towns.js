@@ -6,6 +6,84 @@ function createTowns({sprite,clamp,smooth}){
 // Поправки размера и посадки городов на карте.
 const TOWN={capital:{widen:1.015,drop:.055},town:{widen:1.035,drop:0}}
 const silhouettesForTown=new Map()
+// Local coordinates on the existing island. Bake masonry and quays once,
+// before generating contact shadows and the reduced zoom levels.
+function lakeDistrict(c,w,h){
+ c.save();c.scale(w/520,h/446)
+ function poly(fill,...p){
+  c.beginPath()
+  for(let i=0;i<p.length;i+=2)c.lineTo(p[i],p[i+1])
+  c.closePath();c.fillStyle=fill;c.fill()
+ }
+ function stroke(col,size,...p){
+  c.beginPath()
+  for(let i=0;i<p.length;i+=2)c.lineTo(p[i],p[i+1])
+  c.strokeStyle=col;c.lineWidth=size;c.stroke()
+ }
+ function block(x,y,a,b,d){
+  poly('#6c3922',x+a,y,x+a+d,y-d*.53,x+a+d,y-b-d*.53,x+a,y-b)
+  poly('#efd29a',x,y,x+a,y,x+a,y-b,x,y-b)
+  poly('#ffc581',x,y-b,x+d,y-b-d*.53,x+a+d,y-b-d*.53,x+a,y-b)
+  poly('#ac3821',x+2,y-b,x+d,y-b-d*.53+2,x+a+d-3,y-b-d*.53+2,x+a-2,y-b+1)
+  stroke('#932718',2,x,y-b+2,x+a,y-b+2,x+a+d,y-b-d*.53+2)
+  c.fillStyle='#421918'
+  for(let i=3;i<a-2;i+=6)c.fillRect(x+i,y-b*.65,3,b*.65)
+  stroke('#612a16a0',1.5,x,y-b+4,x+a,y-b+4)
+  stroke('#fff3c5',1.4,x,y-b,x+a,y-b)
+ }
+ // Narrow stepped quays frame the canals between the residential compounds.
+ for(const p of [[191,270,211,229,242,212,258,180],[302,323,325,279,309,259,330,222],[374,221,404,203,444,198]]){
+  stroke('#74522d',15,...p);stroke('#dfb477',12,...p)
+  stroke('#123c39',9,...p);stroke('#117074',6,...p);stroke('#589b82',1,...p)
+ }
+ for(const [x,y] of [[213,262],[234,247],[258,224],[337,277],[362,285],[346,252],[389,248],[413,254],[117,136],[87,153],[409,139],[432,174],[155,107],[188,118],[244,293],[270,301]]){
+  block(x,y,17+3*Math.sin(x),11+2*Math.cos(y),10)
+ }
+ for(const [x,y] of [[227,222],[319,289],[409,202]]){
+  stroke('#50301e',8,x-10,y-1,x+11,y+3);stroke('#e6bf82',5,x-10,y-3,x+11,y+1)
+ }
+ for(const [x,y] of [[109,110],[191,92],[205,94],[369,103],[397,149],[441,200],[321,234],[215,278],[288,299],[120,229],[99,238],[380,290],[364,154],[246,196],[267,196],[174,238],[233,310],[301,326]]){
+  for(let j=0;j<3;j++){
+   const a=x+j*6,b=y+Math.sin(x+j)*5,t=13+8*Math.sin(a)
+   poly('#1a300f',a-5,b,a,b-t,a+5,b,a,b+2)
+   poly('#7b8d24',a-4,b-2,a,b-t,a,b-5)
+  }
+ }
+ // The sanctuary has a sunlit western stair and a recessed eastern wall.
+ for(let k=0;k<5;k++){
+  const y=134-k*17,l=219+k*9,m=296+k*2,z=366-k*9
+  poly('#563426',l,y,m,y+9,z,y-20,z-6,y-36,m,y-8,l+7,y-17)
+  poly('#e1b985',l,y-3,m,y+6,m-1,y-8,l+6,y-17)
+  poly('#946543',m,y+6,z,y-23,z-7,y-37,m-1,y-8)
+  stroke('#fff0bb',2,l+4,y-15,m,y-6,z-6,y-35)
+  stroke(k%2?'#aa3921':'#924e2a',2.6,l,y-3,m,y+6,z,y-23)
+  stroke('#4a251abd',3,m,y-3,z-6,y-32)
+  for(let j=1;j<6;j++)stroke('#70432b88',.85,m+8*j,y+1-3.3*j,m+8*j-2,y-7-3.3*j)
+ }
+ poly('#fbe1af',251,53,299,58,333,43,284,38)
+ for(const x of [255,285]){
+  block(x,53,22,25,12)
+  block(x+2,28,18,13,10)
+  for(let j=0;j<4;j++)stroke('#fff2c3',2,x+3+j*6,15,x+3+j*6,9)
+ }
+ poly('#f9db9d',229,147,260,52,298,57,278,154)
+ poly('#8c5936',235,147,265,54,292,57,272,152)
+ for(let k=0;k<27;k++){
+  const t=k/27
+  stroke('#efce98',1.8,235+30*t,147-93*t,272+20*t,152-95*t)
+ }
+ stroke('#fff1bc',2,230,147,261,52);stroke('#653123',3,279,154,299,57)
+ // Break up long faces with fine stone grain at the source resolution.
+ c.restore()
+ const patch=c.getImageData(0,0,w,h),pixels=patch.data
+ for(let y=0;y<h*.35;y++)for(let x=Math.floor(.41*w);x<.72*w;x++){
+  const i=4*(y*w+x)
+  if(pixels[i+3]<200)continue
+  const grain=13*Math.sin(317*x+237*y)+7*Math.cos(31*x-14*y)
+  for(let j=0;j<3;j++)pixels[i+j]+=grain
+ }
+ c.putImageData(patch,0,0)
+}
 function finishTown(s){
  const src=s.image,tile=document.createElement('canvas')
  const w=tile.width=src.width,h=tile.height=src.height
@@ -66,6 +144,7 @@ function finishTown(s){
   }
  }
  c.putImageData(frame,0,0)
+ if(LAKE_TOWNS.has(s.name))lakeDistrict(c,w,h)
  s.image=tile
  const contact=document.createElement('canvas')
  contact.width=w;contact.height=h
