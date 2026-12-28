@@ -40,7 +40,9 @@ function draw(){
  cx=wide?cx-Math.floor(cx/wide)*wide:clamp(cx,0,(W+.5)*S);
  cy=clamp(cy,0,H*S*K);
  // Снимок сменился — перерисовываются изменившиеся места, камера ушла — открывшиеся полосы; полный кадр — когда иначе нельзя.
- if(dirty||(sceneRevision!==active.revision?!retouch():!advance()))fullFrame();
+ const same=sceneRevision===active.revision;
+ if(dirty||!same&&!retouch())fullFrame();
+ else if(same&&!advance())stageFrame(); // масштаб или прыжок: glide.js
  onFrame?.();
 }
 function fullFrame(){

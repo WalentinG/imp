@@ -32,7 +32,7 @@ function lay(x,y,k){
 }
 // Подвинуть готовую картинку под камеру; false — она окно уже не закрывает или слишком растянута.
 function glide(){
- if(!margin||!picture||picture.dpr!==dpr)return false;
+ if(!margin||!picture||picture.dpr!==dpr&&!picture.coarse)return false; // грубый кадр жеста годится, пока карта не встала
  picture.cx=nearTurn(picture.cx,cx); // камера прошла круг — картинка та же
  const k=zoom/picture.zoom,{w,h}=picture;
  if(k<.75||k>1.5)return false;
@@ -41,12 +41,29 @@ function glide(){
  if(x>0||y>0||x+w*k<viewW||y+h*k<viewH)return false;
  lay(x,y,k);return true
 }
+// Масштаб меняется, а картинка окно уже не закрывает. Новая рисуется не под точный размер, а на ступени масштаба (шаг 2^(1/4))
+// по ходу жеста: отдаляют — на одну-две ступени мельче, и растянутая она закрывает окно ещё долго; приближают — на ступень крупнее.
+// Пока масштаб меняется, картинку всё равно растягивает страница, поэтому плотность у неё не выше COARSE: кадр дешевле вдвое-втрое.
+// Точный кадр в полной плотности рисует rest, когда карта встала.
+const STAGES=4,COARSE=1; // ступеней на удвоение масштаба; точек канвы в точке экрана у кадра жеста
+function stageFrame(){
+ if(!margin||!picture||picture.zoom===zoom){fullFrame();return} // прыжок камеры: кадр как есть
+ const exact=zoom,sharp=dpr,n=Math.log2(zoom)*STAGES+1e-9;
+ const stage=2**((zoom<picture.zoom?Math.floor(n)-1:Math.ceil(n))/STAGES),k=zoom/stage;
+ // Сжатая картинка обязана закрыть окно, и с запасом: масштаб идёт вокруг курсора, а он не в середине.
+ const tight=1.05*Math.max(.75,viewW/(viewW+2*margin),viewH/(viewH+2*margin));
+ if(k>=tight&&k<=1.5&&stage>=Math.max(.1,least())&&stage<=8)zoom=stage;
+ dpr=Math.min(dpr,COARSE);
+ fullFrame();picture.coarse=dpr!==sharp;
+ zoom=exact;dpr=sharp;
+ if(!glide())fullFrame()
+}
 // Камера сдвинулась, содержимое прежнее.
 function moved(){
  if(!margin){invalidate();return}
  schedule();clearTimeout(resting);resting=setTimeout(rest,REST)
 }
-// Карта встала: растянутая картинка рисуется заново; иначе запас дорисовывается до полного и камера ложится на точки картинки.
+// Карта встала: растянутая или грубая картинка рисуется заново; иначе запас дорисовывается до полного и камера ложится на точки картинки.
 function rest(){
  if(!viewW||!picture||dirty||sceneRevision!==active.revision)return;
  if(picture.k!==1||!follow()){invalidate();return}

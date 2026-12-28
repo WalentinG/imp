@@ -46,6 +46,14 @@ module.exports=async function glide(page,{grid,boards}){
  // Карточка под картой выросла: окно ниже, картинка та же.
  rest();n=frames();from={...camera};box.height=520;view.place({});view.paint()
  assert.equal(frames(),n);assert(Math.abs(camera.top-from.top)<1e-6)
+ // Щипок вчетверо мельче мелкими шагами: окно закрыто на каждом шаге, а полных кадров мало — картинка жеста рисуется на ступени масштаба с запасом вперёд.
+ rest();n=frames()
+ for(let i=0;i<35;i++){wheel({ctrlKey:true,deltaY:4});together()}
+ assert(frames()-n<=3,'щипок: полных кадров '+(frames()-n))
+ // Встала — точный кадр: тот же, что нарисованный заново целиком.
+ rest();assert.equal(styles[0].transform,centred)
+ const settled=view.paint();map.zoomBy(1);assert(settled.equals(view.paint()),'после щипка кадр не тот, что полный')
+ rest();n=frames()
  // Снимок с другими дорогами и постройками — полный кадр; что делает снимок, где сменились только фигуры, — patch.cjs.
  map.show(boards[0]);view.paint();assert.equal(frames(),n+1)
 }
