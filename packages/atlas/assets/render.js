@@ -104,6 +104,7 @@ function layers(w,h,visible){
   if(!plans&&o.layer>=5){drawRoadPlans();plans=true} // поверх леса и городов, под знаками и отрядами
   if(o.id===-2||o.anchor)continue
   const {u,h:ratio,sprite:s}=o;
+  if(o.fence){if(visible(u,o.v))drawFence(ctx,o.fence,zoom*dpr);continue}
   const town=towns.TOWN[s.name]
   const width=o.w*(town?town.widen:1)
   const v=o.v+(town?town.drop*S:0)
@@ -117,7 +118,7 @@ function layers(w,h,visible){
    ctx.restore()
   }
   if(s.type){ // домик: тень у стен рисует footing, краски не блёкнут в тени рельефа
-   ctx.drawImage(illuminate(spriteAt(s,width*zoom*dpr),Math.max(1.02,o.light)),u-width*ax,v-height*ay,width,height)
+   ctx.drawImage(illuminate(spriteAt(s,width*zoom*dpr),Math.max(1.32,o.light)),u-width*ax,v-height*ay,width,height)
    footing.drawFront(o)
    continue
   }

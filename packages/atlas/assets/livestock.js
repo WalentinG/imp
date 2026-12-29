@@ -2,6 +2,13 @@
 // Recover a standing sheep from the flock, and turn the second cow toward
 // the opposite side. Both keep the same ground anchors and cast eastward.
 function prepareLivestock(sprite){
+ // Кони — по одному: табун собирается из них, как стадо из коров.
+ for(const [name,x,y,w,h] of [['a',0,0,120,104],['b',132,0,122,109],['c',52,101,142,114]]){
+  const horse=document.createElement('canvas');horse.width=w;horse.height=h
+  const c=horse.getContext('2d');c.drawImage(sprite.horses.image,-x,-y)
+  if(name==='c')c.clearRect(80,0,62,9)
+  sprite['horse-'+name]={...sprite.horses,name:'horse-'+name,image:horse,anchor:[.5,.96]}
+ }
  const sheep=document.createElement('canvas')
  sheep.width=90;sheep.height=87
  sheep.getContext('2d').drawImage(sprite['sheep-flock'].image,0,3,88,87,0,0,90,87)

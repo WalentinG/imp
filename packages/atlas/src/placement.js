@@ -213,7 +213,7 @@ function placeNature(world,{w,h,at,cropAt,extendY,rand,noise,flowMap,farmland,S,
    // Keep decorative fields separate so the base land is identical to landLook.
    farmland.plan({i,j,x,y,r,crop,near:adj.map(a=>cropAt(...a)),add})
   }
-  if(c==='p'||c==='h'&&(!count('h')||r(54)>.55||count('~'))){
+  if(c==='p'||c==='h'){
    const phase=r(634)*Math.PI*2;
    const cx=x+((near[0]==='~')-(near[1]==='~'))*.09+(r(601)-.5)*.12,cy=y+.12+(r(602)-.5)*.13;
    // A foreground summit can project across the pasture two rows behind it.

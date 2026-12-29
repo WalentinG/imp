@@ -15,12 +15,8 @@ function groupHouses(sites){
  return [...rows.values()]
 }
 function createFooting({ctx,castShadow,clamp,smooth,randomField}){
-// Краска полосы: земля своей клетки, но суше и светлее; stones — каменная осыпь.
-const TRODDEN=[178,156,98],GROUND={
- g:[190,158,98],F:[166,148,92],s:[176,156,98],p:TRODDEN,h:TRODDEN,r:TRODDEN,w:[196,170,120],
- b:[160,150,130],M:[158,152,140],d:[214,184,128],n:[176,172,150]
-},STONES='bM'
-const SCALE=3,EDGE=9,HIGH=15 // точек картинки в точке рисунка; поля; полувысота картинки
+const STONES='bM' // у скал перед стеной камни вместо травы
+const SCALE=3,EDGE=25,HIGH=34 // точек картинки в точке рисунка; поля; полувысота картинки
 const {rand,noise}=randomField(517),tiles=new Map()
 // Пиксельная картинка вокруг 0,0: paint(x,y) → [r,g,b,a от 0 до 1].
 function plate(key,half,paint){
@@ -35,27 +31,64 @@ function plate(key,half,paint){
  const made={image,w:image.width/SCALE,h:2*HIGH};tiles.set(key,made);return made
 }
 const put=({image,w,h},u,v)=>ctx.drawImage(image,u-w/2,v-h/2,w,h)
-// Плотность полосы: 1 внутри, рваный мягкий край; grow — насколько шире.
-function cover(x,y,half,n,grow){
- const d=Math.hypot(Math.max(0,Math.abs(x)-half+4)/(8+grow),y/(7.4+grow))
- return smooth(clamp((1.08-d+.34*noise(x,y*1.6,5,n)+.24*noise(x,y,1.7,n))*2.2))
+// Расстояние до подошв домиков в долях ширины двора: 0 у стен, 1 у края. Двор повторяет раскладку — ряд, лесенку, квадрат.
+function reach(x,y,feet){
+ let best=Infinity
+ for(const [a,b,w] of feet)best=Math.min(best,Math.hypot(Math.max(0,Math.abs(x-a)-w*.36)/10,Math.max(0,Math.abs(y-b+2)-2.5)/7))
+ return best
+}
+// Двор по местности: у каждой постройки своё простое основание. Одно покрытие, мягкий край, без каменной рамки.
+// лес и болото — дощатый настил, пашня — земля в соломе, луг — утоптанная земля, холмы и горы — плоский камень,
+// выгон — песок, угольная печь — зола. Новый Свет: пряности — настил, пустыня — камень, прочее — земля.
+const YARD={
+ F:['planks',[172,128,76]],w:['planks',[142,118,84]],i:['planks',[186,142,92]],n:['planks',[150,130,106]],
+ g:['straw',[142,108,62]],p:['earth',[152,122,76]],r:['earth',[208,184,132]],s:['ash',[84,76,66]],
+ h:['slabs',[158,152,132]],b:['slabs',[146,138,124]],M:['slabs',[146,140,130]],d:['slabs',[212,180,126]],
+ u:['earth',[168,118,78]],t:['earth',[140,108,68]],c:['earth',[176,146,98]]
+}
+const PAINT={
+ // Доски вдоль стены; ряд сдвинут, у каждой доски свой тон, шов тёмный.
+ planks(x,y,n){
+  const j=Math.floor(y/1.7),along=x+9*rand(j,n,71),i=Math.floor(along/8),t=y/1.7-j,end=along/8-i
+  return (rand(i,j,n+72)-.5)*34+7*noise(x*.6,y*4,1,n+73)-(t>.8||end<.05?52:0)+(t<.2?12:0)
+ },
+ straw:(x,y,n)=>9*noise(x,y,3,n)+(noise(x+y*1.6,y*3-x*.4,.8,n+74)>.25?30:0),
+ earth:(x,y,n)=>11*noise(x,y*1.5,3.2,n)+7*(rand(Math.floor(x*2),Math.floor(y*2),n)-.5),
+ ash:(x,y,n)=>14*noise(x,y*1.5,2.4,n)+(rand(Math.floor(x*1.6),Math.floor(y*1.8),n)>.93?34:0),
+ // Крупные плоские камни вровень с землёй.
+ slabs(x,y,n){
+  const i=Math.floor(x/4),j=Math.floor(y/2.6);let near=9,next=9,tone=0
+  for(let b=j-1;b<=j+1;b++)for(let a=i-1;a<=i+1;a++){
+   const d=Math.hypot(x/4-a-.2-.6*rand(a,b,n+61),y/2.6-b-.2-.6*rand(a,b,n+62))
+   if(d<near){next=near;near=d;tone=rand(a,b,n+63)}else if(d<next)next=d
+  }
+  return (tone-.5)*26-34*(1-smooth(clamp((next-near)*5)))+5*noise(x,y,1.2,n)
+ }
 }
 function strip(row){
- const half=(row.right-row.left)/2,n=(row.cell[0]*3+row.cell[1])%4,rocky=STONES.includes(row.kind),tone=GROUND[row.kind]??TRODDEN
- const key=[row.feet.length,n].join()
+ const u=(row.left+row.right)/2,v=row.base,feet=row.feet.map(([a,b,w])=>[a-u,b-v,w].map(q=>Math.round(q*10)/10))
+ const half=(row.right-row.left)/2,n=(row.cell[0]*3+row.cell[1])%2,[cloth,tone]=YARD[row.kind]??YARD.p,key=[feet.join(';'),n].join()
+ // Настил и камень кончаются чётко, земля сходит в траву рвано.
+ const hard=cloth==='planks'||cloth==='slabs',edge=hard?.72:.92,sharp=hard?9:2.6
+ const cover=(x,y)=>{
+  const wave=cloth==='planks'?.2*(rand(Math.floor(y/1.7),x>0?1:0,n+75)-.5):cloth==='slabs'?.16*noise(x,y,3.4,n+7):.34*noise(x,y*1.5,6,n)+.2*noise(x,y,2.2,n)
+  return smooth(clamp((edge-reach(x,y,feet)-wave)*sharp+.5))
+ }
  return {
-  bare:plate('bare'+key,half+EDGE,(x,y)=>[0,0,0,cover(x,y,half,n,2.6)]),
+  bare:plate('bare'+cloth+key,half+15,(x,y)=>[0,0,0,cover(x,y)]),
+  // Тень вокруг двора и сам двор — одной картинкой: на кадр уходит один рисунок вместо двух.
   soil:plate(row.kind+key,half+EDGE,(x,y)=>{
-   const i=Math.floor(x/1.5+.5*(Math.floor(y/1.1)&1)),j=Math.floor(y/1.1),stone=rocky&&rand(i,j,n)>.62
-   const grain=11*noise(x,y*1.5,3.2,n+9)+9*(rand(Math.floor(x*2),Math.floor(y*2),n)-.5)+(stone?46*(rand(i,j,n+5)-.35)-14*(y/1.1-j-.5):0)
-   return [...tone.map(v=>v+grain),(rocky?.8:.62+.3*noise(x,y*1.4,4.5,n+3))*cover(x,y,half,n,0)]
+   const a=cover(x,y),halo=.4*smooth(clamp((2-reach(x,y,feet))/1.3))*(1-a),top=(hard?1:.9)*a,all=top+halo*(1-top)
+   if(!all)return [0,0,0,0]
+   const shade=top&&PAINT[cloth](x,y,n)+12*clamp(-(x/half+y/9)*.5,1)
+   return [...tone.map((c,m)=>(top*(c+shade)+(all-top)*[18,24,6][m])/all),all]
   })
  }
 }
 // Сперва полоса стирает нарисованное под собой — поле с забором, склон, береговые камни, — потом ложится на открывшуюся землю.
 function draw(rows,visible){
  for(const row of rows){
-  const u=(row.left+row.right)/2,v=row.base-.5
+  const u=(row.left+row.right)/2,v=row.base
   if(!visible(u,v))continue
   const {bare,soil}=strip(row)
   ctx.globalCompositeOperation='destination-out';put(bare,u,v);ctx.globalCompositeOperation='source-over'
@@ -83,7 +116,7 @@ function front(s,kind,n,w){
  const pad=4,k=5,image=document.createElement('canvas');image.width=Math.ceil((w+2*pad)*k);image.height=Math.ceil((h+2*pad)*k)
  const c=image.getContext('2d'),probe=document.createElement('canvas'),q=48;probe.width=probe.height=q
  const p=probe.getContext('2d');p.drawImage(s.image,0,0,q,q)
- const alpha=p.getImageData(0,0,q,q).data,rocky=STONES.includes(kind),tone=GROUND[kind]??TRODDEN
+ const alpha=p.getImageData(0,0,q,q).data,rocky=STONES.includes(kind),[,tone]=YARD[kind]??YARD.p
  c.scale(k,k);c.translate(pad,pad);c.lineCap='round'
  for(let i=0;i<q;i++){
   let j=q-1;while(j>0&&alpha[4*(j*q+i)+3]<150)j--

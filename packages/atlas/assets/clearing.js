@@ -54,7 +54,7 @@ function clearHouseRows(objects,rows,onRoad){
      const next={...o,w:o.w*size,u:cx+a*S*.05,v:cy+b*S*.05}
      let cost=Math.hypot(next.u-o.u,next.v-o.v)*.3
      for(const p of free)cost+=2*Math.max(0,.36*S-Math.hypot(next.u-p.u,1.6*(next.v-p.v)))
-     if(cost<best&&!touched(boxOf(next)).length&&!onRoad(next)){best=cost;place=next}
+     if(cost<best&&!touched(boxOf(next)).length&&!onRoad(next)&&meshSample(active.mesh,next.u/S,next.v/(S*K),3)>.42){best=cost;place=next}
     }
     if(place)break
    }

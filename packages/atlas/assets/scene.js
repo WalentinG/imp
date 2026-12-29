@@ -1,7 +1,8 @@
 let landscape;
 let W,H,K=1,objects,rocks,marshes,borders,channels,showBorders=true,labels=false,active;
 const S=64;
-const HERD={cow:.5,sheep:.5,horse:.75}; // скот мелкий и густой: он показывает ресурс и не спорит с домиками
+// Ширина одного животного в долях клетки, до и после постройки. В натуре корова и конь длиной около 2,4 м, овца — 1,3.
+const HERD={cow:.19,sheep:.115,horse:.2};
 function install(data){
  ranges.forget();active=data;active.landToken??=Symbol();active.projection=K;
  const g=data.grid,L=g.cellSize??128;
@@ -20,10 +21,17 @@ function install(data){
    const [A,B,D,E]=o.axes.map(q=>q*o.scale*S),[u,v]=project(o.x/L,o.y/L-o.scale*.246);
    objects.push({light:lightAt(data.mesh,o.x/L,o.y/L-o.scale*.246),id:-2,kind:o.kind,cell:o.cell,u,v,...landscape.plot(kind,o,u,v,project),A,B:B*K,D,E:E*K,variant:o.variant,layer:0});continue
   }
+  if(o.kind==='horse'){
+   for(const [n,[dx,dy]] of [[-.24,-.3],[.05,-.36],[.27,-.22],[-.08,-.12],[-.3,-.02]].entries()){
+    const x=o.x/L+dx,y=o.y/L+dy,[a,b]=project(x,y)
+    objects.push({kind:o.kind,cell:o.cell,pasture:o.cell,light:lightAt(active.mesh,x,y),id:o.variant,u:a,v:b,w:HERD.horse*S*(n%2?1:.93),h:1,sprite:sprite['horse-'+'abc'[n%3]],layer:o.layer})
+   }
+   continue
+  }
   if(o.kind==='marsh')marshes.push([u,v]);
   else {
    const anchor=o.anchor||(['rock','spur'].includes(o.kind)?[o.x/L,o.y/L-.44]:null)
-   objects.push({anchor,kind:o.kind,cell:o.cell,pasture:(o.kind==='cow'||o.kind==='sheep')?o.cell:null,light:lightAt(active.mesh,o.x/L,o.y/L),id:o.variant,u,v,w:o.scale*S*(HERD[o.kind]??1),h:o.ratio,...landscape.nature(o,spriteFor(o.variant)),layer:o.layer})
+   objects.push({anchor,kind:o.kind,cell:o.cell,pasture:(o.kind==='cow'||o.kind==='sheep')?o.cell:null,light:lightAt(active.mesh,o.x/L,o.y/L),id:o.variant,u,v,w:S*(HERD[o.kind]?HERD[o.kind]*(.94+.12*(o.scale*97%1)):o.scale),h:o.ratio,...landscape.nature(o,spriteFor(o.variant)),layer:o.layer})
   }
  }
  landscape.addGround(objects,project,K,data.mesh);
@@ -164,7 +172,8 @@ function layRoads(g){
  })
  clearPastures(g)
  houseRows=groupHouses(sites)
- objects=clearHouseRows(objects,houseRows,o=>{const roads=near(o.u,o.v);return roads.length>0&&overlapsRoad(roads,o)})
+ const onRoad=o=>{const roads=near(o.u,o.v);return roads.length>0&&overlapsRoad(roads,o)}
+ objects=addPaddocks(clearHouseRows(objects,houseRows,onRoad),houseRows,onRoad,near)
  countCrowds(objects)
  for(const site of sites){
   const lake=landscape.lake(site,K)

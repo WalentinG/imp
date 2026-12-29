@@ -11,7 +11,8 @@
     "proof": "node proof.cjs",
     "ranges": "node ranges.cjs",
     "show": "node show.cjs",
-    "groups": "node groups.cjs"
+    "groups": "node groups.cjs",
+    "sheets": "node sheets.cjs"
   },
   "devDependencies": {"@imp/rules":"*","@napi-rs/canvas":"0.1.100"}
 }
