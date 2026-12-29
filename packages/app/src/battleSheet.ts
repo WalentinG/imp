@@ -67,11 +67,11 @@ export function battleSheet(view: BattleView, back: () => void, toMap: (() => vo
   const sheet = el('div', { className: `sheet sh-win ${view.role}`, role: 'dialog', ariaLabel: `Бой за область ${view.place}` },
     el('div', { className: 'b-top' }, el('small', { textContent: kicker }), el('h3', { textContent: view.place }),
       el('p', { className: `b-verdict${view.bad ? ' bad' : view.role === 'watched' ? '' : ' good'}`, textContent: view.verdict }),
-      el('button', { type: 'button', className: 'b-shut', textContent: '×', title: 'Закрыть', ariaLabel: 'Закрыть', onclick: back })),
+      el('button', { type: 'button', className: 'sh-x b-shut', textContent: '×', title: 'Закрыть', ariaLabel: 'Закрыть', onclick: back })),
     scale(view.attacker, view.defender),
     el('div', { className: 'b-sides' }, side(view.attacker, 'нападает', null), side(view.defender, 'защищается', view.fort)),
     view.after.length ? el('ul', { className: 'b-after' }, ...view.after.map((line) => el('li', { textContent: line }))) : null,
-    el('div', { className: 'b-go' }, toMap && el('button', { type: 'button', className: 'begin', textContent: 'На карту ›', onclick: toMap }), el('button', { type: 'button', className: 'begin main', textContent: 'Назад', onclick: back })));
+    el('div', { className: 'b-go' }, toMap && el('button', { type: 'button', className: 'sh-label', textContent: 'На карту ›', onclick: toMap }), el('button', { type: 'button', className: 'sh-step', textContent: 'Назад', onclick: back })));
   const veil = el('div', { className: 'battle' }, sheet);
   veil.onclick = (e) => void (e.target === veil && back());
   return veil;

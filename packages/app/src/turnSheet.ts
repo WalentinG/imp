@@ -52,13 +52,13 @@ export function turnSheet(): TurnSheet {
         ...(waiters.length ? [deed(waiters[0]!.pen, 'Ждут приказа', waiters.length > 3 ? `остановок: ${waiters.length}` : tally(waiters.map((w) => w.name)), () => waiters[0]!.go())] : []),
       ];
       if (!deeds.length) return act.go(told);
-      const go = el('button', { type: 'button', className: 'et-go', textContent: 'Закончить ход', onclick: () => (close(), act.go(told)) });
+      const go = el('button', { type: 'button', className: 'sh-step et-go', textContent: 'Закончить ход', onclick: () => (close(), act.go(told)) });
       fill(desk,
         el('div', { className: 'lt-pile' }, el('article', { className: 'lt-sheet' },
           el('p', { className: 'lt-date', textContent: `${party.game.state.year} год` }),
           el('h2', { textContent: 'Перед концом хода' }),
           el('div', { className: deeds.length > 6 ? 'et-deeds many' : 'et-deeds' }, ...deeds))),
-        el('div', { className: 'lt-acts' }, el('button', { type: 'button', textContent: 'Вернуться', onclick: close }), go));
+        el('div', { className: 'lt-acts' }, el('button', { type: 'button', className: 'sh-label', textContent: 'Вернуться', onclick: close }), go));
       root.hidden = false;
       root.scrollTop = 0;
       go.focus({ preventScroll: true });

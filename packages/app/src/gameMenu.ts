@@ -24,7 +24,7 @@ export function gameMenu(actions: MenuActions): GameMenu {
   const close = (): void => void (root.hidden = true);
   root.onclick = (event) => event.target === root && close();
   root.onkeydown = (event) => event.key === 'Escape' && close();
-  const act = (text: string, go: () => void, className = ''): HTMLButtonElement => button(text, go, `begin ${className}`.trim());
+  const act = (text: string, go: () => void, className = ''): HTMLButtonElement => button(text, go, className === 'main' ? 'sh-step' : `sh-label ${className}`.trim());
 
   /** Лист «Что случилось?»: поле, «Отправить», «Назад»; набранное не пропадает, пока не ушло. */
   let draft = '';

@@ -7,11 +7,9 @@
 .et-deed.danger b{color:#9c2114}
 .et-deed:hover b{text-decoration:underline 1px;text-underline-offset:4px}.et-deed:hover img{scale:1.05}
 .et-deeds.many .et-deed{flex-basis:calc(25% - 8px)}.many .et-deed img{height:108px}.many .et-deed b{font-size:21px}.many .et-deed small{font-size:17px}
-.endturn .et-go{color:#ffd978;border-color:#ffd978;font-size:27px}
 /* Без золотой рамки браузера: выбранное с клавиатуры — толстой чертой. */
-.endturn .lt-acts button:focus-visible{outline:0;box-shadow:0 2px #ffd978}.et-deed:focus-visible{outline:0}.et-deed:focus-visible b{text-decoration:underline 2px;text-underline-offset:4px}
+.et-deed:focus-visible{outline:0}.et-deed:focus-visible b{text-decoration:underline 2px;text-underline-offset:4px}
 @media (max-width:640px){
   .et-deeds{gap:10px 4px;margin-top:12px}.et-deed{flex-basis:calc(50% - 2px);padding:4px 2px 6px}.et-deed img{height:92px;margin-bottom:6px}.et-deed b{font-size:18px}.et-deed small{font-size:15px}
   .et-deeds.many .et-deed{flex-basis:calc(33.3% - 3px)}.many .et-deed img{height:74px}.many .et-deed b{font-size:16px}.many .et-deed small{font-size:14px}
-  .endturn .lt-acts{gap:0 34px}.endturn .et-go{font-size:22px}
 }

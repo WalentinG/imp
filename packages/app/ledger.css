@@ -29,11 +29,11 @@
 .bk-row.gone>.bk-look,.bk-row.gone .bk-who{opacity:.45}
 
 /* Кнопки приказов книги: латунь; включённая — золотая, нельзя — бледная */
-.bk-act{min-width:0;min-height:0;padding:4px 12px;border:1.5px solid #b8924c;border-radius:16px;background:#fbf6e9;color:var(--ink);font:600 15px/1.2 Alegreya,serif;cursor:pointer;white-space:nowrap}
-.bk-act:hover{background:#f3e6c6}
-.bk-act.on{border-color:#7d4f14;background:radial-gradient(circle at 35% 30%,#f7dfa0,var(--gold) 75%);box-shadow:0 1px 2px #0004}
+.bk-act{min-width:0;min-height:0;padding:4px 12px;border:1px solid transparent;border-radius:0;border-image:var(--label);background:none;color:var(--ink);font:600 15px/1.2 Alegreya,serif;cursor:pointer;white-space:nowrap}
+.bk-act:hover{filter:brightness(1.06)}
+.bk-act.on{border-image:var(--label-brass)}
 .bk-act.pale{opacity:.6;filter:saturate(.2);color:#8a7c60}
-.bk-act.danger{border-color:var(--bad);background:var(--bad);color:#fff}
+.bk-act.danger{border-image:var(--label-red);color:#fff0d0}
 .bk-sign{display:inline-grid;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px #2a2118}
 .bk-sign svg{width:100%;height:100%}
 

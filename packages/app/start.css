@@ -3,14 +3,14 @@
 .start h1{margin:0;font:700 40px/1 var(--sc)}
 .opening{flex:none;display:grid;justify-items:center;gap:12px;padding:16px 16px 4px;text-align:center}
 .opening .bad{max-width:34em}
-.start .resume{display:flex;align-items:center;gap:18px;width:100%;max-width:420px;box-sizing:border-box;padding:12px 20px;border:2px solid #c9a45a;border-radius:14px;background:var(--sea);box-shadow:0 0 0 1px var(--brass),0 3px 8px #0004;color:#fff;text-align:left}
+.start .resume{display:flex;align-items:center;gap:18px;width:100%;max-width:420px;box-sizing:border-box;padding:12px 20px;border:3px double #f0cf7a;border-radius:0;background:url(art/shell/cloth.webp) 50%/cover;box-shadow:0 0 0 3px #6e430c,0 4px 9px #0006;color:#fff;text-align:left}
 .resume:hover{filter:brightness(1.15)}
 .resume .flag{width:66px;height:44px}.resume b{display:block;font:700 28px/1 var(--sc)}.resume small{font-size:17px;opacity:.85}
 .start>.left{flex:none;display:grid;gap:8px;overflow:visible}
 .start>.left>p{text-align:center}
 .start .acts{flex-wrap:wrap;row-gap:4px}
 .start .acts b{min-width:92px;text-align:center;font:700 22px/1 var(--sc)}
-.start .lucky{min-height:38px;margin-left:8px;padding:4px 14px;border:1.5px solid #c9a45a;border-radius:10px;background:#fbf6e9;font:700 16px/1 var(--sc)}
+.start .lucky{min-height:38px;margin-left:8px;padding:4px 16px;font-size:16px}
 .start .far{flex-basis:100%;text-align:center;font-size:14px}
 .start .sea{position:relative;display:grid;place-items:center;height:var(--map);border-radius:4px;background:#f3e1b6 url(art/shell/parch.webp) 50%/cover;box-shadow:0 0 0 2px #7a5420,0 0 0 5px #deb05acc,0 0 0 6px #7a5420;margin:6px}
 .flags{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
@@ -38,8 +38,7 @@
 .gifts{display:flex;flex-wrap:wrap;gap:6px 22px}
 .gift{display:flex;align-items:center;gap:8px;font-size:17px;line-height:1.1}.gift>span:last-child{display:grid}
 .gift>.fig,.gift .art .fig,.gift .art .ico{width:auto;height:46px;max-width:64px;object-fit:contain}.gift .art .ico{width:46px}
-.start .begin{min-height:52px;margin-top:6px;border-color:#c9a45a;border-radius:14px;background:#fbf6e9;font:700 21px/1 var(--sc)}
-.start .begin.main{background:var(--sea);color:#fff}.start .begin.danger{background:var(--bad);color:#fff}
+.start .begin{min-height:56px;margin-top:6px;font-family:'Alegreya SC',Alegreya,serif}
 
 @media (min-width:1000px){
   .start{--map:min(430px,100dvh - 440px);grid-template-rows:auto minmax(0,1fr);row-gap:10px}
@@ -59,7 +58,7 @@
 @media (min-width:1000px){.book.start{background-image:url(art/decor/paper.webp)!important;background-size:320px!important}.gift .art>b{font-size:20px;right:4px;bottom:4px}}
 .start>.right{overflow:visible}
 /* Оконченная партия: «Продолжить» бледное, главная — «Новая партия» */
-.start .resume.over{padding:6px 16px;border-color:var(--thin);background:#fbf6e9;box-shadow:none;color:var(--ink)}.resume.over .flag{width:42px;height:28px}.resume.over b{font-size:21px}
+.start .resume.over{padding:6px 16px;border:1px solid transparent;border-image:var(--label);background:none;box-shadow:none;color:var(--ink)}.resume.over .flag{width:42px;height:28px}.resume.over b{font-size:21px}
 @media (min-width:1000px) and (max-height:950px){.gifts{gap:4px 22px}.gift>.fig,.gift .art .fig,.gift .art .ico{height:50px}.gift .art .ico{width:50px}.start .begin{margin-top:2px}}
 /* Низкий ПК: земля в две колонки, фигуры мельче — паспорт с кнопкой входит под «Продолжить» */
 @media (min-width:1000px) and (max-height:820px){.start h1{font-size:44px}.start .resume{padding:6px 20px}.start>.right{gap:6px}.start h2{font-size:32px}.passport .flag{width:69px;height:46px}.passport p{font-size:16px}.terrain{grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 20px}.terrain .kind{grid-template-columns:8.6em minmax(0,1fr) 3em}.goods-row{font-size:19px}.goods-row .ico{width:28px!important;height:28px!important}.gifts{gap:4px 18px}.gift{font-size:16px}.gift>.fig,.gift .art .fig,.gift .art .ico{height:44px}.gift .art .ico{width:44px}.start .begin{min-height:48px;margin-top:2px}}

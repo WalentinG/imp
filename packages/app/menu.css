@@ -6,12 +6,7 @@
 .menu .lord .flag{width:60px;height:40px}
 .menu .lord div{display:grid}.menu .lord b{font:700 26px/1.05 var(--sc)}.menu .lord span{color:#6f624a;font-size:16px}
 .menu .kept{margin:0 0 4px;text-align:center;color:#6f624a;font-size:15px}
-.menu .begin{min-height:52px;border:2px solid #c9a45a;border-radius:14px;background:#fbf6e9;color:var(--ink);font:700 20px/1 var(--sc)}
-.menu .begin:hover{background:#efe3c4}
-.menu .begin.bug{font-size:17px;line-height:1.15}
-.menu .begin.main{background:var(--sea);border-color:#c9a45a;color:#fff}
-.menu .begin.danger{background:var(--bad);border-color:var(--bad);color:#fff}
+.menu .sheet>button{min-height:52px}
 .menu .ask{text-align:center;font:700 24px/1.1 var(--sc)}
-.menu .say{min-height:140px;padding:10px 12px;border:2px solid #c9a45a;border-radius:12px;background:#fffdf6;color:var(--ink);font:18px/1.35 Alegreya,serif;resize:vertical}
+.menu .say{min-height:140px;padding:10px 12px;border:1px solid #6b3f15;border-radius:0;outline:1px solid #6b3f1566;outline-offset:-5px;background:#fffaf0;color:var(--ink);font:18px/1.35 Alegreya,serif;resize:vertical}
 .menu .sent{margin:6px 0;text-align:center;font:700 21px/1.25 var(--sc)}
-.menu .begin:disabled{opacity:.6}

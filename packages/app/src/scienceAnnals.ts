@@ -22,7 +22,7 @@ export function annals(scene: ScienceScene, close: () => void): HTMLElement {
     return b;
   };
   const years = chronicle(scene).map(([year, ids]) => el('section', { className: 'an-year' }, el('h3', { className: year ? '' : 'an-old', textContent: year ? String(year) : 'Издавна' }), el('div', {}, ...ids.map(entry))));
-  const shut = named(button('×', close, 'an-shut'), 'Закрыть');
+  const shut = named(button('×', close, 'sh-x an-shut'), 'Закрыть');
   const veil = el('div', { className: 'annals', onclick: (event: MouseEvent) => event.target === veil && close() },
     el('div', { className: 'an-sheet', role: 'dialog', ariaModal: 'true', ariaLabel: 'Летопись наук' }, shut,
       el('header', { className: 'an-head' }, el('h2', { textContent: 'Летопись наук' }), el('p', { textContent: `${powerName(scene.me)} · изучено ${scene.known.length}` })),

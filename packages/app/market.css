@@ -6,7 +6,7 @@
 button.mk-count{min-height:44px;padding:0 10px;border-radius:10px}button.mk-count:hover{background:#ffffff1f}
 .mk-deeds{display:grid;gap:5px}
 .sh-gold.mk-sell{display:flex;align-items:center;justify-content:center;gap:8px;min-height:36px;padding:0 16px;font-size:17px;white-space:nowrap;text-shadow:none}
-.mk-past{min-height:32px;padding:0 14px;border:1.5px solid #d8a640;border-radius:16px;background:#0008144d;color:#ffe9b8;font-size:16px;font-weight:700}.mk-past:hover{background:#d8a64040}
+.mk-past{min-height:36px;padding:0 16px;color:#3d1f0b;font-size:16px;font-weight:700}.mk-past:hover{filter:brightness(1.06)}
 /* Ведомость */
 .mk-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px}
 .mk-col{display:flex;flex-direction:column;min-width:0}.mk-col>.sh-hd{height:46px;margin-bottom:4px}
@@ -36,9 +36,9 @@ button.mk-count{min-height:44px;padding:0 10px;border-radius:10px}button.mk-coun
 /* Телефон: одна половина за раз, кнопки второй строкой полотна */
 .is-ph .market-screen{--top:auto}
 .is-ph .mk-top{flex-wrap:wrap;gap:4px 8px}.is-ph .mk-count{gap:3px}.is-ph button.mk-count{padding:0 6px;min-height:40px}.is-ph .mk-count .ico{width:32px;height:32px}.is-ph .mk-count b{font-size:21px}.is-ph .mk-count small{font-size:14px}
-.is-ph .mk-deeds{display:flex;flex-basis:100%;justify-content:center;gap:8px}.is-ph .mk-deeds>button{min-height:40px;border-radius:20px;font-size:16px}
-.mk-tabs{display:grid;grid-template-columns:1fr 1fr;flex:none;margin-bottom:6px;border-radius:20px;box-shadow:inset 0 0 0 1.5px #6e430c}
-.mk-tabs button{min-height:40px;border:0;border-radius:20px;background:none;color:var(--ink);font-weight:700}.mk-tabs .on{background:linear-gradient(#f9dc8b,#d69c3a);box-shadow:inset 0 0 0 1.5px #6e430c}
+.is-ph .mk-deeds{display:flex;flex-basis:100%;justify-content:center;gap:8px}.is-ph .mk-deeds>button{min-height:40px;font-size:16px}
+.mk-tabs{display:grid;grid-template-columns:1fr 1fr;flex:none;gap:6px;margin-bottom:6px}
+.mk-tabs button{min-height:40px;border:1px solid transparent;border-radius:0;border-image:var(--label);background:none;color:var(--ink);font-weight:700}.mk-tabs .on{border-image:var(--label-brass)}
 .is-ph .mk-two{grid-template-columns:1fr;gap:12px}
 .is-ph .mk-row{gap:4px;height:49px;padding:0 1px}.is-ph .mk-row>.fig,.is-ph .mk-row>.fig .ico{width:40px;height:40px}
 .is-ph .mk-name>b{font-size:16px}.is-ph .mk-name>small{font-size:13px;line-height:1}

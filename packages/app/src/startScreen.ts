@@ -38,7 +38,7 @@ export function startScreen(actions: StartActions, number = 1): HTMLElement {
     const step = (text: string, label: string, go: () => void, off: boolean): HTMLButtonElement => Object.assign(button(text, go, 'step'), { ariaLabel: label, title: label, disabled: off });
     const lucky = (): void => show(1 + Math.floor(Math.random() * 999));
     return el('div', { className: 'acts' }, step('−', 'Предыдущий мир', less, idle || n <= 1), el('b', { textContent: `Мир ${n}` }), step('+', 'Следующий мир', more, idle),
-      Object.assign(button('Случайный мир', lucky, 'lucky'), { disabled: idle }),
+      Object.assign(button('Случайный мир', lucky, 'sh-label lucky'), { disabled: idle }),
       el('small', { className: 'soft far', textContent: 'Новый Свет — за океаном, на карте не виден' }));
   };
 
@@ -79,7 +79,7 @@ export function startScreen(actions: StartActions, number = 1): HTMLElement {
           el('div', { className: 'sea' }, map.root),
           el('div', { className: 'flags' }, ...powers.map(item))),
         el('div', { className: 'right' }, ...startCountry(scene, first.game, found, me),
-          sure ? button(`Стереть запись и начать за ${accusative(powerName(me))}?`, () => actions.start(found, me), 'begin danger') : button(`Новая партия за ${accusative(powerName(me))}`, () => (guarded ? draw(true) : actions.start(found, me)), guarded ? 'begin' : 'begin main')));
+          sure ? button(`Стереть запись и начать за ${accusative(powerName(me))}?`, () => actions.start(found, me), 'sh-label danger begin') : button(`Новая партия за ${accusative(powerName(me))}`, () => (guarded ? draw(true) : actions.start(found, me)), guarded ? 'sh-label begin' : 'sh-step begin')));
       map.show({ seen, me: first.me, world: 'old', picked: me, color, go: pick });
     };
     draw();

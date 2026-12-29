@@ -10,7 +10,7 @@ export interface UnitWindow {
 
 export function unitWindow(name: string, art: HTMLElement | null, className = ''): UnitWindow {
   const close = (): void => root.remove();
-  const shut = el('button', { type: 'button', className: 'tree-close', title: 'Закрыть', ariaLabel: 'Закрыть', textContent: '×', onclick: close });
+  const shut = el('button', { type: 'button', className: 'sh-x tree-close', title: 'Закрыть', ariaLabel: 'Закрыть', textContent: '×', onclick: close });
   const body = el('div', { className: 'card ubody' });
   const root = el('div', { className: 'tree-veil', onclick: (event: MouseEvent) => event.target === root && close() },
     el('div', { className: `sheet sh-win uwin ${className}`, role: 'dialog', ariaModal: 'true', ariaLabel: name }, el('div', { className: 'uhead' }, art, el('h3', { textContent: name })), shut, body));

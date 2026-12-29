@@ -20,7 +20,7 @@ export interface BookSheet {
 /** Лист в багете посреди затемнённого экрана, как «Путь науки». */
 export function bookSheet(): BookSheet {
   const head = el('h3');
-  const shut = button('×', () => close(), 'tree-close');
+  const shut = button('×', () => close(), 'sh-x tree-close');
   shut.title = shut.ariaLabel = 'Закрыть';
   const slot = el('div', { className: 'bk-slot' });
   const sheet = el('div', { className: 'sheet sh-win', role: 'dialog', ariaModal: 'true' }, head, shut, slot);

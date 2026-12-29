@@ -56,7 +56,18 @@
 .sh-hd{display:grid;flex:none;place-items:center;width:366px;max-width:100%;height:50px;margin:0 auto;background:url(art/shell/head366.webp) 50%/100% auto no-repeat;color:#3d260b;font:700 23px/1 var(--sc)}
 .sh-coin{display:grid;flex:none;place-items:center;width:42px;min-width:0;height:42px;min-height:0;padding:0;border:0;border-radius:50%;background:url(art/shell/btn.webp) 50%/104%;box-shadow:0 2px 5px #0006;color:#2c1804;font-size:26px;font-weight:700;line-height:1}
 .sh-coin:hover:not(:disabled){filter:brightness(1.12)}.sh-coin:disabled{filter:grayscale(.8);opacity:.45}
-.sh-gold{min-height:44px;padding:0 22px;border:0;border-radius:22px;background:linear-gradient(#f9dc8b,#d69c3a 60%,#a9701f);box-shadow:inset 0 0 0 1.5px #6e430c,0 3px 6px #3c1e0066;color:#2c1804;font-size:18px;font-weight:700}.sh-gold:hover:not(:disabled){filter:brightness(1.08)}
+.sh-gold{min-height:44px;padding:0 22px;border:1px solid transparent;border-radius:0;border-image:var(--label-brass);background:none;filter:drop-shadow(0 2px 2px #3c1e0066);color:#2c1804;font-size:18px;font-weight:700}.sh-gold:hover:not(:disabled){filter:drop-shadow(0 2px 2px #3c1e0066) brightness(1.08)}
+/* Кнопки — вещи с письменного стола: главный шаг — золотой картуш (`grand` — с наконечниками), прочее — бумажный ярлык (`--label`), распоряжение — латунь (`sh-gold`), необратимое — цвет сургуча */
+.sh-step{position:relative;z-index:0;min-width:0;min-height:54px;padding:0 30px;border:0;border-radius:0;background:none;filter:drop-shadow(0 4px 5px #0007);color:#3d1f0b;font:700 23px/1 'Alegreya SC',Alegreya,serif;white-space:nowrap;cursor:pointer}
+.sh-step::before{content:"";position:absolute;z-index:-1;inset:0;border:1px solid transparent;border-image:url(art/shell/plate.webp) 0 48 fill/0 23px stretch}
+.sh-step.grand{min-width:270px;padding:0 74px}.sh-step.grand::before{border-image:url(art/shell/head366.webp) 0 205 fill/0 99px stretch}
+.sh-step:hover:not(:disabled),.sh-label:hover:not(:disabled){filter:drop-shadow(0 4px 5px #0007) brightness(1.08)}.sh-step:active,.sh-label:active{translate:0 1px}.sh-step:disabled,.sh-label:disabled{opacity:.6}
+.sh-label{min-height:46px;padding:6px 20px;border:1px solid transparent;border-radius:0;border-image:var(--label);background:none;color:#3d1f0b;font:700 20px/1.1 'Alegreya SC',Alegreya,serif;cursor:pointer}
+/* Выбранная с клавиатуры: свечение вместо рамки браузера */
+:is(.sh-step,.sh-label):focus-visible{outline:0;filter:drop-shadow(0 0 5px #ffdf86) brightness(1.06)}.sh-x:focus-visible{outline:0;background-color:#7a481a26}
+.sh-label.danger{border-image:var(--label-red);color:#fff0d0}
+/* Крестик «Закрыть» — чернилами; сам знак в тексте кнопки остаётся для чтения вслух */
+.sh-x{border:0;border-radius:0;background:url(art/shell/cross.svg) 50%/17px no-repeat;color:transparent!important;font-size:0!important}.sh-x:hover{background-color:#7a481a26}
 /* Любое окно поверх экрана: пергамент в золотом багете, один на всю игру; отступы и ширина — у своего листа */
 .sh-win{border:0;border-radius:5px;background:#f8edcb url(art/shell/parch.webp) 50%/cover;background-blend-mode:soft-light;box-shadow:0 0 0 2px #6e430c,0 0 0 8px #d8a640,0 0 0 9px #fbe3a0,0 0 0 11px #6e430c,0 18px 50px #000b;color:#2b1d13}
 .sh-bare{padding:0;border:0;border-radius:0;background:none;color:inherit}
@@ -144,7 +155,7 @@
 .sh-premium .step:first-child{background:transparent url(art/premium/minus20.webp) center/contain no-repeat}
 .sh-premium .step:last-child{background:transparent url(art/premium/plus20.webp) center/contain no-repeat;color:#fff4d7}
 .sh-premium .step{box-shadow:none;filter:drop-shadow(0 2px 2px #49210266)}
-.sh-premium button:focus-visible{outline:3px solid #ce8822;outline-offset:-3px}
+.sh-premium button:not(.sh-step,.sh-label,.sh-x):focus-visible{outline:3px solid #ce8822;outline-offset:-3px}
 .is-ph .sh-premium .sh-rib{background:linear-gradient(#4c0c19,#842836,#481322);color:#fff5d6}
 .is-ph .sh-premium .sh-sheet{background:#f8efd9 url(art/decor/paper.webp);background-blend-mode:soft-light;filter:none}
 .is-ph .sh-premium .sh-top{background-color:#09233d}
@@ -171,10 +182,9 @@
 .is-ph:has(>.sh-alone:not([hidden]))::after{z-index:5}
 .is-ph .sh-alone .sh-mid{left:12px}
 .is-ph .sh-alone .sh-stage{background:url(art/shell/wood.webp) 50%/cover}
-.sh-next{position:absolute;left:600px;top:90.2%;z-index:3;display:flex;justify-content:center;gap:16px;width:240px}
-.sh-next>button{flex:1;min-height:50px;padding:0 14px;border:0;border-radius:12px;background:linear-gradient(#1b5260,#0f3540);box-shadow:inset 0 0 0 2px #d8a640,0 4px 10px #0007;color:#fff4d7;font:700 23px/1 'Alegreya SC',Alegreya,serif;white-space:nowrap}
-.sh-next>button:hover{filter:brightness(1.15)}
+.sh-next{position:absolute;left:570px;top:89.9%;z-index:3;display:flex;justify-content:center;gap:16px;width:300px}
+.sh-next>button{flex:1}
 .sh-next.two{left:470px;width:500px}
 .is-ph .sh-next,.is-ph .sh-next.two{left:12px;top:auto;bottom:calc(12px + env(safe-area-inset-bottom));width:366px}
-.is-ph .sh-next>button{font-size:20px}
+.is-ph .sh-next>button{padding-inline:16px;font-size:20px}
 .is-ph .sh-premium.sh-alone .sh-main{bottom:74px}

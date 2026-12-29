@@ -290,7 +290,7 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     render();
   }
   const cross = (): HTMLElement => {
-    const b = button('✕', close, 'x');
+    const b = button('✕', close, 'sh-x x');
     b.title = b.ariaLabel = 'Закрыть';
     return b;
   };
@@ -367,7 +367,6 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
         disband: () => give({ power: party.me, order: 'disband', unit: unit.id }),
         ask: (on) => ((asking = on), render()),
         close,
-        supply,
         troops: here.regiments.length || here.ships.length ? { sign: icon(here.ships.length ? `ship:${SHIPS[here.ships[0]!.kind].class}` : `arm:${REGIMENTS[here.regiments[0]!.kind].arm}`), go: () => ((chosen = null), (troops = here.ships.length ? 'ships' : 'regiments'), (armed = true), (picked = { x, y }), (question = null), render()) } : null,
       });
       return [panel];

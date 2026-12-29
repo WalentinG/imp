@@ -12,7 +12,7 @@ import { icon } from './icons.ts';
 import { workName } from './names.ts';
 import { lacks, pricesOf, stuffOf, type Source } from './shortage.ts';
 import { closedGood, opensGood } from './stockShelf.ts';
-import { lasts, stuff } from './stuffButton.ts';
+import { lasts } from './stuffButton.ts';
 import { picture } from './tapMenu.ts';
 import { fieldsOf, jobsOf, searchOf, type Gap, type Job } from './unitJobs.ts';
 import { word } from './words.ts';
@@ -95,7 +95,7 @@ function shopping(seen: Game, draft: Draft, unit: Unit): HTMLElement {
     list.length > 0 && el('div', { className: 'fields' }, el('span', { textContent: 'цена от' }), amount('money', least), el('span', { textContent: 'в казне' }), amount('money', leftOf(seen, draft, unit.power, 'money'))));
 }
 
-export function unitCosts(seen: Game, draft: Draft, unit: Unit, supply: (source: Source) => void): HTMLElement | null {
+export function unitCosts(seen: Game, draft: Draft, unit: Unit): HTMLElement | null {
   if (unit.kind === 'explorer') return search(seen, unit);
   if (unit.kind === 'merchant') return shopping(seen, draft, unit);
   const prices = pricesOf(seen, unit);
@@ -106,9 +106,10 @@ export function unitCosts(seen: Game, draft: Draft, unit: Unit, supply: (source:
   const ends = Math.min(...list.map((s) => s.turns ?? Infinity));
   // Рынка в панели нет — только словами, и только о том, что держит работу сейчас или скоро кончится: бронза на форт подождёт.
   const buy = list.filter((s) => s.market && (s.turns !== undefined || stuck.some((l) => l.good === s.good))).map((s) => word('good', s.good));
-  // Верх таблицы — склад: столбец на товар. Не хватает — кнопка к тому, кто даст; закрытый наукой товар — бесцветный, с именем науки.
+  // Верх таблицы — склад: столбец на товар. Только что есть: не хватает — число красное; кто даст, говорит строка работы; закрытый наукой товар — бесцветный, с именем науки.
   const shelf = list.map((s) => {
-    const chip = stuff(s, supply);
+    const chip = amount(s.good, s.have, !!s.source && !s.coming && s.turns === undefined);
+    chip.classList.add('have');
     if (closedGood(science, unit.power, s.good)) {
       chip.classList.add('off');
       chip.title = chip.ariaLabel = `${titled(word('good', s.good))}: есть ${s.have}. Откроет наука «${opensGood(s.good as Good) ?? ''}»`;

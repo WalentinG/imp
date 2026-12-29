@@ -13,7 +13,7 @@ import { heading, named } from './shellParts.ts';
 import { techPicture } from './techFace.ts';
 import { gives } from './techText.ts';
 
-const cross = (say: string, go: () => void): HTMLElement => named(button('×', go, 'sci-x'), say);
+const cross = (say: string, go: () => void): HTMLElement => named(button('×', go, 'sh-x sci-x'), say);
 
 export function goalCard(scene: ScienceScene): HTMLElement {
   const { goal } = scene;

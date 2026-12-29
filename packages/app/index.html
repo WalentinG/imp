@@ -13,16 +13,14 @@
 @font-face{font-family:Alegreya;font-weight:700;font-display:swap;src:url(fonts/cyrillic-700.woff2);unicode-range:U+0400-045F,U+0490-0491,U+2116}
 @font-face{font-family:'Alegreya SC';font-weight:700;font-display:swap;src:url(fonts/sc-latin-700.woff2)}
 @font-face{font-family:'Alegreya SC';font-weight:700;font-display:swap;src:url(fonts/sc-cyrillic-700.woff2);unicode-range:U+0400-045F,U+0490-0491,U+2116}
-:root{--ink:#1d2b30;--soft:#5d6a6d;--paper:#fbfaf5;--line:#e3e0d6;--sea:#143c48;--gold:#c98a1f;--bad:#a8321f}
+:root{--ink:#1d2b30;--soft:#5d6a6d;--paper:#fbfaf5;--line:#e3e0d6;--sea:#143c48;--gold:#c98a1f;--bad:#a8321f;--label:url(art/shell/label.svg) 14 fill/11px stretch;--label-brass:url(art/shell/label-brass.svg) 14 fill/11px stretch;--label-red:url(art/shell/label-red.svg) 14 fill/11px stretch}
 html,body{height:100%;margin:0}body{height:100dvh}
 body{font:500 17px/1.25 Alegreya,'Trebuchet MS',sans-serif;font-variant-numeric:lining-nums tabular-nums;color:var(--ink);background:var(--paper);-webkit-text-size-adjust:100%}
 #app,main{height:100%}
-button{font:inherit;padding:10px 14px;border:1px solid #a9b1ae;border-radius:10px;background:#fff;color:var(--ink);cursor:pointer;touch-action:manipulation}
+button{font:inherit;padding:10px 14px;border:1px solid transparent;border-radius:0;border-image:var(--label);background:none;color:var(--ink);cursor:pointer;touch-action:manipulation}
 button:disabled{opacity:.7;cursor:default}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-.danger{background:var(--bad);border-color:var(--bad);color:#fff;font-weight:600}
 .wide{display:block;width:100%;margin:8px 0;min-height:48px}
-.main{background:var(--sea);border-color:var(--sea);color:#fff;font-weight:600}
 .note{color:#666;margin:8px 0}.warn{color:var(--bad)}
 .game{display:flex;flex-direction:column}
 /* Золочёный багет со значками: `--rim` — толщина. Внутри бумага. */
@@ -95,7 +93,6 @@ header .who{min-height:40px;padding:0 6px;border:0;background:none;font-weight:7
 .card .main{background:var(--sea);border-color:var(--sea);color:#fff}.card .no{color:#777}
 /* Отряд: фигура, имя, кнопки-значки; под ними работы плитками и строка выбранной */
 .unit{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 10px}
-.card .x{border:0;background:none;color:var(--soft);font-size:18px}
 :where(.unit) .face{display:grid;place-items:end center;min-width:84px}:where(.unit) .face .fig{height:96px;max-width:104px;object-fit:contain;object-position:bottom}
 :where(.unit) .say{display:grid;align-content:center;gap:9px}:where(.unit) .say h3{margin:0;font:700 24px/1 'Alegreya SC',Alegreya,serif}
 .doing{display:flex;align-items:center;gap:12px;color:var(--soft)}.doing img{width:22px;height:22px}.doing b{color:var(--ink)}
@@ -106,18 +103,17 @@ header .who{min-height:40px;padding:0 6px;border:0;background:none;font-weight:7
 /* Таблица работ: столбец — товар, сверху остаток, ниже строка на работу; под ней причина по касанию строки */
 .jtable{display:grid;gap:0}.jhead,.jrow{display:grid;grid-template-columns:26px minmax(78px,1fr) repeat(var(--goods),minmax(38px,52px)) 30px;align-items:center;gap:0 4px;box-sizing:border-box;width:100%}
 .jhead{padding:2px 4px 5px;border-bottom:1.5px solid var(--gold)}.jhead .jname{grid-column:1/3;font:600 16px 'Alegreya SC',Alegreya,serif;color:#173a46}.jhead>.have{position:relative;display:grid;justify-items:center;gap:0;padding:0;border:0;background:none;color:var(--ink);font:inherit;line-height:1}
-.jhead .fig{width:32px;height:28px;object-fit:contain}.jhead .fig .ico{width:28px;height:28px;margin:0}.jhead .have b{font-size:18px}.jhead .bad b{color:var(--bad)}.jhead .soon b{color:#a8650f}.jhead .coming b{color:#1f6b4c}.jhead .off{filter:grayscale(1);opacity:.4}
-.jhead .need{cursor:pointer;border-radius:8px}.jhead .need:hover{background:#efe3c4}.jhead .who{position:absolute;top:-4px;right:-3px;display:grid;place-items:center;width:20px;height:20px;border:1px solid #c9a865;border-radius:50%;background:#fffaf0}.jhead .who .ico{width:16px;height:16px;margin:0}
+.jhead .fig{width:32px;height:28px;object-fit:contain}.jhead .fig .ico{width:28px;height:28px;margin:0}.jhead .have b{font-size:18px}.jhead .bad b{color:var(--bad)}.jhead .off{filter:grayscale(1);opacity:.4}
 .jrow{min-height:32px;padding:0 4px;border:0;border-bottom:1px solid #e6d8b6;border-radius:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}.jrow:hover{background:#efe3c480}.jrow.on{background:#ecdcb4}.jrow .ico{width:24px;height:24px;margin:0}.jrow .jname{white-space:nowrap}
 .jn,.jt{justify-self:center;font-size:17px;font-variant-numeric:tabular-nums}.jn.bad{color:var(--bad)}.jt{color:var(--soft)}.jhead img.jt{width:22px;height:22px}.jrow.off{color:#8f8676}.jrow.off :is(.ico,.jn,.jt){filter:grayscale(1);opacity:.6}
 .jsay{min-height:19px;margin:5px 4px 0!important;font-size:14px;line-height:1.3;color:var(--soft)}.jsay.bad{color:var(--bad)}.jsay.soon{color:#a8650f}
 .fields{display:flex;flex-wrap:wrap;align-items:center;gap:2px 14px;padding:3px 4px 7px}.fields .amt{display:inline-flex;align-items:center;gap:3px}.costs .fields .fig{width:32px;height:28px}.costs .fields b{font-size:18px}
 .srow{display:grid;grid-template-columns:30px 92px 1fr 30px;align-items:center;gap:6px;min-height:36px;padding:0 4px;border-bottom:1px solid #e6d8b6;color:var(--ink)}.srow .ico{width:30px;height:30px;margin:0}.srow b{justify-self:end;font-size:18px}.srow.off{color:#8f8676;opacity:1!important;filter:none!important}.srow.off :is(.ico,.sores){filter:grayscale(1);opacity:.4}.sores{display:flex;gap:9px}.sores .fig{display:block;width:26px;height:24px;object-fit:contain}
-.sure{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:15px}.sure span{flex:1 1 100%;color:var(--bad)}.sure button{min-width:56px;min-height:36px;border:1.5px solid #c9a865;border-radius:18px;background:#fffaf0;font:inherit;font-weight:700;color:var(--ink)}.sure .yes{border-color:var(--bad);color:var(--bad)}
+.sure{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:15px}.sure span{flex:1 1 100%;color:var(--bad)}.sure button{min-width:60px;min-height:36px;padding:4px 14px;font:inherit;font-weight:700;color:var(--ink)}.sure .yes{border-image:var(--label-red);color:#fff0d0}
 .unit{position:relative}.unit>.x{position:absolute;top:-4px;right:-6px}.unit .does{gap:7px}.unit .tool{width:44px;height:44px}.unit .tool img{width:27px;height:27px}.unit .say{grid-column:2/-1}.unit h3{padding-right:30px}.unit:not(.fbrief) .face{width:92px}.unit:not(.fbrief) .face .fig{max-width:92px}.fthin{display:none}.unit .does:has(.troops){gap:4px}.unit .does:has(.troops) .tool{width:41px;height:41px}
-.parting{margin:10px 4px 0;padding:2px 0;border:0;background:none;color:var(--bad);font:inherit;text-decoration:underline;cursor:pointer}
+.parting{margin:10px 4px 0;padding:8px 18px;color:var(--bad);font-weight:700}
 .tool:disabled{opacity:.38;filter:grayscale(1);cursor:default}
-.stuffs .have{justify-self:start;display:inline-flex;align-items:center;gap:3px}.stuffs .need{min-height:34px;padding:1px 3px 1px 6px;border:1.5px solid #d9b35a;border-radius:18px;background:#fffaf0;color:inherit;font:inherit;cursor:pointer}.stuffs .need:hover{background:#efe3c4}
+.stuffs .have{justify-self:start;display:inline-flex;align-items:center;gap:3px}.stuffs .need{min-height:34px;padding:2px 7px 2px 9px;border:1px solid transparent;border-radius:0;border-image:var(--label);background:none;color:inherit;font:inherit;cursor:pointer}.stuffs .need:hover{filter:brightness(1.05)}
 .stuffs .who{display:grid;place-items:center;width:26px;height:26px;margin-left:3px;border-left:1px solid #e2cf9e}.stuffs .who .ico{width:22px;height:22px}.stuffs .bad b{color:var(--bad)}.stuffs .coming b{color:#1f6b4c}.stuffs .coming .who{border-radius:50%;border:0;box-shadow:inset 0 0 0 2px #1f6b4c}
 .stuffs .soon b{color:#a8650f}.stuffs .need.soon{border-color:#c98a2b}
 .does{display:flex;gap:12px}.tool{position:relative}.tool b{position:absolute;top:-5px;right:-7px;min-width:20px;box-sizing:border-box;padding:0 5px;border-radius:10px;background:var(--bad);color:#fff;font-size:14px;line-height:20px}
@@ -125,7 +121,7 @@ header .who{min-height:40px;padding:0 6px;border:0;background:none;font-weight:7
 .about .where{margin:0 0 6px;font-size:15px}.cellfacts p{margin:4px 0 0;color:var(--soft)}.fact{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:4px 0;font-size:15px}.fact .pips i{width:10px;height:10px}.fact .amt{display:inline-flex;align-items:center;gap:2px}.fact .amt .fig{display:inline-grid;place-items:center;width:26px;height:26px;object-fit:contain}.fact .amt .fig .ico{width:24px;height:24px;margin:0}.fact .bill{gap:10px}.fact .amt b{font-size:16px}.fact .amt.bad b{color:var(--bad)}
 .fact .soft,.fact.soft{color:var(--soft)}.fact .then{display:inline-flex;align-items:center;gap:4px}.fact .then.off{filter:grayscale(1);opacity:.5}.fact .tech{line-height:1.05;display:inline-flex;align-items:center;gap:2px;font-weight:600;color:#4a3a1f}.fact .tech .ico{width:22px;height:22px;margin:0}
 .fact .sign svg{display:block;width:24px;height:24px}.fact.bad>span:not(.sign){flex:1 1 100%}.fact.bad{padding:6px 8px;border-radius:8px;background:#f3d9cf;color:#9a3b2a}.fact.warn{color:#a8650f}.fact.work{justify-content:space-between}.gives .lvtext{margin-left:auto;font-weight:700;font-size:15px}
-.fact .go{display:inline-flex;white-space:nowrap;align-items:center;gap:4px;margin-left:auto;padding:2px 10px 2px 4px;border:1.5px solid #c9a865;border-radius:18px;background:#fffaf0;color:var(--ink);font:inherit;font-weight:700;cursor:pointer}.fact .go:hover{background:#efe3c4}.fact .go .fig{height:32px;max-width:34px;object-fit:contain}.fact .who{color:var(--soft)}
+.fact .go{display:inline-flex;white-space:nowrap;align-items:center;gap:4px;margin-left:auto;padding:3px 13px 3px 8px;border:1px solid transparent;border-radius:0;border-image:var(--label);background:none;color:var(--ink);font:inherit;font-weight:700;cursor:pointer}.fact .go:hover{filter:brightness(1.05)}.fact .go .fig{height:32px;max-width:34px;object-fit:contain}.fact .who{color:var(--soft)}
 /* Свободный режим: ждущие приказа фигурами, спящие строкой */
 .waits .wh{display:flex;align-items:center;justify-content:space-between;gap:8px}.waits h4{margin:0;font:700 20px/1.1 'Alegreya SC',Alegreya,serif}
 .waiters{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 4px}.waiter{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:70px;padding:4px 6px;border:1.5px solid #c9a865;border-radius:10px;background:#fffaf0;color:inherit;font:inherit;font-size:13px;cursor:pointer}.waiter:hover{background:#efe3c4}.waiter .fig{height:58px;max-width:64px;object-fit:contain}.waiter .fig .ico{width:44px;height:44px;margin:0}.waiter b{position:absolute;top:2px;right:4px;font-size:15px;-webkit-text-stroke:4px #fffaf0;paint-order:stroke fill}
@@ -171,7 +167,7 @@ header .who{min-height:40px;padding:0 6px;border:0;background:none;font-weight:7
   /* Отряд: две низкие строки, склад и работы — в окне «Детали» */
   .unit>.costs{display:none}.unit .face{grid-row:1/3}:is(.brief,.fline){grid-column:2/-1;display:flex;align-items:center;justify-content:space-between;gap:8px}
   .ustock,.ustock .amt{display:flex;align-items:center;gap:2px}.ustock{gap:2px 10px}.ustock .fig{flex:none;width:28px;height:24px;margin-right:5px;object-fit:contain}.ustock b{font-size:16px}.ustock .bad b{color:var(--bad)}
-  .brief .more{flex:none;min-height:36px;padding:4px 12px;border:1.5px solid #c9a865;border-radius:18px;background:#fffaf0;font-weight:700}
+  .brief .more{flex:none;min-height:36px;padding:4px 14px;font-weight:700}
   .bravesay,.fwide,.unit .does .disband{display:none}.fthin{display:inline}.card:has(>.fbrief)>:not(.fbrief):not(.acts):not(.forecast):not(.fight):not(:has(.fight)),.card:has(>.fbrief) .realm,.unit .say .doing{display:none}
   .unit .face .fig{height:60px}.game .card:has(>.unit){padding:3px 10px 5px}.unit .brief .more{min-height:32px;padding:2px 12px}
   .uwin .jrow{min-height:38px}.uwin :is(.jhead,.jrow){grid-template-columns:24px minmax(62px,1fr) repeat(var(--goods),minmax(32px,52px)) 24px;gap:0 3px;padding-inline:2px}
