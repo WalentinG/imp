@@ -68,8 +68,8 @@ function createLandscape(grid,sprites,S){
   for(let i=0;i<p.length;i+=4){
    if(!p[i+3])continue
    const flowers=smooth(clamp(.45+1.7*leafField.noise((i/4)%image.width,Math.floor(i/(4*image.width)),22,812)))
-   const t=flowers*smooth(clamp((p[i+1]-78)/94))*clamp((p[i]-p[i+2])/64)
-   p[i]+=115*t;p[i+1]-=62*t;p[i+2]+=8*t
+   const t=flowers*clamp((p[i+1]-p[i]+9)/21)*smooth(clamp((p[i+1]-78)/94))*clamp((p[i]-p[i+2])/64)
+   p[i]+=105*t;p[i+1]-=53*t;p[i+2]+=8*t
   }
   ctx.putImageData(frame,0,0)
   const result={...base,name,image}
@@ -89,11 +89,11 @@ function createLandscape(grid,sprites,S){
   image.width=208;image.height=232
   const c=image.getContext('2d'),r=k=>leafField.rand(index,k,437)
   c.imageSmoothingQuality='high'
-  const floor=112+43*r(17)
+  const floor=106+44*r(17)
   c.drawImage(base.image,0,219-floor,208,floor)
-  const shadow=c.createRadialGradient(104,138,5,104,138,78)
-  shadow.addColorStop(0,'#061306db');shadow.addColorStop(1,'#08150700')
-  c.fillStyle=shadow;c.fillRect(0,55,208,166)
+  const shadow=c.createRadialGradient(93,126,9,114,131,91)
+  shadow.addColorStop(0,'#041309ea');shadow.addColorStop(1,'#08150700')
+  c.fillStyle=shadow;c.fillRect(0,39,208,185)
   if(palm){
    // A younger palm leans out from under some of the large crowns.
    if(index%3===0)frond(c,(index+7)%16,44+117*r(8),177,87+48*r(9))
@@ -103,7 +103,7 @@ function createLandscape(grid,sprites,S){
    c.drawImage(sprites['flora-trees'].image,index%6*208,Math.floor(index/6)*232,208,232,0,0,208,232)
   }
   const low=foliage((index+14)%36)
-  c.drawImage(low.image,9+74*r(7),144+16*r(19),110,66)
+  c.drawImage(low.image,8+76*r(7),151+12*r(19),103,60)
   if(index%3!==1)c.drawImage(sprites['flora-scrub'].image,42+61*r(18),144,77,56)
   const result={...base,name,image,anchor:[.5,.88]}
   crowns.set(name,result)
@@ -150,7 +150,7 @@ function createLandscape(grid,sprites,S){
    const f=smooth(clamp(edge*8))
    const depth=smooth(clamp((v+.25*u-.5)*1.8-.21*n))
    const bright=clamp((p[i+1]-62)/114)
-   const lit=(.84-.13*bright+.18*n)*(1-.34*depth)
+   const lit=(.79+.08*bright+.17*n)*(1-.43*depth)
    p[i]=p[i]*lit*(1.06+.10*warm)
    p[i+1]=p[i+1]*lit*(.94+.054*warm)
    p[i+2]=p[i+2]*lit+depth*6+5-3*warm
@@ -239,7 +239,7 @@ function createLandscape(grid,sprites,S){
   const roll=rand(Math.round(o.x),Math.round(o.y),741)
   // A continuous canopy shared across cell edges, with low brush in openings.
   const clearing=opening(u,v)
-  const tall=rand(Math.round(o.x),Math.round(o.y),743)>.09+.56*clearing+.24*slope
+  const tall=rand(Math.round(o.x),Math.round(o.y),743)>.08+.49*clearing+.39*slope+.17*shore
   const palm=tall&&o.scale<.98&&roll<(.22+.29*grove)
   const vigor=clamp(.24+.66*cover+.35*noise(u,v,.84,739)-.55*slope)
   // Use a slowly varying crown height and exposure in world space.
@@ -248,9 +248,11 @@ function createLandscape(grid,sprites,S){
   const width=palm ? 1.04+.16*grove+.12*vigor:1.06+.17*vigor+.14*ridge
   let sprite=variedCrown(n,u,v,palm,tall)
   if(!sprite)return {sprite:original}
-  if(tall&&!palm&&noise(u,v,.74,868)>.13&&roll>.62)sprite=bloom(sprite)
-  const rim=1-.32*smooth(clamp(shore*2.2))-.21*(1-cover)-.14*slope
-  const height=palm ? .98+.18*rand(Math.round(o.x),Math.round(o.y),846):.77+.18*vigor+.14*ridge
+  if(tall&&!palm&&noise(u,v,.74,868)>.13&&roll>.68)sprite=bloom(sprite)
+  // Smaller trees follow the contour of the bank and the rock face.
+  const edge=smooth(clamp(1-cover+shore*.6+slope*.45))
+  const rim=1-.24*smooth(clamp(shore*2.2))-.19*edge-.13*slope
+  const height=palm ? .98+.18*rand(Math.round(o.x),Math.round(o.y),846):.86+.18*vigor+.17*ridge
   return {sprite,h:o.ratio*height*(palm?1.04:1)*(tall?1-.14*clearing:1.03),w:S*rim*(tall?1-.23*clearing:.79-.25*clearing)*Math.min(palm?1.24:1.34,o.scale*width)}
  }
  function nature(o,original){
@@ -346,9 +348,9 @@ function createLandscape(grid,sprites,S){
    const y=i*5.5-83,x=(r(i,5)-.5)*184
    const f=clamp(1-Math.hypot(x,y)/112)
    if(f<.08)continue
-   const w=(24+87*r(i,7))*(.42+f),h=w*(.49+.4*r(i,8))
-   c.globalAlpha=.86*smooth(clamp(f*1.95))
-   const s=i%4===0?sprites['flora-scrub']:foliage((i*7+seed*13)%36)
+   const w=(27+77*r(i,7))*(.42+f),h=w*(.62+.34*r(i,8))
+   c.globalAlpha=.92*smooth(clamp(f*1.82))
+   const s=i%3===0?sprites['flora-scrub']:foliage((i*7+seed*13)%36)
    c.drawImage(s.image,x-w*.5,y-h*.68,w,h)
   }
   c.globalAlpha=1
@@ -369,7 +371,7 @@ function createLandscape(grid,sprites,S){
    const cover=noise(a,b,.77,913)+.45*noise(a,b,.31,997)
    const terrace=kind==='c'||kind==='t'||kind==='i'
    const gap=kind==='F'?opening(a,b):0
-   const threshold=terrace ? .02 : kind==='F' ? -.85+1.08*gap : kind==='u' ? -.48 : -.5
+   const threshold=terrace ? .02 : kind==='F' ? -.9+1.21*gap : kind==='u' ? -.48 : -.5
    if(cover<threshold)continue
    const shore=world.coast(a,b)
    if(shore<.16)continue
