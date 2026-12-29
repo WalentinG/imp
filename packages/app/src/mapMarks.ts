@@ -163,8 +163,8 @@ export function drawHover({ cell, figure, self = null, signs = [] }: Hover, { hi
   const lifted = self && !art.frames(self) && art.portrait(self, { grow: 1.12 });
   const me = lifted ? picture(lifted, 'app-hover app-self', s) : '';
   const rim = art.houseGlow(cell.x, cell.y);
-  // Тонкий светлый квадрат: где курсор, видно, а карта не мигает. Клетку с домиками показывает их кайма.
-  const faint = rim ? '' : squareMark([cell], 'app-cell', s, { color: '#fff6df', line: 0.45 });
+  // Тонкий белый квадрат на любой клетке, и с домиками: где курсор, видно, а карта не мигает.
+  const faint = squareMark([cell], 'app-cell', s, { line: 0.8 });
   const houses = rim ? picture(rim, 'app-hover app-houses', s) : '';
   if (hints.length) {
     const zone = zones.find((z) => !z.goal && z.cells.some(here))?.cells;

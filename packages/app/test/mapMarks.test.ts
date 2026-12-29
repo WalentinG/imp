@@ -35,7 +35,7 @@ test('Отзыв автора: под курсором отряд крупнее
   assert.ok(drawHover({ cell, figure: null }, { hints: [] }, 40, art).includes('app-cell'));
   const built = { x: 4, y: 4 };
   for (const hints of [[], [built]]) assert.ok(drawHover({ cell: built, figure: null }, { hints }, 40, art).includes('houses'));
-  assert.ok(!drawHover({ cell: built, figure: null }, { hints: [] }, 40, art).includes('app-cell'));
+  assert.ok(drawHover({ cell: built, figure: null }, { hints: [] }, 40, art).includes('app-cell'));
 });
 
 test('Отзыв автора: на карте нет значков — ни на клетках выбора, ни после приказа, ни у спящего — и нет рамок на клетках работы; у порта стоят сваи', () => {
