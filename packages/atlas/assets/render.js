@@ -77,10 +77,11 @@ function layers(w,h,visible){
  ctx.lineCap=ctx.lineJoin='round';
 
  for(const o of objects)if(o.groundPatch&&visible(o.u,o.v))drawPlot(ctx,o)
+ // Посевы и ограды лежат на земле, за выступающими вершинами.
+ for(const o of objects)if(o.id===-2&&!o.groundPatch&&visible(o.u,o.v))drawPlot(ctx,o)
  ranges.drawRanges(objects,visible)
  coast.drawHeadlands(visible)
  if(tracks.length)cutRoadPasses(ctx)
- for(const o of objects)if(o.id===-2&&!o.groundPatch&&visible(o.u,o.v))drawPlot(ctx,o)
 
  footing.draw(houseRows,visible)
  for(const {tile,x,y} of waterTiles.values())if(visible(x+128,y+128))ctx.drawImage(tile,x,y,256,256)
