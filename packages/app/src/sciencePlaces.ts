@@ -21,9 +21,10 @@ export function goalCard(scene: ScienceScene): HTMLElement {
     return el('div', { className: 'sci-goal empty' }, el('i', { className: 'sci-mark', textContent: '⚑' }),
       el('p', {}, el('b', { textContent: scene.auto ? 'Цель выбирает страна' : 'Цель не выбрана' }), el('small', { textContent: 'Нажмите ⚑ у любой науки' })));
   }
-  const left = pathAround(goal, scene.known, scene.overseas).before.length;
+  const { before } = pathAround(goal, scene.known, scene.overseas);
+  const left = before.length;
   const face = named(button('', () => scene.look(goal), 'sci-body'), nameOf(goal));
-  face.append(techPicture(goal), el('span', { className: 'sci-say' }, el('b', { textContent: nameOf(goal) }), el('span', { textContent: titled(gives(goal)) }), el('small', { textContent: left ? `ещё ${left} до неё` : scene.state(goal) === 'going' ? 'изучается' : 'можно изучать' })), cost(scene, goal));
+  face.append(techPicture(goal), el('span', { className: 'sci-say' }, el('b', { textContent: nameOf(goal) }), el('span', { textContent: titled(gives(goal)) }), el('small', { textContent: left ? `сперва «${nameOf(before[0]!)}»${left > 1 ? ` и ещё ${left - 1}` : ''}` : scene.state(goal) === 'going' ? 'изучается' : 'можно изучать' })), cost(scene, goal));
   return el('div', { className: 'sci-goal' }, face, el('div', { className: 'sci-two' }, cross('Снять цель', () => scene.aim(goal)), lens(scene, goal)), left > 0 && goalPath(scene, goal, 8));
 }
 

@@ -84,10 +84,10 @@ export function goalFlag(scene: ScienceScene, id: TechId): HTMLElement {
 
 const SAID: Readonly<Record<TechState, string>> = { known: 'изучена', going: 'изучается', open: 'можно изучать', shut: 'закрыта' };
 
-/** Наука одной картинкой; касание открывает её окно. */
-export function techCoin(scene: ScienceScene, id: TechId): HTMLElement {
+/** Наука одной картинкой; касание открывает её окно. `step` — шаг пути к цели, без цифры уровня. */
+export function techCoin(scene: ScienceScene, id: TechId, step = false): HTMLElement {
   const state = scene.state(id);
   const b = named(button('', () => scene.look(id), `sci-coin ${state}${id === scene.goal ? ' goal' : ''}`), `${nameOf(id)} — ${SAID[state]}`);
-  b.append(techPicture(id));
+  b.append(techPicture(id, step));
   return b;
 }

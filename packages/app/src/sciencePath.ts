@@ -20,5 +20,5 @@ export function goalPath(scene: ScienceScene, goal: TechId, room: number): HTMLE
   const { before } = pathAround(goal, scene.known, scene.overseas);
   const shown = before.length < room ? before : before.slice(0, room - 2);
   const rest = before.length - shown.length;
-  return el('div', { className: 'sci-path' }, ...shown.map((id) => techCoin(scene, id)), rest > 0 && el('b', { textContent: `+${rest}`, title: `Ещё ${rest} до цели` }), techCoin(scene, goal));
+  return el('div', { className: 'sci-path' }, ...shown.map((id) => techCoin(scene, id, true)), rest > 0 && el('b', { textContent: `+${rest}`, title: `Ещё ${rest} до цели` }), techCoin(scene, goal, true));
 }

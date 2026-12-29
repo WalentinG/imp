@@ -51,10 +51,10 @@ function faceOf(id: TechId): Face {
 const FACES = new Map(TECH_IDS.map((id) => [id, faceOf(id)]));
 export const branchOf = (id: TechId): Branch => FACES.get(id)!.branch;
 
-/** Картинка науки; уровень клетки или форта — римской цифрой. */
-export function techPicture(id: TechId): HTMLElement {
+/** Картинка науки; уровень клетки или форта — римской цифрой. На пути к цели (`step`) цифры нет: это шаг учёбы, а не постройка. */
+export function techPicture(id: TechId, step = false): HTMLElement {
   const { draw, level } = FACES.get(id)!;
-  return el('span', { className: 'art' }, draw(), level ? el('b', { textContent: level }) : null);
+  return el('span', { className: 'art' }, draw(), level && !step ? el('b', { textContent: level }) : null);
 }
 
 /** Цепочки раздела: в каждой науки от первой к последней. `overseas` — есть ли в партии Новый Свет. */
