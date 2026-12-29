@@ -34,10 +34,12 @@ test('Завод: «для чего» есть у каждого изделия 
 
 test('Полотно: на заводе еда, всё сырьё и все изделия рецептов, в найме изделия, лошади и деньги; уголь парохода встаёт вместо лошадей', () => {
   const { seen, me } = start();
-  const row = (...rest: [name: 'raw' | 'made', price?: Record<string, number>]): string[] => clothRow(seen, [], me, ...rest).map((w) => w.good);
+  const row = (...rest: [name: 'raw' | 'made' | 'staff', price?: Record<string, number>]): string[] => clothRow(seen, [], me, ...rest).map((w) => w.good);
   const goods = Object.values(RECIPES).flatMap((r) => [...Object.keys(r.input), r.output]);
   assert.deepEqual(row('raw').sort(), [...new Set([...FOODS, ...goods])].sort());
   assert.deepEqual(row('made'), ['cloth', 'lumber', 'castIron', 'bronze', 'steel', 'horses', 'paper', 'money']);
+  assert.deepEqual(row('staff', { paper: 5, money: 500 }), ['grain', 'meat', 'fish', 'sugar', 'cigars', 'hats', 'cloth', 'paper', 'money'], 'рабочим — еда, роскошь и то, чем за них платят');
+  for (const { cost } of Object.values(WORKERS)) assert.ok(Object.keys(cost).every((good) => row('staff').includes(good)));
   const steam = row('made', SHIPS.steamship.cost);
   assert.ok(steam.includes('coal') && !steam.includes('horses') && steam.length === 8);
 });

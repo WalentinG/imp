@@ -43,7 +43,7 @@ export function hirePage(): HirePage {
       const sale = deal(scene, now, remedy);
       if (isPc()) root.querySelector('.hr-head')!.after(sale);
       const free = Math.max(0, leftOf(scene.seen, scene.draft, scene.me, 'peasant'));
-      const around = frame.around(scene, party, root, { price: now.tech ? {} : costOf(now.line), man: section === 'Рабочие' ? now.id : undefined });
+      const around = frame.around(scene, party, root, { price: now.tech ? {} : costOf(now.line), shelf: section === 'Рабочие' ? 'staff' : 'made', man: section === 'Рабочие' ? now.id : undefined });
       return {
         ...around,
         page: isPc() ? el('div', { className: 'hr' }, root, el('section', { className: 'hr-all' }, heading(title), tiles)) : el('div', { className: 'hr' }, root, sale, tiles),

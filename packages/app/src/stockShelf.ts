@@ -1,6 +1,6 @@
 // Склад «Хозяйства»: еда и все товары, которые тратит хозяйство, — сырьё и изделия, открытые и ещё нет, — и ряд для синего полотна раздела. DOM нет.
 import type { Game, PowerId } from '@imp/rules';
-import { FOODS, GOODS, RECIPES, RECIPE_IDS, type Good, type RecipeId } from '@imp/rules/content';
+import { FOODS, GOODS, LUXURIES, RECIPES, RECIPE_IDS, type Good, type RecipeId } from '@imp/rules/content';
 import { TECHNOLOGY, recipeOpen, type TechnologyState } from '@imp/rules/modules/technology';
 import type { Draft } from './draft.ts';
 import { shelfOf, spending } from './economyNeeds.ts';
@@ -49,17 +49,18 @@ export function shelfWares(seen: Game, draft: Draft, me: PowerId): Ware[] {
   return [...wares.filter((w) => w.raw), ...wares.filter((w) => !w.raw)];
 }
 
-/** Что на полотне: на «Заводе» еда, сырьё и изделия рецептов, в найме то, чем платят за людей и корабли. */
-export type ShelfName = 'raw' | 'made';
+/** Что на полотне: на «Заводе» еда, сырьё и изделия рецептов, в «Рабочих» то, чем рабочих кормят и платят за найм и учёбу, в прочем найме то, чем платят за людей и корабли. */
+export type ShelfName = 'raw' | 'made' | 'staff';
 const RAW: readonly Good[] = GOODS.filter((good) => Object.values(RECIPES).some((r) => good in r.input));
 const PAY: readonly Good[] = ['cloth', 'lumber', 'castIron', 'bronze', 'steel', 'horses', 'paper', 'money'];
+const STAFF: readonly Good[] = [...FOODS, ...LUXURIES, 'cloth', 'paper', 'money'];
 
 /** Ряд полотна. `price` — цена выбранного: чего нет в обычном ряду (уголь пароходов), встаёт на место лошадей, а нужны и они — в конец. */
 export function clothRow(seen: Game, draft: Draft, me: PowerId, name: ShelfName, price: Readonly<Record<string, number>> = {}): Ware[] {
   const wares = shelfWares(seen, draft, me);
   if (name === 'raw') return wares.filter((w) => !w.raw || isFood(w.good) || RAW.includes(w.good));
-  const extra = GOODS.filter((good) => price[good] && !PAY.includes(good));
-  const row = extra.length && !price.horses ? PAY.flatMap((good) => (good === 'horses' ? extra : [good])) : [...PAY, ...extra];
+  const extra = name === 'staff' ? [] : GOODS.filter((good) => price[good] && !PAY.includes(good));
+  const row = name === 'staff' ? STAFF : extra.length && !price.horses ? PAY.flatMap((good) => (good === 'horses' ? extra : [good])) : [...PAY, ...extra];
   const was = shelfOf(seen, me).money;
   const money: Ware = { good: 'money', n: was - (spending(seen, draft, me).money ?? 0), was, raw: false, shut: false, tech: null };
   return row.map((good) => wares.find((w) => w.good === good) ?? money);
