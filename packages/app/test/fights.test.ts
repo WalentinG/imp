@@ -46,3 +46,10 @@ test('Бои: морской бой — корабли сторон с сило�
   assert.deepEqual([f!.place, f!.verdict, f!.tone, f!.lost], ['Морской бой', 'Победа', 'good', { mine: 0, theirs: 1 }]);
   assert.deepEqual(f!.camps[1].crews.map((c) => [c.group, c.before, c.after, c.fate]), [['ships', 90, 60, 'held']]);
 });
+
+test('Ч22: кто отошёл без боя, про того так и сказано', () => {
+  const [ours] = fightsOf(at(fight({ won: false, rounds: 0, withdrew: 'attacker', losses: [{ regiment: 'spain-knights-8', from: 0, to: 0 }] })));
+  assert.deepEqual([ours!.verdict, ours!.camps[0].toll, ours!.lost.mine], ['Мы отошли без боя', 'отошли без боя', 0]);
+  const [theirs] = fightsOf(at(fight({ withdrew: 'defender', losses: [{ regiment: 'spain-knights-8', from: 0, to: 0 }, { regiment: 'alba-bowmen-7', from: 0, to: 0 }] })));
+  assert.deepEqual([theirs!.verdict, theirs!.camps[1].toll], ['Область взята', 'отошли без боя']);
+});

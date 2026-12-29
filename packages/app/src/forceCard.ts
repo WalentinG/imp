@@ -4,11 +4,10 @@ import { cellAt } from '@imp/rules/board';
 import { REGIMENTS, SHIPS } from '@imp/rules/content';
 import { isBroken, type Regiment } from '@imp/rules/modules/army';
 import type { Ship } from '@imp/rules/modules/navy';
-import { attackForecast } from './attackForecast.ts';
-import { battleSheet } from './battleSheet.ts';
 import { brass, button, el } from './dom.ts';
 import { seenOf, type Draft } from './draft.ts';
 import { dropForce, forceOrderOf, forcesAt, type Key } from './forceOrders.ts';
+import { forecastRow } from './forecastRow.ts';
 import { figure, titled } from './economyParts.ts';
 import { icon } from './icons.ts';
 import { regimentHealth, shipHealth } from './forceHealth.ts';
@@ -197,24 +196,4 @@ function tally(labels: readonly string[]): string {
   const count = new Map<string, number>();
   for (const label of labels) count.set(label, (count.get(label) ?? 0) + 1);
   return [...count].map(([label, n]) => (n > 1 ? `${label} × ${n}` : label)).join(', ');
-}
-
-/** Ч3, Ч17: под приказом атаки — чем кончится бой, если все посланные туда полки пойдут, а защита останется как сейчас. Касание — лист с обеими сторонами. */
-function forecastRow(party: Party, to: number): HTMLElement[] {
-  const plan = attackForecast(party, to);
-  if (!plan) return [];
-  const { view, mood, why } = plan;
-  const army = view.attacker.troops.length;
-  const odds = plan.view.verdict;
-  const say = `${odds}${why ? `: ${why}` : ''}`;
-  const open = (): void => {
-    const sheet = battleSheet(view, () => sheet.remove(), null, `Расчёт боя: идут все ${army} посланных сюда · так бой пойдёт скорее всего`);
-    document.body.append(sheet);
-  };
-  const row = button('', open, `forecast ${mood}`);
-  row.title = row.ariaLabel = `${say}. В бою полков ${army}; защита: ${view.fort.from ? `форт уровня ${view.fort.from}, ` : ''}полков ${view.defender.troops.length}. Расчёт боя`;
-  const count = (sign: string, n: number): HTMLElement => el('span', {}, icon(sign), el('b', { textContent: String(n) }));
-  row.append(el('b', { textContent: odds }), ...(why ? [el('small', { textContent: why })] : []),
-    el('span', { className: 'fc-sides' }, count('arm:lineInfantry', army), el('i', { textContent: 'против' }), view.fort.from > 0 && count('fort', view.fort.from), count('arm:lineInfantry', view.defender.troops.length), el('i', { textContent: '›' })));
-  return [row];
 }

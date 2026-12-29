@@ -2,7 +2,7 @@
 // Армия — все полки игрока, посланные в эту область (Ч3); защита — видимые чужие полки там и форт с его пушками. DOM нет.
 import type { PowerId } from '@imp/rules';
 import { GUNS, REGIMENTS } from '@imp/rules/content';
-import { ARMY, medalsOf, type ArmyState, type BattleResult, type Regiment } from '@imp/rules/modules/army';
+import { ARMY, hopelessAttack, medalsOf, type ArmyState, type BattleResult, type Regiment } from '@imp/rules/modules/army';
 import { CIVILIANS, fortOf, type CiviliansState } from '@imp/rules/modules/civilians';
 import { POLITICS, hostOf, rulerOf, type PoliticsState } from '@imp/rules/modules/politics';
 import { TECHNOLOGY, gunsOf, type TechnologyState } from '@imp/rules/modules/technology';
@@ -22,6 +22,8 @@ export interface Forecast {
   /** То же словом: «Возьмёте», «Шансы равны». */
   readonly say: string;
   readonly mood: 'good' | 'even' | 'bad';
+  /** Ч22: враг слишком силён — полки отойдут без боя. */
+  readonly leaves: boolean;
   /** Почему не взять, одной фразой; нечего сказать — null. */
   readonly why: string | null;
 }
@@ -48,11 +50,13 @@ export function attackForecast(party: Party, to: number, names: readonly string[
   const guns = gunsOf(seen.state.modules[TECHNOLOGY] as TechnologyState, owner === null ? null : hostOf(politics, owner));
   const { chance, played } = oddsOf(ours, theirs, fort, guns);
   const blind = town !== null && hiddenCells(seen, me).has(town);
-  const [, say, mood] = blind ? ([0, 'Гарнизон не виден', 'even'] as const) : WORDS.find(([from]) => chance >= from)!;
+  const leaves = !blind && hopelessAttack(ours, theirs, fort, guns);
+  const [, say, mood] = blind ? ([0, 'Гарнизон не виден', 'even'] as const) : leaves ? ([0, 'Враг сильнее: отойдут без боя', 'bad'] as const) : WORDS.find(([from]) => chance >= from)!;
   // Лист не спорит с шансом: из боёв с частым исходом — средний по потерям игрока.
   const toll = (b: BattleResult): number => b.losses.reduce((sum, l) => sum + (names.includes(l.regiment) ? l.to - l.from : 0), 0);
   const usual = played.filter((b) => b.won === chance >= 50).sort((a, b) => toll(a) - toll(b));
-  const result = usual[Math.floor(usual.length / 2)]!;
+  const likely = usual[Math.floor(usual.length / 2)]!;
+  const result: BattleResult = leaves ? { ...likely, won: false, rounds: 0, silenced: false, losses: likely.losses.map((l) => ({ ...l, to: l.from })) } : likely;
   const after = new Map(result.losses.map((l) => [l.regiment, l]));
   const known = knowledge(party);
   // Как в отчёте о бое: сила до и после, свойства вида; судьба — если бой пойдёт так (Ч19, Ч20).
@@ -73,11 +77,11 @@ export function attackForecast(party: Party, to: number, names: readonly string[
     attacker,
     defender,
     ...verdictFor(me, attacker, defender, result.won),
-    verdict: blind ? say : `${say} · ${chance}%`,
+    verdict: blind || leaves ? say : `${say} · ${chance}%`,
     bad: mood === 'bad',
     after: [],
   };
-  return { view, won: result.won, chance: blind ? null : chance, say, mood, why: mood !== 'bad' ? null : whyNot(ours, fort, GUNS[guns].range) };
+  return { view, won: result.won, chance: blind ? null : chance, say, mood, leaves, why: blind ? 'если враг намного сильнее — отойдут без боя' : mood !== 'bad' ? null : whyNot(ours, fort, GUNS[guns].range) };
 }
 
 /** Ч10, Г28: форт не замечает полков без ружей и луков, а пушка форта бьёт дальше на 1. */

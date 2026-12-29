@@ -32,8 +32,15 @@ test('Ч3, Ч17: расчёт атаки — все посланные в обл
   const plan = attackForecast({ ...party, draft }, to)!;
   assert.equal(plan.view.attacker.troops.length, 2);
   assert.deepEqual(plan.view.fort, { from: 1, to: 1 });
-  assert.deepEqual([plan.won, plan.chance, plan.say, plan.mood], [false, 0, 'Не возьмёте', 'bad']);
+  assert.deepEqual([plan.won, plan.chance, plan.say, plan.mood], [false, 0, 'Враг сильнее: отойдут без боя', 'bad']);
   assert.equal(plan.why, 'пушка форта бьёт с 9, ваши — с 5');
+});
+
+test('Ч22: намного сильнейшего врага полки не атакуют: на листе они отходят без потерь', () => {
+  const { party, to, names } = scene(['bowmen'], false);
+  const plan = attackForecast(party, to, names)!;
+  assert.deepEqual([plan.leaves, plan.view.rounds, plan.view.verdict], [true, 0, 'Враг сильнее: отойдут без боя']);
+  assert.deepEqual(plan.view.attacker.troops.map((t) => [t.before, t.after, t.fate]), [[100, 100, 'fled']]);
 });
 
 test('Ч10: без ружей, луков и пушек форт не взять; Г28: 2 конные артиллерии и каливермен берут пустой форт', () => {
@@ -57,7 +64,7 @@ test('Ч17: чем больше войска, тем выше шанс; бой �
     const { party, to, names } = scene(Array.from({ length: n }, () => 'bowmen' as const));
     const plan = attackForecast(party, to, names)!;
     assert.deepEqual(attackForecast(party, to, names), plan);
-    assert.equal(plan.view.verdict, `${plan.say} · ${plan.chance}%`);
+    assert.equal(plan.view.verdict, plan.leaves ? plan.say : `${plan.say} · ${plan.chance}%`);
     assert.equal(plan.view.attacker.won, plan.chance! >= 50); // лист не спорит с шансом
     return plan.chance!;
   };

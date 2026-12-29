@@ -32,6 +32,8 @@ export interface Answer {
   readonly acts: readonly Act[];
   readonly why?: string;
   readonly ask?: boolean;
+  /** Область, на которую нападают: у клетки сперва её защита и шанс. */
+  readonly fight?: number;
   /** Работа есть, но товар на неё уже взяли другие приказы хода: значок работы перечёркнут, касание говорит, чего нет. */
   readonly blocked?: string;
   /** Чего не хватает на эту работу и кто даст — кнопками в меню у клетки. */
@@ -140,7 +142,8 @@ export function troopAnswer(seen: Game, me: PowerId, troops: Troops, hints: read
     const mine = rulerOf(politics(seen), cell.province) === me;
     const go = act('sign:march', 'Поход', march(me, names, cell.province));
     const fight = act('sign:attack', 'Атаковать', attack(me, names, cell.province));
-    return pickOk(seen, mine ? [go, fight] : [fight, go], mine || troops.list.some((r) => borders(board, r.province, cell.province)));
+    const answer = pickOk(seen, mine ? [go, fight] : [fight, go], mine || troops.list.some((r) => borders(board, r.province, cell.province)));
+    return answer?.acts.some((a) => a === fight) ? { ...answer, ask: true, fight: cell.province } : answer;
   }
   const at = troops.list[0]!.at;
   // Касание темноты — к ближней её клетке, куда можно войти: что под ней, игрок не знает.

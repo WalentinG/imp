@@ -163,8 +163,8 @@ function aftermath(battle: Battle, attacker: Side, defender: Side, events: Party
     battle.fort.to < battle.fort.from ? `Пушки форта подавлены: уровень ${battle.fort.from} → ${battle.fort.to}` : '',
     battle.won ? `Область теперь у: ${attacker.name}` : `Область осталась у: ${battle.defender ? name(battle.defender) : 'никого'}`,
     battle.won && defender.dead ? `Защитники погибли: ${regimentsWord(defender.dead)}` : '',
-    battle.won && defender.troops.length > defender.dead ? `Защитники отступили в соседнюю область: ${regimentsWord(defender.troops.length - defender.dead)}` : '',
-    !battle.won && fled ? `Нападавшие отступили лечиться: ${regimentsWord(fled)}` : '',
+    battle.won && defender.troops.length > defender.dead ? `${battle.withdrew === 'defender' ? 'Защитники отошли без боя' : 'Защитники отступили'}: ${regimentsWord(defender.troops.length - defender.dead)}` : '',
+    !battle.won && fled ? `${battle.withdrew === 'attacker' ? 'Нападавшие отошли без боя' : 'Нападавшие отступили лечиться'}: ${regimentsWord(fled)}` : '',
     !battle.won && stranded ? `Погибли у нападавших: ${regimentsWord(stranded)}` : '',
     battle.won && defender.might.before === 0 && !battle.fort.from ? 'Область не защищали' : '',
   ].filter(Boolean);

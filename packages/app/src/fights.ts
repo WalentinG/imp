@@ -52,6 +52,8 @@ const tollOf = (troops: readonly { fate: Fate }[]): string => {
 };
 /** Ч17: повезло ли стороне — метких ударов заметно больше, чем слабых, или наоборот. */
 const luckOf = (luck?: { readonly strong: number; readonly weak: number }): string => (!luck || Math.abs(luck.strong - luck.weak) < 2 ? '' : luck.strong > luck.weak ? ' · повезло' : ' · не повезло');
+/** Ч22: сторона ушла без боя. */
+const leftBy = (battle: Battle, side: 'attacker' | 'defender', toll: string, n: number): string => (battle.withdrew === side && n ? 'отошли без боя' : toll);
 const deadOf = (troops: readonly { fate: Fate }[]): number => troops.filter((t) => t.fate === 'dead').length;
 
 const VERDICT: Readonly<Record<BattleView['role'], readonly [won: string, lost: string]>> = { defended: ['Область потеряна', 'Нападение отбито'], attacked: ['Область взята', 'Нас отбили'], watched: ['Область взята', 'Нападение отбито'] };
@@ -63,11 +65,11 @@ export function landFight(party: Party, battle: Battle): Fight {
   const walls = fort.from > 0 ? `, форт ${fort.from}${fort.to < fort.from ? ` → ${fort.to}` : ''}` : '';
   const [ours, theirs] = role === 'attacked' ? [attacker, defender] : [defender, attacker];
   return {
-    id: String(battle.province), place: view.place, verdict: VERDICT[role][battle.won ? 0 : 1], tone: role === 'watched' ? 'far' : view.bad ? 'bad' : 'good',
+    id: String(battle.province), place: view.place, verdict: battle.withdrew === 'attacker' ? (role === 'attacked' ? 'Мы отошли без боя' : 'Враг отошёл без боя') : VERDICT[role][battle.won ? 0 : 1], tone: role === 'watched' ? 'far' : view.bad ? 'bad' : 'good',
     ...(view.cell ? { cell: view.cell } : {}), overseas: newWorld(party.game.state.settings).has(battle.province),
     camps: [
-      { who: attacker.who, name: attacker.name, role: 'нападает', toll: tollOf(attacker.troops) + luckOf(battle.luck?.attacker), crews: crewsOf('regiments', attacker.troops) },
-      { who: defender.who, name: defender.name, role: `защищается${walls}`, toll: tollOf(defender.troops) + luckOf(battle.luck?.defender), crews: crewsOf('regiments', defender.troops) },
+      { who: attacker.who, name: attacker.name, role: 'нападает', toll: leftBy(battle, 'attacker', tollOf(attacker.troops) + luckOf(battle.luck?.attacker), attacker.troops.length), crews: crewsOf('regiments', attacker.troops) },
+      { who: defender.who, name: defender.name, role: `защищается${walls}`, toll: leftBy(battle, 'defender', tollOf(defender.troops) + luckOf(battle.luck?.defender), defender.troops.length), crews: crewsOf('regiments', defender.troops) },
     ],
     lost: { mine: deadOf(ours.troops), theirs: deadOf(theirs.troops) },
   };

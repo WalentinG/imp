@@ -26,6 +26,8 @@ import type { Marks } from './mapMarks.ts';
 import { unitName } from './names.ts';
 import type { Party } from './party.ts';
 import { inRhythm } from './rhythm.ts';
+import { forecastRow } from './forecastRow.ts';
+import { provinceName } from './places.ts';
 import { hiddenCells } from './unknown.ts';
 import { barrenFor, dozers, sleeping, waiting } from './unitOrders.ts';
 import { troopPanel } from './troopPanel.ts';
@@ -444,7 +446,7 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     if (win && !(win.root.isConnected && key && picked)) (win.close(), (win = null));
     const book = win && here();
     if (book) win!.show(...forceBook({ party, seen, going: going()?.list.map(({ id }) => id) ?? [], draft: (next) => ((said = ''), orderForces(next, true)), toggle: tick, say: (text) => ((said = text), render()) }, book.key, book[book.key].list), said ? line(said, 'note') : null);
-    actions.menu(question && tapMenu(seen, party.draft, party.me, question.at, question.answer, order, supply));
+    actions.menu(question && tapMenu(seen, party.draft, party.me, question.at, question.answer, order, supply, foretold(question.answer)));
     actions.waiting(ready().length);
   }
 
@@ -470,6 +472,12 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     if (who?.owner === party.me && who.kind === 'army' && !same('regiments', who)) return [];
     const at = ship ?? who ?? { x, y };
     return aimOf(troopAnswer(seen, party.me, go, reachOf(go).areas.flat(), at.x, at.y));
+  }
+
+  /** Перед атакой: куда нападаем, чем кончится бой и кто там стоит. */
+  function foretold({ fight }: Answer): HTMLElement[] {
+    const go = going();
+    return fight === undefined || !go ? [] : [el('p', { textContent: provinceName(seen, party.me, fight) }), ...forecastRow(party, fight, go.list.map(({ id }) => id))];
   }
 
   /** Приказ с карты или из меню у клетки. */
@@ -511,6 +519,9 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
       const go = going();
       const asked = question;
       question = null;
+      // Атака: второе касание той же области — приказ.
+      const sure = asked?.answer.fight;
+      if (asked && sure !== undefined && cellAt(seen.board, x, y)?.province === sure) return order(asked.answer.acts[0]!.order);
       // Меню открыто, и той же клетки коснулись снова — закрыть.
       if (asked && asked.at.x === x && asked.at.y === y) return render();
       const select = (key: Key, at: Point): void => {

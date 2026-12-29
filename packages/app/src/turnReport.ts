@@ -96,7 +96,7 @@ const captured: Writer = (d, _, land) => ({ sign: `flag:${d.power}`, cell: land(
 const PUBLIC: Readonly<Record<string, Writer>> = {
   'diplomacy/war': (d) => ({ sign: 'deed:war', text: `Война: ${name(d.power)} объявляет войну, противник — ${name(d.to)}`, tab: 'Страны' }),
   'diplomacy/peace': (d) => ({ sign: 'deed:peace', text: `Мир: ${name(d.power)} — ${name(d.to)}`, tab: 'Страны' }),
-  'army/battle': (d, _, land) => ({ sign: 'arm:lineInfantry', battle: d as Battle, cell: land(d.province).cell, text: `Бой за область ${land(d.province).name}: нападает ${name(d.attacker)}, защищается ${name(d.defender)} — ${d.won ? 'нападение удалось' : 'нападение отбито'}` }),
+  'army/battle': (d, _, land) => ({ sign: 'arm:lineInfantry', battle: d as Battle, cell: land(d.province).cell, text: `Бой за область ${land(d.province).name}: нападает ${name(d.attacker)}, защищается ${name(d.defender)} — ${d.withdrew === 'attacker' ? 'враг слишком силён, нападавшие отошли без боя' : d.withdrew === 'defender' ? 'защитники отошли без боя' : d.won ? 'нападение удалось' : 'нападение отбито'}` }),
   'navy/battle': (d) => ({ sign: 'ship:battle', text: `Морской бой: ${name(d.seeker)} — ${name(d.found)}, победитель — ${name(d.winner)}` }),
   'army/captured': captured,
   'politics/captured': captured,

@@ -101,7 +101,7 @@ test('Отчёт о бое: Ч19 — защитник взятой област�
   const view = battleView({ ...party, events }, battle);
   assert.equal(view.defender.troops[0]!.fate, 'fled');
   assert.equal(view.bad, true);
-  assert.ok(view.after.some((l) => /отступили в соседнюю/.test(l)));
+  assert.ok(view.after.some((l) => /Защитники отступили: 1 полк/.test(l)));
   assert.ok(!view.after.some((l) => /Защитники погибли/.test(l)));
 });
 
