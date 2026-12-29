@@ -91,5 +91,7 @@ export const SIEGE_ROUNDS: readonly number[] = [13, 11, 9, 7, 5, 3, 1, 1, 1, 1];
 export const FIELD_ROUNDS: readonly number[] = [6, 3, 1, 1, 1, 1, 1, 1];
 /** Ч17: разброс удара в процентах; один удар из `odds` слабый и один меткий, их сила — тоже в процентах [Н]. */
 export const LUCK = Object.freeze({ spread: 30, odds: 10, weak: 50, strong: 150 });
+/** Ч23: потери полка, который разбили совсем, но которому было куда уйти [Н]. */
+export const ESCAPED = 90;
 /** Ч12: на сколько процентов меньше потери за целой стеной, по уровню форта [Н]. */
 export const COVER: Readonly<Record<number, number>> = Object.freeze({ 1: 20, 2: 30, 3: 40 });

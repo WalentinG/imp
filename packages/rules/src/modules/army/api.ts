@@ -8,6 +8,8 @@ import type { Tally } from '../industry/api.ts';
 /** Бой той же функцией, что в движке: без `roll` — средний исход, с `diceOf(new Rng(…))` — один из возможных (Ч17). */
 export { battle, type BattleResult, type Fighter, type Roll } from './battle.ts';
 export { diceOf } from './luck.ts';
+/** Ч22: уйдёт ли армия без боя, увидев такую защиту. */
+export { hopelessAttack } from './retreat.ts';
 export { Rng } from '../../core/index.ts';
 
 export const ARMY = 'army';
@@ -112,6 +114,8 @@ export interface Battle {
   readonly fort: { readonly from: number; readonly to: number };
   /** В записях до 26.12.2026 его нет. */
   readonly luck?: Luck;
+  /** Ч22: чьи полки ушли без боя; их потери в `losses` прежние. Поля нет — бились обе стороны. */
+  readonly withdrew?: 'attacker' | 'defender';
 }
 
 /** Ч17: сколько у сторон вышло метких и слабых ударов. */

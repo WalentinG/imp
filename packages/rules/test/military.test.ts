@@ -7,7 +7,7 @@ import { battle } from '../src/modules/army/battle.ts';
 import { gunsOf, levelCap, railTerrain } from '../src/modules/technology/api.ts';
 import { front, go, hit } from './front.ts';
 import { said } from './lands.ts';
-import { arm, duo, ind, shelf, solo, staff, stocked, studying, tec } from './helpers.ts';
+import { arm, civ, duo, ind, patch, pol, shelf, solo, staff, stocked, studying, tec } from './helpers.ts';
 import { CIVIL } from './scholar.ts';
 
 const P = 'portugal';
@@ -128,9 +128,10 @@ test('Ш12: улучшение — до новейшего вида рода з�
   // Два приказа, а стали на один; полк погиб в бою этого хода — материалы пропали.
   const poor = resolveTurn(stand(RIFLES, 3), [upgrade(pike), upgrade('portugal-pikemen-2')]);
   assert.deepEqual([said(poor.events, 'army/orderDropped').map((d) => d.reason), arm(poor.game).map((r) => r.kind)], [['не хватило материалов'], ['regulars', 'bowmen', 'pikemen']]);
-  // С четырьмя медалями разбитый — погибший (Ш14), бежать ему некуда.
-  const raid = front([[P, 'pikemen', 2, 0, 60], ['spain', 'knights', 3], ['spain', 'knights', 3], ['spain', 'knights', 3]]);
-  const lost = resolveTurn(stocked(studying(raid, { known: RIFLES }), { [P]: { steel: 9 } }), [upgrade(pike), hit(2, 'spain-knights-1', 'spain-knights-2', 'spain-knights-3')]);
+  // В области 8, одной среди чужих, бежать полку некуда (Ч19).
+  const post = front([[P, 'pikemen', 8], ['spain', 'knights', 3], ['spain', 'knights', 3], ['spain', 'knights', 3]]);
+  const raid = patch(patch(post, 'civilians', { ...civ(post), forts: {} }), 'politics', { ...pol(post), owners: { ...pol(post).owners, 8: P } });
+  const lost = resolveTurn(stocked(studying(raid, { known: RIFLES }), { [P]: { steel: 9 } }), [upgrade(pike), hit(8, 'spain-knights-1', 'spain-knights-2', 'spain-knights-3')]);
   assert.deepEqual([said(lost.events, 'army/orderDropped').map((d) => d.reason), shelf(lost.game).steel], [['полк погиб'], 7]);
 });
 
