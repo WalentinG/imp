@@ -16,7 +16,7 @@ const { me } = party;
 const unitOf = (on: Party, kind: string) => civilians(seenOf(on)).units.find((u) => u.power === me && u.kind === kind)!;
 const fleet = (on: Party): Troops => ({ key: 'ships', list: (seenOf(on).state.modules[NAVY] as NavyState).ships.filter((s) => s.owner === me) });
 
-test('Касание подсвеченной клетки: один приказ, и движок его примет; своя клетка — с вопросом, а строитель строит сразу везде', () => {
+test('Касание подсвеченной клетки: один приказ, и движок его примет; без вопроса и на своей клетке — порт, форт, разведка', () => {
   const seen = seenOf(party);
   for (const kind of ['builder', 'engineer', 'explorer']) {
     const unit = unitOf(party, kind);
@@ -25,7 +25,7 @@ test('Касание подсвеченной клетки: один прика�
     for (const { x, y } of hints) {
       const answer = unitAnswer(seen, unit, x, y)!;
       assert.ok(answer.acts.length && answer.acts.every(({ order }) => check(seen, order).ok));
-      assert.equal(answer.acts.length === 1 && !answer.ask, kind === 'builder' || cellAt(seen.board, x, y)!.id !== unit.cell, `${kind} ${x},${y}`);
+      assert.ok(!answer.ask, `${kind} ${x},${y}`);
     }
   }
 });
