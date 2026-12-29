@@ -53,6 +53,24 @@ module.exports=async function glide(page,{grid,boards}){
  // Встала — точный кадр: тот же, что нарисованный заново целиком.
  rest();assert.equal(styles[0].transform,centred)
  const settled=view.paint();map.zoomBy(1);assert(settled.equals(view.paint()),'после щипка кадр не тот, что полный')
+ // Плавный переезд хозяина: камера встаёт, как велено, а масштаб полного кадра на каждый шаг не просит.
+ map.look(23,16,1);view.paint();rest();n=frames();from={...camera}
+ for(let i=1;i<=20;i++){
+  const to={left:from.left-i*6,top:from.top-i*4,cell:from.cell*(1-i*.014)}
+  map.camera(to);view.paint();together()
+  for(const side of ['left','top','cell'])assert(Math.abs(camera[side]-to[side])<1,'камера не там: '+side)
+ }
+ assert(frames()-n<=3,'переезд: полных кадров '+(frames()-n))
+ rest();n=frames()
+ // Кадр цели нарисован до отъезда: по пути и на месте полных кадров нет.
+ map.look(23,16,1);view.paint();rest();from={...camera}
+ const goal={left:195+(from.left-195)*.72+20,top:box.height/2+(from.top-box.height/2)*.72-20,cell:from.cell*.72}
+ n=frames();assert.equal(map.ready(goal),true);assert.equal(frames(),n+1);together()
+ for(let i=0;i<=20;i++){
+  map.camera(Object.fromEntries(Object.keys(goal).map(k=>[k,from[k]+(goal[k]-from[k])*i/20])));view.paint();together()
+ }
+ rest();assert.equal(frames(),n+1,'по пути рисовали заново')
+ assert.equal(map.ready({...from,left:from.left-5000,cell:from.cell*.5}),false)
  rest();n=frames()
  // Снимок с другими дорогами и постройками — полный кадр; что делает снимок, где сменились только фигуры, — patch.cjs.
  map.show(boards[0]);view.paint();assert.equal(frames(),n+1)

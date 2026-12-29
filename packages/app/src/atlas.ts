@@ -56,7 +56,10 @@ export interface AtlasMap {
   open(grid: Grid, options?: { keepView?: boolean }): void;
   show(board: MapBoard): void;
   look(x: number, y: number, zoom?: number): void;
-  reveal(x: number, y: number): void;
+  /** Камера, какой её сообщает `onView`: шаг плавного переезда. */
+  camera(at: Camera): void;
+  /** Перед переездом к мелкому масштабу: нарисовать кадр цели, пока карта стоит; `false` — он не закроет нынешнее место. */
+  ready(goal: Camera): boolean;
   zoomBy(factor: number): void;
   /** Отряд, полки (`kind: 'army'`) или флот (`'fleet'`) в `grow` раз крупнее, с белой каймой (`glow`) или без; нет на клетке — null. */
   portrait(at: Chosen, look?: { grow?: number; glow?: boolean }): Portrait | null;

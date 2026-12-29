@@ -27,3 +27,9 @@ export function clearOf(at: Spot, cell: number, height: number, over: readonly B
   if (!hit) return { x: 0, y: 0 };
   return { x: 0, y: above(hit, height) ? hit.bottom + cell - y : hit.top - cell - y };
 }
+
+/** На сколько сдвинуть клетку с серединой в `c`, чтобы она вошла в окно длиной `long` целиком, с узкой щелью у края. */
+export function into(c: number, cell: number, long: number): number {
+  const half = cell / 2 + 4;
+  return c < half ? half - c : c > long - half ? long - half - c : 0;
+}

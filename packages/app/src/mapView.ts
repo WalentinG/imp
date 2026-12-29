@@ -15,7 +15,8 @@ import { starTags, starsOf } from './gleam.ts';
 import { watching } from './watching.ts';
 import { zoomFor } from './shipZoom.ts';
 import type { Menu } from './tapMenu.ts';
-import { clearOf, freeMiddle, type Box } from './mapRoom.ts';
+import { PAUSE, mapFlight } from './mapFlight.ts';
+import { clearOf, freeMiddle, into, type Box } from './mapRoom.ts';
 
 /** Масштаб первого показа: на телефоне клетка около 45 точек, на широком экране — около 58: предметы читаются без «Ближе». */
 const firstZoom = (): number => (canvases.clientWidth < 700 ? 0.7 : 0.9);
@@ -66,6 +67,8 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
   let placed = false;
   /** Первый показ уже сдвинут на середину свободного места. */
   let centred = false;
+  /** Первый показ закончен: дальше карта переезжает плавно. */
+  let settled = false;
   /** Сколько раз карту звали показать клетку. */
   let calls = 0;
   let wanted: Parameters<MapView['focus']> | null = null;
@@ -74,9 +77,14 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
   const { marked, write } = layers;
   /** Ширина карты по кругу, в клетках; 0 — плоская. */
   let round = 0;
-  const mini = miniMap((x, y) => map?.look(x, y));
+  const mini = miniMap((x, y) => {
+    flight.stop();
+    map?.look(x, y);
+  });
+  /** Дымка дальнего перелёта: закрывает карту, пока та прыгает. */
+  const haze = el('div', { className: 'haze' });
   const status = el('div', { className: 'mapnote' });
-  const root = el('div', { className: 'mapwrap' }, canvases, ...layers.nodes, status);
+  const root = el('div', { className: 'mapwrap' }, canvases, ...layers.nodes, haze, status);
   // Кто смотрит: карту не видят — слои стоят и не пересобираются, едет — стоят картинки (`watching.ts`).
   const watch = watching(root, () => settle());
   const beat = beatWorkers(layers.crew, watch);
@@ -98,31 +106,54 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
       .filter((b) => b.width > 0 && b.right > own.left && b.left < own.right && b.top < own.bottom - 1 && b.bottom > own.top + 1)
       .map((b) => ({ left: b.left - own.left, top: b.top - own.top, right: b.right - own.left, bottom: b.bottom - own.top }));
   };
+  const flight = mapFlight(() => at, () => [canvases.clientWidth, canvases.clientHeight, round], (step) => {
+    haze.style.opacity = String(step.haze);
+    // Новую камеру карта сообщит только со следующим кадром, а следующий сдвиг может прийти раньше.
+    at = step.at;
+    map?.camera(at);
+  }, (goal) => map?.ready(goal) ?? false);
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  /** Камера, от которой считать следующий сдвиг: едет — та, к которой едет. */
+  const bound = (): Camera => flight.goal ?? at;
+  /** К этой камере: плавно, а в первый раз, без зрителя и без движения в настройках — сразу. */
+  const head = (next: Camera): void => {
+    if (settled && watch.seen && !still.matches) return flight.to(next);
+    flight.stop();
+    at = next;
+    map?.camera(at);
+  };
+  /** Карта ехала, а её взяли пальцем: куда ехала. Просто касание — не приказ: место под пальцем уходило, — карта доезжает. */
+  let cut: Camera | null = null;
+  const grab = (e: Event): void => {
+    if (canvases.contains(e.target as Node)) cut = flight.stop();
+  };
+  root.addEventListener('pointerdown', grab, true);
+  root.addEventListener('wheel', grab, { capture: true, passive: true });
   /** Сдвинуть карту на столько точек экрана. */
   const shift = (dx: number, dy: number): void => {
-    const y = (canvases.clientHeight / 2 - dy - at.top) / at.cell - 0.5;
-    map?.look((canvases.clientWidth / 2 - dx - at.left) / at.cell - 0.5 - (y & 1) / 2, y);
-    // Новую камеру карта сообщит только со следующим кадром, а следующий сдвиг может прийти раньше.
-    at = { ...at, left: at.left + dx, top: at.top + dy };
+    const from = bound();
+    head({ ...from, left: from.left + dx, top: from.top + dy });
   };
+  /** Где на экране середина клетки при этой камере. */
+  const spotOf = ({ left, top, cell }: Camera, x: number, y: number): [number, number] => [left + around(x + (y & 1) / 2 + 0.5, (canvases.clientWidth / 2 - left) / cell, round) * cell, top + (y + 0.5) * cell];
   /** Сторона клетки до выбора корабля; `null` — карта не отдалена. */
   let land: number | null = null;
-  /** Масштаб вокруг середины окна. Новую камеру карта сообщит только со следующим кадром, а сдвиг придёт раньше. */
+  /** Масштаб вокруг середины окна. */
   const scale = (k: number): void => {
     const [w, h] = [canvases.clientWidth, canvases.clientHeight];
-    map?.zoomBy(k);
-    at = { left: w / 2 + (at.left - w / 2) * k, top: h / 2 + (at.top - h / 2) * k, cell: at.cell * k };
+    const from = bound();
+    head({ left: w / 2 + (from.left - w / 2) * k, top: h / 2 + (from.top - h / 2) * k, cell: from.cell * k });
   };
   /** Масштаб под выбранного (`shipZoom.ts`); сам он остаётся на том же месте экрана. */
   const rescale = (): void => {
     const { chosen } = marks;
     if (!map || !placed || !chosen) return;
-    const next = zoomFor(chosen.kind, at.cell, land);
+    const next = zoomFor(chosen.kind, bound().cell, land);
     land = next.land;
-    const k = next.cell / at.cell;
+    const k = next.cell / bound().cell;
     if (Math.abs(k - 1) < 0.01) return;
     const [w, h] = [canvases.clientWidth, canvases.clientHeight];
-    const spot = (): [number, number] => [at.left + around(chosen.x + (chosen.y & 1) / 2 + 0.5, (w / 2 - at.left) / at.cell, round) * at.cell, at.top + (chosen.y + 0.5) * at.cell];
+    const spot = (): [number, number] => spotOf(bound(), chosen.x, chosen.y);
     const [x, y] = spot();
     scale(k);
     if (x < 0 || y < 0 || x > w || y > h) return;
@@ -141,7 +172,7 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
     const { root: node, at: { x, y } } = menu;
     const { wide, high, lid } = (hung ??= { wide: node.offsetWidth, high: node.offsetHeight, lid: lidOf() });
     const [w, h] = [canvases.clientWidth, canvases.clientHeight];
-    const [cx, cy] = [at.left + around(x + (y & 1) / 2 + 0.5, (w / 2 - at.left) / at.cell, round) * at.cell, at.top + (y + 0.5) * at.cell];
+    const [cx, cy] = spotOf(at, x, y);
     const top = cy - at.cell * 0.75 - high;
     node.style.visibility = cx < 0 || cy < 0 || cx > w || cy > h ? 'hidden' : '';
     node.style.left = `${Math.max(8, Math.min(w - wide - 8, cx - wide / 2))}px`;
@@ -152,7 +183,7 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
   /** Камера сдвинулась: отметки и рамка мини-карты едут за ней. */
   const follow = (camera: Camera): void => {
     // Никто не выбран, а масштаб сменил сам игрок: прежний возвращать незачем.
-    if (!marks.chosen && Math.abs(camera.cell / at.cell - 1) > 0.01) land = null;
+    if (!marks.chosen && !flight.goal && Math.abs(camera.cell / at.cell - 1) > 0.01) land = null;
     at = camera;
     watch.moved(at, canvases.clientWidth, canvases.clientHeight, round);
     hang();
@@ -180,6 +211,7 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
     placed = true;
     rescale();
     if (wanted) focus(...wanted);
+    settled = true;
   };
   const focus = (x: number, y: number, onlyHidden = false): void => {
     calls++;
@@ -187,15 +219,16 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
       wanted = [x, y, onlyHidden];
       return;
     }
-    const middle = (canvases.clientWidth / 2 - at.left) / at.cell;
-    const [cx, cy] = [at.left + around(x + (y & 1) / 2 + 0.5, middle, round) * at.cell, at.top + (y + 0.5) * at.cell];
-    const inside = cx > 0 && cy > 0 && cx < canvases.clientWidth && cy < canvases.clientHeight + at.cell;
+    const { cell } = bound();
+    const [cx, cy] = spotOf(bound(), x, y);
+    const inside = cx > 0 && cy > 0 && cx < canvases.clientWidth && cy < canvases.clientHeight + cell;
     const [w, h, over] = [canvases.clientWidth, canvases.clientHeight, covered()];
     if (onlyHidden && inside) {
       // Под карточкой или рамкой — сдвиг ровно из-под неё; у самого края окна — ровно в окно.
-      const { x: dx, y: dy } = clearOf({ x: cx, y: cy }, at.cell, h, over);
+      const { x: dx, y: dy } = clearOf({ x: cx, y: cy }, cell, h, over);
+      const [ex, ey] = [into(cx, cell, w), into(cy, cell, h)];
       if (dx || dy) shift(dx, dy);
-      else map?.reveal(x, y);
+      else if (ex || ey) shift(ex, ey);
       return;
     }
     const to = freeMiddle(w, h, over);
@@ -373,6 +406,12 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
   function load(): void {
     say('Загружаю карту: 11 МБ, один раз…');
     const tap = ({ x, y, ship, who }: Spot): void => {
+      const way = cut;
+      cut = null;
+      if (way) {
+        flight.hold(0);
+        return head(way);
+      }
       const before = calls;
       onCell(x, y, ship && ship.owner === last?.me ? ship : undefined, who ?? undefined, farAt(x, y));
       // Карточка могла вырасти и закрыть клетку. Очередь уже увела карту к следующему — не возвращать.
@@ -392,10 +431,14 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
   return {
     root,
     mini: mini.root,
-    zoom: (factor) => map?.zoomBy(factor),
+    zoom(factor) {
+      const goal = flight.stop();
+      if (goal) map?.camera((at = goal));
+      map?.zoomBy(factor);
+    },
     home() {
       if (!home) return;
-      if (placed && land !== null) scale(land / at.cell);
+      if (placed && land !== null) scale(land / bound().cell);
       land = null;
       focus(home.x, home.y);
     },
@@ -433,6 +476,7 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
       const before = planned;
       planned = marks;
       if (same && map && bare) {
+        flight.hold(PAUSE);
         showBoard(map, bare, last);
         ride(map, before);
         hung = null;

@@ -83,6 +83,10 @@ async function openMap({onCell=()=>{},onHover,onView,spare=0,frame=true,validate
   },
   cancelRoad:cancel,
   look(x,y,scale=zoom){cx=(x+shift(y)+.5)*S;cy=(y+.5)*S*K;if(scale===zoom)moved();else{zoom=scale;invalidate()}},
+  // Камера, какой её сообщает onView: для плавного переезда, который ведёт хозяин. Масштаб меняется, как при щипке, — без полного кадра на каждый шаг.
+  camera({left,top,cell}){zoom=cell/S;cx=(viewW/2-left)/zoom;cy=(viewH/2-top)/zoom;moved()},
+  // Перед отъездом: нарисовать сразу кадр цели и показать его растянутым, — тогда по пути рисовать нечего. false — нынешнее место он не закроет.
+  ready:foresee,
   zoomBy(k){scaleAt(viewW/2,viewH/2,k);invalidate()},
   color:owner=>active?.board&&ownerColors(active).get(owner)||null,
   // Клетка целиком в кадре: камера сдвигается ровно настолько, насколько та вышла за край.

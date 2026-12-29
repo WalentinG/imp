@@ -58,6 +58,17 @@ function stageFrame(){
  zoom=exact;dpr=sharp;
  if(!glide())fullFrame()
 }
+// Кадр цели до отъезда: карта ещё стоит, и работа не видна, а дальше едет готовая картинка. Годится, когда цель мельче и нынешнее окно в неё входит.
+function foresee({left,top,cell}){
+ if(!margin||!viewW)return false;
+ const keep=[cx,cy,zoom],to=Math.max(cell/S,least()),k=zoom/to;
+ const u=nearTurn((viewW/2-left)*S/cell,cx),v=(viewH/2-top)*S/cell;
+ const fits=(c,at,view)=>Math.abs(c-at)*zoom+view/2+2<=(view/2+margin)*k;
+ if(k<1||k>1.5||!fits(u,cx,viewW)||!fits(v,cy,viewH))return false;
+ clearTimeout(resting);
+ [cx,cy,zoom]=[u,v,to];fullFrame();
+ [cx,cy,zoom]=keep;return glide()
+}
 // Камера сдвинулась, содержимое прежнее.
 function moved(){
  if(!margin){invalidate();return}
