@@ -73,6 +73,8 @@ export interface AtlasMap {
   ghost(at: Chosen, from: Cell, look?: { grow?: number; glow?: boolean; grey?: boolean }): (Portrait & { readonly foot: Foot }) | null;
   /** Белая кайма вокруг города на клетке; города нет — null. */
   townGlow(x: number, y: number): Portrait | null;
+  /** Тончайшая кайма вокруг домиков клетки; постройки нет — null. */
+  houseGlow(x: number, y: number): Portrait | null;
   /** Контур клеток той же линией, что у границ: путь SVG в клетках. */
   outline(cells: readonly Cell[]): string;
   /** Краска владельца на карте. */

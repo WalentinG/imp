@@ -64,6 +64,8 @@ export interface Art {
   /** Работающего рисует `workers.ts`, отметки его не трогают. */
   frames(at: Chosen): readonly Portrait[] | null;
   townGlow(x: number, y: number): Portrait | null;
+  /** Тончайшая кайма вокруг домиков клетки. */
+  houseGlow(x: number, y: number): Portrait | null;
   foot(at: Chosen): Foot | null;
   ghost(at: Chosen, from: Point): (Portrait & { readonly foot: Foot }) | null;
   outline(cells: readonly Point[]): string;
@@ -145,7 +147,7 @@ export function markParts({ picked, chosen, hints, orders, barren = [], sent = [
   return [fights, area + edge + goals + empty.join('') + piers.join(''), ghosts, nap, cell, chosen ? past.map((from) => trail(chosen, from, s, art, round)).join('') : '', figure ? picture(figure, 'app-chosen', s) : '', lines.join('')];
 }
 
-/** Под курсором: клетка в ровном тонком квадрате; свой отряд или корабль крупнее; город обведён. */
+/** Под курсором: клетка в ровном тонком квадрате, её домики в тончайшей кайме; свой отряд или корабль крупнее; город обведён. */
 export interface Hover {
   readonly cell: Point;
   readonly figure: Chosen | null;
@@ -160,19 +162,21 @@ export function drawHover({ cell, figure, self = null, signs = [] }: Hover, { hi
   const here = (p: Point): boolean => p.x === cell.x && p.y === cell.y;
   const lifted = self && !art.frames(self) && art.portrait(self, { grow: 1.12 });
   const me = lifted ? picture(lifted, 'app-hover app-self', s) : '';
-  // Лёгкий тёмный квадрат, как в оригинале: где курсор, видно, а карта не мигает.
-  const faint = squareMark([cell], 'app-cell', s, { color: '#1c1710', line: 0.7 });
+  const rim = art.houseGlow(cell.x, cell.y);
+  // Тонкий светлый квадрат: где курсор, видно, а карта не мигает. Клетку с домиками показывает их кайма.
+  const faint = rim ? '' : squareMark([cell], 'app-cell', s, { color: '#fff6df', line: 0.45 });
+  const houses = rim ? picture(rim, 'app-hover app-houses', s) : '';
   if (hints.length) {
     const zone = zones.find((z) => !z.goal && z.cells.some(here))?.cells;
     const fits = !!zone || hints.some(here) || signs.length > 0;
     // Работа есть, но товара на неё уже нет — красноватым, как и запрет у курсора.
     const color = signs.some((n) => n.startsWith('no:')) ? '#f0998a' : '#a9e4ff';
-    const lit = zone ? border(art.outline(zone), 'app-hover', s, 1, 0.2, color) : fits ? squareMark([cell], 'app-hover', s, { color, ...(hints.find(here)?.far ? { line: 0.6, fill: 0.1 } : { fill: 0.2 }) }) : faint;
-    return lit + me;
+    const lit = zone ? border(art.outline(zone), 'app-hover', s, 1, 0.2, color) : fits ? squareMark([cell], 'app-hover', s, { color, ...(hints.find(here)?.far ? { line: 0.6, fill: 0.1 } : { fill: rim ? 0.08 : 0.2 }) }) : faint;
+    return lit + houses + me;
   }
   if (lifted) return me;
   const town = figure?.kind === 'fleet' ? null : art.townGlow(cell.x, cell.y);
   const big = figure && !art.frames(figure) && art.portrait(figure, { grow: 1.12, glow: false });
-  if (!town && !big) return faint;
+  if (!town && !big) return faint + houses;
   return (town ? picture(town, 'app-hover', s) : '') + (big ? picture(big, 'app-hover', s) : '');
 }

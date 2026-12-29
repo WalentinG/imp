@@ -114,6 +114,11 @@ async function openMap({onCell=()=>{},onHover,onView,spare=0,frame=true,validate
    const o=objects?.find(o=>o.layer===4&&o.cell?.[0]===x&&o.cell[1]===y&&towns.TOWN[o.sprite.name]);
    return o?signs.townGlow(o,towns.TOWN[o.sprite.name]):null
   },
+  // Тончайшая кайма вокруг домиков клетки; постройки нет — null.
+  houseGlow(x,y){
+   const row=active?.board&&houseRows.find(r=>r.cell[0]===x&&r.cell[1]===y);
+   return row?figures.houseGlow(row.sites):null
+  },
   // Контур клеток [{x,y}] линией границ: строка пути SVG в клетках.
   outline:cells=>active?outline(cells):'',
   buildCount:()=>landBuilds,

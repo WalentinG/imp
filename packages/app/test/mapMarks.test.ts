@@ -12,6 +12,7 @@ const art: Art = {
   portrait: (_, look) => ({ ...picture, image: look?.glow === false ? 'plain' : 'glowing' }),
   frames: () => null,
   townGlow: (x, y) => (x === 7 && y === 7 ? { ...picture, image: 'town' } : null),
+  houseGlow: (x, y) => (x === 4 && y === 4 ? { ...picture, image: 'houses' } : null),
   foot: ({ x, y }) => ({ x, y, rx: 0.3, ry: 0.1, flat: true }),
   ghost: (_, from) => ({ ...picture, image: 'ghost', foot: { ...from, rx: 0.3, ry: 0.1, flat: true } }),
   outline: (cells) => `M${cells.map(({ x, y }) => `${x} ${y}`).join('L')}`,
@@ -32,6 +33,9 @@ test('Отзыв автора: под курсором отряд крупнее
   assert.ok(!drawHover({ cell, figure: chosen }, { hints: [] }, 40, art).includes('app-cell'));
   assert.ok(drawHover({ cell: { x: 7, y: 7 }, figure: null }, { hints: [] }, 40, art).includes('town'));
   assert.ok(drawHover({ cell, figure: null }, { hints: [] }, 40, art).includes('app-cell'));
+  const built = { x: 4, y: 4 };
+  for (const hints of [[], [built]]) assert.ok(drawHover({ cell: built, figure: null }, { hints }, 40, art).includes('houses'));
+  assert.ok(!drawHover({ cell: built, figure: null }, { hints: [] }, 40, art).includes('app-cell'));
 });
 
 test('Отзыв автора: на карте нет значков — ни на клетках выбора, ни после приказа, ни у спящего — и нет рамок на клетках работы; у порта стоят сваи', () => {

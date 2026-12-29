@@ -29,7 +29,7 @@ test('Вспышки — каждая своей строкой: та же вс�
 });
 
 test('Отметки частями: вместе — те же отметки, другая выбранная клетка меняет одну часть', () => {
-  const art = { portrait: () => ({ image: 'data:,', x: 1, y: 1, width: 1, height: 1 }), frames: () => null, townGlow: () => null, foot: () => null, ghost: () => null, outline: () => '' };
+  const art = { portrait: () => ({ image: 'data:,', x: 1, y: 1, width: 1, height: 1 }), frames: () => null, townGlow: () => null, houseGlow: () => null, foot: () => null, ghost: () => null, outline: () => '' };
   const marks = { picked: '3,4', chosen: null, hints: [], orders: [], sleeping: [{ x: 1, y: 1, owner: 'a', kind: 'builder' }] };
   const [one, two] = [markParts(marks, 40, art), markParts({ ...marks, picked: '5,6' }, 40, art)];
   assert.equal(one.join(''), drawMarks(marks, 40, art));

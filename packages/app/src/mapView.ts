@@ -8,6 +8,7 @@ import { around } from './forceOrders.ts';
 import { draftBoard, draftMarks, type DraftBoard, type Mark } from './draftMarks.ts';
 import { mapData, middleOf, type MapBoard } from './mapData.ts';
 import { aimCursor } from './aimCursor.ts';
+import { cellLabel, drawLabel } from './cellLabel.ts';
 import { drawHover, drawWaiting, markParts, veilPath, type Marks } from './mapMarks.ts';
 import { miniMap } from './miniMap.ts';
 import { beatWorkers, drawWorkers, posed } from './workers.ts';
@@ -335,7 +336,9 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
     // Пока выбирают место, голубым горит только то, где касание прикажет: курсор и подсветка говорят одно. Своя фигура, которую касание выберет, растёт, как обычно.
     const idle = marks.hints.length > 0 && !!marks.aim && !signs.length;
     const quiet = !map || !spot || (same && !figure && !self);
-    write.glass(quiet || !map || !spot ? '' : drawHover({ cell: { x: spot.x, y: spot.y }, figure, self, signs }, idle ? { hints: [] } : marks, CELL, map));
+    // Фигура под курсором говорит за себя; иначе клетка подписана.
+    const label = spot && !quiet && !figure && !self && !under?.ship && last && shown ? cellLabel(seenOf(last), last.me, shown, spot.x, spot.y) : null;
+    write.glass(quiet || !map || !spot ? '' : drawHover({ cell: { x: spot.x, y: spot.y }, figure, self, signs }, idle ? { hints: [] } : marks, CELL, map) + (label ? drawLabel(label, spot, CELL, bound().cell) : ''));
     const town = spot && shown?.towns.some((t) => t.x === spot.x && t.y === spot.y);
     const work = spot && marks.hints.some((h) => h.x === spot.x && h.y === spot.y);
     // Выбран тот, кто ждёт приказа, — курсор его инструмент; над другим своим отрядом и там, где нажать есть смысл, — рука.

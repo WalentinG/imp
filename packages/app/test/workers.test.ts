@@ -28,7 +28,7 @@ test('Просьба автора: виден один кадр; выбранн�
   const drawn = drawWorkers([{ at, frames }], 40);
   assert.equal(drawn.match(/<image/g)?.length, 4);
   assert.equal(drawn.match(/hidden/g)?.length, 3);
-  const art = { portrait: () => ({ ...frames[0]!, image: 'still' }), frames: () => frames, townGlow: () => null, foot: () => null, ghost: () => null, outline: () => '' };
+  const art = { portrait: () => ({ ...frames[0]!, image: 'still' }), frames: () => frames, townGlow: () => null, houseGlow: () => null, foot: () => null, ghost: () => null, outline: () => '' };
   const marks = drawMarks({ picked: '2,2', chosen: at, hints: [], orders: [] }, 40, art);
   assert.ok(!marks.includes('still') && !marks.includes('app-picked'));
 });

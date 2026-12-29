@@ -16,6 +16,8 @@ module.exports=async function hover(page,{grid,all}){
  assert.deepEqual([taps[0].ship.x,taps[0].ship.y],[fleet.x,fleet.y])
  canvas.onpointerleave();assert.equal(seen.at(-1),null)
  const town=all.towns[0];assert(map.townGlow(town.x,town.y));assert.equal(map.townGlow(0,0),null)
+ const [hx,hy]=Object.entries(all.levels).find(([,level])=>level>0)[0].split(',').map(Number),rim=map.houseGlow(hx,hy)
+ assert(rim.image.startsWith('data:')&&rim.x>hx-.6&&rim.x+rim.width<hx+2.1&&rim.y>hy-1&&rim.y+rim.height<hy+1.6);assert.equal(map.houseGlow(0,0),null)
  view.paint();assert.equal(map.paintCount(),frames)
  // Полк стоит левее города, над соседней клеткой: касание фигуры называет его, а касание рядом — нет.
  const army=all.armies.find(a=>grid.cells[a.y][a.x-1]!=='~');map.look(army.x,army.y,1);view.paint()

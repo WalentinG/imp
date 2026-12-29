@@ -109,6 +109,24 @@ function townGlow(o,town){
  if(!pictures.has(name)){const [body,a]=layer(wide);a.drawImage(image,GAP,GAP,wide,HIGH);pictures.set(name,outlined(body,wide,true).toDataURL())}
  return placed(pictures.get(name),o.u+w*(.5-ax),o.v+town.drop*S+h*(1-ay),wide,h/HIGH)
 }
+// Тончайшая кайма вокруг домиков клетки, общая на весь ряд; сами домики остаются на карте. Ключ — вид и расстановка: одинаковые клетки берут одну картинку.
+const rims=new Map();
+function houseGlow(sites){
+ const boxes=sites.map(({sprite:{image,anchor:[ax,ay]},u,v,w})=>{const h=w*image.height/image.width;return [u-w*ax,v-h*ay,w,h]});
+ const left=Math.min(...boxes.map(b=>b[0])),top=Math.min(...boxes.map(b=>b[1])),wide=Math.max(...boxes.map(b=>b[0]+b[2]))-left,high=Math.max(...boxes.map(b=>b[1]+b[3]))-top;
+ const Q=6,gap=3,key=sites[0].sprite.name+boxes.map(b=>[b[0]-left,b[1]-top].map(n=>n.toFixed(1))).join(';');
+ if(!rims.has(key)){
+  const sheet=()=>{const tile=document.createElement('canvas');tile.width=Math.ceil((wide+2*gap)*Q);tile.height=Math.ceil((high+2*gap)*Q);return [tile,tile.getContext('2d')]};
+  const [body,a]=sheet();sites.forEach((s,n)=>{const [x,y,w,h]=boxes[n];a.drawImage(s.sprite.image,(x-left+gap)*Q,(y-top+gap)*Q,w*Q,h*Q)});
+  const [cream,b]=sheet();b.drawImage(body,0,0);b.globalCompositeOperation='source-in';b.fillStyle='#fff3cf';b.fillRect(0,0,cream.width,cream.height);
+  const [tile,c]=sheet();c.shadowColor='#ffe6a0';c.shadowBlur=Q*1.6;c.drawImage(cream,0,0);c.shadowBlur=0;c.shadowColor='transparent';
+  for(let n=0;n<16;n++)c.drawImage(cream,Q*.85*Math.cos(n*Math.PI/8),Q*.85*Math.sin(n*Math.PI/8));
+  c.globalCompositeOperation='destination-out';c.drawImage(body,0,0);c.drawImage(body,0,0);
+  if(rims.size>120)rims.clear();
+  rims.set(key,tile.toDataURL())
+ }
+ const {K}=live;return {image:rims.get(key),x:(left-gap)/S,y:(top-gap)/(S*K),width:(wide+2*gap)/S,height:(high+2*gap)/(S*K)}
+}
 // Корабль под точкой карты (в точках рисунка): середина картинки, без пустых углов.
 const hit=(s,u,v)=>{const [x,y,w,h]=box(s);return Math.hypot((u-x-w/2)/(w*.42),(v-y-h*.52)/(h*.46))<1};
 // Далеко ли точка от середины фигуры отряда или полка: меньше 1 — попали; pad — запас вокруг.
@@ -119,5 +137,5 @@ function foot(s){
  const [v,rx,ry]=s.kind==='fleet'?[y+h*.84,w*.42,h*.1]:[y+h-.04*S,.25*S*Math.max(.52,k),.1*S*Math.max(.52,k)];
  return {x:(x+w/2)/S,y:v/(S*K),rx:rx/S,ry:ry/(S*K),flat:true}
 }
-return {shown,box,draw,portrait,frames,townGlow,hit,reach,foot};
+return {shown,box,draw,portrait,frames,townGlow,houseGlow,hit,reach,foot};
 }

@@ -18,7 +18,7 @@ const { me } = party;
 const art: Art = {
   portrait: (_, look) => ({ x: 1, y: 1, width: 2, height: 2, image: `${look?.glow === false ? 'plain' : 'glowing'}-${look?.grow ?? 1}` }),
   frames: () => null,
-  townGlow: () => null,
+  townGlow: () => null, houseGlow: () => null,
   foot: ({ x, y }) => ({ x, y, rx: 0.3, ry: 0.1, flat: true }),
   ghost: () => null,
   outline: (cells) => `M${cells.map(({ x, y }) => `${x} ${y}`).join('L')}`,
