@@ -8,7 +8,7 @@
 | `economyFrame.ts` | общее у разделов: `around(scene, party, лист, { shelf, price, man })` — полотно и свитки; `asked(раздел)` — кого попросили показать касанием на свитке |
 | `plantPage.ts`, `economyWorkshops.ts`, `madeBar.ts`, `plantUse.ts`, `plant.css` | «Завод»: лист, строки мастерских, шкала, для чего товар |
 | `economySides.ts`, `needSide.ts` | левый и правый свитки |
-| `economyBar.ts`, `stockShelf.ts` | синее полотно со складом |
+| `economyBar.ts`, `stockShelf.ts` | синее полотно со складом; на «Заводе» первыми еда — зерно, мясо, рыба, — за чертой сырьё, ниже изделия |
 | `economyOrders.ts` | приказы хозяйства в черновике; без DOM |
 | `economyNeeds.ts`, `turnCosts.ts`, `workCost.ts` | расход хода; без DOM |
 | `economyLimits.ts` | сколько ещё можно; без DOM |

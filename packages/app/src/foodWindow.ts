@@ -1,4 +1,4 @@
-// «Роспись довольствия» — кто что ест, без запасов и ходов. Лист, который управляющий двора подаёт правителю: слева едоки, чернильная скобка, справа что они едят; внизу подпись и печать державы. Еду — любую — едят все (Е1, Е2, Щ6, Ш7), роскошь — обученные, каждому уровню своя (Е8).
+// «Роспись довольствия» — кто что ест, без запасов и ходов. Лист, который управляющий двора подаёт правителю: слева едоки, чернильная скобка, справа что они едят; внизу подпись с росчерком, в углу герб державы бледными чернилами. Печати нет: сургуч в игре — кнопка. Еду — любую — едят все (Е1, Е2, Щ6, Ш7), роскошь — обученные, каждому уровню своя (Е8).
 // Чего у державы нет, того нет и здесь. Сколько нужно в ход, показывает свиток `needSide.ts`.
 import { ARMY, type ArmyState } from '@imp/rules/modules/army';
 import { NAVY, type NavyState } from '@imp/rules/modules/navy';
@@ -22,6 +22,14 @@ const pen = (className: string, box: string, path: string): HTMLElement => {
   return node;
 };
 const brace = (): HTMLElement => pen('f-brace', '0 0 30 140', 'M4 3C17 5 14 28 14 48C14 62 17 68 27 70C17 72 14 79 14 93C14 113 17 135 4 137');
+/** Росчерк под подписью. */
+const flourish = (): HTMLElement => pen('f-stroke', '0 0 260 40', 'M3 15C70 3 170 3 255 9C200 9 120 12 78 22C60 27 66 37 88 35C116 32 128 14 108 13C90 13 96 33 126 32C150 31 172 25 198 24');
+/** Герб: флаг в щите. */
+const arms = (id: string): HTMLElement => {
+  const shield = pen('f-arms', '0 0 60 72', 'M3 3H57V38C57 54 44 64 30 70C16 64 3 54 3 38Z');
+  shield.prepend(flagImg(id) ?? '');
+  return shield;
+};
 const dash = (): HTMLElement => pen('f-dash', '0 0 40 10', 'M2 6C12 3 26 7 38 4');
 
 /** Этот набор едоков ест это; из нескольких товаров годится любой. */
@@ -50,10 +58,10 @@ export function foodWindow(party: Party): HTMLElement {
   const close = (): void => root.remove();
   const shut = el('button', { type: 'button', className: 'tree-close', title: 'Закрыть', ariaLabel: 'Закрыть', textContent: '×', onclick: close });
   const sheet = el('div', { className: 'sheet food', role: 'dialog', ariaModal: 'true', ariaLabel: 'Роспись довольствия: кто что ест' },
-    el('h3', { textContent: 'Роспись довольствия' }), el('p', { className: 'f-note', textContent: 'кто при дворе и в войске что ест' }), shut,
+    arms(me), el('h3', { textContent: 'Роспись довольствия' }), el('p', { className: 'f-note', textContent: 'кто при дворе и в войске что ест' }), shut,
     row([...workers, ...tally('ships', (seen.state.modules[NAVY] as NavyState).ships.filter(mine)), ...tally('regiments', (seen.state.modules[ARMY] as ArmyState).regiments.filter(mine))], FOODS, brace()),
     fine.length > 0 && el('div', { className: 'f-fine' }, ...fine),
-    el('div', { className: 'f-sign' }, el('span', { textContent: 'Управляющий двора' }), el('i', {}, flagImg(me))));
+    el('div', { className: 'f-sign' }, el('span', { textContent: 'Управляющий двора' }), flourish()));
   const root = el('div', { className: 'tree-veil', onclick: (event: MouseEvent) => event.target === root && close() }, sheet);
   root.onkeydown = (event) => event.key === 'Escape' && close();
   queueMicrotask(() => shut.focus());

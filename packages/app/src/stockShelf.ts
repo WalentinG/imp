@@ -1,6 +1,6 @@
-// Склад «Хозяйства»: все товары, которые тратит хозяйство, — сырьё и изделия, открытые и ещё нет, — и ряд для синего полотна раздела. DOM нет.
+// Склад «Хозяйства»: еда и все товары, которые тратит хозяйство, — сырьё и изделия, открытые и ещё нет, — и ряд для синего полотна раздела. DOM нет.
 import type { Game, PowerId } from '@imp/rules';
-import { GOODS, RECIPES, RECIPE_IDS, type Good, type RecipeId } from '@imp/rules/content';
+import { FOODS, GOODS, RECIPES, RECIPE_IDS, type Good, type RecipeId } from '@imp/rules/content';
 import { TECHNOLOGY, recipeOpen, type TechnologyState } from '@imp/rules/modules/technology';
 import type { Draft } from './draft.ts';
 import { shelfOf, spending } from './economyNeeds.ts';
@@ -34,11 +34,14 @@ export const closedGood = (science: TechnologyState, me: PowerId, good: string):
 /** Какая наука откроет товар: первая, что открывает мастерскую с ним. */
 export const opensGood = (good: string): string | null => techThat((t) => recipesOf(good as Good).includes(t.recipe as RecipeId));
 
-/** Все товары хозяйства по порядку `GOODS`: сперва сырьё, потом изделия. */
+const EATEN: ReadonlySet<string> = new Set(FOODS);
+export const isFood = (good: Good): boolean => EATEN.has(good);
+
+/** Все товары хозяйства по порядку `GOODS`: сперва еда, за ней сырьё, потом изделия. */
 export function shelfWares(seen: Game, draft: Draft, me: PowerId): Ware[] {
   const [shelf, asked] = [shelfOf(seen, me), spending(seen, draft, me)];
   const science = seen.state.modules[TECHNOLOGY] as TechnologyState;
-  const wares = GOODS.filter((good) => USED.has(good)).map((good): Ware => {
+  const wares = [...FOODS, ...GOODS.filter((good) => USED.has(good) && !isFood(good))].map((good): Ware => {
     const n = shelf[good] - (asked[good] ?? 0);
     const shut = !n && !asked[good] && closedGood(science, me, good);
     return { good, n, was: shelf[good], raw: !MADE.has(good), shut, tech: shut ? opensGood(good) : null };
@@ -46,7 +49,7 @@ export function shelfWares(seen: Game, draft: Draft, me: PowerId): Ware[] {
   return [...wares.filter((w) => w.raw), ...wares.filter((w) => !w.raw)];
 }
 
-/** Что на полотне: на «Заводе» сырьё и изделия рецептов, в найме то, чем платят за людей и корабли. */
+/** Что на полотне: на «Заводе» еда, сырьё и изделия рецептов, в найме то, чем платят за людей и корабли. */
 export type ShelfName = 'raw' | 'made';
 const RAW: readonly Good[] = GOODS.filter((good) => Object.values(RECIPES).some((r) => good in r.input));
 const PAY: readonly Good[] = ['cloth', 'lumber', 'castIron', 'bronze', 'steel', 'horses', 'paper', 'money'];
@@ -54,7 +57,7 @@ const PAY: readonly Good[] = ['cloth', 'lumber', 'castIron', 'bronze', 'steel', 
 /** Ряд полотна. `price` — цена выбранного: чего нет в обычном ряду (уголь пароходов), встаёт на место лошадей, а нужны и они — в конец. */
 export function clothRow(seen: Game, draft: Draft, me: PowerId, name: ShelfName, price: Readonly<Record<string, number>> = {}): Ware[] {
   const wares = shelfWares(seen, draft, me);
-  if (name === 'raw') return wares.filter((w) => !w.raw || RAW.includes(w.good));
+  if (name === 'raw') return wares.filter((w) => !w.raw || isFood(w.good) || RAW.includes(w.good));
   const extra = GOODS.filter((good) => price[good] && !PAY.includes(good));
   const row = extra.length && !price.horses ? PAY.flatMap((good) => (good === 'horses' ? extra : [good])) : [...PAY, ...extra];
   const was = shelfOf(seen, me).money;

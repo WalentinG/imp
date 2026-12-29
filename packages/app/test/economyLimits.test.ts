@@ -71,7 +71,7 @@ test('Хозяйство: один вид на род, на верфи — че�
   assert.deepEqual([...FLEET].sort(), [...SHIP_KINDS].sort());
 });
 
-test('Склад «Хозяйства»: все товары хозяйства — сырьё, потом изделия; закрытое наукой серое с именем науки, а товар на складе не закрыт', async () => {
+test('Склад «Хозяйства»: все товары хозяйства — еда, сырьё, потом изделия; закрытое наукой серое с именем науки, а товар на складе не закрыт', async () => {
   const { shelfWares } = await import('../src/stockShelf.ts');
   const p = party({ cotton: 0, sugar: 3 });
   const wares = shelfWares(seenOf(p), p.draft, p.me);
@@ -84,7 +84,7 @@ test('Склад «Хозяйства»: все товары хозяйства 
   assert.equal(of('timber').shut, false);
   assert.equal(of('horses').shut, false);
   assert.equal(of('sugar').shut, false, 'есть на складе — видно числом');
-  assert.equal(wares.some((w) => w.good === 'grain'), false, 'еда — в поле справа');
+  assert.deepEqual(wares.slice(0, 3).map((w) => [w.good, w.shut]), [['grain', false], ['meat', false], ['fish', false]], 'еда первой');
 });
 
 test('Х1: план прошлого хода больше нового склада и труда — к ходу он урезан с последних рецептов, шкалы без минуса', async () => {

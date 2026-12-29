@@ -12,8 +12,10 @@
 .food .f-what{display:flex;gap:4px}.food .f-what>span{display:grid;justify-items:center;width:82px}.food .f-what small{font:400 25px/1 Script,cursive}
 .food .f-what .fig,.food .f-what .fig>.ico{width:78px;height:78px}
 .food .f-fine{display:flex;justify-content:space-around;border-top:1px solid #6b3f1566}.food .f-fine .f-row{grid-template-columns:auto 34px auto;gap:8px;padding:18px 0 8px}
-.food .f-sign{display:flex;align-items:center;justify-content:flex-end;gap:18px;font:400 28px/1 Script,cursive}
-.food .f-sign>i{position:relative;display:grid;place-items:center;width:84px;height:88px;background:url(art/premium/wax.webp) 50%/contain no-repeat;filter:drop-shadow(0 4px 5px #0007);rotate:9deg}.food .f-sign .flag{width:34px;height:23px;border-radius:3px;object-fit:cover;opacity:.75;mix-blend-mode:luminosity}
+.food .f-sign{display:grid;justify-content:end;justify-items:end;padding:4px 14px 8px 0;font:400 28px/1 Script,cursive}
+.food .f-stroke{width:240px;height:34px;margin-top:2px;color:#4a2a12}.food .f-stroke path{stroke-width:1.7}
+.food .f-arms{position:absolute;left:34px;top:8px;width:50px;height:60px;color:#5a3517;opacity:.55;mix-blend-mode:multiply}.food :is(.f-arms,.f-stroke) svg{position:relative;display:block;width:100%;height:100%}
+.food .f-arms .flag{position:absolute;inset:2px;width:calc(100% - 4px);height:calc(100% - 4px);object-fit:cover;filter:grayscale(1) sepia(.7) contrast(.9);clip-path:polygon(0 0,100% 0,100% 54%,93% 72%,76% 87%,50% 100%,24% 87%,7% 72%,0 54%)}
 @media (max-width:700px){.tree-veil .food{width:calc(100vw - 14px);padding:8px 8px 0;border-width:18px;border-image-width:26px;rotate:none}
   .food h3{margin:0 24px;font-size:25px;letter-spacing:0}.food .tree-close{top:-12px;right:-10px}.food .f-note{padding-bottom:7px;font-size:21px}
   .food>.f-row{grid-template-columns:minmax(0,1fr);gap:8px;justify-items:center;padding:12px 0}.food>.f-row>.f-who{justify-content:center}
@@ -21,7 +23,7 @@
   .food .f-who b{font-size:27px}.food .f-who img.fig{height:58px;max-width:78px}
   .food .f-what>span{width:82px}.food .f-what .fig,.food .f-what .fig>.ico{width:60px;height:60px}.food .f-what small{font-size:22px}
   .food .f-fine{justify-content:space-between}.food .f-fine .f-row{grid-template-columns:auto;gap:0;justify-items:center;padding:12px 0 4px}
-  .food .f-sign{font-size:23px}.food .f-sign>i{width:66px;height:70px}}
+  .food .f-sign{font-size:23px}.food .f-stroke{width:190px;height:28px}.food .f-arms{left:0;top:2px;width:27px;height:33px}}
 @media (prefers-reduced-motion:no-preference){.tree-veil .food{animation:f-lay .3s ease-out}}
 @keyframes f-lay{from{opacity:0;translate:0 -24px;rotate:-2deg}}
 
