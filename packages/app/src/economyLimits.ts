@@ -60,6 +60,12 @@ export function reach(seen: Game, draft: Draft, me: PowerId, id: RecipeId): { to
   return { top, can: room < 0 ? Math.min(n, top, Math.floor(work.have / RECIPES[id].labor)) : n + room, by };
 }
 
+/** Чего и сколько не хватает на первую штуку рецепта после всех приказов хода; рецепт уже в плане или сырья довольно — пусто. */
+export function missing(seen: Game, draft: Draft, me: PowerId, id: RecipeId): Bundle {
+  if (countOf(seen, draft, me, { order: 'produce', of: id })) return {};
+  return Object.fromEntries(Object.entries(RECIPES[id].input).map(([good, need]) => [good, need - Math.max(0, leftOf(seen, draft, me, good))] as const).filter(([, n]) => n > 0));
+}
+
 /** Х1: план производства движок помнит с прошлого хода, а склад и труд к новому ходу другие. Лишнее снимается с последних рецептов, пока план не влезет: шкала не уходит в минус. */
 export function fitted(seen: Game, draft: Draft, me: PowerId): Draft {
   let next = draft;

@@ -128,3 +128,13 @@ test('Склад завода показывает все изделия ров�
   assert.deepEqual(row.slice(split).map((w) => w.good).sort(), [...new Set(Object.values(RECIPES).map((r) => r.output))].sort());
   assert.equal(row.find((w) => w.good === 'lumber')?.n, 7);
 });
+
+test('Завод: зачёркнуто столько сырья, сколько не хватает на первую штуку; рецепт в плане — ничего', async () => {
+  const { missing } = await import('../src/economyLimits.ts');
+  const lack = (timber: number, made = 0): object => {
+    const p = party({ timber });
+    const seen = seenOf(p);
+    return missing(seen, made ? withMade(seen, p.draft, p.me, 'lumber', made) : p.draft, p.me, 'lumber');
+  };
+  assert.deepEqual([lack(0), lack(1), lack(2), lack(2, 1)], [{ timber: 2 }, { timber: 1 }, {}, {}]);
+});

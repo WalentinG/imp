@@ -4,12 +4,14 @@
 .mk{display:grid;align-items:center;border-top:1px solid #9a6b2866}
 .mk-in{display:flex;justify-content:center}
 .mk .fig>.ico{width:100%;height:100%;margin:0}
-.mk-in>.fig,.mk-out>.fig{filter:drop-shadow(0 3px 3px #3c220859)}
+.mk-in .fig,.mk-out>.fig{filter:drop-shadow(0 3px 3px #3c220859)}
+/* Не хватает на штуку: бледное и перечёркнуто пером */
+.mk-lack{position:relative;display:block;flex:none}.mk-in>.mk-lack>.fig{filter:saturate(.6);opacity:.65}
+.mk-lack::after{content:"";position:absolute;inset:-1px;background:url(art/shell/strike.svg) 50%/contain no-repeat}
 .mk-to{color:#a86a18;font:700 24px/1 Alegreya,serif;text-align:center}
 .mk-about{display:grid;min-width:0}
 .eco .mk-about>h3{font:700 18px/1.1 Alegreya,sans-serif;white-space:nowrap}
 .mk-about>small{color:var(--soft);font-size:15px;line-height:1.15;white-space:nowrap}
-.mk-have>.stop{color:var(--loss)}
 .mk-n{font-size:24px;line-height:1;text-align:center}
 /* Закрыто наукой: оттиск без краски */
 /* Фильтр один и на самой картинке: вложенный в фильтр родителя у части браузеров не рисуется. */
@@ -30,7 +32,7 @@
 .is-pc .mk-list{grid-template-rows:repeat(5,minmax(0,1fr));grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0 28px;margin-top:4px}
 .is-pc .mk{grid-template-columns:78px 14px 62px minmax(0,1fr) auto;gap:0 5px}
 .is-pc .mk:nth-child(5n+1){border-top:0}
-.is-pc .mk-in>.fig{width:46px;height:46px}.is-pc .mk-in>.fig+.fig{margin-left:-16px}
+.is-pc .mk-in .fig{width:46px;height:46px}.is-pc .mk-in>*+*{margin-left:-16px}
 .is-pc .mk-out>.fig{width:62px;height:62px}
 .is-pc .mk-about{gap:3px;padding:0 8px 0 6px}
 .is-pc .mk-n{width:36px}
@@ -38,7 +40,7 @@
 .is-ph .plant{flex:none}
 .is-ph .mk{grid-template-columns:52px 9px 42px minmax(0,1fr) auto;gap:0 3px;height:49px}
 .is-ph .mk:first-child{border-top:0}
-.is-ph .mk-in>.fig{width:34px;height:34px}.is-ph .mk-in>.fig+.fig{margin-left:-15px}
+.is-ph .mk-in .fig{width:34px;height:34px}.is-ph .mk-in>*+*{margin-left:-15px}
 .is-ph .mk-out>.fig{width:42px;height:42px}
 .is-ph .mk-to{font-size:18px}.is-ph .mk-use{display:none}
 .is-ph .mk-about{gap:2px;padding:0 5px 0 2px}
