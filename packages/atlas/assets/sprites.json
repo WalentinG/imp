@@ -323,6 +323,7 @@
 {"name":"flora-palm","file":"flora-palm.webp","use":"texture"},
 {"name":"flora-reed","file":"flora-reed.webp","use":"texture"},
 {"name":"flora-grove","file":"flora-grove.webp","use":"texture"},
+{"name":"flora-fronds","file":"flora-fronds.webp","use":"texture"},
 {"name":"flora-trees","file":"flora-trees.webp","use":"texture"},
 {"name":"flora-scrub","file":"flora-scrub.webp","use":"texture"}
 ]

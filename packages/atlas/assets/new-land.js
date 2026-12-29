@@ -93,12 +93,8 @@ function createLandscape(grid,sprites,S){
   shadow.addColorStop(0,'#061306db');shadow.addColorStop(1,'#08150700')
   c.fillStyle=shadow;c.fillRect(0,55,208,166)
   if(palm){
-   const tree=palms[index%2],h=113+43*r(1),w=h*(.51+.2*r(2))
-   c.save()
-   c.translate(104+(r(3)-.5)*36,177)
-   c.transform(r(5)<.5?-1:1,0,.16*(r(6)-.5),1,0,0)
-   c.drawImage(tree.image,-w*tree.anchor[0],-h,w,h)
-   c.restore()
+   const pose=index
+   c.drawImage(sprites['flora-fronds'].image,pose%4*208,Math.floor(pose/4)*232,208,232,0,0,208,232)
   }else{
    // Stand-alone upper storey, registered over the shaded woodland floor.
    c.drawImage(sprites['flora-trees'].image,index%6*208,Math.floor(index/6)*232,208,232,0,0,208,232)
@@ -163,7 +159,7 @@ function createLandscape(grid,sprites,S){
  // Suppress local repeats even when two adjoining provinces share a border.
  function variedCrown(n,u,v,palm){
   const i=Math.floor(u*2),j=Math.floor(v*2),key=i+','+j
-  const count=36
+  const count=palm?16:36
   const tone=palm?0:Math.round(2*clamp(.5+.84*noise(u,v,1.14,294)+.36*noise(u,v,.47,295)))
   let choice,score=Infinity
   for(let q=0;q<count;q++){
@@ -206,16 +202,16 @@ function createLandscape(grid,sprites,S){
   const roll=rand(Math.round(o.x),Math.round(o.y),741)
   // A continuous canopy shared across cell edges, with low brush in openings.
   const clearing=smooth(clamp((noise(u,v,1.08,865)+.32*noise(u,v,.49,866)-.26)*1.8))
-  const palm=clearing<.6&&o.scale<.98&&roll<(.16+.28*grove)
+  const palm=clearing<.6&&o.scale<.98&&roll<(.13+.25*grove)
   const vigor=clamp(.24+.66*cover+.35*noise(u,v,.84,739)-.55*slope)
   // Use a slowly varying crown height and exposure in world space.
   // The local light is shared across individual tree and province boundaries.
   const ridge=noise(u,v,1.18,294)+.35*noise(u,v,.47,295)
-  const width=palm ? 1.12+.25*grove+.12*vigor:1.06+.17*vigor+.14*ridge
+  const width=palm ? 1.04+.16*grove+.12*vigor:1.06+.17*vigor+.14*ridge
   let sprite=variedCrown(n,u,v,palm)
   if(!sprite)return {sprite:original}
   if(!palm&&o.scale<.94&&noise(u,v,.69,868)>.32&&roll>.81)sprite=bloom(sprite)
-  const rim=1-.32*smooth(clamp(shore*2.2))-.13*(1-cover)
+  const rim=1-.32*smooth(clamp(shore*2.2))-.21*(1-cover)-.14*slope
   const height=palm ? 1.06+.18*rand(Math.round(o.x),Math.round(o.y),846):.77+.18*vigor+.14*ridge
   return {sprite,h:o.ratio*height*(palm?1.04:1)*(1-.32*clearing),w:S*rim*(1-(o.scale>.7 ? .37 : .25)*clearing)*Math.min(palm?1.24:1.34,o.scale*width)}
  }
