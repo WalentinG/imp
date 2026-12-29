@@ -38,7 +38,7 @@
 .gifts{display:flex;flex-wrap:wrap;gap:6px 22px}
 .gift{display:flex;align-items:center;gap:8px;font-size:17px;line-height:1.1}.gift>span:last-child{display:grid}
 .gift>.fig,.gift .art .fig,.gift .art .ico{width:auto;height:46px;max-width:64px;object-fit:contain}.gift .art .ico{width:46px}
-.start .begin{min-height:56px;margin-top:6px;font-family:'Alegreya SC',Alegreya,serif}
+.start .begin{min-height:56px;margin-top:6px;font-family:'Alegreya SC',Alegreya,serif}.start .begin.sh-step{justify-self:center;align-self:center;margin-top:14px}
 
 @media (min-width:1000px){
   .start{--map:min(430px,100dvh - 440px);grid-template-rows:auto minmax(0,1fr);row-gap:10px}
@@ -73,3 +73,4 @@
   .start .flags button{padding:4px 0}.flags .flag{width:40px;height:27px}.start .acts .step{width:38px;height:38px}
   .start h2{font-size:24px}.passport .flag{width:42px;height:28px}.gift>.fig,.gift .art .fig,.gift .art .ico{height:40px}.start .begin{min-height:46px}
 }
+@media (max-width:640px){.start .begin.sh-step{padding-inline:16px 66px;font-size:18px}}

@@ -71,7 +71,7 @@ export function battleSheet(view: BattleView, back: () => void, toMap: (() => vo
     scale(view.attacker, view.defender),
     el('div', { className: 'b-sides' }, side(view.attacker, 'нападает', null), side(view.defender, 'защищается', view.fort)),
     view.after.length ? el('ul', { className: 'b-after' }, ...view.after.map((line) => el('li', { textContent: line }))) : null,
-    el('div', { className: 'b-go' }, toMap && el('button', { type: 'button', className: 'sh-label', textContent: 'На карту ›', onclick: toMap }), el('button', { type: 'button', className: 'sh-step', textContent: 'Назад', onclick: back })));
+    el('div', { className: 'b-go' }, toMap && el('button', { type: 'button', className: 'sh-label', textContent: 'На карту ›', onclick: toMap }), el('button', { type: 'button', className: 'sh-label', textContent: 'Назад', onclick: back })));
   const veil = el('div', { className: 'battle' }, sheet);
   veil.onclick = (e) => void (e.target === veil && back());
   return veil;

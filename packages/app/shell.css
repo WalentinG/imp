@@ -57,10 +57,12 @@
 .sh-coin{display:grid;flex:none;place-items:center;width:42px;min-width:0;height:42px;min-height:0;padding:0;border:0;border-radius:50%;background:url(art/shell/btn.webp) 50%/104%;box-shadow:0 2px 5px #0006;color:#2c1804;font-size:26px;font-weight:700;line-height:1}
 .sh-coin:hover:not(:disabled){filter:brightness(1.12)}.sh-coin:disabled{filter:grayscale(.8);opacity:.45}
 .sh-gold{min-height:44px;padding:0 22px;border:1px solid transparent;border-radius:0;border-image:var(--label-brass);background:none;filter:drop-shadow(0 2px 2px #3c1e0066);color:#2c1804;font-size:18px;font-weight:700}.sh-gold:hover:not(:disabled){filter:drop-shadow(0 2px 2px #3c1e0066) brightness(1.08)}
-/* Кнопки — вещи с письменного стола: главный шаг — золотой картуш (`grand` — с наконечниками), прочее — бумажный ярлык (`--label`), распоряжение — латунь (`sh-gold`), необратимое — цвет сургуча */
-.sh-step{position:relative;z-index:0;min-width:0;min-height:54px;padding:0 30px;border:0;border-radius:0;background:none;filter:drop-shadow(0 4px 5px #0007);color:#3d1f0b;font:700 23px/1 'Alegreya SC',Alegreya,serif;white-space:nowrap;cursor:pointer}
-.sh-step::before{content:"";position:absolute;z-index:-1;inset:0;border:1px solid transparent;border-image:url(art/shell/plate.webp) 0 48 fill/0 23px stretch}
-.sh-step.grand{min-width:270px;padding:0 74px}.sh-step.grand::before{border-image:url(art/shell/head366.webp) 0 205 fill/0 99px stretch}
+/* Кнопки — вещи с письменного стола: главный шаг — приказ на подпись (`sh-step`: полоска бумаги, росчерк и перо), прочее — бумажный ярлык (`--label`), распоряжение — латунь (`sh-gold`), необратимое — цвет сургуча */
+.sh-step{position:relative;z-index:0;min-width:0;width:max-content;min-height:64px;padding:2px 78px 18px 38px;border:0;border-radius:0;background:none;filter:drop-shadow(0 4px 5px #0007);color:#33200f;font:700 25px/1 'Alegreya SC',Alegreya,serif;white-space:nowrap;cursor:pointer}
+.sh-step::before{content:"";position:absolute;z-index:-1;inset:0;border:1px solid transparent;border-image:url(art/shell/sheet.webp) 40 fill/16px stretch}
+.sh-step::after{content:"";position:absolute;right:14px;bottom:4px;width:182px;height:80px;background:url(art/shell/sign.svg) 100% 100%/contain no-repeat;pointer-events:none}
+/* На самом листе полоски нет: подпись прямо под текстом */
+.sh-step.ink{filter:none}.sh-step.ink::before{content:none}
 .sh-step:hover:not(:disabled),.sh-label:hover:not(:disabled){filter:drop-shadow(0 4px 5px #0007) brightness(1.08)}.sh-step:active,.sh-label:active{translate:0 1px}.sh-step:disabled,.sh-label:disabled{opacity:.6}
 .sh-label{min-height:46px;padding:6px 20px;border:1px solid transparent;border-radius:0;border-image:var(--label);background:none;color:#3d1f0b;font:700 20px/1.1 'Alegreya SC',Alegreya,serif;cursor:pointer}
 /* Выбранная с клавиатуры: свечение вместо рамки браузера */
@@ -183,8 +185,7 @@
 .is-ph .sh-alone .sh-mid{left:12px}
 .is-ph .sh-alone .sh-stage{background:url(art/shell/wood.webp) 50%/cover}
 .sh-next{position:absolute;left:570px;top:89.9%;z-index:3;display:flex;justify-content:center;gap:16px;width:300px}
-.sh-next>button{flex:1}
+.sh-next>button{flex:none}
 .sh-next.two{left:470px;width:500px}
 .is-ph .sh-next,.is-ph .sh-next.two{left:12px;top:auto;bottom:calc(12px + env(safe-area-inset-bottom));width:366px}
-.is-ph .sh-next>button{padding-inline:16px;font-size:20px}
 .is-ph .sh-premium.sh-alone .sh-main{bottom:74px}

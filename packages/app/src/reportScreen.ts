@@ -51,7 +51,7 @@ export function reportScreen(actions: ReportActions): ReportScreen {
   root.firstElementChild!.append(next);
   const atlas = atlasView();
   const close = (): void => void (root.hidden = true);
-  const act = (text: string, onclick: () => void): HTMLElement => el('button', { type: 'button', className: 'sh-step', textContent: text, onclick });
+  const act = (text: string, onclick: () => void, className = 'sh-step'): HTMLElement => el('button', { type: 'button', className, textContent: text, onclick });
 
   function run(party: Party, only: number | null, done?: (go?: () => void) => void): void {
     const said = report(party);
@@ -81,10 +81,9 @@ export function reportScreen(actions: ReportActions): ReportScreen {
       root.classList.toggle('rp-fin-on', sheet === 'Конец');
       view.show(party, parts);
       const after = sheets[sheets.indexOf(sheet) + 1];
-      const buttons = ending ? [act('Новая партия', actions.toStart), act('Посмотреть карту', close)]
-        : [act(only !== null ? 'На карту' : 'Дальше', () => { if (after) return play('page'), (sheet = after), show(); close(); done?.(); })];
+      const buttons = ending ? [act('Новая партия', actions.toStart), act('Посмотреть карту', close, 'sh-label')]
+        : [act(only !== null ? 'На карту' : 'Дальше', () => { if (after) return play('page'), (sheet = after), show(); close(); done?.(); }, only !== null ? 'sh-label' : 'sh-step')];
       next.classList.toggle('two', buttons.length > 1);
-      if (buttons.length === 1) buttons[0]!.classList.add('grand');
       fill(next, ...buttons);
     };
     root.hidden = false;

@@ -19,7 +19,7 @@ export function gazetteView({ line, world, home }: Gazette, done: () => void): H
   const veil = el('div', { className: 'gazette' }, el('div', { className: 'gz-sheet', role: 'dialog', ariaLabel: 'Новости' },
     el('header', { className: 'gz-head' }, el('h2', { textContent: 'Ведомости' }), el('p', { textContent: line })),
     el('div', { className: 'gz-body' }, note(main!, true), (left || right) && el('div', { className: left && right ? 'gz-cols' : 'gz-cols one' }, left, right)),
-    el('button', { type: 'button', className: 'sh-step grand gz-go', textContent: 'Дальше', onclick: close })));
+    el('button', { type: 'button', className: 'sh-step ink gz-go', textContent: 'Дальше', onclick: close })));
   veil.onkeydown = (e) => void (e.key === 'Escape' && close());
   return veil;
 }

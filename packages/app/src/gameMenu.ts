@@ -24,7 +24,7 @@ export function gameMenu(actions: MenuActions): GameMenu {
   const close = (): void => void (root.hidden = true);
   root.onclick = (event) => event.target === root && close();
   root.onkeydown = (event) => event.key === 'Escape' && close();
-  const act = (text: string, go: () => void, className = ''): HTMLButtonElement => button(text, go, className === 'main' ? 'sh-step' : `sh-label ${className}`.trim());
+  const act = (text: string, go: () => void, className = ''): HTMLButtonElement => button(text, go, `sh-label ${className}`.trim());
 
   /** Лист «Что случилось?»: поле, «Отправить», «Назад»; набранное не пропадает, пока не ушло. */
   let draft = '';
@@ -38,11 +38,11 @@ export function gameMenu(actions: MenuActions): GameMenu {
       sendBug(party, field.value).then(
         (number) => {
           draft = '';
-          fill(sheet, el('p', { className: 'sent', textContent: `Спасибо! Ошибка №${number} записана` }), act('Вернуться к игре', close, 'main'));
+          fill(sheet, el('p', { className: 'sent', textContent: `Спасибо! Ошибка №${number} записана` }), act('Вернуться к игре', close));
         },
         (error: Error) => ((send.disabled = false), (note.textContent = error.message)),
       );
-    }, 'main');
+    });
     field.oninput = () => void (draft = field.value);
     fill(sheet, el('b', { className: 'ask', textContent: 'Что случилось?' }), field, note, send, act('Назад', back));
     field.focus();
@@ -60,7 +60,7 @@ export function gameMenu(actions: MenuActions): GameMenu {
         close();
         actions.resign();
       });
-      const back = act('Вернуться к игре', close, 'main');
+      const back = act('Вернуться к игре', close);
       // Ошибку описывают прямо здесь; запись партии уходит вместе с текстом, GitHub игрок не видит.
       const bug = act('Сообщить об ошибке', () => report(party, () => menu.open(party)), 'bug');
       // Звук приказов — одной кнопкой; выбор помнит браузер.

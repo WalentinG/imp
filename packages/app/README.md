@@ -27,6 +27,7 @@
 | Бой: лист «Бои» и знаки на карте | [battle](docs/battle.md) | `fights.ts`, `fightPage.ts`, `battleView.ts`, `battleMarks.ts` |
 | «Начало», меню партии, сообщение об ошибке | [start](docs/start.md) | `startScreen.ts`, `gameMenu.ts`, `bugReport.ts` |
 | Звук | [sound](docs/sound.md) | `sounds.ts`, `soundPlayer.ts` |
+| Стиль экранов, кнопки, осмотр | [style](docs/style.md) | `scripts/look.py`, `scripts/sign-art.py` |
 | Каркас экрана, стили, картинки, иконки | [shell](docs/shell.md) | `shell.ts`, `shellParts.ts`, `menuRibbon.ts`, `icons.ts` |
 
 Файла нет в таблице — `rg -l имяФайла packages/app/docs`.
