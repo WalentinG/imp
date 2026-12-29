@@ -314,5 +314,15 @@
 {"name":"house-cotton","file":"house-cotton.webp","anchor":[0.5,0.91],"type":"c"},
 {"name":"house-spices","file":"house-spices.webp","anchor":[0.5,0.92],"type":"i"},
 {"name":"house-furs","file":"house-furs.webp","anchor":[0.5,0.93],"type":"n"},
-{"name":"house-diamonds","file":"house-diamonds.webp","anchor":[0.5,0.915],"type":"d"}
+{"name":"house-diamonds","file":"house-diamonds.webp","anchor":[0.5,0.915],"type":"d"},
+{"name":"flora-cane","file":"flora-cane.webp","use":"texture"},
+{"name":"flora-leaf","file":"flora-leaf.webp","use":"texture"},
+{"name":"flora-boll","file":"flora-boll.webp","use":"texture"},
+{"name":"flora-berry","file":"flora-berry.webp","use":"texture"},
+{"name":"flora-pair","file":"flora-pair.webp","use":"texture"},
+{"name":"flora-palm","file":"flora-palm.webp","use":"texture"},
+{"name":"flora-reed","file":"flora-reed.webp","use":"texture"},
+{"name":"flora-grove","file":"flora-grove.webp","use":"texture"},
+{"name":"flora-trees","file":"flora-trees.webp","use":"texture"},
+{"name":"flora-scrub","file":"flora-scrub.webp","use":"texture"}
 ]

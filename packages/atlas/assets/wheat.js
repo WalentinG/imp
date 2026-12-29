@@ -45,15 +45,6 @@ function wheatTile(variant,rows){
  c.putImageData(dst,0,0);grainCache.set(key,tile);return tile
 }
 // Cache the full plot with its fence and vegetation. Reuse one draw call on pan or zoom.
-// Align neighbouring beds in groups. Use map coordinates so zoom and redraws
-// never change the rows. The footprint used by roads and shores stays fixed.
-const rowField=randomField(5813)
-function plantationRows(o){
- const x=o.u/S,y=o.v/S
- const bend=rowField.noise(x,y,1.35,127)
- const cross=rowField.noise(x,y,1.92,348)+.24*bend>0
- return (cross?1:-1)*(5+Math.round(4*bend))
-}
 // Warp once at cache resolution, before lighting and road cutouts. Integer
 // source columns avoid alpha seams where the direction of the slope changes.
 function bendBed(tile,curve,w){
@@ -76,14 +67,13 @@ const plotKeys=new WeakMap(),plotCache=createTileStore(32*1048576);
 function drawPlot(ctx,o){
  const {A,B,D,E,variant,u,v}=o;
  const w=A+D,h=E-B;
- const rowsOf=()=>o.stand==='reed'||o.material?.name?.startsWith('nw-cane-')?plantationRows(o):0
  let key=plotKeys.get(o);
- if(!key)plotKeys.set(o,key=[o.material?.name,variant,A,B,D,E,o.slopes,rowsOf(),o.curve,o.light].join('/'));
+ if(!key)plotKeys.set(o,key=[o.material?.name,variant,A,B,D,E,o.slopes,o.plantSeed,o.curve,o.growth,o.light].join('/'));
  let tile=plotCache.get(key);
  if(!tile){
   tile=makeCanvas();tile.width=Math.ceil((w+10)*2.5);tile.height=Math.ceil((h+12)*2.5);
   const pen=tile.getContext('2d');pen.scale(2.5,2.5);pen.lineCap=pen.lineJoin='round';
-  if(o.material)paintMaterial(pen,o,w,h,rowsOf())
+  if(o.material)paintMaterial(pen,o,w,h)
   else paintWheat(pen,{...o,u:w/2+5,v:h/2+6})
   if(o.curve)tile=bendBed(tile,o.curve,w)
   // Храним пашню уже со светом своего места: одна картинка вместо двух.
@@ -144,20 +134,49 @@ function paintLagoon(c,o,w,h){
   line(x,y,x+.45+2*r(i,4),y-.14,.18+.27*r(i,5),shine>.78?'#d2efdb62':'#012d4340')
  }
  c.restore()
- // Stands of reeds and willow clumps break the outline of the shallows.
+ c.imageSmoothingQuality='high'
+ // Marsh islands follow the backwater, leaving open water at the gates.
+ const clumps=[]
  for(let i=0;i<320;i++){
-  const [x,y]=points[i]
-  if(noise(x,y,14,19)<-.22)continue
-  for(let j=0;j<6;j++){
-   const t=i*6+j,d=.91+.15*r(t,11),a=x*d,b=y*d
-   const s=.18+1.44*r(t,12)**2
-   line(a-s,b+.5,a+s,b+.4,s,'#172b18ab')
-   for(let k=0;k<4;k++){
-    const u=a+s*(r(t,20+k)-.5)*1.8,v=b-s*(.42+r(t,30+k)*1.9)
-    line(u,b,u-.2,v,s*.68,'#304820')
-    line(u-.2,v,u-.32,v-.3,s*.45,k%2?'#b0af44':'#799232')
+  const [x,y]=points[i],wet=noise(x,y,20,19)+.43*noise(x,y,8,136)
+  const rear=y<-29
+  for(let j=0;j<7;j++){
+   const t=i*7+j,depth=rear ? .23 : .09
+   const d=1.09-r(t,11)*(.13+depth*clamp(.5+wet))
+   const a=x*d,b=y*d
+   if(Math.abs(a)>104||Math.abs(b)>75||wet<-.54)continue
+   const s=.24+1.6*r(t,12)**2
+   line(a-s,b+.5,a+s,b+.4,s,'#0d2f1baa')
+   for(let k=0;k<5;k++){
+    const u=a+s*(r(t,20+k)-.5)*2,v=b-s*(.4+r(t,30+k)*1.55)
+    line(u,b,u-.2,v,s*.53,'#34450c')
+    line(u-.2,v,u-.32,v-.4,s*.33,k%2?'#adb636':'#749021')
    }
+   if(j===0&&wet>-.27&&i%2===0)clumps.push([x*1.04,y*1.04,12+15*r(t,13),t])
+   if(j===2&&rear&&wet>.03&&r(t,14)<.45)clumps.push([a,b,8+12*r(t,15),t,true])
   }
+ }
+ for(const [x,y,s,t,tall] of clumps.sort((a,b)=>a[1]-b[1])){
+  if(tall){
+   const rise=s*1.12
+   c.save();c.translate(x,y)
+   c.globalAlpha=.23;c.scale(1,-.38)
+   c.drawImage(o.grove.image,-rise*.46,-rise,rise*.92,rise)
+   c.restore()
+   line(x-rise*.24,y,x+rise*.26,y+.55,1.1,'#10241199')
+   c.drawImage(o.grove.image,x-rise*.28,y-rise,rise*.56,rise)
+   c.drawImage(o.reeds.image,x-rise*.27,y-rise*.23,rise*.51,rise*.29)
+  }else{
+   const img=o.foliage[t%4].image
+   c.globalAlpha=.57
+   c.drawImage(img,x-s*.5,y-s*.51,s,s*.64)
+   if(t%3!==0)c.drawImage(o.reeds.image,x-s*.22,y-s*.32,s*.44,s*.38)
+   c.globalAlpha=1
+  }
+ }
+ // Palms rise out of the shrub layer, away from the causeway landings.
+ for(const [x,y,w] of [[-81,-24,34],[-60,-41,27],[56,-39,31],[74,18,35],[-45,52,25]]){
+  c.drawImage(o.palms[Number(x<0)].image,x-w*.63,y-w*.85,w*1.26,w*1.18)
  }
  // Raised garden beds separated by open channels, aligned with the quay.
  function gardens(x,y,angle,cols,rows){
@@ -220,12 +239,82 @@ function paintLagoon(c,o,w,h){
  dam(-36,18,-68,50);dam(39,12,87,35);dam(-38,-8,-96,-2)
  c.restore()
 }
-function paintMaterial(pen,o,w,h,rows){
+// Each bed is a stand of upright plants. Project roots onto the two parcel
+// axes, then sort them back to front. Never shear the crowns with the soil.
+function paintStand(c,o,w,h){
+ const {A,B,D,E,crop,material}=o
+ const {rand}=randomField(o.plantSeed)
+ const size={u:15,t:19,c:17,i:23}[crop]
+ const height={u:1.35,t:.91,c:.81,i:1.06}[crop]
+ const cols=Math.max(1,Math.round(Math.hypot(A,B)/(size*.61)))
+ const rows=Math.max(1,Math.round(Math.hypot(D,E)/(size*.58)))
+ const plants=[],spread=.67+.023*o.growth
+ for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+  const a=((i+.5+.55*(rand(i,j,2)-.5))/cols-.5)*spread
+  const b=((j+.5+.53*(rand(i,j,3)-.5))/rows-.5)*spread
+  // Break up parcel corners without leaving a small plot empty.
+  const edge=Math.hypot(a,b)
+  if(cols*rows>6&&edge>.39&&rand(i,j,8)<.44)continue
+  const x=A*a+D*b,y=B*a+E*b
+  const diameter=Math.min(w*.83,size)*(.69+.55*rand(i,j,4))*(.65+.036*o.growth)
+  const rise=diameter*height*(.88+.22*rand(i,j,5))
+  const foot=y+Math.min(h*.21,rise*.43)
+  plants.push({seed:rand(i,j,17),x,foot,d:diameter,rise:Math.min(rise,foot+h/2+5.7),flip:rand(i,j,6)<.45})
+ }
+ c.imageSmoothingQuality='high'
+ for(const {x,foot,d} of plants){
+  c.save();c.translate(x,foot);c.scale(d,d*.43)
+  const shade=c.createRadialGradient(0,0,.06,0,0,.79)
+  shade.addColorStop(0,'#181703d4');shade.addColorStop(.53,'#38270887');shade.addColorStop(1,'#49311900')
+  c.fillStyle=shade;c.fillRect(-.8,-.8,1.6,1.6);c.restore()
+ }
+ for(const {seed,x,foot,d,rise,flip} of plants.sort((a,b)=>a.foot-b.foot)){
+  c.save();c.translate(x,foot);if(flip)c.scale(-1,1)
+  c.transform(1,0,.25*(seed-.5),1,0,0)
+  c.drawImage(material.image,-d*.5,-rise,d,rise)
+  // The sun catches the bending leaf edges above the darker stems.
+  if(crop==='u'){
+   for(let k=0;k<7;k++){
+    const a=(k-3)/8,b=seed*31+k*2.4
+    const x=d*a*.65,y=-rise*(.51+.23*Math.cos(b))
+    c.beginPath();c.moveTo(x,-rise*.17)
+    c.quadraticCurveTo(x,y*.82,x+a*d*.19,y)
+    c.strokeStyle=k%2?'#47321380':'#efd27659';c.lineWidth=.43;c.stroke()
+    c.beginPath();c.moveTo(x+a*d*.19,y)
+    c.quadraticCurveTo(x+a*d*.47,y-rise*.32,x+a*d*.76,y-rise*.09)
+    c.strokeStyle=k%3?'#ced44d99':'#fff5ad81';c.lineWidth=.42;c.stroke()
+   }
+  }
+  // Scattered, shorter growth blends the exposed stems into the soil.
+  for(let j=0;j<12;j++){
+   const u=(rand(j,17,Math.floor(seed*65536))-.5)*d*1.21
+   const v=(rand(j,18,Math.floor(seed*65536))-.35)*d*.19
+   const a=(seed-.5)*.76+Math.sin(j)*.48
+   const h=d*(.055+.18*rand(j,19,Math.floor(seed*65536)))
+   c.beginPath();c.moveTo(u,v);c.lineTo(u+h*a,v-h)
+   c.lineWidth=.47+(j%3)*.19
+   c.strokeStyle=['#354312c7','#7a782aab','#968242a0','#252f0aca'][j%4];c.stroke()
+  }
+  c.restore()
+ }
+ if(o.slopes){
+  c.globalCompositeOperation='destination-out'
+  for(const [x,y,r] of o.slopes){
+   const fade=c.createRadialGradient(x,y,r*.52,x,y,r*1.12)
+   fade.addColorStop(0,'#000');fade.addColorStop(1,'#0000')
+   c.fillStyle=fade;c.fillRect(-w/2-5,-h/2-6,w+10,h+12)
+  }
+ }
+}
+function paintMaterial(pen,o,w,h){
  const {A,B,D,E,material}=o
  pen.save()
  pen.translate(w/2+5,h/2+6)
  if(o.kind==='lake'){
   paintLagoon(pen,o,w,h)
+ }else if(o.kind==='understory'){
+  pen.imageSmoothingQuality='high'
+  pen.drawImage(material.image,-w/2,-h/2,w,h)
  }else if(o.groundPatch){
   const glow=pen.createRadialGradient(0,0,0,0,0,w/2)
   glow.addColorStop(0,o.tint);glow.addColorStop(.58,o.tint+'55');glow.addColorStop(1,o.tint+'00')
@@ -237,49 +326,11 @@ function paintMaterial(pen,o,w,h,rows){
   fade.addColorStop(.34,'#fff');fade.addColorStop(1,'#fff0')
   pen.globalCompositeOperation='destination-in'
   pen.fillStyle=fade;pen.fillRect(-w/2,-h/2,w,h)
- }else if(o.stand){
-  const cane=o.stand==='reed'
-  if(cane){
-   pen.rotate((Math.abs(rows)-5)*.055)
-   if(rows>0)pen.scale(-1,1)
-  }
-  const rise=Math.min(6,h*(cane?.52:.32))
-  pen.shadowColor='#151707b0';pen.shadowBlur=3;pen.shadowOffsetY=2
-  pen.drawImage(material.image,-w*.54,-h*.5-rise,w*1.08,h+rise)
- }else if(o.slopes){
-  // Preserve the plants' silhouettes on long joined plots. Only the plot
-  // bearing follows the furrows. Cache the edge fade before road cutting.
-  pen.save()
-  pen.transform(1,.52*(B+E)/w,.52*(D-A)/h,1,0,0)
-  // A warm earth rim keeps adjacent cotton beds visually distinct.
-  pen.shadowColor='#462b14';pen.shadowBlur=2;pen.shadowOffsetY=3
-  // Fit the beds to the slope. Move away from the nearest uphill edge
-  // before cutting the road corridor through this cached plot.
-  const near=o.slopes.reduce((a,b)=>!a||Math.hypot(b[0],b[1])<Math.hypot(a[0],a[1])?b:a,null)
-  const phase=o.variant*2.41+A*.29+B*.17
-  const inset=.94+.07*Math.cos(phase)
-  if(near){
-   const d=Math.max(1,Math.hypot(near[0],near[1]))
-   pen.translate(-near[0]*w*.07/d,-near[1]*h*.06/d)
-  }
-  pen.rotate(.17*Math.sin(phase))
-  pen.drawImage(material.image,-w*.5*inset,-h*.59,w*inset,h*1.15)
-  pen.restore()
-  pen.globalCompositeOperation='destination-out'
-  for(const [x,y,r] of o.slopes){
-   const edge=pen.createRadialGradient(x,y,r*.51,x,y,r*1.15)
-   edge.addColorStop(0,'#000');edge.addColorStop(.55,'#0007');edge.addColorStop(1,'#0000')
-   pen.fillStyle=edge;pen.fillRect(-w/2-5,-h/2-6,w+10,h+12)
-  }
+ }else if(o.crop){
+  paintStand(pen,o,w,h)
  }else{
-  pen.transform(A+D,B+E,D-A,E-B,0,0)
-  if(rows){
-   // Reflect inside the parcel diamond to exchange its two planting axes.
-   pen.shadowColor='#221b0ed9';pen.shadowBlur=3;pen.shadowOffsetY=3
-   if(rows>0)pen.scale(-1,1)
-   pen.rotate((Math.abs(rows)-5)*.047)
-   pen.drawImage(material.image,-.48,-.56,.96,1.05)
-  }else pen.drawImage(material.image,-.49,-.54,.98,1.04)
+  pen.shadowColor='#17240796';pen.shadowBlur=3;pen.shadowOffsetY=2
+  pen.drawImage(material.image,-w*.54,-h*.67,w*1.08,h*1.17)
  }
  pen.restore()
 }

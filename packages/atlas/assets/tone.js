@@ -36,10 +36,32 @@ function calm(image,color,strength,crisp,canopy){
  }
  c.putImageData(frame,0,0);return tile
 }
+// The cutouts are used at very different sizes: prepare leaf lighting once,
+// before the small canopy copies are cached by the map renderer.
+function tintFlora(s){
+ const src=s.image,can=document.createElement('canvas')
+ can.width=src.width;can.height=src.height
+ const ctx=can.getContext('2d')
+ ctx.drawImage(src,0,0)
+ const data=ctx.getImageData(0,0,can.width,can.height),d=data.data
+ const cane=s.name==='flora-cane',palm=/-(pair|palm)$/.test(s.name)
+ for(let i=0;i<d.length;i+=4){
+  if(!d[i+3])continue
+  const v=(i>>2)/can.width/can.height
+  const light=clamp((d[i+1]-65)/155)
+  const k=(cane ? .62 : .86)+.46*light-.15*v
+  d[i]*=k*(cane ? .92 : 1)
+  d[i+1]*=k*(cane ? .89 : 1)
+  d[i+2]*=k*.87
+  if(!palm)d[i+3]*=smooth(clamp((1-v)*7))
+ }
+ ctx.putImageData(data,0,0);s.image=can
+}
 function toneNature(sprites){
  for(const s of sprites){
+  if(s.name.startsWith("flora-"))tintFlora(s)
   const tone=!s.type&&!s.use&&NATURE_TONES.find(([names])=>names.test(s.name))
   const canopy=/^nw-(jungle|yunga|palm)/.test(s.name) // тропики: свои тени кроны, резкость прежняя
-  if(tone)s.image=calm(s.image,tone[1],tone[2],canopy?1.18:1.32,canopy)
+  if(tone)s.image=calm(s.image,tone[1],tone[2],canopy?1.12:1.32,canopy)
  }
 }

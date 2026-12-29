@@ -37,16 +37,28 @@ function rockTile(o){
  pen.putImageData(pixels,0,0)
  c.globalCompositeOperation='source-atop'
  c.drawImage(mask,0,0,width,tile.height)
+ if(o.foothills&&o.sprite.name.startsWith('nw-red-')){
+  const {noise,rand}=randomField(Math.round(cx*381+cy*617))
+  for(let i=0;i<810;i++){
+   const a=rand(i,1),b=.23+.76*i/810
+   const band=b+.31*noise(a,b,.21,814)+.16*noise(a,b,.08,41)+.11*Math.abs(a-.5)
+   if(band<.47)continue
+   const size=width*(.018+.121*rand(i,3)**2)*clamp((band-.45)*2.6)
+   c.globalAlpha=.81*clamp((band-.46)*2.7)
+   c.drawImage(spriteAt(i%3?sprite['flora-scrub']:sprite['nw-yunga-'+(1+i%4)],size),a*width-size*.5,b*tile.height-size*.65,size,size*.78)
+  }
+  c.globalAlpha=1
+ }
  c.globalCompositeOperation='source-over'
  return rockTiles.put(key,tile)
 }
 // Draw foothill trees with their parent slope, before nearer ridges and water.
 function drawTreeline(o){
  const {zoom,dpr,K,world}=live;
+ if(o.foothills&&o.sprite.name.startsWith('nw-red-'))return
  if(o.foothills){
   // Follow the toe and each shoulder. Trees share the mountain layer so
   // passes, streams and fields can cut across the whole slope together.
-  const dry=o.sprite.name.startsWith('nw-red-')
   const [x,y]=o.anchor
   const h=o.w*o.sprite.image.height/o.sprite.image.width*o.h
   for(let i=0;i<19;i++){
@@ -54,10 +66,8 @@ function drawTreeline(o){
    const a=(i+.5)/19-.5
    const u=o.u+o.w*(a+.028*t),v=o.v-h*(.09+.085*f+.36*Math.abs(a))
    if(world.coast(u/S,v/(S*K))<.15||t<-.81)continue
-   // Broken belts of scrub at the dry end of the valley.
-   if(dry&&f<-.47)continue
-   const w=dry?S*(.12+.045*t+.053*f):S*(.195+.10*t+.09*Math.abs(a))
-   const img=spriteAt(sprite[dry&&f<.25?'nw-thorn-'+(1+i%2):'nw-yunga-'+(1+i%4)],w*zoom*dpr)
+   const w=S*(.195+.10*t+.09*Math.abs(a))
+   const img=spriteAt(sprite['nw-yunga-'+(1+i%4)],w*zoom*dpr)
    ctx.drawImage(shadow,u-.54*w,v-.23*w,w*1.18,.42*w)
    ctx.drawImage(illuminate(img,o.light*.94),u-w*.5,v-w*.75,w,w*.81)
   }
