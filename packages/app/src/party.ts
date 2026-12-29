@@ -9,6 +9,7 @@ import { seenOf } from './draft.ts';
 import { fitted } from './economyLimits.ts';
 import { filled } from './holdFill.ts';
 import { nextRhythm } from './rhythm.ts';
+import type { Told } from './told.ts';
 
 export interface Party {
   readonly game: Game;
@@ -26,6 +27,8 @@ export interface Party {
   readonly asleep: readonly string[];
   /** В каком порядке игрок ходил: имена отрядов, полков и кораблей, см. `rhythm.ts`. */
   readonly rhythm: readonly string[];
+  /** Что лист «Перед концом хода» уже говорил, см. `told.ts`. */
+  readonly told: Told;
   /** Цель науки и «Авто», см. `autoStudy.ts`; живут вместе с черновиком и после хода остаются. */
   readonly study: Study;
   /** Игрок сдался: партия окончена, ходить больше нельзя. */
@@ -56,7 +59,7 @@ export function findWorld(number: number): Found {
 export function begin({ number, made }: Found, me: PowerId): Party {
   if (!made.options.powers.includes(me)) throw new Error(`В мире ${number} нет державы ${me}`);
   const game = createGame(made.grid, made.options, made.seed);
-  return { game, me, world: number, events: [], draft: [], resting: [], asleep: firstAsleep(game, me), rhythm: [], study: NO_STUDY, resigned: false };
+  return { game, me, world: number, events: [], draft: [], resting: [], asleep: firstAsleep(game, me), rhythm: [], told: {}, study: NO_STUDY, resigned: false };
 }
 
 export const politics = (game: Game): PoliticsState => game.state.modules[POLITICS] as PoliticsState;
@@ -89,21 +92,23 @@ interface SaveRecord {
   /** В записях до 21.12.2026 его нет: тогда спят те, кто дома. */
   readonly asleep?: readonly string[];
   readonly rhythm?: readonly string[];
+  /** В записях до 29.12.2026 его нет. */
+  readonly told?: Told;
   /** В записях до 21.12.2026 его нет. */
   readonly study?: Study;
   /** В записях до 21.12.2026 его нет. */
   readonly resigned?: boolean;
 }
 
-/** Одна запись: сохранение движка, страна игрока, номер мира, события последнего хода, черновик, «Пусть стоит», спящие войска, порядок ходов, цель науки и «Авто», сдался ли игрок. */
+/** Одна запись: сохранение движка, страна игрока, номер мира, события последнего хода, черновик, «Пусть стоит», спящие войска, порядок ходов, сказанное листом конца хода, цель науки и «Авто», сдался ли игрок. */
 export const saveParty = (party: Party): string =>
-  JSON.stringify({ game: saveGame(party.game), me: party.me, world: party.world, events: party.events, draft: party.draft, resting: party.resting, asleep: party.asleep, rhythm: party.rhythm, study: party.study, resigned: party.resigned } satisfies SaveRecord);
+  JSON.stringify({ game: saveGame(party.game), me: party.me, world: party.world, events: party.events, draft: party.draft, resting: party.resting, asleep: party.asleep, rhythm: party.rhythm, told: party.told, study: party.study, resigned: party.resigned } satisfies SaveRecord);
 
 /** Бросает ошибку с причиной, если запись не читается или у движка другая версия сохранения. */
 export function loadParty(text: string): Party {
   const record = JSON.parse(text) as SaveRecord;
   const game = loadGame(record.game);
-  const party: Party = { game, me: record.me, world: record.world, events: record.events, draft: record.draft ?? [], resting: record.resting ?? [], asleep: record.asleep ?? homeForces(game, record.me), rhythm: record.rhythm ?? [], study: record.study ?? NO_STUDY, resigned: record.resigned ?? false };
+  const party: Party = { game, me: record.me, world: record.world, events: record.events, draft: record.draft ?? [], resting: record.resting ?? [], asleep: record.asleep ?? homeForces(game, record.me), rhythm: record.rhythm ?? [], told: record.told ?? {}, study: record.study ?? NO_STUDY, resigned: record.resigned ?? false };
   // Записи до 21.12.2026: план прошлого хода мог остаться больше склада.
   return { ...party, draft: fitted(seenOf(party), party.draft, party.me) };
 }

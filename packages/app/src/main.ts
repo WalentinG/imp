@@ -21,8 +21,8 @@ function play(party: Party, fresh = false): void {
   let now = party;
   app.replaceChildren(
     gameScreen(party, {
-      endTurn() {
-        now = endTurn(now);
+      endTurn(told) {
+        now = endTurn({ ...now, told });
         keep(shelf, now);
         for (const [name, delay] of turnSounds(now)) sound(name, delay);
         return now;

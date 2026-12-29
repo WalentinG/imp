@@ -31,6 +31,7 @@ import { play } from './soundPlayer.ts';
 import type { Sound } from './sounds.ts';
 import type { IdleSpot } from './idleSpots.ts';
 import { turnSheet } from './turnSheet.ts';
+import type { Told } from './told.ts';
 import { foodWindow } from './foodWindow.ts';
 import { battleFront } from './battleFront.ts';
 import { turnStart } from './turnStart.ts';
@@ -42,8 +43,8 @@ const placeOf = (name: string | undefined): Place => TABS.find((tab) => tab === 
 const TAB_SOUND: Readonly<Record<string, Sound>> = { Перевозка: 'waves', Хозяйство: 'factory', Рынок: 'market', Страны: 'seal' };
 
 export interface GameActions {
-  /** Считает ход и возвращает новую партию. */
-  endTurn(): Party;
+  /** Считает ход и возвращает новую партию; `told` — о чём лист «Перед концом хода» больше не говорит. */
+  endTurn(told: Told): Party;
   /** Записывает черновик приказов и возвращает партию с ним. */
   setDraft(draft: Draft): Party;
   /** Записывает цель науки и «Авто», а с ними, если дан, черновик; при «Авто» план наук строит бот. */
@@ -120,8 +121,8 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
   let idle = 0;
   /** Итог поверх карты: два каркаса разом не открыты. */
   const review = (): void => (open('Карта'), result.open(last));
-  // «Закончить ход» сперва открывает лист «Перед концом хода»: что упущено; ход кончает кнопка под ним. Нечего сказать — ход кончается сразу.
-  const finish = (): void => (open('Карта'), show(actions.endTurn()), turnStart(last, { front, result, look: card.look, draft: (next) => (show(actions.setDraft(next)), last), append: (node) => root.append(node) }));
+  // «Закончить ход» сперва открывает лист «Перед концом хода»: что упущено; ход кончает кнопка под ним. Нечего сказать нового — ход кончается сразу.
+  const finish = (told: Told): void => (open('Карта'), show(actions.endTurn(told)), turnStart(last, { front, result, look: card.look, draft: (next) => (show(actions.setDraft(next)), last), append: (node) => root.append(node) }));
   const sheet = turnSheet();
   /** Рисунок на листе ведёт туда, где это исправляют. */
   const fix = (to: IdleSpot['to']): void => {

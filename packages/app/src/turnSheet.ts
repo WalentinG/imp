@@ -1,5 +1,5 @@
 // Лист «Перед концом хода»: только то, что игрок упустил и ещё может исправить (`idleSpots.ts`), и отряды без приказа — рисунками пером с подписью; касание ведёт туда.
-// Лист тот же, что у донесений об угрозе (threat.css), дела на нём — plan.css. Всё при деле — листа нет: часы сразу кончают ход.
+// Лист тот же, что у донесений об угрозе (threat.css), дела на нём — plan.css. О чём уже сказано (`told.ts`), не повторяется; нового нет — листа нет: часы сразу кончают ход.
 import { el, fill } from './dom.ts';
 import { idleSpots, type IdleSpot } from './idleSpots.ts';
 import type { Party } from './party.ts';
@@ -8,17 +8,18 @@ import { seenOf } from './draft.ts';
 import { stalled } from './shortage.ts';
 import { autoPlan } from './autoStudy.ts';
 import { tally, type Waiter } from './waitList.ts';
+import { isNews, toldOf, type Told } from './told.ts';
 
-/** Что умеет лист: `go` — закончить ход, `fix` — туда, где простой исправляют. */
+/** Что умеет лист: `go` — закончить ход и запомнить, что простаивает, `fix` — туда, где простой исправляют. */
 export interface SheetActions {
   readonly waiters: readonly Waiter[];
-  go(): void;
+  go(told: Told): void;
   fix(to: IdleSpot['to']): void;
 }
 
 export interface TurnSheet {
   readonly root: HTMLElement;
-  /** Нечего сказать — лист не открывается, ход кончается сразу. */
+  /** Нечего сказать нового — лист не открывается, ход кончается сразу. */
   open(party: Party, act: SheetActions): void;
   close(): void;
 }
@@ -38,17 +39,20 @@ export function turnSheet(): TurnSheet {
     close,
     open(party, act) {
       const draft = party.study.auto ? autoPlan(party).draft : party.draft;
-      const spots = idleSpots({ ...party, draft });
+      const idle = idleSpots({ ...party, draft });
       const seen = seenOf(party);
       const { units } = seen.state.modules[CIVILIANS] as CiviliansState;
       // Отряду без материалов приказа не дать — на листе его нет.
-      const waiters = act.waiters.filter(({ id }) => !units.some((u) => u.id === id && stalled(seen, draft, u)));
+      const waiting = act.waiters.filter(({ id }) => !units.some((u) => u.id === id && stalled(seen, draft, u)));
+      const told = toldOf([...idle, ...waiting.map(({ id }) => ({ id }))]);
+      const spots = idle.filter((s) => isNews(s, party.told));
+      const waiters = waiting.filter(({ id }) => isNews({ id }, party.told));
       const deeds = [
         ...spots.map((s) => deed(s.pen, s.title, s.note, () => act.fix(s.to), s.id === 'threat')),
         ...(waiters.length ? [deed(waiters[0]!.pen, 'Ждут приказа', waiters.length > 3 ? `остановок: ${waiters.length}` : tally(waiters.map((w) => w.name)), () => waiters[0]!.go())] : []),
       ];
-      if (!deeds.length) return act.go();
-      const go = el('button', { type: 'button', className: 'et-go', textContent: 'Закончить ход', onclick: () => (close(), act.go()) });
+      if (!deeds.length) return act.go(told);
+      const go = el('button', { type: 'button', className: 'et-go', textContent: 'Закончить ход', onclick: () => (close(), act.go(told)) });
       fill(desk,
         el('div', { className: 'lt-pile' }, el('article', { className: 'lt-sheet' },
           el('p', { className: 'lt-date', textContent: `${party.game.state.year} год` }),
