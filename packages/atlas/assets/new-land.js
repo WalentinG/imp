@@ -55,9 +55,6 @@ function createLandscape(grid,sprites,S){
   if(theme.profiles)return sprites['nw-'+choice]
   return sprites['nw-'+theme.mountain+'-'+choice]
  }
- // Reuse silhouettes across groves. The shear pivots at the trunk, so the
- // anchor used for road clearance and the base of the shadow stay together.
- const palms=['pair','palm'].map((key,i)=>({...sprites['nw-palm-'+(i+1)],name:'flora-'+key,image:sprites['flora-'+key].image,anchor:[i ? .32 : .5,.97]}))
  const crowns=new Map(),stands=new Map()
  // Keep shadowed leaves green. Only light-catching clusters turn copper.
  function bloom(base){
@@ -72,7 +69,7 @@ function createLandscape(grid,sprites,S){
    if(!p[i+3])continue
    const flowers=smooth(clamp(.45+1.7*leafField.noise((i/4)%image.width,Math.floor(i/(4*image.width)),22,812)))
    const t=flowers*smooth(clamp((p[i+1]-78)/94))*clamp((p[i]-p[i+2])/64)
-   p[i]+=87*t;p[i+1]-=44*t;p[i+2]+=8*t
+   p[i]+=115*t;p[i+1]-=62*t;p[i+2]+=8*t
   }
   ctx.putImageData(frame,0,0)
   const result={...base,name,image}
@@ -251,9 +248,9 @@ function createLandscape(grid,sprites,S){
   const width=palm ? 1.04+.16*grove+.12*vigor:1.06+.17*vigor+.14*ridge
   let sprite=variedCrown(n,u,v,palm,tall)
   if(!sprite)return {sprite:original}
-  if(tall&&!palm&&noise(u,v,.74,868)>.23&&roll>.71)sprite=bloom(sprite)
+  if(tall&&!palm&&noise(u,v,.74,868)>.13&&roll>.62)sprite=bloom(sprite)
   const rim=1-.32*smooth(clamp(shore*2.2))-.21*(1-cover)-.14*slope
-  const height=palm ? 1.06+.18*rand(Math.round(o.x),Math.round(o.y),846):.77+.18*vigor+.14*ridge
+  const height=palm ? .98+.18*rand(Math.round(o.x),Math.round(o.y),846):.77+.18*vigor+.14*ridge
   return {sprite,h:o.ratio*height*(palm?1.04:1)*(tall?1-.14*clearing:1.03),w:S*rim*(tall?1-.23*clearing:.79-.25*clearing)*Math.min(palm?1.24:1.34,o.scale*width)}
  }
  function nature(o,original){
@@ -356,9 +353,8 @@ function createLandscape(grid,sprites,S){
   }
   c.globalAlpha=1
   if(seed===7||seed===1||seed===10){
-   const tree=palms[seed===7?0:1]
-   const h=128+34*r(0,23)
-   c.drawImage(tree.image,-h*tree.anchor[0]*.81,48-h,h*.81,h)
+   if(seed===7)frond(c,4,-33,44,116)
+   frond(c,seed,seed===7?21:0,48,151+31*r(0,23))
    c.drawImage(sprites["flora-scrub"].image,-36,13,76,54)
   }
   const mat={name:'valley-brush-'+grid.seed+'-'+seed,image}
