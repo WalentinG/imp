@@ -103,7 +103,7 @@ test('Й19: за область Нового Света штрафов А16, Э1
   assert.deepEqual([bonds(old.game), dip(old.game).standing['portugal|spain']], [{ alba: 45, aztec: 45, tupi: 45 }, 35]);
 });
 
-test('Й50: область Нового Света открывается целиком тому, кто её захватил или получил', () => {
+test('Й50: область Нового Света после захвата открывается целиком всем державам, соседняя — нет', () => {
   const blind = patch(inland(), 'civilians', { ...civ(inland()), seen: { [P]: [at(game0, 2, 1)], [S]: [] } });
   const closed = (game: Game, power: string, province: number): number => {
     const hidden = hiddenFrom(game.board, game.state.settings, civ(game), power);
@@ -111,8 +111,8 @@ test('Й50: область Нового Света открывается цел
   };
   const { game, events } = step(blind, [raid]);
   const size = (province: number): number => game.board.provinces.get(province)!.cells.length;
-  assert.deepEqual([closed(blind, P, 7), closed(game, P, 7), closed(game, S, 7), closed(game, P, 8)], [size(7) - 1, 0, size(7), size(8)]);
-  assert.ok(said(events, 'civilians/discovered').every((d) => d.power === P));
+  assert.deepEqual([closed(blind, P, 7), closed(game, P, 7), closed(blind, S, 7), closed(game, S, 7), closed(game, P, 8), closed(game, S, 8)], [size(7) - 1, 0, size(7), 0, size(8), size(8)]);
+  assert.deepEqual(said(events, 'civilians/discovered').map((d) => d.power).sort(), [P, S]);
 });
 
 test('Й50: кто бился за область и не взял, видит её город с гарнизоном', () => {

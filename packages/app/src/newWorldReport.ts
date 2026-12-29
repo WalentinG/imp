@@ -4,6 +4,7 @@ import type { Discovered } from '@imp/rules/modules/civilians';
 import { POLITICS, type PoliticsState } from '@imp/rules/modules/politics';
 import type { Line, Writer } from './turnReport.ts';
 import { realmsOf } from './tribes.ts';
+import { ownFinds } from './unknown.ts';
 import { powerName, word } from './words.ts';
 
 /** События о колониях: их видят все, кто знает племя. */
@@ -20,8 +21,10 @@ export const NEW_WORLD: Readonly<Record<string, readonly [rank: number, write: W
   'trade/profit': [4, (d) => ({ sign: 'money', text: `Прибыль с купленной земли: ${powerName(d.country)} — ${d.money}`, tab: 'Рынок' })],
 };
 
-/** Открытые за ход земли; найденная столица племени — отдельной строкой: с ней начинаются дела (Й14). */
-export function discoveries(seen: Game, { cells }: Discovered): Line[] {
+/** Открытые игроком за ход земли; найденная столица племени — отдельной строкой: с ней начинаются дела (Й14). */
+export function discoveries(seen: Game, me: string, discovered: Discovered): Line[] {
+  const cells = ownFinds(seen, me, discovered.cells);
+  if (!cells.length) return [];
   const { board, state } = seen;
   const found = cells.map((id) => board.cells[id]!);
   const land = found.filter((c) => !c.terrain?.water);

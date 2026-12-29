@@ -199,7 +199,7 @@ export function report(party: Party): Report {
     } else if (event.type === 'industry/produced' && d.power === me && crafts.length) {
       for (const { recipe, from, to } of crafts) lines.push({ rank: 1, tab: 'Хозяйство', sign: Object.keys(to)[0]!, from, goods: to, text: `${titled(word('recipe', recipe))}: ${bundleText(from)} → ${bundleText(to)}` });
     } else if (event.type === 'civilians/discovered') {
-      lines.push(...discoveries(seen, d as Discovered));
+      lines.push(...discoveries(seen, me, d as Discovered));
     } else if (event.type === 'politics/colonized') {
       lines.push({ rank: 0, sign: 'deed:colony', ...colonyLine(me, d as Colonized) });
     } else if (event.type === 'stock/plundered') {

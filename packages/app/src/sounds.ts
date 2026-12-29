@@ -5,6 +5,7 @@ import { CIVILIANS, type CiviliansState } from '@imp/rules/modules/civilians';
 import type { Draft } from './draft.ts';
 import { endingOf } from './ending.ts';
 import type { Party } from './party.ts';
+import { ownFinds } from './unknown.ts';
 
 export type Sound =
   | 'chop' | 'pick' | 'hoe' | 'hammer' | 'rail' | 'steps' | 'coins' | 'quill' | 'anvil'
@@ -55,7 +56,7 @@ export function turnSounds(party: Party): [Sound, number][] {
   const out: [Sound, number][] = [['seal', 0]];
   let at = 0.7;
   if (events.some(([t, d]) => (t === 'army/battle' && mine(d, 'attacker', 'defender')) || (t === 'navy/battle' && mine(d, 'seeker', 'found')))) out.push(['cannon', (at += 2) - 2]);
-  if (events.some(([t, d]) => t === 'civilians/discovered' && mine(d, 'power'))) out.push(['fanfare', (at += 2.4) - 2.4]);
+  if (events.some(([t, d]) => t === 'civilians/discovered' && mine(d, 'power') && ownFinds(party.game, party.me, d.cells as number[]).length)) out.push(['fanfare', (at += 2.4) - 2.4]);
   const ending = endingOf(party)?.kind;
   if (ending === 'won') out.push(['victory', at]);
   return out;

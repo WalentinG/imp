@@ -121,7 +121,7 @@ test('Й27: на клетке стоят отряды разных держав 
   assert.equal(reason(more, cmd('move', second.id, 4, 4)), null);
 });
 
-test('Й28: нельзя больше стоять — старатель возвращается домой; на захваченной земле гибнет', () => {
+test('Й28: нельзя больше стоять — старатель возвращается в столицу; на земле, которую захватил враг, гибнет', () => {
   const game = stand(charted(), { [EXPLORER]: [13, 10] });
   const joins = { power: 'spain', order: 'join', minor: 'alba' };
   const dip = game.state.modules.diplomacy as any;
@@ -131,9 +131,11 @@ test('Й28: нельзя больше стоять — старатель воз
   const back = said(peace.events, 'civilians/returned');
   assert.equal(back.length, 1);
   assert.deepEqual(back, [{ power: 'portugal', unit: EXPLORER, cell: unit(peace.game, EXPLORER)!.cell }]);
-  assert.equal(pol(peace.game).owners[game.board.cells[back[0]!.cell]!.province], 'portugal');
-  // Та же область взята силой: о присоединении события нет.
-  const taken = resolveTurn(patch(game, 'politics', { ...pol(game), owners: { ...pol(game).owners, 5: 'spain' } }), []);
+  assert.equal(back[0]!.cell, pol(game).capitals.portugal); // и если там уже стоят свои (Г2)
+  // Та же область взята силой: в мире с захватчиком — домой, в войне — гибель.
+  const grabbed = patch(game, 'politics', { ...pol(game), owners: { ...pol(game).owners, 5: 'spain' } });
+  assert.equal(unit(resolveTurn(grabbed, []).game, EXPLORER)!.cell, pol(game).capitals.portugal);
+  const taken = resolveTurn(patch(grabbed, 'diplomacy', { ...dip, wars: [['portugal', 'spain']] }), []);
   assert.deepEqual([unit(taken.game, EXPLORER), said(taken.events, 'civilians/died').length], [undefined, 1]);
   // Область стала ничьей — старатель остаётся.
   const { 5: _, ...owners } = pol(game).owners;

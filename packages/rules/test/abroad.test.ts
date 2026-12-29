@@ -92,7 +92,7 @@ test('Й27: стройка на клетке или участке идёт од
     }
 });
 
-test('Й28: посольства больше нет — отряды возвращаются домой, стройка брошена; при захвате области гибнут', () => {
+test('Й28: посольства больше нет — отряды возвращаются домой, стройка брошена; область захватил враг — гибнут', () => {
   const game = stand(welcome(), { [ENGINEER]: [1, 3], [BUILDER]: [13, 10] });
   const busy = turn(game, [cmd('port', ENGINEER)]);
   assert.equal(civ(busy).works.length, 1);
@@ -102,7 +102,11 @@ test('Й28: посольства больше нет — отряды возвр
   assert.deepEqual([civ(closed.game).works, civ(closed.game).ports.includes(at(game, 1, 3))], [[], false]);
   // Война с Альбой закрывает посольство в тот же ход (Ю7).
   assert.deepEqual(said(resolveTurn(game, [foe('alba')]).events, 'civilians/returned').map((r) => r.unit), [BUILDER]);
-  const taken = resolveTurn(patch(busy, 'politics', { ...pol(busy), owners: { ...pol(busy).owners, 5: 'spain' } }), []);
+  // Захватила держава, с которой мира не рвали, — домой, в столицу; воюющая — гибель.
+  const grabbed = patch(busy, 'politics', { ...pol(busy), owners: { ...pol(busy).owners, 5: 'spain' } });
+  const spared = resolveTurn(grabbed, []);
+  assert.deepEqual(said(spared.events, 'civilians/returned'), [{ power: 'portugal', unit: BUILDER, cell: pol(busy).capitals.portugal }]);
+  const taken = resolveTurn(patch(grabbed, 'diplomacy', { ...dip(grabbed), wars: [['portugal', 'spain']] }), []);
   assert.deepEqual(said(taken.events, 'civilians/died').map((d) => d.unit), [BUILDER]);
   assert.ok(unit(taken.game, ENGINEER));
 });

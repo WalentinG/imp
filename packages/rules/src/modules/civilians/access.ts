@@ -4,11 +4,10 @@ import type { DeepReadonly, GameEvent, PowerId } from '../../core/index.ts';
 import type { Board, CellId } from '../../board/index.ts';
 import type { UnitKind } from '../../content/index.ts';
 import type { Settings } from '../../engine/index.ts';
-import { missionOf, type DiplomacyState } from '../diplomacy/api.ts';
-import { hostOf, ownerOf, playing, type Annexed, type PoliticsState } from '../politics/api.ts';
+import { atWar, missionOf, type DiplomacyState } from '../diplomacy/api.ts';
+import { capitalOf, hostOf, ownerOf, playing, type Annexed, type PoliticsState } from '../politics/api.ts';
 import type { CiviliansState, Returned } from './api.ts';
 import { hiddenFrom } from './hidden.ts';
-import { freePlaces } from './hire.ts';
 
 /** На что смотрят правила о земле. */
 export interface Land {
@@ -36,9 +35,9 @@ export function offLimits(land: Land, power: PowerId, kind: UnitKind, cell: Cell
   return land.board.cells[cell]!.terrain!.water ? 'море' : barred(land, power, kind, cell);
 }
 
-/** Г5, Й28: отряды, которым больше нельзя стоять, где стоят. На захваченной земле гибнут, с остальной возвращаются домой, как купленные (О4); места дома нет — тоже гибнут. Меняет `state`. */
+/** Г5, Й28: отряды, которым больше нельзя стоять, где стоят. Землю захватила держава, с которой их держава воюет, — гибнут; иначе возвращаются в свою столицу. Меняет `state`. */
 export function evict({ state, ...land }: Land & { readonly state: CiviliansState }, events: readonly GameEvent[]): GameEvent[] {
-  const { board, settings, politics } = land;
+  const { board, settings, politics, diplomacy } = land;
   const out: GameEvent[] = [];
   const alive = playing(board, settings, politics);
   const annexed = events.filter((e) => e.type === 'politics/annexed').map((e) => e.data as Annexed);
@@ -47,8 +46,8 @@ export function evict({ state, ...land }: Land & { readonly state: CiviliansStat
     const plays = alive.includes(power);
     if (plays && !barred({ ...land, state }, power, kind, cell)) continue;
     const owner = ownerOf(board, politics, cell);
-    const peaceful = owner === null || !settings.powers.includes(owner) || annexed.some((a) => a.power === owner && a.provinces.includes(board.cells[cell]!.province));
-    const home = plays && peaceful ? freePlaces(board, politics, state, power)[0] : undefined;
+    const peaceful = owner === null || !settings.powers.includes(owner) || !atWar(diplomacy, power, owner) || annexed.some((a) => a.power === owner && a.provinces.includes(board.cells[cell]!.province));
+    const home = plays && peaceful ? capitalOf(politics, power) : undefined;
     state.works = state.works.filter((w) => w.unit !== id);
     if (home === undefined) {
       state.units = state.units.filter((u) => u !== unit);

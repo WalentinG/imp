@@ -10,7 +10,7 @@ import type { Party } from './party.ts';
 import { provinceName } from './places.ts';
 import { gives } from './techText.ts';
 import { realmsOf } from './tribes.ts';
-import { knowledge } from './unknown.ts';
+import { knowledge, ownFinds } from './unknown.ts';
 import { powerName, word } from './words.ts';
 
 export interface News {
@@ -82,7 +82,7 @@ export function gazetteOf(party: Party): Gazette | null {
       home.push({ kind: 'ore', sign: d.found, sides: [], mine: true, head: `Найдено впервые: ${word('good', d.found)}`, text: `Исследователь вернулся с образцами${province ? `: ${provinceName(seen, me, province)}` : ''}.` });
     }
     if (event.type === 'civilians/discovered' && d.power === me) {
-      const { cells } = event.data as Discovered;
+      const cells = ownFinds(seen, me, (event.data as Discovered).cells);
       const { capitals } = seen.state.modules[POLITICS] as PoliticsState;
       const { tribes, colonies } = realmsOf(seen);
       for (const tribe of [...tribes, ...colonies.map((c) => c.tribe)].filter((t) => cells.includes(capitals[t]!))) home.push({ kind: 'land', sign: 'capital', sides: [], mine: true, head: `Новый народ: ${name(tribe)}`, text: 'Мореходы нашли их столицу за океаном.' });

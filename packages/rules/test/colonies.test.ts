@@ -119,12 +119,12 @@ test('Й42: чужие покупки в колонии пропадают, по
   assert.deepEqual(civ(step(next).game).lots, { [mine]: P });
 });
 
-test('Й50: колония открывается хозяину целиком', () => {
+test('Й50: колония открывается целиком всем державам', () => {
   const game = ready();
   const blind = patch(game, 'civilians', { ...civ(game), seen: { [P]: [at(game, 4, 4)], [S]: [] } });
   const closed = (g: Game, power: string): number => [6, 7].flatMap((p) => g.board.provinces.get(p)!.cells).filter((c) => hiddenFrom(g.board, g.state.settings, civ(g), power).has(c)).length;
   const next = step(blind, [join]).game;
-  assert.deepEqual([closed(blind, P) > 0, closed(next, P), closed(next, S) > 0], [true, 0, true]);
+  assert.deepEqual([closed(blind, P) > 0, closed(blind, S) > 0, closed(next, P), closed(next, S)], [true, true, 0, 0]);
 });
 
 test('board 6: colonies — племя и хозяин, видно тому, кто открыл хоть клетку; операция colony ставит и снимает', () => {

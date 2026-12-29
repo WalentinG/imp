@@ -2,7 +2,7 @@
 import type { Game, GameEvent, PowerId } from '@imp/rules';
 import { cellAt, type CellId } from '@imp/rules/board';
 import { hiddenFrom, type Discovered } from '@imp/rules/modules/civilians';
-import { POLITICS, newWorld, tribesOnMap, type PoliticsSettings } from '@imp/rules/modules/politics';
+import { POLITICS, newWorld, rulerOf, tribesOnMap, type PoliticsState, type PoliticsSettings } from '@imp/rules/modules/politics';
 import { civilians } from './cellInfo.ts';
 import { seenOf } from './draft.ts';
 import { isMine } from './events.ts';
@@ -10,6 +10,15 @@ import type { Party } from './party.ts';
 import { powerName } from './words.ts';
 
 export const hiddenCells = (seen: Game, me: PowerId): ReadonlySet<CellId> => hiddenFrom(seen.board, seen.state.settings, civilians(seen), me);
+
+/** Что из открытого за ход игрок нашёл сам: землю чужой державы и её колонии открыл всем захват (Й50). */
+export function ownFinds(seen: Game, me: PowerId, cells: readonly CellId[]): CellId[] {
+  const politics = seen.state.modules[POLITICS] as PoliticsState;
+  return cells.filter((id) => {
+    const ruler = rulerOf(politics, seen.board.cells[id]!.province);
+    return ruler === null || ruler === me || !seen.state.settings.powers.includes(ruler);
+  });
+}
 
 /**
  * Можно ли коснуться этой клетки, выбирая цель приказа. Закрытая годится, только если она подсвечена:
@@ -27,12 +36,13 @@ export interface Knowledge {
   secret(event: GameEvent): boolean;
 }
 
-/** Что игрок знал, когда шёл последний ход: открытое в конце этого хода ещё не в счёт. */
+/** Что игрок знал, когда шёл последний ход: открытое в конце этого хода ещё не в счёт, а о захвате, который открыл область всем, слышно сразу. */
 export function knowledge(party: Party): Knowledge {
   const { me } = party;
-  const { board, state } = seenOf(party);
-  const hidden = new Set(hiddenCells(seenOf(party), me));
-  for (const { type, data } of party.events) if (type === 'civilians/discovered' && (data as Discovered).power === me) for (const cell of (data as Discovered).cells) hidden.add(cell);
+  const seen = seenOf(party);
+  const { board, state } = seen;
+  const hidden = new Set(hiddenCells(seen, me));
+  for (const { type, data } of party.events) if (type === 'civilians/discovered' && (data as Discovered).power === me) for (const cell of ownFinds(seen, me, (data as Discovered).cells)) hidden.add(cell);
   const overseas = newWorld(state.settings);
   const open = (province: number): boolean => !overseas.has(province) || board.provinces.get(province)!.cells.some((cell) => !hidden.has(cell));
   const { tribes = {} } = (state.settings.modules[POLITICS] ?? {}) as PoliticsSettings;

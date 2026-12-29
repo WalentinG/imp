@@ -32,7 +32,7 @@ test('Звуки: у приказа свой звук, снятый приказ
 
 test('Звуки: конец хода — печать; свой бой — пушки, открытые земли — горн, сдача молчит', () => {
   const battle = { type: 'army/battle', data: { attacker: 'spain', defender: ME } };
-  const found = { type: 'civilians/discovered', data: { power: ME, cells: [] } };
+  const found = { type: 'civilians/discovered', data: { power: ME, cells: [0] } };
   const other = { type: 'army/battle', data: { attacker: 'spain', defender: 'france' } };
   assert.deepEqual(turnSounds({ ...party, events: [other] }).map(([s]) => s), ['seal']);
   assert.deepEqual(turnSounds({ ...party, events: [battle, found] }).map(([s]) => s), ['seal', 'cannon', 'fanfare']);

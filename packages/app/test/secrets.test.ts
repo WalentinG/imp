@@ -124,6 +124,20 @@ test('Новый Свет: итог хода молчит о незнакомы�
   ]);
 });
 
+test('Новый Свет: чужой захват открыл область всем — итог говорит о захвате, а не о своём открытии (Й50)', () => {
+  const at = cell(found, CAPITAL);
+  const { game } = found;
+  const politics = game.state.modules.politics as { owners: Record<number, string> };
+  const modules = { ...game.state.modules, politics: { ...politics, owners: { ...politics.owners, [at.province]: 'spain' } } };
+  const events: GameEvent[] = [
+    { type: 'politics/captured', data: { power: 'spain', from: 'inca', province: at.province } },
+    { type: 'civilians/discovered', data: { power: ME, cells: [...game.board.provinces.get(at.province)!.cells] } },
+  ];
+  const texts = report({ ...found, game: { ...game, state: { ...game.state, modules } }, events }).lines.map((line) => line.text);
+  assert.equal(texts.length, 1);
+  assert.match(texts[0]!, /взята: Испания/);
+});
+
 test('Новый Свет: область, открытая с краю, не называет свой город и не ведёт к нему', () => {
   const seen = seenOf(found);
   const [known, edge] = [cell(found, CAPITAL).province, cell(found, CAPITAL).province + 1];
