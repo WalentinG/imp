@@ -17,6 +17,7 @@ import { forceCard } from './forceCard.ts';
 import { disbandForce } from './forceDisband.ts';
 import { forceBook } from './forceWindow.ts';
 import { regimentHealth, shipHealth } from './forceHealth.ts';
+import { newcomers } from './forceSleep.ts';
 import { forceStops, waitingAt, type Stop } from './forceQueue.ts';
 import { braved, byZone, forceOrderOf, forcesAt, putForce, whole, type Key, type Point } from './forceOrders.ts';
 import { figure, titled } from './economyParts.ts';
@@ -572,17 +573,19 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     show(now) {
       const turned = started && now.game !== party.game;
       const fresh = !started || turned;
+      const born = turned ? newcomers(party.game, now.game, now.me) : new Set<string>();
       started = true;
       party = now;
       seen = seenOf(now);
       resting = new Set(now.resting);
       asleep = new Set(now.asleep);
       if (!fresh) return render();
-      // Новый ход: первый ждущий уже выбран, как в оригинале; карта сразу на нём.
+      // Новый ход: первый ждущий уже выбран, как в оригинале; карта сразу на нём. Только что нанятый — раньше всех.
       stops = forceStops(now.game, now.me);
       [picked, armed, question] = [null, false, null];
       const list = ready();
-      const start = everyone().find(({ id }) => list.includes(id));
+      const able = everyone().filter(({ id }) => list.includes(id));
+      const start = able.find(({ names }) => names.some((name) => born.has(name))) ?? able[0];
       if (start) start.go(turned ? 'centre' : 'near');
       else choose(undefined);
     },

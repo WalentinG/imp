@@ -74,7 +74,7 @@ export function endTurn(party: Party, given: readonly Order[] = party.draft): Pa
   const all = [...orders, ...others.flatMap((p) => bot(seenBy(game, p), p, cast[p]))];
   const result = resolveTurn(game, all);
   if (result.status !== 'done') throw new Error(`Ход ${game.state.turn} ждёт ответов, а экрана для вопросов ещё нет`);
-  const next: Party = { ...party, game: result.game, events: result.events, draft: [], resting: [], asleep: nextAsleep(result.game, me, party.asleep, orders), rhythm: nextRhythm(party, orders) };
+  const next: Party = { ...party, game: result.game, events: result.events, draft: [], resting: [], asleep: nextAsleep(game, result.game, me, party.asleep, orders), rhythm: nextRhythm(party, orders) };
   // План производства прошлого хода может не влезть в новый склад: шкалы сразу без минуса. Свободные трюмы добирают ждущий груз.
   const seen = seenOf(next);
   return studied({ ...next, draft: filled(seen, fitted(seen, [], me), me) }, party.study);

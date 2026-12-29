@@ -7,7 +7,7 @@ import { borders } from '@imp/rules/board';
 import { capitalOf, rulerOf } from '@imp/rules/modules/politics';
 import { march, putForce } from '../src/forceOrders.ts';
 import { forceStops, waitingAt } from '../src/forceQueue.ts';
-import { homeForces } from '../src/forceSleep.ts';
+import { homeForces, newcomers, nextAsleep } from '../src/forceSleep.ts';
 import { begin, endTurn, loadParty, politics, saveParty, type Party } from '../src/party.ts';
 import { civilians } from '../src/cellInfo.ts';
 import { sleeping, waiting } from '../src/unitOrders.ts';
@@ -43,6 +43,21 @@ test('Сон войск: в первый ход спят только полки
   assert.ok(fleet.every((id) => waits.includes(id)));
   const second = endTurn(first, []);
   assert.ok(ships(second).every((id) => second.asleep.includes(id)));
+});
+
+test('Просьба автора: новый полк или корабль в свой первый ход не спит и ждёт приказа; простоял ход дома — уснул', () => {
+  const now = start();
+  const [ship, regiment] = [ships(now)[0]!, home[0]!];
+  const { modules } = now.game.state;
+  const [army, navy] = [modules[ARMY] as ArmyState, modules[NAVY] as NavyState];
+  const was = { ...now.game, state: { ...now.game.state, modules: { ...modules, [ARMY]: { ...army, regiments: army.regiments.filter((r) => r.id !== regiment) }, [NAVY]: { ...navy, ships: navy.ships.filter((s) => s.id !== ship) } } } };
+  assert.deepEqual([...newcomers(was, now.game, ME)].sort(), [regiment, ship].sort());
+  const asleep = nextAsleep(was, now.game, ME, [], []);
+  assert.deepEqual([...asleep].sort(), homeForces(now.game, ME).filter((id) => id !== ship && id !== regiment).sort());
+  const waits = forceStops(now.game, ME).flatMap((s) => waitingAt(s, [], new Set(asleep)));
+  assert.ok(waits.includes(ship) && waits.includes(regiment));
+  const later = nextAsleep(now.game, now.game, ME, asleep, []);
+  assert.ok(later.includes(ship) && later.includes(regiment));
 });
 
 test('Сон войск: спящих очередь не предлагает, и сон держится из хода в ход, пока не дан приказ', () => {
