@@ -37,7 +37,7 @@ test('Й43: атаковать колонию можно, только воюя 
   assert.equal(why(war, land), 'принят');
   const { game, events } = step(step(war, [land]).game, [assault(7, 8)]);
   const [fight] = said(events, 'army/battle');
-  assert.deepEqual([fight.attacker, fight.defender, fight.won], [S, P, true]);
+  assert.deepEqual([fight.attacker, fight.defender, fight.won, fight.landing], [S, P, true, true]); // Ч45: вся армия — с моря
   assert.deepEqual([pol(game).owners[7], pol(game).owners[6], pol(game).colonies, civ(game).lots], [S, 'aztec', { aztec: P }, {}]);
   // Штраф — только у племён (Й19); слова держава не нарушала (Й18).
   assert.deepEqual([dip(game).relations[S], said(events, 'diplomacy/breach')], [{ alba: 40, tupi: 35 }, []]);

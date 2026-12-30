@@ -95,7 +95,7 @@ export const GUNS = Object.freeze({
 export type GunKind = keyof typeof GUNS;
 /** Ч7: дистанции раундов под стенами и в поле [Н]. */
 export const SIEGE_ROUNDS: readonly number[] = [13, 11, 9, 7, 5, 3, 1, 1, 1, 1];
-export const FIELD_ROUNDS: readonly number[] = [6, 3, 1, 1, 1, 1, 1, 1];
+export const FIELD_ROUNDS: readonly number[] = [6, 4, 2, 1, 1, 1, 1, 1];
 /** Ч17: разброс удара в процентах; один удар из `odds` слабый и один меткий, их сила — тоже в процентах [Н]. */
 export const LUCK = Object.freeze({ spread: 30, odds: 10, weak: 50, strong: 150 });
 /** Ч23: потери полка, который разбили совсем, но которому было куда уйти [Н]. */
@@ -108,5 +108,5 @@ export const STORMERS: readonly Arm[] = ['lightInfantry', 'lineInfantry', 'heavy
 export const WALL = 100;
 /** Ч27: дальше какой дистанции пушки форта бьют вполсилы и дальше какой защитники бьют только по полкам с огнём [Н]. */
 export const FAR = Object.freeze({ half: 5, picky: 3 });
-/** Ч28: во сколько раз сильнее тяжёлая артиллерия атакующего бьёт по пушкам форта и по стене [Н]. */
+/** Ч28: во сколько раз сильнее артиллерия атакующего бьёт по пушкам форта и по стене [Н]. */
 export const BREACH = 2;

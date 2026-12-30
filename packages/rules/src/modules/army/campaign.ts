@@ -15,6 +15,7 @@ import { isBroken, medalsOf, type ArmyState, type Battle, type Captured, type Di
 import { battle, type BattleResult } from './battle.ts';
 import { diceOf } from './luck.ts';
 import type { Move } from './march.ts';
+import { fieldOf } from './ground.ts';
 import { escaped, hopelessAttack, hopelessDefence, refugeIn } from './retreat.ts';
 
 /** Ч3: все полки державы, идущие в одну область. */
@@ -84,15 +85,16 @@ export function campaign(ctx: PhaseCtx<ArmyState>, start: readonly Regiment[], a
     // Ч22: страны и племена свою землю не бросают, столицу — никто.
     const mayLeave = (): boolean => defender !== null && powers.includes(defender) && ctx.board.cells[capitalOf(politics, owner!)]!.province !== to
       && theirs.some((r) => !isBroken(r)) && refuge.find(to, theirs).size === theirs.length;
-    const withdrew = hopelessAttack(ours, theirs, fort, guns) ? 'attacker' : mayLeave() && hopelessDefence(ours, theirs, fort, guns) ? 'defender' : null;
-    const { won, rounds, losses, silenced, bloody, fell } = withdrew === 'attacker' ? standoff(ours, theirs) : clash(ours, theirs, withdrew === 'defender', (enemy) => battle(ours, enemy, fort, guns, roll));
+    const field = fieldOf(ctx.board, to, ours); // Ч44, Ч45
+    const withdrew = hopelessAttack(ours, theirs, fort, guns, field) ? 'attacker' : mayLeave() && hopelessDefence(ours, theirs, fort, guns, field) ? 'defender' : null;
+    const { won, rounds, losses, silenced, bloody, fell } = withdrew === 'attacker' ? standoff(ours, theirs) : clash(ours, theirs, withdrew === 'defender', (enemy) => battle(ours, enemy, fort, guns, roll, field));
     forts.set(to, silenced ? fort - 1 : fort); // Ч21
     const after = new Map(losses.map((l) => [l.regiment, l.to]));
     // Ш13: победил ли полк; бескровный бой не считается.
     const reward = (r: Regiment): number => (bloody ? (names.has(r.id) === won ? MEDALS.won : MEDALS.lost) : 0);
     const before = new Map(regiments.map((r) => [r.id, r]));
     regiments = regiments.map((r) => (after.has(r.id) ? { ...r, losses: after.get(r.id)!, points: r.points + reward(r) } : r));
-    events.push({ type: 'army/battle', data: { province: to, from, attacker: power, defender, won, rounds, losses, fort: { from: fort, to: forts.get(to)! }, ...(fell && { fell }), luck, ...(withdrew && { withdrew }) } satisfies Battle });
+    events.push({ type: 'army/battle', data: { province: to, from, attacker: power, defender, won, rounds, losses, fort: { from: fort, to: forts.get(to)! }, ...(fell && { fell }), ...(!fort && field.ground && { ground: field.ground }), ...(field.landing && { landing: true as const }), luck, ...(withdrew && { withdrew }) } satisfies Battle });
     if (won) {
       regiments = regiments.map((r) => (names.has(r.id) ? escaped(r) : r)); // Ч23: поле за ними
       // Ч19, Ч24: защитник уходит в свою область или на корабли; некуда — гибнет.

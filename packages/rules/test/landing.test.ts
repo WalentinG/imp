@@ -116,6 +116,7 @@ test('Щ47: десант и пришедшие по суше — одна арм
   };
   const won = step(start([...knights(1, 4), ...knights(1, 3), [F, 'levies', 6]]), [hit(6, ...names(1, 1)), hit(6, ...names(2, 2))]);
   assert.deepEqual([said(won.events, 'army/battle').map((b) => [b.won, b.losses.length]), homes(won.game)], [[[true, 3]], [6, 6]]);
+  assert.equal(said(won.events, 'army/battle')[0].landing, undefined); // Ч45: один полк пришёл по суше — это не высадка
   // Отбиты: лучника разбила пушка форта; разбитый тоже возвращается (Ч20), ополчение — за море.
   const walled = patch(start([[E, 'bowmen', 4], [E, 'levies', 3]]), 'civilians', civ(islandsGame));
   const lost = step(walled, [hit(6, 'england-bowmen-1', 'england-levies-1')]);

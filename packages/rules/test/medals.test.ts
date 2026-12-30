@@ -14,13 +14,13 @@ const points = (game: Game): Record<string, number> => Object.fromEntries(arm(ga
 test('Ш13: за победу 5 очков, за поражение 3, каждые 15 — медаль, до четырёх; бескровный бой не считается', () => {
   assert.deepEqual([0, 14, 15, 29, 30, 45, 60, 99].map(medalsOf), [0, 0, 1, 1, 2, 3, 4, 4]);
   // Победа атакующего: третья, и с ней медаль. Защитник бежал (Ч19) с очками за поражение.
-  const won = resolveTurn(front([[P, 'knights', 2, 0, 10], [P, 'knights', 2], [S, 'pikemen', 3], [S, 'pikemen', 3]]), [hit(3, 'portugal-knights-1', 'portugal-knights-2')]);
-  assert.deepEqual(points(won.game), { 'portugal-knights-1': 15, 'portugal-knights-2': 5, 'spain-pikemen-1': 3, 'spain-pikemen-2': 3 });
+  const won = resolveTurn(front([[P, 'knights', 2, 0, 10], [P, 'knights', 2], [S, 'arquebusiers', 3], [S, 'arquebusiers', 3]]), [hit(3, 'portugal-knights-1', 'portugal-knights-2')]);
+  assert.deepEqual(points(won.game), { 'portugal-knights-1': 15, 'portugal-knights-2': 5, 'spain-arquebusiers-1': 3, 'spain-arquebusiers-2': 3 });
   assert.deepEqual(said(won.events, 'army/medal'), [{ power: P, regiment: 'portugal-knights-1', medals: 1 }]);
   // Атака отбита: атакующий разбит и вернулся домой (Ч20), защитник победил.
-  const held = resolveTurn(front([[P, 'knights', 2, 0, 12], [S, 'pikemen', 3, 0, 56]]), [hit(3, 'portugal-knights-1')]);
+  const held = resolveTurn(front([[P, 'arquebusiers', 2, 0, 12], [S, 'pikemen', 3, 0, 56]]), [hit(3, 'portugal-arquebusiers-1')]);
   assert.equal(said(held.events, 'army/battle')[0].won, false);
-  assert.deepEqual(points(held.game), { 'portugal-knights-1': 15, 'spain-pikemen-1': 61 });
+  assert.deepEqual(points(held.game), { 'portugal-arquebusiers-1': 15, 'spain-pikemen-1': 61 });
   assert.deepEqual(said(held.events, 'army/medal').at(-1), { power: S, regiment: 'spain-pikemen-1', medals: 4 });
   // Никто не взял верх — это поражение атакующего; пятое по счёту даёт медаль.
   const equal = resolveTurn(front([[P, 'pikemen', 2, 0, 12], [S, 'pikemen', 3]]), [hit(3, 'portugal-pikemen-1')]);
@@ -41,9 +41,9 @@ test('Ш14: медаль даёт +10% к удару и замедляет по�
   const pike = (id: string, medals: number, losses = 0): Fighter => ({ id, kind: 'pikemen', losses, points: medals * 15 });
   const blow = (medals: number): number => 20 + 2 * medals;
   for (const m of [0, 1, 2, 3, 4]) {
-    // Одного удара хватает ровно до этих потерь: при них бой кончается на первой рукопашной.
-    assert.equal(battle([pike('a', m)], [pike('b', 0, 50 - blow(m))], 0).rounds, 3);
-    if (m < 4) assert.ok(battle([pike('a', m)], [pike('b', 0, 50 - blow(m) - 1)], 0).rounds > 3);
+    // Одного удара хватает ровно до этих потерь: при них бой кончается на первой рукопашной, в четвёртом раунде.
+    assert.equal(battle([pike('a', m)], [pike('b', 0, 50 - blow(m))], 0).rounds, 4);
+    if (m < 4) assert.ok(battle([pike('a', m)], [pike('b', 0, 50 - blow(m) - 1)], 0).rounds > 4);
   }
   // Разбитый с четырьмя медалями — 100 потерь: в области 8, одной среди чужих, бежать некуда, и он погиб.
   const post = front([[P, 'pikemen', 8, 99, 60], [S, 'knights', 3]]);

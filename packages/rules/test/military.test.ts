@@ -93,7 +93,7 @@ test('таблица раздела 12: сколько полков на как�
     [2, 'royal', { horseArtillery: 3, calivermen: 2 }, true], [2, 'heavy', { lightArtillery: 3, calivermen: 4 }, true], [2, 'heavy', { horseArtillery: 6, skirmishers: 2 }, true],
     [2, 'siege', { fieldArtillery: 3, skirmishers: 2 }, true], [2, 'siege', { lightArtillery: 6, skirmishers: 2 }, true],
     [3, 'royal', { horseArtillery: 5, calivermen: 3 }, true], [3, 'heavy', { horseArtillery: 8, calivermen: 6 }, true], [3, 'heavy', { lightArtillery: 4, skirmishers: 3 }, true],
-    [3, 'siege', { lightArtillery: 8, skirmishers: 3 }, true], [3, 'siege', { fieldArtillery: 4, skirmishers: 3 }, true], [3, 'siege', { fieldArtillery: 2, skirmishers: 2 }, false],
+    [3, 'siege', { lightArtillery: 8, skirmishers: 3 }, true], [3, 'siege', { fieldArtillery: 4, skirmishers: 3 }, true], [3, 'siege', { fieldArtillery: 1, skirmishers: 1 }, false],
     // Без прикрытия одна конная артиллерия форт не берёт, две берут: издали пушка бьёт вполсилы (Ч27).
     [1, 'royal', { horseArtillery: 1 }, false], [1, 'royal', { horseArtillery: 2 }, true],
   ];

@@ -5,10 +5,12 @@ import type { DeepReadonly, PowerId } from '../../core/index.ts';
 import { ATTACK_PRICE, CHEAP_ATTACKS, MEDALS, eraOf, type RegimentKind } from '../../content/index.ts';
 import type { Tally } from '../industry/api.ts';
 import { cheapAttacks, type TechnologyState } from '../technology/api.ts';
-import type { Fell } from './battle.ts';
+import type { Fell, Field } from './battle.ts';
 
 /** Бой той же функцией, что в движке: без `roll` — средний исход, с `diceOf(new Rng(…))` — один из возможных (Ч17). */
-export { battle, type BattleResult, type Fell, type Fighter, type Roll } from './battle.ts';
+export { battle, type BattleResult, type Fell, type Field, type Fighter, type Roll } from './battle.ts';
+/** Ч44, Ч45: земля области и высадка для боя за неё. */
+export { fieldOf, groundOf } from './ground.ts';
 export { diceOf } from './luck.ts';
 /** Ч22: уйдёт ли армия без боя, увидев такую защиту. */
 export { hopelessAttack } from './retreat.ts';
@@ -120,6 +122,9 @@ export interface Battle {
   readonly fort: { readonly from: number; readonly to: number };
   /** Как форт потерял уровень: пролом стены (Ч26), штурм (Ч25) или огонь по пушкам. В записях до 30.12.2026 и если уровень цел — поля нет. */
   readonly fell?: Fell;
+  /** Ч44, Ч45: земля, если она не открытая и форта нет, и высадка с моря. В записях до 30.12.2026 полей нет. */
+  readonly ground?: NonNullable<Field['ground']>;
+  readonly landing?: true;
   /** В записях до 26.12.2026 его нет. */
   readonly luck?: Luck;
   /** Ч22: чьи полки ушли без боя; их потери в `losses` прежние. Поля нет — бились обе стороны. */

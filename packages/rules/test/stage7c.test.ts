@@ -1,4 +1,4 @@
-// Приёмка частей 7в и 7г: шесть ботов-воинов, 150 ходов, партии 1, 2 и 9 («Свод правил — армия и бой», раздел 11).
+// Приёмка частей 7в и 7г: шесть ботов-воинов, 150 ходов, партии 1, 2 и 7 («Свод правил — армия и бой», раздел 11).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { loadGame, saveGame, type GameEvent } from '../src/index.ts';

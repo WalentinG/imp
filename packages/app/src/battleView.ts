@@ -82,6 +82,16 @@ export const roundsWord = (n: number): string => plural(n, ['раунд', 'ра�
 /** Ч21: как форт потерял уровень — строкой следствия и коротко у форта на листе. */
 export const FELL: Readonly<Record<NonNullable<Battle['fell']>, readonly [string, string]>> = { breach: ['Стена форта проломлена', 'стена проломлена'], storm: ['Форт взят штурмом', 'взят штурмом'], guns: ['Пушки форта подавлены', 'пушки подавлены'] };
 
+/** Ч44, Ч45: что повлияло из земли и высадки — строками листа; у форта земля не в счёт. */
+const GROUND_SAY: Readonly<Record<string, string>> = {
+  forest: 'Лес: огонь слабее на 30%, конница на 40%, разгона нет',
+  hills: 'Холмы: нападающий слабее на 15%, стрелки защитника бьют дальше',
+  mountains: 'Горы: нападающий слабее на 30%, конница вдвое, разгона нет',
+  swamp: 'Болото: нападающий слабее на 20%, его конница и пушки — вдвое, разгона нет',
+};
+export const fieldLines = (ground: string | undefined, landing: boolean | undefined, fort: number): string[] =>
+  [!fort && ground ? GROUND_SAY[ground] ?? '' : '', landing ? 'Высадка с моря: в первой сшибке нападающий слабее на 10%, разгона нет' : ''].filter(Boolean);
+
 /** Что сказать игроку одной строкой. */
 function verdictOf(role: Role, won: boolean, attacker: string, defender: string): { verdict: string; bad: boolean } {
   if (role === 'defended') return won ? { verdict: `${attacker} взяла область`, bad: true } : { verdict: `Вы отбили нападение: ${attacker}`, bad: false };
@@ -165,6 +175,7 @@ function aftermath(battle: Battle, attacker: Side, defender: Side, events: Party
   const stranded = attacker.troops.filter((t) => t.lost).length;
   return [
     came ? `Нападавшие пришли: ${came}` : '',
+    ...(battle.rounds ? fieldLines(battle.ground, battle.landing, battle.fort.from) : []),
     war ? `Война объявлена в этот ход: ${attacker.name} → ${defender.name}` : '',
     battle.fort.to < battle.fort.from ? `${FELL[battle.fell ?? 'guns'][0]}: уровень ${battle.fort.from} → ${battle.fort.to}` : '',
     battle.won ? `Область теперь у: ${attacker.name}` : `Область осталась у: ${battle.defender ? name(battle.defender) : 'никого'}`,

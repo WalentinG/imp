@@ -82,4 +82,5 @@ test('Й5: город племени не открыт — гарнизона н
   const ours = (party.game.state.modules[ARMY] as ArmyState).regiments.filter((r) => r.owner === 'spain').map((r) => r.id);
   const plan = attackForecast(party, tribe, ours)!;
   assert.deepEqual([plan.chance, plan.say, plan.mood, plan.view.verdict], [null, 'Гарнизон не виден', 'even', 'Гарнизон не виден']);
+  assert.ok(plan.view.after.some((line) => line.startsWith('Высадка с моря'))); // Ч45: за море — только высадкой, лист это говорит
 });

@@ -6,18 +6,18 @@ import type { DeepReadonly } from '../../core/index.ts';
 import type { NavyState } from '../navy/api.ts';
 import { capitalOf, hostOf, type PoliticsState } from '../politics/api.ts';
 import type { Regiment } from './api.ts';
-import { battle, type Fighter, type Roll } from './battle.ts';
+import { battle, type Field, type Fighter, type Roll } from './battle.ts';
 
 /** Все удары стороны сильнее среднего на разброс Ч17, а врага — слабее на столько же. */
 const favour = (attacker: boolean): Roll => (blow, side) => Math.floor((blow * (side === attacker ? 100 + LUCK.spread : 100 - LUCK.spread)) / 100);
 
 /** Ч22: атакующему не взять область и при удаче. Если в среднем бою он собьёт форту уровень (Ч21), бой ему нужен. */
-export const hopelessAttack = (ours: readonly Fighter[], theirs: readonly Fighter[], fort: number, guns?: GunKind): boolean =>
-  !battle(ours, theirs, fort, guns, favour(true)).won && !battle(ours, theirs, fort, guns).silenced;
+export const hopelessAttack = (ours: readonly Fighter[], theirs: readonly Fighter[], fort: number, guns?: GunKind, field?: Field): boolean =>
+  !battle(ours, theirs, fort, guns, favour(true), field).won && !battle(ours, theirs, fort, guns, undefined, field).silenced;
 
 /** Ч22: защитнику не удержать область и при удаче. */
-export const hopelessDefence = (ours: readonly Fighter[], theirs: readonly Fighter[], fort: number, guns?: GunKind): boolean =>
-  battle(ours, theirs, fort, guns, favour(false)).won;
+export const hopelessDefence = (ours: readonly Fighter[], theirs: readonly Fighter[], fort: number, guns?: GunKind, field?: Field): boolean =>
+  battle(ours, theirs, fort, guns, favour(false), field).won;
 
 /** Ч23: погибший в бою полк, которому есть куда уйти, спасается с последними людьми. */
 export const escaped = <R extends Regiment>(r: R): R => (r.losses > ESCAPED ? { ...r, losses: ESCAPED } : r);

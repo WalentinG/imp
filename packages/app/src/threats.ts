@@ -3,7 +3,7 @@
 import type { Game, PowerId } from '@imp/rules';
 import { borders } from '@imp/rules/board';
 import type { RegimentKind, ShipKind } from '@imp/rules/content';
-import { ARMY, isBroken, type ArmyState, type Marched, type Regiment } from '@imp/rules/modules/army';
+import { ARMY, fieldOf, isBroken, type ArmyState, type Marched, type Regiment } from '@imp/rules/modules/army';
 import { CIVILIANS, fortOf, type CiviliansState } from '@imp/rules/modules/civilians';
 import { alliedWith, atWar } from '@imp/rules/modules/diplomacy';
 import { POLITICS, capitalOf, playing, rulerOf, type PoliticsState } from '@imp/rules/modules/politics';
@@ -133,7 +133,7 @@ export function threats(party: Party): Threat[] {
       const { town, cells } = board.provinces.get(province)!;
       const ours = forcesAt(seen, me, board.cells[town ?? cells[0]!]!, draft).regiments;
       const fort = town === null ? 0 : fortOf(land, town);
-      const risk = attackers.length ? oddsOf(attackers, ours, fort, guns).chance : 0;
+      const risk = attackers.length ? oddsOf(attackers, ours, fort, guns, undefined, fieldOf(board, province, attackers)).chance : 0;
       return [{
         foe,
         province,

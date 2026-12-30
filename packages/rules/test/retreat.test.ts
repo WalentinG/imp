@@ -44,7 +44,7 @@ test('Ч22: защитник, которому не удержаться и пр
 
 test('Ч23: разбитый насмерть полк спасается с 90 потерями, если ему есть куда уйти', () => {
   // Четыре медали: сила держится до 100 потерь (Ш14).
-  const { game, events } = step(front([['portugal', 'knights', 2, 99, 60], ...many(3, ['portugal', 'knights', 2]), ['spain', 'pikemen', 3], ['spain', 'pikemen', 3], ['spain', 'pikemen', 3]]), [hit(3, 'portugal-knights-1', 'portugal-knights-2', 'portugal-knights-3')]);
+  const { game, events } = step(front([['portugal', 'knights', 2, 99, 60], ...many(3, ['portugal', 'knights', 2]), ...many(4, ['spain', 'levies', 3])]), [hit(3, 'portugal-knights-1', 'portugal-knights-2', 'portugal-knights-3')]);
   assert.equal(fight(events).losses[0].to, 100);
   assert.deepEqual([said(events, 'army/died'), arm(game)[0]!.losses], [[], 90]);
 });

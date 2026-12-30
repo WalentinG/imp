@@ -1,4 +1,5 @@
 export * from './army.ts';
+export * from './battle.ts';
 export * from './credit.ts';
 export * from './diplomacy.ts';
 export * from './goods.ts';
