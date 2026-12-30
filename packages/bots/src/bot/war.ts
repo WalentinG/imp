@@ -14,9 +14,10 @@ import { menace } from './leader.ts';
 import { newest } from './muster.ts';
 import { appeal } from './path.ts';
 import { preyOf, withoutShip } from './overseas.ts';
-import { affords, dip, homeOf, islander, minorsOf, neighboursOf, pol, powersOf, regimentsOf, shelf, tec } from './parts.ts';
+import { affords, dip, homeOf, islander, minorsOf, neighboursOf, overland, pol, powersOf, regimentsOf, shelf, tec } from './parts.ts';
 import { reinforce, strikes } from './strikes.ts';
 import { landing, seaOrders } from './sea.ts';
+import { conqueror, counter, squeezes, tied } from './rear.ts';
 import type { Sign } from './stance.ts';
 import { strangers, strengthOf } from './threat.ts';
 
@@ -32,7 +33,7 @@ const RAIDERS = 4;
 
 /** Брать у врага нечего даже всей армией, или армии почти нет — война ни к чему. */
 const pointless = (game: Game, power: PowerId, enemy: string, army: readonly Regiment[]): boolean =>
-  army.length < WEAK || !(landTarget(game, power, [enemy], army) || landing(game, power, [enemy], army));
+  !(conqueror(game, enemy) && squeezes(game, power, enemy)) && (army.length < WEAK || !(landTarget(game, power, [enemy], army) || landing(game, power, [enemy], army)));
 
 /** Ы22: мириться вместе. С врагом бот мирится, только когда того же хотят все, кто с той и с другой стороны воюет как союзник. */
 function waits(game: Game, power: PowerId, enemy: string): boolean {
@@ -51,7 +52,7 @@ function declare(game: Game, power: PowerId, army: readonly Regiment[], characte
   if (game.state.turn < EARLY * character.since) return [];
   const early = game.state.turn < character.since;
   const spared = [power, ...alliesOf(dip(game), power), ...friendsOf(game, power)];
-  const weaker = (p: string): boolean => !spared.includes(p) && strengthOf(game, power) > strengthOf(game, p);
+  const weaker = (p: string): boolean => !spared.includes(p) && strengthOf(game, power) + tied(game, power, p) > strengthOf(game, p);
   const leader = menace(game, power);
   const rivals = powersOf(game).filter((p) => weaker(p) && (!leader || p === leader));
   // Расчётливый берёт сперва того, кто уже воюет (Ъ19). При равной силе — по месту столицы, а не по номеру в списке.
@@ -63,14 +64,17 @@ function declare(game: Game, power: PowerId, army: readonly Regiment[], characte
   const grown = !early && army.length >= character.army - (islander(game, power) ? LIGHTER : 0);
   // Ъ76: раньше срока за море — к малой стране или к державе вдвое слабее.
   const easy = (p: string): boolean => army.length >= RAIDERS && (!rivals.includes(p) || strengthOf(game, power) >= TWICE * strengthOf(game, p));
-  const overseas = (list: string[]): string[] => list.filter((p) => (grown || easy(p)) && landing(game, power, [p], army));
+  const overseas = (list: string[]): string[] => list.filter((p) => (grown || easy(p) || (conqueror(game, p) && army.length >= RAIDERS)) && landing(game, power, [p], army));
   // Ъ64: малая страна полков не двигает, поэтому хватает расчёта боя; с державой — порог армии, а раньше срока — двойной перевес.
-  const ready = (p: string): boolean => !rivals.includes(p) || (early ? strengthOf(game, power) >= TWICE * strengthOf(game, p) : army.length >= character.army);
+  // Ъ79: завоевателю в спину бьют, не дожидаясь ни своего срока, ни порога армии.
+  const ready = (p: string): boolean => !rivals.includes(p) || (conqueror(game, p) && army.length >= RAIDERS) || (early ? strengthOf(game, power) >= TWICE * strengthOf(game, p) : army.length >= character.army);
   const near = enemies.length ? [] : foes.filter((p) => ready(p) && landTarget(game, power, [p], army));
   // За морем малая страна раньше державы: у неё нет союзников с флотом, а полки стоят в столице. Война с тем, кого не достать, второй войне не мешает, если победа за морем верная.
   const sure = overseas(foes).filter((p) => landing(game, power, [p], army)!.sure);
   const prey = weakest(near) ?? weakest(sure.filter((p) => p === leader || !rivals.includes(p))) ?? (enemies.length ? undefined : weakest(sure) ?? weakest(overseas(foes)));
-  return prey ? [{ power, order: 'war', to: prey }] : [];
+  // Ъ80: до завоевателя не дойти, но флот его запрёт.
+  const choked = prey || enemies.length ? undefined : weakest(powersOf(game).filter((p) => !spared.includes(p) && (!leader || p === leader) && conqueror(game, p) && (rivals.includes(p) || !overland(game, power).has(homeOf(game, p))) && squeezes(game, power, p)));
+  return prey ?? choked ? [{ power, order: 'war', to: (prey ?? choked)! }] : [];
 }
 
 /** Ъ77: деньги на атаки этого хода (Ч29) — на всю годную армию, если ей есть на кого идти: враг, ничья область по соседству или племя, которое берут без войны. Их откладывают раньше прочих трат; в долг не атакуют. */
@@ -98,15 +102,22 @@ export function warfare(game: Game, power: PowerId, left: Game | null, character
   const army = regimentsOf(game, power).filter((r) => isFit(r) && r !== better);
 
   // Сперва оборона от нынешних врагов: гарнизоны и вылазка флота к высадке у своего берега.
-  const { posts, orders: sorties, ships, calm } = defence(game, power, rivals, army);
-  const strike = army.filter((r) => ![...posts.values()].some((post) => post.includes(r)));
+  // Ъ78: ещё раньше — встречный удар всеми, кроме гарнизона столицы.
+  const inner = [...garrison(game, power, strangers(game, power), army, [homeOf(game, power)]).values()].flat();
+  const back = rivals.length ? counter(game, power, rivals, army.filter((r) => !inner.includes(r)), chest) : [];
+  const gone = new Set(back.flatMap((o) => o.regiments as string[]));
+  const purse = chest - attackCost(tec(game), power, army.filter((r) => gone.has(r.id)));
+  const { posts, orders: sorties, ships, calm } = defence(game, power, rivals, army.filter((r) => !gone.has(r.id)));
+  const strike = army.filter((r) => !gone.has(r.id) && ![...posts.values()].some((post) => post.includes(r)));
   const prey = preyOf(game, power, character);
   // Ъ12: столицу от всех, кто достаёт, держат раньше, чем бьют.
   const kept = [...garrison(game, power, strangers(game, power), strike, [homeOf(game, power)]).values()].flat();
   const field = strike.filter((r) => !kept.includes(r));
-  const land = reinforce(game, power, strikes(game, power, [...enemies, ...prey.tribes], field, prey.shut, chest), field, chest);
+  const hit = new Set(back.map((o) => o.to));
+  const fresh = strikes(game, power, [...enemies, ...prey.tribes], field, (to) => prey.shut(to) || hit.has(to), purse);
+  const land = reinforce(game, power, [...back, ...fresh], [...army.filter((r) => gone.has(r.id)), ...field], chest);
   const guard = !islander(game, power) ? [] : homeGuard(game, power, strike);
-  const sea = seaOrders(ships.reduce(withoutShip, game), power, rivals, enemies, strike.filter((r) => !guard.includes(r)), land.length > 0, prey, chest);
+  const sea = seaOrders(ships.reduce(withoutShip, game), power, rivals, enemies, strike.filter((r) => !guard.includes(r)), land.length > 0, prey, purse);
   // Кому дела не нашлось — в гарнизоны от всех, кто достаёт, а не только от врагов (Ъ12).
   const busy = new Set([...land, ...sea].flatMap((o) => (o.regiments ?? []) as string[]));
   const rest = garrison(calm, power, strangers(game, power), strike.filter((r) => !busy.has(r.id)), byWorth(game, power).filter((p) => !posts.has(p)));

@@ -1,12 +1,15 @@
 // Кого нанять и что построить: полк и корабль, не больше одного за ход, — и сколько чего на них держать.
 import type { Game, PowerId } from '@imp/rules';
 import { FOODS, LINE, REGIMENTS, REGIMENT_KINDS, SHIPS, SHIP_KINDS, type Arm, type Bundle, type Good, type RegimentKind, type ShipKind } from '@imp/rules/content';
+import { portZone } from '@imp/rules/board';
+import { atWar } from '@imp/rules/modules/diplomacy';
 import type { Ship } from '@imp/rules/modules/navy';
+import { capitalOf } from '@imp/rules/modules/politics';
 import type { Lots } from '@imp/rules/modules/trade';
 import { regimentOpen, shipOpen } from '@imp/rules/modules/technology';
 import type { Character } from '../character.ts';
 import { freighters } from './haul.ts';
-import { affords, eatersOf, ind, islander, isMerchant, regimentsOf, rich, shelf, shipsOf, tec, workersOf } from './parts.ts';
+import { affords, dip, eatersOf, ind, islander, isMerchant, pol, powersOf, regimentsOf, rich, shelf, shipsOf, tec, workersOf } from './parts.ts';
 import { sails } from './overseas.ts';
 import { RESERVE, seaward } from './science.ts';
 import type { Sign } from './stance.ts';
@@ -89,16 +92,23 @@ export function refit(game: Game, power: PowerId, busy?: Ship): { ship: Ship; ki
   return ship && affords(game, power, SHIPS[kind].cost) ? { ship, kind } : null;
 }
 
+/** Ъ80: на войне боевой корабль строят, как только столько купцов уже возят товар. */
+const CONVOY = 2;
+/** Ъ80: идёт война с державой, у чьей столицы есть море. */
+const hunting = (game: Game, power: PowerId): boolean => powersOf(game).some((p) => p !== power && atWar(dip(game), power, p) && portZone(game.board, capitalOf(pol(game), p)) !== null);
+
 /** Какой корабль нужен: сперва под десант, потом боевой. Купцы и возят товар, и высаживают десант. Флот держит тот, кому до соперника только морем. */
 function wantedShip(game: Game, power: PowerId, character: Character): ShipKind | null {
   const { merchants: most, raiders } = character;
   if (!seaward(game, power) && !sails(game, character)) return null;
   const own = shipsOf(game, power);
   const merchants = own.filter(isMerchant).length;
+  const armed = own.length - merchants;
+  const open = (['sloop', 'galleon', 'frigate'] as const).filter((kind) => shipOpen(tec(game), power, kind));
+  if (hunting(game, power) && !young(game, power) && merchants >= CONVOY && armed < raiders && open.length) return armed ? open.at(-1)! : open[0]!;
   if (merchants < most + freighters(game, power)) return rich(game, power) ? roomiest(game, power) : 'carrack';
   // Ъ66: пока держава мала, боевой корабль — лишний едок и крестьянин, а отбиваться ему ещё нечем.
   if (young(game, power)) return null;
-  const armed = own.length - merchants;
   const best = (['frigate', 'galleon', 'sloop'] as const).filter((kind) => shipOpen(tec(game), power, kind));
   return armed < raiders ? (best.at(armed < raiders - BEST_SHIPS ? -1 : 0) ?? null) : null;
 }
@@ -108,7 +118,7 @@ export function ship(game: Game, power: PowerId, recruits: number, character: Ch
   const kind = wantedShip(game, power, character);
   if (!kind) return { build: null, goal: {} };
   const { cost } = SHIPS[kind];
-  const fed = ind(game).workers[power]!.peasant.total > HANDS - 1 && foodRoom(game, power) > recruits && (islander(game, power) || workersOf(game, power) >= CREW);
+  const fed = ind(game).workers[power]!.peasant.total > HANDS - 1 && foodRoom(game, power) > recruits && (islander(game, power) || hunting(game, power) || workersOf(game, power) >= CREW);
   const build = fed && affords(game, power, cost);
   return { build: build ? kind : null, goal: build ? {} : (cost as Bundle) };
 }

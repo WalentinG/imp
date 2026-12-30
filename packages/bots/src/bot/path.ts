@@ -3,17 +3,18 @@ import type { Game, PowerId } from '@imp/rules';
 import { newWorld, provincesHeld, provincesToWin } from '@imp/rules/modules/politics';
 import { fortIn } from './force.ts';
 import { pol, powersOf } from './parts.ts';
+import { tied } from './rear.ts';
 import { strengthOf } from './threat.ts';
 
 /** Скольких областей Старого Света державе не хватает до победы. */
 export const lacking = (game: Game, power: PowerId): number => provincesToWin(game.board, game.state.settings) - provincesHeld(game.state.settings, pol(game), power);
 
-/** Чем больше, тем выгоднее страна как жертва: сколько её областей идёт в победу на каждый полк и форт, который их держит. Взята столица — берут и остальное: оно ничьё (Э5). */
+/** Чем больше, тем выгоднее страна как жертва: сколько её областей идёт в победу на каждый полк и форт, который их держит; полки завоевателя, занятые другими врагами, не в счёт (Ъ79). Взята столица — берут и остальное: оно ничьё (Э5). */
 export function appeal(game: Game, power: PowerId, prey: string): number {
   const overseas = newWorld(game.state.settings);
   const land = [...game.board.provinces.keys()].filter((p) => pol(game).owners[p] === prey && !overseas.has(p));
   const forts = land.reduce((sum, p) => sum + fortIn(game, p), 0);
-  return Math.min(land.length, Math.max(1, lacking(game, power))) / (1 + strengthOf(game, prey) + forts);
+  return Math.min(land.length, Math.max(1, lacking(game, power))) / (1 + Math.max(0, strengthOf(game, prey) - tied(game, power, prey)) + forts);
 }
 
 /** Ъ62: рывок — не хватает не больше этой доли нужных областей, а войско сильнейшее. */

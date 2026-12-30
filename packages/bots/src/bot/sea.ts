@@ -8,6 +8,7 @@ import { capitalOf } from '@imp/rules/modules/politics';
 import { armyOf, postedIn, takes, wins } from './force.ts';
 import { affordable, homeOf, isMerchant, nav, overland, pol, powersOf, shipsOf } from './parts.ts';
 import type { Prey } from './overseas.ts';
+import { blockade } from './rear.ts';
 import { shoreOf } from './threat.ts';
 import { dispatch, type Duty } from './voyage.ts';
 
@@ -85,9 +86,11 @@ export function seaOrders(game: Game, power: PowerId, rivals: readonly PowerId[]
     if (far.length) orders.push({ power, order: 'march', regiments: far, to: home });
   }
 
-  // Боевые: к столице врага, а если флоту там делать нечего — в дозор у своей.
+  // Боевые: с десантом, без него — запереть столицу врага (Ъ80), а если он на море сильнее — в дозор у своей.
+  const chase = foe && front !== null ? null : blockade(game, power, rivals, raiders);
   if (!rivals.length) orders.push(...dispatch(game, power, raiders, 'home'));
   else if (foe && front !== null) orders.push(...dispatch(game, power, raiders, front, siege(foe, front)));
+  else if (chase) orders.push(...chase);
   else if (might(raiders) >= might(here(gate))) orders.push(...dispatch(game, power, raiders, gate, { kind: 'patrol' }));
   return orders;
 }
