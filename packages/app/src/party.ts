@@ -1,5 +1,5 @@
 // Партия без экрана: начало, ход с ботами, запись и чтение сохранения. DOM здесь нет.
-import { bot, byCountry } from '@imp/bots';
+import { bot, planned } from '@imp/bots';
 import { createGame, loadGame, resolveTurn, saveGame, seenBy, type Game, type GameEvent, type Order, type PowerId } from '@imp/rules';
 import { POLITICS, playing, type PoliticsState } from '@imp/rules/modules/politics';
 import { makeWorld, type World } from '@imp/worlds';
@@ -65,12 +65,12 @@ export function begin({ number, made }: Found, me: PowerId): Party {
 export const politics = (game: Game): PoliticsState => game.state.modules[POLITICS] as PoliticsState;
 
 /** Приказы соперников на этот ход. */
-export function rivalOrders({ game, me }: Party): Order[] {
-  const cast = byCountry(game.state.settings.powers);
+export function rivalOrders({ game, me, world }: Party): Order[] {
+  const cast = planned(game.state.settings.powers, world);
   return playing(game.board, game.state.settings, politics(game)).filter((p) => p !== me).flatMap((p) => bot(seenBy(game, p), p, cast[p]));
 }
 
-/** Ход: черновик игрока и приказы ботов остальных держав считаются разом; черновик и «Пусть стоит» после хода пусты, спящие войска остаются (дома засыпают сами), только при «Авто» в нём сразу новый план наук. Характеры — «по стране». */
+/** Ход: черновик игрока и приказы ботов остальных держав считаются разом; черновик и «Пусть стоит» после хода пусты, спящие войска остаются (дома засыпают сами), только при «Авто» в нём сразу новый план наук. Характеры — «по стране», план каждого на партию — по номеру мира (Ъ86). */
 export function endTurn(party: Party, given: readonly Order[] = party.draft, rivals: readonly Order[] = rivalOrders(party)): Party {
   const { game, me } = party;
   if (party.resigned) throw new Error('Партия окончена: игрок сдался');

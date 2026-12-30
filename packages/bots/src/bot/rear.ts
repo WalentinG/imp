@@ -1,14 +1,12 @@
-// Цена завоевания (Ъ78–Ъ80): встречный удар, удар в спину завоевателю и блокада, которой его душат.
+// Цена завоевания (Ъ79, Ъ80): удар в спину завоевателю и блокада, которой его душат.
 import type { Game, Order, PowerId } from '@imp/rules';
-import { portZone, type ProvinceId } from '@imp/rules/board';
-import type { Regiment } from '@imp/rules/modules/army';
+import { portZone } from '@imp/rules/board';
 import { atWar } from '@imp/rules/modules/diplomacy';
 import { might, stepsBetween, type Ship } from '@imp/rules/modules/navy';
 import { capitalOf, newWorld, provincesHeld } from '@imp/rules/modules/politics';
 import { armyOf } from './force.ts';
 import { dip, homeOf, isMerchant, minorsOf, pol, powersOf, shipsOf } from './parts.ts';
 import { homelands } from './stance.ts';
-import { strikes } from './strikes.ts';
 import { dispatch } from './voyage.ts';
 
 /** Ъ79: воюет и уже держит в Старом Свете больше, чем на старте. */
@@ -20,14 +18,6 @@ export const conqueror = (game: Game, power: PowerId): boolean =>
 /** Ъ79: полки держав, которые уже бьют завоевателя: против них он держит столько же своих. */
 export const tied = (game: Game, power: PowerId, foe: string): number =>
   conqueror(game, foe) ? powersOf(game).filter((p) => p !== power && p !== foe && atWar(dip(game), p, foe)).reduce((sum, p) => sum + armyOf(game, p).length, 0) : 0;
-
-/** Ъ78: встречный удар: столицы держав-врагов и свои потерянные области — раньше, чем полки разойдутся по гарнизонам. */
-export function counter(game: Game, power: PowerId, rivals: readonly PowerId[], army: readonly Regiment[], chest: number): Order[] {
-  const own = homelands(game, power);
-  const capitals = rivals.map((r) => homeOf(game, r));
-  const prize = (to: ProvinceId): boolean => capitals.includes(to) || (own.includes(to) && rivals.includes(pol(game).owners[to] ?? ''));
-  return strikes(game, power, rivals, army, (to) => !prize(to), chest).filter((o) => o.order === 'attack');
-}
 
 /** Боевые корабли державы. */
 const warships = (game: Game, power: PowerId): Ship[] => shipsOf(game, power).filter((s) => !isMerchant(s));

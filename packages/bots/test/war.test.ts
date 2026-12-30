@@ -19,12 +19,12 @@ const owners = (border.state.modules.politics as { owners: Record<number, string
 const allied = (game: Game, ...pairs: [string, string][]): Game => patch(game, 'diplomacy', { alliances: pairs.map(([a, b]) => pairKey(a, b)) });
 
 test('Ъ10: война — только когда сила на его стороне; союзники в счёт', () => {
-  const ahead = withArmy(border, troops(US, 2, 12, 'musketeers'), troops(FOE, 4, 4), troops('holland', 9, 9));
+  const ahead = at(withArmy(border, troops(US, 2, 12, 'musketeers'), troops(FOE, 4, 4), troops('holland', 9, 9)), 30);
   assert.deepEqual(told(ahead, 'war'), [FOE]);
   assert.deepEqual(told(allied(ahead, [FOE, 'holland']), 'war'), [], 'у соседа сильный союзник');
-  assert.deepEqual(told(withArmy(border, troops(US, 2, 12, 'musketeers'), troops(FOE, 4, 12)), 'war'), [], 'силы равны');
+  assert.deepEqual(told(at(withArmy(border, troops(US, 2, 12, 'musketeers'), troops(FOE, 4, 12)), 30), 'war'), [], 'силы равны');
   // Ход решения от номера в списке держав не зависит.
-  for (let turn = 1; turn <= 6; turn++) assert.deepEqual(told(at(ahead, turn), 'war'), [FOE], `ход ${turn}`);
+  for (let turn = 30; turn < 36; turn++) assert.deepEqual(told(at(ahead, turn), 'war'), [FOE], `ход ${turn}`);
 });
 
 test('Ъ11: союза ищет тот, кому угрожают; угрозы нет — не ищет', () => {
@@ -55,9 +55,9 @@ test('Ъ18: безнадёжную державу зовут в империю, 
 test('Ъ64: раньше своего срока — война соседу по суше, которого берёт наверняка: малой стране — по расчёту боя, державе — с двойным перевесом', () => {
   const wars = (game: Game, turn: number, since: number, army = 7, power: string = US): unknown[] => bot(at(game, turn), power, { ...PLAIN, since, army }).filter((o) => o.order === 'war').map((o) => o.to);
   const twice = withArmy(border, troops(US, 2, 8, 'musketeers'), troops(FOE, 6, 4));
-  assert.deepEqual([wars(twice, 19, 50), wars(twice, 20, 50)], [[], [FOE]], 'с двух пятых срока');
-  assert.deepEqual(wars(withArmy(border, troops(US, 2, 8, 'musketeers'), troops(FOE, 6, 5)), 20, 50), [], 'перевес меньше двойного');
-  assert.deepEqual(wars(withArmy(border, troops(US, 2, 8, 'musketeers'), troops(FOE, 6, 5)), 50, 50), [FOE], 'в срок хватает перевеса');
+  assert.deepEqual([wars(twice, 29, 75), wars(twice, 30, 75)], [[], [FOE]], 'с двух пятых срока');
+  assert.deepEqual(wars(withArmy(border, troops(US, 2, 8, 'musketeers'), troops(FOE, 6, 5)), 30, 75), [], 'перевес меньше двойного');
+  assert.deepEqual(wars(withArmy(border, troops(US, 2, 8, 'musketeers'), troops(FOE, 6, 5)), 75, 75), [FOE], 'в срок хватает перевеса');
   // Малая страна: порога армии нет, но взять область надо суметь.
   const neighbours = MAPS.neighbours(1);
   const [power, minor] = [FOE, 'alba'];

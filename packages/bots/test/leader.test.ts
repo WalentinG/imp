@@ -39,10 +39,10 @@ test('Ъ23: пока лидер есть, остальные мирятся ме
 test('Ъ23: нападают сначала на лидера, на других держав — нет', () => {
   // Слабее всех Англия: без лидера бьют её.
   const army = [troops(WEST, 3, 1), troops(US, 6, 12, 'musketeers'), troops(LEADER, 9, 4)];
-  assert.deepEqual([told(withArmy(border, ...army), US, 'war'), told(withArmy(seven, ...army), US, 'war')], [[WEST], [LEADER]]);
+  assert.deepEqual([told(at(withArmy(border, ...army), 30), US, 'war'), told(at(withArmy(seven, ...army), 30), US, 'war')], [[WEST], [LEADER]]);
   // Сам лидер решает как прежде.
   const ahead = [troops(LEADER, 8, 14, 'musketeers'), troops(US, 6, 4), troops(EAST, 12, 2), troops('spain', 15, 6), troops('sweden', 18, 6)];
-  assert.deepEqual([told(withArmy(seven, ...ahead), LEADER, 'war'), told(withArmy(border, ...ahead), LEADER, 'war')], [[EAST], [EAST]]);
+  assert.deepEqual([told(at(withArmy(seven, ...ahead), 30), LEADER, 'war'), told(at(withArmy(border, ...ahead), 30), LEADER, 'war')], [[EAST], [EAST]]);
 });
 
 test('Ъ23: с лидером союзов не заключают', () => {
@@ -54,7 +54,7 @@ test('Ъ23: с лидером союзов не заключают', () => {
 });
 
 test('Ъ24: и против лидера нужен перевес; союзники лидера в счёт', () => {
-  const army = (n: number): Game => withArmy(seven, troops(US, 6, 12, 'musketeers'), troops(LEADER, 9, n), troops(EAST, 12, 9), troops(WEST, 3, 1));
+  const army = (n: number): Game => at(withArmy(seven, troops(US, 6, 12, 'musketeers'), troops(LEADER, 9, n), troops(EAST, 12, 9), troops(WEST, 3, 1)), 30);
   assert.deepEqual([told(army(4), US, 'war'), told(army(12), US, 'war')], [[LEADER], []]);
   assert.deepEqual(told(patch(army(4), 'diplomacy', { alliances: [pairKey(LEADER, EAST)] }), US, 'war'), []);
 });

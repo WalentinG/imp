@@ -44,7 +44,7 @@ export const bot: Bot = (given, power, character = PLAIN) => {
   // Ъ81: кого нанять, считают один раз на ход.
   let order: readonly RegimentKind[] | undefined;
   const ranked = (): readonly RegimentKind[] => (order ??= wanted(whole, power));
-  const kind = regiment(game, power, signs, ranked);
+  const kind = regiment(game, power, signs, ranked, !!character.rush);
   const count = kind ? squad(game, power, kind, signs, dash) : 0;
   const armed = kind ? spend(game, power, times(REGIMENTS[kind].cost, count), count) : game;
   const { build, goal } = ship(armed, power, count, character);

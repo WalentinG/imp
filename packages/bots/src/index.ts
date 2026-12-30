@@ -10,5 +10,7 @@ export { colonist, warrior } from './overseas/index.ts';
 export type { Bot } from './type.ts';
 /** Характеры (Ъ19–Ъ21): таблица и раздача; бот берёт характер третьим доводом. */
 export { CHARACTERS, MOODS, PLAIN, byCountry, inMood, shuffled, type Character, type Mood } from './character.ts';
+/** План партии и повадки (Ъ86–Ъ88): их раздаёт тот, кто ведёт партию, по её номеру. */
+export { HABIT_ODDS, PLANS, PLAN_ODDS, planOf, planned, type Habit, type Plan } from './plan.ts';
 /** Сложность (Ъ26–Ъ28): уровень партии — фора на старте человеку или ботам. */
 export { LEVELS, LEVEL_NAMES, atLevel, type Level, type LevelsByItem } from './level.ts';

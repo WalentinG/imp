@@ -20,6 +20,15 @@ export interface Character {
   readonly techs: readonly TechId[];
   /** Из возможных целей берёт того, кто уже воюет. */
   readonly sly?: true;
+  /** Ъ86, планы: ранний натиск; малые страны раньше держав; войны ради блокады. */
+  readonly rush?: true;
+  readonly minorsFirst?: true;
+  readonly choke?: true;
+  /** Ъ88, повадки: бьёт растущего; помогает союзнику с другой стороны; берёт застроенное; бьёт союзника, который открыл столицу. */
+  readonly press?: true;
+  readonly pincer?: true;
+  readonly raid?: true;
+  readonly betray?: true;
 }
 
 /** Бот без характера: числа версии 2. */

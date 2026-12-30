@@ -24,7 +24,7 @@ test('Ъ19: характер — строка чисел: порог и ход �
 
 test('Ъ19: расчётливый из возможных целей берёт того, кто уже воюет', () => {
   // Соседи Франции — Англия и Голландия; Голландия сильнее, но воюет с Португалией.
-  const game = patch(withArmy(border, troops(FOE, 5, 14, 'musketeers'), troops(US, 3, 1), troops(THIRD, 9, 2), troops(FAR, 12, 2)), 'diplomacy', { wars: [[FAR, THIRD]] });
+  const game = patch(withArmy(at(border, 30), troops(FOE, 5, 14, 'musketeers'), troops(US, 3, 1), troops(THIRD, 9, 2), troops(FAR, 12, 2)), 'diplomacy', { wars: [[FAR, THIRD]] });
   assert.deepEqual([wars(game, {}, FOE), wars(game, { sly: true }, FOE)], [[US], [THIRD]]);
 });
 

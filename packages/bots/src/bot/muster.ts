@@ -31,14 +31,17 @@ function surplus(game: Game, power: PowerId): boolean {
   return workersOf(game, power) > foodIncome(game, power) && FOODS.reduce((sum, food) => sum + own[food], 0) < RATIONS * eatersOf(game, power);
 }
 
+/** Ъ86: в раннем натиске полков на рабочего больше, чем у прочих малых держав (Ъ57). */
+const RUSH = 3 / 4;
+
 /** Самый нужный (Ъ81), на кого хватает склада и людей и кого прокормит земля. */
-export function regiment(game: Game, power: PowerId, signs: readonly Sign[] = [], order: () => readonly RegimentKind[] = () => wanted(game, power)): RegimentKind | null {
+export function regiment(game: Game, power: PowerId, signs: readonly Sign[] = [], order: () => readonly RegimentKind[] = () => wanted(game, power), rush = false): RegimentKind | null {
   const peasants = ind(game).workers[power]!.peasant.total;
   // Ъ54: столицу возьмут — тогда рабочие уже ни к чему.
   if (signs.includes('capital') && peasants > 1) return order().find((kind) => affords(game, power, REGIMENTS[kind].cost)) ?? null;
   const hungry = peasants > 0 && surplus(game, power);
   // Ъ57, Ъ69: пока держава мала, на двух рабочих — один полк, и лишнего сверх того нет: крестьянин и ткань нужнее труду.
-  if (!hungry && !islander(game, power) && regimentsOf(game, power).length >= workersOf(game, power) / 2 && young(game, power)) return null;
+  if (!hungry && !islander(game, power) && regimentsOf(game, power).length >= workersOf(game, power) * (rush ? RUSH : 1 / 2) && young(game, power)) return null;
   if (!hungry && (peasants <= HANDS || foodRoom(game, power) < 0 || (regimentsOf(game, power).length >= workersOf(game, power) && !(rich(game, power) && workersOf(game, power) > CREW)))) return null;
   return order().find((kind) => affords(game, power, REGIMENTS[kind].cost)) ?? null;
 }

@@ -10,7 +10,7 @@ import { affordable, neighboursOf, tec } from './parts.ts';
 import { isHorse, lineups, noRide, tollOf } from './tactics.ts';
 
 /** Ъ82: наименьшая армия из `ready`, которая берёт область и удержит её: из способов собрать её (`lineups`) — тот, где полков меньше, а при равном числе меньше потерь; пусто — не взять и всеми. Ъ85: больше предела (Ч47) в бой не посылают — лишние бьют другую цель. */
-function squad(game: Game, ready: readonly Regiment[], to: ProvinceId): Regiment[] {
+export function squad(game: Game, ready: readonly Regiment[], to: ProvinceId, stay: typeof keeps = keeps): Regiment[] {
   const posts = postedIn(game, to);
   let best: Regiment[] = [];
   let cost = Infinity;
@@ -19,7 +19,7 @@ function squad(game: Game, ready: readonly Regiment[], to: ProvinceId): Regiment
     for (let n = 1; n <= Math.min(limit, best.length || line.length); n++) {
       const army = line.slice(0, n);
       const result = careful(game, army, posts, to);
-      if (!result.won || !keeps(game, army, to)) continue;
+      if (!result.won || !stay(game, army, to)) continue;
       if (n < best.length || !best.length || tollOf(result, n) < cost) [best, cost] = [army, tollOf(result, n)];
       break;
     }
@@ -27,13 +27,13 @@ function squad(game: Game, ready: readonly Regiment[], to: ProvinceId): Regiment
 }
 
 /** Ъ83: те же полки без конницы, если ей там не место. */
-const riders = (game: Game, to: ProvinceId, ready: readonly Regiment[]): Regiment[] => {
+export const riders = (game: Game, to: ProvinceId, ready: readonly Regiment[]): Regiment[] => {
   const shy = noRide(groundOf(game.board, to), fortIn(game, to), postedIn(game, to).filter(isFit));
   return ready.filter((r) => !shy || !isHorse(r));
 };
 
 /** Атаки и переход к следующей цели полками, которые не в гарнизонах; пусто — по суше дела нет. `enemies` — враги и племена, которых берут без войны; ничьи области берут всегда (Э9). `chest` — деньги на атаки (Ч29, Ъ77). */
-export function strikes(game: Game, power: PowerId, enemies: readonly string[], strike: readonly Regiment[], shut: (to: ProvinceId) => boolean = () => false, chest = Infinity): Order[] {
+export function strikes(game: Game, power: PowerId, enemies: readonly string[], strike: readonly Regiment[], shut: (to: ProvinceId) => boolean = () => false, chest = Infinity, loot = false): Order[] {
   const orders: Order[] = [];
   const hit = new Set<ProvinceId>();
   const foes = [undefined, ...enemies];
@@ -51,7 +51,7 @@ export function strikes(game: Game, power: PowerId, enemies: readonly string[], 
     return known.get(key)!;
   };
   for (;;) {
-    const target = landTarget(game, power, foes, free, (to) => blocked(to) || !enough(to).length);
+    const target = landTarget(game, power, foes, free, (to) => blocked(to) || !enough(to).length, loot);
     if (!target) break;
     const army = enough(target.to);
     hit.add(target.to);
@@ -59,7 +59,7 @@ export function strikes(game: Game, power: PowerId, enemies: readonly string[], 
     free = free.filter((r) => !army.includes(r));
     orders.push({ power, order: 'attack', regiments: army.map((r) => r.id), to: target.to });
   }
-  const next = landTarget(game, power, foes, free, blocked);
+  const next = landTarget(game, power, foes, free, blocked, loot);
   return next ? [...orders, ...take(power, new Map([[next.from, free]]))] : orders;
 }
 
