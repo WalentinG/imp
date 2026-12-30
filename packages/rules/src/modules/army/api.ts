@@ -45,7 +45,7 @@ export const isBroken = ({ losses, points }: Pick<Regiment, 'losses' | 'points'>
 
 /** Ч29: сколько стоит послать эти полки в атаку. */
 export const attackCost = (science: DeepReadonly<TechnologyState>, power: PowerId, regiments: readonly DeepReadonly<Pick<Regiment, 'kind'>>[]): number =>
-  regiments.reduce((sum, { kind }) => sum + ATTACK_PRICE * eraOf(kind), 0) / (cheapAttacks(science, power) ? CHEAP_ATTACKS : 1);
+  Math.floor(regiments.reduce((sum, { kind }) => sum + (ATTACK_PRICE[eraOf(kind) - 1] ?? 0), 0) / (cheapAttacks(science, power) ? CHEAP_ATTACKS : 1));
 
 export interface ArmyState {
   /** В порядке появления. */

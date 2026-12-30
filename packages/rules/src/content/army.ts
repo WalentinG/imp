@@ -70,8 +70,8 @@ export const isRegiment = (name: unknown): name is RegimentKind => typeof name =
 
 /** Эпоха полка, 1–4: в каждой эпохе один вид лёгкой пехоты, и он стоит в таблице её первым. */
 export const eraOf = (kind: RegimentKind): number => REGIMENT_KINDS.slice(0, REGIMENT_KINDS.indexOf(kind) + 1).filter((k) => REGIMENTS[k].arm === 'lightInfantry').length;
-/** Ч29: сколько стоит послать в атаку один полк — столько за каждую его эпоху [Н]. */
-export const ATTACK_PRICE = 10;
+/** Ч29: сколько стоит послать в атаку один полк, по его эпохе 1–4 [Н]. */
+export const ATTACK_PRICE = Object.freeze([50, 75, 100, 125]) as readonly number[];
 /** Ч29: во сколько раз дешевле атаки у державы с наукой `cheapAttacks` [Н]. */
 export const CHEAP_ATTACKS = 2;
 
