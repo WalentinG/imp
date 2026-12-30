@@ -4,7 +4,9 @@ import { POLITICS, playing, type PoliticsState } from '@imp/rules/modules/politi
 import { atlasView } from './atlasView.ts';
 import { ATTITUDES } from './countryColors.ts';
 import { modePanel, type Mode } from './countryModes.ts';
-import { diplomacy } from './countryOrders.ts';
+import { cleared, diplomacy, struck } from './countryOrders.ts';
+import { countryCursor, loadCursor } from './countryCursor.ts';
+import { TOOLS, idleWhy, inOrder, orderOf, verdictOf, type Tool } from './countryTools.ts';
 import { sign, type Scene } from './countryParts.ts';
 import { badge, linkBadge, paidBadge, worldTies } from './countryRolls.ts';
 import { amongKnown, feelingOf, tiesOf } from './countryTies.ts';
@@ -17,7 +19,7 @@ import { shell, type Section, type ShellExits, type ShellParts } from './shell.t
 import { play } from './soundPlayer.ts';
 import { heldTowns } from './standing.ts';
 import { landColor } from './standingView.ts';
-import { realmsOf } from './tribes.ts';
+import { realmsOf, type Realms } from './tribes.ts';
 import { powerName } from './words.ts';
 
 export interface CountriesScreen {
@@ -31,7 +33,7 @@ const MODES: readonly (readonly [Mode | 'Власть', () => Section['sign']])[
 const HELP: Readonly<Record<Mode, readonly string[]>> = {
   Сведения: ['Карта показывает, чья земля.', 'Коснитесь страны — увидите, что о ней известно.'],
   Отношения: ['Коснитесь любой страны: карта покажет, с кем она воюет и дружит.', 'Внизу — все войны и союзы света.'],
-  Договоры: ['Коснитесь страны и выберите дело. Под картинкой — цена или чего не хватает.', 'Отношения с малой страной дошли до 100 — её можно звать в империю.', 'Война спросит ещё раз.'],
+  Договоры: ['Выберите дело, потом коснитесь страны на карте. Бледное имя — делу не подходит.', 'Второе касание страны снимает приказ до конца хода.', 'Отношения с малой страной дошли до 100 — её можно звать в империю.'],
   Подкуп: ['Деньги каждый ход поднимают отношения с малой страной.', 'Точка на шкале — самый близкий соперник.'],
 };
 
@@ -44,7 +46,9 @@ export function countriesScreen(first: Party, actions: { draft(next: Draft): voi
   let picked: string = first.me;
   /** Телефон показывает один Свет: Новый — `true`. */
   let overseas = false;
-  /** Что игрок собрался сделать: `war:страна` или `yield:страна` — кнопка ждёт ответа «Точно?». */
+  /** Дело в руке в «Договорах»: касание страны отдаёт приказ. */
+  let tool: Tool | null = null;
+  /** Страна, в чью империю игрок собрался уйти: ждём второго касания. */
   let asking: string | null = null;
   /** Почему нельзя: ответ на касание бледного действия. */
   let why = '';
@@ -52,6 +56,25 @@ export function countriesScreen(first: Party, actions: { draft(next: Draft): voi
   const again = (): void => show(party);
   const pick = (who: string): void => {
     [picked, asking, why] = [who, null, ''];
+    again();
+  };
+
+  /** Взять дело в руку или положить. */
+  const take = (next: Tool | null): void => {
+    [tool, asking, why] = [next, null, ''];
+    if (next) loadCursor(TOOLS[next].sign, again);
+    again();
+  };
+  /** Касание страны на карте: с делом в руке — приказ или его отмена, с пустой — открыть её. */
+  const touch = (scene: Scene, realms: Realms, who: string): void => {
+    if (!tool) return pick(who);
+    const verdict = verdictOf(scene, realms, tool, who);
+    const on = inOrder(scene, tool, who);
+    picked = who;
+    if (!on && !verdict.ok) [asking, why] = [null, verdict.reason];
+    // Уход в чужую империю кончает игру: переспросить.
+    else if (!on && tool === 'yield' && asking !== who) [asking, why] = [who, 'Отдать страну? Коснитесь ещё раз'];
+    else return scene.set(struck(scene.draft, scene.me, orderOf(scene, tool, who), who));
     again();
   };
 
@@ -72,7 +95,7 @@ export function countriesScreen(first: Party, actions: { draft(next: Draft): voi
   }
 
   function show(now: Party): void {
-    if (now.game !== turn) [asking, why] = [null, ''];
+    if (now.game !== turn) [tool, asking, why] = [null, null, ''];
     [party, turn] = [now, now.game];
     const seen = seenOf(now);
     const realms = realmsOf(seen);
@@ -94,7 +117,11 @@ export function countriesScreen(first: Party, actions: { draft(next: Draft): voi
       square.style.background = color;
       return el('span', {}, square, word === ATTITUDES.me.word && eye !== me ? powerName(eye) : word);
     }));
-    const map = el('div', { className: 'c-map' }, atlas.root, !pc && legend,
+    if (tool && idleWhy(scene, realms, tool)) tool = null;
+    const held = tool;
+    // У телефона курсора нет: что в руке, говорит строка над картой.
+    const hint = !pc && held && !why && el('p', { className: 'c-why hint', textContent: `${TOOLS[held].label}: коснитесь страны` });
+    const map = el('div', { className: 'c-map' }, atlas.root, !pc && legend, hint,
       why && el('p', { className: 'c-why', role: 'status', textContent: why.replace(/-(?=\d)/g, '−') }),
       dark && el('p', { className: 'c-dark' }, el('b', { textContent: 'Новый Свет не открыт' }), 'Пошлите корабль к его берегу'));
     const row = !pc && realms.overseas ? el('div', { className: 'c-over' }, el('div', { className: 'c-toggle' }, ...['Старый Свет', 'Новый Свет'].map((name, i) =>
@@ -103,7 +130,7 @@ export function countriesScreen(first: Party, actions: { draft(next: Draft): voi
     let parts: Omit<ShellParts, 'title' | 'sections'>;
     if (mode === 'Власть') parts = powerPage(now, row, map, picked, scene);
     else {
-      const panel = el('div', { className: 'c-plate' }, ...modePanel(mode, scene, picked, realms, { who: asking, ask: (who) => (([asking, why] = [who, '']), again()) }));
+      const panel = el('div', { className: 'c-plate' }, ...modePanel(mode, scene, picked, realms, { tool: held, take }));
       const world = mode === 'Отношения' && worldTies(scene, picked);
       parts = { help: HELP[mode], ...(pc ? { top: panel, topLook: 'plate', page: el('div', { className: 'c-page' }, map, world, legend) } : { page: el('div', { className: 'c-page' }, row, map, world, panel) }) };
     }
@@ -112,7 +139,7 @@ export function countriesScreen(first: Party, actions: { draft(next: Draft): voi
       title: mode,
       sections: MODES.map(([name, face]) => ({ name, sign: face(), on: name === mode, go() {
         if (name !== mode) play('page');
-        [mode, asking, why] = [name, null, ''];
+        [mode, tool, asking, why] = [name, null, null, ''];
         again();
       } })),
     });
@@ -123,7 +150,13 @@ export function countriesScreen(first: Party, actions: { draft(next: Draft): voi
       color: feelings ? (id) => ATTITUDES[feelingOf(state, scene.ties, powers, eye, hostOf(id))].color : scene.color,
       under: (id) => (hostOf(id) === id ? '' : `колония: ${powerName(hostOf(id))}`),
       // Касание карты Света не меняет: у державы земля есть и за морем.
-      go: pick,
+      go: (who) => touch(scene, realms, who),
+      ...(held && {
+        faded: (id: string) => !inOrder(scene, held, id) && !verdictOf(scene, realms, held, id).ok,
+        aim: (id: string | null) => countryCursor(TOOLS[held].sign, !!id && !inOrder(scene, held, id) && !verdictOf(scene, realms, held, id).ok),
+      }),
+      // С пустой рукой приказ снимает касание его знака, как в оригинале; с делом знак — та же страна.
+      ...(mode === 'Договоры' && !held && { lift: (id: string) => scene.set(cleared(scene.draft, me, id)) }),
       ...(mode === 'Власть' ? { towns: heldTowns(seen, me, scene.color) } : mode !== 'Сведения' && { badge: (id: string) => (mode === 'Отношения' ? linkBadge(scene, eye, id) : mode === 'Подкуп' ? paidBadge(scene, id) : badge(scene, id)) }),
     });
   }

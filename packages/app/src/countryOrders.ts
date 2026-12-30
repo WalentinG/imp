@@ -7,7 +7,8 @@ import { DIPLOMACY, missionOf, relationOf, type AidPlan, type DiplomacyState } f
 import { check, type Draft } from './draft.ts';
 
 /** `defend` — заступиться за малую страну (Ы23–Ы28); `absorb` — позвать державу в империю, `yield` — согласиться (Ы29–Ы33). */
-export type CountryOrder = 'consulate' | 'embassy' | 'join' | 'pact' | 'defend' | 'war' | 'peace' | 'ally' | 'leave' | 'absorb' | 'yield';
+const COUNTRY_ORDERS = ['consulate', 'embassy', 'join', 'pact', 'defend', 'war', 'peace', 'ally', 'leave', 'absorb', 'yield'] as const;
+export type CountryOrder = (typeof COUNTRY_ORDERS)[number];
 
 /** Приказы, где страна стоит в поле `to`; у остальных она в `minor`. */
 const ADDRESSED: readonly CountryOrder[] = ['war', 'peace', 'ally', 'leave', 'absorb', 'yield'];
@@ -24,6 +25,19 @@ export const ordered = (draft: Draft, me: PowerId, order: CountryOrder, country:
 /** Поставить приказ, а стоящий — снять. */
 export const toggled = (draft: Draft, me: PowerId, order: CountryOrder, country: string): Draft =>
   ordered(draft, me, order, country) ? draft.filter((o) => !about(o, me, order, country)) : [...draft, countryOrder(me, order, country)];
+
+/** Приказы этого хода стране: договоры и дела, без плана помощи. */
+export const orderedFor = (draft: Draft, me: PowerId, country: string): Draft => draft.filter((o) => (COUNTRY_ORDERS as readonly string[]).includes(o.order) && about(o, me, o.order, country));
+
+/** Снять со страны её приказ. */
+export const cleared = (draft: Draft, me: PowerId, country: string): Draft => {
+  const gone = orderedFor(draft, me, country);
+  return draft.filter((o) => !gone.includes(o));
+};
+
+/** Касание страны с делом в руке: тот же приказ снимается, другой — сменяет прежний: на карте у страны один знак. */
+export const struck = (draft: Draft, me: PowerId, order: CountryOrder, country: string): Draft =>
+  ordered(draft, me, order, country) ? cleared(draft, me, country) : [...cleared(draft, me, country), countryOrder(me, order, country)];
 
 /** Суммы подарка по возрастанию, с нулём: «не дарить». */
 export const GIFT_STEPS: readonly number[] = [0, ...[...GIFTS.keys()].sort((a, b) => a - b)];

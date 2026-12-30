@@ -4,11 +4,14 @@ import { test } from 'node:test';
 import type { GameEvent } from '@imp/rules';
 import { atWar, missionOf } from '@imp/rules/modules/diplomacy';
 import { POLITICS, minorsLeft, type PoliticsState } from '@imp/rules/modules/politics';
-import { aidPlanOf, checkAid, countryOrder, countrySpending, diplomacy, joinGaps, ordered, toggled, withAid } from '../src/countryOrders.ts';
+import { aidPlanOf, checkAid, cleared, countryOrder, countrySpending, diplomacy, joinGaps, ordered, struck, toggled, withAid } from '../src/countryOrders.ts';
 import { greys } from '../src/countryColors.ts';
 import { forcesSeen, many, tradeWith } from '../src/countryFacts.ts';
 import { FLAGS, SIGNS } from '../src/countryParts.ts';
 import { badgeOf, tiedWith, tiesOf, linkedWith, feelingOf, amongKnown } from '../src/countryTies.ts';
+import { idleWhy, inOrder, toolsOf, verdictOf } from '../src/countryTools.ts';
+import type { Scene } from '../src/countryParts.ts';
+import { realmsOf } from '../src/tribes.ts';
 import { check, seenOf } from '../src/draft.ts';
 import { orderText } from '../src/orderWords.ts';
 import { begin, endTurn, type Party } from '../src/party.ts';
@@ -198,4 +201,40 @@ test('Страны: о стране видно только своё — тор�
   assert.deepEqual([1, 3, 5, 11, 22].map((n) => many(n, ['полк', 'полка', 'полков'])), ['1 полк', '3 полка', '5 полков', '11 полков', '22 полка']);
   const seen = seenOf(party);
   assert.ok(forcesSeen({ seen }, party.me).ships > 0);
+});
+
+test('Отзыв автора: дело в руке, касание страны ставит приказ, повторное снимает; у страны один приказ', () => {
+  const { me } = start();
+  const war = struck([], me, 'war', 'france');
+  assert.deepEqual(war, [{ power: me, order: 'war', to: 'france' }]);
+  assert.deepEqual(struck(war, me, 'war', 'france'), []);
+  assert.deepEqual(struck(struck(war, me, 'war', 'spain'), me, 'ally', 'france'), [{ power: me, order: 'war', to: 'spain' }, { power: me, order: 'ally', to: 'france' }]);
+  // Знак на карте снимает приказ страны, а план помощи и чужие приказы не трогает.
+  const aid = { power: me, order: 'aid', plan: { alba: 300 } };
+  assert.deepEqual(cleared([...war, aid], me, 'france'), [aid]);
+});
+
+test('Отзыв автора: дело знает, каким странам подходит, и без повода не берётся', () => {
+  const party = start();
+  const { me } = party;
+  const seen = seenOf(party);
+  const realms = realmsOf(seen);
+  const [alba, bern] = realms.minors as [string, string];
+  const scene = (draft: Party['draft']): Scene => ({ seen, me, draft, state: diplomacy(seen), politics: seen.state.modules[POLITICS] as PoliticsState, ties: [], color: () => '', go() {}, set() {}, say() {} });
+  const why = (tool: Parameters<typeof verdictOf>[2], id: string, draft: Party['draft'] = []): string => {
+    const verdict = verdictOf(scene(draft), realms, tool, id);
+    return verdict.ok ? '' : verdict.reason;
+  };
+  assert.deepEqual([why('war', 'france'), why('war', alba), why('war', me)], ['', '', 'Это ваша страна']);
+  assert.deepEqual([why('consulate', 'france'), why('ally', alba)], ['Это дело — для малых стран', 'Это дело — для великих держав']);
+  assert.match(why('join', 'france'), /^нужна наука/);
+  assert.match(why('join', alba), /^нет посольства · отношения 0 из 100/);
+  assert.equal(idleWhy(scene([]), realms, 'war'), null);
+  assert.equal(idleWhy(scene([]), realms, 'peace'), 'Вы ни с кем не воюете');
+  assert.deepEqual(toolsOf(scene([])), ['consulate', 'embassy', 'pact', 'join', 'ally', 'peace', 'war']);
+  // Деньги уходят сразу: на что их уже не хватает, то не выйдет, а смена приказа их возвращает.
+  const paid = realms.minors.slice(1).map((id) => countryOrder(me, 'consulate', id));
+  assert.equal(why('consulate', alba, paid), 'Не хватает денег');
+  assert.equal(why('consulate', bern, paid), '');
+  assert.equal(inOrder(scene(paid), 'consulate', bern), true);
 });

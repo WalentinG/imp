@@ -20,7 +20,8 @@ function toolOf(sign: string, kind: string): string {
 
 /** Сторона картинки: больше 32 точек браузер прячет только у самого края окна, а там рамка. */
 const SIDE = 48;
-const BAN = '<circle r="5.200" fill="#fff8ea" stroke="#fff8ea" stroke-width="3.600"/><circle r="5.200" fill="none" stroke="#c22d1f" stroke-width="2.300"/><path d="M-3.500 -3.500L3.500 3.500" stroke="#c22d1f" stroke-width="2.300"/>';
+/** Красный запрет в углу курсора; тот же — у курсора «Договоров». */
+export const BAN = '<circle r="5.200" fill="#fff8ea" stroke="#fff8ea" stroke-width="3.600"/><circle r="5.200" fill="none" stroke="#c22d1f" stroke-width="2.300"/><path d="M-3.500 -3.500L3.500 3.500" stroke="#c22d1f" stroke-width="2.300"/>';
 /** У WebP кайма уже есть. Дополнительная обводка нужна только векторным знакам. */
 const drawn = (name: string, x: number, size: number, off: boolean): string => {
   const art = SIGNS[name]!;

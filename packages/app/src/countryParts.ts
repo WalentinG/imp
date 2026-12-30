@@ -43,24 +43,21 @@ export function flag(scene: Scene, id: string): HTMLElement {
 export interface Deed {
   readonly sign: Sign;
   readonly label: string;
-  /** Мелкая строка под именем: цена, «есть», «предлагают». */
+  /** Мелкая строка под именем: цена, условие, «предлагает Франция». */
   readonly sub?: string;
-  /** Приказ уже в черновике: касание его снимет. */
+  /** Дело в руке: касание положит его обратно. */
   readonly on?: boolean;
   /** Почему нельзя; кнопка бледная, а касание говорит причину. */
   readonly why?: string | null;
-  /** Уже есть: картинка яркая, нажимать нечего. */
-  readonly done?: boolean;
-  readonly danger?: boolean;
   go(): void;
 }
 
-export function deed(scene: Scene, { sign: name, label, sub, on = false, why = null, done = false, danger = false, go }: Deed): HTMLButtonElement {
-  const shut = !on && (done || !!why);
-  const b = el('button', { type: 'button', className: ['deed', on && 'on', done && 'done', shut && !done && 'shut', danger && 'ask'].filter(Boolean).join(' '), onclick: () => (shut ? scene.say(why ?? '') : go()) },
-    sign(name), el('b', { textContent: label }), sub !== undefined && el('small', { textContent: sub }));
+export function deed(scene: Scene, { sign: name, label, sub, on = false, why = null, go }: Deed): HTMLButtonElement {
+  const shut = !on && !!why;
+  const b = el('button', { type: 'button', className: ['deed', on && 'on', shut && 'shut'].filter(Boolean).join(' '), onclick: () => (shut ? scene.say(why ?? '') : go()) },
+    sign(name), el('b', { textContent: label }), !!sub && el('small', { textContent: sub }));
   if (on) b.ariaPressed = 'true';
   if (shut) b.ariaDisabled = 'true';
-  if (why && !done) b.title = why;
+  if (why) b.title = why;
   return b;
 }

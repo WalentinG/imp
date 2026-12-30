@@ -4,7 +4,7 @@ import { sheetOf, type Sheet, type World } from './atlasCells.ts';
 import { atlasLand, type AtlasLand } from './atlasLand.ts';
 import { nameSpots } from './atlasNames.ts';
 import { paintAtlas, paintPicked } from './atlasPaint.ts';
-import { button, el, fill } from './dom.ts';
+import { el, fill } from './dom.ts';
 import { powerName } from './words.ts';
 
 export interface AtlasScene {
@@ -24,6 +24,12 @@ export interface AtlasScene {
   readonly marks?: readonly { readonly x: number; readonly y: number; readonly node: HTMLElement }[];
   /** Лист крупнее своего окна (`--zoom` в стилях): какая клетка в нём посередине. */
   readonly near?: { readonly x: number; readonly y: number };
+  /** Дело в руке: курсор над страной, а над морем — `null`. */
+  aim?(id: string | null): string;
+  /** Имя бледное: делу в руке страна не подходит. */
+  faded?(id: string): boolean;
+  /** Касание знака приказа (`.plan`): снять его. */
+  lift?(id: string): void;
   /** Касание страны; без него карта только показывает. */
   go?(id: string): void;
 }
@@ -62,14 +68,22 @@ export function atlasView(): AtlasView {
   /** Что нарисовано: земля и её краски. */
   let painted: { land: AtlasLand; colors: string } | null = null;
 
+  /** Страна под курсором: после касания курсор меняется на месте. */
+  let under: string | null = null;
+  const aim = (): void => void (root.style.cursor = scene?.aim?.(under) ?? '');
+
   const idAt = (event: MouseEvent): string | undefined => {
     if (!now) return undefined;
+    const tag = (event.target as Element).closest<HTMLElement>('.at-name');
+    if (tag) return tag.dataset.id;
     const box = root.getBoundingClientRect();
     const { width, height, own, owners } = now.land;
     const [x, y] = [Math.floor(((event.clientX - box.left) / box.width) * width), Math.floor(((event.clientY - box.top) / box.height) * height)];
     return x < 0 || y < 0 || x >= width || y >= height ? undefined : owners[own[y * width + x]!];
   };
   root.addEventListener('click', (e) => {
+    // У имени свой ответ.
+    if ((e.target as Element).closest('.at-name')) return;
     const id = idAt(e);
     if (id) scene?.go?.(id);
   });
@@ -77,6 +91,10 @@ export function atlasView(): AtlasView {
   root.addEventListener('mousemove', (e) => {
     const id = idAt(e);
     root.classList.toggle('can', !!id && !!scene?.go);
+    if (under !== (id ?? null)) {
+      under = id ?? null;
+      aim();
+    }
     const said = id ? powerName(id) : '';
     if (said === (root.dataset.hot ?? '')) return;
     if (said) root.dataset.hot = said; else delete root.dataset.hot;
@@ -118,9 +136,11 @@ export function atlasView(): AtlasView {
     const spots = nameSpots(map, (id) => ({ width: (powerName(id).length * (powers.includes(id) ? 9.6 : 8) + 6) * type, height: (18 + (tags.get(id)!.badge ? 30 : 0) + (tags.get(id)!.under ? 13 : 0)) * type }), (id, x) => !sheet.home || !powers.includes(id) || (x >= sheet.home[0] && x <= sheet.home[1]));
     fill(names, ...spots.map(({ id, x, y }) => {
       const { badge, under } = tags.get(id)!;
-      const node = s.go ? button('', () => s.go?.(id), 'at-name') : el('span', { className: 'at-name' });
+      const node = s.go ? el('button', { type: 'button', className: 'at-name', onclick: (e) => ((e.target as Element).closest('.plan') && s.lift ? s.lift(id) : s.go?.(id)) }) : el('span', { className: 'at-name' });
       node.classList.toggle('big', powers.includes(id));
       node.classList.toggle('on', id === s.picked);
+      node.classList.toggle('faded', !!s.faded?.(id));
+      node.dataset.id = id;
       node.append(...[badge, powerName(id), under && el('small', { textContent: under })].filter((n) => !!n) as (Node | string)[]);
       place(node, x, y);
       return node;
@@ -129,5 +149,5 @@ export function atlasView(): AtlasView {
 
   // Место карты узнаётся после раскладки; поворот телефона и новый размер окна рисуют её заново.
   new ResizeObserver(draw).observe(root);
-  return { root, show: (next) => ((scene = next), draw()) };
+  return { root, show: (next) => ((scene = next), aim(), draw()) };
 }

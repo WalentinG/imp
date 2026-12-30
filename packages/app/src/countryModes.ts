@@ -2,7 +2,7 @@
 import { JOIN_RELATION } from '@imp/rules/content';
 import { relationOf } from '@imp/rules/modules/diplomacy';
 import { aidDeed } from './countryAid.ts';
-import { deeds, type Asking } from './countryDeeds.ts';
+import { deeds, type Hand } from './countryDeeds.ts';
 import { armyWords, tradeWords } from './countryFacts.ts';
 import { GIFT_STEPS, aidPlanOf, checkAid } from './countryOrders.ts';
 import { countryHead, countryScale } from './countryPanel.ts';
@@ -51,7 +51,7 @@ function bribe(scene: Scene, id: string): HTMLElement[] {
   return [now, el('div', { className: 'c-paid' }, el('b', { textContent: 'Платим за ход' }), paid.length ? el('div', {}, ...paid.map(([to, sum]) => face(scene, to, String(sum)))) : el('small', { textContent: 'никому' }))];
 }
 
-export function modePanel(mode: Mode, scene: Scene, id: string, realms: Realms, asking: Asking): HTMLElement[] {
+export function modePanel(mode: Mode, scene: Scene, id: string, realms: Realms, hand: Hand): HTMLElement[] {
   const head = countryHead(scene, id, realms);
   if (mode === 'Сведения') return [el('div', { className: 'c-who' }, head), ...info(scene, id, realms)];
   if (mode === 'Отношения') return [el('div', { className: 'c-who' }, head), el('div', { className: 'c-links' }, ...relations(scene, id))];
@@ -59,6 +59,5 @@ export function modePanel(mode: Mode, scene: Scene, id: string, realms: Realms, 
   const distant = realms.distant.includes(id);
   const who = el('div', { className: 'c-who' }, head, id !== scene.me && !host && !distant && countryScale(scene, id, realms));
   if (mode === 'Подкуп') return [who, ...bribe(scene, id)];
-  const text = id === scene.me ? 'Коснитесь страны на карте, чтобы вести с ней дела.' : host ? 'Дела колонии ведёт её хозяин.' : distant ? 'Столица не открыта. Дела начнутся, когда её увидит разведка или корабль.' : '';
-  return [who, el('div', { className: 'deeds' }, ...(text ? [note(text)] : deeds(scene, id, asking, realms.tribes.includes(id))))];
+  return [who, el('div', { className: 'deeds' }, ...deeds(scene, realms, hand))];
 }
