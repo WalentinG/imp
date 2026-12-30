@@ -69,7 +69,7 @@ function tintPaths(active){
    i=end
   }
  }
- return [...paths].map(([owner,path])=>[active.colors.get(owner),path])
+ return [...paths].map(([owner,path])=>[active.colors.get(owner),path,!!board.foes?.includes(board.colonies?.[owner]??owner)])
 }
 function refresh(active){
  board=active.board;signs=placeSigns(active);tints=board?tintPaths(active):[]
@@ -81,13 +81,16 @@ function current(){
 }
 // Серая краска кладётся плотнее: иначе сквозь неё видна трава и страна кажется зелёной.
 const isGrey=color=>{const c=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16));return Math.max(...c)-Math.min(...c)<16}
-// Издали земля страны залита её краской; саму границу рисует frontier.js.
+// Издали земля страны залита её краской, а земля врага (board.foes) слегка подкрашена и вблизи; саму границу рисует frontier.js.
 function drawTints(){
  if(!current())return;
  const far=Math.min(1,Math.max(0,(.55-live.zoom)/.35));
- if(!far)return;
+ if(!far&&!board.foes?.length)return;
  ctx.save();
- for(const [color,path] of tints){ctx.globalAlpha=(isGrey(color)?.6:.42)*far;ctx.fillStyle=color;ctx.fill(path)}
+ for(const [color,path,foe] of tints){
+  const near=foe?.17:0,full=isGrey(color)?.6:.42;
+  if(!(ctx.globalAlpha=near+(full-near)*far))continue;
+  ctx.fillStyle=color;ctx.fill(path)}
  ctx.restore()
 }
 // Середина и размер каждого знака при масштабе zoom: по ним рисуются знаки и обходят их имена стран.

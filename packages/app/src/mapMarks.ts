@@ -3,6 +3,7 @@ import type { Chosen, Foot, Portrait, Spot } from './atlas.ts';
 import type { Mark } from './draftMarks.ts';
 import { drawHits, type Hit } from './against.ts';
 import { drawBattles, type BattleSpot } from './battleMarks.ts';
+import { drawDangers, type Danger } from './dangerMarks.ts';
 import { drawLandings } from './landingMarks.ts';
 import type { Alarm } from './capitalAlarm.ts';
 import type { Landing } from './landings.ts';
@@ -42,7 +43,9 @@ export interface Marks {
   readonly hits?: readonly Hit[];
   /** Чужие корабли на якоре для высадки (`landingMarks.ts`). */
   readonly landings?: readonly Landing[];
-  /** Столица игрока в опасности: у города горит сигнальный огонь, область обведена красным. */
+  /** Свои области, которые враг может взять этим ходом (`dangerMarks.ts`). */
+  readonly dangers?: readonly Danger[];
+  /** Вражеский флот у берега столицы: у города горит сигнальный огонь. */
   readonly alarm?: Alarm | null;
 }
 
@@ -115,7 +118,7 @@ export function drawWaiting(waiting: readonly Chosen[], s: number, art: Art): st
 export const drawMarks = (marks: Marks, s: number, art: Art): string => markParts(marks, s, art).join('');
 
 /** Те же отметки частями, снизу вверх: слой пишет в DOM только ту часть, что сменилась, — спящие с их картинками не разбираются заново из-за другой выбранной клетки. */
-export function markParts({ picked, chosen, hints, orders, barren = [], sent = [], zones = [], past = [], sleeping = [], battles = [], hits = [], landings = [], alarm = null, round = 0 }: Marks, s: number, art: Art): string[] {
+export function markParts({ picked, chosen, hints, orders, barren = [], sent = [], zones = [], past = [], sleeping = [], battles = [], hits = [], landings = [], dangers = [], alarm = null, round = 0 }: Marks, s: number, art: Art): string[] {
   const left = (x: number, y: number): number => (x + (y & 1) / 2) * s;
   const k = s / 40;
   /** Предмет на земле клетки, ближе к нижнему краю. */
@@ -146,7 +149,7 @@ export function markParts({ picked, chosen, hints, orders, barren = [], sent = [
   const own = (figure || busy) && picked === `${chosen!.x},${chosen!.y}`;
   const town = picked === null || own ? null : art.townGlow(x!, y!);
   const cell = picked === null || own ? '' : town ? picture(town, 'app-picked', s) : squareMark([{ x: x!, y: y! }], 'app-picked', s);
-  const fights = drawBattles(battles, s, art.outline, (path, color) => border(path, 'app-battles', s, 1, 0.14, color), left, round) + drawHits(hits, s, left) + drawLandings(landings, s, left, round) + (alarm ? thing(BEACON, { x: alarm.at.x - 1, y: alarm.at.y }, 'app-beacon', alarm.grave ? 1.25 : 1) : '');
+  const fights = drawBattles(battles, s, art.outline, (path, color) => border(path, 'app-battles', s, 1, 0.14, color), left, round) + drawHits(hits, s, left) + drawLandings(landings, s, left, round) + drawDangers(dangers, s, art.outline, thing) + (alarm && !dangers.some((d) => d.grave && d.town?.x === alarm.at.x && d.town.y === alarm.at.y) ? thing(BEACON, { x: alarm.at.x - 1, y: alarm.at.y }, 'app-beacon', alarm.grave ? 1.25 : 1) : '');
   return [fights, area + edge + goals + empty.join('') + piers.join(''), ghosts, nap, cell, chosen ? past.map((from) => trail(chosen, from, s, art, round)).join('') : '', figure ? picture(figure, 'app-chosen', s) : '', lines.join('')];
 }
 

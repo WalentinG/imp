@@ -1,12 +1,14 @@
 // Угрозы: окно после новостей и строка «не устоит» перед концом хода (Ч1, Ю2, Щ42–Щ44).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { borders, coastTouches, seaZones } from '@imp/rules/board';
+import { borders, cellAt, coastTouches, seaZones } from '@imp/rules/board';
 import { ARMY, type ArmyState, type Regiment } from '@imp/rules/modules/army';
 import { CIVILIANS, type CiviliansState } from '@imp/rules/modules/civilians';
 import { DIPLOMACY, type DiplomacyState } from '@imp/rules/modules/diplomacy';
 import { NAVY, type NavyState } from '@imp/rules/modules/navy';
 import { POLITICS, capitalOf, type PoliticsState } from '@imp/rules/modules/politics';
+import { dangersOf, drawDangers } from '../src/dangerMarks.ts';
+import { mapData } from '../src/mapData.ts';
 import { idleSpots } from '../src/idleSpots.ts';
 import { begin, type Party } from '../src/party.ts';
 import { arrivals, fateWord, threatForce, threats } from '../src/threats.ts';
@@ -66,6 +68,17 @@ test('конец хода: наём, улучшение и форт к бою н
   assert.equal(spot([]).late, '');
   assert.equal(spot([{ power: calm.me, order: 'enlist', kind: 'pikemen', count: 2 }]).late, 'к бою не поспеют: 2\u00a0полка');
   assert.equal(spot([{ power: calm.me, order: 'upgrade', regiments: [`${calm.me}-pikemen-1`] }, { power: calm.me, order: 'fort', unit: engineer.id, x: at.x, y: at.y }]).late, 'к бою не поспеют: улучшение, форт');
+});
+
+test('карта: область, которую враг возьмёт, заштрихована; послал полки — отметки нет; снимок называет врагов', () => {
+  const guard = [1, 2, 3, 4, 5].map((n) => troop(calm.me, home, n));
+  const party = withGame(warring(landed), army(troop(FOE, next, 1), troop(FOE, next, 2), ...guard));
+  const marks = (p: Party) => dangersOf(p, threats(p)).filter((d) => d.cells.some(({ x, y }) => cellAt(board, x, y)!.province === weak));
+  const [mark, ...rest] = marks(party);
+  assert.deepEqual([mark!.grave, rest.length, !!mark!.town], [true, 0, true]);
+  assert.match(drawDangers([mark!], 40, () => 'M0 0', () => '<g/>'), /app-danger/);
+  assert.deepEqual(marks({ ...party, draft: [march(calm.me, guard.map((r) => r.id), weak)] }), []);
+  assert.deepEqual([mapData(party.game, calm.me).board.foes, mapData(calm.game, calm.me).board.foes], [[FOE], []]);
 });
 
 test('десант: считаются полки из портов врага, не больше трюмов; полков в портах нет — область устоит', () => {

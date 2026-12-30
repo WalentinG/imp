@@ -24,7 +24,7 @@ function census(){
   items.set('c'+n+low,[x-half,y-12,x+half,y+36])
  });
  for(const {bounds:[x0,y0,x1,y1]} of roadPlans)items.set('r'+[x0,y0,x1,y1],[x0-ROAD_WIDTH-2,y0-ROAD_WIDTH-2,x1+ROAD_WIDTH+2,y1+ROAD_WIDTH+2]);
- return {still:JSON.stringify([b.owners,b.me,b.colors,b.lots,b.rails]),items}
+ return {still:JSON.stringify([b.owners,b.me,b.foes,b.colors,b.lots,b.rails]),items}
 }
 // Прямоугольники рисунка — в точки канвы под камерой картинки, по всем копиям карты; пересекающиеся слиты. null — их слишком много.
 function onPicture(boxes){

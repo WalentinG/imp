@@ -27,6 +27,16 @@ module.exports=async(view,map,{all},camera)=>{
  // Англия здесь одна на острове: по берегу линии нет, и кадр тот же.
  assert.equal(points(await shot({...all,me:'england'},40,18,.36),await shot(all,40,18,.36)).length,0,'граница по берегу')
 
+ // Война (foes): с кем воюют у этой столицы, у того граница и земля резче, а на фронте есть красная черта; без войны её нет.
+ {
+  const red=frame=>{let n=0;for(let i=0;i<frame.length;i+=4)if(frame[i]>200&&frame[i+1]<70&&frame[i+2]<60)n++;return n}
+  const peace=await shot({...all,me:'france',colors:usual},seat.x,seat.y,.36),calm=red(peace)
+  assert.equal(points(await shot({...all,me:'france',foes:[],colors:usual},seat.x,seat.y,.36),peace).length,0,'мир рисуется как война')
+  const fronts=[];
+  for(const foe of owners.filter(id=>id!=='france'))fronts.push(red(await shot({...all,me:'france',foes:[foe],colors:usual},seat.x,seat.y,.36))-calm)
+  assert(Math.max(...fronts)>60,'не виден фронт: '+fronts);assert(Math.min(...fronts)<10,'фронт там, где врага нет: '+fronts)
+ }
+
  // Ни одно имя не лежит на городе, отряде, полках и кораблях; издали названы все страны.
  const things=['towns','units','armies','fleets'].flatMap(k=>all[k])
  for(const [x,y,zoom] of [[10,10,.7],[34,24,.7],[40,18,.7],[34,18,.36],[23,16,.2]]){
