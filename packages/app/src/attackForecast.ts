@@ -97,7 +97,7 @@ function whyNot(ours: readonly Regiment[], theirs: readonly Regiment[], fort: nu
     return foes.some((r) => r.fire > 0) && mine.every((r) => r.fire === 0 && r.speed < ROLES.fast) ? 'на подходе вас расстреляют: нужны конница или свои стрелки' : null;
   }
   const cannons = mine.filter((r) => r.arm.endsWith('Artillery')).length;
-  if (!cannons) return mine.some((r) => r.fire > 0) ? 'без пушек стену не взять: ружьём пушку форта сбивают только большим числом' : 'без пушек стену не взять: на неё не лезут';
-  if (cannons === mine.length) return 'пушкам нужен заслон: пушки форта разобьют их на подходе';
+  if (!cannons) return mine.some((r) => r.fire > 0) ? 'без пушек стену не взять: стрелков нужно очень много' : 'без пушек стену не взять: на неё не лезут';
+  if (cannons === mine.length) return 'пушкам нужен заслон: форт разобьёт их на подходе';
   return cannons < fort ? `пушек мало: у форта их ${fort}, на каждую нужна своя` : null;
 }

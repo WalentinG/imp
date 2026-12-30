@@ -34,7 +34,7 @@ test('Ч3, Ч17: расчёт атаки — все посланные в обл
   assert.equal(plan.view.attacker.troops.length, 2);
   assert.deepEqual(plan.view.fort, { from: 1, to: 1 });
   assert.deepEqual([plan.won, plan.chance, plan.say, plan.mood, plan.leaves], [false, 0, 'Враг сильнее: отойдут без боя', 'bad', true]);
-  assert.equal(plan.why, 'пушкам нужен заслон: пушки форта разобьют их на подходе');
+  assert.equal(plan.why, 'пушкам нужен заслон: форт разобьёт их на подходе');
   // Пикинёр с кулевриной: бой на грани — шанс по многим боям.
   const edge = scene(['pikemen', 'culverin']);
   const close = attackForecast(edge.party, edge.to, edge.names)!;
@@ -51,7 +51,7 @@ test('Ч22: намного сильнейшего врага полки не а�
 test('Ч9: без пушек стену не взять — ни коннице, ни пехоте; стрелкам — только большим числом; Г28: 2 конные артиллерии и каливермен берут пустой форт', () => {
   const why = (...kinds: RegimentKind[]) => (({ party, to, names }) => attackForecast(party, to, names)!)(scene(kinds));
   assert.deepEqual([why('knights', 'knights', 'knights').why, why('pikemen', 'pikemen', 'pikemen').won], ['без пушек стену не взять: на неё не лезут', false]);
-  assert.equal(why('pikemen', 'arquebusiers', 'arquebusiers').why, 'без пушек стену не взять: ружьём пушку форта сбивают только большим числом');
+  assert.equal(why('pikemen', 'arquebusiers', 'arquebusiers').why, 'без пушек стену не взять: стрелков нужно очень много');
   const guns = scene(['horseArtillery', 'horseArtillery', 'calivermen']);
   const plan = attackForecast(guns.party, guns.to, guns.names)!;
   assert.ok(plan.won && plan.chance! > 50);

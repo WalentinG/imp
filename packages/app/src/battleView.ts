@@ -80,7 +80,7 @@ export const regimentsWord = (n: number): string => plural(n, ['полк', 'по
 export const roundsWord = (n: number): string => plural(n, ['раунд', 'раунда', 'раундов']);
 
 /** Ч21: как форт потерял уровень — строкой следствия и коротко у форта на листе. */
-const FELL: Readonly<Record<NonNullable<Battle['fell']>, readonly [string, string]>> = { breach: ['Стена форта проломлена', 'стена проломлена'], guns: ['Пушка форта сбита — в стене дыра', 'пушка сбита — в стене дыра'] };
+const FELL: Readonly<Record<NonNullable<Battle['fell']>, readonly [string, string]>> = { breach: ['Стена форта проломлена', 'стена проломлена'], guns: ['Пушка форта сбита — в стене дыра', 'в стене дыра'] };
 /** Слова для способа; в записях старых партий встречается и снятый штурм — о нём говорим как о пушках. */
 export const fellWords = (fell: string | undefined): readonly [string, string] => FELL[fell === 'breach' ? 'breach' : 'guns'];
 
