@@ -15,6 +15,7 @@ layout(location=1) in vec3 slope;
 layout(location=2) in vec3 habitat;
 layout(location=3) in vec4 groundData;
 out vec3 regional;
+out vec2 tropics;
 out vec3 current;
 // Low-frequency wind field evaluated once per vertex, in world units.
 float lattice(vec2 p){
@@ -35,6 +36,11 @@ out vec2 relief;
 out vec3 normal;
 void main(){
  bedrock=groundData.r;regional=groundData.gba;
+ tropics=vec2(0.);
+ if(abs(regional.z-1./255.)<.001){
+  tropics=vec2(1.,regional.y);
+  regional.yz=vec2(0.);
+ }
  uv=vertex.xy;
  vec2 p=mat2(.91,.415,-.415,.91)*uv;
  float turn=noiseAt(p*.126+12.6)-.5;
@@ -49,6 +55,7 @@ void main(){
 shader(gl.FRAGMENT_SHADER,`
 in vec2 uv;
 in vec3 regional;
+in vec2 tropics;
 in vec2 relief;
 in vec3 normal;
 uniform int diagnostic;
@@ -214,8 +221,18 @@ void main(){
  float turfCover=(1.-ridgeRock)*(1.-.5*stone)*(1.-.6*wet)*(1.-max(regional.x,max(regional.y,regional.z)));
  vec3 turfTone=mix(vec3(.37,.475,.165),vec3(.46,.46,.215),foothill)*clamp(mix(1.,dot(soil,vec3(.3,.59,.11))/.36,.5),.74,1.3);
  soil=mix(soil,turfTone,.68*turfCover);
+ if(tropics.x>.5){
+  float wetland=smoothstep(.14,.85,tropics.y+.36*canopy+.19*wet+.48*(folds-.37)+.23*normal.y);
+  vec3 loam=mix(vec3(.59,.405,.19),vec3(.16,.295,.094),wetland);
+  float fleck=.64*detail+.37*grit+.31*grain+.21*(folds-.37);
+  soil=mix(soil,loam*(.87+.22*normal.z)+fleck,.53*turfCover);
+  float hollow=smoothstep(.2,.66,length(normal.xy))*smoothstep(-.1,.5,normal.x);
+  soil*=1.-vec3(.33,.25,.16)*hollow;
+ }
  // Wet sand, windblown upper beach and a broken line of swash.
  float dune=shore+.58*detail+.43*grit+.38*(folds-.37)+.17*flow.x;
+ float cove=tropics.x*(1.-smoothstep(.13,.65,bedrock))*smoothstep(.23,.58,pool+.22*flow.x);
+ dune-=.44*cove;
  float dry=smoothstep(.025,.20,shore+detail*.25+.14*(surge-.34));
  vec3 sand=mix(vec3(.58,.445,.285),vec3(.89,.76,.52),dry);
  sand+=.23*detail+.17*grit+.18*grain+.12*(normal.z-1.);
@@ -231,6 +248,12 @@ void main(){
  ocean=mix(ocean,vec3(.37,.79,.71)+.38*detail,shoalLight*(.37-.22*ledge));
  float swash=1.-smoothstep(.011,.075+.051*ledge,abs(shore+.038+.17*ledge+.34*(breaker-.34)));
  ocean=mix(ocean,vec3(.93,.99,.92),swash*clamp(.68+3.3*grain+1.6*(surge-.35),.06,.96));
+ if(tropics.x>.5){
+  float shelf=1.-smoothstep(.12,1.65+1.3*cove,abs(shore+.38+.6*(pool-.35)));
+  ocean+=vec3(.003,.091,.064)*shelf*(.44+reef);
+  float spindrift=smoothstep(.22,.54,breaker+grain)*smoothstep(.1,.72,bedrock);
+  ocean=mix(ocean,vec3(.88,.98,.94),spindrift*lace*.66);
+ }
  if(diagnostic!=0){
   vec3 clay=vec3(.62,.55,.43)*normal.z;
   vec3 illumination=vec3(.54*normal.z);

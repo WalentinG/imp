@@ -84,7 +84,9 @@ function install(data){
    const shelf=valley&&length>=nextShelf
    if(shelf)nextShelf=length+19+glint*8
    length+=Math.hypot(x-u,y-v)
-   channels.push({path,u,v,valley,shelf,fade,width:span,glint,angle,x:u+Math.cos(a)*span*.48,y:v+Math.sin(a)*span*.48})
+   const gorge=g.art?.theme==='central'&&!valley
+    ? smooth(clamp((world.field(points[i][0]/L,points[i][1]/L,'scree')-.06)*2.7)):0
+   channels.push({path,u,v,valley,shelf,gorge,fade,width:span,glint,angle,x:u+Math.cos(a)*span*.48,y:v+Math.sin(a)*span*.48})
   }
  }
  bakeWater();refreshGame();

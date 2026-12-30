@@ -49,6 +49,25 @@ function lakeDistrict(c,w,h){
    poly('#7b8d24',a-4,b-2,a,b-t,a,b-5)
   }
  }
+ // Twin neighbourhood shrines, set back behind their stair landings.
+ function shrine(x,y,scale){
+  c.save();c.translate(x,y);c.scale(scale,scale)
+  poly('#27170888',-41,0,20,7,67,-5,48,-21,0,-17)
+  for(let j=0;j<4;j++){
+   const a=40-6*j,b=-10*j
+   poly('#6e3b24',a-15,b+5,a+9,b-8,a+4,b-18,a-21,b-6)
+   poly('#e5bf8b',-a,b,a-15,b+5,a-21,b-6,-a+5,b-11)
+   stroke('#fff2c2',2,-a+4,b-10,a-20,b-5,a+4,b-17)
+   stroke(j%2?'#ab3820':'#8e593a',2,-a,b,a-15,b+5,a+9,b-8)
+  }
+  poly('#ffedc9',-25,4,-10,-42,4,-40,-5,6)
+  for(let j=0;j<12;j++)stroke('#925e3d',1.7,-22+j*1.21,3-j*3.7,-8+j*.84,4-j*3.7)
+  block(-13,-40,19,17,10)
+  stroke('#a72c18',4,-13,-57,6,-57,15,-62)
+  stroke('#ffe0ae',2,-14,-60,5,-60,15,-65)
+  c.restore()
+ }
+ shrine(127,183,.92);shrine(394,209,.88)
  // The sanctuary has a sunlit western stair and a recessed eastern wall.
  for(let k=0;k<5;k++){
   const y=134-k*17,l=219+k*9,m=296+k*2,z=366-k*9
@@ -58,12 +77,19 @@ function lakeDistrict(c,w,h){
   stroke('#fff0bb',2,l+4,y-15,m,y-6,z-6,y-35)
   stroke(k%2?'#aa3921':'#924e2a',2.6,l,y-3,m,y+6,z,y-23)
   stroke('#4a251abd',3,m,y-3,z-6,y-32)
-  for(let j=1;j<6;j++)stroke('#70432b88',.85,m+8*j,y+1-3.3*j,m+8*j-2,y-7-3.3*j)
+  for(let j=1;j<7;j++){
+   const t=(j-.46*(k%2))/7
+   stroke('#70432b88',.95,m+(z-m)*t,y+1-29*t,m+(z-m)*t-3,y-7-29*t)
+   stroke('#a1744e82',1,l+(m-l)*t,y-4+9*t,l+(m-l)*t+2,y-15+9*t)
+  }
  }
  poly('#fbe1af',251,53,299,58,333,43,284,38)
  for(const x of [255,285]){
   block(x,53,22,25,12)
   block(x+2,28,18,13,10)
+  stroke('#a22e16',4,x,33,x+22,33,x+33,27)
+  stroke('#fff6cd',2,x,31,x+22,31,x+33,25)
+  c.fillStyle='#391c13';c.fillRect(x+7,39,8,14)
   for(let j=0;j<4;j++)stroke('#fff2c3',2,x+3+j*6,15,x+3+j*6,9)
  }
  poly('#f9db9d',229,147,260,52,298,57,278,154)
@@ -73,6 +99,12 @@ function lakeDistrict(c,w,h){
   stroke('#efce98',1.8,235+30*t,147-93*t,272+20*t,152-95*t)
  }
  stroke('#fff1bc',2,230,147,261,52);stroke('#653123',3,279,154,299,57)
+ // Raised processional street over the front canal.
+ stroke('#4d301e',18,198,305,222,264,235,234)
+ stroke('#f4d39a',14,197,304,221,263,234,233)
+ stroke('#bd8852',9,197,304,221,263,234,233)
+ for(let j=0;j<10;j++)stroke('#805431',1.3,193+j*2.4,302-j*4,201+j*2.4,307-j*4)
+ block(177,304,15,17,8);block(206,313,15,17,8)
  // Break up long faces with fine stone grain at the source resolution.
  c.restore()
  const patch=c.getImageData(0,0,w,h),pixels=patch.data
@@ -102,7 +134,10 @@ function finishTown(s){
   const turf=s.name==="nw-stone-capital-1"&&y>h*.42
    ? clamp((raw[k+1]-raw[k]+6)/22)*clamp((raw[k+1]-raw[k+2]-20)/42):0
   const soil=turf*(.54+.23*Math.sin(43*x/w+11*y/h)+.16*Math.cos(56*y/h-17*x/w)+.18*Math.sin(x*17+y*43))
-  const light=1.08-.14*x/w-.085*smooth(clamp((y/h-.69)/.22))
+  // Sun catches the limestone facades above the Maya canopy.
+  const limestone=s.name.startsWith('nw-temple-')&&s.name.endsWith('-2')
+   ? clamp((raw[k]-raw[k+2]-3)/19)*clamp((raw[k]-58)/70):0
+  const light=1.08+.32*limestone-.14*x/w-.085*smooth(clamp((y/h-.69)/.22))
   for(let n=0;n<3;n++){
    const i=k+n
    const avg=(raw[i-8]+raw[i+8]+raw[i-8*w]+raw[i+8*w])*.25
@@ -184,6 +219,7 @@ function prepare(){
   if(!type)continue
   TOWN[s.name]={...TOWN[type],regional:true}
   s.cast='town'
+  if(LAKE_TOWNS.has(s.name))s.mapScale=1.18
   if(s.name==='nw-stone-capital-1'){s.mapScale=1.40;s.shade=.44;s.front=.41}
   finishTown(s)
  }

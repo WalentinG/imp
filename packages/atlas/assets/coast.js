@@ -157,6 +157,19 @@ function drawCliffs(rocks,visible){
   const row=id>=4?8:Math.abs(dx)>.61?4:0
   const r=-w*(.055+.08*(1-exposed))
   place(u-dx*r,(base-dy*r)*K,row+k,w,h,theta)
+  if(active.grid.art?.theme==='central'&&t>.69&&depth>.26&&Math.sin(u*.052+v*.031)>.05){
+   // A broken spur follows the outward shore normal. Leave sheltered bays open.
+   for(let j=0;j<2;j++){
+    const bend=Math.sin(u*.81+v*.47+j*3.4)
+    const d=w*(.42+j*.34+.18*bend),l=w*.32*bend
+    const x=u-dx*d-dy*l,y=v-dy*d+dx*l
+    if(world.coast(x/S,y/S)>-.04)continue
+    const size=w*(.65-.15*j+.12*bend)
+    const surf=wash[k]??=foam(k+1)
+    ctx.drawImage(surf,x-size*1.23,y*K-size*.61,size*2.46,size*1.32)
+    skerry(x,y*K,8+(k+j)%4,size,size*(.84+.3*bend))
+   }
+  }
   if(t>.40){
    const x=u+dx*w*.27,y=v+dy*w*.27
    const z=(y-world.height(x/S,y/S))*K

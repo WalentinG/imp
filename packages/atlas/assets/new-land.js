@@ -67,21 +67,99 @@ function createLandscape(grid,sprites,S){
   const frame=ctx.getImageData(0,0,image.width,image.height),p=frame.data
   for(let i=0;i<p.length;i+=4){
    if(!p[i+3])continue
-   const flowers=smooth(clamp(.45+1.7*leafField.noise((i/4)%image.width,Math.floor(i/(4*image.width)),22,812)))
-   const t=flowers*clamp((p[i+1]-p[i]+9)/21)*smooth(clamp((p[i+1]-78)/94))*clamp((p[i]-p[i+2])/64)
-   p[i]+=105*t;p[i+1]-=53*t;p[i+2]+=8*t
+   const flowers=smooth(clamp(.32+1.9*leafField.noise((i/4)%image.width,Math.floor(i/(4*image.width)),22,812)))
+   const t=i/4<image.width*image.height*.61?flowers*clamp((p[i+1]-p[i]+9)/21)*smooth(clamp((p[i+1]-78)/94))*clamp((p[i]-p[i+2])/64):0
+   p[i]+=136*t;p[i+1]-=(base.name.charCodeAt(base.name.length-1)%2?76:44)*t;p[i+2]+=9*t
   }
   ctx.putImageData(frame,0,0)
   const result={...base,name,image}
   crowns.set(name,result)
   return result
  }
- function frond(c,index,x,y,h){
-  const w=h*208/232
-  c.drawImage(sprites['flora-fronds'].image,index%4*208,Math.floor(index/4)*232,208,232,x-w/2,y-h*184/232,w,h)
+ // Tapered wood, with reflected light on the shaded side. All offsets are
+ // local to the sprite. Keep the foot fixed when a leader leans out.
+ function limb(c,x,y,a,b,u,v,width){
+  for(const [offset,f,color] of [[0,1,'#30231c'],[-.12,.62,'#815638'],[-.29,.23,'#dbac68']]){
+   const w=f*width,d=offset*width
+   c.fillStyle=color;c.beginPath()
+   c.moveTo(x+d-w*.5,y)
+   c.quadraticCurveTo(a+d-w*.44,b,u+d*.35-w*.16,v)
+   c.lineTo(u+d*.35+w*.16,v)
+   c.quadraticCurveTo(a+d+w*.44,b,x+d+w*.5,y)
+   c.fill()
+  }
  }
- // Open a shaded gap below the upper branches. The lower storey remains
- // continuous behind the exposed trunks, even on isolated forest cells.
+ // A crown of overlapping feather leaves. Project each rachis in 3D,
+ // then drape split leaflets along it. Distant leaves go behind the stem.
+ function frond(c,index,x,y,h){
+  if(index%4===3){
+   const w=h*208/232
+   c.drawImage(sprites['flora-fronds'].image,index%4*208,Math.floor(index/4)*232,208,232,x-w/2,y-h*184/232,w,h)
+   return
+  }
+  c.save();c.translate(x,y);c.scale(h/232,h/232)
+  const r=(i,k)=>leafField.rand(i,k,708+index)
+  const lean=(r(1,1)-.5)*39,top=-107-11*r(1,2),bow=lean*.42+(r(2,1)-.5)*46
+  const count=16+index%5,leaves=[]
+  for(let i=0;i<count;i++){
+   const angle=i*2.4+r(i,3)*.55+index
+   const depth=Math.sin(angle),length=(60+19*r(i,4))*(1-.36*i/count)
+   leaves.push({i,dx:length*Math.cos(angle),depth})
+  }
+  limb(c,0,8,bow,-47,lean,top,7+4*r(4,1))
+  for(let j=2;j<24;j++){
+   const t=j/24,u=2*bow*t*(1-t)+lean*t*t,v=8*(1-t)**2-94*t*(1-t)+top*t*t
+   c.fillStyle='#35251aa0';c.fillRect(u-2.7,v,5.1-2*t,1.3)
+  }
+  c.translate(lean,top)
+  const colors=['#162715','#283811','#47521b','#637223','#929022','#bec13a','#eacc58']
+  for(const {i,dx,depth} of leaves.sort((a,b)=>a.depth-b.depth)){
+   const age=1-i/count,dy=depth*32+age*38-25+19*r(i,6)
+   const rise=14+15*r(i,5)-age*8,twist=depth*14
+   const light=1.17+1.63*r(i,7)-.85*dx/70+.58*(1-age)
+   const spine=t=>[dx*t+twist*4*t*(1-t),dy*t-rise*4*t*(1-t)]
+   const tone=f=>colors[Math.round(clamp(f,0,6))]
+   // Uneven, torn margins around a dark folded midrib.
+   c.strokeStyle=tone(light-.7);c.lineWidth=2.1
+   c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(dx*.5+twist*2,dy*.5-2*rise,dx,dy);c.stroke()
+   for(const sign of [-1,1])for(let j=1;j<20;j++){
+    const t=j/20,[a,b]=spine(t),[e,f]=spine(t+.078)
+    if(j>8&&r(i,132+sign*j)<.075)continue
+    const span=(.78+.65*r(i,40+sign*j))*Math.sin(t*3.14)**.62
+    const u=a+span*(dx*.155-sign*depth*16),v=b+span*(14+age*7+sign*dx*.12+dy*.11)
+    c.fillStyle=tone(light+(sign===1?1.55:-1.18)+1.75*(r(i,80+sign*j)-.5)+.75*t)
+    c.beginPath();c.moveTo(a,b);c.quadraticCurveTo((a+u)*.5,(b+v)*.5-4,u,v)
+    c.quadraticCurveTo((e+u)*.5,(f+v)*.5-1,e,f);c.fill()
+    if(sign===1&&j%3===0){
+     c.strokeStyle=tone(light+2.45);c.lineWidth=.72
+     c.beginPath();c.moveTo(a,b);c.lineTo(u,v);c.stroke()
+    }
+   }
+  }
+  c.restore()
+ }
+ // Separate the branching structure from the shadow on the forest floor.
+ // Shorter lateral boughs carry independent masses of foliage.
+ function emergent(c,index,r){
+  const lean=39*(r(13)-.5),x=104+lean,y=65+24*r(14)
+  const fork=130+13*r(15)
+  limb(c,104,202,105-lean*.32,fork,x,y,11+5*r(21))
+  const boughs=[]
+  for(let i=0;i<5;i++){
+   const side=i%2?-1:1,u=x+side*(25+29*r(30+i)),v=y+31-11*i+18*r(40+i)
+   const t=.35+i*.09
+   const a=104+lean*(t*t-.64*t*(1-t)),b=202*(1-t)**2+2*fork*t*(1-t)+y*t*t
+   limb(c,a,b,a+side*29,v+35,u,v,6-i*.58)
+   boughs.push([u,v,65+35*r(50+i)])
+  }
+  // A lower lateral crown partially obscures the forks on older trees.
+  if(index%4!==0)boughs.push([x+37*(r(66)-.5),y+43,73+30*r(67)])
+  boughs.push([x,y-23,99+25*r(60)])
+  for(const [i,[u,v,w]] of boughs.entries()){
+   const h=w*(.64+.25*r(70+i))
+   c.drawImage(foliage((index+i*7)%36).image,u-w*.5,v-h*.64,w,h)
+  }
+ }
  function upper(index,palm){
   const name=(palm?'palm-':'upper-')+index
   if(crowns.has(name))return crowns.get(name)
@@ -89,22 +167,23 @@ function createLandscape(grid,sprites,S){
   image.width=208;image.height=232
   const c=image.getContext('2d'),r=k=>leafField.rand(index,k,437)
   c.imageSmoothingQuality='high'
-  const floor=106+44*r(17)
-  c.drawImage(base.image,0,219-floor,208,floor)
-  const shadow=c.createRadialGradient(93,126,9,114,131,91)
-  shadow.addColorStop(0,'#041309ea');shadow.addColorStop(1,'#08150700')
+  const floor=58+58*r(17)
+  c.drawImage(base.image,10,225-floor,188,floor)
+  const shadow=c.createRadialGradient(98,156,6,109,153,69)
+  shadow.addColorStop(0,'#041a16b0');shadow.addColorStop(1,'#08150700')
   c.fillStyle=shadow;c.fillRect(0,39,208,185)
   if(palm){
    // A younger palm leans out from under some of the large crowns.
    if(index%3===0)frond(c,(index+7)%16,44+117*r(8),177,87+48*r(9))
    frond(c,index,104,184,232)
-  }else{
+  }else if(index%3!==1)emergent(c,index,r)
+  else{
    // Stand-alone upper storey, registered over the shaded woodland floor.
    c.drawImage(sprites['flora-trees'].image,index%6*208,Math.floor(index/6)*232,208,232,0,0,208,232)
   }
   const low=foliage((index+14)%36)
-  c.drawImage(low.image,8+76*r(7),151+12*r(19),103,60)
-  if(index%3!==1)c.drawImage(sprites['flora-scrub'].image,42+61*r(18),144,77,56)
+  c.drawImage(low.image,16+77*r(7),167+9*r(19),92,44)
+  if(index%3!==1)c.drawImage(sprites['flora-scrub'].image,42+61*r(18),162,66,45)
   const result={...base,name,image,anchor:[.5,.88]}
   crowns.set(name,result)
   return result
@@ -150,10 +229,10 @@ function createLandscape(grid,sprites,S){
    const f=smooth(clamp(edge*8))
    const depth=smooth(clamp((v+.25*u-.5)*1.8-.21*n))
    const bright=clamp((p[i+1]-62)/114)
-   const lit=(.79+.08*bright+.17*n)*(1-.43*depth)
+   const lit=(.78+.31*bright+.21*n+.09*(1-u))*(1-.52*depth)
    p[i]=p[i]*lit*(1.06+.10*warm)
    p[i+1]=p[i+1]*lit*(.94+.054*warm)
-   p[i+2]=p[i+2]*lit+depth*6+5-3*warm
+   p[i+2]=p[i+2]*lit+depth*13+6-3*warm
    p[i+3]*=f*smooth(clamp((1-v)*3.4+.21*n))
   }
   c.putImageData(data,0,0)
@@ -214,7 +293,7 @@ function createLandscape(grid,sprites,S){
  function opening(u,v){
   const bend=noise(u,v,.68,864)*.23
   const gap=noise(u+bend,v-bend,.97,865)+.42*noise(u,v,.39,866)
-  return smooth(clamp((gap-.07)*1.7))
+  return smooth(clamp((gap-.12)*2.15))
  }
  // Sample the same continuous field across staggered cell boundaries.
  // Keep the original anchors and let placement own river and crop clearance.
@@ -235,25 +314,26 @@ function createLandscape(grid,sprites,S){
   total=total||1
   const cover=forest/total,shore=coast/total,slope=rock/total
   const patch=noise(u,v,1.36,734)+.36*noise(u,v,.52,735)
-  const grove=smooth(clamp(.34+.96*patch+shore*.8-slope*1.8-(andes ? .13 : 0)))
+  const grove=smooth(clamp(.38+1.21*patch+shore*1.55-slope*1.8-(andes ? .13 : 0)))
   const roll=rand(Math.round(o.x),Math.round(o.y),741)
   // A continuous canopy shared across cell edges, with low brush in openings.
   const clearing=opening(u,v)
   const tall=rand(Math.round(o.x),Math.round(o.y),743)>.08+.49*clearing+.39*slope+.17*shore
-  const palm=tall&&o.scale<.98&&roll<(.22+.29*grove)
+  const palm=tall&&o.scale<.98&&roll<(.058+.42*grove+.32*shore)
   const vigor=clamp(.24+.66*cover+.35*noise(u,v,.84,739)-.55*slope)
   // Use a slowly varying crown height and exposure in world space.
   // The local light is shared across individual tree and province boundaries.
   const ridge=noise(u,v,1.18,294)+.35*noise(u,v,.47,295)
-  const width=palm ? 1.04+.16*grove+.12*vigor:1.06+.17*vigor+.14*ridge
+  const width=palm ? 1.01+.19*grove+.15*vigor:.85+.19*vigor+.18*ridge+.16*roll
   let sprite=variedCrown(n,u,v,palm,tall)
   if(!sprite)return {sprite:original}
-  if(tall&&!palm&&noise(u,v,.74,868)>.13&&roll>.68)sprite=bloom(sprite)
+  if(tall&&!palm&&noise(u,v,.74,868)>.26&&roll>.72)sprite=bloom(sprite)
   // Smaller trees follow the contour of the bank and the rock face.
   const edge=smooth(clamp(1-cover+shore*.6+slope*.45))
   const rim=1-.24*smooth(clamp(shore*2.2))-.19*edge-.13*slope
-  const height=palm ? .98+.18*rand(Math.round(o.x),Math.round(o.y),846):.86+.18*vigor+.17*ridge
-  return {sprite,h:o.ratio*height*(palm?1.04:1)*(tall?1-.14*clearing:1.03),w:S*rim*(tall?1-.23*clearing:.79-.25*clearing)*Math.min(palm?1.24:1.34,o.scale*width)}
+  const age=rand(Math.round(o.x),Math.round(o.y),846)
+  const height=palm ? .87+.19*age:.88+.18*vigor+.16*ridge+.24*age
+  return {sprite,h:o.ratio*height*(palm?1.04:1)*(tall?1-.14*clearing:1.03),w:S*rim*(tall?1-.23*clearing:.79-.25*clearing)*Math.min(palm?1.32:1.34,o.scale*width)}
  }
  function nature(o,original){
   const [x,y]=o.cell,id=province(x,y)
@@ -283,12 +363,21 @@ function createLandscape(grid,sprites,S){
     const spread=width*(connected>1?1.22:.98)
     return {sprite,w:o.scale*S*spread,h:o.ratio*height/spread,foothills:true}
    }
-   const valley=theme===LAND_THEMES.central&&neighbors(x,y).some(([i,j])=>'Fu'.includes(grid.cells[j]?.[i]))
-   return {sprite,w:o.scale*S*width,h:o.ratio*height/width,foothills:valley}
+   if(theme===LAND_THEMES.central){
+    const adjacent=neighbors(x,y).map(([i,j])=>grid.cells[j]?.[i])
+    const links=adjacent.filter(k=>k==='M').length
+    const wet=adjacent.filter(k=>'Fu.'.includes(k)).length
+    const cone=sprite.name==='nw-red-5'
+    const spread=width*(cone?1.04:1+.075*Math.min(links,3))
+    return {sprite,w:o.scale*S*spread,h:o.ratio*height*(cone?1.14:.97)/spread,
+     foothills:wet>0,escarpment:true,moisture:clamp(.16*wet+.18*noise(x,y,1.8,914))}
+   }
+   return {sprite,w:o.scale*S*width,h:o.ratio*height/width}
   }
   if(theme.foothills&&['ridge','saddle','spur','rock'].includes(o.kind))return {sprite,foothills:true}
   return {sprite}
  }
+
  function site(o,original){
   if(o.layer!==4)return original
   const tribe=art.tribes?.[province(...o.cell)]
@@ -336,19 +425,19 @@ function createLandscape(grid,sprites,S){
   c.imageSmoothingQuality="high"
   c.translate(128,98);c.scale(1,.76)
   const shade=c.createRadialGradient(0,8,3,0,8,116)
-  shade.addColorStop(0,'#162509ed');shade.addColorStop(.57,'#353b0ba0');shade.addColorStop(1,'#49501a00')
+  shade.addColorStop(0,'#172d1cf5');shade.addColorStop(.57,'#334020b7');shade.addColorStop(1,'#43542300')
   c.fillStyle=shade;c.fillRect(-128,-128,256,256)
-  for(let i=0;i<480;i++){
+  for(let i=0;i<310;i++){
    const a=r(i,1)*6.28,d=112*Math.sqrt(r(i,2))
    c.globalAlpha=clamp((117-d)/45)
    c.fillStyle=['#8c842f','#343908','#c79d4b','#5a5a18'][i%4]
    c.fillRect(d*Math.cos(a),d*Math.sin(a),1+5*r(i,3),1+3*r(i,4))
   }
-  for(let i=0;i<32;i++){
-   const y=i*5.5-83,x=(r(i,5)-.5)*184
+  for(let i=0;i<24;i++){
+   const y=i*7-82,x=(r(i,5)-.5)*184
    const f=clamp(1-Math.hypot(x,y)/112)
    if(f<.08)continue
-   const w=(27+77*r(i,7))*(.42+f),h=w*(.62+.34*r(i,8))
+   const w=(24+64*r(i,7))*(.42+f),h=w*(.62+.34*r(i,8))
    c.globalAlpha=.92*smooth(clamp(f*1.82))
    const s=i%3===0?sprites['flora-scrub']:foliage((i*7+seed*13)%36)
    c.drawImage(s.image,x-w*.5,y-h*.68,w,h)
@@ -368,10 +457,13 @@ function createLandscape(grid,sprites,S){
   for(let i=0;i<12;i++){
    const a=cx+((i%4)+rand(x,y,901+i))/4-.5
    const b=cy+(Math.floor(i/4)+rand(x,y,921+i))/3-.5
+   if(world.field(a,b,'scree')>.48)continue
    const cover=noise(a,b,.77,913)+.45*noise(a,b,.31,997)
-   const terrace=kind==='c'||kind==='t'||kind==='i'
+   const terrace=!!CROPS[kind]
+   if(terrace&&Math.hypot(a-cx,b-cy)<.41)continue
    const gap=kind==='F'?opening(a,b):0
-   const threshold=terrace ? .02 : kind==='F' ? -.9+1.21*gap : kind==='u' ? -.48 : -.5
+   const band=noise(a,b,1.34,734)+.36*noise(a,b,.52,735)
+   const threshold=terrace ? .02 : kind==='F' ? -.83+1.44*gap : -.5
    if(cover<threshold)continue
    const shore=world.coast(a,b)
    if(shore<.16)continue
@@ -379,10 +471,59 @@ function createLandscape(grid,sprites,S){
    const radius=Math.round(S*Math.min(size,shore*.7)/2)*2
    const [u,v]=project(a,b)
    const hedge=kind==='u'&&Math.abs(noise(a,b,1.14,942))<.155
-   const variant=terrace||shore<.4 ? 3*Math.floor(rand(x,y,970+i)*4) : hedge&&i%5===0?7:Math.floor(rand(x,y,970+i)*12)
+   // Young palms follow the same wet bands as the tall trees.
+   const seed=rand(x,y,970+i)
+   const nursery=(kind==='F'||kind==='.')&&(shore<.69||band>.33)&&gap<.68
+   const variant=nursery?[1,7,10][Math.floor(seed*3)]:hedge&&i%5===0?7:[0,2,3,4,5,6,8,9,11][Math.floor(seed*9)]
    objects.push({id:-2,kind:'understory',material:thicket(variant),cell:[x,y],u,v,
     A:radius,D:radius,B:-radius*.72*K,E:radius*.72*K,
     light:Math.round(lightAt(mesh,a,b)*10)/10,variant,layer:hedge ? .035 : -.1})
+  }
+ }
+
+ // Herb layer on the dry shoulder and in gaps between plantations. Each
+ // clump is baked once; only its footprint and exposure vary in the field.
+ const tussocks=new Map()
+ function tussock(index){
+  if(tussocks.has(index))return tussocks.get(index)
+  const image=document.createElement('canvas')
+  image.width=156;image.height=108
+  const c=image.getContext('2d'),r=(i,j)=>leafField.rand(i,j,187+index)
+  const dry=index<4
+  const palette=dry?['#3f361e','#756127','#917b32','#b7a24e','#e8be61']:
+   ['#152914','#354215','#59631d','#8e932f','#c8bc57']
+  for(let i=0;i<30;i++){
+   const a=i*2.4,d=Math.sqrt(r(i,2))
+   const x=75+56*d*Math.cos(a),y=43+i*1.4
+   const h=(8+23*r(i,3))*(1-.52*d)
+   c.fillStyle='#261f1291'
+   c.beginPath();c.ellipse(x+h*.23,y,h*.61,h*.15,.18,0,Math.PI*2);c.fill()
+   for(let j=0;j<12;j++){
+    const side=r(i,j+7)-.5,u=x+side*h*1.18,v=y-h*(.32+.68*r(i,30+j))
+    c.fillStyle=palette[Math.floor(clamp(1.7+3*r(i,58+j)-side*3,0,4))]
+    c.beginPath();c.moveTo(x-1,y);c.quadraticCurveTo(x+side*h*.35,v,u,v+3)
+    c.quadraticCurveTo(x+side*h*.43,v+4,x+1,y);c.fill()
+    if(j===3&&dry)c.fillRect(u,v,1.2,4)
+   }
+  }
+  const material={image,name:'tussock-'+index}
+  tussocks.set(index,material)
+  return material
+ }
+ function savanna(objects,project,K,mesh,x,y,kind){
+  const dry=kind==='d'||kind==='c'||kind==='s'
+  for(let i=0;i<7;i++){
+   const dx=rand(x,y,2021+i)-.5,dy=rand(x,y,2061+i)-.5
+   if(CROPS[kind]&&Math.hypot(dx,dy)<.39)continue
+   const a=x+shift(y)+.5+dx,b=y+.5+dy
+   const density=noise(a,b,.68,124)+.42*noise(a,b,.19,125)
+   if(density<-.14||world.coast(a,b)<.27||world.field(a,b,'scree')>.46)continue
+   const [u,v]=project(a,b)
+   const variant=(dry?0:4)+Math.floor(4*rand(x,y,2121+i))
+   const radius=5+Math.round(4*clamp(.54+density))
+   objects.push({id:-2,kind:'understory',cell:[x,y],material:tussock(variant),u,v,
+    A:radius,D:radius,B:-radius*.69*K,E:radius*.69*K,layer:-.13,variant,
+    light:Math.round(lightAt(mesh,a,b)*8)/8})
   }
  }
  function addGround(objects,project,K,mesh){
@@ -390,6 +531,7 @@ function createLandscape(grid,sprites,S){
    const kind=grid.cells[y][x],design=GROUND_ART[kind]
    const region=art.themes?.[province(x,y)]??art.theme
    const central=region==='central'
+   if(central&&'dcs.u'.includes(kind))savanna(objects,project,K,mesh,x,y,kind)
    if((region==='south'&&kind==='F')||['c','t','i'].includes(kind)||(central&&['F','u','.','h'].includes(kind)&&art.tribes?.[province(x,y)]!=='pueblo'))
     understory(objects,project,K,mesh,x,y,kind)
    if(kind==='F'){
@@ -413,8 +555,8 @@ function createLandscape(grid,sprites,S){
  // the live settlement and do not contribute to road obstacles or navigable sea.
  function lake(site,K){
   if(!LAKE_TOWNS.has(site.sprite.name))return null
-  const a=site.w*.91,b=site.w*.665*K
-  return {id:-2,kind:'lake',foliage:[0,1,2,3].map(n=>thicket(n*3)),palms:[thicket(7),thicket(1)],reeds:sprites['flora-reed'],grove:sprites['flora-grove'],cell:site.cell,u:site.u,v:site.v-site.w*.32*K,
+  const a=site.w*.94,b=site.w*.693*K
+  return {id:-2,kind:'lake',foliage:[0,1,2,3].map(n=>thicket(n*3)),palms:[thicket(7),thicket(1)],reeds:sprites['flora-reed'],grove:sprites['flora-grove'],cell:site.cell,u:site.u,v:site.v-site.w*.302*K,
    A:a,D:a,B:-b,E:b,material:sprites['tex-shoal'],variant:0,light:Math.max(1,site.light),layer:.1}
  }
  // Bake soft habitat weights once per installation, in unprojected mesh space.
@@ -437,7 +579,18 @@ function createLandscape(grid,sprites,S){
      const k=(j*cols+i)*4+channel
      const weight=smooth(clamp((1-Math.hypot(i-u,j-v)/reach)*1.52))
      buffer[k]+=Math.round((255-buffer[k])*weight)
+     if(channel===3&&buffer[k]===1)buffer[k]=0 // reserved below, outside the visible prairie ramp
     }
+   }
+  }
+  // On a purely tropical map there is no snow or northern prairie.
+  // Reserve one prairie byte value to identify a moisture sample in the snow slot.
+  if(art.theme==='central'&&!Object.values(art.themes||{}).some(t=>t!=='central')&&!grid.cells.some(row=>row.includes('n'))){
+   for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+    const x=i/step-2,y=j/step-2,k=4*(j*cols+i)
+    const humidity=.53+.57*noise(x,y,2.7,311)+.22*noise(x,y,.77,312)-.61*buffer[k+1]/255
+    buffer[k+2]=Math.round(255*clamp(humidity))
+    buffer[k+3]=1
    }
   }
   return buffer
@@ -484,7 +637,7 @@ function createLandscape(grid,sprites,S){
   const nearLake=lakeSeats.some(t=>Math.hypot(t.x-x,t.y-y)<2.1)
   const bed={material:sprites['flora-'+CROPS[kind]],crop:kind,
    growth:Math.round((nearLake?3:5)+4*margin),plantSeed:Math.floor(rand(Math.round(u),Math.round(v),357)*65536)}
-  if(kind!=='c'||!theme?.cotton)return bed
+  if(!theme)return bed
   const slopes=[]
   for(const [i,j] of neighbors(x,y)){
    const c=grid.cells[j]?.[i]

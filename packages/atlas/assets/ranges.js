@@ -6,12 +6,54 @@ function createRangePainter({ctx,sprite,spriteAt,illuminate,shadow,clamp,smooth,
 const rockTiles=createTileStore(24*1048576),mask=document.createElement('canvas') // предел — по памяти (tiles.js)
 mask.width=mask.height=32
 const pen=mask.getContext('2d')
+// Bake the talus and the cool gullies into the lit slope at each cached
+// resolution. Source-atop keeps the silhouette and the smoke transparent.
+function talus(c,o,width,height){
+ const [x,y]=o.anchor
+ const {rand,noise}=randomField(Math.round(x*381+y*617))
+ const cone=o.sprite.name==='nw-red-5'
+ c.save()
+ c.scale(width,height)
+ const foot=c.createLinearGradient(0,.43,0,.99)
+ foot.addColorStop(0,'#26242600')
+ foot.addColorStop(.6,'#17272746')
+ foot.addColorStop(1,o.moisture>.31?'#414f2591':'#8e502c60')
+ c.fillStyle=foot;c.fillRect(0,.43,1,.57)
+ // Accumulation fans follow a few erosion paths instead of a uniform skirt.
+ for(let i=0;i<9;i++){
+  const u=.1+rand(i,10)*.8,v=.57+.19*rand(i,11)
+  const tilt=(u-.45)*.59+.16*(rand(i,12)-.5)
+  const g=c.createRadialGradient(u,v,0,u,v,.13)
+  g.addColorStop(0,'#131c25a1');g.addColorStop(1,'#21192300')
+  c.fillStyle=g;c.fillRect(u-.13,v-.13,.26,.26)
+  for(let j=0;j<52;j++){
+   const t=rand(i,j,21),a=u+t*tilt+(rand(i,j,22)-.5)*(.02+.21*t)
+   const b=v+t*.25+.034*noise(a,t,.13,712)
+   const d=.0016+.013*rand(i,j,23)**3*(1-.45*t)
+   c.fillStyle='#201a19a6';c.fillRect(a,b,d*1.3,d*.73)
+   c.fillStyle=rand(i,j,24)>.5?'#db985abb':'#ac6e48d4'
+   c.beginPath();c.moveTo(a-d*.24,b);c.lineTo(a+d*.4,b-d*.71);c.lineTo(a+d,b+.16*d);c.fill()
+  }
+ }
+ if(cone){
+  // Local coordinates on the smoking cone. The lip is broken on the near side.
+  const glow=c.createRadialGradient(.515,.288,0,.515,.288,.095)
+  glow.addColorStop(0,'#ffae4bb5');glow.addColorStop(.29,'#f5682391');glow.addColorStop(1,'#ce381000')
+  c.fillStyle=glow;c.fillRect(.41,.18,.22,.22)
+  for(let i=0;i<44;i++){
+   const t=i*.143,a=.515+.058*Math.cos(t),b=.288+.016*Math.sin(t)
+   c.fillStyle=i%3?'#471e18a0':'#ef8334'
+   c.fillRect(a+.006*rand(i,3),b+.007*rand(i,4),.005,.002+.007*rand(i,18))
+  }
+ }
+ c.restore()
+}
 function rockTile(o){
  const {zoom,dpr,active}=live;
  const source=o.sprite.image,[ax,ay]=o.sprite.anchor
  // Reuse shared atlas levels at strategic zoom, avoiding cache churn.
- if(zoom<.95||o.w*zoom<54||o.sprite.lit==='flat')return illuminate(spriteAt(o.sprite,o.w*zoom*dpr),o.light)
- const cap=zoom<1.7?192:432
+ if((!o.escarpment&&(zoom<.95||o.w*zoom<54))||o.sprite.lit==='flat')return illuminate(spriteAt(o.sprite,o.w*zoom*dpr),o.light)
+ const cap=zoom<.95?112:zoom<1.7?192:432
  const width=Math.min(source.width,cap)
  const key=rockTiles.id(o)+'/'+width,ready=rockTiles.get(key) // обе ширины живут рядом: переход через масштаб 1,7 туда и обратно ничего не строит
  if(ready)return ready
@@ -37,15 +79,17 @@ function rockTile(o){
  pen.putImageData(pixels,0,0)
  c.globalCompositeOperation='source-atop'
  c.drawImage(mask,0,0,width,tile.height)
+ if(o.escarpment)talus(c,o,width,tile.height)
  if(o.foothills&&o.sprite.name.startsWith('nw-red-')){
   const {noise,rand}=randomField(Math.round(cx*381+cy*617))
-  for(let i=0;i<810;i++){
-   const a=rand(i,1),b=.23+.76*i/810
+  const count=width<150?105:430
+  for(let i=0;i<count;i++){
+   const a=rand(i,1),b=.42+.55*i/count
    const band=b+.31*noise(a,b,.21,814)+.16*noise(a,b,.08,41)+.11*Math.abs(a-.5)
-   if(band<.47)continue
+   if(band<.72-.18*o.moisture||b<.54)continue
    const size=width*(.018+.121*rand(i,3)**2)*clamp((band-.45)*2.6)
    c.globalAlpha=.81*clamp((band-.46)*2.7)
-   c.drawImage(spriteAt(i%3?sprite['flora-scrub']:sprite['nw-yunga-'+(1+i%4)],size),a*width-size*.5,b*tile.height-size*.65,size,size*.78)
+   c.drawImage(spriteAt(rand(i,4)>o.moisture?sprite['flora-scrub']:sprite['nw-yunga-'+(1+i%4)],size),a*width-size*.5,b*tile.height-size*.65,size,size*.78)
   }
   c.globalAlpha=1
  }
@@ -96,6 +140,11 @@ function drawRanges(naturalSprites,visible){
   if(!o.anchor||!visible(o.u,o.v))continue
   const tile=rockTile(o),[ax,ay]=o.sprite.anchor
   const h=o.w*tile.height/tile.width*o.h
+  if(o.escarpment){
+   ctx.save();ctx.globalAlpha=.53
+   ctx.drawImage(shadow,o.u-o.w*.56,o.v-h*.39,o.w*1.28,h*.5)
+   ctx.restore()
+  }
   ctx.drawImage(tile,o.u-o.w*ax,o.v-h*ay,o.w,h)
   drawTreeline(o)
  }

@@ -101,8 +101,11 @@ function paintLagoon(c,o,w,h){
   const d=.902+.086*noise(4*x,4*y)+.051*noise(13*x,13*y)+.026*noise(37*x,37*y)+.013*noise(77*x,77*y)
   // Leave a floodplain between the east bank and the river.
   const inlet=clamp((x-.54)*3)*smooth(clamp((.39-y)*2))
-  const u=106*x*d-6*y-23*inlet,v=78*y*d+5*x
-  points.push([u,v]);bank.lineTo(u,v)
+  // Flooded fingers in the northern basin, a sheltered southern bay.
+  const spur=Math.max(0,-y)*Math.sin(a*7+.58)
+  const u=106*x*d-6*y-23*inlet+5*spur,v=78*y*d+5*x+7*spur-5*Math.sin(5*a)*Math.max(y,0)
+  const px=clamp(u,-106,106),py=clamp(v,-75,75)
+  points.push([px,py]);bank.lineTo(px,py)
  }
  bank.closePath()
  for(const [size,color] of [[9,'#473e1a55'],[5,'#69622780'],[1.4,'#c1a36275']]){
@@ -112,10 +115,17 @@ function paintLagoon(c,o,w,h){
  c.drawImage(o.material.image,-111,-81,222,162)
  c.save();c.scale(1,.74)
  const depth=c.createRadialGradient(3,5,24,0,0,106)
- for(const [t,col] of [[0,'#093d4bf7'],[.56,'#025965ee'],[.82,'#048284cb'],[1,'#739e6bc7']])depth.addColorStop(t,col)
+ for(const [t,col] of [[0,'#022f3cef'],[.52,'#064856d9'],[.76,'#087777b2'],[1,'#83a97792']])depth.addColorStop(t,col)
  c.fillStyle=depth;c.fillRect(-115,-115,230,230);c.restore()
  for(const [size,col] of [[16,'#60b79820'],[6,'#abc37424'],[1,'#d6dfaa5a']]){
   c.lineWidth=size;c.strokeStyle=col;c.stroke(bank)
+ }
+ // Submerged sandbars run obliquely through the shallows.
+ for(const [x,y,a,b] of [[-54,-32,42,19],[-37,42,24,15],[30,-41,36,16],[49,30,32,16]]){
+  c.save();c.translate(x,y);c.rotate(.25);c.scale(a,b)
+  const shelf=c.createRadialGradient(0,0,0,0,0,1)
+  shelf.addColorStop(0,'#5db8a883');shelf.addColorStop(1,'#2db0b000')
+  c.fillStyle=shelf;c.fillRect(-1,-1,2,2);c.restore()
  }
  // Mottled shallow silt and floating leaves soften the wet edge.
  for(let i=0;i<points.length;i++){
@@ -132,6 +142,27 @@ function paintLagoon(c,o,w,h){
   const x=210*r(i,1)-105,y=150*r(i,2)-75
   const shine=noise(x,y,14,56)+r(i,3)
   line(x,y,x+.45+2*r(i,4),y-.14,.18+.27*r(i,5),shine>.78?'#d2efdb62':'#012d4340')
+ }
+ // Cypress islets. Shallow wakes and broken reflections lie below
+ // every island, entirely inside the lake mask.
+ for(const [x,y,a,count] of [[-65,-25,11,3],[-43,-39,8,2],[-14,-53,10,3],[29,-44,12,4],[47,-32,7,1],[-33,42,6,1]]){
+  for(let j=0;j<38;j++){
+   const i=j+count*23,u=x+(r(i,60)*2-1)*a,v=y+2.8*r(i,61)-.65
+   line(u,v+1,u+1.9,v+.8,.48,'#8cbdb36b')
+   line(u,v,u+1.6,v-.14,1.2,'#122e23ba')
+   line(u-.4,v-.76,u+1.2,v-.92,.71,j%3?'#7f8931':'#c9aa59')
+  }
+  for(let j=0;j<count;j++){
+   const i=j*5+Math.abs(x),u=x+((j+.3+r(i,10)*.44)/count*2-1)*a*.87,v=y+r(i,17)
+   const height=4.3+8*r(i,15)
+   line(u,v,u+.46,v-height,.69,'#2c2813')
+   for(let k=0;k<13;k++){
+    const t=k/13,b=(1-t)*1.65+.14,z=v-height*(.13+.87*t)
+    line(u-b*r(i,k),z,u+b,z+.48,.99,'#11290e')
+    line(u-b,z,u-.22*b,z-.2,.78,k%3?'#617326':'#b2a343')
+    line(u-b*.8,v+k*.3,u+b*.9,v+k*.3,.43,'#0c352c69')
+   }
+  }
  }
  c.restore()
  c.imageSmoothingQuality='high'
@@ -182,12 +213,17 @@ function paintLagoon(c,o,w,h){
  function gardens(x,y,angle,cols,rows){
   c.save();c.translate(x,y);c.rotate(angle);c.transform(1,0,-.32,1,0,0)
   for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){
-   const a=i*6.2,b=j*10
+   const a=i*6.2,b=j*10+.7*r(i,121)
+   if(i===cols-1&&j===0&&cols>3)continue
    c.fillStyle='#103a39';c.fillRect(a-.6,b,6,9.5)
    c.fillStyle='#a8834d';c.fillRect(a,b,5,8.4)
+   for(let n=0;n<9;n++){
+    const u=a-.21+.6*r(i*10+n,92),v=b+n
+    line(u,v,u-.6,v-.45-r(j*10+n,93),.72,n%2?'#385419':'#859238')
+   }
    for(let k=0;k<4;k++){
     line(a+.6+k*1.18,b+.65,a+.6+k*1.18,b+7.7,1.04,['#576b1c','#82962c','#455f1a'][(i+j+k)%3])
-    for(let m=0;m<6;m++)line(a+.48+k*1.18,b+1+m*1.13,a+.78+k*1.18,b+.8+m*1.13,.38,'#d5c565')
+    for(let m=0;m<6;m++)line(a+.48+k*1.18,b+1+m*1.13,a+.78+k*1.18,b+.8+m*1.13,.38,r(i*20+m,k+92)>.55?'#d5c565':'#839236')
    }
   }
   c.restore()
@@ -206,11 +242,18 @@ function paintLagoon(c,o,w,h){
   }
   c.save();c.translate(x,y);c.rotate(a)
   const side=Math.sign(u-x)
-  for(const [size,col,off] of [[6,'#03282e94',1.6],[4.9,'#503825',0],[3.8,'#c69963',0],[2.5,'#967352',0],[.62,'#ffe5a5',-1.65]])
+  // Recessed openings below the deck and sunlit limestone piers.
+  line(0,side*3.2,len,side*3.2,3,'#06282784')
+  for(let i=1;i<len-1;i+=4.4){
+   line(i,side*2,i,side*4.4,1.52,'#482c1d')
+   line(i-.4,side*2,i-.4,side*4,.66,'#cc965c')
+   line(i+.64,side*4.2,i-1.1,side*4.2,.48,'#6cb1a1')
+  }
+  for(const [size,col,off] of [[4.8,'#593723',.64],[4.2,'#ac784e',0],[3.6,'#eac892',0],[2.5,'#c59863',0],[.63,'#fff0c4',-1.65]])
    line(0,side*off,len,side*off,size,col)
   // Stone courses and a timber span above the sluice.
   for(let i=1;i<len;i+=2.2){
-   line(i,-1.25,i,1.25,.24,'#513425a0')
+   line(i,-1.25,i,1.25,.22,'#7141287b')
    line(i,side*2.4,i+1.7,side*2.4,.65,'#c89b71')
   }
   const mid=len*.54
@@ -224,6 +267,7 @@ function paintLagoon(c,o,w,h){
   c.restore()
   for(const sign of [-1,1]){
    const p=u-sign*3.65*Math.sin(a),q=v+sign*3.65*Math.cos(a)
+   line(p-2,q,p+6,q+2.6,3.8,'#2428177d')
    // Tapered gatehouses with a shaded return wall and stepped cornices.
    for(let tier=0;tier<3;tier++){
     const z=q-2.3*tier,b=2.85-tier*.41
@@ -231,6 +275,8 @@ function paintLagoon(c,o,w,h){
     c.fillStyle='#e5bc87';c.fillRect(p-b,z-2.9,b*2-.5,2.9)
     line(p-b-.23,z-2.55,p+b,z-2.55,.8,'#ae3920')
     line(p-b-.4,z-3.2,p+b,z-3.2,.59,'#fff0bd')
+    line(p+b-.23,z-2.88,p+b+1.18,z-3.78,1.17,'#98441c')
+    line(p+b+.62,z-3.22,p+b+.62,z+.1,.81,'#663421')
    }
    c.fillStyle='#402113';c.fillRect(p-1.3,q-5.9,1.8,2.6)
    line(p-1.8,q-8,p+2,q-8,.88,'#e8ba87')
@@ -239,73 +285,142 @@ function paintLagoon(c,o,w,h){
  dam(-36,18,-68,50);dam(39,12,87,35);dam(-38,-8,-96,-2)
  c.restore()
 }
-// Each bed is a stand of upright plants. Project roots onto the two parcel
-// axes, then sort them back to front. Never shear the crowns with the soil.
+// Each bed is a stand of upright plants. Bend the planting lines in the
+// parcel plane first, then paint in depth order with upright shoots.
 function paintStand(c,o,w,h){
  const {A,B,D,E,crop,material}=o
- const {rand}=randomField(o.plantSeed)
- const size={u:15,t:19,c:17,i:23}[crop]
- const height={u:1.35,t:.91,c:.81,i:1.06}[crop]
- const cols=Math.max(1,Math.round(Math.hypot(A,B)/(size*.61)))
- const rows=Math.max(1,Math.round(Math.hypot(D,E)/(size*.58)))
- const plants=[],spread=.67+.023*o.growth
- for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
-  const a=((i+.5+.55*(rand(i,j,2)-.5))/cols-.5)*spread
-  const b=((j+.5+.53*(rand(i,j,3)-.5))/rows-.5)*spread
-  // Break up parcel corners without leaving a small plot empty.
-  const edge=Math.hypot(a,b)
-  if(cols*rows>6&&edge>.39&&rand(i,j,8)<.44)continue
-  const x=A*a+D*b,y=B*a+E*b
-  const diameter=Math.min(w*.83,size)*(.69+.55*rand(i,j,4))*(.65+.036*o.growth)
-  const rise=diameter*height*(.88+.22*rand(i,j,5))
-  const foot=y+Math.min(h*.21,rise*.43)
-  plants.push({seed:rand(i,j,17),x,foot,d:diameter,rise:Math.min(rise,foot+h/2+5.7),flip:rand(i,j,6)<.45})
+ const {rand,noise}=randomField(o.plantSeed)
+ const [size,aspect,pitch,gap]={
+  u:[12,1.39,6.7,10.5], t:[17,.93,8.2,13], c:[14,.85,7.8,11.7], i:[20,1.02,11,15]
+ }[crop]
+ const cols=Math.max(1,Math.round(Math.hypot(A,B)/pitch))
+ const rows=Math.max(1,Math.round(Math.hypot(D,E)/gap))
+ const plants=[],spread=.72+.018*o.growth
+ function stroke(x,y,u,v,width,col){
+  c.strokeStyle=col;c.lineWidth=width
+  c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke()
+ }
+ function spot(x,y,a,b,col){
+  c.fillStyle=col;c.beginPath();c.ellipse(x,y,a,b,0,0,Math.PI*2);c.fill()
+ }
+ // A tapering blade with its shadowed fold on the right of the midrib.
+ function leaf(x,y,u,v,bow,width,dark,sun){
+  const mid=(x+u)*.5,crest=(y+v)*.5-bow
+  const taper=width/Math.max(.01,Math.hypot(u-x,v-y))
+  const dx=(v-y)*taper,dy=(x-u)*taper
+  c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(mid-dx,crest-dy,u,v)
+  c.quadraticCurveTo(mid+dx,crest+dy,x,y);c.fillStyle=dark;c.fill()
+  c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(mid+.25*dx,crest+.25*dy,u,v)
+  c.strokeStyle=sun;c.lineWidth=Math.max(.34,.22*width);c.stroke()
+ }
+ // Soil follows the same curving lines as the roots. Individual clods
+ // and gaps between ridges break up the edge of a large plantation.
+ for(let j=0;j<rows;j++){
+  const along=(a,b)=>{
+   const t=b+.11*noise(a*3,j,1,81)/rows
+   return [A*a+D*t,B*a+E*t]
+  }
+  const band=((j+.5)/rows-.5)*spread
+  const n=cols*3
+  for(let k=0;k<n;k++){
+   const a=((k+.5)/n-.5)*spread
+   const [x,y]=along(a,band)
+   const depth=Math.min(h*.15,2.4)
+   const d=gap*(.34+.2*rand(k,j,62))
+   spot(x,y+depth,d,d*.67,'#62422468')
+   spot(x,y+depth,d*.76,d*.49,'#3f2c19a6')
+   stroke(x-d*.25,y+depth+1,x+1,y+depth,.77,rand(k,j,63)<.6?'#b18347':'#744727')
+  }
+  for(let i=0;i<cols;i++){
+   const a=((i+.5+.49*(rand(i,j,2)-.5))/cols-.5)*spread
+   const b=band+.3*(rand(i,j,3)-.5)/rows
+   if(cols*rows>6&&Math.hypot(a,b)>.4&&rand(i,j,8)<.46)continue
+   const [x,y]=along(a,b)
+   const d=Math.min(w*.82,size)*(.79+.38*rand(i,j,4))*(.68+.038*o.growth)
+   const rise=d*aspect*(.89+.22*rand(i,j,5))
+   const foot=y+Math.min(h*.19,rise*.39)
+   plants.push({i,j,x,foot,d,rise:Math.min(rise,foot+h/2+4.2)})
+  }
  }
  c.imageSmoothingQuality='high'
  for(const {x,foot,d} of plants){
-  c.save();c.translate(x,foot);c.scale(d,d*.43)
-  const shade=c.createRadialGradient(0,0,.06,0,0,.79)
-  shade.addColorStop(0,'#181703d4');shade.addColorStop(.53,'#38270887');shade.addColorStop(1,'#49311900')
-  c.fillStyle=shade;c.fillRect(-.8,-.8,1.6,1.6);c.restore()
+  spot(x+d*.14,foot,d*.52,d*.145,'#24220c48')
+  spot(x,foot,d*.38,d*.103,'#17160895')
  }
- for(const {seed,x,foot,d,rise,flip} of plants.sort((a,b)=>a.foot-b.foot)){
-  c.save();c.translate(x,foot);if(flip)c.scale(-1,1)
-  c.transform(1,0,.25*(seed-.5),1,0,0)
-  c.drawImage(material.image,-d*.5,-rise,d,rise)
-  // The sun catches the bending leaf edges above the darker stems.
+ for(const {i,j,x,foot,d,rise} of plants.sort((a,b)=>a.foot-b.foot)){
+  const r=k=>rand(i,j,k+90)
+  c.save();c.translate(x,foot)
+  c.save();if(r(1)<.5)c.scale(-1,1)
+  c.transform(1,0,.23*(r(2)-.5),1,0,0)
+  c.drawImage(material.image,-d*.5,-rise,d,rise);c.restore()
   if(crop==='u'){
-   for(let k=0;k<7;k++){
-    const a=(k-3)/8,b=seed*31+k*2.4
-    const x=d*a*.65,y=-rise*(.51+.23*Math.cos(b))
-    c.beginPath();c.moveTo(x,-rise*.17)
-    c.quadraticCurveTo(x,y*.82,x+a*d*.19,y)
-    c.strokeStyle=k%2?'#47321380':'#efd27659';c.lineWidth=.43;c.stroke()
-    c.beginPath();c.moveTo(x+a*d*.19,y)
-    c.quadraticCurveTo(x+a*d*.47,y-rise*.32,x+a*d*.76,y-rise*.09)
-    c.strokeStyle=k%3?'#ced44d99':'#fff5ad81';c.lineWidth=.42;c.stroke()
+   // Jointed canes, uneven terminal fans and pale drooping flag leaves.
+   for(let k=0;k<3;k++){
+    const a=(k-1)*d*.21,b=a+d*(r(4+k)-.41)*.31
+    const y=-rise*(.49+.24*r(7+k))
+    stroke(a,0,b,y,1.21,'#334316')
+    stroke(a-.32,-.32,b-.32,y,.63,k===2?'#88712a':'#a89538')
+    for(let m=1;m<4;m++){
+     const p=m*.23,q=mix(a,b,p)
+     stroke(q-.49,y*p,q+.4,y*p,.43,'#635320')
+    }
+    for(let m=0;m<3;m++){
+     const sign=m===1?-1:1
+     const tip=b+sign*d*(m===2?.1:.24+.13*r(11+k*3+m))
+     const z=y+rise*(m===2?-.27:.16-.29*r(21+k*3+m))
+     leaf(b,y+.5,tip,z,rise*(m===2?.07:.25),.88,'#596f15',m===1?'#d3cc61':'#92a034')
+    }
    }
-  }
-  // Scattered, shorter growth blends the exposed stems into the soil.
-  for(let j=0;j<12;j++){
-   const u=(rand(j,17,Math.floor(seed*65536))-.5)*d*1.21
-   const v=(rand(j,18,Math.floor(seed*65536))-.35)*d*.19
-   const a=(seed-.5)*.76+Math.sin(j)*.48
-   const h=d*(.055+.18*rand(j,19,Math.floor(seed*65536)))
-   c.beginPath();c.moveTo(u,v);c.lineTo(u+h*a,v-h)
-   c.lineWidth=.47+(j%3)*.19
-   c.strokeStyle=['#354312c7','#7a782aab','#968242a0','#252f0aca'][j%4];c.stroke()
+  }else if(crop==='t'){
+   // Broad rosettes. Younger leaves stand erect at the centre.
+   for(let k=0;k<6;k++){
+    const side=k%2?1:-1
+    const a=d*side*(.21+.22*r(7+k))
+    const y=-rise*(.27+.08*k+.19*r(14+k))
+    leaf(0,-rise*(.12+.053*k),a,y,d*.23,d*.18,
+     side>0?'#426229':r(3)<.48?'#799734':'#66832b','#c3c965')
+   }
+   if(r(31)>.7){
+    stroke(0,-rise*.55,.3,-rise*.93,.57,'#9dac50')
+    for(let k=0;k<4;k++)spot(r(32+k)*2-1,-rise*.93+r(36+k)*1.7,.53,.67,'#ffd2b5')
+   }
+  }else if(crop==='c'){
+   // Dark open bracts below the lobes keep white lint visible in shade.
+   for(let k=0;k<4;k++){
+    const a=d*((k+.65*r(7+k))/4-.46)*.78
+    const y=-rise*(.42+.46*r(12+k))+.43*Math.abs(a)
+    const s=d*(.042+.037*r(16+k))
+    spot(a,y+.55*s,s*1.35,s,'#51401d')
+    spot(a,y,s*1.13,s,'#cfb693')
+    spot(a-.54*s,y-.15*s,s*.78,s*.75,'#fff7e2')
+    spot(a+.34*s,y-.41*s,s*.72,s*.81,'#f1e6ca')
+   }
+  }else{
+   // Fruiting spice vines on thin stakes, with hanging crimson racemes.
+   stroke(.1,0,-.6,-rise*.95,.94,'#765027')
+   for(let k=0;k<4;k++){
+    const side=k%2?1:-1,a=d*side*(.13+.17*r(11+k))
+    const y=-rise*(.32+.14*k)
+    leaf(-.3,y,a*1.4,y+.4,d*.16,d*.115,'#27471c','#a3b342')
+    for(let m=0;m<3;m++){
+     const p=a+r(20+k*3+m)-.5,q=y+m*.97
+     spot(p+.28,q+.44,.92,1,'#611c11')
+     spot(p,q,.71,.75,m?'#ce3813':'#fc8730')
+    }
+   }
   }
   c.restore()
  }
  if(o.slopes){
   c.globalCompositeOperation='destination-out'
   for(const [x,y,r] of o.slopes){
-   const fade=c.createRadialGradient(x,y,r*.52,x,y,r*1.12)
+   const fade=c.createRadialGradient(x,y,r*.65,x,y,r*1.12)
    fade.addColorStop(0,'#000');fade.addColorStop(1,'#0000')
    c.fillStyle=fade;c.fillRect(-w/2-5,-h/2-6,w+10,h+12)
   }
  }
 }
+
 function paintMaterial(pen,o,w,h){
  const {A,B,D,E,material}=o
  pen.save()

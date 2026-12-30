@@ -78,8 +78,9 @@ function layers(w,h,visible){
 
  for(const o of objects)if(o.groundPatch&&visible(o.u,o.v))drawPlot(ctx,o)
  // Посевы и ограды лежат на земле, за выступающими вершинами.
- for(const o of objects)if(o.id===-2&&!o.groundPatch&&visible(o.u,o.v))drawPlot(ctx,o)
+ for(const o of objects)if(o.id===-2&&o.kind!=='lake'&&!o.groundPatch&&visible(o.u,o.v))drawPlot(ctx,o)
  ranges.drawRanges(objects,visible)
+ for(const o of objects)if(o.kind==='lake'&&visible(o.u,o.v))drawPlot(ctx,o)
  coast.drawHeadlands(visible)
  if(tracks.length)cutRoadPasses(ctx)
 

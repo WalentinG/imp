@@ -30,6 +30,7 @@
 | корабли, полки и отряды картинками | src/berths.js, assets/figures.js; картинки ship-*, army-*, unit-* | map.cjs (figures.cjs) |
 | своя страна, имена, рельсы | assets/realm.js, src/names.js, assets/names.js, assets/rails.js | map.cjs (realm.cjs) |
 | Новый Свет | samples/new-world/README.md, assets/new-land.js и wheat.js. Анды — прибой, ущелье, лес и террасы Куско. Дальше — разнообразить вершины и соединить ложбины хребта | test, proof Nw-South city-4 |
+| Центральная Америка | new-land.js — ярусы леса, микроклимат и опушки, wheat.js и towns.js — Теночтитлан и четыре культуры, ranges.js, coast.js, ground.js и rivers.js — осыпи, кратер, отмели и ущелья. Дальше — разнообразить группы хлопка и силуэты пальм | test, proof Nw-Central city-2, city-4, road-proof.cjs |
 | постройка | BUILDINGS.md, строка в assets/sprites.json | show |
 
 ## Не решено

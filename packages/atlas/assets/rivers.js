@@ -68,6 +68,30 @@ function drawChannels(ctx,visible){
    }
   }
  }
+ // A stepped bank follows the real path through the red escarpment.
+ // All strokes remain in the river tile padding, under roads and bridges.
+ const gorge=reach.filter(s=>s.gorge>0)
+ if(gorge.length){
+  ctx.save()
+  for(const [color,extra] of [['#351c1859',15],['#402721ac',9],['#2c251dd1',5]]){
+   ctx.strokeStyle=color
+   for(const s of gorge){
+    ctx.globalAlpha=s.gorge
+    ctx.lineWidth=s.width+extra*(.91+.19*s.glint)
+    ctx.stroke(s.path)
+   }
+  }
+  for(const s of gorge){
+   ctx.globalAlpha=s.gorge
+   for(const side of [-1,1]){
+    const offset=side*(s.width*.5+3.6+1.6*s.glint)
+    const x=s.u-offset*Math.sin(s.angle),y=s.v+offset*Math.cos(s.angle)
+    const size=6+3*side*s.glint
+    ctx.drawImage(sprite['nw-red-hill-'+(s.glint>0?1:2)].image,x-size*.5,y-size*.63,size,size*.81)
+   }
+  }
+  ctx.restore()
+ }
  // Lit outer lip and a recessed channel. Keep all offsets in map units
  // so adjacent cached tiles sample the same stretch at their common edge.
  for(const [color,extra,offset] of [['#281f1480',3.1,0],['#c0a76cbd',1.6,.49],
