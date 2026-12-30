@@ -54,16 +54,16 @@ test('Ъ18: безнадёжную державу зовут в империю, 
 
 test('Ъ64: раньше своего срока — война соседу по суше, которого берёт наверняка: малой стране — по расчёту боя, державе — с двойным перевесом', () => {
   const wars = (game: Game, turn: number, since: number, army = 7, power: string = US): unknown[] => bot(at(game, turn), power, { ...PLAIN, since, army }).filter((o) => o.order === 'war').map((o) => o.to);
-  const twice = withArmy(border, troops(US, 2, 8, 'musketeers'), troops(FOE, 6, 4));
+  const twice = withArmy(border, troops(US, 2, 6, 'musketeers'), troops(US, 2, 2, 'culverin'), troops(FOE, 6, 4));
   assert.deepEqual([wars(twice, 29, 75), wars(twice, 30, 75)], [[], [FOE]], 'с двух пятых срока');
-  assert.deepEqual(wars(withArmy(border, troops(US, 2, 8, 'musketeers'), troops(FOE, 6, 5)), 30, 75), [], 'перевес меньше двойного');
-  assert.deepEqual(wars(withArmy(border, troops(US, 2, 8, 'musketeers'), troops(FOE, 6, 5)), 75, 75), [FOE], 'в срок хватает перевеса');
+  assert.deepEqual(wars(withArmy(border, troops(US, 2, 6, 'musketeers'), troops(US, 2, 2, 'culverin'), troops(FOE, 6, 5)), 30, 75), [], 'перевес меньше двойного');
+  assert.deepEqual(wars(withArmy(border, troops(US, 2, 6, 'musketeers'), troops(US, 2, 2, 'culverin'), troops(FOE, 6, 5)), 75, 75), [FOE], 'в срок хватает перевеса');
   // Малая страна: порога армии нет, но взять область надо суметь.
   const neighbours = MAPS.neighbours(1);
   const [power, minor] = [FOE, 'alba'];
   const all = (count: number): Game => {
     const guards = (neighbours.state.modules.army as { regiments: ReturnType<typeof troops> }).regiments.filter((r) => minorsOf(neighbours).includes(r.owner));
-    return withArmy(neighbours, guards, ...SIX.filter((p) => p !== power).map((p) => troops(p, homeOf(neighbours, p), 5)), troops(power, homeOf(neighbours, power), count, 'musketeers'));
+    return withArmy(neighbours, guards, ...SIX.filter((p) => p !== power).map((p) => troops(p, homeOf(neighbours, p), 5)), troops(power, homeOf(neighbours, power), count - Math.floor(count / 2), 'guards'), troops(power, homeOf(neighbours, power), Math.floor(count / 2), 'fieldArtillery')); // без пушек стену не взять (Ч9)
   };
   assert.deepEqual([wars(all(5), 20, 50, 9, power), wars(all(5), 19, 50, 9, power), wars(all(2), 20, 50, 9, power)], [[minor], [], []]);
 });

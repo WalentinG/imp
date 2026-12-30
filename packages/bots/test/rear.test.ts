@@ -22,13 +22,13 @@ const told = (orders: readonly Order[], order: string): unknown[] => orders.filt
 
 test('Ъ78: свою потерянную область отбивают, даже когда у врага полков больше, — если рядом с ней его мало', () => {
   const lost = fighting(owned(MAPS.border(1), { 4: WEST, 5: WEST }), [WEST, US]);
-  const attacks = (near: number, far: number): unknown[] => told(decide(withArmy(lost, troops(WEST, 4, 1), troops(WEST, 5, near, 'musketeers'), troops(WEST, 1, far, 'musketeers'), troops(US, 6, 9, 'musketeers')), US), 'attack');
+  const attacks = (near: number, far: number): unknown[] => told(decide(withArmy(lost, troops(WEST, 4, 1), troops(WEST, 5, near, 'musketeers'), troops(WEST, 1, far, 'musketeers'), troops(US, 6, 6, 'musketeers'), troops(US, 6, 3, 'culverin')), US), 'attack');
   assert.ok(attacks(0, 14).includes(4), 'войско врага далеко');
   assert.ok(!attacks(14, 0).includes(4), 'войско врага рядом: не удержать');
 });
 
 test('Ъ79: завоеватель — кто воюет и держит больше, чем на старте; его занятые полки против нас не в счёт', () => {
-  const game = withArmy(owned(MAPS.border(1), { 10: FOE }), troops(WEST, 3, 12), troops(US, 6, 7, 'musketeers'), troops(FOE, 7, 7), troops('portugal', 12, 5));
+  const game = withArmy(owned(MAPS.border(1), { 10: FOE }), troops(WEST, 3, 12), troops(US, 6, 5, 'musketeers'), troops(US, 6, 2, 'culverin'), troops(FOE, 7, 7), troops('portugal', 12, 5));
   const war = fighting(game, [FOE, 'portugal']);
   assert.deepEqual([conqueror(game, FOE), conqueror(war, FOE), conqueror(war, 'portugal')], [false, true, false]);
   assert.deepEqual([tied(game, US, FOE), tied(war, US, FOE)], [0, 5]);

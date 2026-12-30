@@ -30,9 +30,9 @@ test('Ъ81: нанимают расчётом — на вражескую кон
   assert.ok(['pikemen', 'arquebusiers'].includes(wanted(war(withArmy(field, guns, troops(FOE, 6, 6, 'knights'))), US)[0]!), 'орудиям нужен заслон от конницы');
   const pikes = troops(US, 2, 2, 'pikemen');
   assert.ok(['culverin', 'arquebusiers'].includes(wanted(war(withArmy(field, pikes, troops(FOE, 6, 6, 'pikemen'))), US)[0]!), 'пики расстреливают');
-  // Сосед за стеной: первой идёт пехота, конница — в хвосте.
+  // Сосед за стеной: первой нужна пушка — без неё стену не взять (Ч9); конница — в хвосте.
   const walled = wanted(border, US);
-  assert.equal(walled[0], 'pikemen');
+  assert.equal(walled[0], 'culverin');
   assert.deepEqual(walled.slice(-2).sort(), ['knights', 'squires']);
   // Берут самого нужного из тех, на кого хватает склада.
   const shot = war(withArmy(field, pikes, troops(FOE, 6, 6, 'arquebusiers')));
@@ -45,13 +45,16 @@ test('Ъ81: нанимают расчётом — на вражескую кон
   assert.equal(regiment(withStock(game, US, { ...stock, bronze: 2 }), US), 'culverin');
 });
 
-test('Ъ82: форт берут пехотой и пушками, конница одна на стену не идёт; лёгкие пушки раньше тяжёлых', () => {
+test('Ъ82: форт берут пехотой и пушками, без пушек на стену не идут; лёгкие пушки раньше тяжёлых', () => {
   const knights = troops(US, 2, 5, 'knights');
   assert.deepEqual(sent(war(withArmy(border, knights)), knights, 6), [], 'одна конница');
-  // Те же рыцари стоят первыми, но на штурм идёт пехота.
-  const army = [...knights, ...troops(US, 2, 4, 'pikemen')];
+  // С пикинёрами — тоже нет: штурма нет (Ч9).
+  const blunt = [...knights, ...troops(US, 2, 4, 'pikemen')];
+  assert.deepEqual(sent(war(withArmy(border, blunt, troops(FOE, 6, 2, 'pikemen'))), blunt, 6), [], 'без пушек');
+  // Те же рыцари стоят первыми, но к стене идут пехота и кулеврины.
+  const army = [...blunt, ...troops(US, 2, 2, 'culverin')];
   const first = strikes(war(withArmy(border, army, troops(FOE, 6, 2, 'pikemen'))), US, [FOE], army).find((o) => o.order === 'attack')!;
-  assert.deepEqual((first.regiments as string[]).map((id) => armOf(id, army)), ['lineInfantry', 'lineInfantry', 'lineInfantry', 'lineInfantry']);
+  assert.deepEqual((first.regiments as string[]).map((id) => armOf(id, army)), ['lineInfantry', 'lineInfantry', 'lineInfantry', 'lineInfantry', 'heavyArtillery', 'heavyArtillery']);
   const mixed = [...troops(US, 2, 1, 'knights'), ...troops(US, 2, 2, 'royalArtillery'), ...troops(US, 2, 2, 'horseArtillery'), ...troops(US, 2, 2, 'halberdiers')];
   const [, foot, breach] = lineups(mixed).map((line) => line.map((r) => REGIMENTS[r.kind].arm));
   assert.deepEqual(foot, ['lineInfantry', 'lineInfantry', 'lightArtillery', 'lightArtillery', 'heavyArtillery', 'heavyArtillery', 'lanceCavalry']);

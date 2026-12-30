@@ -24,15 +24,18 @@ function surplus(game: Game, power: PowerId): boolean {
   return workersOf(game, power) > foodIncome(game, power) && FOODS.reduce((sum, food) => sum + own[food], 0) < RATIONS * eatersOf(game, power);
 }
 
-/** На двух стрелков — лучника или конную артиллерию, если её есть из чего сделать, — один пикинёр или алебардист; на что хватает склада и людей и что прокормит земля. */
+/** Пушка версии 1: конная артиллерия, пока её нет — кулеврина. Без пушек стену не взять (Ч9). */
+const gunKind = (game: Game, power: PowerId): RegimentKind => (regimentOpen(tec(game), power, 'horseArtillery') ? 'horseArtillery' : 'culverin');
+
+/** На двух стрелков — пушку, если её есть из чего сделать, или лучника — один пикинёр или алебардист; на что хватает склада и людей и что прокормит земля. */
 export function regiment(game: Game, power: PowerId): RegimentKind | null {
   const own = regimentsOf(game, power);
   const peasants = ind(game).workers[power]!.peasant.total;
   if (peasants > 0 && surplus(game, power)) return ([lineKind(game, power), 'bowmen'] as const).find((kind) => affords(game, power, REGIMENTS[kind].cost)) ?? null;
   if (peasants <= HANDS || eatersOf(game, power) > foodIncome(game, power) || own.length >= workersOf(game, power)) return null;
   const foot = own.filter((r) => REGIMENTS[r.kind].arm === 'lineInfantry').length;
-  const gun = regimentOpen(tec(game), power, 'horseArtillery') && affords(game, power, REGIMENTS.horseArtillery.cost);
-  const kind = own.length - foot > 2 * foot ? lineKind(game, power) : gun ? 'horseArtillery' : 'bowmen';
+  const gun = affords(game, power, REGIMENTS[gunKind(game, power)].cost);
+  const kind = own.length - foot > 2 * foot ? lineKind(game, power) : gun ? gunKind(game, power) : 'bowmen';
   return affords(game, power, REGIMENTS[kind].cost) ? kind : null;
 }
 
@@ -59,9 +62,9 @@ export function ship(game: Game, power: PowerId, recruits: number): { build: Shi
   return { build: null, needs: shelf(game, power).money > RESERVE ? missing(game, power, SHIPS[kind].cost) : {} };
 }
 
-/** Заявки на пушку, когда наука открыта: сперва лошадь, с ней — бронза. */
+/** Заявки на пушку: кулеврине — бронза; конной артиллерии — сперва лошадь, с ней бронза. */
 export function gunNeeds(game: Game, power: PowerId): Lots {
-  if (!regimentOpen(tec(game), power, 'horseArtillery') || shelf(game, power).money < RESERVE) return {};
-  const { horses, ...rest } = missing(game, power, REGIMENTS.horseArtillery.cost);
+  if (shelf(game, power).money < RESERVE) return {};
+  const { horses, ...rest } = missing(game, power, REGIMENTS[gunKind(game, power)].cost);
   return horses ? { horses } : rest;
 }

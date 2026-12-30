@@ -20,7 +20,7 @@ const ISLE = 'england';
 const start = seatedAt(makeWorld(1), SIX);
 const minors = minorsOf(start).filter((m) => !tribesOnMap(start.state.settings).includes(m));
 const told = (game: Game, power: PowerId, order: string): unknown[] => bot(game, power).filter((o) => o.order === order).map((o) => o.to ?? o.minor);
-const at = (power: PowerId, count: number) => troops(power, homeOf(start, power), count, 'arquebusiers');
+const at = (power: PowerId, count: number) => troops(power, homeOf(start, power), count);
 /** Полки малых стран остаются на месте: меняются только полки держав. */
 const garrisons = (start.state.modules.army as { regiments: ReturnType<typeof troops> }).regiments.filter((r) => !powersOf(start).includes(r.owner));
 const armed = (...own: ReturnType<typeof troops>[]): Game => withArmy(start, garrisons, ...own);
@@ -31,7 +31,7 @@ test('остров: до держав только морем, и такой о�
 
 test('остров не дружит со странами, к чьему берегу можно пристать: иначе брать ему некого', () => {
   const rich = SIX.reduce((game, p) => withStock(game, p, { money: 10000 }), start);
-  const shores = minors.filter((m) => landing(rich, ISLE, [m], troops(ISLE, homeOf(rich, ISLE), 9, 'arquebusiers')));
+  const shores = minors.filter((m) => landing(rich, ISLE, [m], troops(ISLE, homeOf(rich, ISLE), 9)));
   assert.ok(shores.length > 0);
   assert.deepEqual(told(rich, ISLE, 'consulate').filter((m) => shores.includes(m as string)), []);
   assert.ok(SIX.some((p) => p !== ISLE && told(rich, p, 'consulate').length > 0), 'материк с дальними дружит');
@@ -89,9 +89,9 @@ const hostile = (game: Game): Game => patch(game, 'diplomacy', { wars: [['france
 
 test('Ъ68: десант считают по сильнейшим полкам, и остров встречает его в области, у которой встал флот', () => {
   const carracks = [1, 2].map((i) => ({ id: `f-${i}`, owner: 'france', kind: 'carrack', damage: 0, points: 0, at: shoreOf(start, beach), mission: { kind: 'landing', courage: 'normal', to: beach } }));
-  const foe = [...troops('france', homeOf(start, 'france'), 4, 'pikemen'), ...troops('france', homeOf(start, 'france'), 6, 'arquebusiers')];
+  const foe = [...troops('france', homeOf(start, 'france'), 4, 'levies'), ...troops('france', homeOf(start, 'france'), 3, 'arquebusiers'), ...troops('france', homeOf(start, 'france'), 3, 'culverin')];
   const game = hostile(patch(armed(at(ISLE, 12), foe), 'navy', { ships: carracks }));
-  assert.deepEqual(new Set(reach(game, 'france', beach).map((r) => r.kind)), new Set(['arquebusiers']));
+  assert.deepEqual(new Set(reach(game, 'france', beach).map((r) => r.kind)), new Set(['arquebusiers', 'culverin'])); // ополчение без огня остаётся дома
   const sent = bot(game, ISLE).filter((o) => o.order === 'march' && o.to === beach);
   assert.ok(sent.length > 0, 'гарнизон у берега');
 });

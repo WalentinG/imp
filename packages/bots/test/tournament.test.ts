@@ -117,11 +117,11 @@ test('баланс стран: шесть расстановок по кругу
 
 test('приёмка 10а: против себя самой версия 1 берёт ровно половину побед', () => {
   // Одинаковые боты играют 20 раз одну партию, и победитель ровно в 10 раздачах у «нового». Раздачи по одной на сторону: остальные — та же партия.
-  // Карта `islands` 15: с платой за поход (Ч29) по суше первая версия за 150 ходов не побеждает, а здесь — на 85-м.
-  const { winner } = play(seated('islands', 15), () => first);
+  // Карта `islands` 1: без штурма (Ч9) первая версия на суше за 150 ходов не побеждает ни разу, а здесь — на 83-м ходу.
+  const { winner } = play(seated('islands', 1), () => first);
   assert.ok(winner);
   const copy: Bot = (game, power) => first(game, power);
   const half = [DEALS.find((d) => d.includes(winner))!, DEALS.find((d) => !d.includes(winner))!];
-  for (const mine of half) assert.equal(play(seated('islands', 15), (p) => (mine.includes(p) ? first : copy)).winner, winner);
+  for (const mine of half) assert.equal(play(seated('islands', 1), (p) => (mine.includes(p) ? first : copy)).winner, winner);
   assert.equal(DEALS.filter((d) => d.includes(winner)).length, DEALS.length / 2);
 });
