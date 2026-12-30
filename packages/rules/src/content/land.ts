@@ -39,6 +39,14 @@ export const RAIL_WORK: WorkSpec = Object.freeze({ cost: Object.freeze({ lumber:
 export const PORT_WORK = spec(5, 5, 2);
 /** Ж10: улучшение города. Цена и срок [Н]. */
 export const TOWN_WORK = spec(8, 8, 3);
+/** Й57: в Новом Свете первый уровень, дорога и порт — из одних досок: чугун заменён досками, срок прежний. */
+const timber = (work: WorkSpec): WorkSpec => ({ ...work, cost: { lumber: (work.cost.lumber ?? 0) + (work.cost.castIron ?? 0) } });
+/** Г11, Г13, Й57: подъём клетки на уровень `level`; `overseas` — она в Новом Свете. Выше четвёртого — `undefined`. */
+export const levelWork = (level: number, overseas: boolean): WorkSpec | undefined => (overseas && level === 1 ? timber(LEVEL_WORK[1]!) : LEVEL_WORK[level]);
+/** Г20, Й57: дорога от клетки с кодом `from` к клетке с кодом `to`. */
+export const roadWorkIn = (from: string, to: string, overseas: boolean): WorkSpec => (overseas ? timber(roadWork(from, to)) : roadWork(from, to));
+/** Г21, Й57: порт. */
+export const portWork = (overseas: boolean): WorkSpec => (overseas ? timber(PORT_WORK) : PORT_WORK);
 /** Г25: форт у каждого города на карте в начале партии [М]. */
 export const START_FORT = 1;
 /** Г26: подъём форта НА этот уровень. Цена [М], срок [И]. */

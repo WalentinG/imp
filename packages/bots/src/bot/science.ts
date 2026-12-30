@@ -54,7 +54,7 @@ const steel = (game: Game, power: PowerId): TechId[] =>
 const favourites = (game: Game, power: PowerId, { techs }: Character): TechId[] => list(...techs.filter((id) => (seaward(game, power) || !path(id).some((t) => TECHS[t].ship)) && (id !== 'diplomaticExpertise' || minorsOf(game).length > 0)));
 
 /** Ъ48: кто покупает землю за морем, учит купца; у кого она там уже есть, купленная или захваченная, — драгоценные металлы и камни. */
-const estates = (game: Game, power: PowerId, character: Character): TechId[] => list(...(settles(game, character) ? (['merchantCompanies'] as const) : []), ...(landed(game, power) && sails(game, character) ? (['preciousStones', 'preciousMetals'] as const) : []));
+const estates = (game: Game, power: PowerId, character: Character): TechId[] => list(...(settles(game, character) ? (['merchantCompanies'] as const) : []), ...(landed(game, power) && sails(game, character) ? (['sugarRefining', 'apprenticeWorkers', 'preciousStones', 'preciousMetals'] as const) : []));
 
 /** Вкладывает в проекты по очереди, сколько можно, пока в казне остаётся запас; остальные ждут без денег (Ъ17). Приказа нет, если план прежний. `cost` — сколько денег уйдёт. `goal` — цель игрока: путь к ней идёт впереди целей бота (экран, «Авто»). `budget` — больше этого за ход не платит (Ъ51). */
 export function study(game: Game, power: PowerId, character: Character, goal?: TechId, budget = Infinity): { orders: Order[]; cost: number } {

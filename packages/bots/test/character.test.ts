@@ -69,6 +69,10 @@ test('Ъ20: «по стране» — характер своего имени; 
   assert.deepEqual(shuffled(SIX, 5), shuffled(SIX, 5));
 });
 
+test('Ъ40: земли племён берут все шесть, а дружат с ними «Голландия» и «Португалия»', () => {
+  for (const [name, c] of Object.entries(CHARACTERS) as [string, Character][]) assert.deepEqual([c.cortes, c.tribes > 0], [Infinity, ['holland', 'portugal'].includes(name)], name);
+});
+
 test('Ъ21: нрав — всем ±2 полка к порогу войны и ±20 ходов к её началу', () => {
   const { sweden } = CHARACTERS;
   assert.deepEqual([inMood(sweden, 'calm'), inMood(sweden, 'usual'), inMood(sweden, 'warlike')], [{ ...sweden, army: 6, since: 50 }, sweden, { ...sweden, army: 2, since: 10 }]);

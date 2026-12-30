@@ -1,8 +1,8 @@
 // Карточка клетки отвечает «что делать»: что клетка даёт сейчас и на следующем уровне, кто и за сколько её поднимет, какая наука нужна; чем её товар едет на склад и кто это исправит. Числа — из движка (К2–К5, Г11, Г13, П5, П6, У15, У16, У19). DOM нет.
 import type { Game, PowerId } from '@imp/rules';
 import type { Cell } from '@imp/rules/board';
-import { LEVEL_WORK, type Bundle, type Good } from '@imp/rules/content';
-import { POLITICS, type PoliticsState } from '@imp/rules/modules/politics';
+import { levelWork, type Bundle, type Good } from '@imp/rules/content';
+import { POLITICS, newWorld, type PoliticsState } from '@imp/rules/modules/politics';
 import { lotOf, yieldOf } from '@imp/rules/modules/civilians';
 import { TECHNOLOGY, levelCap, type TechnologyState } from '@imp/rules/modules/technology';
 import { ways } from '@imp/rules/modules/transport';
@@ -16,7 +16,7 @@ export interface Growth {
   readonly max: number;
   /** Сколько клетка даёт за ход сейчас (`yieldOf`). */
   readonly now: number;
-  /** Следующий уровень: сколько даст и чего стоит подъём (`LEVEL_WORK`); клетка на пределе — `null`. */
+  /** Следующий уровень: сколько даст и чего стоит подъём (`levelWork`); клетка на пределе — `null`. */
   readonly next: { readonly level: number; readonly amount: number; readonly cost: Bundle; readonly turns: number } | null;
   /** Первый уровень, который закрыт наукой, и её имя; закрытого нет — `null`. */
   readonly lock: { readonly level: number; readonly tech: string | null } | null;
@@ -42,7 +42,7 @@ export function growthOf(seen: Game, me: PowerId, cell: Cell, owner: string | un
   const at = (n: number): number =>
     yieldOf(seen.board, { ...land, levels: { ...land.levels, [cell.id]: n }, deposits: { ...land.deposits, [cell.id]: good as never } }, cell.id)?.amount ?? 0;
   const cap = levelCap(science(seen), me, good);
-  const work = level < max ? LEVEL_WORK[level + 1] : undefined;
+  const work = level < max ? levelWork(level + 1, newWorld(seen.state.settings).has(cell.province)) : undefined;
   const next = work ? { level: level + 1, amount: at(level + 1), cost: work.cost, turns: work.turns } : null;
   const shut = cap < max ? cap + 1 : null;
   const lock = shut ? { level: shut, tech: techThat((t) => ((t.levels as Bundle)[good] ?? 0) >= shut) } : null;

@@ -82,10 +82,12 @@ export function economy(game: Game, power: PowerId, recruits: number, goal: Lots
     .map(([good, n]) => [good, Math.min(n, own[good as Good] - (hold[good as TradeGood] ?? 0))] as const)
     .filter(([, n]) => n > 0);
   const crew = Math.max(0, Math.min(spare, Math.floor(own.cloth / 2)));
-  const built = works(game, power, foodIncome(game, power) - eatersOf(game, power) - recruits <= 2);
+  let built = works(game, power, foodIncome(game, power) - eatersOf(game, power) - recruits <= 2);
   // Ъ70: без денег не купить сырья, и труд стоит. Продаёт то, чего останется больше всего после строек и найма рабочих.
   // Без свободного трюма приказ о торговле отклонят.
   if (small && own.money < POOR && tradeRoom(game, power) > 0) {
+    // На мели стройки ждут: доска нужнее рынку.
+    if (own.money < BROKE) built = built.filter((o) => !Object.keys(worksCost(game, [o])).length);
     const used = worksCost(game, built);
     const rest = (good: (typeof WARES)[number]): number => own[good] - (used[good] ?? 0) - (good === 'cloth' ? 2 * crew : 0);
     const [ware] = WARES.filter((good) => rest(good) > (own.money < BROKE ? 0 : LEFT) && !(good in bids)).sort((a, b) => rest(b) - rest(a));

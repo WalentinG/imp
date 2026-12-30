@@ -48,7 +48,7 @@ export const freighters = (game: Game, power: PowerId): number => Math.min(FREIG
 
 /** Сверх еды — сырьё, которого на складе меньше этого; остальные трюмы торгуют. */
 const ENOUGH = 12;
-export const RAW: readonly Good[] = ['iron', 'copper', 'tin', 'coal', 'wool', 'timber'];
+export const RAW: readonly Good[] = ['iron', 'copper', 'tin', 'coal', 'wool', 'timber', 'sugarCane', 'tobacco', 'furs'];
 /** Столько трюмов богатый оставляет торгам: на полк с его крестьянином уходит около дюжины сырья, а богатства подождут. */
 const BUYING = 12;
 const RICH = (Object.keys(RICHES) as Rich[]).sort((a, b) => RICHES[b] - RICHES[a]);

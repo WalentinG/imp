@@ -20,12 +20,12 @@ function school(goods: object, [peasants, apprentices, journeymen]: number[], kn
 }
 const lessons = (game: Game): Order | undefined => bot(game, US).find((o) => o.order === 'train');
 
-test('Ъ50: богатый учит по одному на каждый открытый уровень, сперва выше; бедный не учит', () => {
+test('Ъ50: с казной от $1200 бот учит по одному на каждый открытый уровень, сперва выше; с меньшей не учит', () => {
   const game = school({ money: 9000, sugar: 3 }, [13, 1, 0]);
   const order = lessons(game)!;
   assert.deepEqual(order.plan, { journeyman: 1, apprentice: 1 });
   assert.ok(validate(game, order).ok);
-  assert.equal(lessons(school({ money: 2999, sugar: 3 }, [13, 1, 0])), undefined);
+  assert.equal(lessons(school({ money: 1199, sugar: 3 }, [13, 1, 0])), undefined);
   assert.equal(lessons(school({ money: 9000, sugar: 3 }, [13, 0, 0], ['landEnclosure'])), undefined);
 });
 

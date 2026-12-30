@@ -1,15 +1,19 @@
-// Обучение рабочих (Ъ50): богатый тратит казну на труд, который не прибавляет едоков; роскошь — по одной на обученного.
+// Обучение рабочих (Ъ50): бот тратит казну на труд, который не прибавляет едоков; роскошь — по одной на обученного.
 import type { Game, Order, PowerId } from '@imp/rules';
 import { LUXURIES, WORKERS, WORKER_LEVELS, type Bundle, type WorkerLevel } from '@imp/rules/content';
 import type { Workers } from '@imp/rules/modules/industry';
 import type { Lots } from '@imp/rules/modules/trade';
 import { trainingOpen } from '@imp/rules/modules/technology';
 import { HANDS } from './muster.ts';
-import { ind, rich, shelf, tec } from './parts.ts';
+import { ind, shelf, tec } from './parts.ts';
 
 /** Сперва выше: мастер из ремесленника даёт больше всех, а роскоши новой не просит. */
 const ORDER: readonly WorkerLevel[] = ['master', 'journeyman', 'apprentice'];
 const below = (level: WorkerLevel): WorkerLevel => WORKER_LEVELS[WORKER_LEVELS.indexOf(level) - 1]!;
+
+/** Ъ50: с такой казны бот учит рабочих. */
+const SCHOOL = 1200;
+const able = (game: Game, power: PowerId): boolean => shelf(game, power).money >= SCHOOL;
 
 /** Обученных у державы: каждому нужна роскошь (Е8). */
 export const trainedOf = (workers: Readonly<Workers>): number => workers.apprentice.total + workers.journeyman.total + workers.master.total;
@@ -23,7 +27,7 @@ const luxuries = (game: Game, power: PowerId): number => LUXURIES.reduce((sum, g
  */
 export function train(game: Game, power: PowerId): { orders: Order[]; cost: Bundle; game: Game } {
   const workers = ind(game).workers[power]!;
-  if (!rich(game, power)) return { orders: [], cost: {}, game };
+  if (!able(game, power)) return { orders: [], cost: {}, game };
   const left = { ...shelf(game, power) };
   const plan: Partial<Record<WorkerLevel, number>> = {};
   for (const level of ORDER) {
@@ -46,12 +50,12 @@ export function train(game: Game, power: PowerId): { orders: Order[]; cost: Bund
 
 /**
  * Сколько держать на обучение: роскошь на всех обученных на этот ход и на следующий — сделанная сейчас годится только со следующего (Е9), —
- * и на нового ученика, пока они есть или их можно учить; богатому — бумагу на высший открытый уровень.
+ * и на нового ученика, пока они есть или их можно учить, а с казной на обучение — и бумагу на высший открытый уровень.
  */
 export function trainGoal(game: Game, power: PowerId): Lots {
   const workers = ind(game).workers[power]!;
   const opened = ORDER.filter((level) => trainingOpen(tec(game), power, level));
   if (!opened.length && !trainedOf(workers)) return {};
-  const paper = rich(game, power) && opened.length ? (WORKERS[opened[0]!].cost as { paper: number }).paper : 0;
+  const paper = able(game, power) && opened.length ? (WORKERS[opened[0]!].cost as { paper: number }).paper : 0;
   return { sugar: 2 * trainedOf(workers) + (opened.length ? 1 : 0), ...(paper ? { paper } : {}) };
 }

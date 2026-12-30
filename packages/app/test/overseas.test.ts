@@ -9,6 +9,8 @@ import { orderText } from '../src/orderWords.ts';
 import type { Party } from '../src/party.ts';
 import { realmsOf } from '../src/tribes.ts';
 import { report } from '../src/turnReport.ts';
+import { growthOf } from '../src/cellGrowth.ts';
+import { pricesOf } from '../src/shortage.ts';
 import { aimed, specOf, targets, workAt } from '../src/unitOrders.ts';
 import { CAPITAL, ME, TRIBE, cell, isHidden, landfall, said, start, turn, unitOf } from './newWorld.ts';
 
@@ -71,6 +73,12 @@ test('Новый Свет: купец покупает клетку с карт�
   assert.equal(civilians(seenOf(party)).lots[farm.id], ME);
   assert.deepEqual(told(party, /^Куплена земля за 500$/)?.cell, { x: farm.x, y: farm.y });
   assert.match(card(party, farm), /землю купила держава: Португалия/);
+  // Й57: за морем первый уровень — из одних досок; то же в ценах панели и на карточке клетки.
+  const seen = seenOf(party);
+  const settler = { ...civilians(seen).units.find((u) => u.power === ME && u.kind === 'builder')!, cell: farm.id };
+  assert.deepEqual(specOf(seen, { power: ME, order: 'improve', unit: settler.id, x: farm.x, y: farm.y })?.cost, { lumber: 2 });
+  assert.deepEqual(pricesOf(seen, settler)[0]!.cost, { lumber: 2 });
+  assert.deepEqual(growthOf(seen, ME, farm, undefined)?.next?.cost, { lumber: 2 });
   const again = buying(party, farm).verdict;
   assert.equal(!again.ok && again.reason, 'земля уже куплена');
 

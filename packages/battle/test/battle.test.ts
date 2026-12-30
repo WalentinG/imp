@@ -1,6 +1,7 @@
 // Правила боя на поле; номера — из README пакета.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { COVER } from '@imp/rules/content';
 import { PRESETS, act, attackKind, autoplay, blow, canFire, canMove, cellAt, charges, distance, green, makeBattle, neighbors, pistols, reachOf, riposte, shellHit, think, zone, type Battle, type Plan, type Recruit, type Unit } from '../src/core/index.ts';
 
 const plan = (a: string[], d: string[], extra: Partial<Plan> = {}): Plan => ({ land: 'plain', fort: 0, guns: 'royal', seed: 5, armies: [a.map((kind): Recruit => ({ kind })), d.map((kind): Recruit => ({ kind }))], ...extra });
@@ -230,7 +231,7 @@ test('Т25: штурм — гренадеры бьют стоящих у сте�
   put(b, b.units[0]!, b.wall - 2, 3); put(b, b.units[1]!, b.wall - 2, 5); put(b, b.units[2]!, b.wall - 2, 9);
   put(b, b.units[3]!, b.wall + 1, 4); put(b, b.units[4]!, b.wall + 2, 9);
   const storm = blow(b, b.units[0]!, b.units[3]!, 'fire', b.units[0]!.at, 1) / 10, plain = blow(b, b.units[1]!, b.units[3]!, 'fire', b.units[1]!.at, 1) / 7;
-  assert.ok(Math.abs(plain / storm - 0.7) < 0.001);
+  assert.ok(Math.abs(plain / storm - (1 - COVER[2]! / 100)) < 0.001);
   assert.equal(canFire(b, b.units[2]!, b.units[4]!), true);
   assert.equal(canFire(b, b.units[1]!, b.units[4]!), false);
 });
@@ -289,7 +290,7 @@ test('Т31: пролом — тяжёлая артиллерия бьёт пуш
   const b = makeBattle(plan(['royalArtillery', 'horseArtillery'], ['pikemen'], { fort: 2 }));
   const gun = b.units.find((u) => u.gun)!;
   const heavy = blow(b, b.units[0]!, gun, 'fire') / 9, light = blow(b, b.units[1]!, gun, 'fire') / 5;
-  assert.ok(Math.abs(heavy / light - 2 / 0.7) < 0.001);
+  assert.ok(Math.abs(heavy / light - 2 / (1 - COVER[2]! / 100)) < 0.001);
   assert.equal(shellHit(b, b.units[0]!), 23);
 });
 

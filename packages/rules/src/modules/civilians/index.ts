@@ -8,7 +8,7 @@ import type { GameEvent } from '../../core/index.ts';
 import type { CellId } from '../../board/index.ts';
 import { DEPOSITS, NEW_WORLD_DEPOSITS, START_FORT, START_UNITS, UNIT_COST, type Ore } from '../../content/index.ts';
 import { defineModule } from '../../engine/index.ts';
-import type { Battle } from '../army/api.ts';
+import type { Battle, Captured } from '../army/api.ts';
 import { POLITICS, capitalOf, cellsOf, fallenIn, ifPlaying, minorsOnMap, newWorld, ownerOf, startingPolitics, tribesOnMap, type PoliticsState } from '../politics/api.ts';
 import { claim, granted } from '../stock/api.ts';
 import { CIVILIANS, unitAt, type CiviliansState } from './api.ts';
@@ -18,7 +18,7 @@ import { explore } from './explore.ts';
 import { checkHire, freePlaces, hires, newUnit } from './hire.ts';
 import { buy, inherit, lapse } from './lots.ts';
 import { forUnits, plan } from './plan.ts';
-import { raise, settleMinor } from './start.ts';
+import { byWater, raise, settleMinor } from './start.ts';
 import { advance } from './works.ts';
 
 const claimId = (unit: string): string => `${CIVILIANS}:${unit}`;
@@ -95,7 +95,11 @@ export const civilians = defineModule<CiviliansState>({
       const fallen = fallenIn(events);
       const tribes = tribesOnMap(settings);
       const lost = fallen.filter((c) => settings.powers.includes(c)).map((c) => capitalOf(politics, c));
-      const ports = [...self.ports, ...lost].sort((a, b) => a - b);
+      // Й58: взятый в Новом Свете город у воды — сразу порт: груз оттуда ждёт только трюмов.
+      const overseas = newWorld(settings);
+      const taken = events.filter((e) => e.type === 'politics/captured').map((e) => (e.data as Captured).province).filter((province) => overseas.has(province));
+      const docks = taken.map((province) => board.provinces.get(province)!.town).filter((c): c is number => c !== null && !self.ports.includes(c) && !lost.includes(c) && byWater(board, c));
+      const ports = [...self.ports, ...lost, ...docks].sort((a, b) => a - b);
       const forts = { ...self.forts };
       const out: GameEvent[] = [];
       for (const { type, data } of events) {
@@ -114,7 +118,7 @@ export const civilians = defineModule<CiviliansState>({
       // Й55: взятая столица племени — улучшенный город. Записи о ней в politics уже нет, место — с начала партии.
       const seats = fallen.filter((c) => tribes.includes(c)).map((c) => capitalOf(startingPolitics(board, settings), c)).filter((cell) => !self.towns.includes(cell));
       const towns = [...self.towns, ...seats].sort((a, b) => a - b);
-      return out.length || lost.length || stale.length || seats.length ? { state: { ...(self as CiviliansState), forts, ports, towns }, events: out } : {};
+      return out.length || lost.length || docks.length || stale.length || seats.length ? { state: { ...(self as CiviliansState), forts, ports, towns }, events: out } : {};
     },
 
     civilians: (ctx) => {

@@ -81,9 +81,13 @@ export function purchase(game: Game, power: PowerId): Purchase {
 const offers = (game: Game, power: PowerId): Estate<Rich>[] =>
   estatesOf(game, power).filter(({ cell }) => !lotOf(civ(game), cell)).sort((a, b) => Number(b.water > 0) - Number(a.water > 0) || RICHES[b.good] - RICHES[a.good] || a.cell - b.cell);
 
+/** Столько строителей и столько же инженеров держит за морем самое большее: второй — с четвёртой областью, третий — с восьмой (Ъ46). */
+const CREWS = 3;
+
 /** Кого не хватает: купца — как только у племени есть посольство и есть что купить, вторых строителя и инженера — с первой купленной клеткой или захваченной областью (Ъ44, Ъ46). */
 export function missing(game: Game, power: PowerId): UnitKind | null {
-  if (landed(game, power)) for (const kind of ['builder', 'engineer'] as const) if (!abroad(game, power, kind).length) return kind;
+  const crews = Math.min(CREWS, 1 + Math.floor(outlands(game, power).length / 4));
+  if (landed(game, power)) for (const kind of ['builder', 'engineer'] as const) if (abroad(game, power, kind).length < crews) return kind;
   return merchantsOpen(tec(game), power) && !unitsOf(game, power, 'merchant').length && offers(game, power).length ? 'merchant' : null;
 }
 

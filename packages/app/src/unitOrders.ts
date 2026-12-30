@@ -2,8 +2,9 @@
 // Как в Imperialism II: выбран отряд — касание подходящей клетки сразу даёт работу (Г15), отдельного «идти» перед ней нет.
 import type { Game, Order, PowerId, Verdict } from '@imp/rules';
 import { cellAt, type Cell } from '@imp/rules/board';
-import { FORT_WORK, LEVEL_WORK, PORT_WORK, RAIL_WORK, TOWN_WORK, roadWork, type Good } from '@imp/rules/content';
+import { FORT_WORK, RAIL_WORK, TOWN_WORK, levelWork, portWork, roadWorkIn, type Good } from '@imp/rules/content';
 import { CIVILIANS, fortOf, levelOf, type CiviliansState, type Unit } from '@imp/rules/modules/civilians';
+import { newWorld } from '@imp/rules/modules/politics';
 import { check, orderOf, woken, type Draft } from './draft.ts';
 import { offerAt } from './lots.ts';
 import { withTech, type TechRow } from './techText.ts';
@@ -79,6 +80,9 @@ export function choices(seen: Game, unit: Unit): Choice[] {
   return (HERE[unit.kind] ?? []).map(([name, label]) => ({ label, order: orderFor(unit, name), verdict: named(seen, unit, name, cell, check(seen, orderFor(unit, name))) }));
 }
 
+/** Й57: в Новом Свете стройка дешевле. */
+export const overseas = (seen: Game, cell: Cell): boolean => newWorld(seen.state.settings).has(cell.province);
+
 /** Цена и срок работы по приказу; у перехода и разведки цены нет. */
 export function specOf(seen: Game, order: Order): Spec | null {
   const land = landOf(seen);
@@ -87,12 +91,12 @@ export function specOf(seen: Game, order: Order): Spec | null {
   const from = seen.board.cells[unit.cell]!;
   const at = typeof order.x === 'number' && typeof order.y === 'number' ? cellAt(seen.board, order.x, order.y) ?? from : from;
   switch (order.order) {
-    case 'improve': return LEVEL_WORK[levelOf(land, at.id) + 1] ?? null;
+    case 'improve': return levelWork(levelOf(land, at.id) + 1, overseas(seen, at)) ?? null;
     case 'town': return TOWN_WORK;
-    case 'road': return roadWork(from.code, at.code);
+    case 'road': return roadWorkIn(from.code, at.code, overseas(seen, from));
     case 'rail': return RAIL_WORK;
     case 'buy': return { cost: { money: offerAt(seen, unit.power, at)?.price ?? 0 }, turns: 1 };
-    case 'port': return PORT_WORK;
+    case 'port': return portWork(overseas(seen, from));
     case 'fort': return FORT_WORK[fortOf(land, from.id) + 1] ?? null;
     default: return null;
   }

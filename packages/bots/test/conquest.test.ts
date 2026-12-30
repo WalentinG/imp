@@ -6,9 +6,10 @@ import { FOODS, SHIPS, type Good } from '@imp/rules/content';
 import type { CiviliansState, Unit } from '@imp/rules/modules/civilians';
 import type { DiplomacyState } from '@imp/rules/modules/diplomacy';
 import type { NavyState } from '@imp/rules/modules/navy';
-import { cellsOf, tribesOnMap, type PoliticsState } from '@imp/rules/modules/politics';
+import { cellsOf, newWorld as newLands, tribesOnMap, type PoliticsState } from '@imp/rules/modules/politics';
 import { newWorld } from '../../rules/test/newWorld.ts';
 import { CHARACTERS, bot } from '../src/index.ts';
+import { missing } from '../src/bot/estates.ts';
 import { splitOf, tradeRoom } from '../src/bot/haul.ts';
 import { preyOf } from '../src/bot/overseas.ts';
 import { homeOf, provincesOf } from '../src/bot/parts.ts';
@@ -72,6 +73,15 @@ test('Ъ50: у кого есть обученные, груз по воде ос
 test('Ъ46: с первой захваченной областью нанимают второго строителя, потом второго инженера', () => {
   const hired = (units: readonly Unit[]): unknown[] => decide(conquered({}, units)).filter((o) => o.order === 'hire').map((o) => o.kind);
   assert.deepEqual([hired([]), hired(crew.slice(0, 1)), hired(crew)], [['builder'], ['engineer'], []]);
+});
+
+test('Ъ46: с четвёртой областью за морем — вторая пара строителя и инженера, с восьмой — третья', () => {
+  const wide = (n: number): unknown => {
+    const game = conquered({}, crew);
+    const lands = [...newLands(base.state.settings)].slice(0, n);
+    return missing(patch(game, 'politics', { owners: { ...politics.owners, ...Object.fromEntries(taken.map((p) => [p, 'neutral'])), ...Object.fromEntries(lands.map((p) => [p, ME])) } }), ME);
+  };
+  assert.deepEqual([wide(3), wide(4)], [null, 'builder']);
 });
 
 test('Ъ46: на захваченном строитель поднимает сперва богатства, инженер ведёт к ним дорогу от порта', () => {

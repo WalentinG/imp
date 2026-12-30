@@ -38,15 +38,15 @@ export function scout(game: Game, power: PowerId, ship: Ship): Order[] {
   return goal === undefined ? [] : dispatch(game, power, [ship], goal);
 }
 
-/** С этого хода купец ищет Новый Свет. */
-const SAIL = 8;
+/** С этого хода купец ищет Новый Свет. Кто дружит с племенами, плывёт позже: трюмы ему нужны для торговли, без неё он остаётся без денег. */
+const SAIL = { raider: 4, friend: 8 };
 
 /** Нужен ли державе Новый Свет: он есть на карте, а характер велит дружить с племенами или брать их земли. */
 export const sails = (game: Game, character: Character): boolean => newWorld(game.state.settings).size > 0 && (character.tribes > 0 || !!character.cortes);
 
 /** Купец на разведке, пока открыто не всё море; в этот ход он не возит ни товар, ни десант. */
 export const scoutFor = (game: Game, power: PowerId, character: Character): Ship | undefined =>
-  sails(game, character) && game.state.turn >= SAIL && scouting(game, power) ? shipsOf(game, power).find(isMerchant) : undefined;
+  sails(game, character) && game.state.turn >= (character.tribes ? SAIL.friend : SAIL.raider) && scouting(game, power) ? shipsOf(game, power).find(isMerchant) : undefined;
 
 /** Партия, в которой этого корабля будто нет: остальные решения хода его не трогают. */
 export const withoutShip = (game: Game, ship: Ship): Game =>

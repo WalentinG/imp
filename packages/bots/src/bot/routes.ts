@@ -1,9 +1,9 @@
 // Дорога по земле племени: от порта к ближайшей по срокам клетке, которую стоит связать.
 import type { Game, Order, PowerId } from '@imp/rules';
 import type { CellId } from '@imp/rules/board';
-import { roadWork } from '@imp/rules/content';
+import { roadWork, roadWorkIn } from '@imp/rules/content';
 import { unitAt, type Unit } from '@imp/rules/modules/civilians';
-import { civ } from './parts.ts';
+import { civ, inNewWorld } from './parts.ts';
 import { spares } from './works.ts';
 
 const key = (a: CellId, b: CellId): string => (a < b ? `${a}-${b}` : `${b}-${a}`);
@@ -38,5 +38,5 @@ export function lay(game: Game, power: PowerId, unit: Unit, [from, to]: readonly
   const { cells } = game.board;
   if (civ(game).works.some((w) => w.kind !== 'survey' && (w.cell === from || (w.cell === to && w.to === from)))) return [];
   if (unit.cell !== from) return unitAt(civ(game), from, power) ? [] : [{ power, order: 'move', unit: unit.id, x: cells[from]!.x, y: cells[from]!.y }];
-  return spares(game, power, null, roadWork(cells[from]!.code, cells[to]!.code).cost) ? [{ power, order: 'road', unit: unit.id, x: cells[to]!.x, y: cells[to]!.y }] : [];
+  return spares(game, power, null, roadWorkIn(cells[from]!.code, cells[to]!.code, inNewWorld(game, from)).cost) ? [{ power, order: 'road', unit: unit.id, x: cells[to]!.x, y: cells[to]!.y }] : [];
 }

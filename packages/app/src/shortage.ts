@@ -1,6 +1,6 @@
 // Чего отряду не хватает на его работу и кто это даст (Г11, Г20, Р1): отряд стоит без дела — игрок видит почему и что сделать. DOM нет.
 import type { Game, Order, PowerId } from '@imp/rules';
-import { FORT_WORK, LEVEL_WORK, PORT_WORK, RAIL_WORK, TOWN_WORK, RECIPES, RECIPE_IDS, roadWork, type Bundle, type Good, type RecipeId } from '@imp/rules/content';
+import { FORT_WORK, RAIL_WORK, TOWN_WORK, RECIPES, RECIPE_IDS, levelWork, portWork, roadWorkIn, type Bundle, type Good, type RecipeId } from '@imp/rules/content';
 import { CIVILIANS, type CiviliansState, type Unit } from '@imp/rules/modules/civilians';
 import { POLITICS, ownerOf, type PoliticsState } from '@imp/rules/modules/politics';
 import { STOCK, type StockState } from '@imp/rules/modules/stock';
@@ -10,7 +10,7 @@ import { planOf } from './economyOrders.ts';
 import { leftOf } from './economyLimits.ts';
 import { workerFor, type Worker } from './supply.ts';
 import { checkDeal, dealOf } from './tradeOrders.ts';
-import { choices, specOf, targets, workAt } from './unitOrders.ts';
+import { choices, overseas, specOf, targets, workAt } from './unitOrders.ts';
 
 /** Откуда товар: сделать в «Хозяйстве», купить на «Рынке» или сырьё для него даст отряд на карте. */
 export type Source = 'make' | 'buy' | Worker;
@@ -107,13 +107,14 @@ const ROMAN = ['', 'I', 'II', 'III', 'IV'];
 /** Г11–Г26: все работы отряда с ценами — дорога, порт, форт I–III; уровни клетки и город; рельсы. Не открытое наукой — `off`. */
 export function pricesOf(seen: Game, unit: Unit): Price[] {
   const tech = seen.state.modules[TECHNOLOGY] as TechnologyState;
+  const afar = overseas(seen, seen.board.cells[unit.cell]!);
   switch (unit.kind) {
     case 'engineer': return [
-      { sign: 'road', label: '', ...roadWork('.', '.') },
-      { sign: 'port', label: '', ...PORT_WORK },
+      { sign: 'road', label: '', ...roadWorkIn('.', '.', afar) },
+      { sign: 'port', label: '', ...portWork(afar) },
       ...[1, 2, 3].map((n) => ({ sign: 'fort', label: ROMAN[n]!, ...FORT_WORK[n]!, off: n > fortCap(tech, unit.power) })),
     ];
-    case 'builder': return [...[1, 2, 3, 4].map((n) => ({ sign: 'improve', label: ROMAN[n]!, ...LEVEL_WORK[n]! })), { sign: 'town', label: '', ...TOWN_WORK, off: !townsOpen(tech, unit.power) }];
+    case 'builder': return [...[1, 2, 3, 4].map((n) => ({ sign: 'improve', label: ROMAN[n]!, ...levelWork(n, afar)! })), { sign: 'town', label: '', ...TOWN_WORK, off: !townsOpen(tech, unit.power) }];
     case 'railBuilder': return [{ sign: 'rail', label: '', ...RAIL_WORK }];
     default: return [];
   }

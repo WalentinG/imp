@@ -144,7 +144,7 @@ test('Ъ48: кто дружит с племенами, учит «торговы
   const plan = (s: Scene, character: Character): string[] => Object.keys((decide(s, character).find((o) => o.order === 'research')?.plan ?? {}) as object);
   const friend = { ...PLAIN, tribes: 2 };
   assert.deepEqual([friend, PLAIN].map((c) => plan({ known: [] }, c)[0] === 'merchantCompanies'), [true, false]);
-  const precious = { known: ['merchantCompanies', ...TECHS.preciousMetals.needs], surveys: Object.fromEntries(tribal.slice(0, 2).map((c, i) => [c, ['gold', 'gems'][i]!])), units: crew };
+  const precious = { known: ['merchantCompanies', 'sugarRefining', 'apprenticeWorkers', ...TECHS.preciousMetals.needs], surveys: Object.fromEntries(tribal.slice(0, 2).map((c, i) => [c, ['gold', 'gems'][i]!])), units: crew };
   assert.deepEqual(['preciousMetals', 'preciousStones'].filter((id) => plan({ ...precious, lots: [spices[0]!] }, friend).includes(id)), ['preciousMetals', 'preciousStones']);
   assert.deepEqual(['preciousMetals', 'preciousStones'].filter((id) => plan(precious, friend).includes(id)), []);
 });

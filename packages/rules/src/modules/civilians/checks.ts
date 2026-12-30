@@ -3,10 +3,10 @@
 
 import { no, OK, type DeepReadonly, type Order, type Verdict } from '../../core/index.ts';
 import { cellAt, type Board, type Cell, type CellId } from '../../board/index.ts';
-import { FORT_WORK, LEVEL_WORK, NO_PORT_TERRAIN, PORT_WORK, RAIL_WORK, TOWN_WORK, roadWork, type Bundle, type Good, type UnitKind } from '../../content/index.ts';
+import { FORT_WORK, NO_PORT_TERRAIN, RAIL_WORK, TOWN_WORK, levelWork, portWork, roadWorkIn, type Bundle, type Good, type UnitKind } from '../../content/index.ts';
 import type { ReadCtx } from '../../engine/index.ts';
 import { DIPLOMACY, type DiplomacyState } from '../diplomacy/api.ts';
-import { POLITICS, capitalCells, ownerOf, tribesOnMap, type PoliticsState } from '../politics/api.ts';
+import { POLITICS, capitalCells, newWorld, ownerOf, tribesOnMap, type PoliticsState } from '../politics/api.ts';
 import { STOCK, has, type StockState } from '../stock/api.ts';
 import { TECHNOLOGY, fortCap, levelCap, railTerrain, townsOpen, type TechnologyState } from '../technology/api.ts';
 import { links } from '../transport/api.ts';
@@ -79,6 +79,8 @@ export function inspect(order: Order, env: Env): Task | string {
   };
   // `task` зовут только ниже, когда клетка уже известна.
   const here = typeof called === 'string' ? board.cells[unit.cell]! : called;
+  // Й57: за морем стройка дешевле.
+  const overseas = (): boolean => newWorld(env.settings).has(here.province);
   if (order.order === 'disband') return task();
   if (state.works.some((w) => w.unit === unit.id)) return 'отряд занят работой';
   if (order.order === 'sleep') return task();
@@ -113,7 +115,7 @@ export function inspect(order: Order, env: Env): Task | string {
       const level = levelOf(state, here.id);
       if (level >= terrain.maxLevel) return 'предел уровня';
       if (level >= levelCap(env.science, unit.power, good)) return 'нужна наука';
-      return task(here.id, 'level', LEVEL_WORK[level + 1]!);
+      return task(here.id, 'level', levelWork(level + 1, overseas())!);
     }
     case 'road': {
       const to = there();
@@ -121,7 +123,7 @@ export function inspect(order: Order, env: Env): Task | string {
       if (!here.neighbors.includes(to.id)) return 'не соседняя клетка';
       if (shut) return shut;
       if (abroad(to)) return 'чужая клетка';
-      return hasRoad(state, here.id, to.id) ? 'дорога уже есть' : task(to.id, 'road', roadWork(here.code, to.code));
+      return hasRoad(state, here.id, to.id) ? 'дорога уже есть' : task(to.id, 'road', roadWorkIn(here.code, to.code, overseas()));
     }
     case 'rail': {
       const to = there();
@@ -139,7 +141,7 @@ export function inspect(order: Order, env: Env): Task | string {
       if (shut) return shut;
       if (state.ports.includes(here.id) || capitalCells(board, politics).includes(here.id)) return 'порт уже есть';
       if (NO_PORT_TERRAIN.includes(here.code)) return 'холмы или горы';
-      return nearWater(board, here) ? task(here.id, 'port', PORT_WORK) : 'нет воды рядом';
+      return nearWater(board, here) ? task(here.id, 'port', portWork(overseas())) : 'нет воды рядом';
     }
     case 'town': {
       if (!mine(here)) return 'чужая клетка';

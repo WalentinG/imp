@@ -7,7 +7,7 @@ import type { CiviliansState } from '@imp/rules/modules/civilians';
 import type { DiplomacyState } from '@imp/rules/modules/diplomacy';
 import { laborOf, type IndustryState } from '@imp/rules/modules/industry';
 import type { NavyState, Ship } from '@imp/rules/modules/navy';
-import { capitalOf, minorsLeft, playing, type PoliticsState } from '@imp/rules/modules/politics';
+import { capitalOf, minorsLeft, newWorld, playing, type PoliticsState } from '@imp/rules/modules/politics';
 import type { Shelf, StockState } from '@imp/rules/modules/stock';
 import type { TechnologyState } from '@imp/rules/modules/technology';
 import type { TradeState } from '@imp/rules/modules/trade';
@@ -58,6 +58,9 @@ export function overland(game: Game, power: PowerId): ReadonlySet<ProvinceId> {
   for (const p of reached) for (const n of neighboursOf(game.board, p)) reached.add(n);
   return reached;
 }
+
+/** Клетка в Новом Свете: стройка там дешевле (Й57). */
+export const inNewWorld = (game: Game, cell: CellId): boolean => newWorld(game.state.settings).has(game.board.cells[cell]!.province);
 
 /** Свои области за морем: взятые с кораблей. */
 export function outlands(game: Game, power: PowerId): ProvinceId[] {

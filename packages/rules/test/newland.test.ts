@@ -1,12 +1,12 @@
 // Земля Нового Света: правила Й1–Й4 свода «Новый Свет», по одному тесту на правило.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DEPOSITS, NEW_WORLD_DEPOSITS, isTradeGood, terrainOf } from '../src/content/index.ts';
+import { DEPOSITS, NEW_WORLD_DEPOSITS, isTradeGood, levelWork, portWork, roadWorkIn, terrainOf } from '../src/content/index.ts';
 import { createGame, resolveTurn } from '../src/index.ts';
 import { yieldOf } from '../src/modules/civilians/api.ts';
 import { newWorld } from '../src/modules/politics/api.ts';
-import { at, built, civ, patch, pol, shelf } from './helpers.ts';
-import { TRIBES, tribes, tribesGrid } from './tribes.ts';
+import { ENGINEER, at, built, civ, cmd, patch, pol, shelf, stocked, turn } from './helpers.ts';
+import { TRIBES, charted, stand, tribes, tribesGrid } from './tribes.ts';
 
 test('Й1: Новый Свет — области племён из настройки; взятая область остаётся в Новом Свете', () => {
   const game = tribes();
@@ -30,6 +30,18 @@ test('Й3: шесть новых клеток — ресурс, предел 4, 
   ]);
   // Богатства — строки склада, но не товары рынка.
   for (const good of ['spices', 'silver', 'gold', 'gems', 'diamonds'] as const) assert.deepEqual([shelf(game)[good], isTradeGood(good)], [0, false]);
+});
+
+test('Й57: в Новом Свете первый уровень, дорога и порт — из одних досок; второй уровень и Старый Свет — как прежде', () => {
+  const costs = (overseas: boolean): unknown[] => [levelWork(1, overseas), levelWork(2, overseas), roadWorkIn('.', '.', overseas), portWork(overseas)].map((work) => work!.cost);
+  assert.deepEqual(costs(false), [{ lumber: 1, castIron: 1 }, { lumber: 4, castIron: 4 }, { lumber: 1, castIron: 1 }, { lumber: 5, castIron: 5 }]);
+  assert.deepEqual(costs(true), [{ lumber: 2 }, { lumber: 4, castIron: 4 }, { lumber: 2 }, { lumber: 10 }]);
+  assert.equal(portWork(true).turns, portWork(false).turns);
+  // Движок берёт со склада ту же цену: чугуна нет, а дорога на взятой земле строится.
+  const start = stocked(stand(charted(), { [ENGINEER]: [2, 2] }), { portugal: { lumber: 2, castIron: 0 } });
+  const mine = patch(start, 'politics', { ...pol(start), owners: { ...pol(start).owners, 7: 'portugal' } });
+  const next = turn(mine, [cmd('road', ENGINEER, 3, 2)]);
+  assert.equal(shelf(next).lumber, 0);
 });
 
 test('Й4: в Новом Свете своя таблица месторождений, в Старом прежняя', () => {

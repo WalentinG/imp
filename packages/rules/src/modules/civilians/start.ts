@@ -16,7 +16,7 @@ export function raise(state: CiviliansState, board: Board, cells: readonly CellI
 }
 
 /** З3: вода или река в самой клетке или в соседней, как рыба в К7. Это шире, чем место для порта инженера (Г21). */
-const byWater = (board: Board, town: CellId): boolean =>
+export const byWater = (board: Board, town: CellId): boolean =>
   [town, ...board.cells[town]!.neighbors].some((n) => board.cells[n]!.terrain!.water || board.cells[n]!.river);
 
 /** З2, З3: земля и порты у всех городов малой страны, у племени — только у столицы (Й12); отрядов у них нет (З4). */

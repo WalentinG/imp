@@ -86,6 +86,19 @@ test('Й55: взятая столица племени — улучшенный 
   assert.deepEqual([pol(other).owners[7], civ(other).towns], [S, []]);
 });
 
+test('Й58: взятый в Новом Свете город у воды — сразу порт; в глубине земли порта нет', () => {
+  const game = colony();
+  const [coast, inland] = [at(game, 4, 4), at(game, 2, 2)];
+  // У столицы племени порт есть с начала партии (Й12) — убираем, чтобы видеть, кто его поставил.
+  const bare = patch(game, 'civilians', { ...civ(game), ports: civ(game).ports.filter((c) => c !== coast) });
+  const ports = (province: number): number[] => {
+    const { game: after } = step(warring(invasion(province, bare), [S, P]), [assault(province)]);
+    assert.equal(pol(after).owners[province], S);
+    return civ(after).ports.filter((c) => c === coast || c === inland);
+  };
+  assert.deepEqual([ports(6), ports(7)], [[coast], []]);
+});
+
 /** Испания безнадёжна: одна область и колония против трёх областей и двадцати полков. */
 function hopeless(): Game {
   const game = studying(troops(colony(S), [P, 'knights', 1, 20]), { known: ['diplomaticExpertise', 'empireBuilding'] });

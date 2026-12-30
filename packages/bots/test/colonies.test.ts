@@ -7,14 +7,16 @@ import type { Colonized } from '@imp/rules/modules/politics';
 import { tribesOnMap } from '@imp/rules/modules/politics';
 import { newWorld } from '../../rules/test/newWorld.ts';
 import { thin } from '../../rules/test/tribes.ts';
-import { CHARACTERS, PLAIN, bot, byCountry, type Character } from '../src/index.ts';
+import { PLAIN, bot, byCountry, type Character } from '../src/index.ts';
 import { hidden, preyOf, scouting } from '../src/bot/overseas.ts';
 import { MAPS, SIX } from '../tournament/maps.ts';
 import { raids } from '../tournament/newWorld.ts';
 import { play } from '../tournament/play.ts';
 
-// «Голландия» здесь с двумя племенами, как до 21.12.2026: с одним она у ближнего племени перебивает «Португалию», и к 200-му ходу колоний нет ни у кого — Ъ42 нечем проверить.
-const cast: Readonly<Record<PowerId, Character>> = { ...byCountry(SIX), holland: { ...CHARACTERS.holland, tribes: 2 } };
+// Числа, с которыми видно каждое правило: берут земли только «Испания», дружат «Голландия» и «Португалия», остальные Новый Свет не ищут.
+// В игре берут все (Ъ43) — это проверяет character.test.ts. «Голландия» здесь с двумя племенами: с одним она у ближнего племени перебивает «Португалию», и к 200-му ходу колоний нет.
+const numbers: Readonly<Record<string, Partial<Character>>> = { spain: { cortes: 2 }, holland: { tribes: 2 } };
+const cast: Readonly<Record<PowerId, Character>> = Object.fromEntries(Object.entries(byCountry(SIX)).map(([p, c]) => [p, { ...c, cortes: 0, ...numbers[p] }]));
 const colonies: Colonized[] = [];
 const taken: { power: PowerId; from: string | null }[] = [];
 const refused: GameEvent[] = [];
@@ -66,8 +68,8 @@ test('Ъ42: колонии берут только те, кому характе
   for (const { power } of colonies) assert.ok(cast[power]!.tribes > 0, power);
 });
 
-test('Ъ43: земли племён без войны берёт с моря только «Кортес», и только у первых племён карты', () => {
-  const share = tribesOnMap(played.game.state.settings).slice(0, CHARACTERS.spain.cortes);
+test('Ъ43: земли племён без войны берёт с моря только «Кортес», и только у стольких первых племён карты, сколько велит число', () => {
+  const share = tribesOnMap(played.game.state.settings).slice(0, cast.spain!.cortes);
   assert.ok(taken.length > 0);
   for (const { power, from } of taken) assert.deepEqual([power, share.includes(from!)], ['spain', true]);
 });
