@@ -4,7 +4,8 @@ import type { ProvinceId } from '@imp/rules/board';
 import type { Regiment } from '@imp/rules/modules/army';
 import { SHIPS, isRich } from '@imp/rules/content';
 import { knownDeposits } from '@imp/rules/modules/civilians';
-import { armyOf, risks, wins } from './force.ts';
+import { armyOf, fight, risks, wins } from './force.ts';
+import { worthOf } from './tactics.ts';
 import { berthsAt } from '@imp/rules/modules/navy';
 import { civ, homeOf, nav, overland, provincesOf, shipsOf } from './parts.ts';
 import { goodAt } from './prospect.ts';
@@ -23,6 +24,21 @@ export function byWorth(game: Game, power: PowerId): ProvinceId[] {
   return provincesOf(game, power).sort((a, b) => Number(near.has(b)) - Number(near.has(a)) || (worth(b) > worth(a) ? 1 : worth(b) < worth(a) ? -1 : a - b));
 }
 
+/** Ъ81: кто встаёт в гарнизон — по одному, каждый раз тот вид, с которым бой для врага хуже всего: тяжёлая артиллерия в обороне стреляет каждый раунд, а одни орудия конница вырубит. При равном — кто уже здесь. */
+function stand(game: Game, threats: readonly (readonly Regiment[])[], free: readonly Regiment[], p: ProvinceId, falls: typeof wins): Regiment[] {
+  const rest = [...free.filter((r) => r.province === p), ...free.filter((r) => r.province !== p)];
+  const chosen: Regiment[] = [];
+  const holds = (r: Regiment): number => threats.reduce((sum, t) => sum - worthOf(fight(game, t, [...chosen, r], p), t.length), 0);
+  while (rest.length && threats.some((t) => falls(game, t, chosen, p))) {
+    const kinds = rest.filter((r, i) => rest.findIndex((x) => x.kind === r.kind) === i);
+    const scores = kinds.map(holds);
+    const best = kinds[scores.indexOf(Math.max(...scores))]!;
+    chosen.push(best);
+    rest.splice(rest.indexOf(best), 1);
+  }
+  return chosen;
+}
+
 /** Кому из `army` стоять в гарнизонах областей `only`, по очереди, чтобы ни один из `foes` их не взял; область, которую не удержать и всеми, кроме столицы, не держат. Ъ74: где враг держит высадку — с запасом на случай, а не хватает на запас — всеми, если средний бой за них. */
 export function garrison(game: Game, power: PowerId, foes: readonly PowerId[], army: readonly Regiment[], only: readonly ProvinceId[]): Posts {
   const home = homeOf(game, power);
@@ -31,15 +47,13 @@ export function garrison(game: Game, power: PowerId, foes: readonly PowerId[], a
   for (const p of only) {
     const threats = foes.map((f) => reach(game, f, p)).filter((t) => t.length);
     if (!threats.length) continue;
-    // Кто уже здесь, тот и остаётся.
-    const ready = [...free.filter((r) => r.province === p), ...free.filter((r) => r.province !== p)];
     const falls = foes.some((f) => berthsAt(nav(game), f, p)) ? risks : wins;
-    let n = 0;
-    while (n < ready.length && threats.some((t) => falls(game, t, ready.slice(0, n), p))) n++;
+    const ready = stand(game, threats, free, p, falls);
+    const n = ready.length;
     if (p !== home && threats.some((t) => wins(game, t, ready.slice(0, n), p))) continue;
     if (!n) continue;
-    posts.set(p, ready.slice(0, n));
-    free = ready.slice(n);
+    posts.set(p, ready);
+    free = free.filter((r) => !ready.includes(r));
   }
   return posts;
 }

@@ -14,7 +14,7 @@ import { SIX } from './maps.ts';
 import { TURNS, play } from './play.ts';
 import { table } from './report.ts';
 
-const KEYS = ['attacks', 'won', 'screenGuns', 'mixed', 'horseOnly', 'horse', 'horseBad', 'gunsBare', 'fortAttacks', 'forts', 'fortBroken', 'horseAtWall', 'broken', 'sent'] as const;
+const KEYS = ['attacks', 'won', 'screenGuns', 'mixed', 'horseOnly', 'horse', 'horseBad', 'horseWall', 'screened', 'gunsBare', 'fortAttacks', 'forts', 'fortBroken', 'horseAtWall', 'broken', 'sent'] as const;
 type Key = (typeof KEYS)[number];
 type Tally = Record<Key, number>;
 const empty = (): Tally => Object.fromEntries(KEYS.map((k) => [k, 0])) as Tally;
@@ -53,8 +53,10 @@ function count(tally: Tally, data: Battle, before: Game): void {
   if (new Set(army.map((r) => (isFoot(r) ? 'foot' : isHorse(r) ? 'horse' : isGun(r) ? 'gun' : 'bow'))).size > 1) tally.mixed++;
   if (horse === army.length) tally.horseOnly++;
   tally.horse += horse;
-  // Конница не по делу: лес, горы, болото, пики или целая стена.
-  if (data.ground === 'forest' || data.ground === 'mountains' || data.ground === 'swamp' || wall || foes.some((r) => armOf(r) === 'lineInfantry')) tally.horseBad += horse;
+  // Конница не по делу: в поле — лес, горы, болото или пики; под стену — отдельно: за пролом она входит.
+  if (!wall && (data.ground === 'forest' || data.ground === 'mountains' || data.ground === 'swamp' || (foes.length > 0 && 2 * foes.filter((r) => armOf(r) === 'lineInfantry').length >= foes.length))) tally.horseBad += horse;
+  if (wall) tally.horseWall += horse;
+  if (army.some((r) => armOf(r) === 'lineInfantry') && army.some((r) => isGun(r) || armOf(r) === 'heavyInfantry' || armOf(r) === 'archers')) tally.screened++;
   if (army.some(isGun) && !army.some((r) => isFoot(r) || isHorse(r))) tally.gunsBare++;
   if (wall) {
     tally.fortAttacks++;
@@ -94,14 +96,14 @@ for (let world = from; world <= to!; world++) {
 }
 
 const all = values.save ? read() : lines;
-const total = (side: 'fresh' | 'old'): Tally => all.reduce((sum, l) => Object.fromEntries(KEYS.map((k) => [k, sum[k] + l[side][k]])) as Tally, empty());
+const total = (side: 'fresh' | 'old'): Tally => all.reduce((sum, l) => Object.fromEntries(KEYS.map((k) => [k, sum[k] + (l[side][k] ?? 0)])) as Tally, empty());
 const pct = (a: number, b: number): string => (b ? `${Math.round((100 * a) / b)}%` : '—');
 const per = (a: number, b: number): string => (b ? (a / b).toFixed(2).replace('.', ',') : '—');
 const column = (t: Tally): string[] => [
-  String(t.attacks), pct(t.won, t.attacks), pct(t.screenGuns, t.attacks), pct(t.mixed, t.attacks), pct(t.horseOnly, t.attacks), pct(t.horseBad, t.horse), String(t.gunsBare),
+  String(t.attacks), pct(t.won, t.attacks), pct(t.screenGuns, t.attacks), pct(t.mixed, t.attacks), pct(t.screened, t.attacks), pct(t.horseOnly, t.attacks), String(t.horse), pct(t.horseBad, t.horse), pct(t.horseWall, t.horse), String(t.gunsBare),
   String(t.fortAttacks), pct(t.forts, t.fortAttacks), per(t.fortBroken, t.forts), String(t.horseAtWall), per(t.broken, t.attacks), per(t.sent, t.attacks),
 ];
-const NAMES = ['Атак', 'Удачных', 'Пехота с пушками', 'Смешанных (два рода и больше)', 'Одна конница', 'Конных полков в лес, горы, болото, на пики и стену', 'Атак пушками без заслона',
+const NAMES = ['Атак', 'Удачных', 'Пехота с пушками', 'Смешанных (два рода и больше)', 'Линейная пехота и за ней стрелки или пушки', 'Одна конница', 'Конных полков в атаках', 'из них в лес, горы, болото и на пики в поле (пик не меньше половины)', 'из них под стену форта', 'Атак пушками без заслона',
   'Атак на форт', 'Форт взят', 'Разбито своих на взятый форт', 'Одна конница на стену, атак', 'Разбито своих на атаку', 'Полков в атаке'];
 const sides = values.versus ? [['новый', total('fresh')], ['прежний', total('old')]] as const : [[values.bot!, total('fresh')]] as const;
 const wins = (who: 'new' | 'old' | null): number => all.filter((l) => l.winner === who).length;
