@@ -37,14 +37,16 @@ export const wins = (game: Game, attackers: readonly Regiment[], defenders: read
 const lineKind = (game: Game, power: PowerId): RegimentKind => (regimentOpen(tec(game), power, 'halberdiers') ? 'halberdiers' : 'pikemen');
 const affords = (game: Game, power: PowerId, kind: RegimentKind): boolean => Object.entries(REGIMENTS[kind].cost).every(([good, n]) => shelf(game, power)[good as Good] >= n);
 
-/** Кого нанять: на двух стрелков — лучника или конную артиллерию, если её есть из чего сделать, — один пикинёр или алебардист; на что хватает склада и людей и что прокормит земля. */
+/** Пушка воина: конная артиллерия, пока её нет — кулеврина. Без пушек стену не взять (Ч9). */
+const gunKind = (game: Game, power: PowerId): RegimentKind => (regimentOpen(tec(game), power, 'horseArtillery') ? 'horseArtillery' : 'culverin');
+
+/** Кого нанять: на двух стрелков — пушку, если её есть из чего сделать, или лучника — один пикинёр или алебардист; на что хватает склада и людей и что прокормит земля. */
 function muster(game: Game, power: PowerId): RegimentKind | null {
   const own = arm(game).filter((r) => r.owner === power);
   const eaters = workersOf(game, power) + own.length + shipsOf(game, power);
   if (ind(game).workers[power]!.peasant.total <= HANDS || eaters > foodIncome(game, power) || own.length >= workersOf(game, power)) return null;
   const foot = own.filter((r) => REGIMENTS[r.kind].arm === 'lineInfantry').length;
-  const gun = regimentOpen(tec(game), power, 'horseArtillery') && affords(game, power, 'horseArtillery');
-  const kind = own.length - foot > 2 * foot ? lineKind(game, power) : gun ? 'horseArtillery' : 'bowmen';
+  const kind = own.length - foot > 2 * foot ? lineKind(game, power) : affords(game, power, gunKind(game, power)) ? gunKind(game, power) : 'bowmen';
   return affords(game, power, kind) ? kind : null;
 }
 
@@ -102,11 +104,11 @@ function aim(game: Game, power: PowerId, foes: readonly (PowerId | undefined)[],
   );
 }
 
-/** Заявки на пушку, когда наука открыта: сперва лошадь, с ней — бронза. */
+/** Заявки на пушку: кулеврине — бронза; конной артиллерии — сперва лошадь, с ней бронза. */
 function gunBids(game: Game, power: PowerId): Lots {
   const { horses, bronze, money } = shelf(game, power);
-  if (!regimentOpen(tec(game), power, 'horseArtillery') || money < RESERVE || !holdsOf(nav(game), power)) return {}; // без трюмов заявок нет
-  return horses < 1 ? { horses: 1 } : bronze < 2 ? { bronze: 2 - bronze } : {};
+  if (money < RESERVE || !holdsOf(nav(game), power)) return {}; // без трюмов заявок нет
+  return gunKind(game, power) === 'horseArtillery' && horses < 1 ? { horses: 1 } : bronze < 2 ? { bronze: 2 - bronze } : {};
 }
 
 /** Заявки на пушку — после материалов хозяйства, но раньше сырья на продажу. */

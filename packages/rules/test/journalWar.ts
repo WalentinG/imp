@@ -105,9 +105,9 @@ export function playWar(game: Game, pass: (game: Game) => Game = (g) => g, turns
   return { game, games, turns: all, cuts, text: text.join('\n') };
 }
 
-/** Взятые форты, под которыми у атакующего была конная артиллерия. Полк зовётся по виду, с которым нанят; на этой карте новее неё ничего не открывают. */
+/** Взятые форты, под которыми у атакующего была артиллерия — кулеврина или конная. Полк зовётся по виду, с которым нанят; на этой карте новее конной ничего не открывают. */
 export const gunned = (events: readonly GameEvent[]): Battle[] =>
-  (said(events, 'army/battle') as Battle[]).filter((b) => b.won && b.fort.from > 0 && b.losses.some((l) => l.regiment.startsWith(`${b.attacker}-horseArtillery-`)));
+  (said(events, 'army/battle') as Battle[]).filter((b) => b.won && b.fort.from > 0 && b.losses.some((l) => /^(culverin|horseArtillery)-/.test(l.regiment.slice(b.attacker.length + 1))));
 
 /** Числа партии для раздела «Как сделано». */
 export function tally({ turns, cuts, game }: War): string {

@@ -11,19 +11,19 @@ const start = (): Game =>
     powers: ['portugal', 'spain'],
     modules: {
       politics: { powers: { portugal: { provinces: [1, 2] }, spain: { provinces: [3, 4, 5], capital: [9, 4] } } },
-      stock: { start: { cloth: 20, lumber: 20, castIron: 20, horses: 10, grain: 80, money: 500 } },
+      stock: { start: { cloth: 20, lumber: 20, castIron: 20, bronze: 4, horses: 10, grain: 80, money: 500 } },
     },
   }, 1);
 
 const order = (power: string, name: string, fields: object): Order => ({ power, order: name, ...fields });
 const names = (power: string, kind: string, n: number): string[] => Array.from({ length: n }, (_, i) => `${power}-${kind}-${i + 1}`);
-const ARCHERS = names('spain', 'bowmen', 6);
+const ARCHERS = [...names('spain', 'bowmen', 4), ...names('spain', 'culverin', 2)]; // без пушек стену не взять (Ч9)
 const KNIGHTS = names('portugal', 'knights', 4);
 
-/** Португалия ведёт дорогу Лиссабон — (5,2) — Порту к лесу (4,1), Испания собирает лучников. */
+/** Португалия ведёт дорогу Лиссабон — (5,2) — Порту к лесу (4,1), Испания собирает лучников и две кулеврины. */
 const SCRIPT: Readonly<Record<number, Order[]>> = {
   1: [cmd('road', ENGINEER, 4, 3), cmd('move', BUILDER, 4, 1), order('spain', 'recruit', { count: 3 }), order('spain', 'enlist', { kind: 'bowmen', count: 3 })],
-  2: [cmd('improve', BUILDER), order('spain', 'enlist', { kind: 'bowmen', count: 3 })],
+  2: [cmd('improve', BUILDER), order('spain', 'enlist', { kind: 'bowmen', count: 1 }), order('spain', 'enlist', { kind: 'culverin', count: 2 })],
   3: [cmd('road', ENGINEER, 5, 2)],
   4: [cmd('move', BUILDER, 4, 4)], // инженер уже на (5,2): Г20а
   5: [cmd('road', ENGINEER, 5, 1), foe('portugal', 'war', 'spain')],
@@ -57,7 +57,7 @@ test('приёмка 7б: Испания берёт Порту — дорога 
   ]);
   const end = games.at(-1)!;
   assert.equal(pol(end).owners[2], 'portugal');
-  // Форт снесли лучники, полки испанцев бежали из области в свою область 3 (Ч19).
+  // Форт снесли кулеврины, полки испанцев бежали из области в свою область 3 (Ч19).
   assert.equal(civ(end).forts[at(end, 5, 1)], undefined);
   assert.deepEqual(arm(end).filter((r) => r.province === 2).map((r) => r.id), KNIGHTS);
   assert.deepEqual([...new Set(arm(end).filter((r) => r.owner === 'spain').map((r) => r.province))], [3]);

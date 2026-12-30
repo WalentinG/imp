@@ -59,7 +59,7 @@ test('приёмка 7в: партия через сохранение посл�
   }
 });
 
-test('приёмка 7г: форт берут с конной артиллерией, полки улучшают и получают медали', () => {
+test('приёмка 7г: форт берут с артиллерией, полки улучшают и получают медали', () => {
   const events = wars.flatMap((war) => war.turns.flat());
   for (const type of ['army/upgraded', 'army/medal', 'stock/plundered']) assert.ok(said(events, type).length > 0, type);
   assert.ok(gunned(events).length > 0);

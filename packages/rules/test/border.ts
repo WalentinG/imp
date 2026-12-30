@@ -10,8 +10,8 @@ const ROW = 6;
 const FROM = 9;
 const first = (i: number): number => 3 * i + 1;
 
-/** Малые страны прежних партий; Саксония продаёт ещё лошадь за ход: выгонов на карте нет, а конной артиллерии нужна лошадь. */
-export const SELLERS = MINORS.map((m) => ({ ...m, sells: { ...m.sells, horses: 1 } }));
+/** Малые страны прежних партий; Саксония продаёт ещё лошадь и две бронзы за ход (и бронзу не покупает): выгонов на карте нет, а без пушек стену не взять (Ч9). */
+export const SELLERS = MINORS.map(({ buys: { bronze: _, ...buys } = {}, ...m }) => ({ ...m, buys, sells: { ...m.sells, horses: 1, bronze: 2 } }));
 
 /** Сухой перешеек от каждой копии ряда к следующей; `east(i)` — область копии i, которой он достаётся. */
 export function isthmuses(row: Grid, one: Grid, east: (i: number) => number): Grid {
