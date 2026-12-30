@@ -81,7 +81,7 @@ test('Отчёт о бое: сила до и после, судьба полко
 });
 
 test('Бои на карте: область, где напали на игрока, — первой и красной', async () => {
-  const { battleSpots } = await import('../src/battleMarks.ts');
+  const { battleSpots, drawBattles } = await import('../src/battleMarks.ts');
   const party = start();
   const mine = regiments(party).find((r) => r.owner === party.me)!;
   const theirs = regiments(party).find((r) => r.owner === 'alba')!;
@@ -105,8 +105,8 @@ test('Отчёт о бое: Ч19 — защитник взятой област�
   assert.ok(!view.after.some((l) => /Защитники погибли/.test(l)));
 });
 
-test('Бои на карте: откуда пришёл враг — город его области, морем или сушей; старая запись без `from` открывается', async () => {
-  const { battleSpots } = await import('../src/battleMarks.ts');
+test('Бои: в отчёте — откуда пришёл враг, сушей или морем; на карте у прошлого боя стрелы нет; старая запись без `from` открывается', async () => {
+  const { battleSpots, drawBattles } = await import('../src/battleMarks.ts');
   const { borders } = await import('@imp/rules/board');
   const party = start();
   const mine = regiments(party).find((r) => r.owner === party.me)!;
@@ -115,9 +115,9 @@ test('Бои на карте: откуда пришёл враг — город 
   const near = all.find((id) => borders(board, id, mine.province))!;
   const far = all.find((id) => !borders(board, id, mine.province))!;
   const battle: Battle = { province: mine.province, from: [near, far], attacker: 'alba', defender: party.me, won: false, rounds: 1, losses: [], fort: { from: 0, to: 0 } };
-  const at = (data: unknown) => battleSpots({ ...party, events: [{ type: 'army/battle', data }] })[0]!;
-  assert.deepEqual(at(battle).from.map((p) => p.sea), [false, true]);
+  const at = (data: unknown) => drawBattles(battleSpots({ ...party, events: [{ type: 'army/battle', data }] }), 40, () => '', () => '', (x) => x * 40);
+  assert.ok(at(battle).includes('app-battle') && !at(battle).includes('app-move'));
   assert.match(battleView({ ...party, events: [{ type: 'army/battle', data: battle }] }, battle).after[0]!, /^Нападавшие пришли: .+, .+ \(морем\)$/);
   const { from: _, ...old } = battle;
-  assert.deepEqual(at(old).from, []);
+  assert.equal(at(old), at(battle));
 });

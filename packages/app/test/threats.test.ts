@@ -70,13 +70,13 @@ test('конец хода: наём, улучшение и форт к бою н
   assert.equal(spot([{ power: calm.me, order: 'upgrade', regiments: [`${calm.me}-pikemen-1`] }, { power: calm.me, order: 'fort', unit: engineer.id, x: at.x, y: at.y }]).late, 'к бою не поспеют: улучшение, форт');
 });
 
-test('карта: область, которую враг возьмёт, заштрихована; послал полки — отметки нет; снимок называет врагов', () => {
+test('карта: у города, который враг возьмёт, сигнальный огонь; послал полки — огня нет; снимок называет врагов', () => {
   const guard = [1, 2, 3, 4, 5].map((n) => troop(calm.me, home, n));
   const party = withGame(warring(landed), army(troop(FOE, next, 1), troop(FOE, next, 2), ...guard));
-  const marks = (p: Party) => dangersOf(p, threats(p)).filter((d) => d.cells.some(({ x, y }) => cellAt(board, x, y)!.province === weak));
+  const marks = (p: Party) => dangersOf(threats(p)).filter(({ town }) => cellAt(board, town.x, town.y)!.province === weak);
   const [mark, ...rest] = marks(party);
-  assert.deepEqual([mark!.grave, rest.length, !!mark!.town], [true, 0, true]);
-  assert.match(drawDangers([mark!], 40, () => 'M0 0', () => '<g/>'), /app-danger/);
+  assert.deepEqual([mark!.grave, rest.length], [true, 0]);
+  assert.equal(drawDangers([mark!, { ...mark!, grave: false }], (_, at, name, size) => `${name} ${size};`), 'app-beacon 1;app-beacon 0.75;');
   assert.deepEqual(marks({ ...party, draft: [march(calm.me, guard.map((r) => r.id), weak)] }), []);
   assert.deepEqual([mapData(party.game, calm.me).board.foes, mapData(calm.game, calm.me).board.foes], [[FOE], []]);
 });

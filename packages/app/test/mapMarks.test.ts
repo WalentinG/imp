@@ -84,6 +84,14 @@ test('Приказ отдан: силуэт и пунктир — только �
   assert.ok(!drawMarks({ ...none, orders: [order], picked: '2,2', chosen }, 40, art).includes('app-ghost'));
 });
 
+test('Отзыв автора: приказ войску — стрела на новое место и без выбора; атака красная, морем пунктиром; у отряда и флота стрелы нет', () => {
+  const order = { from: { x: 1, y: 1 }, to: { x: 5, y: 1 }, sign: 'march', key: 'regiments' as const, names: ['a'] };
+  const drawn = (more: object) => drawMarks({ ...none, orders: [{ ...order, ...more }] }, 40, art);
+  assert.ok(drawn({}).includes('app-move') && drawn({}).includes('#d99a26') && !drawn({}).includes('stroke-dasharray'));
+  assert.ok(drawn({ sign: 'attack', sea: true }).includes('#c22d1f') && drawn({ sign: 'attack', sea: true }).includes('stroke-dasharray'));
+  for (const more of [{ key: 'unit' }, { key: 'ships' }, { to: order.from }]) assert.ok(!drawn(more).includes('app-move'));
+});
+
 test('Кто ждёт приказа, тот отмечен: подставка на каждого, чужих и отсутствующих нет', () => {
   assert.equal(drawWaiting([chosen, { ...chosen, x: 4 }], 40, art).match(/stroke-opacity="1"/g)?.length, 2);
   assert.equal(drawWaiting([chosen], 40, { ...art, foot: () => null }), '');

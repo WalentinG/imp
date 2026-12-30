@@ -1,5 +1,6 @@
 // Приказы черновика на карте: кто где встанет, что начнёт строить, каким значком. Партию они не меняют. DOM здесь нет.
 import type { Game, Order, PowerId } from '@imp/rules';
+import { borders, cellAt } from '@imp/rules/board';
 import { ARMY, type ArmyState } from '@imp/rules/modules/army';
 import { CIVILIANS, type CiviliansState, type Unit } from '@imp/rules/modules/civilians';
 import { NAVY, seaCell, type NavyState, type Ship } from '@imp/rules/modules/navy';
@@ -22,6 +23,8 @@ export interface Mark {
   readonly names: readonly string[];
   /** Куда нацелен приказ, если отряд туда не идёт: берег высадки. */
   readonly goal?: Point;
+  /** Полки плывут: области цели и старого места не граничат. */
+  readonly sea?: boolean;
   /** Дальний конец участка дороги: инженер встаёт туда (Г20а). */
   readonly road?: Point;
   /** Стройка на клетке `to`: вид, как в снимке движка, и срок. */
@@ -71,7 +74,11 @@ export function draftMarks(seen: Game, me: PowerId, draft: Draft): Mark[] {
       const unit = units.find((u) => u.id === order.unit);
       return unit ? [ofUnit(order, unit)] : [];
     }
-    if (Array.isArray(order.regiments)) return ofForces(order, 'regiments', (state.modules[ARMY] as ArmyState).regiments, (r) => town(r.province), () => town(Number(order.to)));
+    if (Array.isArray(order.regiments)) {
+      const to = Number(order.to);
+      const marks = ofForces(order, 'regiments', (state.modules[ARMY] as ArmyState).regiments, (r) => town(r.province), () => town(to));
+      return order.order !== 'attack' ? marks : marks.map((m) => (borders(board, cellAt(board, m.from.x, m.from.y)!.province!, to) ? m : { ...m, sea: true }));
+    }
     // Сменили только смелость: корабли ждут, где стояли.
     if (order.stance === true) return [];
     // Распускаемые до конца хода стоят со всеми.

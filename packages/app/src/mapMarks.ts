@@ -4,6 +4,7 @@ import type { Mark } from './draftMarks.ts';
 import { drawHits, type Hit } from './against.ts';
 import { drawBattles, type BattleSpot } from './battleMarks.ts';
 import { drawDangers, type Danger } from './dangerMarks.ts';
+import { drawMoves } from './moveArrows.ts';
 import { drawLandings } from './landingMarks.ts';
 import type { Alarm } from './capitalAlarm.ts';
 import type { Landing } from './landings.ts';
@@ -86,7 +87,7 @@ function border(path: string, name: string, s: number, power: number, fill: numb
   return !path ? '' : `<g class="${name}" transform="scale(${s})"><path d="${path}" fill="${color}" fill-opacity="${fill}"/>${line('#1c1710', 3.6, 0.4)}${line(color, 1.6, 1)}</g>`;
 }
 
-/** Силуэт на старом месте и тонкий пунктир от него к новому. */
+/** Силуэт на старом месте и тонкий пунктир от него к новому; у войска вместо пунктира стрела (`moveArrows.ts`). */
 function trail(at: Chosen, from: Point, s: number, art: Art, round: number): string {
   const [left, foot] = [art.ghost(at, from), art.foot(at)];
   if (!left || !foot) return '';
@@ -98,7 +99,7 @@ function trail(at: Chosen, from: Point, s: number, art: Art, round: number): str
   const [ux, uy] = [(bx - ax) / far, (by - ay) / far];
   // От края подставки до края подставки, с лёгким изгибом вверх.
   const [p, q] = [ghost.foot.rx * s + 2, foot.rx * s + 3];
-  const d = far <= p + q ? '' : `M${ax + ux * p} ${ay + uy * p}Q${(ax + bx) / 2} ${(ay + by) / 2 - far * 0.12} ${bx - ux * q} ${by - uy * q}`;
+  const d = far <= p + q || at.kind === 'army' ? '' : `M${ax + ux * p} ${ay + uy * p}Q${(ax + bx) / 2} ${(ay + by) / 2 - far * 0.12} ${bx - ux * q} ${by - uy * q}`;
   const line = (color: string, width: number, opacity: number): string => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-opacity="${opacity}" stroke-linecap="round" stroke-dasharray="0.1 4.6"/>`;
   return (d && `<g class="app-trail">${line('#1c1710', 2.8, 0.5)}${line('#f6efdc', 1.7, 0.95)}</g>`) + `<g opacity="0.72">${picture(ghost, 'app-ghost', s)}</g>`;
 }
@@ -149,8 +150,8 @@ export function markParts({ picked, chosen, hints, orders, barren = [], sent = [
   const own = (figure || busy) && picked === `${chosen!.x},${chosen!.y}`;
   const town = picked === null || own ? null : art.townGlow(x!, y!);
   const cell = picked === null || own ? '' : town ? picture(town, 'app-picked', s) : squareMark([{ x: x!, y: y! }], 'app-picked', s);
-  const fights = drawBattles(battles, s, art.outline, (path, color) => border(path, 'app-battles', s, 1, 0.14, color), left, round) + drawHits(hits, s, left) + drawLandings(landings, s, left, round) + drawDangers(dangers, s, art.outline, thing) + (alarm && !dangers.some((d) => d.grave && d.town?.x === alarm.at.x && d.town.y === alarm.at.y) ? thing(BEACON, { x: alarm.at.x - 1, y: alarm.at.y }, 'app-beacon', alarm.grave ? 1.25 : 1) : '');
-  return [fights, area + edge + goals + empty.join('') + piers.join(''), ghosts, nap, cell, chosen ? past.map((from) => trail(chosen, from, s, art, round)).join('') : '', figure ? picture(figure, 'app-chosen', s) : '', lines.join('')];
+  const fights = drawBattles(battles, s, art.outline, (path, color) => border(path, 'app-battles', s, 1, 0.14, color), left) + drawHits(hits, s, left) + drawLandings(landings, s, left, round) + drawDangers(dangers, thing) + (alarm && !dangers.some((d) => d.town.x === alarm.at.x && d.town.y === alarm.at.y) ? thing(BEACON, { x: alarm.at.x - 1, y: alarm.at.y }, 'app-beacon', alarm.grave ? 1.25 : 1) : '');
+  return [fights, area + edge + goals + empty.join('') + piers.join(''), ghosts, nap, cell, chosen ? past.map((from) => trail(chosen, from, s, art, round)).join('') : '', figure ? picture(figure, 'app-chosen', s) : '', lines.join('') + drawMoves(orders, k, center, round)];
 }
 
 /** Под курсором: клетка в ровном тонком квадрате, её домики в тончайшей кайме; свой отряд или корабль крупнее; город обведён. */

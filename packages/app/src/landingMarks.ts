@@ -1,5 +1,6 @@
 // Чужая высадка на карте: у берега якорь с флагом хозяина кораблей; к своей области игрока — ещё и красная стрела пунктиром: оттуда нападут в конце хода.
-import { arrow, flagOf } from './battleMarks.ts';
+import { flagOf } from './battleMarks.ts';
+import { arrow } from './moveArrows.ts';
 import { around } from './forceOrders.ts';
 import type { Landing } from './landings.ts';
 import { ANCHOR, flagpole } from './mapThings.ts';

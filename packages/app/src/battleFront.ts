@@ -41,7 +41,7 @@ export function battleFront(show: (province: number) => void): BattleFront {
   const watch = (party: Party) => {
     if (alert?.game === party.game && alert.draft === party.draft) return alert;
     const all = threats(party);
-    return (alert = { game: party.game, draft: party.draft, alarm: alarmOf(party, all), dangers: dangersOf(party, all) });
+    return (alert = { game: party.game, draft: party.draft, alarm: alarmOf(party, all), dangers: dangersOf(all) });
   };
   return {
     spots,
