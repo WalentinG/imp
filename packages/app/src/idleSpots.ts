@@ -16,6 +16,7 @@ import { countOf } from './economyOrders.ts';
 import { EATERS, foodBudget } from './foodBudget.ts';
 import { forcesAt } from './forceOrders.ts';
 import { holdSplitOf } from './holdSplit.ts';
+import { lateHelp } from './lateHelp.ts';
 import { cityOf, fateWord, threatForce, threats, type City } from './threats.ts';
 import type { Point } from './forceOrders.ts';
 import type { Party } from './party.ts';
@@ -31,6 +32,8 @@ export interface IdleSpot {
   readonly title: string;
   /** Вторая строка, мельче: чего и сколько. */
   readonly note?: string;
+  /** Что из приказов хода поспеет только после боя. */
+  readonly late?: string;
   /** Область под угрозой. */
   readonly province?: number;
   /** Сколько простаивает, голодает или уйдёт в долг. */
@@ -58,11 +61,12 @@ const penOf = ({ kind, fort }: City): string => `${kind}-${Math.min(3, fort)}`;
 
 /** Самое срочное: области, которые после приказов хода не устоят, если враг ударит; по строке на область, от силы три, остальные — числом. */
 function weakSpots(party: Party): IdleSpot[] {
+  const seen = seenOf(party);
   const weak = threats(party).filter((t, i, all) => t.falls && t.town && all.findIndex((o) => o.province === t.province) === i);
   const shown = weak.length > 4 ? weak.slice(0, 3) : weak;
   const rest = weak.slice(shown.length);
   return [
-    ...shown.map((t): IdleSpot => ({ id: 'threat', province: t.province, pen: penOf(t.city), title: `${fateWord(t)}: ${t.name}`, note: threatForce(t), to: t.town! })),
+    ...shown.map((t): IdleSpot => ({ id: 'threat', province: t.province, pen: penOf(t.city), title: `${fateWord(t)}: ${t.name}`, note: threatForce(t), late: lateHelp(seen, party.me, party.draft, t.province), to: t.town! })),
     ...(rest.length ? [{ id: 'threat', pen: penOf(rest[0]!.city), title: 'Не устоят ещё', note: `областей: ${rest.length}`, count: rest.length, to: rest[0]!.town! } as const] : []),
   ];
 }

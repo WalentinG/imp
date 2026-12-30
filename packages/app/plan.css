@@ -3,7 +3,7 @@
 .et-deeds{display:flex;flex-wrap:wrap;justify-content:center;gap:16px 10px;margin-top:20px}
 .et-deed{flex:0 0 calc(33.3% - 7px);display:grid;justify-items:center;align-content:start;padding:8px 4px 10px;border:0;border-radius:0;background:none;color:inherit;font:inherit;text-align:center;cursor:pointer}
 .et-deed img{height:132px;max-width:100%;margin-bottom:10px;object-fit:contain;object-position:50% 100%}
-.et-deed b{font:700 24px/1.1 Alegreya,serif}.et-deed small{margin-top:3px;font:500 19px/1.2 Alegreya,serif;text-wrap:balance}
+.et-deed b{font:700 24px/1.1 Alegreya,serif}.et-deed small{margin-top:3px;font:500 19px/1.2 Alegreya,serif;text-wrap:balance}.et-deed .et-late{font-style:italic}
 .et-deed.danger b{color:#9c2114}
 .et-deed:hover b{text-decoration:underline 1px;text-underline-offset:4px}.et-deed:hover img{scale:1.05}
 .et-deeds.many .et-deed{flex-basis:calc(25% - 8px)}.many .et-deed img{height:108px}.many .et-deed b{font-size:21px}.many .et-deed small{font-size:17px}

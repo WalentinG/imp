@@ -30,9 +30,9 @@ export function turnSheet(): TurnSheet {
   const close = (): void => void (root.hidden = true);
   root.onclick = (event) => event.target === root && close();
   root.onkeydown = (event) => event.key === 'Escape' && close();
-  const deed = (pen: string, title: string, note: string | undefined, go: () => void, danger = false): HTMLElement =>
+  const deed = (pen: string, title: string, note: string | undefined, go: () => void, danger = false, late = ''): HTMLElement =>
     el('button', { type: 'button', className: danger ? 'et-deed danger' : 'et-deed', onclick: () => (close(), go()) },
-      el('img', { src: `art/letter/${pen}.webp`, alt: '' }), el('b', { textContent: title }), !!note && el('small', { textContent: note.replace('у границы', 'у\u00a0границы') }));
+      el('img', { src: `art/letter/${pen}.webp`, alt: '' }), el('b', { textContent: title }), !!note && el('small', { textContent: note.replace('у границы', 'у\u00a0границы') }), late && el('small', { className: 'et-late', textContent: late }));
 
   return {
     root,
@@ -48,7 +48,7 @@ export function turnSheet(): TurnSheet {
       const spots = idle.filter((s) => isNews(s, party.told));
       const waiters = waiting.filter(({ id }) => isNews({ id }, party.told));
       const deeds = [
-        ...spots.map((s) => deed(s.pen, s.title, s.note, () => act.fix(s.to), s.id === 'threat')),
+        ...spots.map((s) => deed(s.pen, s.title, s.note, () => act.fix(s.to), s.id === 'threat', s.late)),
         ...(waiters.length ? [deed(waiters[0]!.pen, 'Ждут приказа', waiters.length > 3 ? `остановок: ${waiters.length}` : tally(waiters.map((w) => w.name)), () => waiters[0]!.go())] : []),
       ];
       if (!deeds.length) return act.go(told);

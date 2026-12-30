@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { borders, coastTouches, seaZones } from '@imp/rules/board';
 import { ARMY, type ArmyState, type Regiment } from '@imp/rules/modules/army';
+import { CIVILIANS, type CiviliansState } from '@imp/rules/modules/civilians';
 import { DIPLOMACY, type DiplomacyState } from '@imp/rules/modules/diplomacy';
 import { NAVY, type NavyState } from '@imp/rules/modules/navy';
 import { POLITICS, capitalOf, type PoliticsState } from '@imp/rules/modules/politics';
@@ -27,6 +28,7 @@ const troop = (owner: string, province: number, n: number, kind: Regiment['kind'
 /** Слабая область и её соседка, которую отдаём Испании: у англичан остров, чужих соседей по суше нет. */
 const weak = mine.find((p) => p !== home && mine.some((q) => q !== home && borders(board, p, q)))!;
 const next = mine.find((q) => q !== home && borders(board, weak, q))!;
+const beside = mine.find((q) => q !== home && borders(board, home, q))!;
 const landed = withGame(calm, { [POLITICS]: { ...politics, owners: { ...politics.owners, [next]: FOE } } });
 const row = (party: Party, province = weak) => threats(party).find((t) => t.province === province);
 
@@ -53,6 +55,16 @@ test('конец хода: слабая область — первой стро
   assert.equal(idleSpots(party)[0]!.id, 'threat');
   assert.deepEqual(lines(party).map((s) => [/^Не устоит: /.test(s.title), s.note]), [[true, 'Испания: у границы 2 полка']]);
   assert.deepEqual(lines({ ...party, draft: [march(calm.me, guard.map((r) => r.id), weak)] }), []);
+});
+
+test('конец хода: наём, улучшение и форт к бою не поспевают — область всё ещё под угрозой, но лист о них говорит', () => {
+  const party = withGame(warring(withGame(calm, { [POLITICS]: { ...politics, owners: { ...politics.owners, [beside]: FOE } } })), army(...[1, 2, 3, 4, 5, 6].map((n) => troop(FOE, beside, n)), troop(calm.me, home, 1, 'pikemen')));
+  const at = board.cells[board.provinces.get(home)!.town!]!;
+  const engineer = (modules[CIVILIANS] as CiviliansState).units.find((u) => u.power === calm.me && u.kind === 'engineer')!;
+  const spot = (draft: Party['draft']) => idleSpots({ ...party, draft }).find((s) => s.id === 'threat' && s.province === home)!;
+  assert.equal(spot([]).late, '');
+  assert.equal(spot([{ power: calm.me, order: 'enlist', kind: 'pikemen', count: 2 }]).late, 'к бою не поспеют: 2\u00a0полка');
+  assert.equal(spot([{ power: calm.me, order: 'upgrade', regiments: [`${calm.me}-pikemen-1`] }, { power: calm.me, order: 'fort', unit: engineer.id, x: at.x, y: at.y }]).late, 'к бою не поспеют: улучшение, форт');
 });
 
 test('десант: считаются полки из портов врага, не больше трюмов; полков в портах нет — область устоит', () => {
