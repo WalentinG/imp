@@ -1,13 +1,13 @@
-// army — полки держав и малых стран (Ш1–Ш14, Э6, Э12), атаки и бой (Ч1–Ч21, Ю5).
+// army — полки держав и малых стран (Ш1–Ш14, Э6, Э12), атаки и бой (Ч1–Ч29, Ю5).
 //
-// Фаза 0: просит у склада материалы на полки и улучшения, у industry — крестьян. Производство: полки
+// Фаза 0: просит у склада материалы на полки и улучшения и деньги на атаки, у industry — крестьян. Производство: полки
 // павших стран остаются гарнизонами в её ничьих областях (Э6), оплаченные встают в столицу. Победа: гарнизоны присоединённых стран и полки присоединённых держав (Ы32) переходят державам. Суша: переходы, атаки.
 // Фаза гражданских: полки держав едят то, что осталось после рабочих и кораблей.
 //
 // Настройки: modules.army = { start: ['bowmen'], extra: { spain: ['pikemen'] } } — полки на старте, в столице: `start` у каждой
 // державы (Ь37; без настройки их нет), `extra` — у отдельных (Ъ30, Ъ31).
 //
-// Наём — enlist.ts, улучшение — upgrade.ts, роспуск — demob.ts, приказы полкам — march.ts, атаки через море — landing.ts, атаки хода — campaign.ts, один бой — battle.ts, гарнизоны стран — garrison.ts, еда — feed.ts.
+// Наём — enlist.ts, улучшение — upgrade.ts, роспуск — demob.ts, приказы полкам — march.ts, плата за атаку — expense.ts, атаки через море — landing.ts, атаки хода — campaign.ts, один бой — battle.ts, гарнизоны стран — garrison.ts, еда — feed.ts.
 
 import type { GameEvent, PowerId } from '../../core/index.ts';
 import type { ProvinceId } from '../../board/index.ts';
@@ -20,6 +20,7 @@ import { POLITICS, UNITED, capitalOf, fallenIn, goneWhy, ifPlaying, minorsLeft, 
 import { STOCK, claim, granted, type StockState } from '../stock/api.ts';
 import { ARMY, type ArmyState, type Battle, type Died, type Enlisted, type Fed, type GarrisonJoined, type Marched, type Regiment } from './api.ts';
 import { campaign } from './campaign.ts';
+import { paid, payAttacks } from './expense.ts';
 import { embark } from './landing.ts';
 import { checkEnlist, musters, newRegiment } from './enlist.ts';
 import { checkDemob, demob } from './demob.ts';
@@ -56,6 +57,7 @@ export const army = defineModule<ArmyState>({
           .filter((m) => !m.short)
           .flatMap((m) => [claim(m.claim, m.order.power, REGIMENTS[m.kind].cost), draft(m.claim, m.order.power)]),
         ...payUpgrades(ctx.orders, ctx),
+        ...payAttacks(ctx.orders, ctx),
       ],
     }),
 
@@ -89,7 +91,10 @@ export const army = defineModule<ArmyState>({
           events.push({ type: 'army/marched', data: { power, regiments: walking.filter((r) => r.province === from).map((r) => r.id), from, to } satisfies Marched });
         regiments = regiments.map((r) => (names.includes(r.id) ? { ...r, province: to } : r));
       }
-      const landed = embark(ctx, regiments, attacks);
+      // Ч29: не оплачена — полки остались и обороняются.
+      const funded = attacks.filter((move) => paid(ctx.events, move));
+      for (const move of attacks) if (!funded.includes(move)) events.push({ type: 'army/orderDropped', data: { order: move.order, reason: 'не хватило денег на атаку' } });
+      const landed = embark(ctx, regiments, funded);
       const fought = campaign(ctx, landed.regiments, landed.attacks);
       return { state: { regiments: fought.regiments }, events: [...events, ...landed.events, ...fought.events] };
     },

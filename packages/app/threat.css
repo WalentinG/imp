@@ -25,7 +25,15 @@
 .shore .lt-camp:not(.sea) .lt-pole{min-height:60cqh}
 .lt-way{position:absolute;left:35cqw;top:22cqh;width:19cqw}.lt-way svg{display:block;width:100%}
 .lt-acts{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 24px}
+/* Столица: заголовок и черта красными чернилами, рамка листа — тоже */
+.lt-sheet.capital h2{border-color:#9c2114;color:#9c2114}
+/* Границы одним листом: строка на область */
+.lt-roll{max-height:min(560px,56vh);margin-top:8px;overflow:auto;scrollbar-width:thin}
+.lt-row{display:grid;grid-template-columns:104px minmax(0,1fr) auto;align-items:center;gap:18px;width:100%;padding:8px 14px;border:0;border-bottom:1px solid #33200f40;border-radius:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.lt-row:last-child{border-bottom:0}
+.lt-row:hover b{text-decoration:underline 1px;text-underline-offset:4px}.lt-row:focus-visible{outline:0}.lt-row:focus-visible b{text-decoration:underline 2px}
+.lt-row img{justify-self:center;height:74px;max-width:104px;object-fit:contain}.lt-row span{display:grid}.lt-row b{font-size:26px;line-height:1.1}.lt-row small{font-size:20px;line-height:1.2}.lt-row em{font-style:normal;font-weight:700;white-space:nowrap}.lt-row em.grave{color:#9c2114}
 @media (max-width:640px){
+  .lt-row{grid-template-columns:58px minmax(0,1fr) auto;gap:8px;padding:6px 2px}.lt-row img{height:46px;max-width:58px}.lt-row b{font-size:19px}.lt-row small{font-size:15px}.lt-row em{font-size:16px}
   .lt-desk{gap:8px;padding:14px 0}.lt-pile{width:calc(100vw - 36px)}
   .lt-sheet{border-width:14px;border-image-width:26px;padding:6px 6px 10px;font-size:18px;line-height:1.25}.lt-sheet .lt-date{font-size:16px}.lt-sheet h2{padding-bottom:6px;font-size:27px}.lt-text{margin-top:8px}
   .lt-label{font-size:17px}

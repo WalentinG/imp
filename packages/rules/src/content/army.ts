@@ -68,6 +68,13 @@ export type RegimentKind = keyof typeof REGIMENTS;
 export const REGIMENT_KINDS = Object.freeze(Object.keys(REGIMENTS).filter((kind) => !isTribal(kind))) as readonly RegimentKind[];
 export const isRegiment = (name: unknown): name is RegimentKind => typeof name === 'string' && Object.hasOwn(REGIMENTS, name);
 
+/** Эпоха полка, 1–4: в каждой эпохе один вид лёгкой пехоты, и он стоит в таблице её первым. */
+export const eraOf = (kind: RegimentKind): number => REGIMENT_KINDS.slice(0, REGIMENT_KINDS.indexOf(kind) + 1).filter((k) => REGIMENTS[k].arm === 'lightInfantry').length;
+/** Ч29: сколько стоит послать в атаку один полк — столько за каждую его эпоху [Н]. */
+export const ATTACK_PRICE = 10;
+/** Ч29: во сколько раз дешевле атаки у державы с наукой `cheapAttacks` [Н]. */
+export const CHEAP_ATTACKS = 2;
+
 /** Ш2: полки в столице малой страны в начале партии [Н]. */
 export const GARRISON: readonly RegimentKind[] = ['pikemen', 'pikemen', 'arquebusiers', 'arquebusiers'];
 /** Ш8: потери полка за ход без еды; на 100 полк погибает [Н]. */

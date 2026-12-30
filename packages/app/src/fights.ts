@@ -1,10 +1,12 @@
 // Бои хода для листа «Бои»: свои первыми (сперва — где напали на игрока), за ними морские и чужие. Одинаковые полки и корабли с одной судьбой — одной картинкой с числом. DOM нет.
 import type { Battle } from '@imp/rules/modules/army';
 import type { Battle as SeaBattle } from '@imp/rules/modules/navy';
+import type { Good } from '@imp/rules/content';
 import { newWorld } from '@imp/rules/modules/politics';
 import { battleView, readRegiment, type BattleView, type Fate, type Troop } from './battleView.ts';
 import { seenOf } from './draft.ts';
 import type { Party } from './party.ts';
+import { seaRaids } from './raids.ts';
 import { knowledge } from './unknown.ts';
 
 export interface Crew {
@@ -26,7 +28,7 @@ export interface Camp {
   readonly crews: readonly Crew[];
 }
 export interface Fight {
-  /** Номер области; у морского боя — `sea:зона`. */
+  /** Номер области; у морского боя — `sea:зона`, у перехвата и погони — `raid:…`, `chase:…`. */
   readonly id: string;
   readonly place: string;
   readonly verdict: string;
@@ -37,18 +39,21 @@ export interface Fight {
   readonly overseas: boolean;
   readonly camps: readonly [Camp, Camp];
   readonly lost: { readonly mine: number; readonly theirs: number };
+  /** Пойманный груз и кому он достался. */
+  readonly goods?: Readonly<Partial<Record<Good, number>>>;
+  readonly note?: string;
 }
 
-function crewsOf(group: Crew['group'], troops: readonly Pick<Troop, 'kind' | 'before' | 'after' | 'fate' | 'medal'>[]): Crew[] {
+export function crewsOf(group: Crew['group'], troops: readonly Pick<Troop, 'kind' | 'before' | 'after' | 'fate' | 'medal'>[]): Crew[] {
   const groups = new Map<string, typeof troops[number][]>();
   for (const t of troops) groups.set(`${t.kind} ${t.fate}`, [...(groups.get(`${t.kind} ${t.fate}`) ?? []), t]);
   const mean = (list: readonly number[]): number => Math.round(list.reduce((a, b) => a + b, 0) / list.length);
   return [...groups.values()].map((list) => ({ group, kind: list[0]!.kind, n: list.length, before: mean(list.map((t) => t.before)), after: mean(list.map((t) => t.after)), fate: list[0]!.fate, medal: list.some((t) => t.medal > 0) }));
 }
 
-const tollOf = (troops: readonly { fate: Fate }[]): string => {
+export const tollOf = (troops: readonly { fate: Fate }[], gone = 'погибло'): string => {
   const [dead, fled] = [troops.filter((t) => t.fate === 'dead').length, troops.filter((t) => t.fate === 'fled').length];
-  return !troops.length ? 'никого не было' : dead ? `погибло ${dead} из ${troops.length}` : fled ? `отступило ${fled}` : 'без потерь';
+  return !troops.length ? 'никого не было' : dead ? `${gone} ${dead} из ${troops.length}` : fled ? `отступило ${fled}` : 'без потерь';
 };
 /** Ч17: повезло ли стороне — метких ударов заметно больше, чем слабых, или наоборот. */
 const luckOf = (luck?: { readonly strong: number; readonly weak: number }): string => (!luck || Math.abs(luck.strong - luck.weak) < 2 ? '' : luck.strong > luck.weak ? ' · повезло' : ' · не повезло');
@@ -96,7 +101,7 @@ export function fightsOf(party: Party): Fight[] {
   const known = knowledge(party);
   const events = party.events.filter((e) => !known.secret(e));
   const land = events.filter((e) => e.type === 'army/battle').map((e) => e.data as Battle).sort((a, b) => Number(b.defender === me) - Number(a.defender === me));
-  const all = [...land.map((b) => landFight(party, b)), ...events.filter((e) => e.type === 'navy/battle').map((e) => seaFight(party, e.data as SeaBattle, known.name))];
+  const all = [...land.map((b) => landFight(party, b)), ...events.filter((e) => e.type === 'navy/battle').map((e) => seaFight(party, e.data as SeaBattle, known.name)), ...seaRaids(party, known.name)];
   const own = all.filter((f) => f.tone !== 'far');
   return own.length ? [...own, ...all.filter((f) => f.tone === 'far')] : [];
 }

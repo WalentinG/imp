@@ -6,7 +6,7 @@ import { loadGame, saveGame, type Game, type GameEvent, type Order } from '../sr
 import type { Caught } from '../src/modules/navy/api.ts';
 import type { Deposit } from '../src/modules/stock/api.ts';
 import { E, F, mission, port, sail, squads } from './fleets.ts';
-import { built, deal, shelf, stocked } from './helpers.ts';
+import { built, deal, nav, patch, shelf, stocked } from './helpers.ts';
 import { said, step, warring } from './lands.ts';
 import { sea } from './sea.ts';
 import { SIX } from './six.ts';
@@ -35,6 +35,9 @@ const came = (events: readonly GameEvent[], power: string): Record<string, numbe
 const caughtIn = (events: readonly GameEvent[]): Caught[] => said(events, 'navy/caught');
 const total = (goods: Bundle): number => Object.values(goods).reduce((sum, n) => sum + n, 0);
 
+/** Суда целы после каждого хода: приёмка о грузе, а не о том, скольких потопили (Щ40). */
+const mended = (game: Game): Game => patch(game, 'navy', { ships: nav(game).ships.map((s) => ({ ...s, damage: 0 })) });
+
 function party(raid: boolean, reload = false): { events: (readonly GameEvent[])[]; game: Game } {
   let game = start();
   const events: (readonly GameEvent[])[] = [];
@@ -42,7 +45,7 @@ function party(raid: boolean, reload = false): { events: (readonly GameEvent[])[
     if (reload) game = loadGame(saveGame(game));
     const result = step(game, orders(game, turn, raid));
     events.push(result.events);
-    game = result.game;
+    game = mended(result.game);
   }
   return { events, game };
 }

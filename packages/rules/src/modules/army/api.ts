@@ -1,9 +1,10 @@
 // Что другие модули видят у army: полки держав и малых стран.
 
 import type { ProvinceId } from '../../board/index.ts';
-import type { PowerId } from '../../core/index.ts';
-import { MEDALS, type RegimentKind } from '../../content/index.ts';
+import type { DeepReadonly, PowerId } from '../../core/index.ts';
+import { ATTACK_PRICE, CHEAP_ATTACKS, MEDALS, eraOf, type RegimentKind } from '../../content/index.ts';
 import type { Tally } from '../industry/api.ts';
+import { cheapAttacks, type TechnologyState } from '../technology/api.ts';
 import type { Fell } from './battle.ts';
 
 /** Бой той же функцией, что в движке: без `roll` — средний исход, с `diceOf(new Rng(…))` — один из возможных (Ч17). */
@@ -39,6 +40,10 @@ export const strengthOf = (losses: number, medals: number): number => Math.max(0
 export const breakingPoint = (medals: number): number => Math.floor(396 / (8 - medals)) + 1;
 
 export const isBroken = ({ losses, points }: Pick<Regiment, 'losses' | 'points'>): boolean => losses >= breakingPoint(medalsOf(points));
+
+/** Ч29: сколько стоит послать эти полки в атаку. */
+export const attackCost = (science: DeepReadonly<TechnologyState>, power: PowerId, regiments: readonly DeepReadonly<Pick<Regiment, 'kind'>>[]): number =>
+  regiments.reduce((sum, { kind }) => sum + ATTACK_PRICE * eraOf(kind), 0) / (cheapAttacks(science, power) ? CHEAP_ATTACKS : 1);
 
 export interface ArmyState {
   /** В порядке появления. */

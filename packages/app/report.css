@@ -17,6 +17,7 @@
 .rp-camp{min-width:0;padding:0 16px}.rp-camp+.rp-camp{border-left:2px solid #d8a64080}
 .rp-who{display:flex;align-items:center;gap:10px;min-height:40px;white-space:nowrap}
 .rp-who .flag{width:45px;height:30px}.rp-who>b{font-size:21px}.rp-who>span{overflow:hidden;text-overflow:ellipsis;color:#f3d9a4;font-size:17px}.rp-who>em{margin-left:auto;color:#ffd98a;font-size:17px;font-weight:700;font-style:normal}
+.rp-loot{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 14px;color:#fff4d7}.rp-loot small{color:#f3d9a4;font-size:17px}.rp-loot~.rp-camps .rp-crews{height:112px}.rp-loot~.rp-camps :is(.rp-fig,.rp-fig .fig){height:56px}
 .rp-crews{display:flex;justify-content:safe center;gap:14px;height:150px;overflow:auto hidden;scrollbar-width:thin}
 .rp-crew{flex:0 1 128px;min-width:96px;text-align:center}
 .rp-fig{position:relative;display:flex;align-items:flex-end;justify-content:center;gap:3px;height:86px}

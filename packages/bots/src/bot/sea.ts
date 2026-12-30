@@ -6,7 +6,7 @@ import type { Regiment } from '@imp/rules/modules/army';
 import { berthsAt, might, placeOf, speedOf, stepsBetween, type Ship } from '@imp/rules/modules/navy';
 import { capitalOf } from '@imp/rules/modules/politics';
 import { armyOf, postedIn, takes, wins } from './force.ts';
-import { homeOf, isMerchant, nav, overland, pol, powersOf, shipsOf } from './parts.ts';
+import { affordable, homeOf, isMerchant, nav, overland, pol, powersOf, shipsOf } from './parts.ts';
 import type { Prey } from './overseas.ts';
 import { shoreOf } from './threat.ts';
 import { dispatch, type Duty } from './voyage.ts';
@@ -57,8 +57,8 @@ export function landing(game: Game, power: PowerId, foes: readonly (string | und
   return plans.sort((a, b) => set(b.to) - set(a.to) || Number(b.sure) - Number(a.sure) || turns(a.zone) - turns(b.zone) || capital(b.to) - capital(a.to) || a.to - b.to)[0] ?? null;
 }
 
-/** Приказы флоту и десанту. `busy` — по суше уже есть дело: флоту везти некого. `rivals` — державы-враги, `enemies` — они и страны-враги; `prey` — племена, чьи земли берут без войны. */
-export function seaOrders(game: Game, power: PowerId, rivals: readonly PowerId[], enemies: readonly string[], army: readonly Regiment[], busy: boolean, prey: Prey): Order[] {
+/** Приказы флоту и десанту. `busy` — по суше уже есть дело: флоту везти некого. `rivals` — державы-враги, `enemies` — они и страны-враги; `prey` — племена, чьи земли берут без войны; `chest` — деньги на атаку. */
+export function seaOrders(game: Game, power: PowerId, rivals: readonly PowerId[], enemies: readonly string[], army: readonly Regiment[], busy: boolean, prey: Prey, chest: number): Order[] {
   const gate = zoneOf(game, power);
   if (gate === null) return [];
   const merchants = merchantsOf(game, power);
@@ -79,7 +79,7 @@ export function seaOrders(game: Game, power: PowerId, rivals: readonly PowerId[]
   orders.push(...dispatch(game, power, merchants.filter((s) => !fleet.includes(s)), 'home'));
   if (aim) {
     // Мест — только на кораблях, которые остаются у берега: лишние в этот же ход уходят домой.
-    const ready = landing(game, power, [pol(game).owners[aim.to]], army.filter((r) => r.province === home), Math.min(berthsAt(nav(game), power, aim.to), berths(fleet)), prey.shut);
+    const ready = landing(game, power, [pol(game).owners[aim.to]], affordable(game, power, army.filter((r) => r.province === home).sort((a, b) => a.losses - b.losses), chest), Math.min(berthsAt(nav(game), power, aim.to), berths(fleet)), prey.shut);
     if (ready?.to === aim.to) orders.push({ power, order: 'attack', regiments: ready.force.map((r) => r.id), to: aim.to });
     const far = army.filter((r) => r.province !== home).map((r) => r.id);
     if (far.length) orders.push({ power, order: 'march', regiments: far, to: home });

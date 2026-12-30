@@ -468,10 +468,10 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     const go = unit ? null : going();
     if (!go) return [];
     const same = (key: Key, at: Point): boolean => go.key === key && picked?.x === at.x && picked.y === at.y;
-    if (ship && (ship.owner !== party.me || !same('ships', ship))) return ship.owner === party.me ? [] : aimOf(troopAnswer(seen, party.me, go, reachOf(go).areas.flat(), x, y));
+    if (ship && (ship.owner !== party.me || !same('ships', ship))) return ship.owner === party.me ? [] : aimOf(troopAnswer(seen, party.me, go, reachOf(go).areas.flat(), x, y, party.draft));
     if (who?.owner === party.me && who.kind === 'army' && !same('regiments', who)) return [];
     const at = ship ?? who ?? { x, y };
-    return aimOf(troopAnswer(seen, party.me, go, reachOf(go).areas.flat(), at.x, at.y));
+    return aimOf(troopAnswer(seen, party.me, go, reachOf(go).areas.flat(), at.x, at.y, party.draft));
   }
 
   /** Перед атакой: куда нападаем, чем кончится бой и кто там стоит. */
@@ -521,7 +521,7 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
       question = null;
       // Атака: второе касание той же области — приказ.
       const sure = asked?.answer.fight;
-      if (asked && sure !== undefined && cellAt(seen.board, x, y)?.province === sure) return order(asked.answer.acts[0]!.order);
+      if (asked?.answer.acts.length && sure !== undefined && cellAt(seen.board, x, y)?.province === sure) return order(asked.answer.acts[0]!.order);
       // Меню открыто, и той же клетки коснулись снова — закрыть.
       if (asked && asked.at.x === x && asked.at.y === y) return render();
       const select = (key: Key, at: Point): void => {
@@ -543,7 +543,7 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
       const cell = cellAt(seen.board, x, y);
       const units = own().filter((u) => cellOf(u).x === x && cellOf(u).y === y);
       // Чужой полк или отряд: отряду с ним делать нечего, полку — атаковать его область.
-      const answer = free ? (body && !mine ? null : unitAnswer(seen, free, x, y, party.draft)) : go ? troopAnswer(seen, party.me, go, reachOf(go).areas.flat(), x, y) : null;
+      const answer = free ? (body && !mine ? null : unitAnswer(seen, free, x, y, party.draft)) : go ? troopAnswer(seen, party.me, go, reachOf(go).areas.flat(), x, y, party.draft) : null;
       // У полков и кораблей место приказа важнее фигуры отряда на нём: корабль идёт домой, даже если в столице стоит инженер. Так же решает и курсор (`aim`).
       if (go && answer?.acts.length) return reply(answer, at);
       // Город со своими войсками: касание — сам город с полками и кораблями, если отряду там делать нечего; отряд выбирают его плиткой в карточке.

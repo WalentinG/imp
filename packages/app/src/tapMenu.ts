@@ -42,7 +42,7 @@ export function bill(seen: Game, draft: Draft, me: PowerId, act: Pick<Act, 'orde
 export function tapMenu(seen: Game, draft: Draft, me: PowerId, at: Point, { acts, why, need = [] }: Answer, give: (order: Order) => void, supply: (source: Source) => void, about: readonly HTMLElement[] = []): Menu {
   // Подъём уровня — товар и точки, как в карточке клетки; слово — в подсказке.
   const tile = (act: Act): HTMLElement =>
-    el('button', { type: 'button', className: 'act', title: titled(act.label), ariaLabel: titled(act.label), onclick: () => give(act.order) }, picture(act.sign) ?? el('img', { className: 'ico arrow', src: 'art/frame/next.svg', alt: '' }), act.level ? pips(...act.level) : el('span', { textContent: titled(act.label) }), bill(seen, draft, me, act));
+    el('button', { type: 'button', className: 'act', title: titled(act.label), ariaLabel: titled(act.label), onclick: () => give(act.order) }, picture(act.sign) ?? el('img', { className: 'ico arrow', src: 'art/frame/next.svg', alt: '' }), act.level ? pips(...act.level) : el('span', { textContent: titled(act.label) }), !!act.note && el('small', { textContent: act.note }), bill(seen, draft, me, act));
   // Вся причина — нехватка: товары значками с числом, красным, «Рынок» — значком; слово остаётся только перед ней («Порт»).
   const said = why && need.length > 0 ? lackHead(why) : null;
   const lone = !!said;

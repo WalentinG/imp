@@ -7,6 +7,9 @@ export type Told = Readonly<Record<string, number>>;
 /** О потерях напоминаем каждый ход; прочее — выбор игрока. */
 const LOSSES: ReadonlySet<string> = new Set<IdleSpot['id']>(['threat', 'hungry', 'food', 'capital', 'debt']);
 
+/** То, что можно потерять, а не просто простой. */
+export const isLoss = (id: string): boolean => LOSSES.has(id);
+
 /** Новое: потеря; то, о чём ещё не говорили; место в науке, если их стало больше, — открытие закончено. */
 export const isNews = ({ id, count = 1 }: { readonly id: string; readonly count?: number }, told: Told): boolean =>
   LOSSES.has(id) || !(id in told) || (id === 'science' && count > told[id]!);

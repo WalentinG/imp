@@ -56,6 +56,7 @@ export function fightPage(party: Party, atlas: AtlasView, { fights, at, go }: Fi
     el('div', { className: 'rp-title' }, turn(-1, '‹', 'Прошлый бой'),
       el('div', {}, el('h3', { textContent: fight.place }), el('p', { className: fight.tone }, fight.verdict, fights.length > 1 && el('small', { textContent: ` · бой ${at + 1} из ${fights.length}` }))),
       turn(1, '›', 'Следующий бой')),
+    !!fight.goods && el('div', { className: 'rp-loot' }, ...Object.entries(fight.goods).map(([good, n]) => named(el('span', { className: 'rp-chip' }, figure('goods', good), el('b', { textContent: String(n) })), `${titled(word('good', good))}: ${n}`)), el('small', { textContent: fight.note ?? '' })),
     el('div', { className: 'rp-camps' }, ...fight.camps.map(camp)));
 
   const { taken, gone, mine, theirs } = scoreOf(fights);

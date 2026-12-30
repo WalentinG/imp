@@ -4,10 +4,11 @@ import { test } from 'node:test';
 import { MEDALS } from '../src/content/index.ts';
 import type { Battle, Evaded, Lost, Medal } from '../src/modules/navy/api.ts';
 import { might, wantsBattle } from '../src/modules/navy/fleets.ts';
+import { escapeChance } from '../src/modules/navy/meet.ts';
 import { capitalOf } from '../src/modules/politics/api.ts';
 import { turnOrder } from '../src/modules/trade/api.ts';
 import { E, F, mission, sail, shipOf, squads, type Squad } from './fleets.ts';
-import { pol, stocked } from './helpers.ts';
+import { chance, pol, stocked } from './helpers.ts';
 import { SIX } from './six.ts';
 import { said, step, warring } from './lands.ts';
 import { sea } from './sea.ts';
@@ -80,23 +81,33 @@ test('Щ24: мощь — сумма огня × сумма корпус × це�
   assert.equal(battles(step(war(galleons(E, 2, { mission: 'patrol' }), rival)).events).length, 1);
 });
 
-test('Щ25: бой бывает, если его хочет искавший; тот, кто боя не хочет и быстрее, уклоняется и остаётся в зоне', () => {
+test('Щ25: кто боя не хочет и быстрее, пробует уйти: вышло — остаётся в зоне с уроном от залпа вдогонку, нет — бой', () => {
   const game = war(galleons(E, 1, { mission: 'patrol' }), { owner: F, kind: 'sloop', at: 2 });
-  const evaded = step(game);
-  assert.deepEqual(said(evaded.events, 'navy/evaded'), [{ zone: 2, seeker: E, evader: F, ships: ['france-sloop-1'] } satisfies Evaded]);
-  assert.deepEqual(battles(evaded.events), []);
-  assert.equal(shipOf(evaded.game, 'france-sloop-1')?.at, 2); // остался в зоне, цел
-  assert.equal(shipOf(evaded.game, 'france-sloop-1')?.damage, 0);
+  const tries = Array.from({ length: 40 }, (_, seed) => step(chance(game, seed)));
+  const fled = tries.filter(({ events }) => said(events, 'navy/evaded').length);
+  // Шлюп быстрее галеона на 2 и слабее почти вчетверо: 50 + 20 − 20.
+  assert.ok(fled.length > 10 && fled.length < 30, `ушли ${fled.length} из 40`);
+  for (const { events } of tries) assert.equal(said(events, 'navy/evaded').length + battles(events).length, 1);
+  for (const { game: after, events } of fled) {
+    const [{ ships, hits }] = said(events, 'navy/evaded') as [Evaded];
+    assert.deepEqual([ships, hits!.length], [['france-sloop-1'], 1]);
+    assert.ok(hits![0]!.after > 0);
+    const sloop = shipOf(after, 'france-sloop-1')!;
+    assert.deepEqual([sloop.at, sloop.damage], [2, hits![0]!.after]); // остался в зоне, в этот ход не чинится
+  }
   // Не быстрее — не уйти: галеон против галеона слабее, но с той же скоростью.
   const slow = war(galleons(E, 3, { mission: 'patrol' }), galleons(F, 1));
   assert.deepEqual([said(step(slow).events, 'navy/evaded').length, battles(step(slow).events).length], [0, 1]);
-  // Хочет боя — не уходит: фрегат обычный слабее галеона и уходит, смелый — идёт в бой.
-  const frigate = (courage: 'normal' | 'bold') => war(galleons(E, 1, { mission: 'patrol' }), { owner: F, kind: 'frigate', at: 2, courage });
-  assert.deepEqual([said(step(frigate('normal')).events, 'navy/evaded').length, battles(step(frigate('normal')).events).length], [1, 0]);
-  assert.deepEqual([said(step(frigate('bold')).events, 'navy/evaded').length, battles(step(frigate('bold')).events).length], [0, 1]);
+  // Смелый не уходит никогда.
+  const bold = war(galleons(E, 1, { mission: 'patrol' }), { owner: F, kind: 'frigate', at: 2, courage: 'bold' });
+  for (let seed = 0; seed < 10; seed++) assert.equal(battles(step(chance(bold, seed)).events).length, 1);
   // Искавший боя не хочет — ничего не происходит, и уклоняться не от чего.
   const timid = war(galleons(E, 1, { mission: 'patrol', courage: 'careful' }), { owner: F, kind: 'frigate', at: 2 });
   assert.deepEqual([said(step(timid).events, 'navy/evaded').length, battles(step(timid).events).length], [0, 0]);
+});
+
+test('Щ25: шанс уйти растёт с ходом и падает с перевесом врага, от 10 до 80%', () => {
+  assert.deepEqual([escapeChance(1, 1, 1), escapeChance(2, 1, 1), escapeChance(1, 3, 1), escapeChance(1, 100, 1), escapeChance(5, 1, 1)], [60, 70, 40, 10, 80]);
 });
 
 test('Щ26: зоны идут по порядку номеров; быстрый флот ищет первым, потом очередь Б3; пара встречается раз в ход', () => {
@@ -121,21 +132,26 @@ test('Щ26: урон прежних боёв хода остаётся; два �
 });
 
 test('Щ33: проиграл тот, кто потерял большую долю корпусов; уцелевшие уходят домой, задание снято, победитель остаётся', () => {
-  // Пример раздела 5: два шлюпа в дозоре против галеона — шлюпы потеряли 68% корпусов, галеон 62%.
-  const duel = step(war({ owner: E, kind: 'sloop', n: 2, at: 2, mission: 'patrol' }, galleons(F, 1)));
-  const [b] = battles(duel.events);
-  assert.deepEqual([b!.winner, b!.rounds, b!.ships.map((s) => s.after)], [F, 11, [100, 37, 62]]);
-  assert.equal(shipOf(duel.game, 'england-sloop-1'), undefined); // потоплен
-  assert.deepEqual(shipOf(duel.game, 'england-sloop-2'), { id: 'england-sloop-2', owner: E, kind: 'sloop', damage: 37, points: MEDALS.lost }); // дома, без задания
-  assert.deepEqual([shipOf(duel.game, 'france-galleon-1')?.at, shipOf(duel.game, 'france-galleon-1')?.mission?.kind], [2, 'anchor']);
+  // Два шлюпа против галеона: силы близки, исход решают броски (Щ31).
+  const winners = new Set<string>();
+  for (let seed = 0; seed < 20; seed++) {
+    const { game, events } = step(chance(war({ owner: E, kind: 'sloop', n: 2, at: 2, mission: 'patrol' }, galleons(F, 1)), seed));
+    const [b] = battles(events);
+    const [one, two, big] = b!.ships.map((s) => s.after) as [number, number, number];
+    assert.equal(b!.winner, one + two >= 2 * big ? F : E);
+    winners.add(b!.winner);
+    for (const s of b!.ships) {
+      const now = shipOf(game, s.id);
+      if (s.after >= 100) assert.equal(now, undefined);
+      else assert.deepEqual([now!.at, now!.damage, now!.points], [s.owner === b!.winner ? 2 : undefined, s.after, s.owner === b!.winner ? MEDALS.won : MEDALS.lost]);
+    }
+  }
+  assert.equal(winners.size, 2);
   // Три шлюпа топят галеон.
   const three = step(war({ owner: E, kind: 'sloop', n: 3, at: 2, mission: 'patrol' }, galleons(F, 1)));
   assert.equal(battles(three.events)[0]!.winner, E);
   assert.equal(shipOf(three.game, 'france-galleon-1'), undefined);
   assert.deepEqual(shipOf(three.game, 'england-sloop-2')?.at, 2); // победитель остаётся
-  // Поровну — проигрывает искавший.
-  const equal = step(war({ owner: E, kind: 'sloop', n: 3, at: 2, mission: 'patrol' }, { owner: F, kind: 'sloop', n: 3, at: 2 }));
-  assert.deepEqual([battles(equal.events)[0]!.winner, shipOf(equal.game, 'england-sloop-3')?.at, shipOf(equal.game, 'france-sloop-3')?.at], [F, undefined, 2]);
 });
 
 test('Щ10: за бой корабль получает очки, 5 победитель и 3 проигравший; каждые 15 очков — медаль', () => {

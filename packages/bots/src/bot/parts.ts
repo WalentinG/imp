@@ -2,7 +2,7 @@
 import type { Game, PowerId } from '@imp/rules';
 import { borders, type Board, type CellId, type ProvinceId } from '@imp/rules/board';
 import { SHIPS, type Bundle, type Good } from '@imp/rules/content';
-import type { ArmyState, Regiment } from '@imp/rules/modules/army';
+import { attackCost, type ArmyState, type Regiment } from '@imp/rules/modules/army';
 import type { CiviliansState } from '@imp/rules/modules/civilians';
 import type { DiplomacyState } from '@imp/rules/modules/diplomacy';
 import { laborOf, type IndustryState } from '@imp/rules/modules/industry';
@@ -93,6 +93,13 @@ export const rich = (game: Game, power: PowerId): boolean => shelf(game, power).
 
 /** Хватает ли на складе на этот набор. */
 export const affords = (game: Game, power: PowerId, cost: Bundle): boolean => Object.entries(cost).every(([good, n]) => shelf(game, power)[good as Good] >= n!);
+
+/** Ч29: сколько первых из `ready` можно послать в атаку на эти деньги. */
+export function affordable(game: Game, power: PowerId, ready: readonly Regiment[], money: number): Regiment[] {
+  let n = ready.length;
+  while (n && attackCost(tec(game), power, ready.slice(0, n)) > money) n--;
+  return ready.slice(0, n);
+}
 
 /** Партия, какой её увидит следующее решение: без товаров и денег, которые уже потрачены, и без крестьян, ушедших в полк или на корабль. */
 export function spend(game: Game, power: PowerId, cost: Bundle, peasants = 0): Game {

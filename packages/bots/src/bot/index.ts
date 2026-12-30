@@ -18,7 +18,7 @@ import { pledges } from './pledge.ts';
 import { budget } from './purse.ts';
 import { signsOf } from './stance.ts';
 import { study } from './science.ts';
-import { warfare } from './war.ts';
+import { warChest, warfare } from './war.ts';
 import { train, trainGoal } from './train.ts';
 import { worksCost } from './works.ts';
 
@@ -30,11 +30,14 @@ const apart = (orders: Order[]): Order[] => orders.filter((o, i) => o.order !== 
 
 export const bot: Bot = (given, power, character = PLAIN) => {
   // Ъ4: чужие полки и области на закрытой земле меняют силу держав и цели войны, поэтому полную партию бот сперва видит своими глазами.
-  const game = newWorld(given.state.settings).size ? seenBy(given, power) : given;
-  if (!powersOf(game).includes(power)) return [];
+  const whole = newWorld(given.state.settings).size ? seenBy(given, power) : given;
+  if (!powersOf(whole).includes(power)) return [];
+  // Ъ77: деньги на поход отложены раньше всех трат; дальше их видит только война.
+  const chest = warChest(whole, power, character);
+  const game = chest ? spend(whole, power, { money: chest }) : whole;
   // Полк и корабль оплачиваются раньше хозяйства: ему остаётся то, что после них.
   // Ъ52: положение — одно на ход; в яме деньги и люди идут на выход из неё (Ъ54).
-  const signs = signsOf(game, power);
+  const signs = signsOf(whole, power);
   const dash = !signs.length && dashing(game, power);
   const pit = signs.length > 0 || dash;
   const kind = regiment(game, power, signs);
@@ -77,7 +80,7 @@ export const bot: Bot = (given, power, character = PLAIN) => {
     ...pledges(game, power),
     ...unions(game, power),
     ...defences(game, power),
-    ...warfare([explorer, better?.ship].reduce((g, s) => (s ? withoutShip(g, s) : g), game), power, building ? null : left, character, signs),
+    ...warfare([explorer, better?.ship].reduce((g, s) => (s ? withoutShip(g, s) : g), whole), power, building ? null : left, character, signs, chest),
     ...(explorer ? scout(game, power, explorer) : []),
     ...abroad,
   ]);

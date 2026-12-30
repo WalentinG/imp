@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { borders, buildBoard } from '../src/board/index.ts';
 import { validate, type Game } from '../src/index.ts';
-import { PORTUGAL, arm, at, civ, onTurn, patch, pol } from './helpers.ts';
+import { PORTUGAL, arm, at, civ, onTurn, patch, pol, shelf, stocked, studying } from './helpers.ts';
 import { foe, said, step } from './lands.ts';
 import { front, go, hit } from './front.ts';
 
@@ -166,4 +166,27 @@ test('Ч3: бой помнит, откуда пришла армия: все о�
   assert.deepEqual([one.province, one.from], [3, [2]]);
   const two = said(step(front([['france', 'knights', 7], ['france', 'knights', 6]]), [hit(2, F, 'france-knights-2')]).events, 'army/battle')[0];
   assert.deepEqual([two.province, two.from, two.won], [2, [6, 7], true]);
+});
+
+test('Ч29: атака стоит $10 за каждый полк на его эпоху, с военным финансированием вдвое дешевле; оборона и переход бесплатны', () => {
+  const start = front([['portugal', 'knights', 2], ['portugal', 'halberdiers', 2], ['portugal', 'levies', 1], ['spain', 'levies', 3]]);
+  const spent = (game: Game, ...orders: Parameters<typeof step>[1] & object[]): number[] => {
+    const { game: after } = step(game, orders);
+    return ['portugal', 'spain'].map((p) => shelf(game, p).money - shelf(after, p).money);
+  };
+  const both = hit(3, P, 'portugal-halberdiers-1');
+  assert.deepEqual(spent(start, both), [10 + 20, 0]);
+  assert.deepEqual(spent(studying(start, { known: ['modernMilitaryFunding'] }), both), [15, 0]);
+  assert.deepEqual(spent(start, go(2, 'portugal-levies-1')), [0, 0]);
+});
+
+test('Ч29: нет денег — атаки нет, полки остаются и обороняются; кредит в счёт', () => {
+  const start = (money: number, limit = 0): Game => stocked(front([['portugal', 'knights', 2], ['portugal', 'knights', 2], ['spain', 'levies', 3]]), { portugal: { money, limit } });
+  assert.deepEqual(validate(start(9), hit(3, P)), refuse('не хватает денег на атаку'));
+  assert.equal(validate(start(0, 10), hit(3, P)).ok, true);
+  // Порознь каждая по карману, вместе — нет: вторая отпала.
+  const second = hit(6, 'portugal-knights-2');
+  const { game, events } = step(start(10), [hit(3, P), second]);
+  assert.deepEqual(said(events, 'army/orderDropped'), [{ order: second, reason: 'не хватило денег на атаку' }]);
+  assert.deepEqual([where(game, P)?.[0], where(game, 'portugal-knights-2'), shelf(game, 'portugal').money], [3, [2, 0], 0]);
 });

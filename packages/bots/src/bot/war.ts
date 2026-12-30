@@ -1,7 +1,7 @@
 // Война и мир: когда объявлять, с кем мириться; сами удары — land.ts и sea.ts.
 import type { Game, Order, PowerId } from '@imp/rules';
 import { REGIMENTS, type Bundle } from '@imp/rules/content';
-import type { Regiment } from '@imp/rules/modules/army';
+import { attackCost, type Regiment } from '@imp/rules/modules/army';
 import { alliesOf, atWar } from '@imp/rules/modules/diplomacy';
 import { tribesOnMap } from '@imp/rules/modules/politics';
 import type { Character } from '../character.ts';
@@ -14,7 +14,7 @@ import { menace } from './leader.ts';
 import { newest } from './muster.ts';
 import { appeal } from './path.ts';
 import { preyOf, withoutShip } from './overseas.ts';
-import { affords, dip, homeOf, islander, minorsOf, powersOf, regimentsOf } from './parts.ts';
+import { affords, dip, homeOf, islander, minorsOf, neighboursOf, pol, powersOf, regimentsOf, shelf, tec } from './parts.ts';
 import { reinforce, strikes } from './strikes.ts';
 import { landing, seaOrders } from './sea.ts';
 import type { Sign } from './stance.ts';
@@ -73,8 +73,17 @@ function declare(game: Game, power: PowerId, army: readonly Regiment[], characte
   return prey ? [{ power, order: 'war', to: prey }] : [];
 }
 
-/** Улучшение полка, переходы, атаки, флот, мир и война. */
-export function warfare(game: Game, power: PowerId, left: Game | null, character: Character, signs: readonly Sign[] = []): Order[] {
+/** Ъ77: деньги на атаки этого хода (Ч29) — на всю годную армию, если ей есть на кого идти: враг, ничья область по соседству или племя, которое берут без войны. Их откладывают раньше прочих трат; в долг не атакуют. */
+export function warChest(game: Game, power: PowerId, character: Character): number {
+  const army = armyOf(game, power);
+  const { owners } = pol(game);
+  const goes = dip(game).wars.some((war) => war.includes(power)) || preyOf(game, power, character).tribes.length > 0
+    || army.some((r) => neighboursOf(game.board, r.province).some((to) => owners[to] === undefined));
+  return goes ? Math.min(Math.max(0, shelf(game, power).money), attackCost(tec(game), power, army)) : 0;
+}
+
+/** Улучшение полка, переходы, атаки, флот, мир и война; `chest` — сколько денег можно отдать за атаки. */
+export function warfare(game: Game, power: PowerId, left: Game | null, character: Character, signs: readonly Sign[], chest: number): Order[] {
   const rivals = powersOf(game).filter((p) => p !== power && atWar(dip(game), power, p));
   const leader = menace(game, power);
   const enemies = [...rivals, ...minorsOf(game).filter((m) => atWar(dip(game), power, m))];
@@ -95,9 +104,9 @@ export function warfare(game: Game, power: PowerId, left: Game | null, character
   // Ъ12: столицу от всех, кто достаёт, держат раньше, чем бьют.
   const kept = [...garrison(game, power, strangers(game, power), strike, [homeOf(game, power)]).values()].flat();
   const field = strike.filter((r) => !kept.includes(r));
-  const land = reinforce(game, strikes(game, power, [...enemies, ...prey.tribes], field, prey.shut), field);
+  const land = reinforce(game, power, strikes(game, power, [...enemies, ...prey.tribes], field, prey.shut, chest), field, chest);
   const guard = !islander(game, power) ? [] : homeGuard(game, power, strike);
-  const sea = seaOrders(ships.reduce(withoutShip, game), power, rivals, enemies, strike.filter((r) => !guard.includes(r)), land.length > 0, prey);
+  const sea = seaOrders(ships.reduce(withoutShip, game), power, rivals, enemies, strike.filter((r) => !guard.includes(r)), land.length > 0, prey, chest);
   // Кому дела не нашлось — в гарнизоны от всех, кто достаёт, а не только от врагов (Ъ12).
   const busy = new Set([...land, ...sea].flatMap((o) => (o.regiments ?? []) as string[]));
   const rest = garrison(calm, power, strangers(game, power), strike.filter((r) => !busy.has(r.id)), byWorth(game, power).filter((p) => !posts.has(p)));

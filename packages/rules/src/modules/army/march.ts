@@ -7,7 +7,9 @@ import { noWarWith, uncharted } from '../diplomacy/api.ts';
 import { CIVILIANS, type CiviliansState } from '../civilians/api.ts';
 import { NAVY, berthsAt, type NavyState } from '../navy/api.ts';
 import { POLITICS, capitalOf, rulerOf, type PoliticsState } from '../politics/api.ts';
-import { ARMY, isBroken, type ArmyState, type Regiment } from './api.ts';
+import { STOCK, has, type StockState } from '../stock/api.ts';
+import { TECHNOLOGY, type TechnologyState } from '../technology/api.ts';
+import { ARMY, attackCost, isBroken, type ArmyState, type Regiment } from './api.ts';
 
 /** Полки, названные в приказе; строка — причина отказа. */
 export function named({ power, regiments: names }: Order, ctx: ReadCtx): DeepReadonly<Regiment>[] | string {
@@ -55,7 +57,8 @@ export function checkAttack(order: Order, ctx: ReadCtx): Verdict {
   const bySea = checkSea(going, power, to, ctx);
   if (!bySea.ok) return bySea;
   const friend = noWarWith(ctx, power, to, owner);
-  return friend ? no(`войны с ${friend} нет`) : OK;
+  if (friend) return no(`войны с ${friend} нет`);
+  return has(ctx.read<StockState>(STOCK), power, { money: attackCost(ctx.read<TechnologyState>(TECHNOLOGY), power, going) }) ? OK : no('не хватает денег на атаку'); // Ч29
 }
 
 /** Приказ полкам, который состоится. */

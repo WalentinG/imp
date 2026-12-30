@@ -1,4 +1,4 @@
-// Морской бой двух флотов: чистая функция, как `battle.ts` у `army` (Щ27–Щ32). Случайности нет.
+// Морской бой двух флотов: чистая функция, как `battle.ts` у `army` (Щ27–Щ32). Случай (Щ31) приходит кубиком; без него удар средний.
 
 import { CLOSE_RANGE, CLOSE_ROUNDS, FAR_RANGES, FAR_ROUNDS_LEAD, SHIPS, SHIP_KINDS, type ShipClass, type ShipKind } from '../../content/index.ts';
 
@@ -18,6 +18,10 @@ export interface Outcome {
   readonly a: readonly number[];
   readonly b: readonly number[];
 }
+
+/** Щ31: удар после броска; `first` — бьёт первый флот. */
+export type Roll = (blow: number, first: boolean) => number;
+const even: Roll = (hit) => hit;
 
 /** Щ30: боевые, быстрые, купцы. */
 const CLASSES: readonly ShipClass[] = ['battle', 'fast', 'merchant'];
@@ -51,24 +55,29 @@ export function distances(a: readonly Combatant[], b: readonly Combatant[]): num
 }
 
 /** Щ30, Щ31: один залп одной стороны по строю другой, по урону на начало раунда; цель — первый не потопленный в этом раунде. */
-function volley(shooters: readonly Combatant[], start: readonly number[], order: readonly number[], targets: readonly Combatant[], row: readonly number[], damage: number[], distance: number): void {
+function volley(shooters: readonly Combatant[], start: readonly number[], order: readonly number[], targets: readonly Combatant[], row: readonly number[], damage: number[], distance: number, roll: (hit: number) => number): void {
   for (const i of order) {
     if (start[i]! >= 100 || SHIPS[shooters[i]!.kind].range < distance) continue;
     const j = row.find((t) => damage[t]! < 100);
     if (j === undefined) return; // лишнее пропадает
-    damage[j] = Math.min(100, damage[j]! + blow(shooters[i]!, start[i]!, targets[j]!));
+    damage[j] = Math.min(100, damage[j]! + roll(blow(shooters[i]!, start[i]!, targets[j]!)));
   }
 }
 
 /** Щ27–Щ32: бой идёт раундами, обе стороны бьют одновременно; кончается, когда у одной стороны нет кораблей или кончились раунды. */
-export function battle(a: readonly Combatant[], b: readonly Combatant[]): Outcome {
+export const battle = (a: readonly Combatant[], b: readonly Combatant[], roll: Roll = even): Outcome => fight(a, b, a.length && b.length ? distances(a, b) : [], roll);
+
+/** Щ25, Щ40: `n` залпов в упор вместо боя; `answer` — отвечает ли второй флот. */
+export const volleys = (a: readonly Combatant[], b: readonly Combatant[], n: number, answer: boolean, roll: Roll = even): Outcome => fight(a, b, Array<number>(n).fill(CLOSE_RANGE), roll, answer);
+
+function fight(a: readonly Combatant[], b: readonly Combatant[], ranges: readonly number[], roll: Roll, answer = true): Outcome {
   const [da, db] = [a.map((s) => s.damage), b.map((s) => s.damage)];
   const [la, lb] = [line(a), line(b)];
   let rounds = 0;
-  for (const distance of a.length && b.length ? distances(a, b) : []) {
+  for (const distance of ranges) {
     const [sa, sb] = [[...da], [...db]];
-    volley(a, sa, la, b, lb, db, distance);
-    volley(b, sb, lb, a, la, da, distance);
+    volley(a, sa, la, b, lb, db, distance, (hit) => roll(hit, true));
+    if (answer) volley(b, sb, lb, a, la, da, distance, (hit) => roll(hit, false));
     rounds++;
     if (da.every((d) => d >= 100) || db.every((d) => d >= 100)) break;
   }

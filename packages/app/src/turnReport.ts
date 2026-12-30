@@ -16,6 +16,7 @@ import { claimText, REPEATED } from './refusals.ts';
 import { allianceSign, orderSign } from './reportSigns.ts';
 import { NEW_WORLD, colonyLine, discoveries } from './newWorldReport.ts';
 import { briefOf, type Brief } from './newsWords.ts';
+import { emptyBlockades } from './raids.ts';
 import { moneyOf, total, type Coin } from './turnMoney.ts';
 import { purseOf, type Purse } from './purse.ts';
 import { knowledge } from './unknown.ts';
@@ -213,6 +214,8 @@ export function report(party: Party): Report {
       const said = event.type === 'diplomacy/war' && d.to === me ? { text: `Война: ${name(d.power)} объявила вам войну` }
         : event.type === 'navy/battle' && d.found === me ? { text: `Морской бой: ${name(d.seeker)} напала — ${d.winner === me ? 'вы победили' : 'вы проиграли'}` } : {};
       lines.push({ rank: 0, ...line, ...said, ...(hit ? { bad: true, text: d.defender === me ? `На вас напала ${name(d.attacker)}: ${land(d.province).name} — ${d.won ? 'область потеряна' : 'нападение отбито'}` : line.text } : {}) });
+    } else if (event.type === 'navy/caught' && d.hunter === me) {
+      lines.push({ rank: 1, ...placed(at(d.port)), sign: 'ship:merchant', goods: d.goods, text: `Мы перехватили груз: ${bundleText(d.goods)} — ${name(d.power)}`, brief: { what: 'Перехвачен груз', about: `${bundleText(d.goods)} · ${name(d.power)}` } });
     } else if (OWN[event.type] && d.power === me) {
       const [rank, write] = OWN[event.type]!;
       const line = write(d, at, land);
@@ -224,6 +227,7 @@ export function report(party: Party): Report {
     const side = `${sold ? 'покупател' : 'продав'}${sides.length > 1 ? (sold ? 'и' : 'цы') : sold ? 'ь' : 'ец'}`;
     lines.push({ rank: 4, part: 'market', tab: 'Рынок', sign: good, coin: (sold ? 1 : -1) * count * price, text: `${key} × ${count} по ${price} — ${side} ${sides.map(known.name).join(', ')}`, deal: { good, sold, price, count, with: sides } });
   }
+  for (const { port, name: town } of emptyBlockades(party)) lines.push({ rank: 1, part: 'haul', ...placed(at(port)), sign: 'ship:battle', text: `Блокада: ${town} — груза не поймали`, brief: { what: 'Блокада без улова', about: town } });
   const flows = moneyOf(party.events, me);
   const shelf = (seen.state.modules[STOCK] as StockState)[me];
   const now = shelf?.money ?? 0;

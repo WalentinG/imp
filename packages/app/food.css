@@ -13,7 +13,7 @@
 .food .f-brace{align-self:stretch;min-height:110px;color:#4a2a12}.food .f-dash{width:34px;height:10px;color:#4a2a12}.food :is(.f-brace,.f-dash) svg{display:block;width:100%;height:100%}
 .food .f-what{display:flex;gap:4px}.food .f-what>span{display:grid;justify-items:center;width:82px}.food .f-what small{font:400 25px/1 Script,cursive}
 .food .f-what .fig,.food .f-what .fig>.ico{width:78px;height:78px}
-.food .f-what:has(em){flex-wrap:wrap;justify-content:center;width:254px}.food .f-what b{margin-top:8px;letter-spacing:2px;font:400 34px/1 Script,cursive}.food .f-what em{width:100%;font:400 23px/1 Script,cursive;text-align:center}.food .f-what .less,.food .f-land.less{color:#a3240f}
+.food .f-what:has(.f-net){flex-wrap:wrap;justify-content:center;width:254px}.food .f-net{width:100%;margin:10px 0 0;font:400 27px/1 Script,cursive;text-align:center}.food .f-net b{font-size:42px;font-weight:400;letter-spacing:2px}.food :is(.f-net,.f-land).less{color:#a3240f}
 .food .f-fine{display:flex;justify-content:space-around;border-top:1px solid #6b3f1566}.food .f-fine .f-row{grid-template-columns:auto 34px auto;gap:8px;padding:18px 0 8px}
 .food .f-sign{display:grid;justify-content:end;justify-items:end;padding:4px 14px 8px 0;font:400 28px/1 Script,cursive}
 .food .f-stroke{width:240px;height:34px;margin-top:2px;color:#4a2a12}.food .f-stroke path{stroke-width:1.7}

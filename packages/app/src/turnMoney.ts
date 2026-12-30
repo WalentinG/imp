@@ -14,7 +14,7 @@ export interface Coin {
 export const ITEMS: Readonly<Record<string, { sign: string; text: string }>> = {
   industry: { sign: 'fig:workers/peasant', text: 'Рабочие' },
   civilians: { sign: 'fig:units/engineer', text: 'Отряды и работы' },
-  army: { sign: 'arm:lineInfantry', text: 'Полки' },
+  army: { sign: 'arm:lineInfantry', text: 'Атаки' },
   navy: { sign: 'ship:battle', text: 'Корабли' },
   technology: { sign: 'Наука', text: 'Наука' },
   trade: { sign: 'Рынок', text: 'Рынок' },

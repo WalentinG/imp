@@ -14,7 +14,7 @@ import { defineModule, extras } from '../../engine/index.ts';
 import { draft } from '../industry/api.ts';
 import { POLITICS, UNITED, fallenIn, goneWhy, ifPlaying, playing, unitedIn, type PoliticsState } from '../politics/api.ts';
 import { STOCK, claim, granted, type StockState } from '../stock/api.ts';
-import { NAVY, holdsOf, type Battle, type Built, type Fed, type Holds, type Lost, type NavyState, type Refitted, type Ship } from './api.ts';
+import { NAVY, holdsOf, type Battle, type Built, type Evaded, type Fed, type Hit, type Holds, type Lost, type NavyState, type Raided, type Refitted, type Ship } from './api.ts';
 import { checkBuild, layings } from './build.ts';
 import { feed } from './feed.ts';
 import { intercept } from './intercept.ts';
@@ -70,7 +70,7 @@ export const navy = defineModule<NavyState>({
       const { ships, events, entering, left } = voyage(ctx);
       const fought = meetings(ctx, ships, new Set([...entering, ...left]));
       const caught = intercept(ctx, fought.ships, ships.filter((s) => s.at === undefined), fought.events);
-      return { state: { ships: arrive(fought.ships, entering) }, events: [...lost, ...events, ...fought.events, ...caught, ...landings(ctx.self.ships, ships, fought.ships, fought.events)] };
+      return { state: { ships: arrive(caught.ships, entering) }, events: [...lost, ...events, ...fought.events, ...caught.events, ...landings(ctx.self.ships, ships, fought.ships, fought.events)] };
     },
 
     production: (ctx) => {
@@ -109,7 +109,9 @@ export const navy = defineModule<NavyState>({
 
     // Щ6: корабли едят после рабочих, раньше полков.
     civilians: ({ self, settings, read, events: earlier }) => {
-      const fought = new Set(earlier.filter((e) => e.type === 'navy/battle').flatMap((e) => (e.data as Battle).ships.map((s) => s.id))); // Щ8: после боя не чинятся
+      // Щ8: побывавшие под огнём в этот ход не чинятся.
+      const hits = (e: GameEvent): readonly Hit[] => (e.type === 'navy/battle' || e.type === 'navy/raided' ? (e.data as Battle | Raided).ships : e.type === 'navy/evaded' ? ((e.data as Evaded).hits ?? []) : []);
+      const fought = new Set(earlier.flatMap(hits).map((s) => s.id));
       const events: GameEvent[] = [];
       let ships = self.ships as Ship[];
       for (const power of settings.powers) {

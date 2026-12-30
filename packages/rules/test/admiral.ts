@@ -2,7 +2,7 @@
 // Высадка занимает три хода: приплыть, встать у берега, атаковать. Взяв область, дальше идёт по суше.
 import { portZone, type ProvinceId, type ZoneId } from '../src/board/index.ts';
 import { MAX_BIDS, SHIPS, type Good, type ShipKind, type TechId } from '../src/content/index.ts';
-import type { Game, Order, PowerId } from '../src/index.ts';
+import { validate, type Game, type Order, type PowerId } from '../src/index.ts';
 import type { Regiment } from '../src/modules/army/api.ts';
 import { atWar, type DiplomacyState } from '../src/modules/diplomacy/api.ts';
 import { berthsAt, holdsOf, type Ship } from '../src/modules/navy/api.ts';
@@ -109,7 +109,8 @@ function wage(game: Game, power: PowerId, busy: boolean): Order[] {
   orders.push(...dispatch(game, power, merchants.filter((s) => !fleet.includes(s)), 'home'));
   if (aim) {
     const ready = plan(game, power, [pol(game).owners[aim.to]], port, berthsAt(nav(game), power, aim.to));
-    if (ready?.to === aim.to) orders.push({ power, order: 'attack', regiments: ready.force.map((r) => r.id), to: aim.to });
+    const attack: Order | null = ready?.to === aim.to ? { power, order: 'attack', regiments: ready.force.map((r) => r.id), to: aim.to } : null;
+    if (attack && validate(game, attack).ok) orders.push(attack); // Ч29: на поход нужны деньги
     const far = army.filter((r) => r.province !== home).map((r) => r.id);
     if (far.length) orders.push({ power, order: 'march', regiments: far, to: home });
   }

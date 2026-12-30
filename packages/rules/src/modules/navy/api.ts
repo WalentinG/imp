@@ -74,12 +74,22 @@ export interface Sailed {
   readonly to: Place;
 }
 
+/** Урон корабля до обстрела или боя и после; 100 — потоплен. */
+export interface Hit {
+  readonly id: string;
+  readonly owner: PowerId;
+  readonly before: number;
+  readonly after: number;
+}
+
 /** Данные события navy/evaded: флот ушёл от боя (Щ25): остался в зоне, но задания в этот ход не выполняет. */
 export interface Evaded {
   readonly zone: ZoneId;
   readonly seeker: PowerId;
   readonly evader: PowerId;
   readonly ships: readonly string[];
+  /** Залп вдогонку. В записях до 30.12.2026 его нет. */
+  readonly hits?: readonly Hit[];
 }
 
 /** Данные события navy/battle: бой двух флотов в зоне (Щ23–Щ33); корабли — сначала искавшего, потом найденного. */
@@ -89,7 +99,15 @@ export interface Battle {
   readonly found: PowerId;
   readonly winner: PowerId;
   readonly rounds: number;
-  readonly ships: readonly { readonly id: string; readonly owner: PowerId; readonly before: number; readonly after: number }[];
+  readonly ships: readonly Hit[];
+}
+
+/** Данные события navy/raided: у чьего порта ловили груз, того суда попали под огонь и ответили (Щ40). Корабли — сначала охотника. */
+export interface Raided {
+  readonly hunter: PowerId;
+  readonly power: PowerId;
+  readonly port: CellId;
+  readonly ships: readonly Hit[];
 }
 
 /** Данные события navy/caught: охотник поймал груз державы (Щ37–Щ39). */
@@ -176,7 +194,7 @@ export interface Fed {
 export interface Lost {
   readonly power: PowerId;
   readonly ship: string;
-  readonly reason: 'голод' | 'бой';
+  readonly reason: 'голод' | 'бой' | 'погоня' | 'перехват';
 }
 
 /** Щ6: сколько еды в этот ход уже съели корабли державы; полки едят остальное. Спрашивать после фазы `civilians` модуля `navy`. */

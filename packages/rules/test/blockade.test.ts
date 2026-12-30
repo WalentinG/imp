@@ -4,13 +4,13 @@ import { test } from 'node:test';
 import { portZone } from '../src/board/index.ts';
 import type { Bundle, ShipKind } from '../src/content/index.ts';
 import type { Game, Order } from '../src/index.ts';
-import type { Caught } from '../src/modules/navy/api.ts';
+import type { Caught, Raided } from '../src/modules/navy/api.ts';
 import { catchOf, caughtOf } from '../src/modules/navy/intercept.ts';
 import { capitalOf } from '../src/modules/politics/api.ts';
 import { turnOrder } from '../src/modules/trade/api.ts';
 import type { Shipment } from '../src/modules/transport/api.ts';
 import { E, F, sail, squads, type Squad } from './fleets.ts';
-import { at, built, deal, pol, shelf, stocked, studying, trio } from './helpers.ts';
+import { at, built, chance, deal, pol, shelf, stocked, studying, trio } from './helpers.ts';
 import { said, step, warring } from './lands.ts';
 import { sea } from './sea.ts';
 import { SIX } from './six.ts';
@@ -148,11 +148,20 @@ test('Щ39: ловят по единице по кругу между товар
   assert.equal(full! - cut!, 4 * price);
 });
 
-test('Щ40: сами суда домашнего флота при перехвате целы', () => {
-  const { after, caught, events } = play(world([home(), hunt('raider', 9)], { ports: [] }), [buy(6)]);
-  assert.ok(sum(caught) > 0);
-  assert.deepEqual((after.state.modules.navy as { ships: { owner: string; damage: number }[] }).ships.filter((s) => s.owner === F).map((s) => s.damage), [0, 0]);
-  assert.deepEqual(said(events, 'navy/lost'), []);
+test('Щ40: у чьего порта поймали груз, того суда под огнём и отвечают; блокада бьёт дважды, дозор раз; груза нет — огня нет', () => {
+  const ships = (game: Game, owner: string) => (game.state.modules.navy as { ships: { owner: string; damage: number }[] }).ships.filter((s) => s.owner === owner);
+  const run = (kind: ShipKind, n: number, orders: Order[], more = {}) => play(world([home(), hunt(kind, n, more)], { ports: [] }), orders);
+  const raided = run('galleon', 1, [buy(6)]);
+  const [{ hunter, power, ships: hits }] = said(raided.events, 'navy/raided') as [Raided];
+  assert.deepEqual([hunter, power, hits.map((h) => h.owner)], [E, F, [E, F, F]]);
+  assert.deepEqual(ships(raided.after, F).map((s) => s.damage), hits.filter((h) => h.owner === F).map((h) => h.after));
+  const hurt = ({ after }: ReturnType<typeof play>): number => ships(after, F).reduce((sum, s) => sum + s.damage, 0);
+  assert.ok(hurt(raided) > hurt(run('galleon', 1, [buy(6)], { mission: 'patrol' })) && hurt(run('galleon', 1, [buy(6)], { mission: 'patrol' })) > 0);
+  assert.ok(ships(raided.after, E)[0]!.damage > 0);
+  // Сильный топит.
+  const sunk = run('raider', 9, [buy(6)]);
+  assert.deepEqual([ships(sunk.after, F).length, said(sunk.events, 'navy/lost').map((l) => l.reason)], [0, ['перехват', 'перехват']]);
+  assert.deepEqual([said(run('galleon', 1, []).events, 'navy/raided'), hurt(run('galleon', 1, []))], [[], 0]);
 });
 
 test('Щ41: охотники ловят по очереди Б3, каждый из того, что осталось; уклонившийся и проигравший не ловят', () => {
@@ -164,7 +173,8 @@ test('Щ41: охотники ловят по очереди Б3, каждый и
   assert.deepEqual(split.map((c) => total(c.goods)), [4]);
   // Шлюпы в дозоре уходят от галеонов Франции и в этот ход не ловят.
   const patrol: Squad = { owner: F, kind: 'galleon', n: 3, at: 2, mission: 'patrol' };
-  const evaded = play(world([home(), patrol, hunt('sloop', 2)], { ports: [] }), [buy(6)]);
+  const chased = world([home(), patrol, hunt('sloop', 2)], { ports: [] });
+  const evaded = [...Array(200).keys()].map((seed) => play(chance(chased, seed), [buy(6)])).find(({ events }) => said(events, 'navy/evaded').length)!;
   assert.deepEqual([said(evaded.events, 'navy/evaded').length, evaded.caught], [1, []]);
   // Галеон не быстрее: принял бой, проиграл и не ловит; победитель остаётся на задании и ловит.
   const beaten = play(world([home(), patrol, hunt('galleon', 1)], { ports: [] }), [buy(6)]);

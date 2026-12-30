@@ -2,7 +2,7 @@
 // чужие полки видны, поэтому исход атаки бот считает заранее той же функцией, что и движок.
 import { borders, type ProvinceId } from '../src/board/index.ts';
 import { MAX_BIDS, REGIMENTS, TECHS, type Good, type RegimentKind } from '../src/content/index.ts';
-import type { Game, Order, PowerId } from '../src/index.ts';
+import { validate, type Game, type Order, type PowerId } from '../src/index.ts';
 import { isBroken, type Regiment } from '../src/modules/army/api.ts';
 import { battle } from '../src/modules/army/battle.ts';
 import { fortOf } from '../src/modules/civilians/api.ts';
@@ -154,7 +154,9 @@ function wage(game: Game, power: PowerId, vow: Vow): Order[] {
   const target = aim(game, power, [undefined, ...enemies], strike);
   if (target) {
     const ready = strike.filter((r) => borders(game.board, r.province, target.to));
-    if (wins(game, ready, arm(game).filter((r) => r.province === target.to), target.to)) orders.push({ power, order: 'attack', regiments: ready.map((r) => r.id), to: target.to });
+    const attack: Order = { power, order: 'attack', regiments: ready.map((r) => r.id), to: target.to };
+    // Ч29: казны на поход нет — стоит у границы.
+    if (wins(game, ready, arm(game).filter((r) => r.province === target.to), target.to) && validate(game, attack).ok) orders.push(attack);
     else send(strike, target.from);
   }
   for (const enemy of enemies) if (tired(game, power, enemy, army) && !vow.waits(enemy)) orders.push({ power, order: 'peace', to: enemy });

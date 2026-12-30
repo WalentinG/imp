@@ -107,7 +107,7 @@ test('Ъ8: имён стран нет и в коде бота; они тольк
 test('версия 1 — все пятеро в одном: растёт, воюет по суше и с моря, дружит со странами и держит союзника', () => {
   const count = (map: MapName, type: string): number => said(run(map, first), type).length;
   for (const map of MAP_NAMES) for (const type of ['industry/recruited', 'army/enlisted', 'diplomacy/war', 'diplomacy/allied', 'technology/learned']) assert.ok(count(map, type) > 0, `${map}: ${type}`);
-  assert.ok(count('border', 'army/captured') > 0);
+  assert.ok([1, 2, 3].some((seed) => said(run('border', first, seed), 'army/captured').length > 0)); // Ч29: версия 1 на поход не копит, захват есть не в каждой партии
   assert.ok(count('islands', 'navy/built') > 0 && said(run('islands', first), 'navy/landing').some((l) => l.landed) && count('islands', 'army/captured') > 0);
   for (const type of ['diplomacy/opened', 'diplomacy/pact', 'diplomacy/joined']) assert.ok(count('neighbours', type) > 0, type);
   // Где до всех можно дойти, флот не строят.

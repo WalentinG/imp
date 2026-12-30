@@ -1,6 +1,6 @@
 // Что даст касание местности тем, кто выбран: один приказ — сразу, несколько — выбор у клетки, ни одного — причина. DOM здесь нет, меню рисует `tapMenu.ts`.
 import type { Game, Order, PowerId, Verdict } from '@imp/rules';
-import { borders, cellAt, coastTouches, seaZones, type Cell } from '@imp/rules/board';
+import { borders, cellAt, coastTouches, portZone, seaZones, type Cell } from '@imp/rules/board';
 import type { Good } from '@imp/rules/content';
 import type { Regiment } from '@imp/rules/modules/army';
 import { levelOf, type Unit } from '@imp/rules/modules/civilians';
@@ -10,8 +10,11 @@ import { civilians } from './cellInfo.ts';
 import { check, type Draft } from './draft.ts';
 import { apart, attack, attackReach, blockade, landingReach, march, marchReach, mission, sail, sailReach, whole, type Point } from './forceOrders.ts';
 import { plain } from './orderWords.ts';
+import { provinceName } from './places.ts';
 import { portSpots, shoreAt } from './portSpots.ts';
 import { SHORT, needOf, type Lack } from './shortage.ts';
+import { attackPrice } from './turnCosts.ts';
+import { leftOf } from './economyLimits.ts';
 import { roadAims, roadless } from './supply.ts';
 import { shortFor, shortWhy, stuck } from './workShort.ts';
 import { aimed, choices, specOf, targets, workAt } from './unitOrders.ts';
@@ -23,6 +26,8 @@ export interface Act {
   readonly sign: string;
   readonly label: string;
   readonly order: Order;
+  /** Что это даст: одной фразой под названием. */
+  readonly note?: string;
   /** Подъём уровня: какой будет и из скольких — точками, как в карточке клетки, вместо слов. */
   readonly level?: readonly [next: number, max: number];
 }
@@ -52,7 +57,7 @@ export interface Hint extends Point {
 }
 
 const politics = (seen: Game): PoliticsState => seen.state.modules[POLITICS] as PoliticsState;
-const act = (sign: string, label: string, order: Order): Act => ({ sign, label, order });
+const act = (sign: string, label: string, order: Order, note?: string): Act => ({ sign, label, order, ...(note && { note }) });
 const reason = (order: Order, seen: Game): string => {
   const verdict = check(seen, order);
   return verdict.ok ? '' : plain(verdict.reason);
@@ -116,11 +121,11 @@ const ids = (list: readonly { id: string }[]): string[] => list.map(({ id }) => 
 
 /** Что корабли могут, не сходя с места. */
 const staying = (seen: Game, me: PowerId, ships: readonly Ship[]): Act[] =>
-  ships[0]?.at === undefined ? [] : [act('ship:battle', 'Дозор', mission(me, ids(ships), 'patrol')), act('sign:anchor', 'Стоянка', mission(me, ids(ships), 'anchor'))].filter(({ order }) => check(seen, order).ok);
+  ships[0]?.at === undefined ? [] : [act('ship:battle', 'Дозор', mission(me, ids(ships), 'patrol'), 'ищет врагов в этом море'), act('sign:anchor', 'Стоянка', mission(me, ids(ships), 'anchor'), 'никого не трогает')].filter(({ order }) => check(seen, order).ok);
 
 /** Щ20: порт врага на этой клетке, который корабли могут запереть. */
-const siege = (seen: Game, me: PowerId, ships: readonly string[], cell: Point): Act[] =>
-  [act('sign:blockade', 'Блокада порта', blockade(me, ships, cell))].filter(({ order }) => check(seen, order).ok);
+const siege = (seen: Game, me: PowerId, ships: readonly string[], cell: Point, name = 'порта'): Act[] =>
+  [act('sign:blockade', `Блокада ${name}`, blockade(me, ships, cell), 'ловит грузы и суда порта')].filter(({ order }) => check(seen, order).ok);
 
 /** Приказы, которые движок примет; ни один не годится — причина первого. */
 function pickOk(seen: Game, acts: readonly Act[], tell: boolean): Answer | null {
@@ -130,7 +135,7 @@ function pickOk(seen: Game, acts: readonly Act[], tell: boolean): Answer | null 
 }
 
 /** Касание клетки выбранными полками или кораблями; `hints` — ответ `troopHints`. */
-export function troopAnswer(seen: Game, me: PowerId, troops: Troops, hints: readonly Hint[], x: number, y: number): Answer | null {
+export function troopAnswer(seen: Game, me: PowerId, troops: Troops, hints: readonly Hint[], x: number, y: number, draft: Draft = []): Answer | null {
   const { board } = seen;
   const cell = cellAt(board, x, y);
   if (!cell || !troops.list.length) return null;
@@ -143,6 +148,9 @@ export function troopAnswer(seen: Game, me: PowerId, troops: Troops, hints: read
     const go = act('sign:march', 'Поход', march(me, names, cell.province));
     const fight = act('sign:attack', 'Атаковать', attack(me, names, cell.province));
     const answer = pickOk(seen, mine ? [go, fight] : [fight, go], mine || troops.list.some((r) => borders(board, r.province, cell.province)));
+    // Ч29: казна уже роздана другим приказам — перечёркнутые сабли и сколько не хватает.
+    const price = attackPrice(seen, me, troops.list);
+    if (answer?.acts.includes(fight) && price > leftOf(seen, draft, me, 'money')) return { acts: [], ask: true, fight: cell.province, blocked: 'attack', why: `на атаку нужно ${price}, в казне свободно ${Math.max(0, leftOf(seen, draft, me, 'money'))}` };
     return answer?.acts.some((a) => a === fight) ? { ...answer, ask: true, fight: cell.province } : answer;
   }
   const at = troops.list[0]!.at;
@@ -154,12 +162,14 @@ export function troopAnswer(seen: Game, me: PowerId, troops: Troops, hints: read
   const zone = zoneOf.get(cell.id);
   if (zone !== undefined) {
     if (zone !== at) return pickOk(seen, [act('sign:sail', 'Плыть', sail(me, names, cell))], true);
-    const acts = staying(seen, me, troops.list);
+    // Столица врага у этого моря: блокаду предлагает и вода, и корабль в порту — сам он в бой не идёт (Щ22), достать можно только его груз.
+    const gates = Object.values(politics(seen).capitals).flatMap((id) => (id == null || dark.has(id) || portZone(board, id) !== zone ? [] : siege(seen, me, names, board.cells[id]!, `столицы: ${provinceName(seen, me, board.cells[id]!.province)}`)));
+    const acts = [...staying(seen, me, troops.list), ...gates];
     return acts.length ? { acts, ask: true } : null;
   }
   if (at === undefined || !cell.province) return null;
   const home = board.cells[capitalOf(politics(seen), me) ?? -1]?.province === cell.province;
-  const land = act('sign:landing', 'Высадка', mission(me, names, 'landing', cell.province));
+  const land = act('sign:landing', 'Высадка', mission(me, names, 'landing', cell.province), 'через ход отсюда ударят полки');
   return pickOk(seen, [...(home ? [act('sign:home', 'Домой', sail(me, names, 'home'))] : []), land, ...siege(seen, me, names, cell)], home || (rulerOf(politics(seen), cell.province) !== me && coastTouches(board, cell.province, at)));
 }
 

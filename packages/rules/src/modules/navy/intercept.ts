@@ -2,14 +2,16 @@
 
 import type { DeepReadonly, GameEvent, PowerId } from '../../core/index.ts';
 import { portZone, type CellId, type ZoneId } from '../../board/index.ts';
-import { PATROL_CATCH, SHIPS, cashed, type Good } from '../../content/index.ts';
+import { PATROL_CATCH, SHIPS, VOLLEYS, cashed, type Good } from '../../content/index.ts';
 import type { PhaseCtx } from '../../engine/index.ts';
 import { DIPLOMACY, atWar, type DiplomacyState } from '../diplomacy/api.ts';
 import { POLITICS, capitalOf, ownerOf, playing, type PoliticsState } from '../politics/api.ts';
+import { diceOf } from '../army/api.ts';
 import { deposit } from '../stock/api.ts';
 import { TECHNOLOGY, catchPercent, type TechnologyState } from '../technology/api.ts';
 import { turnOrder } from '../trade/api.ts';
-import type { Caught, Evaded, NavyState, Ship } from './api.ts';
+import type { Caught, Evaded, NavyState, Raided, Ship } from './api.ts';
+import { shelling } from './clash.ts';
 import { lotsOf, take, type Lot } from './prey.ts';
 
 type Ships = readonly DeepReadonly<Ship>[];
@@ -28,6 +30,7 @@ interface Hunter {
   readonly zone: ZoneId;
   /** Порт блокады; null — дозор. */
   readonly port: CellId | null;
+  readonly ships: ReadonlySet<string>;
   left: number;
   room: number;
 }
@@ -46,7 +49,7 @@ function hunters(ctx: PhaseCtx<NavyState>, ships: Ships, evaded: ReadonlySet<str
     .map((fleet): Hunter => {
       const { owner, at, mission } = fleet[0]!;
       const port = mission!.port ?? null;
-      return { owner, zone: at!, port, left: catchOf(fleet, catchPercent(science, owner), port === null), room: fleet.reduce((sum, s) => sum + SHIPS[s.kind].holds, 0) };
+      return { owner, zone: at!, port, ships: new Set(fleet.map((s) => s.id)), left: catchOf(fleet, catchPercent(science, owner), port === null), room: fleet.reduce((sum, s) => sum + SHIPS[s.kind].holds, 0) };
     })
     .sort((x, y) => queue.indexOf(x.owner) - queue.indexOf(y.owner));
 }
@@ -68,8 +71,9 @@ function report(hunter: PowerId, power: PowerId, at: CellId | null, taken: Retur
   return [...caught, deposit(hunter, money ? { ...goods, money } : goods)];
 }
 
-/** `ships` — корабли после боёв, `home` — кто простоял весь ход дома: они охраняют груз (Щ37), сами при этом целы (Щ40). */
-export function intercept(ctx: PhaseCtx<NavyState>, ships: Ships, home: Ships, fought: readonly GameEvent[]): GameEvent[] {
+/** `ships` — корабли после боёв, `home` — кто простоял весь ход дома: они охраняют груз (Щ37), и когда его ловят, сами под огнём (Щ40). */
+export function intercept(ctx: PhaseCtx<NavyState>, start: readonly Ship[], home: Ships, fought: readonly GameEvent[]): { ships: Ship[]; events: GameEvent[] } {
+  let ships = [...start];
   const politics = ctx.read<PoliticsState>(POLITICS);
   const diplomacy = ctx.read<DiplomacyState>(DIPLOMACY);
   const science = ctx.read<TechnologyState>(TECHNOLOGY);
@@ -77,11 +81,12 @@ export function intercept(ctx: PhaseCtx<NavyState>, ships: Ships, home: Ships, f
   const evaded = new Set(fought.filter((e) => e.type === 'navy/evaded').flatMap((e) => (e.data as Evaded).ships));
   const hunt = hunters(ctx, ships, evaded, queue);
   const events: GameEvent[] = [];
-  if (!hunt.length) return events;
+  if (!hunt.length) return { ships, events };
   for (const power of queue) {
     const capital = capitalOf(politics, power);
     const lots = lotsOf(ctx.events, ctx.settings.powers, power, capital);
-    const guard = catchOf(home.filter((s) => s.owner === power), catchPercent(science, power));
+    const docked = new Set(home.filter((s) => s.owner === power).map((s) => s.id));
+    const guard = catchOf(home.filter((s) => docked.has(s.id)), catchPercent(science, power));
     for (const hunter of hunt) {
       if (hunter.owner === power || !atWar(diplomacy, hunter.owner, power)) continue;
       if (hunter.port !== null && ownerOf(ctx.board, politics, hunter.port) !== power) continue;
@@ -93,7 +98,12 @@ export function intercept(ctx: PhaseCtx<NavyState>, ships: Ships, home: Ships, f
       hunter.left -= taken.length;
       hunter.room -= taken.filter((t) => t.prize).length;
       events.push(...report(hunter.owner, power, gate ? capital : null, taken));
+      const [hunting, carriers] = [ships.filter((s) => hunter.ships.has(s.id)), ships.filter((s) => docked.has(s.id))];
+      if (!taken.length || !hunting.length || !carriers.length) continue;
+      const raid = shelling(ships, hunting, carriers, hunter.port === null ? VOLLEYS.patrol : VOLLEYS.blockade, true, 'перехват', diceOf(ctx.rng).roll);
+      ships = raid.ships;
+      events.push({ type: 'navy/raided', data: { hunter: hunter.owner, power, port: hunter.port ?? capital, ships: raid.hits } satisfies Raided }, ...raid.lost);
     }
   }
-  return events;
+  return { ships, events };
 }

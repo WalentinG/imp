@@ -1,14 +1,15 @@
 // Встречи флотов в зонах (Щ19, Щ23–Щ26): кто кого ищет, кто хочет боя, кто уклоняется. Сам бой — clash.ts.
 
-import { SHIPS } from '../../content/index.ts';
+import { ESCAPE, SHIPS, VOLLEYS } from '../../content/index.ts';
 import type { DeepReadonly, GameEvent } from '../../core/index.ts';
 import type { PhaseCtx } from '../../engine/index.ts';
 import { DIPLOMACY, atWar, type DiplomacyState } from '../diplomacy/api.ts';
 import { POLITICS, playing, type PoliticsState } from '../politics/api.ts';
+import { diceOf } from '../army/api.ts';
 import { turnOrder } from '../trade/api.ts';
 import type { Evaded, NavyState, Ship } from './api.ts';
 import { speedOf } from './battle.ts';
-import { clash } from './clash.ts';
+import { clash, shelling } from './clash.ts';
 import { fleetsIn, might, wantsBattle, type Fleet } from './fleets.ts';
 
 type Ships = readonly DeepReadonly<Ship>[];
@@ -20,10 +21,14 @@ function sought(seeker: Fleet, target: Fleet, passed: ReadonlySet<string>, polit
   return gate ? target.ships.filter((s) => passed.has(s.id)) : [];
 }
 
+/** Щ25: шанс уйти: ход помогает, перевес врага мешает. */
+export const escapeChance = (faster: number, hunters: number, prey: number): number =>
+  Math.min(ESCAPE.most, Math.max(ESCAPE.least, ESCAPE.base + ESCAPE.step * faster - ESCAPE.step * (Math.max(1, Math.floor(hunters / Math.max(1, prey))) - 1)));
+
 /**
  * Щ26: зоны идут по порядку номеров; внутри зоны первым ищет более быстрый флот, при равенстве — по очереди Б3.
  * Два флота встречаются раз в ход, урон прежних боёв хода остаётся. Щ24, Щ25: бой бывает, если его хочет искавший
- * (флот с высадкой атакуют при любой смелости); тот, кто боя не хочет и быстрее, уклоняется.
+ * (флот с высадкой атакуют при любой смелости); тот, кто боя не хочет и быстрее, пробует уйти: вышло — под залпом вдогонку, нет — бой.
  */
 export function meetings(ctx: PhaseCtx<NavyState>, start: readonly Ship[], passed: ReadonlySet<string>): { ships: Ship[]; events: GameEvent[] } {
   const politics = ctx.read<PoliticsState>(POLITICS);
@@ -45,11 +50,15 @@ export function meetings(ctx: PhaseCtx<NavyState>, start: readonly Ship[], passe
         const found = sought(seeker, target, passed, politics);
         const [mine, theirs] = [might(seeker.ships), might(found)];
         if (target.mission.kind !== 'landing' && !wantsBattle(seeker.mission.courage, mine, theirs)) continue;
-        if (!wantsBattle(target.mission.courage, theirs, mine) && speedOf(found) > speedOf(seeker.ships)) {
-          events.push({ type: 'navy/evaded', data: { zone, seeker: seeker.owner, evader: target.owner, ships: found.map((s) => s.id) } satisfies Evaded });
+        const { roll } = diceOf(ctx.rng); // Щ31
+        const faster = speedOf(found) - speedOf(seeker.ships);
+        if (!wantsBattle(target.mission.courage, theirs, mine) && faster > 0 && ctx.rng.int(100) < escapeChance(faster, mine, theirs)) {
+          const chase = shelling(ships, seeker.ships as Ship[], found as Ship[], VOLLEYS.chase, false, 'погоня', roll);
+          ships = chase.ships;
+          events.push({ type: 'navy/evaded', data: { zone, seeker: seeker.owner, evader: target.owner, ships: found.map((s) => s.id), hits: chase.hits } satisfies Evaded }, ...chase.lost);
           continue;
         }
-        const result = clash(ships, zone, seeker.ships as Ship[], found as Ship[]);
+        const result = clash(ships, zone, seeker.ships as Ship[], found as Ship[], roll);
         ships = result.ships;
         events.push(...result.events);
       }

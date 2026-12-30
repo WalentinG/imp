@@ -11,7 +11,7 @@ const start = (): Game =>
     powers: ['portugal', 'spain'],
     modules: {
       politics: { powers: { portugal: { provinces: [1, 2] }, spain: { provinces: [3, 4, 5], capital: [9, 4] } } },
-      stock: { start: { cloth: 20, lumber: 20, castIron: 20, horses: 10, grain: 80 } },
+      stock: { start: { cloth: 20, lumber: 20, castIron: 20, horses: 10, grain: 80, money: 500 } },
     },
   }, 1);
 

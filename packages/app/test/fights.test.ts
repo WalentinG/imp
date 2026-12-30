@@ -53,3 +53,18 @@ test('Ч22: кто отошёл без боя, про того так и ска�
   const [theirs] = fightsOf(at(fight({ withdrew: 'defender', losses: [{ regiment: 'spain-knights-8', from: 0, to: 0 }, { regiment: 'alba-bowmen-7', from: 0, to: 0 }] })));
   assert.deepEqual([theirs!.verdict, theirs!.camps[1].toll], ['Область взята', 'отошли без боя']);
 });
+
+test('Щ38, Щ40: перехват — свой лист: чей груз, что взяли и что утонуло, как досталось судам; чужой перехват игроку не виден', () => {
+  const capital = seenOf(p).board.towns.find((t) => t.name === 'London')!.cell;
+  const caught = (hunter: string, power: string): GameEvent => ({ type: 'navy/caught', data: { hunter, power, port: capital, kind: 'trade', goods: { grain: 4, cloth: 1 }, prize: { grain: 3 } } });
+  const raided: GameEvent = { type: 'navy/raided', data: { hunter: 'spain', power: 'england', port: capital, ships: [{ id: 'spain-sloop-1', owner: 'spain', before: 0, after: 8 }, { id: 'england-carrack-1', owner: 'england', before: 0, after: 100 }] } };
+  const [f, ...more] = fightsOf(at(caught('spain', 'england'), raided));
+  assert.deepEqual([more.length, f!.verdict, f!.tone, f!.goods, f!.note, f!.lost], [0, 'Мы перехватили груз', 'good', { grain: 4, cloth: 1 }, 'нам — 3, утонуло — 2', { mine: 0, theirs: 1 }]);
+  assert.deepEqual(f!.camps.map((c) => c.toll), ['без потерь', 'потоплено 1 из 1']);
+  assert.deepEqual([fightsOf(at(caught('england', 'spain')))[0]!.verdict, fightsOf(at(caught('england', 'france')))], ['Наш груз перехвачен', []]);
+});
+
+test('Щ25: погоня — кто ушёл и с каким уроном', () => {
+  const [f] = fightsOf(at({ type: 'navy/evaded', data: { zone: 1, seeker: 'spain', evader: 'england', ships: ['england-carrack-1'], hits: [{ id: 'england-carrack-1', owner: 'england', before: 0, after: 26 }] } }));
+  assert.deepEqual([f!.verdict, f!.camps[1].crews.map((c) => c.after)], ['Враг ушёл', [74]]);
+});

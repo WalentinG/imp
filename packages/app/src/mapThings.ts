@@ -18,6 +18,13 @@ export const WRECK = shade(13, 3.6, 1, '#0a2230') + SMOKE + picture('wreck', 26,
 /** Перехваченный груз. */
 export const CARGO = shade(12, 3.4, 1, '#0a2230') + picture('cargo', 23, 13.5, 3.5);
 
+/** Сигнальный огонь тревоги: железная корзина на треноге, пламя и дым. */
+export const BEACON = shade(9, 3, 0.5) + '<circle cy="-24" r="19" fill="#ff7a1f" opacity=".28"/><circle cy="-24" r="11" fill="#ffb347" opacity=".4"/>'
+  + `<g transform="translate(0 -27)">${SMOKE}</g>`
+  + `<g stroke-linecap="round" fill="none"><path d="M-6.500 0L-1.500 -17M6.500 0L1.500 -17M0 -1V-17" stroke="${INK}" stroke-width="2.800"/><path d="M-6.500 0L-1.500 -17M6.500 0L1.500 -17M0 -1V-17" stroke="#8a5a2c" stroke-width="1.500"/></g>`
+  + `<path d="M0 -38C2 -33 7 -31 6 -25C5.500 -21 3 -19 0 -19S-5.500 -21 -6 -25C-6.300 -29 -3 -30 -3.500 -34C-1.500 -33 -.5 -35 0 -38Z" fill="#e2461b" stroke="${INK}" stroke-width=".7"/><path d="M.5 -32C1.500 -29 4 -27.500 3.300 -23.500C3 -21 1.500 -20 0 -20S-3.300 -21.500 -3 -24.500C-2.800 -27 -.5 -28 .5 -32Z" fill="#ffc53d"/>`
+  + `<path d="M-6 -21.500H6L4 -16.500H-4Z" fill="#3a3330" stroke="${INK}" stroke-width=".9"/><path d="M-2.200 -21.500L-1.500 -16.500M2.200 -21.500L1.500 -16.500" stroke="#7a6f68" stroke-width=".7"/>`;
+
 /** Якорь: чужие корабли встали под высадку. */
 export const ANCHOR = [[INK, 5.4], ['#e9dcc0', 2.6]].map(([color, width]) => `<g fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"><circle cy="-17" r="2.6"/><path d="M0 -14.400V1M-5 -11H5M-8.500 -6C-8 -1 -4 1 0 1S8 -1 8.500 -6"/></g>`).join('');
 

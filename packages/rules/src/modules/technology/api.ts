@@ -88,6 +88,9 @@ export function gunsOf(state: State, owner: string | null): GunKind {
 /** А3: можно ли открывать посольства. */
 export const embassiesOpen = (state: State, power: PowerId): boolean => learned(state, power).some((tech) => tech.embassies);
 
+/** Ч29: вдвое ли дешевле атаки. */
+export const cheapAttacks = (state: State, power: PowerId): boolean => learned(state, power).some((tech) => tech.cheapAttacks);
+
 /** У27: вдвое ли меньше цена объявления войны. */
 export const mildWars = (state: State, power: PowerId): boolean => learned(state, power).some((tech) => tech.mildWars);
 

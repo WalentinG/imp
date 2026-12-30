@@ -66,7 +66,7 @@ export const TECH_TABLE = {
   heavyArtillery: { needs: ['modernForts', 'crucibleProcess'], regiment: 'heavyArtillery' },
   heavyEmplacedArtillery: { needs: ['roadConstruction', 'nationalBureaucracy', 'siegeEngineering'], guns: 'heavy' },
   emplacedSiegeGuns: { needs: ['heavyArtillery', 'heavyEmplacedArtillery'], guns: 'siege' },
-  modernMilitaryFunding: { needs: ['banking', 'modernForts'], newWorldNeeds: ['largeStones'] },
+  modernMilitaryFunding: { needs: ['banking', 'modernForts'], newWorldNeeds: ['largeStones'], cheapAttacks: true },
   longRangeRifles: { needs: ['earlyRifles', 'crucibleProcess'], regiment: 'sharpshooters' },
   needleGun: { needs: ['industrialFunding', 'bayonet', 'earlyRifles'], regiment: 'rifleInfantry' },
   eliteTraining: { needs: ['modernMilitaryFunding', 'needleGun', 'explosives'], regiment: 'guards' },

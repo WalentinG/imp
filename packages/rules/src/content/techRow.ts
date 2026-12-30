@@ -42,6 +42,8 @@ export interface TechRow {
   readonly embassies?: true;
   /** У27: объявить войну вдвое дешевле [М]. */
   readonly mildWars?: true;
+  /** Ч29: атаки вдвое дешевле [М], во сколько — [Н]. */
+  readonly cheapAttacks?: true;
   /** У29: разрешает звать в империю другие державы [М]. */
   readonly unions?: true;
   /** Й20, Й49: разрешает нанимать купцов [М]. */

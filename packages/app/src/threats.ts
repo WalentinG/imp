@@ -78,7 +78,7 @@ export function cityOf({ board, state }: Game, province: number): City {
 }
 
 /** Виды полков, сильнейшие первыми. */
-function kindsOf(regiments: readonly Regiment[]): RegimentKind[] {
+export function kindsOf(regiments: readonly Regiment[]): RegimentKind[] {
   const rest = [...regiments];
   const out: RegimentKind[] = [];
   while (rest.length) out.push(rest.splice(rest.findIndex((r) => r.kind === strongestRegiment(rest)), 1)[0]!.kind);
@@ -86,7 +86,7 @@ function kindsOf(regiments: readonly Regiment[]): RegimentKind[] {
 }
 
 /** Свои целые полки области после приказов черновика. */
-function guardOf(seen: Game, { me, draft }: Party, province: number): Regiment[] {
+export function guardOf(seen: Game, { me, draft }: Party, province: number): Regiment[] {
   const { town, cells } = seen.board.provinces.get(province)!;
   return forcesAt(seen, me, seen.board.cells[town ?? cells[0]!]!, draft).regiments.filter((r) => !isBroken(r));
 }
@@ -173,5 +173,5 @@ export function arrivals(party: Party): Arrival[] {
 }
 
 /** «Испания: у границы 3 полка, с моря до 6». */
-export const threatForce = ({ foe, near, landing }: Threat): string =>
+export const threatForce = ({ foe, near, landing }: Pick<Threat, 'foe' | 'near' | 'landing'>): string =>
   `${powerName(foe)}: ${[near && `у границы ${regimentsWord(near)}`, landing && `с моря до ${landing.room}${near ? '' : ' полков'}`].filter(Boolean).join(', ')}`;

@@ -29,7 +29,7 @@ export const post = (game: Game, posts: Post[]): Game =>
 
 /** Партия, где все три державы воюют; `fort` — уровень форта в области 3. */
 export function front(posts: Post[], { wars = [['portugal', 'spain'], ['portugal', 'france'], ['spain', 'france']], fort = 0 }: { wars?: [string, string][]; fort?: number } = {}): Game {
-  const game = createGame(GRID, { powers: Object.keys(POWERS), modules: { politics: { powers: POWERS }, stock: { start: { grain: 500 } } } }, 1);
+  const game = createGame(GRID, { powers: Object.keys(POWERS), modules: { politics: { powers: POWERS }, stock: { start: { grain: 500, money: 5000 } } } }, 1);
   const { [at(game, 4, 0)]: _, ...forts } = civ(game).forts;
   return warring(patch(post(game, posts), 'civilians', { ...civ(game), forts: fort ? { ...forts, [at(game, 4, 0)]: fort } : forts }), ...wars);
 }

@@ -17,7 +17,8 @@ import { EATERS, foodBudget } from './foodBudget.ts';
 import { forcesAt } from './forceOrders.ts';
 import { holdSplitOf } from './holdSplit.ts';
 import { lateHelp } from './lateHelp.ts';
-import { cityOf, fateWord, threatForce, threats, type City } from './threats.ts';
+import { homeOf } from './capitalAlarm.ts';
+import { cityOf, fateWord, threatForce, threats, type City, type Threat } from './threats.ts';
 import type { Point } from './forceOrders.ts';
 import type { Party } from './party.ts';
 import { purseOf, type Held } from './purse.ts';
@@ -34,6 +35,8 @@ export interface IdleSpot {
   readonly note?: string;
   /** Что из приказов хода поспеет только после боя. */
   readonly late?: string;
+  /** О столице: крупно и первым. */
+  readonly capital?: boolean;
   /** Область под угрозой. */
   readonly province?: number;
   /** Сколько простаивает, голодает или уйдёт в долг. */
@@ -59,15 +62,18 @@ function openCapital({ me, draft, ...party }: Party): boolean {
 
 const penOf = ({ kind, fort }: City): string => `${kind}-${Math.min(3, fort)}`;
 
-/** Самое срочное: области, которые после приказов хода не устоят, если враг ударит; по строке на область, от силы три, остальные — числом. */
-function weakSpots(party: Party): IdleSpot[] {
+/** Самое срочное: столица — своим рисунком и первой; прочие области, которые после приказов хода не устоят, если враг ударит: одна — рисунком, несколько — одним общим, с именами. */
+function weakSpots(party: Party, home: number | undefined): IdleSpot[] {
   const seen = seenOf(party);
   const weak = threats(party).filter((t, i, all) => t.falls && t.town && all.findIndex((o) => o.province === t.province) === i);
-  const shown = weak.length > 4 ? weak.slice(0, 3) : weak;
-  const rest = weak.slice(shown.length);
+  const capital = weak.find((t) => t.province === home);
+  const rest = weak.filter((t) => t !== capital);
+  const [worst] = rest;
+  const one = (t: Threat, title: string): IdleSpot => ({ id: 'threat', province: t.province, pen: penOf(t.city), title, note: threatForce(t), late: lateHelp(seen, party.me, party.draft, t.province), to: t.town! });
+  const names = rest.slice(0, 3).map((t) => t.name).join(', ');
   return [
-    ...shown.map((t): IdleSpot => ({ id: 'threat', province: t.province, pen: penOf(t.city), title: `${fateWord(t)}: ${t.name}`, note: threatForce(t), late: lateHelp(seen, party.me, party.draft, t.province), to: t.town! })),
-    ...(rest.length ? [{ id: 'threat', pen: penOf(rest[0]!.city), title: 'Не устоят ещё', note: `областей: ${rest.length}`, count: rest.length, to: rest[0]!.town! } as const] : []),
+    ...(capital ? [{ ...one(capital, `Столица: ${fateWord(capital).toLowerCase()}`), capital: true }] : []),
+    ...(rest.length > 1 ? [{ ...one(worst!, `Под угрозой областей: ${rest.length}`), note: `${names}${rest.length > 3 ? ` и ещё ${rest.length - 3}` : ''}`, late: rest.map((t) => ({ name: t.name, late: lateHelp(seen, party.me, party.draft, t.province) })).filter((t) => t.late).map((t) => `${t.name} — ${t.late}`)[0] ?? '', count: rest.length }] : worst ? [one(worst, `${fateWord(worst)}: ${worst.name}`)] : []),
   ];
 }
 
@@ -75,16 +81,15 @@ function weakSpots(party: Party): IdleSpot[] {
 export function idleSpots(party: Party): IdleSpot[] {
   const { me, draft } = party;
   const seen = seenOf(party);
-  const spots = weakSpots(party);
+  const home = homeOf(party);
+  const spots = weakSpots(party, home);
+  if (!spots.some((s) => s.capital) && openCapital(party)) spots.unshift({ id: 'capital', capital: true, pen: penOf(cityOf(seen, home!)), title: 'Столица без защиты', note: 'полков нет, враг рядом', to: 'capital' });
 
   const { hungry, lasts } = foodBudget(seen, draft, me);
   const starving = EATERS.reduce((n, who) => n + hungry[who], 0);
   if (starving) spots.push({ id: 'hungry', pen: 'grain', title: 'Не хватит еды', note: `голодных: ${starving}`, count: starving, to: 'holds' });
   // Этот ход сыты, а на следующий запаса уже не хватит.
   else if (lasts !== null && lasts <= 1) spots.push({ id: 'food', pen: 'grain', title: 'Еда кончается', to: 'holds' });
-
-  const home = seen.board.cells[capitalOf(seen.state.modules[POLITICS] as PoliticsState, me)]?.province;
-  if (!spots.some((s) => s.province === home) && openCapital(party)) spots.push({ id: 'capital', pen: penOf(cityOf(seen, home!)), title: 'Столица без защиты', note: 'полков нет', to: 'capital' });
 
   const { treasury, money, held } = purseOf(seen, draft, me);
   if (treasury >= 0 && money < 0) spots.push({ id: 'debt', pen: 'money', title: 'Уходим в долг', note: `не хватает: ${-money}`, count: -money, to: SPENT[held[0]!.key] });

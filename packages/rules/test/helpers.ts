@@ -123,6 +123,8 @@ export const studying = (game: Game, part: Partial<Science>, power = 'portugal')
 export const research = (plan: object, power = 'portugal'): Order => ({ power, order: 'research', plan });
 /** Та же партия с другими бросками науки: сценарию нужно открытие к своему ходу, а срок науки случаен. */
 export const rolling = (game: Game, technology: number): Game => ({ ...game, state: { ...game.state, rng: { ...game.state.rng, technology } } });
+/** Та же партия с другими бросками флота (Щ25, Щ31). */
+export const chance = (game: Game, navy: number): Game => ({ ...game, state: { ...game.state, rng: { ...game.state.rng, navy } } });
 /** Та же партия, но ближайшие четыре броска науки больше 0,7: проект с меньшим шансом не откроется. */
 export function unlucky(game: Game): Game {
   let state = 0;

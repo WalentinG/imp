@@ -10,7 +10,8 @@ import { POLITICS, capitalOf, type PoliticsState } from '@imp/rules/modules/poli
 import { idleSpots } from '../src/idleSpots.ts';
 import { begin, type Party } from '../src/party.ts';
 import { arrivals, fateWord, threatForce, threats } from '../src/threats.ts';
-import { lettersOf } from '../src/threatWords.ts';
+import { dispatches, type Letter, type Roll } from '../src/threatWords.ts';
+import { alarmOf, prowlers } from '../src/capitalAlarm.ts';
 import { march } from '../src/forceOrders.ts';
 import { findWorld } from './world.ts';
 
@@ -39,7 +40,7 @@ test('враг у границы: область без полков не уст
   assert.deepEqual([bare.near, bare.ours, bare.falls], [2, 0, true]);
   assert.equal(threatForce(bare), 'Испания: у границы 2 полка');
   assert.deepEqual([bare.army, bare.guard], [['guards', 'guards'], []]);
-  const [letter] = lettersOf([bare], []);
+  const [letter] = dispatches([bare], [], home) as [Letter];
   assert.equal(letter!.lines[0], 'Испания — 2 полка у границы.');
   assert.match(letter!.lines[1]!, /^В городе полков нет, /);
   assert.deepEqual([letter!.verdict, letter!.grave], ['Если нападут этим ходом, город не удержать.', true]);
@@ -76,7 +77,7 @@ test('десант: считаются полки из портов врага, 
   const threat = row(fleet, to)!;
   assert.equal(threat.falls, true);
   assert.equal(threatForce(threat), `Испания: с моря до ${threat.landing!.room} полков`);
-  assert.match(lettersOf([threat], [])[0]!.lines[0]!, /^Испания — \d+ корабл\S+ на якоре, на борту до \d+ полк(а|ов)\.$/);
+  assert.match((dispatches([threat], [], home)[0] as Letter).lines[0]!, /^Испания — \d+ корабл\S+ на якоре, на борту до \d+ полк(а|ов)\.$/);
   assert.equal(row(withGame(fleet, army()), to)!.falls, false);
 });
 
@@ -86,4 +87,26 @@ test('без войны говорим только о полках, котор�
   const moved = { ...near, events: [{ type: 'army/marched', data: { power: FOE, regiments: [`${FOE}-guards-1`], from: 1, to: next } }] };
   assert.ok(arrivals(moved).some((a) => a.province === weak && a.near === 1));
   assert.deepEqual(arrivals(warring(moved)), []);
+});
+
+test('донесения: столица — своим листом и первой, остальные области — одним листом, опасные сверху; одна область — обычным', () => {
+  const near = withGame(warring(landed), army(troop(FOE, next, 1), troop(FOE, next, 2)));
+  const bare = row(near)!;
+  const at = (province: number, risk: number) => ({ ...bare, province, name: `№ ${province}`, risk });
+  const [first, second, ...more] = dispatches([at(901, 5), at(902, 90), at(home, 50)], [], home) as [Letter, Roll];
+  assert.deepEqual([first.head, first.capital, more.length], ['Столица в опасности', true, 0]);
+  assert.deepEqual([second.head, second.rows.map((r) => [r.name, r.fate])], ['Границы под угрозой', [['№ 902', 'Не устоит'], ['№ 901', 'Устоит']]]);
+  assert.deepEqual(dispatches([bare], [], home).map((l) => l.head), [`${bare.name} под угрозой`]);
+});
+
+test('столица: вражеский флот у берега — тревога и без высадки; без войны, вдали и дома — нет', () => {
+  const zone = seaZones(board).cells.map((_, i) => i + 1).find((z) => coastTouches(board, home, z))!;
+  const far = seaZones(board).cells.map((_, i) => i + 1).find((z) => !coastTouches(board, home, z))!;
+  const fleet = (at: number | undefined): Party => {
+    const ships = (modules[NAVY] as NavyState).ships.map(({ at: _, ...s }) => (s.owner === FOE && at !== undefined ? { ...s, at, mission: { kind: 'patrol', courage: 'normal' } } : s));
+    return withGame(calm, { [NAVY]: { ships }, ...army() });
+  };
+  const near = warring(fleet(zone));
+  assert.deepEqual([prowlers(near).map((p) => p.foe), alarmOf(near)?.grave], [[FOE], false]);
+  for (const quiet of [fleet(zone), warring(fleet(far)), warring(fleet(undefined))]) assert.equal(alarmOf(quiet), null);
 });
