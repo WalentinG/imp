@@ -2,14 +2,15 @@
 import type { Game, Order, PowerId } from '@imp/rules';
 import { portZone, type ProvinceId, type ZoneId } from '@imp/rules/board';
 import { SHIPS } from '@imp/rules/content';
-import type { Regiment } from '@imp/rules/modules/army';
+import { groundOf, type Regiment } from '@imp/rules/modules/army';
 import { berthsAt, might, placeOf, speedOf, stepsBetween, type Ship } from '@imp/rules/modules/navy';
 import { capitalOf } from '@imp/rules/modules/politics';
-import { armyOf, postedIn, takes, wins } from './force.ts';
+import { armyOf, fortIn, isFit, postedIn, takes, wins } from './force.ts';
 import { affordable, homeOf, isMerchant, nav, overland, pol, powersOf, shipsOf } from './parts.ts';
 import type { Prey } from './overseas.ts';
 import { blockade } from './rear.ts';
 import { isHorse } from './tactics.ts';
+import { isHorse, noRide } from './tactics.ts';
 import { shoreOf } from './threat.ts';
 import { dispatch, type Duty } from './voyage.ts';
 
@@ -53,9 +54,11 @@ export function landing(game: Game, power: PowerId, foes: readonly (string | und
     if (zone === null || stepsBetween(game.board, pol(game), power, 'home', zone) === null) return [];
     const posts = postedIn(game, to);
     const owner = owners[to];
-    const sure = owner === undefined || !powersOf(game).includes(owner) || wins(game, force, armyOf(game, owner), to);
-    const enough = force.findIndex((_, i) => takes(game, force.slice(0, i + 1), posts, to)) + 1;
-    return enough ? [{ to, sure, zone, force, enough }] : [];
+    // Ъ80: в лес, горы, болото и на пики конница не плывёт.
+    const troops = noRide(groundOf(game.board, to), fortIn(game, to), posts.filter(isFit)) ? force.filter((r) => !isHorse(r)) : force;
+    const sure = owner === undefined || !powersOf(game).includes(owner) || wins(game, troops, armyOf(game, owner), to);
+    const enough = troops.findIndex((_, i) => takes(game, troops.slice(0, i + 1), posts, to)) + 1;
+    return enough ? [{ to, sure, zone, force: troops, enough }] : [];
   });
   return plans.sort((a, b) => set(b.to) - set(a.to) || Number(b.sure) - Number(a.sure) || turns(a.zone) - turns(b.zone) || capital(b.to) - capital(a.to) || a.to - b.to)[0] ?? null;
 }
