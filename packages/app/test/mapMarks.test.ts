@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { apart } from '../src/forceOrders.ts';
 import { squares } from '../src/mapSquares.ts';
+import { warMode } from '../src/warMode.ts';
 import { drawHover, drawMarks, drawWaiting, veilPath, type Art, type Marks } from '../src/mapMarks.ts';
 
 const none: Marks = { picked: null, chosen: null, hints: [], orders: [] };
@@ -131,4 +132,13 @@ test('Карта по кругу: расстояние, тень и пункти
   const sent = { ...none, picked: '1,2', chosen: { ...a, owner: 'england', kind: 'fleet' }, past: [b] };
   assert.ok(drawMarks({ ...sent, round: 140 }, 40, art).includes(`x="${(1 - 140) * 40}"`));
   assert.ok(!drawMarks(sent, 40, art).includes(`x="${(1 - 140) * 40}"`));
+});
+
+test('Отзыв автора: военный режим — только во время войны игрока: войско, флот или столица; в мире и при чужой войне его нет', () => {
+  const wars: [string, string][] = [['france', 'portugal']];
+  for (const [kind, capital] of [['army', false], ['fleet', false], [undefined, true]] as const) {
+    assert.ok(warMode(wars, 'portugal', kind, capital));
+    assert.ok(!warMode([], 'portugal', kind, capital) && !warMode(wars, 'spain', kind, capital));
+  }
+  assert.ok(!warMode(wars, 'portugal', 'builder', false) && !warMode(wars, 'portugal', undefined, false));
 });
