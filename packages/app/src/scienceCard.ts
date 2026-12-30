@@ -35,14 +35,16 @@ export function scienceCard(scene: ScienceScene, id: TechId, close: () => void):
   const start = state === 'open' ? startOf(seen, draft, me, id) : null;
   const pay = state === 'going' ? (researchPlanOf(seen, draft, me)[id] ?? 0) : start && 'money' in start ? start.money : null;
   const project = pay === null ? null : scene.project(id, pay);
-  const say = state === 'known' ? 'Изучена' : state === 'shut' ? titled(waits(scene, id)) : project ? `${project.pay} за ход: ${forecast(project)}${project.help ? `, помощь держав +${project.help} в ход` : ''}` : start && 'reason' in start ? plain(start.reason) : '';
+  const needs = needsOf(id, overseas);
+  // Чего не хватает, показывает ряд «Сперва нужно».
+  const say = state === 'known' ? 'Изучена' : state === 'shut' ? (needs.some((need) => !known.includes(need)) ? '' : titled(waits(scene, id))) : project ? `${project.pay} за ход: ${forecast(project)}${project.help ? `, помощь держав +${project.help} в ход` : ''}` : start && 'reason' in start ? plain(start.reason) : '';
   const act = (text: string, go: () => void, look = 'sh-gold'): HTMLElement => button(text, () => (close(), go()), look);
   const shut = named(button('×', close, 'sh-x sci-x'), 'Закрыть');
   const sheet = el('div', { className: 'sh-win sci-win', role: 'dialog', ariaModal: 'true', ariaLabel: nameOf(id) },
     shut,
-    el('div', { className: 'sci-top' }, techPicture(id), el('div', {}, el('h2', { textContent: nameOf(id) }), el('p', { textContent: titled(gives(id)) }), el('p', { className: project && project.turns !== null ? 'sci-state' : 'sci-state no', textContent: say })), state !== 'known' && cost(scene, id)),
+    el('div', { className: 'sci-top' }, techPicture(id), el('div', {}, el('h2', { textContent: nameOf(id) }), el('p', { textContent: titled(gives(id)) }), say !== '' && el('p', { className: project && project.turns !== null ? 'sci-state' : 'sci-state no', textContent: say })), state !== 'known' && cost(scene, id)),
     wise(scene, id),
-    row(scene, 'Сперва нужно', needsOf(id, overseas)),
+    row(scene, 'Сперва нужно', needs),
     row(scene, 'Ведёт к', pathAround(id, known, overseas).after),
     state !== 'known' && el('div', { className: 'sci-acts' },
       act(id === scene.goal ? 'Снять цель' : '⚑ Сделать целью', () => scene.aim(id), 'sh-gold quiet'),

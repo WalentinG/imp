@@ -73,6 +73,13 @@
 /* Любое окно поверх экрана: пергамент в золотом багете, один на всю игру; отступы и ширина — у своего листа */
 .sh-win{border:0;border-radius:5px;background:#f8edcb url(art/shell/parch.webp) 50%/cover;background-blend-mode:soft-light;box-shadow:0 0 0 2px #6e430c,0 0 0 8px #d8a640,0 0 0 9px #fbe3a0,0 0 0 11px #6e430c,0 18px 50px #000b;color:#2b1d13}
 .sh-bare{padding:0;border:0;border-radius:0;background:none;color:inherit}
+/* Имя науки — ссылка (techLink.ts): чернильный пунктир, под курсором — синие чернила и книга в цвете */
+.sh-tech{position:relative;justify-self:start;min-height:0;font:inherit;text-align:left;text-decoration:underline dotted 1px #7a5a2a99;text-underline-offset:4px;transition:color .15s}
+.sh-tech::before{content:"";position:absolute;inset:-6px -8px}
+.sh-tech .ico{transition:filter .15s,opacity .15s,scale .15s}
+.sh-tech:not(:disabled):is(:hover,:focus-visible){outline:0;color:#0f4a63;text-decoration:underline solid 1.5px #0f4a63}
+.sh-tech:not(:disabled):is(:hover,:focus-visible) .ico{filter:drop-shadow(0 0 5px #e0a52e);opacity:1;scale:1.14}
+.sh-tech:disabled{text-decoration:none}
 .sh-empty{display:grid;align-content:center;justify-items:center;gap:14px;color:var(--soft);text-align:center}.sh-empty>.ico{width:120px;height:120px;margin:0;filter:grayscale(1) sepia(.35);opacity:.5}.sh-empty>p{max-width:340px;margin:0;font-size:21px}
 /* Подсказка вазы «?» */
 .sh-help{position:absolute;inset:0;z-index:4;background:#140a0466;cursor:pointer}

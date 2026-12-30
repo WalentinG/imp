@@ -14,6 +14,7 @@ import { needSide } from './needSide.ts';
 import type { Party } from './party.ts';
 import { shell, type ShellExits } from './shell.ts';
 import { named } from './shellParts.ts';
+import { techLink } from './techLink.ts';
 import { word } from './words.ts';
 
 export interface HaulScreen {
@@ -78,8 +79,9 @@ export function haulScreen(actions: HaulActions, exits: ShellExits): HaulScreen 
 
     const sums = el('div', { className: 'hl-sums' },
       named(el('span', {}, el('img', { src: 'art/shell/m_haul.svg', alt: '' }), el('b', { textContent: String(land) }), 'по суше'), `По суше едет ${land}, трюмов не нужно`),
-      named(el('span', {}, icon('ship:merchant'), el('b', { textContent: String(sea) }), 'морем'), `Морем едет ${sea}, каждому трюм`),
-      use.trade > 0 && named(el('span', {}, icon('Рынок'), el('b', { textContent: String(use.trade) }), 'рынку'), use.short ? `Рынку не хватит трюмов: ${use.short}` : `Трюмов под сделки рынка: ${use.trade}`));
+      // На ПК трюмы груза и рынка считает правый свиток.
+      !isPc() && named(el('span', {}, icon('ship:merchant'), el('b', { textContent: String(sea) }), 'морем'), `Морем едет ${sea}, каждому трюм`),
+      !isPc() && use.trade > 0 && named(el('span', {}, icon('Рынок'), el('b', { textContent: String(use.trade) }), 'рынку'), use.short ? `Рынку не хватит трюмов: ${use.short}` : `Трюмов под сделки рынка: ${use.trade}`));
     const holds = el('div', { className: 'hl-hold' }, use.all ? holdBar(use) : el('b', { className: 'hl-nohold', textContent: titled(holdsCaption(split)) }), said);
 
     const common = {
@@ -94,8 +96,8 @@ export function haulScreen(actions: HaulActions, exits: ShellExits): HaulScreen 
       });
       return;
     }
-    const tab = (id: Way, text: string, n: number): HTMLElement => {
-      const b = button(`${text} · ${n}`, () => ((way = id), show(party)), way === id ? 'on' : '');
+    const tab = (id: Way, text: string): HTMLElement => {
+      const b = button(text, () => ((way = id), show(party)), way === id ? 'on' : '');
       b.ariaPressed = String(way === id);
       return b;
     };
@@ -104,7 +106,7 @@ export function haulScreen(actions: HaulActions, exits: ShellExits): HaulScreen 
     view.show(party, {
       ...common,
       page: el('div', { className: 'hl-list' }, needSide(seen, draft, me, actions.food),
-        el('div', { className: 'hl-tabs' }, tab('sea', 'Морем', sea), tab('land', 'По суше', land)),
+        el('div', { className: 'hl-tabs' }, tab('sea', 'Морем'), tab('land', 'По суше')),
         ...(mine.length ? mine.map((row) => line(row, way)) : [el('p', { className: 'hl-calm', textContent: way === 'sea' ? 'В портах груза нет — все трюмы рынку.' : 'По суше ничего не едет.' })]),
         way === 'sea' && mine.length > 0 && el('div', { className: 'hl-even' }, el('span', { className: 'hl-calm', textContent: split.own ? 'Трюмы делите вы' : 'Трюмы делятся поровну' }), auto),
         el('div', { className: 'hl-none' }, el('h3', { textContent: 'Пока не возим' }), el('div', {}, ...none.map((row) => {
@@ -127,7 +129,9 @@ const paleWord = (row: HaulRow): string => {
 
 /** Товар, которого не везут: бледный оттиск строки, в полосе — что его откроет. */
 function pale(row: HaulRow, name: string, pic: HTMLElement): HTMLElement {
-  const node = named(el('div', { className: `hl-row none${row.stuck ? ' stuck' : ''}` }, el('span', { className: 'hl-face' }, pic, el('span', { textContent: name })), el('span', { className: 'hl-n' }), el('span', { className: 'hl-strip' }, !row.stuck && row.opens !== '' && !isRich(row.good) && icon('Наука'), el('small', { textContent: why(row) }))), paleWord(row));
+  const byTech = !row.stuck && row.opens !== '' && !isRich(row.good);
+  const said = el('small', { textContent: why(row) });
+  const node = named(el('div', { className: `hl-row none${row.stuck ? ' stuck' : ''}` }, el('span', { className: 'hl-face' }, pic, el('span', { textContent: name })), el('span', { className: 'hl-n' }), byTech ? techLink(row.opens, [icon('Наука')!, said], 'hl-strip') : el('span', { className: 'hl-strip' }, said)), paleWord(row));
   node.dataset.good = row.good;
   return node;
 }

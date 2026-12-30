@@ -30,6 +30,7 @@ import { sidePanel } from './sidePanel.ts';
 import { play } from './soundPlayer.ts';
 import type { Sound } from './sounds.ts';
 import type { IdleSpot } from './idleSpots.ts';
+import { onTechLink } from './techLink.ts';
 import { turnSheet } from './turnSheet.ts';
 import type { Told } from './told.ts';
 import { foodWindow } from './foodWindow.ts';
@@ -204,6 +205,7 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
   const root = el('main', { className: 'game' }, map.root, ...Object.values(panes).map((pane) => pane.root), side.root, strip, ribbon.root, result.root, tome.root, menu.root, sheet.root);
   watchHot(root);
   watchPress(root);
+  onTechLink(root, (id) => (tome.close(), play('page'), open('Наука'), science.look(id)));
   fit(root, () => show(last));
   open('Карта');
   show(party);

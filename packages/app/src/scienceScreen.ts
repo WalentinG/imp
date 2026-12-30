@@ -11,16 +11,17 @@ import { openTechs, researchPlanOf, science, studyCost, withResearch, yearOf } f
 import { annals } from './scienceAnnals.ts';
 import { scienceCard } from './scienceCard.ts';
 import { branches, medals, scienceList, scroll, type Choice } from './scienceList.ts';
-import { nameOf, type ScienceScene } from './scienceParts.ts';
+import type { ScienceScene } from './scienceParts.ts';
 import { goalCard, places, signed } from './sciencePlaces.ts';
 import { projectOf, techPrice } from './scienceSum.ts';
 import { shell, type ShellExits } from './shell.ts';
 import { fact, named } from './shellParts.ts';
-import { techPicture } from './techFace.ts';
 
 export interface ScienceScreen {
   readonly root: HTMLElement;
   show(party: Party): void;
+  /** Окно науки поверх уже показанного экрана. */
+  look(id: TechId): void;
 }
 
 const HELP = ['Места слева — что изучаете сейчас: ‹ и › меняют деньги за ход.', 'Флажки — державы, которые науку уже знают. Чем их больше и чем дольше она известна, тем она дешевле вам.', 'Цель ⚑ ведёт к нужной науке, «Авто» заполняет места само.', 'Чем больше накоплено, тем вернее открытие.'];
@@ -83,14 +84,6 @@ export function scienceScreen(first: Party, actions: { draft(next: Draft): void;
     return b;
   }
 
-  /** Проект, который откроется вернее прочих. */
-  function soon(scene: ScienceScene): (HTMLElement | null)[] | undefined {
-    const [best] = (Object.entries(researchPlanOf(scene.seen, scene.draft, scene.me)) as [TechId, number][])
-      .map(([id, money]) => ({ id, ...scene.project(id, money) }))
-      .filter((p) => p.turns !== null).sort((a, b) => b.chance - a.chance);
-    return best && [el('h3', { textContent: 'Скоро' }), el('span', { className: 'sci-soon' }, techPicture(best.id), nameOf(best.id)), el('b', { textContent: `${best.chance}%` })];
-  }
-
   function show(now: Party): void {
     party = now;
     close();
@@ -113,7 +106,6 @@ export function scienceScreen(first: Party, actions: { draft(next: Draft): void;
       pc ? scroll(filter, list) : el('div', { className: 'sci-right' }, el('div', { className: 'sci-line' }, looks, el('span', { textContent: 'Авто' }), autoSwitch(now.study)), filter, list));
     const all = TECH_IDS.filter((id) => scene.overseas || !isNewWorldTech(id));
     const spent = studyCost(scene.seen, scene.draft, scene.me);
-    const next = pc && soon(scene);
     /** Число слева — кнопка к своему списку. */
     const pick = (say: string, go: () => void, node: HTMLElement): HTMLElement => {
       const b = named(button('', go, 'sci-pick'), say);
@@ -124,18 +116,17 @@ export function scienceScreen(first: Party, actions: { draft(next: Draft): void;
       title: 'Наука', page, help: HELP,
       left: [
         pick('Летопись изученных наук', () => scene.annals(), fact(icon('Наука'), scene.known.length, `изучено из ${all.length}`)),
-        pick('Показать, что можно изучать', () => choose({ look: 'open', branch: null }), fact(null, all.filter((id) => scene.state(id) === 'open').length, 'можно изучать')),
         fact(icon('money'), spent, 'на науку в ход'),
       ],
       right: pc ? [looks] : [],
       top: pc && el('div', { className: 'sci-summary' },
         el('div', {}, el('h3', { textContent: 'Авто' }), autoSwitch(now.study), el('span', { textContent: now.study.auto ? 'места заполняет компьютер' : 'выбираете вы' })),
-        next ? el('div', {}, ...next) : null),
+      ),
     });
     filter.scrollLeft = side;
     if (same) list.scrollTop = top;
     if (same && !pc && page.parentElement!.scrollTop) page.parentElement!.scrollTop += list.offsetTop - at;
   }
 
-  return { root: view.root, show };
+  return { root: view.root, show, look: (id) => sceneOf(party).look(id) };
 }

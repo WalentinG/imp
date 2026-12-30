@@ -21,7 +21,7 @@ export function powerPage(party: Party, row: HTMLElement | null, map: HTMLElemen
     brief: el('b', { textContent: `${mine.held}/${needed}`, title: 'Ваши области и сколько нужно для победы' }),
     help: ['Побеждает тот, кто первым возьмёт нужное число областей Старого Света.', 'Квадрат на карте — одна такая область.', 'Новый Свет в счёт победы не идёт.'],
     ...(pc
-      ? { top: el('div', { className: 'pw-plate' }, el('h2', { textContent: `Кто первым возьмёт ${needed} областей Старого Света, тот победил · у вас ${mine.held}` }), race), topLook: 'plate',
+      ? { top: el('div', { className: 'pw-plate' }, el('h2', { textContent: `Кто первым возьмёт ${needed} областей Старого Света, тот победил` }), race), topLook: 'plate',
         page: el('div', { className: 'c-page' }, map) }
       : { page: el('div', { className: 'c-page' }, row, map, el('h2', { className: 'pw-title', textContent: `Гонка к ${needed} областям` }), race) }),
   };

@@ -52,5 +52,5 @@
 /* Две колонки по сторонам сгиба, с полем до края страницы. */
 .is-pc .plant .mk-list{gap:0 46px;padding:0 8px}
 .plant .mk:not(.shut) h3{color:#183c47}
-.plant .mk-have{font-weight:700}
+.plant .mk-can{font-weight:700}
 .plant .mtrack .fill{background:linear-gradient(#3e7182,#143748)}

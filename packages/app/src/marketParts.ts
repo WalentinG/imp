@@ -30,16 +30,17 @@ export function counters(seen: Game, draft: Draft, me: string, haul: () => void)
   return [
     named(holds, `Трюмы рынка: ${busy} из ${split.market}, ${why}`),
     named(el('span', { className: 'mk-count' }, ...amount('Рынок', bids, most, 'заявок купить')), `Купить можно не больше ${most} товаров за ход`),
-    named(el('span', { className: 'mk-count' }, icon('money'), el('b', { textContent: signed(net) }), el('small', { className: 'sh-pc', textContent: 'выйдет за ход' })), `Продажи минус покупки: ${signed(net)}`),
+    // На ПК те же деньги стоят в табличках «Продаём» и «Покупаем».
+    named(el('span', { className: 'mk-count sh-ph' }, icon('money'), el('b', { textContent: signed(net) })), `Продажи минус покупки: ${signed(net)}`),
   ];
 }
 
 /** Свиток подсказок: до трёх товаров, касание показывает строку товара. */
-function hints(title: string, rows: readonly { good: TradeGood; n: number | string; said: string }[], none: string, look: (good: TradeGood) => void): Part[] {
+function hints(title: string, rows: readonly { good: TradeGood; n: string; said: string }[], none: string, look: (good: TradeGood) => void): Part[] {
   return [el('h3', { className: 'mk-title', textContent: title }),
     ...rows.slice(0, 3).map(({ good, n, said }) => {
       const b = button('', () => look(good), 'sh-bare mk-hint');
-      b.append(fact(figure('goods', good), n, goodName(good)));
+      b.append(fact(figure('goods', good), n || goodName(good), n ? goodName(good) : ''));
       return named(b, said);
     }),
     !rows.length && el('p', { className: 'mk-none', textContent: none })];
@@ -49,7 +50,7 @@ export const scarce = (seen: Game, draft: Draft, me: string, look: (good: TradeG
   hints('Мало', lacking(seen, draft, me).map(({ good, have, need, use }) => ({ good, n: `${have} из ${need}`, said: `${goodName(good)}: на «${use}» нужно ${need}` })), 'Всего хватает', look);
 
 export const costly = (seen: Game, draft: Draft, me: string, look: (good: TradeGood) => void): Part[] =>
-  hints('Дорого', dear(seen, draft, me).map(({ good, price, left }) => ({ good, n: price, said: `${goodName(good)}: можно продать ${left} за ${left * price}` })), 'Сейчас придержите', look);
+  hints('Дорого', dear(seen, draft, me).map(({ good, price, left }) => ({ good, n: '', said: `${goodName(good)}: можно продать ${left} за ${left * price}` })), 'Сейчас придержите', look);
 
 /** Табличка плана: товары с числом, крупные деньги первыми, и сумма. */
 export function planTag(seen: Game, draft: Draft, me: string, side: 'bids' | 'offers'): Part[] {

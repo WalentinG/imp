@@ -52,7 +52,7 @@ export function portrait(who: Recruit, all: readonly Recruit[], pick: (id: strin
   const root = el('section', { className: `hr-one${who.tech ? ' shut' : ''}` },
     el('div', { className: 'hr-head' },
       el('div', { className: 'hr-oval' }, figure(who.art, who.of)),
-      el('div', {}, el('h1', { textContent: titled(who.name) }), el('p', { className: 'hr-kind', textContent: titled(who.note) }), nums)),
+      el('div', {}, el('h1', { textContent: titled(who.name) }), who.note !== '' && el('p', { className: 'hr-kind', textContent: titled(who.note) }), nums)),
     el('p', { className: 'hr-lead', textContent: who.lead }),
     el('div', { className: 'hr-sides' }, side(who.up), side(who.down)),
     el('div', { className: 'hr-pals' }, el('b', { textContent: who.pals.title }), ...who.pals.ids.flatMap((id) => all.find((one) => one.id === id) ?? []).map((one) => face(one, 'hr-pal')), el('p', { textContent: who.pals.text })));

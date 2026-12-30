@@ -14,7 +14,9 @@ import { listed } from '../src/scienceList.ts';
 import { pathAround } from '../src/sciencePath.ts';
 import type { ScienceScene, TechState } from '../src/scienceParts.ts';
 import { projectOf, techPrice } from '../src/scienceSum.ts';
+import { techNamed } from '../src/techLink.ts';
 import { lessWhy } from '../src/techText.ts';
+import { word } from '../src/words.ts';
 import { findWorld } from './world.ts';
 
 const start = (): Party => {
@@ -174,4 +176,9 @@ test('Наука: летопись — по годам, от новых к ст�
   const known: TechId[] = ['mineEngineering', 'sawMill', 'landEnclosure', 'cropRotation'];
   assert.deepEqual(chronicle({ known, year: (id) => years[id] ?? null }), [[1522, ['cropRotation', 'landEnclosure']], [1510, ['sawMill']], [null, ['mineEngineering']]]);
   assert.deepEqual(chronicle({ known: [], year: () => null }), []);
+});
+
+test('Ссылка на науку: по имени находится своя наука, имена не повторяются', () => {
+  for (const id of TECH_IDS) assert.equal(techNamed(word('tech', id)), id);
+  assert.equal(techNamed(''), undefined);
 });

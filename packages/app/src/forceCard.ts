@@ -96,7 +96,7 @@ export function forceCard(actions: ForceActions): ForceCard {
       if (!view.town && view.key !== key) return [];
       const free = all.filter((item) => !forceOrderOf(draft, key, item.id));
       const dozing = free.filter((item) => party.asleep.includes(item.id)).length;
-      const head = el('div', { className: 'fsec' }, el('span', { textContent: title }), el('small', { textContent: `${all.length}${dozing ? ` · ${dozing} спят` : ''}` }));
+      const head = el('div', { className: 'fsec' }, el('span', { textContent: title }), el('small', { textContent: `${all.length}${dozing ? ` · ${dozing === all.length ? '' : `${dozing} `}${dozing > 1 ? 'спят' : 'спит'}` : ''}` }));
       if (!all.length) {
         const hire = button(key === 'ships' ? 'Заложить ›' : 'Нанять ›', () => actions.hire(key), 'link');
         return [head, el('div', { className: 'fnone' }, el('span', { textContent: key === 'ships' ? 'Кораблей нет' : 'Полков нет' }), hire)];

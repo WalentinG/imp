@@ -5,6 +5,7 @@ import type { Draft } from './draft.ts';
 import { artUrl, type ArtGroup } from './economyArt.ts';
 import { leftOf } from './economyLimits.ts';
 import { icon } from './icons.ts';
+import { techLink } from './techLink.ts';
 import { word } from './words.ts';
 
 /** Что нужно разделу: партия глазами игрока, его черновик и куда отдать новый. */
@@ -34,5 +35,5 @@ export const amount = (code: string, n: number, bad = false): HTMLElement =>
 export const price = ({ seen, me, draft }: Scene, cost: Readonly<Record<string, number>>, open = true): HTMLElement =>
   el('div', { className: 'price' }, ...Object.entries(cost).map(([code, n]) => amount(code, n, open && leftOf(seen, draft, me, code) < n)));
 
-/** Какая наука это откроет. */
-export const science = (tech: string | null): HTMLElement => el('span', { className: 'tech', title: 'откроет наука' }, icon('Наука'), el('span', { textContent: tech ?? '' }));
+/** Какая наука это откроет; касание ведёт к ней. */
+export const science = (tech: string | null): HTMLElement => techLink(tech ?? '', [icon('Наука')!, el('span', { textContent: tech ?? '' })], 'tech');

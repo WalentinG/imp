@@ -5,6 +5,7 @@ import { amount, figure, titled } from './economyParts.ts';
 import { icon } from './icons.ts';
 import { signIcon } from './mapSigns.ts';
 import { unitName } from './names.ts';
+import { techLink } from './techLink.ts';
 import { word } from './words.ts';
 
 const ROMAN = ['', 'I', 'II', 'III', 'IV'];
@@ -28,7 +29,7 @@ function toUnit(kind: string, text: string, act: FactActions): HTMLElement {
   return el('button', { type: 'button', className: 'go', title: say, ariaLabel: say, onclick: () => act.call(kind) }, figure('units', kind), el('span', { textContent: text ? `${text} ›` : '›' }));
 }
 
-const science = (tech: string | null): HTMLElement => el('span', { className: 'tech' }, icon('Наука'), el('span', { textContent: tech ? `«${tech}»` : 'наука' }));
+const science = (tech: string | null): HTMLElement => techLink(tech ?? '', [icon('Наука')!, el('span', { textContent: tech ? `«${tech}»` : 'наука' })], 'tech');
 
 /** Уровень словами в конце строки товара: «0 из 4». */
 export const levelTail = (g: Growth | null): HTMLElement | null => (g?.good ? el('span', { className: 'lvtext', textContent: `ур. ${g.level} из ${g.max}` }) : null);

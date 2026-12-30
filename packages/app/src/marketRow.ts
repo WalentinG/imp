@@ -12,6 +12,7 @@ import { named } from './shellParts.ts';
 import { stepper } from './stepper.ts';
 import { closedGood, opensGood } from './stockShelf.ts';
 import { dealOf, withDeal } from './tradeOrders.ts';
+import { techLink } from './techLink.ts';
 import { word } from './words.ts';
 
 export const signed = (n: number): string => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
@@ -46,6 +47,7 @@ export function marketRow({ seen, me, draft, price, was, touched, set }: Row, go
   // План держится с прошлых ходов, а склад мог убыть: движок продаст, сколько есть.
   const stop = -n > stock ? (stock ? `есть только ${stock}` : 'на складе нет') : touched && n ? refusal(seen, draft, me, good, n < 0 ? n - 1 : n + 1) : '';
   const note = stop || (n > 0 ? `купить за ${n * price}` : n < 0 ? `продать за ${-n * price}` : shut ? opensGood(good) ?? 'откроет наука' : `есть ${left}`);
+  const lock = shut && !stop ? opensGood(good) : null;
   const said = shut ? `${name}: откроет наука «${opensGood(good)}»` : `${name}: цена от ${low} до ${high}, на складе ${stock}${left < stock ? `, свободно ${left}` : ''}`;
   const can = (to: number): boolean => !refusal(seen, draft, me, good, to);
   const acts = stepper(n, can, (to) => set(withDeal(seen, draft, me, good, to), good), { name, say: signed, less: can });
@@ -54,7 +56,7 @@ export function marketRow({ seen, me, draft, price, was, touched, set }: Row, go
     if ((b as HTMLButtonElement).disabled) (b as HTMLElement).dataset.hot = `${name}: ${refusal(seen, draft, me, good, to)}`;
   const row = el('div', { className: ['mk-row', shut && 'shut', n > 0 && 'buy', n < 0 && 'sell'].filter(Boolean).join(' ') },
     figure('goods', good),
-    el('span', { className: 'mk-name' }, el('b', { textContent: name }), el('small', { className: stop ? 'stop' : '', textContent: note })),
+    el('span', { className: 'mk-name' }, el('b', { textContent: name }), el('small', { className: stop ? 'stop' : '', textContent: lock ? '' : note }, lock !== null && techLink(lock, [lock]))),
     el('span', { className: 'mk-price' }, el('b', { textContent: String(price) }, trend && el('em', { className: price > was ? 'up' : 'down', textContent: trend })), el('span', { className: 'mk-gauge' }, at)),
     acts);
   row.dataset.good = good; // сюда ведёт монета из карточки клетки

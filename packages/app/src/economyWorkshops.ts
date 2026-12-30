@@ -1,8 +1,8 @@
-// «Завод»: строка на каждый рецепт — сырьё (чего не хватает на штуку — зачёркнуто), товар, имя, для чего он, шкала делений (`madeBar.ts`), сколько есть и сколько можно, рядом вместе «−», число, «+». Закрытый наукой стоит в тех же колонках оттиском, имя науки — под его именем. Вид — plant.css.
-import { RECIPES, RECIPE_IDS, type Good, type RecipeId } from '@imp/rules/content';
+// «Завод»: строка на каждый рецепт — сырьё (чего не хватает на штуку — зачёркнуто), товар, имя, для чего он, шкала делений (`madeBar.ts`), сколько можно; сколько есть — на полотне; рядом вместе «−», число, «+». Закрытый наукой стоит в тех же колонках оттиском, имя науки — под его именем. Вид — plant.css.
+import { RECIPES, RECIPE_IDS, type RecipeId } from '@imp/rules/content';
 import { TECHNOLOGY, recipeOpen, type TechnologyState } from '@imp/rules/modules/technology';
 import { el } from './dom.ts';
-import { leftOf, missing, reach, withMade } from './economyLimits.ts';
+import { missing, reach, withMade } from './economyLimits.ts';
 import { planOf } from './economyOrders.ts';
 import { figure, science, titled, type Scene } from './economyParts.ts';
 import { madeBar } from './madeBar.ts';
@@ -44,8 +44,7 @@ export function workshops(scene: Scene): HTMLElement {
       preview: (to) => ((shown.textContent = String(to)), scene.preview(withMade(seen, draft, me, id, to))),
       put: (to) => scene.set(withMade(seen, draft, me, id, to)),
     });
-    const have = Math.max(0, leftOf(seen, draft, me, RECIPES[id].output as Good));
-    return row(id, about(id, track, el('small', { className: 'mk-have' }, can > n ? `есть ${have} · можно ${can}` : `есть ${have}`)), el('span', { className: 'mk-put' }, minus, shown, plus));
+    return row(id, about(id, track, ...(can > n ? [el('small', { className: 'mk-can', textContent: `можно ${can}` })] : [])), el('span', { className: 'mk-put' }, minus, shown, plus));
   }
 
   return el('div', { className: 'mk-list' }, ...RECIPE_IDS.map((id) => (open(id) ? working(id) : row(id, about(id, science(techThat((t) => t.recipe === id)))))));

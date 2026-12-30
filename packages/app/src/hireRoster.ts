@@ -109,8 +109,8 @@ function workers(seen: Game, me: PowerId): Recruit[] {
     return {
       id: level, art: 'workers', of: level, name, kind: name, lead,
       tech: shut(!i || trainingOpen(seen.state.modules[TECHNOLOGY] as TechnologyState, me, level), (t) => t.training === level),
-      line: i ? { order: 'train', of: level } : { order: 'recruit', of: '' }, note: 'рабочий',
-      stats: [['труд', labor], ['есть у вас', total], ...(sick ? [['больны', sick] as const] : []), ['дают труда', labor * (total - sick)]],
+      line: i ? { order: 'train', of: level } : { order: 'recruit', of: '' }, note: '',
+      stats: [['труд', labor], ...(sick ? [['больны', sick] as const] : []), ['дают труда', labor * (total - sick)]],
       up: { title: 'Что даёт', mood: 'good', faces: [], signs: gives[0], text: gives[1] },
       down: { title: 'Что ест', mood: 'calm', faces: [], signs: needs[0], text: needs[1] },
       pals: { title: 'Учёба', ids: pals, text },

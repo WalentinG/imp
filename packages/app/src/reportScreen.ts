@@ -73,7 +73,7 @@ export function reportScreen(actions: ReportActions): ReportScreen {
     const show = (): void => {
       const name = turn > 0 ? `Итог хода ${turn}` : 'Первый ход';
       const parts: ShellParts = {
-        title: name, hot: name, brief: sheets.length > 1 ? `Ход ${turn}` : '',
+        title: name, hot: '', brief: sheets.length > 1 ? `Ход ${turn}` : '',
         ...(sheets.length > 1 ? { sections: sheets.map((s) => ({ name: s, sign: SIGN[s], on: s === sheet, go: () => (play('page'), (sheet = s), show()) })) } : {}),
         ...(sheet === 'Конец' ? { page: endPage(party, ending!) } : sheet === 'Бои' ? fightPage(party, atlas, { fights, at, go: (to) => (play('tick'), (at = to), show()) }) : tradePage(said, studies, leave)),
       };
