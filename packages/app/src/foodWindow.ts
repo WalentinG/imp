@@ -1,4 +1,4 @@
-// «Роспись довольствия» — кто что ест, без запасов и ходов. Лист, который управляющий двора подаёт правителю: слева едоки, чернильная скобка, справа что они едят; внизу подпись с росчерком, в углу герб державы бледными чернилами. Печати нет: сургуч в игре — кнопка. Еду — любую — едят все (Е1, Е2, Щ6, Ш7), роскошь — обученные, каждому уровню своя (Е8).
+// «Роспись довольствия» — кто что ест и на сколько за ход прибудет или убудет каждой еды; запасов здесь нет. Лист, который управляющий двора подаёт правителю: слева едоки, чернильная скобка, справа что они едят; внизу подпись с росчерком, в углу герб державы бледными чернилами. Печати нет: сургуч в игре — кнопка. Еду — любую — едят все (Е1, Е2, Щ6, Ш7), роскошь — обученные, каждому уровню своя (Е8).
 // Чего у державы нет, того нет и здесь. Сколько нужно в ход, показывает свиток `needSide.ts`.
 import { ARMY, type ArmyState } from '@imp/rules/modules/army';
 import { NAVY, type NavyState } from '@imp/rules/modules/navy';
@@ -10,7 +10,7 @@ import { figure } from './economyParts.ts';
 import { industry } from './economyOrders.ts';
 import type { Party } from './party.ts';
 import { flagImg } from './signView.ts';
-import { landFed } from './foodBudget.ts';
+import { EATERS, foodBudget, landFed } from './foodBudget.ts';
 import { word } from './words.ts';
 
 interface Eater { readonly group: ArtGroup; readonly kind: string; readonly n: number }
@@ -33,11 +33,15 @@ const arms = (id: string): HTMLElement => {
 };
 const dash = (): HTMLElement => pen('f-dash', '0 0 40 10', 'M2 6C12 3 26 7 38 4');
 
-/** Этот набор едоков ест это; из нескольких товаров годится любой. */
-const row = (who: readonly Eater[], goods: readonly string[], link: HTMLElement): HTMLElement => el('div', { className: 'f-row' },
+/** Прибыло или убыло за ход; минус — короткое тире: знака «−» в рукописном шрифте нет. */
+const change = (n: number): HTMLElement => el('b', { className: n < 0 ? 'less' : '', textContent: n > 0 ? `+${n}` : n < 0 ? `–${-n}` : '0' });
+
+/** Этот набор едоков ест это; из нескольких товаров годится любой. `changes` — на сколько за ход изменится запас каждого. */
+const row = (who: readonly Eater[], goods: readonly string[], link: HTMLElement, changes?: readonly number[]): HTMLElement => el('div', { className: 'f-row' },
   el('div', { className: 'f-who' }, ...who.map(({ group, kind, n }) => el('span', { role: 'img', ariaLabel: `${word(NAME[group]!, kind)}: ${n}` }, figure(group, kind, group === 'ships' ? 'ship:merchant' : 'arm:lineInfantry'), el('b', { textContent: String(n) })))),
   link,
-  el('div', { className: 'f-what' }, ...goods.map((good) => el('span', {}, figure('goods', good), el('small', { textContent: word('good', good) })))));
+  el('div', { className: 'f-what' }, ...goods.map((good, i) => el('span', {}, figure('goods', good), el('small', { textContent: word('good', good) }), !!changes && change(changes[i]!))),
+    !!changes && el('em', { textContent: 'за ход' })));
 
 /** Сколько каждого вида, в порядке встречи. */
 function tally(group: ArtGroup, all: readonly { kind: string }[]): Eater[] {
@@ -57,11 +61,14 @@ export function foodWindow(party: Party): HTMLElement {
     return luxury ? [row([eater], [luxury], dash())] : [];
   });
   const free = landFed(seen, me);
+  const { rows, hungry } = foodBudget(seen, party.draft, me);
+  const starving = EATERS.reduce((n, eater) => n + hungry[eater], 0);
   const close = (): void => root.remove();
   const shut = el('button', { type: 'button', className: 'sh-x tree-close', title: 'Закрыть', ariaLabel: 'Закрыть', textContent: '×', onclick: close });
   const sheet = el('div', { className: 'sheet food', role: 'dialog', ariaModal: 'true', ariaLabel: 'Роспись довольствия: кто что ест' },
     arms(me), el('h3', { textContent: 'Роспись довольствия' }), el('p', { className: 'f-note', textContent: 'кто при дворе и в войске что ест' }), shut,
-    row([...workers, ...tally('ships', (seen.state.modules[NAVY] as NavyState).ships.filter(mine)), ...tally('regiments', (seen.state.modules[ARMY] as ArmyState).regiments.filter(mine))], FOODS, brace()),
+    row([...workers, ...tally('ships', (seen.state.modules[NAVY] as NavyState).ships.filter(mine)), ...tally('regiments', (seen.state.modules[ARMY] as ArmyState).regiments.filter(mine))], FOODS, brace(), rows.map(({ stock, left }) => left - stock)),
+    starving > 0 && el('p', { className: 'f-land less', textContent: `Останутся без еды: ${starving}` }),
     free > 0 && el('p', { className: 'f-land', textContent: `Области сами кормят рабочих: ${free}` }),
     fine.length > 0 && el('div', { className: 'f-fine' }, ...fine),
     el('div', { className: 'f-sign' }, el('span', { textContent: 'Управляющий двора' }), flourish()));

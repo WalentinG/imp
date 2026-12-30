@@ -94,3 +94,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 Alegreya SC (sc-*.woff2) — та же лицензия:
 Copyright 2011 The Alegreya Project Authors (https://github.com/huertatipografica/Alegreya) AlegreyaSC-Italic.ttf: Copyright 2011 The Alegreya Project Authors (https://github.com/huertatipografica/Alegreya) AlegreyaSC-Medium.ttf: Copyright 2011 The Alegreya Project Authors (https://github.com/huertatipografica/Alegreya) AlegreyaSC-MediumItalic.ttf: Copyright 2011 The Alegreya Project Authors (https://github.com/huertatipografica/Alegreya) AlegreyaSC-Bold.ttf: Copyright 2011 The Alegreya Project Authors (https://github.com/huertatipografica/Alegreya) AlegreyaSC-BoldItalic.ttf: Copyright 2011 The Alegreya Project Authors (https://github.com/huertatipografica/Alegreya) AlegreyaSC-ExtraBold.ttf: Copyright 2011 The Alegreya Project Authors (https://github.com/huertatipografica/Alegreya) AlegreyaSC-ExtraBoldItalic.ttf: Copyright 2011 The Alegreya Project Authors (https://github.com/huertatipografica/Alegreya) AlegreyaSC-Black.ttf: Copyright 2011 The Alegreya Project Authors (https://github.com/huertatipografica/Alegreya) AlegreyaSC-BlackItalic.ttf: Copyright 2011 The Alegreya Project Authors (https://github.com/huertatipografica/Alegreya)
+
+----- Marck Script (script-*.woff2) -----
+Copyright (c) 2011, Denis Masharov <denis.masharov@gmail.com> & Marck Fogel,
+with Reserved Font Name "Marck Script".
+
+Та же лицензия SIL OFL 1.1, текст выше.

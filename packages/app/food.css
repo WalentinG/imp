@@ -1,4 +1,6 @@
-/* «Роспись довольствия» (foodWindow.ts): лист с опалённым краем, как «Летопись наук»; рисунки — раскрашенные гравюры, числа и слова — чернилами от руки (шрифт Script — threat.css) */
+/* «Роспись довольствия» (foodWindow.ts): лист с опалённым краем, как «Летопись наук»; рисунки — раскрашенные гравюры, числа и слова — чернилами от руки (Marck Script) */
+@font-face{font-family:Script;font-weight:400;font-display:swap;src:url(fonts/script-latin.woff2)}
+@font-face{font-family:Script;font-weight:400;font-display:swap;src:url(fonts/script-cyrillic.woff2);unicode-range:U+0400-045F,U+0490-0491,U+2116}
 .tree-veil .food{width:min(980px,calc(100vw - 40px));max-width:none;min-width:0;gap:0;padding:14px 44px 6px;border:22px solid transparent;border-image:url(art/shell/sheet.webp) 40 fill/40px stretch;background:none;filter:drop-shadow(0 18px 26px #000b);color:#2b1a0c;rotate:-.5deg}
 .food h3{margin:0;color:#8f2412;font:700 40px/1 var(--sc);letter-spacing:2px;text-align:center}
 .food .f-land{margin:10px 0 16px;color:#5a3a17;font:400 23px/1.1 Script,cursive;text-align:center}
@@ -11,13 +13,14 @@
 .food .f-brace{align-self:stretch;min-height:110px;color:#4a2a12}.food .f-dash{width:34px;height:10px;color:#4a2a12}.food :is(.f-brace,.f-dash) svg{display:block;width:100%;height:100%}
 .food .f-what{display:flex;gap:4px}.food .f-what>span{display:grid;justify-items:center;width:82px}.food .f-what small{font:400 25px/1 Script,cursive}
 .food .f-what .fig,.food .f-what .fig>.ico{width:78px;height:78px}
+.food .f-what:has(em){flex-wrap:wrap;justify-content:center;width:254px}.food .f-what b{margin-top:8px;letter-spacing:2px;font:400 34px/1 Script,cursive}.food .f-what em{width:100%;font:400 23px/1 Script,cursive;text-align:center}.food .f-what .less,.food .f-land.less{color:#a3240f}
 .food .f-fine{display:flex;justify-content:space-around;border-top:1px solid #6b3f1566}.food .f-fine .f-row{grid-template-columns:auto 34px auto;gap:8px;padding:18px 0 8px}
 .food .f-sign{display:grid;justify-content:end;justify-items:end;padding:4px 14px 8px 0;font:400 28px/1 Script,cursive}
 .food .f-stroke{width:240px;height:34px;margin-top:2px;color:#4a2a12}.food .f-stroke path{stroke-width:1.7}
 .food .f-arms{position:absolute;left:34px;top:8px;width:50px;height:60px;color:#5a3517;opacity:.55;mix-blend-mode:multiply}.food :is(.f-arms,.f-stroke) svg{position:relative;display:block;width:100%;height:100%}
 .food .f-arms .flag{position:absolute;inset:2px;width:calc(100% - 4px);height:calc(100% - 4px);object-fit:cover;filter:grayscale(1) sepia(.7) contrast(.9);clip-path:polygon(0 0,100% 0,100% 54%,93% 72%,76% 87%,50% 100%,24% 87%,7% 72%,0 54%)}
 @media (max-width:700px){.tree-veil .food{width:calc(100vw - 14px);padding:8px 8px 0;border-width:18px;border-image-width:26px;rotate:none}
-  .food h3{margin:0 24px;font-size:25px;letter-spacing:0}.food .tree-close{top:-12px;right:-10px}.food .f-note{padding-bottom:7px;font-size:21px}
+  .food h3{margin:0 24px;font-size:25px;letter-spacing:0}.food .tree-close{top:-12px;right:-10px}.food .f-note{padding-bottom:7px;font-size:21px}.food .f-land{font-size:20px}
   .food>.f-row{grid-template-columns:minmax(0,1fr);gap:8px;justify-items:center;padding:12px 0}.food>.f-row>.f-who{justify-content:center}
   .food .f-brace{width:24px;height:170px;min-height:0;align-self:center;rotate:90deg;margin:-76px 0 -74px}.food .f-dash{width:26px;rotate:90deg;margin:6px 0}
   .food .f-who b{font-size:27px}.food .f-who img.fig{height:58px;max-width:78px}
