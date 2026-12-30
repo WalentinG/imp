@@ -94,11 +94,11 @@ test('таблица раздела 12: сколько полков на как�
     [3, 'royal', { pikemen: 6, culverin: 3 }, true], [3, 'royal', { pikemen: 5, culverin: 3 }, false],
     // Эпоха 2: алебардист держит королевскую пушку дольше.
     [2, 'royal', { halberdiers: 2, horseArtillery: 2 }, true], [2, 'royal', { halberdiers: 1, horseArtillery: 2 }, false], [3, 'royal', { halberdiers: 4, royalArtillery: 3 }, true],
-    // Эпохи 3 и 4: пушки форта бьют раньше и сильнее; тяжёлая артиллерия встаёт на раунд позже лёгкой и стоит ещё трёх полков.
+    // Эпохи 3 и 4: пушки форта бьют раньше и сильнее; тяжёлая артиллерия встаёт на раунд позже лёгкой, и полков с ней нужно больше.
     [1, 'heavy', { regulars: 3, lightArtillery: 1 }, true], [2, 'heavy', { regulars: 5, lightArtillery: 2 }, true], [3, 'heavy', { regulars: 7, lightArtillery: 3 }, true], [3, 'heavy', { regulars: 6, lightArtillery: 3 }, false],
-    [3, 'heavy', { regulars: 10, heavyArtillery: 3 }, true], [3, 'heavy', { regulars: 9, heavyArtillery: 3 }, false],
+    [2, 'heavy', { regulars: 7, heavyArtillery: 2 }, true], [3, 'heavy', { regulars: 7, heavyArtillery: 3 }, false], // форт 3 тяжёлой нужно 13 полков, а в бою десять (Ч47)
     [1, 'siege', { rifleInfantry: 3, fieldArtillery: 1 }, true], [2, 'siege', { rifleInfantry: 5, fieldArtillery: 2 }, true], [3, 'siege', { rifleInfantry: 7, fieldArtillery: 3 }, true], [3, 'siege', { rifleInfantry: 6, fieldArtillery: 3 }, false],
-    // Без заслона пушка разбивает орудия на подходе (Ч48): две конные артиллерии форт 1 не берут, три берут.
+    // Без заслона пушка разбивает орудия на подходе (Ч49): две конные артиллерии форт 1 не берут, три берут.
     [1, 'royal', { horseArtillery: 2 }, false], [1, 'royal', { horseArtillery: 3 }, true],
   ];
   for (const [fort, guns, army, won] of rows) assert.equal(taken(fort, guns, army), won, `${fort} ${guns} ${JSON.stringify(army)}`);

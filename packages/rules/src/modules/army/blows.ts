@@ -1,4 +1,4 @@
-// Удар одного полка в раунде: чем бьёт, по кому и во сколько раз сильнее (Ч8–Ч12, Ч15, Ч26–Ч43, Ч47, Ч48).
+// Удар одного полка в раунде: чем бьёт, по кому и во сколько раз сильнее (Ч8–Ч12, Ч15, Ч26–Ч43, Ч48, Ч49).
 
 import { BREACH, COVER, FAR, FIELD_ROUNDS, GUNPORT, LANDING, ROLES, type GroundSpec } from '../../content/index.ts';
 import { strengthOf } from './api.ts';
@@ -77,7 +77,7 @@ function melee(p: Piece, s: Scene): { target: Piece; mult: number } | null {
   return { target, mult };
 }
 
-/** Ч10, Ч13, Ч26, Ч27, Ч48: по кому придётся выстрел; некого — null. */
+/** Ч10, Ч13, Ч26, Ч27, Ч49: по кому придётся выстрел; некого — null. */
 function aim(p: Piece, s: Scene): Piece | null {
   if (p.attacker && s.edge && s.cover && p.artillery) return s.rampart; // Ч26
   // Ч35: быстрые проходят поле броском — на подходе по ним не стреляют.
@@ -87,7 +87,7 @@ function aim(p: Piece, s: Scene): Piece | null {
     // Ч26: у края по артиллерии бьёт одна пушка; остальные — по строю, а без строя — по ней же.
     const line = s.edge && s.cover && p.place < 0 && p !== s.guns[0] ? all.filter((e) => !e.artillery) : [];
     const reach = line.length ? line : all;
-    // Ч48: сперва по орудиям, которые сами ведут огонь, потом по строю; пушки форта делят цели — каждая берёт следующую.
+    // Ч49: сперва по орудиям, которые сами ведут огонь, потом по строю; пушки форта делят цели — каждая берёт следующую.
     const loud = reach.filter((e) => e.artillery && fireOf(e, s, s.enemies) > 0);
     const order = [...loud, ...reach.filter((e) => !loud.includes(e))];
     const turn = p.place < 0 ? s.guns.filter(alive).indexOf(p) : 0;
@@ -95,10 +95,10 @@ function aim(p: Piece, s: Scene): Piece | null {
   }
   const live = s.enemies.filter((e) => s.open(e) && !dash(e));
   const screened = s.enemies.some((e) => alive(e) && !e.rear);
-  // Ч10: издали из-за стены стрелки бьют только по тем, у кого есть огонь. Ч48: тыл за живым заслоном ружьём не достать.
+  // Ч10: издали из-за стены стрелки бьют только по тем, у кого есть огонь. Ч49: тыл за живым заслоном ружьём не достать.
   const far = (e: Piece): boolean => !p.attacker && s.cover && s.distance > FAR.picky && e.fire === 0;
   const seen = live.filter((e) => !far(e) && !(screened && e.rear && e.place >= 0));
-  // Ч47: по пушке форта стрелки бьют, когда больше не по кому.
+  // Ч48: по пушке форта стрелки бьют, когда больше не по кому.
   return seen.find((e) => e.place >= 0) ?? seen[0] ?? null;
 }
 
@@ -131,7 +131,7 @@ export function strike(p: Piece, s: Scene): Blow | null {
   else p.shots++;
   const hit = Math.floor((strengthOf(p.losses, p.medals) * score * (10 + p.medals) * (9 - target.armor) * mult) / 100000); // Ч11
   if (byHand || !s.cover || !p.attacker || ram || target === s.rampart) return { target, hit }; // рукопашной через дыру стена не мешает
-  // Ч47: до пушки форта ружьём и луком почти не достать.
+  // Ч48: до пушки форта ружьём и луком почти не достать.
   if (target.place < 0) return { target, hit: Math.floor((hit * GUNPORT[s.fort]!) / 100) };
   // Ч12, Ч38: стена не укрывает от лучников, гренадеров и гвардии.
   const bare = p.arm === 'archers' || p.kind === 'grenadiers' || p.kind === 'guards';

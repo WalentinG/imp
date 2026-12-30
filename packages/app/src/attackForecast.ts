@@ -89,7 +89,7 @@ export function attackForecast(party: Party, to: number, names: readonly string[
   return { view, won: result.won, chance: blind ? null : chance, say, mood, leaves, why: blind ? 'если враг намного сильнее — отойдут без боя' : mood !== 'bad' ? null : whyNot(ours, theirs, fort) };
 }
 
-/** Почему не взять. Форт (Ч9, Ч47, Ч48): на стену не лезут — её открывают пушки, ружьём пушку форта сбивают только большим числом, орудий нужно по одному на пушку форта. Поле (Ч33, Ч35): конница вязнет в пиках, медленных без ружей расстреливают на подходе. */
+/** Почему не взять. Форт (Ч9, Ч48, Ч49): на стену не лезут — её открывают пушки, ружьём пушку форта сбивают только большим числом, орудий нужно по одному на пушку форта. Поле (Ч33, Ч35): конница вязнет в пиках, медленных без ружей расстреливают на подходе. */
 function whyNot(ours: readonly Regiment[], theirs: readonly Regiment[], fort: number): string | null {
   const [mine, foes] = [ours.map((r) => REGIMENTS[r.kind]), theirs.map((r) => REGIMENTS[r.kind])];
   if (!fort) {

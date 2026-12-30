@@ -85,7 +85,7 @@ test('Ъ84: в гарнизоне орудия стоят за пехотой, �
 });
 
 test('Ъ85: в один бой бот шлёт не больше предела (Ч47), и в гарнизон ставит не больше', () => {
-  const army = troops(US, 2, 14, 'pikemen');
+  const army = [...troops(US, 2, 11, 'pikemen'), ...troops(US, 2, 3, 'culverin')]; // без пушек к стене не идут (Ч9)
   const went = sent(war(withArmy(border, army, troops(FOE, 6, 4, 'pikemen'))), army, 6);
   assert.ok(went.length > 0 && went.length <= 10, String(went.length));
   const home = troops(US, 3, 14, 'pikemen');

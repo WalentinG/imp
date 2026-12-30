@@ -8,7 +8,7 @@ import { study } from '../src/bot/science.ts';
 import { cast } from '../tournament/cast.ts';
 import { ROUND } from '../tournament/deal.ts';
 import { MAPS, SIX } from '../tournament/maps.ts';
-import { patch, troops, withArmy, withScience, withStock } from './state.ts';
+import { patch, host, troops, withArmy, withScience, withStock } from './state.ts';
 import type { Game } from '@imp/rules';
 
 const [US, FOE, THIRD, FAR] = ['england', 'france', 'holland', 'portugal'] as const;
@@ -24,7 +24,7 @@ test('Ъ19: характер — строка чисел: порог и ход �
 
 test('Ъ19: расчётливый из возможных целей берёт того, кто уже воюет', () => {
   // Соседи Франции — Англия и Голландия; Голландия сильнее, но воюет с Португалией.
-  const game = patch(withArmy(at(border, 30), troops(FOE, 5, 14, 'musketeers'), troops(US, 3, 1), troops(THIRD, 9, 2), troops(FAR, 12, 2)), 'diplomacy', { wars: [[FAR, THIRD]] });
+  const game = patch(withArmy(at(border, 30), host(FOE, 5, 14), troops(US, 3, 1), troops(THIRD, 9, 2), troops(FAR, 12, 2)), 'diplomacy', { wars: [[FAR, THIRD]] });
   assert.deepEqual([wars(game, {}, FOE), wars(game, { sly: true }, FOE)], [[US], [THIRD]]);
 });
 

@@ -27,7 +27,7 @@ function scene(kinds: readonly RegimentKind[], bare = true): { party: Party; to:
 }
 
 test('Ч3, Ч17: расчёт атаки — все посланные в область полки одна армия; итог — шанс по многим боям', () => {
-  const { party, to, names } = scene(['culverin', 'culverin']); // без заслона пушка форта разбивает их на подходе (Ч48)
+  const { party, to, names } = scene(['culverin', 'culverin']); // без заслона пушка форта разбивает их на подходе (Ч49)
   const draft = [attack('spain', [names[0]!], to), attack('spain', [names[1]!], to)];
   assert.deepEqual(attackersOf(draft, 'spain', to), names);
   const plan = attackForecast({ ...party, draft }, to)!;
@@ -91,7 +91,7 @@ test('Й5: город племени не открыт — гарнизона н
 
 test('Ч47: послано больше десяти — в бою десять, лист называет запас, и шанс от лишних не растёт', () => {
   const plan = (n: number) => {
-    const { party, to, names } = scene(Array.from({ length: n }, () => 'bowmen' as const), false);
+    const { party, to, names } = scene([...Array.from({ length: n - 3 }, () => 'pikemen' as const), 'culverin', 'culverin', 'culverin'], false); // без пушек к стене не идут (Ч9)
     return attackForecast(party, to, names)!;
   };
   const [ten, many] = [plan(10), plan(14)];

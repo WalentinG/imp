@@ -16,6 +16,9 @@ export const troops = (owner: PowerId, province: number, count: number, kind?: R
     return { id: `${owner}-${of}-${province}-${i + 1}`, owner, kind: of, province, losses: 0, points: 0 };
   });
 
+/** Сильное войско: мушкетёры, каждый четвёртый полк — кулеврина. С ней оно берёт форт и в десять полков (Ч9, Ч47). */
+export const host = (owner: PowerId, province: number, count: number): Regiment[] => [...troops(owner, province, count - Math.ceil(count / 4), 'musketeers'), ...troops(owner, province, Math.ceil(count / 4), 'culverin')];
+
 /** Вместо всех полков партии — эти. */
 export const withArmy = (game: Game, ...regiments: Regiment[][]): Game => patch(game, 'army', { regiments: regiments.flat() });
 
