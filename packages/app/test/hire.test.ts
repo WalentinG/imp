@@ -1,14 +1,14 @@
 // Найм: «силён» и «слаб» — из боя движка, тексты — по правилам.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { FORT_WORK, LEVEL_WORK, LINE, PORT_WORK, RAIL_WORK, REGIMENTS, REGIMENT_KINDS, SHIPS, SHIP_KINDS, TECHS, WORKERS, WORKER_LEVELS, CARRY, roadWork, type ShipKind } from '@imp/rules/content';
+import { BREACH, FORT_WORK, LEVEL_WORK, GROUNDS, LINE, PORT_WORK, RAIL_WORK, REGIMENTS, REGIMENT_KINDS, ROLES, SHIPS, SHIP_KINDS, TECHS, WORKERS, WORKER_LEVELS, CARRY, roadWork, type ShipKind } from '@imp/rules/content';
 import { battle } from '../../rules/src/modules/navy/battle.ts';
 import { seenOf } from '../src/draft.ts';
 import { HULLS, HULL_IDS, eraNow, eraOf, hullOf } from '../src/economyKinds.ts';
 import { withCount } from '../src/economyOrders.ts';
 import type { Scene } from '../src/economyParts.ts';
 import { costOf, lackOf, roomFor } from '../src/hireDeal.ts';
-import { SEA, SEA_EDGE, TABLE, duel, eraFor, kindIn } from '../src/hireDuels.ts';
+import { SEA, SEA_EDGE, STRONG, WEAK, chance, duel, eraFor, kindIn } from '../src/hireDuels.ts';
 import { growth } from '../src/hireGrowth.ts';
 import { deeds } from '../src/hireLore.ts';
 import { roster, type HireSection } from '../src/hireRoster.ts';
@@ -46,25 +46,37 @@ test('Найм: таблица морских боёв совпадает с д�
   }
 });
 
-test('Найм: «силён» и «слаб» — по таблице «Кто кого бьёт», в полках той же эпохи; кто силён, того другой боится', () => {
+test('Найм: «силён» и «слаб» — из боя равных чисел одной эпохи; кто силён, того другой боится', () => {
   assert.equal(eraFor('pikemen', 4), 1);
   assert.equal(eraFor('bowmen', 3), 3);
   assert.equal(eraFor('lancers', 1), 2);
   assert.equal(kindIn('lightArtillery', 1), undefined);
-  for (const arm of LINE) assert.ok(!TABLE[arm].beats.some((foe) => TABLE[arm].fears.includes(foe)), arm);
-  // Главный круг: пики — конница — стрелки и пушки — пики.
-  assert.deepEqual(duel('halberdiers', 2).beats, ['lancers', 'harquebusiers', 'cossacks']);
-  assert.deepEqual(duel('lancers', 2).beats, ['musketeers', 'calivermen', 'royalArtillery', 'horseArtillery']);
-  assert.deepEqual(duel('royalArtillery', 2).beats, ['halberdiers', 'musketeers', 'horseArtillery']);
-  // Ополчение без ружья пик не бьёт.
-  assert.deepEqual([duel('levies', 1).beats, duel('pikemen', 1).fears], [[], ['arquebusiers', 'culverin']]);
+  // Главный круг: пики — конница — стрелки — пики.
+  assert.ok(duel('halberdiers', 2).beats.includes('lancers') && duel('lancers', 2).beats.includes('musketeers') && duel('musketeers', 2).beats.includes('halberdiers'));
   for (const kind of REGIMENT_KINDS) {
     const era = eraFor(kind, eraOf(kind));
     const { beats, fears } = duel(kind, era);
-    assert.ok(![...beats, ...fears].includes(kind));
-    assert.ok(!beats.some((foe) => fears.includes(foe)), kind);
-    for (const foe of beats) assert.ok(duel(foe, era).fears.includes(kind), `${foe} боится ${kind}`);
+    assert.ok(![...beats, ...fears].includes(kind) && !beats.some((foe) => fears.includes(foe)), kind);
+    if (REGIMENTS[kind].arm === 'heavyArtillery') {
+      for (const foe of beats) assert.ok(100 - chance(foe, kind) >= STRONG, `${kind} стоя держит ${foe}`);
+      for (const foe of fears) assert.ok(100 - chance(foe, kind) <= WEAK, `${kind} стоя не держит ${foe}`);
+      continue;
+    }
+    for (const foe of beats) if (REGIMENTS[foe].arm !== 'heavyArtillery') assert.ok(duel(foe, era).fears.includes(kind), `${foe} боится ${kind}`);
   }
+});
+
+test('Летопись: доли в словах — из правил', () => {
+  // «в полтора раза», «на четверть», «вдвое», «на треть», «вполсилы», «две пятых», «почти на треть».
+  assert.deepEqual(ROLES.pikes, { hit: 150, taken: 75 });
+  assert.deepEqual([ROLES.through, ROLES.crew, ROLES.charge.lance, BREACH], [200, 200, 200, 2]);
+  assert.deepEqual([ROLES.flank, ROLES.volley, ROLES.cuirass, ROLES.canister.hit], [125, 125, 75, 150]);
+  assert.deepEqual([ROLES.skirmish, ROLES.gallop, ROLES.plate.hit], [67, 50, 50]);
+  assert.deepEqual([GROUNDS.forest.cavalry, GROUNDS.forest.fire, GROUNDS.mountains.cavalry, GROUNDS.mountains.attack], [60, 70, 50, 70]);
+  assert.deepEqual([GROUNDS.forest.charge, GROUNDS.forest.far, GROUNDS.mountains.charge, GROUNDS.hills.reach], [false, false, false, 1]);
+  const fast = REGIMENT_KINDS.filter((kind) => deeds(kind, eraOf(kind) < 3).some(({ title }) => title === 'Бегом через поле'));
+  assert.deepEqual(fast, ['skirmishers', 'sharpshooters']);
+  assert.ok((['pikemen', 'knights'] as const).every((kind) => REGIMENTS[kind].armor >= ROLES.plate.armor));
 });
 
 test('Летопись: у каждого нанимаемого вида 3–5 коротких записей, каждая со своей зарисовкой, где он стоит', () => {
@@ -109,7 +121,7 @@ test('Как брать форт: места — по расчёту боя, в 
     const rank = siegeRank(hired);
     assert.deepEqual(rank.map(({ name }) => name).sort(), PLANS.filter(({ men }) => men.every(([arm]) => hired(arm))).map(({ name }) => name).sort());
     rank.slice(1).forEach((place, i) => assert.ok(better(rank[i]!, place) <= 0, `${era}: ${place.name}`));
-    for (const { empty, held } of [...rank, tryPlan(RIDERS, hired)!]) for (const { chance, broken } of [empty, held]) assert.ok(chance >= 0 && chance <= 100 && broken >= 0 && broken <= TROOPS);
+    for (const { small, big } of [...rank, tryPlan(RIDERS, hired)!]) for (const { chance, broken } of [small, big]) assert.ok(chance >= 0 && chance <= 100 && broken >= 0 && broken <= TROOPS);
   }
   assert.ok(siegeRank((arm) => (arm === 'lineInfantry' ? 'pikemen' : null)).length === 1);
 });

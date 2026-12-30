@@ -1,10 +1,12 @@
-// «Силён против» и «Слаб против»: полки — по таблице «Кто кого бьёт», корабли — по бою движка. DOM нет.
+// «Силён против» и «Слаб против»: равные числом полки одной эпохи — боем движка. DOM нет.
 // Судим по виду, а не по партии: чужих войск здесь не выдать. Морской бой движок наружу не отдаёт — его итог лежит таблицей, тест `hire.test.ts` сверяет её с движком.
 import { LINE, REGIMENTS, type Arm, type RegimentKind, type ShipKind } from '@imp/rules/content';
+import type { Fighter } from '@imp/rules/modules/army';
 import { armKinds, eraOf } from './economyKinds.ts';
+import { oddsOf } from './odds.ts';
 
 export interface Duel<T> {
-  /** Кого бьёт и кто бьёт его: от самого явного. */
+  /** Кого бьёт и кто бьёт его: главный первым. */
   readonly beats: readonly T[];
   readonly fears: readonly T[];
 }
@@ -13,19 +15,19 @@ export interface Duel<T> {
 export const SEA_EDGE = 10;
 const ERAS = 4;
 
-const HORSE = ['lanceCavalry', 'heavyCavalry', 'lightCavalry'] as const;
-/** «Кто кого бьёт» из `docs/engine`: против кого род силён и против кого слаб, главный враг первым. Лучников в таблице нет: они за строем, конница их сносит. */
-export const TABLE: Readonly<Record<Arm, Duel<Arm>>> = {
-  lightInfantry: { beats: ['lineInfantry'], fears: ['lightCavalry', 'heavyInfantry', 'lanceCavalry', 'heavyCavalry'] },
-  lineInfantry: { beats: HORSE, fears: ['heavyInfantry', 'lightInfantry'] },
-  heavyInfantry: { beats: ['lineInfantry', 'lightInfantry'], fears: ['heavyCavalry', 'heavyArtillery'] },
-  archers: { beats: [], fears: HORSE },
-  heavyCavalry: { beats: ['heavyInfantry', 'lightInfantry', 'lightCavalry', 'heavyArtillery', 'lightArtillery'], fears: ['lineInfantry'] },
-  lanceCavalry: { beats: ['heavyInfantry', 'lightInfantry', 'heavyArtillery', 'lightArtillery'], fears: ['lineInfantry'] },
-  lightCavalry: { beats: ['lightInfantry', 'heavyArtillery', 'lightArtillery'], fears: ['lineInfantry', 'heavyCavalry'] },
-  lightArtillery: { beats: ['lineInfantry', 'heavyInfantry'], fears: ['heavyArtillery'] },
-  heavyArtillery: { beats: ['lineInfantry', 'heavyInfantry', 'lightArtillery'], fears: ['lightCavalry', 'lanceCavalry', 'heavyCavalry'] },
-};
+/** С какого шанса «силён» и до какого «слаб»: побед из ста, трое на трое в поле. */
+export const [STRONG, WEAK] = [65, 35];
+const TROOPS = 3;
+const TRIES = 100;
+
+const side = (kind: RegimentKind, id: string): Fighter[] => Array.from({ length: TROOPS }, (_, i) => ({ id: `${id}${i}`, kind, losses: 0, points: 0 }));
+const fought = new Map<string, number>();
+/** Побед из ста у нападающего вида над стоящим. Каждая пара считается один раз. */
+export function chance(attacker: RegimentKind, defender: RegimentKind): number {
+  const key = `${attacker}:${defender}`;
+  if (!fought.has(key)) fought.set(key, oddsOf(side(attacker, 'a'), side(defender, 'd'), 0, 'royal', TRIES).chance);
+  return fought.get(key)!;
+}
 
 /** Вид рода в эту эпоху; рода ещё нет — `undefined`. */
 export const kindIn = (arm: Arm, era: number): RegimentKind | undefined => armKinds(arm).filter((kind) => eraOf(kind) <= era).at(-1);
@@ -36,19 +38,19 @@ export function eraFor(kind: RegimentKind, era: number): number {
   return Math.min(Math.max(era, eraOf(kind)), next ? eraOf(next) - 1 : ERAS);
 }
 
-/** Ополчение не стреляет, поэтому пик не бьёт: в таблице лёгкая пехота — с ружьём. */
-const unarmed = (kind: RegimentKind): boolean => REGIMENTS[kind].arm === 'lightInfantry' && !REGIMENTS[kind].fire;
-const wins = (kind: RegimentKind, foe: RegimentKind): boolean => !unarmed(kind) && TABLE[REGIMENTS[kind].arm].beats.includes(REGIMENTS[foe].arm);
-
-/** Кого вид бьёт и кого боится в эпохе `era`. Боится и тех, кто сам против него силён: в таблице одна сторона бывает «ровно». */
+/** Кого вид бьёт и кого боится в эпохе `era`: в среднем в атаке и в обороне. Тяжёлая артиллерия — оружие обороны (Ч15), её судим только стоя. */
 export function duel(kind: RegimentKind, era: number): Duel<RegimentKind> {
-  const { beats, fears } = TABLE[REGIMENTS[kind].arm];
-  const at = (arms: readonly Arm[]): RegimentKind[] =>
-    // Устаревшего в эту эпоху почти не встретить — он в конце.
-    arms.flatMap((arm) => kindIn(arm, era) ?? []).sort((a, b) => Number(eraOf(a) < era) - Number(eraOf(b) < era));
+  const rows = LINE.flatMap((arm) => kindIn(arm, era) ?? []).filter((foe) => foe !== kind).map((foe) => {
+    const holds = 100 - chance(foe, kind);
+    return { foe, wins: REGIMENTS[kind].arm === 'heavyArtillery' ? holds : (chance(kind, foe) + holds) / 2 };
+  });
+  // Устаревшего в эту эпоху почти не встретить — он в конце.
+  const old = ({ foe }: { foe: RegimentKind }): number => Number(eraOf(foe) < era);
+  // Первым — самый грозный из побеждённых: на карточке видны трое.
+  const might = ({ foe }: { foe: RegimentKind }): number => REGIMENTS[foe].fire + REGIMENTS[foe].melee;
   return {
-    beats: at(beats).filter((foe) => wins(kind, foe)),
-    fears: at([...fears, ...LINE.filter((arm) => !fears.includes(arm))]).filter((foe) => (fears.includes(REGIMENTS[foe].arm) && !unarmed(foe)) || wins(foe, kind)),
+    beats: rows.filter((r) => r.wins >= STRONG).sort((a, b) => old(a) - old(b) || might(b) - might(a)).map((r) => r.foe),
+    fears: rows.filter((r) => r.wins <= WEAK).sort((a, b) => old(a) - old(b) || a.wins - b.wins).map((r) => r.foe),
   };
 }
 

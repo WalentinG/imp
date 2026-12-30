@@ -60,13 +60,13 @@ function regiments(seen: Game, me: PowerId): Recruit[] {
     const kind = of as RegimentKind;
     const face = armFace(kind);
     const at = eraFor(kind, era);
-    const { beats, fears } = duel(kind, at);
     const { lead, pals, with: text } = ARM_TEXT[face.id as Arm];
     const [strong, weak] = ARM_WHY[face.id as Arm][at - 1]!;
     return {
       ...face, tech, lead, line: { order: 'enlist', of }, note: noted(face, own.filter((r) => r.owner === me && r.kind === of).length),
-      up: { title: 'Силён против', mood: 'good', faces: beats.map(armFace), signs: [], text: strong },
-      down: { title: 'Слаб против', mood: 'bad', faces: fears.map(armFace), signs: [], text: weak },
+      // Бои считаются, только когда на род смотрят: на всю доску разом это полсекунды.
+      get up(): Side { return { title: 'Силён против', mood: 'good', faces: duel(kind, at).beats.map(armFace), signs: [], text: strong }; },
+      get down(): Side { return { title: 'Слаб против', mood: 'bad', faces: duel(kind, at).fears.map(armFace), signs: [], text: weak }; },
       pals: { title: 'С кем', ids: pals, text },
       growth: growth(kind, seen, me),
     };

@@ -42,12 +42,12 @@ export const SCENES = {
   storm: { wall: [232, 'whole'], ours: [['me', 48, 154, 84], ['me', 136, 154, 84]], foes: [['heavyArtillery', 330, 86, 54]], marks: [go([182, 118], [262, 52], -26)] },
   heights: { land: 'mountains', ours: [['me', 60, 100, 68], ['me', 120, 118, 72]], foes: [['lineInfantry', 268, 158, 78], ['lanceCavalry', 350, 158, 84]], marks: [foe(halt([236, 122], [168, 98], -8))] },
   volley: { ours: [['me', 60, 150, 84], ['me', 140, 156, 88]], foes: [['lineInfantry', 300, 154, 86], ['lineInfantry', 356, 150, 84]], marks: [fire([192, 86], [276, 90])] },
-  behind: { ours: [['me', 60, 146, 88], ['lightInfantry', 164, 156, 84]], foes: [['lineInfantry', 340, 152, 88]], marks: [fire([112, 74], [316, 84], -36), foe(go([304, 126], [228, 126]))] },
+  behind: { ours: [['me', 60, 146, 88], ['lineInfantry', 164, 156, 88]], foes: [['lineInfantry', 340, 152, 88]], marks: [fire([112, 74], [316, 84], -36), foe(go([304, 126], [228, 126]))] },
   hill: { land: 'hills', ours: [['me', 60, 92, 74], ['me', 130, 104, 74]], foes: [['lineInfantry', 300, 158, 78], ['lineInfantry', 350, 158, 78]], marks: [fire([178, 46], [286, 82], -14), foe(halt([272, 128], [206, 112]))] },
   lob: { wall: [226, 'yard'], ours: [['me', 50, 154, 82], ['me', 130, 154, 82]], foes: [['heavyInfantry', 345, 156, 74]], marks: [shot([164, 84], [342, 74], -80)] },
   bowmen: { ours: [['me', 50, 148, 82], ['lineInfantry', 152, 156, 92], ['lineInfantry', 200, 152, 90]], foes: [['lineInfantry', 348, 154, 88]], marks: [shot([88, 78], [330, 58], -46), foe(halt([318, 120], [240, 120]))] },
   ridden: { ours: [['me', 70, 154, 88]], foes: [['lightCavalry', 300, 154, 96]], marks: [foe(go([244, 104], [128, 104], -16))] },
-  woodBows: { land: 'forest', ours: [['me', 70, 154, 80], ['me', 150, 146, 72]], foes: [['lineInfantry', 345, 154, 86]], marks: [{ how: 'spent', from: [192, 106], to: [272, 106] }] },
+  plate: { ours: [['me', 60, 150, 82], ['me', 135, 156, 86]], foes: [['lineInfantry', 296, 154, 88], ['lineInfantry', 350, 150, 86]], marks: [{ how: 'spent', from: [180, 84], to: [262, 84], bend: -14 }] },
   shotAndSabre: { ours: [['me', 90, 154, 98]], foes: [['heavyInfantry', 325, 154, 88]], marks: [fire([150, 80], [274, 80], -14), go([150, 122], [270, 122])] },
   cuirass: { ours: [['me', 105, 154, 98]], foes: [['lightCavalry', 300, 154, 92]], marks: [go([164, 96], [240, 96]), foe(halt([240, 124], [174, 124]))] },
   raid: { ours: [['lineInfantry', 130, 156, 76], ['me', 52, 112, 76]], foes: [['lineInfantry', 206, 156, 76], ['heavyArtillery', 340, 140, 66]], marks: [go([98, 56], [326, 66], -38), go([152, 132], [184, 132])] },
@@ -60,8 +60,8 @@ export const SCENES = {
   sabres: { ours: [['me', 75, 152, 80]], foes: [['lightCavalry', 310, 154, 94]], marks: [foe(go([256, 100], [134, 100], -20))] },
   breach: { wall: [226, 'broken'], ours: [['me', 56, 156, 76], ['lineInfantry', 146, 158, 76], ['lanceCavalry', 200, 158, 80]], foes: [['heavyArtillery', 356, 86, 50]], marks: [fire([106, 112], [304, 92], -66), go([242, 116], [310, 122], -8)] },
   hold: { wall: [0, 'ours'], ours: [['me', 82, 86, 62]], foes: [['lineInfantry', 300, 156, 84], ['lineInfantry', 354, 152, 82]], marks: [fire([130, 48], [292, 60], -26), foe(halt([262, 118], [186, 118]))] },
-  /** Для «Как брать форт»: форт с пушкой, пустой и с полками. */
-  fortEmpty: { wall: [70, 'whole'], ours: [], foes: [['heavyArtillery', 235, 86, 66]], marks: [] },
-  fortHeld: { wall: [70, 'whole'], ours: [], foes: [['lineInfantry', 118, 86, 76], ['heavyArtillery', 235, 86, 66], ['lineInfantry', 340, 86, 76]], marks: [] },
+  /** Для главы «Форт»: малый с двумя полками и большой с тремя. */
+  fortSmall: { wall: [70, 'whole'], ours: [], foes: [['lineInfantry', 118, 86, 76], ['heavyArtillery', 235, 86, 66], ['lineInfantry', 340, 86, 76]], marks: [] },
+  fortBig: { wall: [10, 'whole'], ours: [], foes: [['lineInfantry', 46, 86, 76], ['heavyArtillery', 128, 86, 66], ['lineInfantry', 210, 86, 76], ['heavyArtillery', 292, 86, 66], ['lineInfantry', 366, 86, 76]], marks: [] },
 } as const satisfies Readonly<Record<string, Scene>>;
 export type SceneName = keyof typeof SCENES;
