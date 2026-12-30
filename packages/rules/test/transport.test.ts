@@ -174,3 +174,12 @@ test('Щ34: бронь говорит, из какого порта какой �
   const tight = cargo([first, second], 3, []);
   assert.deepEqual(tight, { first: { fish: 2 }, second: { fish: 1 } });
 });
+
+test('П13: столица сама даёт зерно по суше, трюмов не занимая; без настройки — ничего', () => {
+  const game = solo();
+  const { settings } = game.state;
+  const fed: Game = { ...game, state: { ...game.state, settings: { ...settings, modules: { ...settings.modules, transport: { homeGrain: 2 } } } } };
+  const [was, now] = [shipped(game), shipped(fed)];
+  assert.equal(now.byLand.grain, was.byLand.grain! + 2);
+  assert.equal(now.holdsUsed, was.holdsUsed);
+});

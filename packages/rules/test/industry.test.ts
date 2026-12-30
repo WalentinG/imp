@@ -1,4 +1,4 @@
-// Промышленность: правила Р1–Р8, Л1–Л11, Е1–Е13, Д2, Д4, Х1–Х4 свода, по одному тесту на правило.
+// Промышленность: правила Р1–Р8, Л1–Л11, Е1–Е12, Д2, Д4, Х1–Х4 свода, по одному тесту на правило.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { RECIPES, RECIPE_IDS, type Bundle, type Good, type TechId } from '../src/content/index.ts';
@@ -239,12 +239,6 @@ test('Е11: еда хранится на складе без срока и бе�
   let game = staff(open({ grain: 1000 }), {});
   for (let i = 0; i < 10; i++) game = turn(game);
   assert.equal(shelf(game).grain, 1000 + 2 * 10);
-});
-
-test('Е13: области кормят по одному рабочему, лишняя область еды не даёт; без настройки едят все', () => {
-  assert.deepEqual(feed(crews(4), {}, { grain: 9 }, 3).eaten, { grain: 1 });
-  assert.deepEqual([feed(crews(4), {}, {}, 3).died, feed(crews(4), {}, {}, 9).died, feed(crews(4), {}, {}).died], [1, 0, 4]);
-  assert.deepEqual(feed(crews(2), {}, { grain: 9 }, 9).eaten, {});
 });
 
 test('Е12: гражданские отряды не едят', () => {

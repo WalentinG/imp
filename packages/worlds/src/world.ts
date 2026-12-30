@@ -33,6 +33,9 @@ export interface WorldReport {
 /** Ь25: столько номеров подряд пробуется, прежде чем сдаться. */
 const TRIES = 50;
 
+/** П13: зерно столицы за ход — с шестью едами кольца (Ь14) кормит четверых крестьян, две каракки и два полка основы (Ь37). */
+const HOME_GRAIN = 2;
+
 /** Ь5, Ь51: спрос малой страны и племени, как на картах тестов правил. */
 const BUYS: Minor['buys'] = { cloth: 1, lumber: 1, paper: 1, bronze: 1, castIron: 1 };
 
@@ -92,5 +95,5 @@ function optionsOf({ nations, west }: Draft, more: Readonly<Record<string, objec
     Object.fromEntries(nations.filter((n) => n.power === power).map(({ name, numbers }) => [name, { provinces: numbers }]));
   const tribes = Object.fromEntries(west.tribes.map(({ name, numbers }) => [name, { provinces: numbers }]));
   const minors: Minor[] = [...Object.keys(MINORS), ...Object.keys(tribes)].map((id) => ({ id, buys: BUYS }));
-  return { powers: Object.keys(POWERS), modules: { industry: { foraging: true }, politics: { powers: owned(true), minors: owned(false), tribes }, trade: { minors }, ...more, stock: { ...baseStart.stock, ...more.stock }, army: { ...baseStart.army, ...more.army } } };
+  return { powers: Object.keys(POWERS), modules: { transport: { homeGrain: HOME_GRAIN }, politics: { powers: owned(true), minors: owned(false), tribes }, trade: { minors }, ...more, stock: { ...baseStart.stock, ...more.stock }, army: { ...baseStart.army, ...more.army } } };
 }

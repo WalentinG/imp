@@ -4,7 +4,7 @@ import { FOODS, isRich, type Good } from '@imp/rules/content';
 import { lotOf, yieldOf } from '@imp/rules/modules/civilians';
 import { holdsOf } from '@imp/rules/modules/navy';
 import { capitalOf, tribesOnMap } from '@imp/rules/modules/politics';
-import { ways, waysIn } from '@imp/rules/modules/transport';
+import { homeGrain, ways, waysIn } from '@imp/rules/modules/transport';
 import { civ, minorsOf, nav, pol, tec } from '../first/parts.ts';
 
 const isFood = (good: Good): boolean => (FOODS as readonly Good[]).includes(good);
@@ -32,7 +32,7 @@ export function cargo(game: Game, power: PowerId): Partial<Record<Good, number>>
 /** Столько единиц каждой еды возят трюмы, когда её не хватает. */
 export const SHIPPED = 6;
 
-/** Приход еды за ход: по суше, рыба у столицы (К7) и до `SHIPPED` единиц каждой еды по воде. */
+/** Приход еды за ход: по суше, рыба (К7) и зерно (П13) столицы и до `SHIPPED` единиц каждой еды по воде. */
 export function foodIncome(game: Game, power: PowerId): number {
   const { board } = game;
   const capital = board.cells[capitalOf(pol(game), power)]!;
@@ -40,7 +40,7 @@ export function foodIncome(game: Game, power: PowerId): number {
   const dry = [...ways(board, pol(game), civ(game), tec(game), power)].reduce((sum, [cell, { land }]) => {
     const made = yieldOf(board, civ(game), cell);
     return made && isFood(made.good) ? sum + Math.min(made.amount, land) : sum;
-  }, fish);
+  }, fish + homeGrain(game.state.settings));
   const wet = cargo(game, power);
   return dry + Math.min(holdsOf(nav(game), power), FOODS.reduce((sum, food) => sum + Math.min(SHIPPED, wet[food] ?? 0), 0));
 }

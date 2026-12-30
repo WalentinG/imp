@@ -31,7 +31,7 @@ test('Ь27: две выборки — ровные миры до 10% и пере
   for (const world of [even, skewed]) {
     const game = seatedAt(world, SIX);
     const { stock } = modules(game);
-    assert.deepEqual(Object.keys(game.state.settings.modules).sort(), ['army', 'politics', 'stock', 'trade']);
+    assert.deepEqual(Object.keys(game.state.settings.modules).sort(), ['army', 'politics', 'stock', 'trade', 'transport']);
     for (const power of SIX) assert.deepEqual([stock[power], regiments(game, power)], [stock.england, ['pikemen', 'bowmen']]);
     assert.equal((stock.england as { money: number }).money, START_STOCK.money);
   }

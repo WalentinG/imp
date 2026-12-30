@@ -51,10 +51,10 @@ type Start = { readonly start?: object };
 /** Ь28: партия, где на месте i сидит `seats[i]`. Список держав, местность, руда и номер партии прежние, старт у всех равный — основа Ь37 без доплаты Ь26;
  *  наборы Ь38 — только с `kits`; пробный склад `--try stock` — у всех. */
 export function seatedAt({ grid, options, seed }: World, seats: readonly PowerId[], kits = false): Game {
-  const { politics, trade, stock, army } = options.modules as { politics: { powers: Powers }; trade: unknown; stock?: Start; army?: Start };
+  const { politics, trade, transport, stock, army } = options.modules as { politics: { powers: Powers }; trade: unknown; transport?: object; stock?: Start; army?: Start };
   const given: Record<string, object> = kits ? kitExtras({}) : {};
   const powers = Object.fromEntries(seats.map((power, place) => [power, politics.powers[SIX[place]!]]));
-  return createGame(grid, { ...options, powers: SIX, modules: { trade, ...given, stock: { ...given.stock, start: { ...(stock?.start ?? START_STOCK), ...trialStock } }, army: { ...given.army, ...(army?.start && { start: army.start }) }, politics: { ...politics, powers } } }, seed);
+  return createGame(grid, { ...options, powers: SIX, modules: { trade, ...(transport && { transport }), ...given, stock: { ...given.stock, start: { ...(stock?.start ?? START_STOCK), ...trialStock } }, army: { ...given.army, ...(army?.start && { start: army.start }) }, politics: { ...politics, powers } } }, seed);
 }
 
 /** Партия игрока: мир идёт в `createGame` без правки, как в `begin` экрана; уровень обычный — форы нет. Склад меняет только проба `--try stock`: она ложится на общую основу. */

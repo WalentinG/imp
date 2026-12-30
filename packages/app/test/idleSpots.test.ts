@@ -103,7 +103,7 @@ test('Трюмы: пустые при ждущем грузе видны в пи
 
 test('Потери: еды нет — голодают, запаса на один ход — кончается, вдоволь — молчим', () => {
   const now = start();
-  // Рабочих кормят области (Е13), поэтому запас тает только у большого войска.
+  // Столица кормит стартовых едоков (П13), поэтому запас тает только у большого войска.
   const army = now.game.state.modules[ARMY] as ArmyState;
   const own = army.regiments.find((r) => r.owner === now.me)!;
   const p = having(now, ARMY, { ...army, regiments: [...army.regiments, ...Array.from({ length: 20 }, (_, i) => ({ ...own, id: `${own.id}-${i}` }))] });

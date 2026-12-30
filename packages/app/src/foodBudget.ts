@@ -4,8 +4,7 @@
 import type { Game, GameEvent, PowerId } from '@imp/rules';
 import { FOODS, WORKER_LEVELS, type Good } from '@imp/rules/content';
 import { ARMY, type ArmyState } from '@imp/rules/modules/army';
-import { fedByLand, take, type Tally } from '@imp/rules/modules/industry';
-import { POLITICS, type PoliticsState } from '@imp/rules/modules/politics';
+import { take, type Tally } from '@imp/rules/modules/industry';
 import { NAVY, type NavyState } from '@imp/rules/modules/navy';
 import type { Draft } from './draft.ts';
 import { shelfOf } from './economyNeeds.ts';
@@ -28,7 +27,7 @@ export interface FoodRow {
 
 export interface FoodBudget {
   readonly rows: readonly FoodRow[];
-  /** Едоки сейчас: по одной еде за ход каждый. Гражданские не едят (Е12), рабочих, которых кормят области (Е13), здесь нет. */
+  /** Едоки сейчас: по одной еде за ход каждый. Гражданские не едят (Е12). */
   readonly mouths: Readonly<Record<Eater, number>>;
   readonly coming: number;
   readonly eaten: number;
@@ -56,15 +55,11 @@ export interface FoodPast {
 const total = (tally: Tally): number => FOODS.reduce((n, good) => n + (tally[good] ?? 0), 0);
 const sum = (all: Readonly<Record<Eater, number>>): number => EATERS.reduce((n, who) => n + all[who], 0);
 
-/** Скольких рабочих кормят области державы (Е13). */
-export const landFed = (seen: Game, me: PowerId): number =>
-  Math.min(fedByLand(seen.state.settings, seen.state.modules[POLITICS] as PoliticsState, me), WORKER_LEVELS.reduce((n, level) => n + industry(seen).workers[me]![level].total, 0));
-
-/** Сколько едоков у державы сейчас, кроме тех, кого кормят области. */
+/** Сколько едоков у державы сейчас. */
 export function mouthsOf(seen: Game, me: PowerId): Record<Eater, number> {
   const workers = industry(seen).workers[me]!;
   return {
-    workers: WORKER_LEVELS.reduce((n, level) => n + workers[level].total, 0) - landFed(seen, me),
+    workers: WORKER_LEVELS.reduce((n, level) => n + workers[level].total, 0),
     ships: (seen.state.modules[NAVY] as NavyState).ships.filter((s) => s.owner === me).length,
     regiments: (seen.state.modules[ARMY] as ArmyState).regiments.filter((r) => r.owner === me).length,
   };

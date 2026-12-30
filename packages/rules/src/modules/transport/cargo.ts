@@ -1,4 +1,4 @@
-// Груз державы за ход: что выработали клетки и города, каким путём оно едет и что влезло в трюмы (П5–П10, К7, Ж11–Ж14, Й36, Щ14).
+// Груз державы за ход: что выработали клетки и города, каким путём оно едет и что влезло в трюмы (П5–П10, П13, К7, Ж11–Ж14, Й36, Щ14).
 
 import type { DeepReadonly, PowerId } from '../../core/index.ts';
 import type { Board, CellId, ProvinceId } from '../../board/index.ts';
@@ -7,7 +7,7 @@ import type { Settings } from '../../engine/index.ts';
 import { yieldOf, type CiviliansState } from '../civilians/api.ts';
 import { capitalOf, type PoliticsState } from '../politics/api.ts';
 import type { TechnologyState } from '../technology/api.ts';
-import { portsOf, ways, type PortCargo, type Shipment } from './api.ts';
+import { homeGrain, portsOf, ways, type PortCargo, type Shipment } from './api.ts';
 import { hoards } from './riches.ts';
 import { townGoods } from './towns.ts';
 
@@ -104,6 +104,7 @@ export function ship(board: Board, settings: Settings, politics: DeepReadonly<Po
     queue(roads.get(goods.town)!.port, goods.good, goods.wet);
     put(lost, goods.good, goods.lost);
   }
+  put(byLand, 'grain', homeGrain(settings)); // П13
   // К7: море и клетка с рекой дают по 1 рыбе каждому порту рядом.
   const capital = capitalOf(politics, power);
   const ports = portsOf(board, politics, land, power);

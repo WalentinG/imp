@@ -15,6 +15,14 @@ export type { Load } from './cargo.ts';
 
 export const TRANSPORT = 'transport';
 
+export interface TransportSettings {
+  /** П13: сколько зерна за ход столица даёт своей державе сама, без клеток и трюмов. */
+  readonly homeGrain?: number;
+}
+
+/** П13: зерно предместий столицы за ход; без настройки — 0. */
+export const homeGrain = (settings: Settings): number => (settings.modules[TRANSPORT] as TransportSettings | undefined)?.homeGrain ?? 0;
+
 export interface TransportState {
   /** П9: как игрок делит трюмы между товарами; null — делит движок поровну. */
   split: Record<PowerId, Bundle | null>;

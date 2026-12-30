@@ -6,7 +6,7 @@ import { INDUSTRY, type IndustryState } from '@imp/rules/modules/industry';
 import { STOCK, type StockState } from '@imp/rules/modules/stock';
 import { seenOf } from '../src/draft.ts';
 import { industry } from '../src/economyOrders.ts';
-import { foodBudget, foodPast, landFed, mouthsOf } from '../src/foodBudget.ts';
+import { foodBudget, foodPast, mouthsOf } from '../src/foodBudget.ts';
 import { luxuryOf } from '../src/luxury.ts';
 import { begin } from '../src/party.ts';
 import { findWorld } from './world.ts';
@@ -21,9 +21,7 @@ test('Е1, Щ6, Ш7: едят рабочие, корабли и полки — �
   const seen = seenOf(party);
   const budget = foodBudget(seen, [], party.me);
   const mouths = mouthsOf(seen, party.me);
-  // Е13: сколько областей, стольких рабочих кормит сама земля.
-  assert.equal(mouths.workers + landFed(seen, party.me), WORKER_LEVELS.reduce((n, level) => n + industry(seen).workers[party.me]![level].total, 0));
-  assert.ok(landFed(seen, party.me) > 0);
+  assert.ok(mouths.workers > 0);
   assert.equal(budget.eaten, mouths.workers + mouths.ships + mouths.regiments - budget.hungry.workers - budget.hungry.ships - budget.hungry.regiments);
   assert.equal(budget.net, budget.coming - (mouths.workers + mouths.ships + mouths.regiments));
   const after = resolveTurn(party.game, []);

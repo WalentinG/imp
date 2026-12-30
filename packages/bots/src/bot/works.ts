@@ -4,6 +4,7 @@ import { FOODS, FORT_WORK, LEVEL_WORK, PORT_WORK, roadWork, type Bundle, type Go
 import { fortOf, levelOf, unitAt, yieldOf, type Unit } from '@imp/rules/modules/civilians';
 import { capitalOf, cellsOf } from '@imp/rules/modules/politics';
 import { levelCap, recipeOpen } from '@imp/rules/modules/technology';
+import { homeGrain } from '@imp/rules/modules/transport';
 import { fortify } from './forts.ts';
 import { affords, civ, islander, linksOf, pol, shelf, spend, tec } from './parts.ts';
 import { foodAfloat } from './haul.ts';
@@ -15,7 +16,7 @@ const isFood = (good: Good): boolean => (FOODS as readonly Good[]).includes(good
 const idle = (game: Game, id: string): Unit | undefined => (civ(game).works.some((w) => w.unit === id) ? undefined : civ(game).units.find((u) => u.id === id));
 const spot = (game: Game, cell: number): { x: number; y: number } => ({ x: game.board.cells[cell]!.x, y: game.board.cells[cell]!.y });
 
-/** Приход еды за ход: поля с учётом перевозки, рыба у столицы (К7) и то, что привезут трюмы. */
+/** Приход еды за ход: поля с учётом перевозки, рыба (К7) и зерно (П13) столицы и то, что привезут трюмы. */
 export function foodIncome(game: Game, power: PowerId): number {
   const { board } = game;
   const capital = board.cells[capitalOf(pol(game), power)]!;
@@ -23,7 +24,7 @@ export function foodIncome(game: Game, power: PowerId): number {
   return foodAfloat(game, power) + [...linksOf(game, power)].reduce((sum, [cell, { land }]) => {
     const made = yieldOf(board, civ(game), cell);
     return made && isFood(made.good) ? sum + Math.min(made.amount, land) : sum;
-  }, fish);
+  }, fish + homeGrain(game.state.settings));
 }
 
 /** Сколько чугуна держать на железо, пока своего нет: без чугуна не построить ничего, и купить его почти не у кого. */

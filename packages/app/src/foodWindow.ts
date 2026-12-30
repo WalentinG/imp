@@ -10,7 +10,7 @@ import { figure } from './economyParts.ts';
 import { industry } from './economyOrders.ts';
 import type { Party } from './party.ts';
 import { flagImg } from './signView.ts';
-import { EATERS, foodBudget, landFed } from './foodBudget.ts';
+import { EATERS, foodBudget } from './foodBudget.ts';
 import { word } from './words.ts';
 
 interface Eater { readonly group: ArtGroup; readonly kind: string; readonly n: number }
@@ -60,7 +60,6 @@ export function foodWindow(party: Party): HTMLElement {
     const { luxury } = WORKERS[eater.kind as (typeof WORKER_LEVELS)[number]];
     return luxury ? [row([eater], [luxury], dash())] : [];
   });
-  const free = landFed(seen, me);
   const { rows, hungry } = foodBudget(seen, party.draft, me);
   const starving = EATERS.reduce((n, eater) => n + hungry[eater], 0);
   const close = (): void => root.remove();
@@ -69,7 +68,6 @@ export function foodWindow(party: Party): HTMLElement {
     arms(me), el('h3', { textContent: 'Роспись довольствия' }), el('p', { className: 'f-note', textContent: 'кто при дворе и в войске что ест' }), shut,
     row([...workers, ...tally('ships', (seen.state.modules[NAVY] as NavyState).ships.filter(mine)), ...tally('regiments', (seen.state.modules[ARMY] as ArmyState).regiments.filter(mine))], FOODS, brace(), rows.map(({ stock, left }) => left - stock)),
     starving > 0 && el('p', { className: 'f-land less', textContent: `Останутся без еды: ${starving}` }),
-    free > 0 && el('p', { className: 'f-land', textContent: `Области сами кормят рабочих: ${free}` }),
     fine.length > 0 && el('div', { className: 'f-fine' }, ...fine),
     el('div', { className: 'f-sign' }, el('span', { textContent: 'Управляющий двора' }), flourish()));
   const root = el('div', { className: 'tree-veil', onclick: (event: MouseEvent) => event.target === root && close() }, sheet);

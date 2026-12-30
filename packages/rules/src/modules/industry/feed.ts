@@ -1,24 +1,21 @@
-// Еда и роскошь рабочих одной державы за ход (Е1–Е10, Е13): что есть → кто поел и что съедено.
+// Еда и роскошь рабочих одной державы за ход (Е1–Е10): что есть → кто поел и что съедено.
 
 import { FOODS, LUXURIES, WORKERS, WORKER_LEVELS, type Bundle, type WorkerLevel } from '../../content/index.ts';
 import type { DeepReadonly } from '../../core/index.ts';
 import { take, type Workers } from './api.ts';
 import { sum, type Tally } from './bundle.ts';
 
-/** `local` — скольких кормят сами области (Е13). */
-export function feed(before: DeepReadonly<Workers>, brought: Bundle, shelf: Bundle, local = 0): { workers: Workers; eaten: Tally; died: number } {
+export function feed(before: DeepReadonly<Workers>, brought: Bundle, shelf: Bundle): { workers: Workers; eaten: Tally; died: number } {
   const workers = structuredClone(before) as Workers;
   const eaten: Tally = {};
   const top = [...WORKER_LEVELS].reverse(); // Е4, Е9: начиная с мастеров
 
   // Е3–Е5: сначала привезённое, потом запас; кому не досталось, умирает.
   const [fresh, stored] = [{ ...brought }, { ...shelf }];
-  let [died, free] = [0, local];
+  let died = 0;
   for (const level of top) {
     const { total } = workers[level];
-    const own = Math.min(free, total);
-    free -= own;
-    const first = own + take(fresh, FOODS, total - own, eaten);
+    const first = take(fresh, FOODS, total, eaten);
     const fed = first + take(stored, FOODS, total - first, eaten);
     died += total - fed;
     workers[level] = { total: fed, sick: 0 };
