@@ -30,7 +30,7 @@
 .lo-shut{position:absolute;right:4px;top:4px;z-index:1;width:44px;height:44px;padding:0}
 .is-ph .lore{place-items:start center}
 .is-ph .lo-sheet{width:380px;height:calc(var(--tall) - 84px);margin:14px 0 0;padding:4px 6px 0;border-width:18px;border-image-width:26px}
-.is-ph .lo-head h2{margin:0 34px;font-size:26px;letter-spacing:0}.is-ph .lo-head p:not([hidden]){font-size:15px}
+.is-ph .lo-head h2{margin:0 34px;font-size:26px;letter-spacing:0}.is-ph .lo-head p:not([hidden]){font-size:15px;line-height:1.15;white-space:normal;text-wrap:balance}
 .is-ph .lo-body{grid-template-columns:minmax(0,1fr);gap:16px;align-content:start;padding:4px 0 34px;-webkit-mask:linear-gradient(#000 calc(100% - 34px),transparent);mask:linear-gradient(#000 calc(100% - 34px),transparent);scrollbar-width:none}
 .is-ph .lo-deed h3{font-size:21px}.is-ph .lo-deed p{font-size:17px}
 .is-ph .lore .lo-deed:last-child:nth-child(odd){width:100%}

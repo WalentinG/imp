@@ -19,7 +19,7 @@ export const ARM_TEXT: Readonly<Record<Arm, Role<Arm>>> = {
   heavyCavalry: { lead: 'Решает бой вблизи сильным ударом.', pals: ['lightInfantry', 'lineInfantry'], with: 'Пехота примет залп, конница добьёт.' },
   lanceCavalry: { lead: 'Таранит с разгона, но стрелять не умеет.', pals: ['lightInfantry', 'heavyInfantry'], with: 'Пехота займёт строй, конница прорвётся к пушкам.' },
   lightCavalry: { lead: 'Самые быстрые: армия с ними нападает раньше.', pals: ['heavyInfantry', 'lightInfantry'], with: 'Пехота займёт строй, конница зайдёт в тыл.' },
-  lightArtillery: { lead: 'Лучшая пушка для атаки: бьёт на ходу и ломает форт.', pals: ['lineInfantry', 'heavyInfantry'], with: 'Пушка сбивает орудия форта, пехота идёт на стену.' },
+  lightArtillery: { lead: 'Лучшая пушка для атаки: бьёт на ходу и ломает форт.', pals: ['lineInfantry', 'heavyInfantry'], with: 'Пушка сбивает орудие форта, пехота входит в дыру.' },
   heavyArtillery: { lead: 'Её место в обороне: там она бьёт сильнее всех.', pals: ['lightInfantry', 'lineInfantry'], with: 'Держат строй, пока она стреляет.' },
 };
 

@@ -1,35 +1,34 @@
-// Глава летописи «Форт», кем его брать: составы войска по местам фигурами полков. Счёт — siegeRank.ts, вид — siege.css.
+// Глава летописи «Форт»: сколько орудий и полков нужно на форт каждого уровня. Счёт — siegeRank.ts, вид — siege.css.
+import type { Arm, RegimentKind } from '@imp/rules/content';
 import { el } from './dom.ts';
 import { figure } from './economyParts.ts';
-import type { RegimentKind } from '@imp/rules/content';
 import { picture } from './lorePicture.ts';
 import { SCENES } from './loreScenes.ts';
-import { PLANS, RIDERS, brokenWord, chanceWord, siegeRank, tryPlan, type Hired, type Place, type Plan, type Storm } from './siegeRank.ts';
+import { LEVELS, PLANS, siegeRank, type Answer, type Hired, type Men, type Place } from './siegeRank.ts';
 
-const ROMAN = ['I', 'II', 'III', 'IV', 'V'];
-const [SMALL, BIG] = ['Малый, два полка', 'Большой, три полка'];
-
-const army = ({ men }: Plan, kindOf: (arm: Plan['men'][number][0]) => RegimentKind): HTMLElement =>
-  el('div', { className: 'sg-men', ariaHidden: 'true' }, ...men.flatMap(([arm, n]) => Array.from({ length: n }, () => figure('regiments', kindOf(arm)))));
-
-const verdict = (title: string, storm: Storm): HTMLElement =>
-  el('p', { className: storm.chance >= 65 ? 'sg-good' : storm.chance >= 35 ? '' : 'sg-bad' }, el('small', { textContent: title }), el('b', { textContent: chanceWord(storm) }), el('span', { textContent: brokenWord(storm) }));
+const ROMAN = ['I', 'II', 'III'];
+const WORD = { siege: 'осадой', never: 'не взять' } as const;
 
 /** `spare` — вид закрытого рода и наука, что его откроет. */
-export function siegePage(hired: Hired, spare: (arm: Plan['men'][number][0]) => { of: RegimentKind; tech: string | null }): HTMLElement[] {
-  const own = (arm: Plan['men'][number][0]): RegimentKind => hired(arm) ?? spare(arm).of;
-  const row = (place: Place, i: number): HTMLElement =>
-    el('li', {}, el('h3', {}, el('b', { textContent: `${ROMAN[i]}.` }), ` ${place.name}`), army(place, own), verdict(SMALL, place.small), verdict(BIG, place.big));
-  const closed = PLANS.flatMap((plan) => {
-    const shut = plan.men.find(([arm]) => !hired(arm));
-    return shut ? [el('li', { className: 'sg-shut' }, el('h3', { textContent: plan.name }), army(plan, own), el('p', { className: 'sg-wide', textContent: `Откроет «${spare(shut[0]).tech}»` }))] : [];
+export function siegePage(hired: Hired, spare: (arm: Arm) => { of: RegimentKind; tech: string | null }): HTMLElement[] {
+  const face = (arm: Arm): HTMLElement => figure('regiments', hired(arm) ?? spare(arm).of);
+  const count = (men: Men): HTMLElement => el('b', { className: 'sg-men' }, ...men.map(([arm, n]) => el('span', {}, face(arm), String(n))));
+  const small = (a: Answer): string => (typeof a === 'string' ? WORD[a] : a.men.map(([, n]) => n).join(' и '));
+  const cell = ({ empty, held }: Place['forts'][number], i: number): HTMLElement =>
+    el('div', { className: empty === 'never' ? 'sg-bad' : '' }, el('small', { className: 'sg-level', textContent: `Форт ${ROMAN[i]}` }),
+      typeof empty === 'string' ? el('b', { textContent: WORD[empty] }) : count(empty.men),
+      empty !== 'never' && el('small', { textContent: `с гарнизоном ${small(held)}` }));
+  const rank = siegeRank(hired);
+  const closed = PLANS.flatMap(({ name, arms }) => {
+    const shut = arms.find((arm) => !hired(arm));
+    return shut ? [el('li', { className: 'sg-shut' }, el('h3', {}, ...arms.map(face), el('span', { textContent: name })), el('p', { textContent: `Откроет «${spare(shut).tech}»` }))] : [];
   });
-  const riders = tryPlan(RIDERS, hired);
-  const line = own('lineInfantry');
+  const slow = rank.some(({ forts }) => forts.some(({ empty, held }) => empty === 'siege' || held === 'siege'));
   return [
-    el('div', { className: 'sg-head', ariaHidden: 'true' }, el('div', {}, picture(line, SCENES.fortSmall), el('b', { textContent: SMALL })), el('div', {}, picture(line, SCENES.fortBig), el('b', { textContent: BIG }))),
-    el('ol', {}, ...siegeRank(hired).map(row), ...closed,
-      // Конница с ружьями когда-нибудь и возьмёт — тогда строка врать не станет.
-      riders && Math.max(riders.small.chance, riders.big.chance) < 5 && el('li', { className: 'sg-riders' }, el('h3', { textContent: RIDERS.name }), army(RIDERS, own), el('p', { className: 'sg-wide sg-bad', textContent: 'Стен не берёт, пока нет пролома' }))),
+    el('div', { className: 'sg-head', ariaHidden: 'true' }, ...LEVELS.map((level, i) => el('div', {}, picture(hired('lineInfantry') ?? spare('lineInfantry').of, SCENES[`fort${level}`]), el('b', { textContent: `Форт ${ROMAN[i]}` })))),
+    el('ol', {}, ...rank.map(({ plan, forts }) => el('li', {}, el('h3', {}, ...plan.arms.map(face), el('span', { textContent: plan.name })), ...forts.map(cell))), ...closed),
+    el('div', { className: 'sg-notes' },
+      el('p', {}, el('b', { textContent: 'На каждую пушку форта — своё орудие, а перед ним полки. ' }), 'Сбитая пушка рушит стену под собой: в дыру и входят.'),
+      slow && el('p', {}, el('b', { textContent: 'Осадой — в несколько ходов. ' }), 'Десять полков с пушками сбивают форту уровень, даже если их отбили.')),
   ];
 }

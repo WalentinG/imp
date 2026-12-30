@@ -1,63 +1,75 @@
-// «Как брать форт»: составы войска от лучшего к худшему — боем движка, из полков, которые игрок уже нанимает. DOM нет.
-import type { Arm, RegimentKind } from '@imp/rules/content';
-import { isBroken, type Fighter } from '@imp/rules/modules/army';
+// «Как брать форт»: наименьшее войско на форт каждого уровня — боем движка, из полков, которые игрок уже нанимает. DOM нет.
+import { BATTLE_LIMIT, type Arm, type RegimentKind } from '@imp/rules/content';
+import { battle, type Fighter } from '@imp/rules/modules/army';
+import { eraOf } from './economyKinds.ts';
+import { GUNS_AT } from './loreSquads.ts';
 import { oddsOf } from './odds.ts';
 
 /** Новейший вид рода, который игрок нанимает; род ещё закрыт — `null`. */
 export type Hired = (arm: Arm) => RegimentKind | null;
-
-/** Чем кончается штурм: сколько боёв из ста взяли и сколько своих разбито в среднем. */
-export interface Storm {
-  readonly chance: number;
-  readonly broken: number;
-}
+/** Роды и сколько полков: сзади вперёд. */
+export type Men = readonly (readonly [Arm, number])[];
 export interface Plan {
   readonly name: string;
-  /** Роды и сколько полков: сзади вперёд. */
-  readonly men: readonly (readonly [Arm, number])[];
+  /** Кого показать, пока род закрыт или форт не взять. */
+  readonly arms: readonly Arm[];
+  /** Составы на пробу, от малого к большому; `level` — уровень форта. */
+  tries(level: number): readonly Men[];
 }
-export interface Place extends Plan {
-  /** Против малого и большого форта (`FORTS`). */
-  readonly small: Storm;
-  readonly big: Storm;
+/** Чем кончится: хватит такого войска, не взять, но десять полков собьют уровень, — или никак. */
+export type Answer = { readonly men: Men } | 'siege' | 'never';
+export interface Place {
+  readonly plan: Plan;
+  /** По уровням 1–3: пустой форт и он же с двумя полками линейной пехоты. */
+  readonly forts: readonly { readonly empty: Answer; readonly held: Answer }[];
 }
 
-/** Форты, на которых меряем: уровень и полки линейной пехоты внутри. Малый берут почти все, большой — уже немногие: на нём и видно, кто лучше. */
-export const FORTS = { small: { level: 1, guard: 2 }, big: { level: 2, guard: 3 } } as const;
-/** Во всех составах полков поровну, иначе сравнивать нечего. */
-export const TROOPS = 6;
-export const PLANS: readonly Plan[] = [
-  { name: 'Лёгкие пушки и пехота', men: [['lightArtillery', 2], ['lineInfantry', 4]] },
-  { name: 'Тяжёлые пушки и пехота', men: [['heavyArtillery', 2], ['lineInfantry', 4]] },
-  { name: 'Одна пехота на штурм', men: [['lineInfantry', TROOPS]] },
-  { name: 'Одни стрелки', men: [['heavyInfantry', TROOPS]] },
-  { name: 'Лучники и пехота', men: [['archers', 2], ['lineInfantry', 4]] },
-];
-export const RIDERS: Plan = { name: 'Одна конница', men: [['lanceCavalry', TROOPS]] };
-
+export const LEVELS = [1, 2, 3] as const;
+/** Полков в форте с гарнизоном. */
+export const GUARD = 2;
+/** Войско годится, если берёт форт хотя бы в стольких боях из ста. */
+export const SURE = 80;
 const TRIES = 60;
-const troops = (men: Plan['men'], hired: Hired, side: string): Fighter[] =>
+/** Перед орудиями — хотя бы два полка. */
+const SCREEN = 2;
+const upTo = (from: number, to: number): number[] => Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i);
+
+/** На каждую пушку форта — своё орудие, не меньше: одно на две сходит с рук, пока ему везёт. */
+const withGuns = (name: string, gun: Arm): Plan => ({
+  name, arms: [gun, 'lineInfantry'],
+  tries: (level) => upTo(level + SCREEN, BATTLE_LIMIT).flatMap((all) => upTo(level, Math.min(BATTLE_LIMIT / 2, all - SCREEN)).map((guns): Men => [[gun, guns], ['lineInfantry', all - guns]])),
+});
+export const PLANS: readonly Plan[] = [
+  withGuns('Лёгкие пушки и пехота', 'lightArtillery'),
+  withGuns('Тяжёлые пушки и пехота', 'heavyArtillery'),
+  { name: 'Одни стрелки, без пушек', arms: ['heavyInfantry'], tries: () => upTo(SCREEN, BATTLE_LIMIT).map((n): Men => [['heavyInfantry', n]]) },
+  { name: 'Одна конница, без пушек', arms: ['lanceCavalry'], tries: () => [[['lanceCavalry', BATTLE_LIMIT]]] },
+];
+
+const troops = (men: Men, hired: Hired, side: string): Fighter[] =>
   men.flatMap(([arm, n]) => Array.from({ length: n }, () => hired(arm)!)).map((kind, i) => ({ id: `${side}${i}`, kind, losses: 0, points: 0 }));
 
-/** Штурм обоих фортов таким войском; `null` — чего-то в нём ещё не нанять. */
-export function tryPlan(plan: Plan, hired: Hired): Place | null {
-  if (plan.men.some(([arm]) => !hired(arm))) return null;
-  const ours = troops(plan.men, hired, 'a');
-  const mine = new Set(ours.map(({ id }) => id));
-  const storm = ({ level, guard }: (typeof FORTS)[keyof typeof FORTS]): Storm => {
-    const { chance, played } = oddsOf(ours, troops([['lineInfantry', guard]], hired, 'd'), level, 'royal', TRIES);
-    const broken = played.reduce((sum, { losses }) => sum + losses.filter(({ regiment, to }) => mine.has(regiment) && isBroken({ losses: to, points: 0 })).length, 0);
-    return { chance, broken: broken / played.length };
-  };
-  return { ...plan, small: storm(FORTS.small), big: storm(FORTS.big) };
+function answer(plan: Plan, hired: Hired, level: number, guard: number): Answer {
+  // Враг — ровня: пушки форта той же поры, что пехота игрока.
+  const guns = GUNS_AT[eraOf(hired('lineInfantry')!)]!;
+  const foes = troops([['lineInfantry', guard]], hired, 'd');
+  const tries = plan.tries(level);
+  for (const men of tries) {
+    const ours = troops(men, hired, 'a');
+    // Средний бой проигран — случай пробовать незачем: так счёт в десять раз короче.
+    if (battle(ours, foes, level, guns).won && oddsOf(ours, foes, level, guns, TRIES).chance >= SURE) return { men };
+  }
+  const full = tries.filter((men) => men.reduce((sum, [, n]) => sum + n, 0) === BATTLE_LIMIT);
+  return full.some((men) => battle(troops(men, hired, 'a'), foes, level, guns).silenced) ? 'siege' : 'never';
 }
 
-/** Сперва — кто чаще берёт большой форт, потом — малый, потом — кто теряет меньше. */
-export const better = (a: Place, b: Place): number =>
-  b.big.chance - a.big.chance || b.small.chance - a.small.chance || a.big.broken + a.small.broken - b.big.broken - b.small.broken;
-export const siegeRank = (hired: Hired): Place[] => PLANS.flatMap((plan) => tryPlan(plan, hired) ?? []).sort(better);
+/** Все форты таким войском; `null` — чего-то в нём ещё не нанять. */
+export const tryPlan = (plan: Plan, hired: Hired): Place | null =>
+  [...plan.arms, 'lineInfantry' as const].every(hired) ? { plan, forts: LEVELS.map((level) => ({ empty: answer(plan, hired, level, 0), held: answer(plan, hired, level, GUARD) })) } : null;
 
-const WORDS = [[90, 'возьмёт почти всегда'], [65, 'чаще возьмёт'], [35, 'через раз'], [5, 'возьмёт редко'], [0, 'не возьмёт']] as const;
-export const chanceWord = ({ chance }: Storm): string => WORDS.find(([from]) => chance >= from)![1];
-/** «разбито 2 из 6». */
-export const brokenWord = ({ broken }: Storm): string => (Math.round(broken) ? `разбито ${Math.round(broken)} из ${TROOPS}` : 'разбитых нет');
+const NOT = { siege: 100, never: 1000 } as const;
+export const sizeOf = (a: Answer): number => (typeof a === 'string' ? NOT[a] : a.men.reduce((sum, [, n]) => sum + n, 0));
+const need = ({ forts }: Place): number => forts.reduce((sum, { empty, held }) => sum + sizeOf(empty) + sizeOf(held), 0);
+/** Лучше тот, кому на все форты вместе нужно меньше полков. */
+export const better = (a: Place, b: Place): number => need(a) - need(b);
+export const siegeRank = (hired: Hired): Place[] => PLANS.flatMap((plan) => tryPlan(plan, hired) ?? []).sort(better);

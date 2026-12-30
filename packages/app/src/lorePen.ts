@@ -2,6 +2,8 @@
 import type { Mark, Scene } from './loreScenes.ts';
 
 export const [WIDE, TALL] = [400, 170];
+/** Сколько стены занимает дыра вместе с уцелевшим столбом слева. */
+export const HOLE = 84;
 type Spot = readonly [x: number, y: number];
 
 const round = (n: number): number => Math.round(n * 10) / 10;
@@ -35,19 +37,26 @@ const slope = (high: number): string => {
 
 /** Стена форта в разрезе: зубцы, кладка, площадка, на которой стоят пушки. Пролом — край осыпался. */
 function wall(x: number, state: NonNullable<Scene['wall']>[1]): string {
+  if (state === 'hole') return stretch(x, x + 24) + stretch(x + HOLE, WIDE) + rubble(x + 18, 160) + wheel(x + 52, 148);
   const [top, low] = [88, 160];
   const broken = state === 'broken';
   const from = broken ? x + 88 : x;
   const to = state === 'yard' ? x + 50 : state === 'ours' ? x + 164 : WIDE;
+  return stretch(from, to, x) + (broken ? pen([[from, top - 2], [from - 6, top + 16], [from + 5, top + 30], [from - 9, top + 48], [from - 4, low]]) + rubble(x, low) : '');
+}
+/** Кусок стены: зубцы и кладка; ряды кладки считаем от `x`. */
+function stretch(from: number, to: number, x = from): string {
+  const [top, low] = [88, 160];
   const teeth = Array.from({ length: Math.floor((to - 6 - from) / 26) }, (_, i) => `h14v7h12v-7`).join('');
   const rows = [0, 1, 2, 3].map((row) => Array.from({ length: 16 }, (_, i) => {
     const at = x + 6 + i * 22 + (row % 2) * 11;
     return at < from + 4 || at > to - 16 ? '' : `M${at} ${top + 16 + row * 15}h13v6`;
   }).join('')).join('');
-  const stones = broken ? [[8, 0, 9], [24, 1, 12], [44, -1, 8], [60, 1, 11], [30, -11, 9], [52, -12, 10], [74, -8, 12]].map(([dx, dy, r]) => path(`M${x + dx!} ${low + dy!}l${r! * 0.3} ${-r! * 0.8}l${r! * 0.8} -2l${r! * 0.5} ${r! * 0.7}z`, 'lo-leaf')).join('') : '';
-  return path(`M${from} ${low}V${top - 2}${teeth}H${to}V${low}z`, 'lo-wall') + path(rows, 'lo-thin') +
-    (broken ? pen([[from, top - 2], [from - 6, top + 16], [from + 5, top + 30], [from - 9, top + 48], [from - 4, low]]) + stones : '');
+  return path(`M${from} ${low}V${top - 2}${teeth}H${to}V${low}z`, 'lo-wall') + path(rows, 'lo-thin');
 }
+const rubble = (x: number, low: number): string => [[8, 0, 9], [24, 1, 12], [44, -1, 8], [60, 1, 11], [30, -11, 9], [52, -12, 10], [74, -8, 12]].map(([dx, dy, r]) => path(`M${x + dx!} ${low + dy!}l${r! * 0.3} ${-r! * 0.8}l${r! * 0.8} -2l${r! * 0.5} ${r! * 0.7}z`, 'lo-leaf')).join('');
+/** Колесо сбитой пушки. */
+const wheel = (x: number, y: number): string => path(`M${x - 13} ${y}a13 13 0 1 0 26 0a13 13 0 1 0 -26 0M${x - 13} ${y}h26M${x} ${y - 13}v26M${x - 9} ${y - 9}l18 18M${x + 9} ${y - 9}l-18 18`);
 
 const land: Readonly<Record<NonNullable<Scene['land']>, () => string>> = {
   forest: () => ground() + [[18, 118, 1.25], [112, 104, 1.1], [206, 96, 1.2], [252, 90, 0.95], [296, 100, 1.1], [384, 112, 1.25]].map(([x, y, k]) => tree(x!, y!, k!)).join(''),

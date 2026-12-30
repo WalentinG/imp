@@ -1,7 +1,7 @@
 // Найм: «силён» и «слаб» — из боя движка, тексты — по правилам.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BREACH, FORT_WORK, LEVEL_WORK, GROUNDS, LINE, PORT_WORK, RAIL_WORK, REGIMENTS, REGIMENT_KINDS, ROLES, SHIPS, SHIP_KINDS, TECHS, WORKERS, WORKER_LEVELS, CARRY, roadWork, type ShipKind } from '@imp/rules/content';
+import { BATTLE_LIMIT, BREACH, FORT_WORK, LEVEL_WORK, GROUNDS, GUNPORT, LINE, PORT_WORK, RAIL_WORK, REGIMENTS, REGIMENT_KINDS, ROLES, SHIPS, SHIP_KINDS, TECHS, WORKERS, WORKER_LEVELS, CARRY, roadWork, type ShipKind } from '@imp/rules/content';
 import { battle } from '../../rules/src/modules/navy/battle.ts';
 import { seenOf } from '../src/draft.ts';
 import { HULLS, HULL_IDS, eraNow, eraOf, hullOf } from '../src/economyKinds.ts';
@@ -15,7 +15,7 @@ import { roster, type HireSection } from '../src/hireRoster.ts';
 import { PAGE, slips, squads } from '../src/loreSquads.ts';
 import { SCENES } from '../src/loreScenes.ts';
 import { ARM_WHY, HULL_TEXT, UNIT_TEXT, WORKER_TEXT } from '../src/hireTexts.ts';
-import { PLANS, RIDERS, TROOPS, better, siegeRank, tryPlan, type Hired } from '../src/siegeRank.ts';
+import { PLANS, better, siegeRank, sizeOf, type Hired } from '../src/siegeRank.ts';
 import { begin, type Party } from '../src/party.ts';
 import { word } from '../src/words.ts';
 import { findWorld } from './world.ts';
@@ -74,6 +74,8 @@ test('Летопись: доли в словах — из правил', () => {
   assert.deepEqual([ROLES.skirmish, ROLES.gallop, ROLES.plate.hit], [67, 50, 50]);
   assert.deepEqual([GROUNDS.forest.cavalry, GROUNDS.forest.fire, GROUNDS.mountains.cavalry, GROUNDS.mountains.attack], [60, 70, 50, 70]);
   assert.deepEqual([GROUNDS.forest.charge, GROUNDS.forest.far, GROUNDS.mountains.charge, GROUNDS.hills.reach], [false, false, false, 1]);
+  // «одна пуля из двадцати» (Ч48).
+  assert.equal(GUNPORT[1], 5);
   const fast = REGIMENT_KINDS.filter((kind) => deeds(kind, eraOf(kind) < 3).some(({ title }) => title === 'Бегом через поле'));
   assert.deepEqual(fast, ['skirmishers', 'sharpshooters']);
   assert.ok((['pikemen', 'knights'] as const).every((kind) => REGIMENTS[kind].armor >= ROLES.plate.armor));
@@ -94,19 +96,22 @@ test('Летопись: у каждого нанимаемого вида 3–5 
   // Стена пик — только у пехоты без ружья; стена форта не ослабляет только гренадеров и гвардию.
   const has = (title: string) => REGIMENT_KINDS.filter((kind) => deeds(kind, eraOf(kind) < 3).some((one) => one.title === title));
   assert.deepEqual(has('Стена пик'), ['pikemen', 'halberdiers']);
-  assert.deepEqual(has('Первыми на стену'), ['grenadiers', 'guards']);
+  assert.deepEqual(has('Огонь сквозь укрытие'), ['grenadiers', 'guards']);
 });
 
 test('Летопись, «Составы» и «Как не надо»: у каждого вида есть и то и другое, советы и ошибки подтверждает расчёт боя, полки — его эпохи', () => {
   for (const kind of REGIMENT_KINDS) {
     const [good, bad] = [squads(kind), slips(kind)];
     for (const [list, fits] of [[good, (n: number) => n >= 7], [bad, (n: number) => n <= 3]] as const) {
-      assert.ok(list.length >= 1 && list.length <= PAGE, `${kind}: ${list.length}`); // после «форта с зубами» (Ч9, 30.12.2026) часть составов расчёт не подтверждает: летопись ждёт своей правки
+      assert.ok(list.length >= 2 && list.length <= PAGE, `${kind}: ${list.length}`);
       assert.equal(new Set(list.map(({ title }) => title)).size, list.length, kind);
-      for (const { title, why, ours, foes, wins, scene } of list) {
+      for (const { title, why, ours, foes, wins, scene, fort } of list) {
         assert.ok(fits(wins) && ours.includes(kind) && why.length <= 110, `${kind}: ${title} ${wins}, ${why.length}`);
         assert.ok([...ours, ...foes].every((of) => eraOf(of) <= eraOf(kind)), `${kind}: ${title}`);
-        assert.deepEqual([scene.ours.length, scene.foes.length], [ours.length, foes.length]);
+        // Пушки форта тоже нарисованы; у взятого одна сбита.
+        assert.deepEqual([scene.ours.length, scene.foes.length], [ours.length, foes.length + (fort && wins >= 7 ? fort - 1 : fort)]);
+        // На форт без своих орудий не зовём (Ч9).
+        if (fort && wins >= 7) assert.ok(ours.some((of) => /Artillery/.test(REGIMENTS[of].arm)), title);
       }
     }
   }
@@ -114,16 +119,23 @@ test('Летопись, «Составы» и «Как не надо»: у ка�
   for (const kind of REGIMENT_KINDS.filter((k) => /Artillery/.test(REGIMENTS[k].arm))) assert.equal(slips(kind)[0]!.title, 'Одни пушки в атаку');
 });
 
-test('Как брать форт: места — по расчёту боя, в любой эпохе; чего не нанять, того в списке нет', () => {
-  for (const { men } of [...PLANS, RIDERS]) assert.equal(men.reduce((sum, [, n]) => sum + n, 0), TROOPS);
+test('Как брать форт: войско на каждый уровень — по расчёту боя, в любой эпохе; без пушек — только стрелки и только форт I', () => {
   for (const era of [1, 2, 3, 4]) {
     const hired: Hired = (arm) => kindIn(arm, era) ?? null;
     const rank = siegeRank(hired);
-    assert.deepEqual(rank.map(({ name }) => name).sort(), PLANS.filter(({ men }) => men.every(([arm]) => hired(arm))).map(({ name }) => name).sort());
-    rank.slice(1).forEach((place, i) => assert.ok(better(rank[i]!, place) <= 0, `${era}: ${place.name}`));
-    for (const { small, big } of [...rank, tryPlan(RIDERS, hired)!]) for (const { chance, broken } of [small, big]) assert.ok(chance >= 0 && chance <= 100 && broken >= 0 && broken <= TROOPS);
+    assert.deepEqual(rank.map(({ plan }) => plan.name).sort(), PLANS.filter(({ arms }) => arms.every(hired)).map(({ name }) => name).sort());
+    rank.slice(1).forEach((place, i) => assert.ok(better(rank[i]!, place) <= 0, `${era}: ${place.plan.name}`));
+    for (const { plan, forts } of rank) {
+      const guns = /Artillery/.test(plan.arms[0]!);
+      forts.forEach(({ empty, held }, i) => {
+        for (const a of [empty, held]) if (typeof a !== 'string') assert.ok(sizeOf(a) <= BATTLE_LIMIT && (!guns || a.men[0]![1] >= i + 1), `${era}: ${plan.name}`);
+        assert.ok(sizeOf(empty) <= sizeOf(held), `${era}: ${plan.name}`);
+        if (guns) assert.ok(empty !== 'never', `${era}: ${plan.name}, форт ${i + 1}`);
+        else if (i > 0 || plan.arms[0] === 'lanceCavalry') assert.equal(empty, 'never', `${era}: ${plan.name}, форт ${i + 1}`);
+      });
+    }
   }
-  assert.ok(siegeRank((arm) => (arm === 'lineInfantry' ? 'pikemen' : null)).length === 1);
+  assert.ok(siegeRank((arm) => (arm === 'lineInfantry' ? 'pikemen' : null)).length === 0);
 });
 
 test('Улучшение: цепочка — виды рода от старого к новому, цена без ткани, закрытый назван своей наукой', () => {
