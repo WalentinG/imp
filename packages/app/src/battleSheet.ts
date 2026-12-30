@@ -4,7 +4,7 @@ import { FLAGS } from './countryParts.ts';
 import { el } from './dom.ts';
 import { figure, titled } from './economyParts.ts';
 import { icon } from './icons.ts';
-import { FELL, roundsWord, type BattleView, type Fate, type Side, type Troop } from './battleView.ts';
+import { fellWords, roundsWord, type BattleView, type Fate, type Side, type Troop } from './battleView.ts';
 import { word } from './words.ts';
 
 const flagOf = (who: string | null): HTMLElement | null =>
@@ -45,7 +45,7 @@ function side(s: Side, role: string, fort: BattleView['fort'] | null, fell: Batt
     ? el('div', { className: `troop walls${fort.to < fort.from ? ' hurt' : ''}` }, icon('fort'),
       el('span', { className: 'tname' }, el('b', { textContent: 'Форт' }), el('span', { className: 'stats' }, `уровень ${fort.from}`)),
       el('span', { className: 'tforce' }, el('small', { textContent: fort.to < fort.from ? `${fort.from} → ${fort.to}` : 'цел' })),
-      el('span', { className: 'tfate' }, fort.to < fort.from ? FELL[fell][1] : 'пушки бьют'))
+      el('span', { className: 'tfate' }, fort.to < fort.from ? fellWords(fell)[1] : 'пушки бьют'))
     : null;
   const lost = s.might.before > 0 ? Math.round(((s.might.before - s.might.after) / s.might.before) * 100) : 0;
   return el('div', { className: `b-side${s.won ? ' won' : ''}` },

@@ -27,14 +27,18 @@ function scene(kinds: readonly RegimentKind[], bare = true): { party: Party; to:
 }
 
 test('Ч3, Ч17: расчёт атаки — все посланные в область полки одна армия; итог — шанс по многим боям', () => {
-  const { party, to, names } = scene(['culverin', 'culverin']); // без заслона: за конницей или пехотой кулеврину форт не достал бы (Ч46)
+  const { party, to, names } = scene(['culverin', 'culverin']); // без заслона пушка форта разбивает их на подходе (Ч48)
   const draft = [attack('spain', [names[0]!], to), attack('spain', [names[1]!], to)];
   assert.deepEqual(attackersOf(draft, 'spain', to), names);
   const plan = attackForecast({ ...party, draft }, to)!;
   assert.equal(plan.view.attacker.troops.length, 2);
   assert.deepEqual(plan.view.fort, { from: 1, to: 1 });
-  assert.deepEqual([plan.won, plan.chance, plan.say, plan.mood], [false, 4, 'Не возьмёте', 'bad']);
-  assert.equal(plan.why, 'пушка форта бьёт с 9, ваши — с 5');
+  assert.deepEqual([plan.won, plan.chance, plan.say, plan.mood, plan.leaves], [false, 0, 'Враг сильнее: отойдут без боя', 'bad', true]);
+  assert.equal(plan.why, 'пушкам нужен заслон: пушки форта разобьют их на подходе');
+  // Пикинёр с кулевриной: бой на грани — шанс по многим боям.
+  const edge = scene(['pikemen', 'culverin']);
+  const close = attackForecast(edge.party, edge.to, edge.names)!;
+  assert.deepEqual([close.chance, close.say, close.why], [12, 'Скорее не возьмёте', null]);
 });
 
 test('Ч22: намного сильнейшего врага полки не атакуют: на листе они отходят без потерь', () => {
@@ -44,15 +48,14 @@ test('Ч22: намного сильнейшего врага полки не а�
   assert.deepEqual(plan.view.attacker.troops.map((t) => [t.before, t.after, t.fate]), [[100, 100, 'fled']]);
 });
 
-test('Ч25: конница одна стену не берёт, пехота берёт штурмом; Г28: 2 конные артиллерии и каливермен берут пустой форт', () => {
-  const blunt = scene(['knights', 'knights', 'knights']);
-  assert.equal(attackForecast(blunt.party, blunt.to, blunt.names)?.why, 'конница стену не берёт: нужна пехота или пушки');
-  const storm = attackForecast(...(({ party, to, names }) => [party, to, names] as const)(scene(['pikemen', 'pikemen', 'pikemen'])))!;
-  assert.deepEqual([storm.won, storm.why, storm.view.fell], [true, null, 'storm']);
+test('Ч9: без пушек стену не взять — ни коннице, ни пехоте; стрелкам — только большим числом; Г28: 2 конные артиллерии и каливермен берут пустой форт', () => {
+  const why = (...kinds: RegimentKind[]) => (({ party, to, names }) => attackForecast(party, to, names)!)(scene(kinds));
+  assert.deepEqual([why('knights', 'knights', 'knights').why, why('pikemen', 'pikemen', 'pikemen').won], ['без пушек стену не взять: на неё не лезут', false]);
+  assert.equal(why('pikemen', 'arquebusiers', 'arquebusiers').why, 'без пушек стену не взять: ружьём пушку форта сбивают только большим числом');
   const guns = scene(['horseArtillery', 'horseArtillery', 'calivermen']);
   const plan = attackForecast(guns.party, guns.to, guns.names)!;
   assert.ok(plan.won && plan.chance! > 50);
-  assert.deepEqual(plan.view.fort, { from: 1, to: 0 });
+  assert.deepEqual([plan.view.fort, plan.view.fell], [{ from: 1, to: 0 }, 'guns']);
 });
 
 test('Расчёт атаки показывает гарнизон области', () => {
@@ -64,14 +67,14 @@ test('Расчёт атаки показывает гарнизон област
 
 test('Ч17: чем больше войска, тем выше шанс; бой на грани — не «возьмёте»; расчёт не прыгает', () => {
   const chance = (n: number): number => {
-    const { party, to, names } = scene(Array.from({ length: n }, () => 'bowmen' as const));
+    const { party, to, names } = scene([...Array.from({ length: n }, () => 'pikemen' as const), 'culverin']);
     const plan = attackForecast(party, to, names)!;
     assert.deepEqual(attackForecast(party, to, names), plan);
     assert.equal(plan.view.verdict, plan.leaves ? plan.say : `${plan.say} · ${plan.chance}%`);
     assert.equal(plan.view.attacker.won, plan.chance! >= 50); // лист не спорит с шансом
     return plan.chance!;
   };
-  const row = [2, 3, 4, 5, 9].map(chance);
+  const row = [0, 1, 2, 3, 5].map(chance);
   assert.deepEqual(row, [...row].sort((a, b) => a - b));
   assert.ok(row[0]! < 5 && row.at(-1)! >= 95 && row.some((c) => c >= 5 && c < 95), row.join());
 });

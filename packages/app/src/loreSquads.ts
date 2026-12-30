@@ -40,7 +40,7 @@ const [Y, G, HORSE, CANNON] = ['lightCavalry', 'heavyArtillery', ['lanceCavalry'
 /** Советы роду, важный первым. */
 function squadsFor(me: Arm): Advice[] {
   const shield: Advice = { title: 'Щит, огонь и клинок', why: 'Лёгкая пехота принимает первый удар, стрелки редят врага, строй добивает.', ours: [I, L, H, H], foes: [L, L, L, L] };
-  const siege = (gun: Arm): Advice => ({ title: 'Штурм с пушками', why: 'Пушки гасят орудия форта, пехота идёт на стену. Орудия смолкли — стена больше не помеха.', ours: [gun, gun, L, L, L, L], foes: [L, L], fort: 1 });
+  const siege = (gun: Arm): Advice => ({ title: 'Штурм с пушками', why: 'Пушки гасят орудия форта, пехота идёт на стену. Орудия смолкли — стена больше не помеха.', ours: [gun, gun, L, L, L, L, L, L], foes: [L, L], fort: 1 });
   const covered = (gun: Arm): Advice => ({ title: 'Пушки за строем', why: 'Строй держит конницу, а пушки тем временем бьют. Без него до них доскакали бы сразу.', ours: [gun, gun, L, L], foes: [Y, Y, Y, Y], hold: true });
   const stand: Advice = { title: 'Заслон и стрелки', why: 'Строй принимает удар, стрелки бьют с места: враг тает раньше, чем дойдёт.', ours: [H, H, L, L], foes: [L, L, L, L], hold: true };
   const great = (gun: Arm): Advice => ({ title: 'Большая осада', why: 'Пушки бьют форт издали, стрелки чистят стену, пехота входит внутрь.', ours: [gun, gun, H, H, L, L], foes: [H, H, L, L], fort: 1 });

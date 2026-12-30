@@ -23,7 +23,7 @@ export const noRide = (ground: Ground, fort: number, defenders: readonly Regimen
   !fort && (ground === 'forest' || ground === 'mountains' || ground === 'swamp' || (defenders.length > 0 && 2 * defenders.filter((r) => armOf(r) === 'lineInfantry').length >= defenders.length));
 const weave = (...rows: Regiment[][]): Regiment[] => Array.from({ length: Math.max(0, ...rows.map((row) => row.length)) }, (_, i) => rows.flatMap((row) => row.slice(i, i + 1))).flat();
 
-/** Ъ82: способы собрать армию — как стояли, штурм (пехота вперёд), пролом (пушка и пехота через одного, лёгкие пушки раньше), поле (пехота, конница, огонь). Конница на стену идёт последней. */
+/** Ъ82: способы собрать армию — как стояли, пехота вперёд, пролом (пушка и пехота через одного, лёгкие пушки раньше), поле (пехота, конница, огонь). Конница на стену идёт последней. */
 export function lineups(ready: readonly Regiment[]): Regiment[][] {
   const of = (...arms: Arm[]): Regiment[] => ready.filter((r) => arms.includes(armOf(r)));
   const [foot, bows, guns, horse] = [of(...FOOT), of('archers'), [...of('lightArtillery'), ...of('heavyArtillery')], ready.filter(isHorse)];

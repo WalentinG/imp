@@ -1,7 +1,7 @@
 // Расчёт боя до хода: удары гуляют (Ч17), поэтому тот же бой по тому, что видно сейчас, сыгран много раз — отсюда шанс; на листе — обычный из этих боёв, с тем исходом, что выпадает чаще.
 // Армия — все полки игрока, посланные в эту область (Ч3); защита — видимые чужие полки там и форт с его пушками. DOM нет.
 import type { PowerId } from '@imp/rules';
-import { CAVALRY, GUNS, REGIMENTS, ROLES, STORMERS } from '@imp/rules/content';
+import { CAVALRY, REGIMENTS, ROLES } from '@imp/rules/content';
 import { ARMY, fieldOf, hopelessAttack, limitsOf, medalsOf, type ArmyState, type BattleResult, type Regiment } from '@imp/rules/modules/army';
 import { CIVILIANS, fortOf, type CiviliansState } from '@imp/rules/modules/civilians';
 import { POLITICS, hostOf, rulerOf, type PoliticsState } from '@imp/rules/modules/politics';
@@ -86,18 +86,18 @@ export function attackForecast(party: Party, to: number, names: readonly string[
     bad: mood === 'bad',
     after: [...fieldLines(field.ground, field.landing, fort), spareLine(attacker.name, attacker.troops), spareLine(defender.name, defender.troops)].filter(Boolean),
   };
-  return { view, won: result.won, chance: blind ? null : chance, say, mood, leaves, why: blind ? 'если враг намного сильнее — отойдут без боя' : mood !== 'bad' ? null : whyNot(ours, theirs, fort, GUNS[guns].range) };
+  return { view, won: result.won, chance: blind ? null : chance, say, mood, leaves, why: blind ? 'если враг намного сильнее — отойдут без боя' : mood !== 'bad' ? null : whyNot(ours, theirs, fort) };
 }
 
-/** Почему не взять. Форт (Ч25, Г28): стену берёт пехота штурмом или огонь, конница одна — никак; пушка форта бьёт дальше. Поле (Ч33, Ч35): конница вязнет в пиках, медленных без ружей расстреливают на подходе. */
-function whyNot(ours: readonly Regiment[], theirs: readonly Regiment[], fort: number, gunRange: number): string | null {
+/** Почему не взять. Форт (Ч9, Ч47, Ч48): на стену не лезут — её открывают пушки, ружьём пушку форта сбивают только большим числом, орудий нужно по одному на пушку форта. Поле (Ч33, Ч35): конница вязнет в пиках, медленных без ружей расстреливают на подходе. */
+function whyNot(ours: readonly Regiment[], theirs: readonly Regiment[], fort: number): string | null {
   const [mine, foes] = [ours.map((r) => REGIMENTS[r.kind]), theirs.map((r) => REGIMENTS[r.kind])];
   if (!fort) {
     if (mine.every((r) => CAVALRY.includes(r.arm)) && foes.some((r) => r.arm === 'lineInfantry')) return 'конница вязнет в пиках: нужны стрелки или пушки';
     return foes.some((r) => r.fire > 0) && mine.every((r) => r.fire === 0 && r.speed < ROLES.fast) ? 'на подходе вас расстреляют: нужны конница или свои стрелки' : null;
   }
-  if (mine.some((r) => STORMERS.includes(r.arm))) return null;
-  const reach = Math.max(0, ...mine.filter((r) => r.fire > 0).map((r) => r.range));
-  if (!reach) return 'конница стену не берёт: нужна пехота или пушки';
-  return reach < gunRange ? `пушка форта бьёт с ${gunRange}, ваши — с ${reach}` : null;
+  const cannons = mine.filter((r) => r.arm.endsWith('Artillery')).length;
+  if (!cannons) return mine.some((r) => r.fire > 0) ? 'без пушек стену не взять: ружьём пушку форта сбивают только большим числом' : 'без пушек стену не взять: на неё не лезут';
+  if (cannons === mine.length) return 'пушкам нужен заслон: пушки форта разобьют их на подходе';
+  return cannons < fort ? `пушек мало: у форта их ${fort}, на каждую нужна своя` : null;
 }

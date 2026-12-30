@@ -14,7 +14,7 @@ import { orderText } from '../src/orderWords.ts';
 import { begin, endTurn, loadParty, politics, saveParty, type Party } from '../src/party.ts';
 import { findWorld } from './world.ts';
 
-/** Голландия в мире 1: Шотландия (alba) рядом по суше (области 28, 29) и за морем (27). Полки выданы вместо стартовых: мушкетёры берут и область с фортом. */
+/** Голландия в мире 1: Шотландия (alba) рядом по суше (области 28, 29) и за морем (27). Полки выданы вместо стартовых: мушкетёры с конной артиллерией берут и область с фортом — без пушек стену не взять (Ч9). */
 const ME = 'holland';
 const LAND = 28;
 const OVERSEA = 27;
@@ -25,7 +25,7 @@ function start(where: 'home' | 'front' = 'home'): Party {
   const { board } = party.game;
   const capital = board.cells[capitalOf(politics(party.game), ME)]!.province;
   const home = where === 'home' ? capital : front(party);
-  const mine: Regiment[] = Array.from({ length: 6 }, (_, i) => ({ id: `${ME}-musketeers-${i + 1}`, owner: ME, kind: i < 3 ? 'musketeers' : 'horseArtillery', province: home, losses: 0, points: 0 }));
+  const mine: Regiment[] = Array.from({ length: 6 }, (_, i) => ({ id: `${ME}-musketeers-${i + 1}`, owner: ME, kind: i % 3 < 2 ? 'musketeers' : 'horseArtillery', province: home, losses: 0, points: 0 }));
   const modules = { ...state.modules, army: { regiments: [...army.regiments.filter((r) => r.owner !== ME), ...mine] }, stock: { ...stock, [ME]: { ...stock[ME]!, grain: 99, meat: 99, fish: 99 } } };
   return { ...party, game: { ...party.game, state: { ...state, modules } } };
 }

@@ -76,7 +76,7 @@ test('Отчёт о бое: сила до и после, судьба полко
   assert.equal(attacking!.after, 20); // Ш14: 100 − 40 × 8 / 4
   assert.equal(view.defender.troops[0]!.fate, 'held');
   assert.ok(view.attacker.might.before > view.attacker.might.after);
-  assert.ok(view.after.some((l) => /Пушки форта подавлены/.test(l)));
+  assert.ok(view.after.some((l) => /Пушка форта сбита — в стене дыра/.test(l)));
   assert.ok(view.after.some((l) => /отступили лечиться/.test(l)));
 });
 

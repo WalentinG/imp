@@ -32,7 +32,10 @@ const troop = (owner: string, province: number, n: number, kind: Regiment['kind'
 const weak = mine.find((p) => p !== home && mine.some((q) => q !== home && borders(board, p, q)))!;
 const next = mine.find((q) => q !== home && borders(board, weak, q))!;
 const beside = mine.find((q) => q !== home && borders(board, home, q))!;
-const landed = withGame(calm, { [POLITICS]: { ...politics, owners: { ...politics.owners, [next]: FOE } } });
+const civil = modules[CIVILIANS] as CiviliansState;
+/** У слабой области форта нет: без пушек стену не взять (Ч9), а враг здесь — одна пехота. */
+const bare = Object.fromEntries(Object.entries(civil.forts).filter(([town]) => Number(town) !== board.provinces.get(weak)!.town));
+const landed = withGame(calm, { [POLITICS]: { ...politics, owners: { ...politics.owners, [next]: FOE } }, [CIVILIANS]: { ...civil, forts: bare } });
 const row = (party: Party, province = weak) => threats(party).find((t) => t.province === province);
 
 test('враг у границы: область без полков не устоит, с сильным гарнизоном — устоит; без войны угрозы нет', () => {

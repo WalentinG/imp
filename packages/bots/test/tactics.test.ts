@@ -53,8 +53,8 @@ test('Ъ82: форт берут пехотой и пушками, конница
   const first = strikes(war(withArmy(border, army, troops(FOE, 6, 2, 'pikemen'))), US, [FOE], army).find((o) => o.order === 'attack')!;
   assert.deepEqual((first.regiments as string[]).map((id) => armOf(id, army)), ['lineInfantry', 'lineInfantry', 'lineInfantry', 'lineInfantry']);
   const mixed = [...troops(US, 2, 1, 'knights'), ...troops(US, 2, 2, 'royalArtillery'), ...troops(US, 2, 2, 'horseArtillery'), ...troops(US, 2, 2, 'halberdiers')];
-  const [, storm, breach] = lineups(mixed).map((line) => line.map((r) => REGIMENTS[r.kind].arm));
-  assert.deepEqual(storm, ['lineInfantry', 'lineInfantry', 'lightArtillery', 'lightArtillery', 'heavyArtillery', 'heavyArtillery', 'lanceCavalry']);
+  const [, foot, breach] = lineups(mixed).map((line) => line.map((r) => REGIMENTS[r.kind].arm));
+  assert.deepEqual(foot, ['lineInfantry', 'lineInfantry', 'lightArtillery', 'lightArtillery', 'heavyArtillery', 'heavyArtillery', 'lanceCavalry']);
   assert.deepEqual(breach, ['lightArtillery', 'lineInfantry', 'lightArtillery', 'lineInfantry', 'heavyArtillery', 'heavyArtillery', 'lanceCavalry']);
 });
 
