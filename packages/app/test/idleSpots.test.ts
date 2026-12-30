@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { test } from 'node:test';
 import type { GameEvent } from '@imp/rules';
+import { borders, coastTouches, seaZones } from '@imp/rules/board';
 import type { ShipKind } from '@imp/rules/content';
 import { POLITICS, capitalOf, cellsOf, type PoliticsState } from '@imp/rules/modules/politics';
 import { DIPLOMACY, type DiplomacyState } from '@imp/rules/modules/diplomacy';
@@ -111,14 +112,26 @@ test('Потери: еды нет — голодают, запаса на оди
   assert.ok(!ids(fed(-net * 2)).some((id) => ['food', 'hungry'].includes(id)));
 });
 
-test('Потери: столица без полков — только при войне с державой или её полке рядом; наняли полк — молчим', () => {
+test('Потери: столица без полков — только когда у берега корабль врага или рядом его полк; война далеко, чужой корабль в мире, наняли полк — молчим', () => {
   const p = start();
   const army = p.game.state.modules[ARMY] as ArmyState;
   const bare = having(p, ARMY, { ...army, regiments: army.regiments.filter((r) => r.owner !== p.me) });
   const ties = p.game.state.modules[DIPLOMACY] as DiplomacyState;
-  const war = having(bare, DIPLOMACY, { ...ties, wars: [['france', p.me]] });
-  assert.ok(ids(war).includes('capital'));
-  assert.ok(!ids(bare).includes('capital'));
+  const atWar = (q: Party): Party => having(q, DIPLOMACY, { ...ties, wars: [['france', p.me]] });
+  const { board, state } = p.game;
+  const home = board.cells[capitalOf(state.modules[POLITICS] as PoliticsState, p.me)]!.province!;
+  const zones = seaZones(board).cells.map((_, i) => i + 1);
+  const navy = state.modules[NAVY] as NavyState;
+  const fleet = (at: number): Party => having(bare, NAVY, { ...navy, ships: navy.ships.map((s) => (s.owner === 'france' ? { ...s, at, mission: { kind: 'hold' } } : s)) });
+  const near = fleet(zones.find((z) => coastTouches(board, home, z))!);
+  const war = atWar(near);
+  assert.ok(ids(war).includes('capital'), 'корабль врага у берега');
+  assert.ok(!ids(near).includes('capital'), 'мир');
+  assert.ok(!ids(atWar(bare)).includes('capital'), 'война, но рядом никого');
+  assert.ok(!ids(atWar(fleet([...zones].reverse().find((z) => !coastTouches(board, home, z))!))).includes('capital'), 'корабль далеко');
+  const next = [...board.provinces.keys()].find((to) => borders(board, to, home))!;
+  const guest = having(bare, ARMY, { ...army, regiments: army.regiments.filter((r) => r.owner !== p.me).map((r) => (r.owner === 'france' ? { ...r, province: next } : r)) });
+  assert.ok(ids(guest).includes('capital'), 'чужой полк в соседней области');
   assert.ok(!ids({ ...war, draft: [{ power: p.me, order: 'enlist', kind: 'levies', count: 1 }] }).includes('capital'));
 });
 

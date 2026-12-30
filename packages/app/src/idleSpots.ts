@@ -5,7 +5,8 @@ import { SHIPS, type ShipKind } from '@imp/rules/content';
 import { alliedWith, atWar } from '@imp/rules/modules/diplomacy';
 import { ARMY, isBroken, type ArmyState } from '@imp/rules/modules/army';
 import { POLITICS, capitalOf, playing, type PoliticsState } from '@imp/rules/modules/politics';
-import { borders } from '@imp/rules/board';
+import { NAVY, type NavyState } from '@imp/rules/modules/navy';
+import { borders, coastTouches } from '@imp/rules/board';
 import { placesOf } from '@imp/rules/modules/technology';
 import { diplomacy } from './countryOrders.ts';
 import { seenOf } from './draft.ts';
@@ -40,7 +41,7 @@ export interface IdleSpot {
 
 const SPENT: Readonly<Record<Held, Exclude<IdleSpot['to'], Point>>> = { science: 'Наука', market: 'Рынок', countries: 'Страны', other: 'Хозяйство' };
 
-/** После приказов хода в столице ни одного целого полка, новых не нанимают, а держава воюет с другой или рядом виден полк державы не из союзных. */
+/** После приказов хода в столице ни одного целого полка, новых не нанимают, а враг рядом: полк державы не из союзных в соседней области или корабль той, с кем война, в море у берега столицы. Война далеко — не повод. */
 function openCapital({ me, draft, ...party }: Party): boolean {
   const seen = seenOf({ ...party, me });
   const politics = seen.state.modules[POLITICS] as PoliticsState;
@@ -49,7 +50,7 @@ function openCapital({ me, draft, ...party }: Party): boolean {
   if (forcesAt(seen, me, home, draft).regiments.some((r) => !isBroken(r))) return false;
   const ties = diplomacy(seen);
   const rivals = playing(seen.board, seen.state.settings, politics).filter((p) => p !== me && !alliedWith(ties, me, p));
-  return rivals.some((p) => atWar(ties, me, p)) ||
+  return (seen.state.modules[NAVY] as NavyState).ships.some((s) => s.at !== undefined && atWar(ties, me, s.owner) && coastTouches(seen.board, home.province!, s.at)) ||
     (seen.state.modules[ARMY] as ArmyState).regiments.some((r) => rivals.includes(r.owner) && borders(seen.board, r.province, home.province!));
 }
 
