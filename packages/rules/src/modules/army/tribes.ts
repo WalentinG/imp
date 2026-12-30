@@ -1,8 +1,8 @@
-// Войска племён: кто стоит на старте (Й15), рост (Й52), кони (Й53), лечение (Й54) и кто переходит хозяину колонии (Й41).
+// Войска племён: кто стоит на старте (Й15, Й56), рост (Й52), кони (Й53), лечение (Й54) и кто переходит хозяину колонии (Й41).
 
-import type { Board, ProvinceId } from '../../board/index.ts';
+import { coastTouches, seaZones, type Board, type ProvinceId } from '../../board/index.ts';
 import type { DeepReadonly } from '../../core/index.ts';
-import { PLAIN_TRIBE, REST, SETTLED, TRIBE_ARMIES, TRIBE_GROWTH, TRIBE_HORSES, TRIBE_JOINS, isTribal, landWorth, type RegimentKind, type TribeArmy } from '../../content/index.ts';
+import { PLAIN_TRIBE, REST, SETTLED, TRIBE_ARMIES, TRIBE_EDGE, TRIBE_GROWTH, TRIBE_HORSES, TRIBE_JOINS, isTribal, landWorth, type RegimentKind, type TribeArmy } from '../../content/index.ts';
 import { capitalOf, type PoliticsState } from '../politics/api.ts';
 import type { Regiment } from './api.ts';
 import { newRegiment } from './enlist.ts';
@@ -15,13 +15,16 @@ const seat = (board: Board, politics: Politics, tribe: string): ProvinceId => bo
 /** Богатство — то, что видно по карте: что под горами на самом деле, гарнизон не выдаёт. */
 const worthOf = (board: Board, province: ProvinceId): number => board.provinces.get(province)!.cells.reduce((sum, cell) => sum + landWorth(board.cells[cell]!.code), 0);
 
-/** Сколько полков в области на старте: столица, твердыня — самая богатая из прочих, обычная. */
+const coastal = (board: Board, province: ProvinceId): boolean => seaZones(board).cells.some((_, i) => coastTouches(board, province, i + 1));
+
+/** Сколько полков в области на старте: столица, твердыня — самая богатая из прочих, окраина (Й56) — самая бедная из прочих у моря, обычная. */
 function sizes(board: Board, politics: Politics, tribe: string): Map<ProvinceId, number> {
   const [plain, strong, main] = armyOf(tribe).sizes;
   const capital = seat(board, politics, tribe);
   const rest = landsOf(board, politics, tribe).filter((p) => p !== capital);
-  const top = [...rest].sort((a, b) => worthOf(board, b) - worthOf(board, a) || a - b)[0];
-  return new Map([[capital, main], ...rest.map((p): [ProvinceId, number] => [p, p === top ? strong : plain])]);
+  const [top, ...others] = [...rest].sort((a, b) => worthOf(board, b) - worthOf(board, a) || a - b);
+  const edge = others.reverse().find((p) => coastal(board, p));
+  return new Map([[capital, main], ...rest.map((p): [ProvinceId, number] => [p, p === top ? strong : p === edge ? Math.min(TRIBE_EDGE, plain - 1) : plain])]);
 }
 
 /** Й53: до нужной доли на коней садятся те, кто раньше в списке; потери и медали остаются. */

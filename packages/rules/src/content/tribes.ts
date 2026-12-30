@@ -35,6 +35,9 @@ export const TRIBE_ARMIES: Readonly<Record<string, TribeArmy>> = Object.freeze({
 /** Племя, которого нет в таблице. */
 export const PLAIN_TRIBE: TribeArmy = army([S, A], [4, 7, 9]);
 
+/** Й56: столько полков, но хотя бы на один меньше обычной области, стоит на окраине — самой бедной у моря [Н]. */
+export const TRIBE_EDGE = 3;
+
 /** Й52: на этих ходах в каждой области племени прибавляется полк. */
 export const TRIBE_GROWTH: readonly number[] = [30, 60, 90];
 /** Й53: на этих ходах на конях уже столько процентов будущих конных. */

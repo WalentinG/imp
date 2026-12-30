@@ -66,6 +66,17 @@ test('Й15: у каждого племени свой упор; больше в�
   assert.deepEqual(['t', 'i', 'd', 'M', 'b', '.'].map((code) => Math.round(landWorth(code))), [100, 50, 100, 75, 50, 0]);
 });
 
+test('Й56: окраина племени — самая бедная область у моря: три полка, но хотя бы на один меньше обычной', () => {
+  const game = tribes();
+  const politics = { ...pol(game), owners: { ...pol(game).owners, 1: 'aztec', 2: 'aztec', 3: 'aztec', 4: 'aztec' } };
+  const posts = (tribe: string): number[] => {
+    const all = settleTribe([], game.board, { ...politics, owners: Object.fromEntries(Object.entries(politics.owners).map(([p, o]) => [p, o === 'aztec' ? tribe : o])), capitals: { ...politics.capitals, [tribe]: politics.capitals.aztec! } }, tribe);
+    return [...new Set(all.map((r) => r.province))].map((p) => all.filter((r) => r.province === p).length).sort((a, b) => a - b);
+  };
+  assert.deepEqual(posts('aztec'), [3, 5, 5, 5, 12, 16]);
+  assert.deepEqual(posts('chibcha'), [2, 3, 3, 3, 6, 8]);
+});
+
 test('Й15: войска племён держава не нанимает', () => {
   const { game } = resolveTurn(tribes(), []);
   assert.deepEqual(validate(game, { power: 'portugal', order: 'enlist', kind: 'horseWarriors', count: 1 }), { ok: false, reason: 'нет такого вида полка' });
