@@ -7,13 +7,13 @@ import { CIVILIANS, type CiviliansState } from '@imp/rules/modules/civilians';
 import { DIPLOMACY, type DiplomacyState } from '@imp/rules/modules/diplomacy';
 import { NAVY, type NavyState } from '@imp/rules/modules/navy';
 import { POLITICS, capitalOf, type PoliticsState } from '@imp/rules/modules/politics';
-import { dangersOf, drawDangers } from '../src/dangerMarks.ts';
+import { dangersOf } from '../src/dangerMarks.ts';
 import { mapData } from '../src/mapData.ts';
 import { idleSpots } from '../src/idleSpots.ts';
 import { begin, type Party } from '../src/party.ts';
 import { arrivals, fateWord, threatForce, threats } from '../src/threats.ts';
 import { dispatches, type Letter, type Roll } from '../src/threatWords.ts';
-import { alarmOf, prowlers } from '../src/capitalAlarm.ts';
+import { prowlers } from '../src/capitalAlarm.ts';
 import { march } from '../src/forceOrders.ts';
 import { findWorld } from './world.ts';
 
@@ -70,13 +70,12 @@ test('конец хода: наём, улучшение и форт к бою н
   assert.equal(spot([{ power: calm.me, order: 'upgrade', regiments: [`${calm.me}-pikemen-1`] }, { power: calm.me, order: 'fort', unit: engineer.id, x: at.x, y: at.y }]).late, 'к бою не поспеют: улучшение, форт');
 });
 
-test('карта: у города, который враг возьмёт, сигнальный огонь; послал полки — огня нет; снимок называет врагов', () => {
+test('город, который враг возьмёт, назван; послал полки — уже нет; снимок называет врагов', () => {
   const guard = [1, 2, 3, 4, 5].map((n) => troop(calm.me, home, n));
   const party = withGame(warring(landed), army(troop(FOE, next, 1), troop(FOE, next, 2), ...guard));
   const marks = (p: Party) => dangersOf(threats(p)).filter(({ town }) => cellAt(board, town.x, town.y)!.province === weak);
   const [mark, ...rest] = marks(party);
   assert.deepEqual([mark!.grave, rest.length], [true, 0]);
-  assert.equal(drawDangers([mark!, { ...mark!, grave: false }], (_, at, name, size) => `${name} ${size};`), 'app-beacon 1;app-beacon 0.75;');
   assert.deepEqual(marks({ ...party, draft: [march(calm.me, guard.map((r) => r.id), weak)] }), []);
   assert.deepEqual([mapData(party.game, calm.me).board.foes, mapData(calm.game, calm.me).board.foes], [[FOE], []]);
 });
@@ -120,6 +119,6 @@ test('столица: вражеский флот у берега — трево
     return withGame(calm, { [NAVY]: { ships }, ...army() });
   };
   const near = warring(fleet(zone));
-  assert.deepEqual([prowlers(near).map((p) => p.foe), alarmOf(near)?.grave], [[FOE], false]);
-  for (const quiet of [fleet(zone), warring(fleet(far)), warring(fleet(undefined))]) assert.equal(alarmOf(quiet), null);
+  assert.deepEqual(prowlers(near).map((p) => p.foe), [FOE]);
+  for (const quiet of [fleet(zone), warring(fleet(far)), warring(fleet(undefined))]) assert.deepEqual(prowlers(quiet), []);
 });

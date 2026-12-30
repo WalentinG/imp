@@ -1,8 +1,5 @@
 // Бои хода на экране карты: отметки для `mapView`, кнопка боя в карточке города и куда смотреть после итога хода.
 import { hitsOf, type Hit } from './against.ts';
-import { alarmOf, type Alarm } from './capitalAlarm.ts';
-import { dangersOf, type Danger } from './dangerMarks.ts';
-import { threats } from './threats.ts';
 import { battleAt, battleSpots, swords, type BattleSpot } from './battleMarks.ts';
 import { battleView } from './battleView.ts';
 import { el } from './dom.ts';
@@ -17,10 +14,6 @@ export interface BattleFront {
   hits(party: Party): readonly Hit[];
   /** Чужие высадки, которые видно сейчас. */
   landings(party: Party): readonly Landing[];
-  /** Столица в опасности: сигнальный огонь. */
-  alarm(party: Party): Alarm | null;
-  /** Свои области, которые враг может взять этим ходом, с приказами черновика. */
-  dangers(party: Party): readonly Danger[];
   /** Кнопка «Бой» в карточке клетки города, где был бой; иначе `null`. */
   button(party: Party, x: number, y: number): HTMLElement | null;
   /** Куда смотреть после итога хода: область, где напали на игрока, иначе где у его берега встал десант, иначе где ему навредили, иначе где напал он. */
@@ -36,17 +29,8 @@ export function battleFront(show: (province: number) => void): BattleFront {
   const hits = (party: Party): readonly Hit[] => (struck?.events === party.events ? struck : (struck = { events: party.events, hits: hitsOf(party) })).hits;
   let moored: { game: Party['game']; list: readonly Landing[] } | null = null;
   const landed = (party: Party): readonly Landing[] => (moored?.game === party.game ? moored : (moored = { game: party.game, list: landings(party) })).list;
-  // Полки, посланные приказом, тревогу снимают: память и по черновику.
-  let alert: { game: Party['game']; draft: Party['draft']; alarm: Alarm | null; dangers: readonly Danger[] } | null = null;
-  const watch = (party: Party) => {
-    if (alert?.game === party.game && alert.draft === party.draft) return alert;
-    const all = threats(party);
-    return (alert = { game: party.game, draft: party.draft, alarm: alarmOf(party, all), dangers: dangersOf(all) });
-  };
   return {
     spots,
-    alarm: (party) => watch(party).alarm,
-    dangers: (party) => watch(party).dangers,
     hits,
     landings: landed,
     first: (party) => spots(party).find((s) => s.hit)?.at ?? landed(party).find((l) => l.mine)?.at ?? hits(party)[0]?.at ?? spots(party)[0]?.at,

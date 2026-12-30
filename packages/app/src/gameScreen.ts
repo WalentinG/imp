@@ -211,7 +211,7 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
     strip.replaceChildren(who(), ...sums());
     side.realm(powerName(me), flag, `${game.state.year} год · ход ${game.state.turn}`, sums());
     map.show(game, me, now.draft);
-    map.mark({ battles: front.spots(now), hits: front.hits(now), landings: front.landings(now), alarm: front.alarm(now), dangers: front.dangers(now) });
+    map.mark({ battles: front.spots(now), hits: front.hits(now), landings: front.landings(now) });
     card.show(now);
     tome.show(now);
     for (const name of Object.keys(panes)) stale.add(name);
