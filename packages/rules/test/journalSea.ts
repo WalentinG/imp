@@ -12,7 +12,7 @@ import { TURNS, playWar, tally, type War } from './journalWar.ts';
 import { said } from './lands.ts';
 
 /** Номера партий; до 26.12.2026 (Г2: свои отряды стоят вместе) — 2, 3 и 4, до У30 (22.12.2026) — 1, 2 и 3: перехват и бой бывают не в каждой. */
-export const SEEDS = [2, 4, 5] as const;
+export const SEEDS = [2, 5, 6] as const;
 
 const total = (goods: Bundle): number => GOODS.reduce((sum, good) => sum + (goods[good] ?? 0), 0);
 const count = <T,>(list: readonly T[], test: (x: T) => boolean): number => list.filter(test).length;

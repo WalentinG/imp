@@ -17,7 +17,7 @@ import {
 import { defineModule } from '../../engine/index.ts';
 import { POLITICS, ifPlaying, playing, type PoliticsState } from '../politics/api.ts';
 import { STOCK, claim, deposit, granted, type Deposit, type StockState } from '../stock/api.ts';
-import { INDUSTRY, laborOf, type Crew, type IndustryState, type Plan, type Workers } from './api.ts';
+import { INDUSTRY, fedByLand, laborOf, type Crew, type IndustryState, type Plan, type Workers } from './api.ts';
 import { sum, times } from './bundle.ts';
 import { TRAINED, below, checkProduce, checkRecruit, checkTrain } from './checks.ts';
 import { feed } from './feed.ts';
@@ -118,7 +118,7 @@ export const industry = defineModule<IndustryState>({
         // Ш4: ушедший в полк ест уже там.
         const staff = self.workers[power]!;
         const total = staff.peasant.total - drafts(events, power).filter((id) => granted(events, id)).length;
-        const { workers, eaten, died } = feed({ ...staff, peasant: { ...staff.peasant, total } }, broughtTo(events, power), read<StockState>(STOCK)[power]!);
+        const { workers, eaten, died } = feed({ ...staff, peasant: { ...staff.peasant, total } }, broughtTo(events, power), read<StockState>(STOCK)[power]!, fedByLand(settings, read<PoliticsState>(POLITICS), power));
         if (Object.keys(eaten).length) out.push(claim(claimId('food', power), power, eaten));
         out.push({ type: 'industry/fed', data: { power, eaten, died, sick: WORKER_LEVELS.reduce((n, level) => n + workers[level].sick, 0) } });
 

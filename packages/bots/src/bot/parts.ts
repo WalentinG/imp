@@ -5,7 +5,7 @@ import { SHIPS, type Bundle, type Good } from '@imp/rules/content';
 import type { ArmyState, Regiment } from '@imp/rules/modules/army';
 import type { CiviliansState } from '@imp/rules/modules/civilians';
 import type { DiplomacyState } from '@imp/rules/modules/diplomacy';
-import { laborOf, type IndustryState } from '@imp/rules/modules/industry';
+import { fedByLand, laborOf, type IndustryState } from '@imp/rules/modules/industry';
 import type { NavyState, Ship } from '@imp/rules/modules/navy';
 import { capitalOf, minorsLeft, playing, type PoliticsState } from '@imp/rules/modules/politics';
 import type { Shelf, StockState } from '@imp/rules/modules/stock';
@@ -33,8 +33,8 @@ export const isMerchant = (s: Ship): boolean => SHIPS[s.kind].class === 'merchan
 
 export const workersOf = (game: Game, power: PowerId): number => Object.values(ind(game).workers[power]!).reduce((sum, crew) => sum + crew.total, 0);
 export const labor = (game: Game, power: PowerId): number => laborOf(ind(game).workers[power]!);
-/** Все, кто ест из прихода державы (Щ6): рабочие, полки и корабли. */
-export const eatersOf = (game: Game, power: PowerId): number => workersOf(game, power) + regimentsOf(game, power).length + shipsOf(game, power).length;
+/** Все, кто ест из прихода державы (Щ6): полки, корабли и рабочие, кроме тех, кого кормят области (Е13). */
+export const eatersOf = (game: Game, power: PowerId): number => Math.max(0, workersOf(game, power) - fedByLand(game.state.settings, pol(game), power)) + regimentsOf(game, power).length + shipsOf(game, power).length;
 
 /** Область столицы державы или страны. */
 export const homeOf = (game: Game, owner: string): ProvinceId => game.board.cells[capitalOf(pol(game), owner)]!.province;

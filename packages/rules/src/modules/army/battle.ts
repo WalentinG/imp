@@ -1,6 +1,6 @@
 // Расчёт одного боя (Ч7–Ч18, Ш14, Г28): чистая функция, без состояния партии. Случай (Ч17) приходит снаружи — `luck.ts`; без него удары средние.
 
-import { COVER, FIELD_ROUNDS, GUNS, LINE, REGIMENTS, SIEGE_ROUNDS, type GunKind, type RegimentKind } from '../../content/index.ts';
+import { COVER, FIELD_ROUNDS, GUNS, LINE, REGIMENTS, SIEGE_ROUNDS, STORM, STORMERS, type GunKind, type RegimentKind } from '../../content/index.ts';
 import { breakingPoint, isBroken, medalsOf, strengthOf, type Toll } from './api.ts';
 
 /** Полк на входе в бой. */
@@ -34,6 +34,8 @@ interface Piece {
   readonly place: number;
   /** Ч8: рукопашную артиллерия ведёт только рукопашной оценкой. */
   readonly artillery: boolean;
+  /** Ч9: пехота, может лезть на стену. */
+  readonly foot: boolean;
   /** Ч15: тяжёлая. */
   readonly heavy: boolean;
   readonly fire: number;
@@ -56,7 +58,7 @@ const lineUp = (fighters: readonly Fighter[], attacker: boolean): Piece[] =>
     .map(({ id, kind, losses, points }) => {
       const { arm, fire, melee, range, armor } = REGIMENTS[kind];
       const medals = medalsOf(points);
-      return { id, medals, limit: breakingPoint(medals), attacker, place: LINE.indexOf(arm), artillery: arm === 'lightArtillery' || arm === 'heavyArtillery', heavy: arm === 'heavyArtillery', fire, melee, range, armor, before: losses, losses };
+      return { id, medals, limit: breakingPoint(medals), attacker, place: LINE.indexOf(arm), artillery: arm === 'lightArtillery' || arm === 'heavyArtillery', foot: STORMERS.includes(arm), heavy: arm === 'heavyArtillery', fire, melee, range, armor, before: losses, losses };
     })
     .sort((a, b) => a.place - b.place);
 
@@ -64,13 +66,15 @@ const lineUp = (fighters: readonly Fighter[], attacker: boolean): Piece[] =>
 function score(piece: Piece, distance: number, round: number, wall: boolean): number {
   const moving = piece.attacker && piece.heavy && round % 2 === 1;
   const fire = piece.range >= distance && !moving ? piece.fire : 0;
-  if (distance > 1 || wall) return fire;
+  if (distance > 1) return fire;
+  // Пехота лезет на целую стену с трудом, а сверху её встречают в полную.
+  if (wall) return piece.foot ? Math.max(fire, piece.attacker ? (piece.melee * STORM) / 100 : piece.melee) : fire;
   return piece.artillery ? piece.melee : Math.max(fire, piece.melee);
 }
 
 /** Бой за область; `fort` — уровень форта, 0 — поле; `kind` — какие в нём пушки (У25); `roll` — случай (Ч17). */
 export function battle(attackers: readonly Fighter[], defenders: readonly Fighter[], fort: number, kind: GunKind = 'royal', roll: Roll = (blow) => blow): BattleResult {
-  const guns = Array.from({ length: fort }, (): Piece => ({ ...GUNS[kind], id: null, attacker: false, place: -1, artillery: true, heavy: true, melee: 0, medals: 0, limit: breakingPoint(0), before: 0, losses: 0 }));
+  const guns = Array.from({ length: fort }, (): Piece => ({ ...GUNS[kind], id: null, attacker: false, place: -1, artillery: true, foot: false, heavy: true, melee: 0, medals: 0, limit: breakingPoint(0), before: 0, losses: 0 }));
   const ours = lineUp(attackers, true);
   const theirs = [...guns, ...lineUp(defenders, false)];
   let rounds = 0;
@@ -83,8 +87,8 @@ export function battle(attackers: readonly Fighter[], defenders: readonly Fighte
     for (const [side, enemies] of [[ours, theirs], [theirs, ours]] as const)
       for (const piece of side.filter(alive)) {
         const blow = score(piece, distance, rounds, wall);
-        // Ч10: из-за целой стены бьют только по тем, у кого есть огонь.
-        const target = blow ? enemies.find((e) => after.get(e)! < e.limit && (piece.attacker || !wall || e.fire > 0)) : undefined;
+        // Ч10: из-за целой стены бьют только по тем, у кого есть огонь, и по тем, кто на неё лезет.
+        const target = blow ? enemies.find((e) => after.get(e)! < e.limit && (piece.attacker || !wall || e.fire > 0 || (e.foot && distance === 1))) : undefined;
         if (!target) continue;
         const hit = Math.floor((strengthOf(piece.losses, piece.medals) * blow * (10 + piece.medals) * (9 - target.armor)) / 1000); // Ч11
         const lost = roll(wall && piece.attacker ? Math.floor((hit * (100 - COVER[fort]!)) / 100) : hit, piece.attacker); // Ч12, Ч17

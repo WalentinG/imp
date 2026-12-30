@@ -10,6 +10,7 @@ import { figure } from './economyParts.ts';
 import { industry } from './economyOrders.ts';
 import type { Party } from './party.ts';
 import { flagImg } from './signView.ts';
+import { landFed } from './foodBudget.ts';
 import { word } from './words.ts';
 
 interface Eater { readonly group: ArtGroup; readonly kind: string; readonly n: number }
@@ -55,11 +56,13 @@ export function foodWindow(party: Party): HTMLElement {
     const { luxury } = WORKERS[eater.kind as (typeof WORKER_LEVELS)[number]];
     return luxury ? [row([eater], [luxury], dash())] : [];
   });
+  const free = landFed(seen, me);
   const close = (): void => root.remove();
   const shut = el('button', { type: 'button', className: 'sh-x tree-close', title: 'Закрыть', ariaLabel: 'Закрыть', textContent: '×', onclick: close });
   const sheet = el('div', { className: 'sheet food', role: 'dialog', ariaModal: 'true', ariaLabel: 'Роспись довольствия: кто что ест' },
     arms(me), el('h3', { textContent: 'Роспись довольствия' }), el('p', { className: 'f-note', textContent: 'кто при дворе и в войске что ест' }), shut,
     row([...workers, ...tally('ships', (seen.state.modules[NAVY] as NavyState).ships.filter(mine)), ...tally('regiments', (seen.state.modules[ARMY] as ArmyState).regiments.filter(mine))], FOODS, brace()),
+    free > 0 && el('p', { className: 'f-land', textContent: `Области сами кормят рабочих: ${free}` }),
     fine.length > 0 && el('div', { className: 'f-fine' }, ...fine),
     el('div', { className: 'f-sign' }, el('span', { textContent: 'Управляющий двора' }), flourish()));
   const root = el('div', { className: 'tree-veil', onclick: (event: MouseEvent) => event.target === root && close() }, sheet);

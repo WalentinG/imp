@@ -1,6 +1,7 @@
 /* «Роспись довольствия» (foodWindow.ts): лист с опалённым краем, как «Летопись наук»; рисунки — раскрашенные гравюры, числа и слова — чернилами от руки (шрифт Script — threat.css) */
 .tree-veil .food{width:min(980px,calc(100vw - 40px));max-width:none;min-width:0;gap:0;padding:14px 44px 6px;border:22px solid transparent;border-image:url(art/shell/sheet.webp) 40 fill/40px stretch;background:none;filter:drop-shadow(0 18px 26px #000b);color:#2b1a0c;rotate:-.5deg}
 .food h3{margin:0;color:#8f2412;font:700 40px/1 var(--sc);letter-spacing:2px;text-align:center}
+.food .f-land{margin:10px 0 16px;color:#5a3a17;font:400 23px/1.1 Script,cursive;text-align:center}
 .food .f-note{margin:4px 0 0;padding-bottom:10px;border-bottom:4px double #6b3f1599;font:400 25px/1.1 Script,cursive;text-align:center}
 .food .fig,.food .fig>.ico{margin:0;object-fit:contain}
 .food .fig{mix-blend-mode:multiply;filter:sepia(.42) saturate(.85) contrast(1.08)}

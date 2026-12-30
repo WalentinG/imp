@@ -94,4 +94,7 @@ export const LUCK = Object.freeze({ spread: 30, odds: 10, weak: 50, strong: 150 
 /** Ч23: потери полка, который разбили совсем, но которому было куда уйти [Н]. */
 export const ESCAPED = 90;
 /** Ч12: на сколько процентов меньше потери за целой стеной, по уровню форта [Н]. */
-export const COVER: Readonly<Record<number, number>> = Object.freeze({ 1: 20, 2: 30, 3: 40 });
+export const COVER: Readonly<Record<number, number>> = Object.freeze({ 1: 10, 2: 20, 3: 30 });
+/** Ч9: кто лезет на стену на дистанции 1 и какой процент рукопашной ему остаётся [Н]. Конница и пушки не лезут. */
+export const STORMERS: readonly Arm[] = ['lightInfantry', 'lineInfantry', 'heavyInfantry', 'archers'];
+export const STORM = 20;

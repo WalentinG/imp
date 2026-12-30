@@ -26,6 +26,8 @@ const SAVED: readonly string[] = ['cloth', 'castIron', 'bronze'];
 const POOR = 600;
 const WARES = ['lumber', 'cloth', 'bronze'] as const;
 const LEFT = 2;
+/** На мели, с казной ниже этой, себе не оставляет ничего: доска стоит дороже сырья на пять изделий. */
+const BROKE = 200;
 
 /**
  * `game` — партия после найма и постройки этого хода, `recruits` — сколько едоков они прибавят;
@@ -86,7 +88,7 @@ export function economy(game: Game, power: PowerId, recruits: number, goal: Lots
   if (small && own.money < POOR && tradeRoom(game, power) > 0) {
     const used = worksCost(game, built);
     const rest = (good: (typeof WARES)[number]): number => own[good] - (used[good] ?? 0) - (good === 'cloth' ? 2 * crew : 0);
-    const [ware] = WARES.filter((good) => rest(good) > LEFT && !(good in bids)).sort((a, b) => rest(b) - rest(a));
+    const [ware] = WARES.filter((good) => rest(good) > (own.money < BROKE ? 0 : LEFT) && !(good in bids)).sort((a, b) => rest(b) - rest(a));
     if (ware && !offers.some(([good]) => good === ware)) offers.push([ware, 1]);
   }
 

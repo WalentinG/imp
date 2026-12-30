@@ -25,8 +25,10 @@ const LIGHTER = 2;
 
 /** Ъ64: с этой доли своего срока бот уже воюет с соседом по суше, которого берёт наверняка. */
 const EARLY = 2 / 5;
-/** Ъ64: во столько раз сильнее надо быть, чтобы раньше срока напасть на державу. */
+/** Ъ64, Ъ76: во столько раз сильнее надо быть, чтобы раньше срока напасть на державу. */
 const TWICE = 2;
+/** Ъ76: с такой армией плывут к слабому, не дожидаясь своего срока и порога. */
+const RAIDERS = 4;
 
 /** Брать у врага нечего даже всей армией, или армии почти нет — война ни к чему. */
 const pointless = (game: Game, power: PowerId, enemy: string, army: readonly Regiment[]): boolean =>
@@ -58,7 +60,10 @@ function declare(game: Game, power: PowerId, army: readonly Regiment[], characte
   // Й16: племени войну не объявляют.
   const tribes = tribesOnMap(game.state.settings);
   const foes = [...rivals, ...minorsOf(game).filter((m) => weaker(m) && !tribes.includes(m))];
-  const overseas = (list: string[]): string[] => (early || army.length < character.army - (islander(game, power) ? LIGHTER : 0) ? [] : list.filter((p) => landing(game, power, [p], army)));
+  const grown = !early && army.length >= character.army - (islander(game, power) ? LIGHTER : 0);
+  // Ъ76: раньше срока за море — к малой стране или к державе вдвое слабее.
+  const easy = (p: string): boolean => army.length >= RAIDERS && (!rivals.includes(p) || strengthOf(game, power) >= TWICE * strengthOf(game, p));
+  const overseas = (list: string[]): string[] => list.filter((p) => (grown || easy(p)) && landing(game, power, [p], army));
   // Ъ64: малая страна полков не двигает, поэтому хватает расчёта боя; с державой — порог армии, а раньше срока — двойной перевес.
   const ready = (p: string): boolean => !rivals.includes(p) || (early ? strengthOf(game, power) >= TWICE * strengthOf(game, p) : army.length >= character.army);
   const near = enemies.length ? [] : foes.filter((p) => ready(p) && landTarget(game, power, [p], army));

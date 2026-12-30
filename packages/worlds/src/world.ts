@@ -92,5 +92,5 @@ function optionsOf({ nations, west }: Draft, more: Readonly<Record<string, objec
     Object.fromEntries(nations.filter((n) => n.power === power).map(({ name, numbers }) => [name, { provinces: numbers }]));
   const tribes = Object.fromEntries(west.tribes.map(({ name, numbers }) => [name, { provinces: numbers }]));
   const minors: Minor[] = [...Object.keys(MINORS), ...Object.keys(tribes)].map((id) => ({ id, buys: BUYS }));
-  return { powers: Object.keys(POWERS), modules: { politics: { powers: owned(true), minors: owned(false), tribes }, trade: { minors }, ...more, stock: { ...baseStart.stock, ...more.stock }, army: { ...baseStart.army, ...more.army } } };
+  return { powers: Object.keys(POWERS), modules: { industry: { foraging: true }, politics: { powers: owned(true), minors: owned(false), tribes }, trade: { minors }, ...more, stock: { ...baseStart.stock, ...more.stock }, army: { ...baseStart.army, ...more.army } } };
 }

@@ -25,7 +25,7 @@ function start(where: 'home' | 'front' = 'home'): Party {
   const { board } = party.game;
   const capital = board.cells[capitalOf(politics(party.game), ME)]!.province;
   const home = where === 'home' ? capital : front(party);
-  const mine: Regiment[] = Array.from({ length: 6 }, (_, i) => ({ id: `${ME}-musketeers-${i + 1}`, owner: ME, kind: 'musketeers', province: home, losses: 0, points: 0 }));
+  const mine: Regiment[] = Array.from({ length: 6 }, (_, i) => ({ id: `${ME}-musketeers-${i + 1}`, owner: ME, kind: i < 3 ? 'musketeers' : 'horseArtillery', province: home, losses: 0, points: 0 }));
   const modules = { ...state.modules, army: { regiments: [...army.regiments.filter((r) => r.owner !== ME), ...mine] }, stock: { ...stock, [ME]: { ...stock[ME]!, grain: 99, meat: 99, fish: 99 } } };
   return { ...party, game: { ...party.game, state: { ...state, modules } } };
 }

@@ -81,12 +81,13 @@ test('приёмка 10в: вперемешку характер держитс�
   const [late, early] = [who(CHARACTERS.portugal), who(CHARACTERS.sweden)];
   assert.ok(SIX[late] !== 'portugal' && SIX[early] !== 'sweden');
   const { wars: first } = cast('islands', 1, ROUND[0]!, bot, 120, mixed);
-  SIX.forEach((p, i) => assert.ok(first[i] === null || first[i]! >= mixed[p]!.since, `${p}: ${first[i]}`));
-  // Боевых кораблей на партию один-два, поэтому любитель флота сравнивается с прочими в среднем по четырём раздачам (на трёх с Ъ51 вышла ничья 3 : 3) и к 160-му ходу: с Ъ66 боевые строят поздно, к 120-му их на шестерых меньше одного.
+  // Ъ64, Ъ76: наверняка — уже с двух пятых своего срока.
+  SIX.forEach((p, i) => assert.ok(first[i] === null || first[i]! >= (2 / 5) * mixed[p]!.since, `${p}: ${first[i]}`));
+  // Боевых кораблей на партию один-два, поэтому любитель флота сравнивается с прочими в среднем по восьмём раздачам (на трёх с Ъ51 вышла ничья 3 : 3) и к 160-му ходу: с Ъ66 боевые строят поздно, к 120-му их на шестерых меньше одного.
   let [own, others] = [0, 0];
   // Кто воюет раньше, видно тоже по нескольким раздачам: в одной партии ход первой войны решает и место.
   const wait = { late: 0, early: 0 };
-  for (const n of [2, 3, 4, 5]) {
+  for (const n of [2, 3, 4, 5, 6, 7, 8, 9]) {
     const deal = shuffled(SIX, n);
     const { raiders, wars } = cast('islands', 1, ROUND[0]!, bot, 160, deal);
     const turn = (since: number): number => wars[SIX.findIndex((p) => deal[p]!.since === since)] ?? 160;

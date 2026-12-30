@@ -39,6 +39,7 @@ test('Ъ70: малая держава с пустой казной продаё�
   const trade = (goods: object): { bids: Record<string, number>; offers: Record<string, number> } => bot(withStock(base, US, { ...short, ...goods }), US).find((o) => o.order === 'trade') as never;
   assert.equal(trade({ money: 200 }).offers.lumber, 1);
   assert.equal(trade({ money: 200, lumber: 2 }).offers.lumber, undefined, 'две доски — себе');
+  assert.equal(trade({ money: 100, lumber: 3 }).offers.lumber, 1, 'на мели себе не оставляет');
   assert.equal(trade({ money: 700 }).offers.lumber, undefined, 'деньги есть');
   assert.ok(Object.keys(trade({ money: 200 }).bids).length > 0);
 });

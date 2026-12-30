@@ -102,11 +102,15 @@ test('Трюмы: пустые при ждущем грузе видны в пи
 });
 
 test('Потери: еды нет — голодают, запаса на один ход — кончается, вдоволь — молчим', () => {
-  const p = start();
+  const now = start();
+  // Рабочих кормят области (Е13), поэтому запас тает только у большого войска.
+  const army = now.game.state.modules[ARMY] as ArmyState;
+  const own = army.regiments.find((r) => r.owner === now.me)!;
+  const p = having(now, ARMY, { ...army, regiments: [...army.regiments, ...Array.from({ length: 20 }, (_, i) => ({ ...own, id: `${own.id}-${i}` }))] });
   const stock = p.game.state.modules[STOCK] as StockState;
   const fed = (n: number): Party => having(p, STOCK, { ...stock, [p.me]: { ...stock[p.me]!, grain: n, meat: 0, fish: 0 } });
   const { net } = foodBudget(seenOf(fed(0)), [], p.me);
-  assert.ok(net < 0, 'на старте запас тает');
+  assert.ok(net < 0, 'запас тает');
   assert.ok(ids(fed(0)).includes('hungry') && !ids(fed(0)).includes('food'));
   assert.ok(ids(fed(-net)).includes('food') && !ids(fed(-net)).includes('hungry'));
   assert.ok(!ids(fed(-net * 2)).some((id) => ['food', 'hungry'].includes(id)));

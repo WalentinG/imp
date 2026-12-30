@@ -1,7 +1,9 @@
 // Что другие модули видят у industry: рабочие державы и план производства; просьба отдать крестьянина.
 
 import type { DeepReadonly, GameEvent, PowerId } from '../../core/index.ts';
+import type { Settings } from '../../engine/index.ts';
 import { WORKERS, WORKER_LEVELS, type Good, type RecipeId, type WorkerLevel } from '../../content/index.ts';
+import { provincesHeld, type PoliticsState } from '../politics/api.ts';
 import type { Tally } from './bundle.ts';
 
 export type { Tally };
@@ -17,6 +19,15 @@ export interface Crew {
 export type Workers = Record<WorkerLevel, Crew>;
 /** Рецепт → сколько выпускать за ход. */
 export type Plan = Partial<Record<RecipeId, number>>;
+
+export interface IndustrySettings {
+  /** Е13: область Старого Света кормит одного рабочего. */
+  readonly foraging?: boolean;
+}
+
+/** Е13: скольких рабочих кормят сами области. */
+export const fedByLand = (settings: Settings, politics: DeepReadonly<PoliticsState>, power: PowerId): number =>
+  (settings.modules[INDUSTRY] as IndustrySettings | undefined)?.foraging ? provincesHeld(settings, politics as PoliticsState, power) : 0;
 
 export interface IndustryState {
   workers: Record<PowerId, Workers>;

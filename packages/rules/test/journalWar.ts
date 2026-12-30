@@ -12,7 +12,7 @@ import { foodIncome, workersOf } from './steward.ts';
 import { warrior } from './warrior.ts';
 
 export const TURNS = 150;
-export const SEEDS = [1, 2, 3] as const;
+export const SEEDS = [1, 2, 9] as const;
 /** На каких ходах журнал показывает, кто чем владеет. */
 const MARKS = [25, 50, 75, 100, 125, 150];
 
