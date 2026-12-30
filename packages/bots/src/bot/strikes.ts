@@ -1,18 +1,34 @@
 // Удары хода (Ъ60): каждой цели — наименьшая армия, которая берёт, пока хватает полков; кому цели рядом не нашлось, идут к следующей.
 import type { Game, Order, PowerId } from '@imp/rules';
 import type { ProvinceId } from '@imp/rules/board';
-import { attackCost, type Regiment } from '@imp/rules/modules/army';
-import { postedIn, takes } from './force.ts';
+import { attackCost, groundOf, type Regiment } from '@imp/rules/modules/army';
+import { careful, fortIn, isFit, postedIn } from './force.ts';
 import { take } from './garrison.ts';
 import { keeps, landTarget } from './land.ts';
 import { affordable, neighboursOf, tec } from './parts.ts';
+import { isHorse, lineups, noRide, tollOf } from './tactics.ts';
 
-/** Сколько первых из `ready` хватает, чтобы взять область и удержать её; 0 — не взять и всеми. */
-function enough(game: Game, ready: readonly Regiment[], to: ProvinceId): number {
+/** Ъ79: наименьшая армия из `ready`, которая берёт область и удержит её: из способов собрать её (`lineups`) — тот, где полков меньше, а при равном числе меньше потерь; пусто — не взять и всеми. */
+function squad(game: Game, ready: readonly Regiment[], to: ProvinceId): Regiment[] {
   const posts = postedIn(game, to);
-  for (let n = 1; n <= ready.length; n++) if (takes(game, ready.slice(0, n), posts, to) && keeps(game, ready.slice(0, n), to)) return n;
-  return 0;
+  let best: Regiment[] = [];
+  let cost = Infinity;
+  for (const line of lineups(ready))
+    for (let n = 1; n <= (best.length || line.length); n++) {
+      const army = line.slice(0, n);
+      const result = careful(game, army, posts, to);
+      if (!result.won || !keeps(game, army, to)) continue;
+      if (n < best.length || !best.length || tollOf(result, n) < cost) [best, cost] = [army, tollOf(result, n)];
+      break;
+    }
+  return best;
 }
+
+/** Ъ80: те же полки без конницы, если ей там не место. */
+const riders = (game: Game, to: ProvinceId, ready: readonly Regiment[]): Regiment[] => {
+  const shy = noRide(groundOf(game.board, to), fortIn(game, to), postedIn(game, to).filter(isFit));
+  return ready.filter((r) => !shy || !isHorse(r));
+};
 
 /** Атаки и переход к следующей цели полками, которые не в гарнизонах; пусто — по суше дела нет. `enemies` — враги и племена, которых берут без войны; ничьи области берут всегда (Э9). `chest` — деньги на атаки (Ч29, Ъ77). */
 export function strikes(game: Game, power: PowerId, enemies: readonly string[], strike: readonly Regiment[], shut: (to: ProvinceId) => boolean = () => false, chest = Infinity): Order[] {
@@ -22,13 +38,20 @@ export function strikes(game: Game, power: PowerId, enemies: readonly string[], 
   // Свежие — первыми: раненый полк в малой армии не заменит целого.
   let free = [...strike].sort((a, b) => a.losses - b.losses);
   let purse = chest;
-  const near = (to: ProvinceId): Regiment[] => affordable(game, power, free.filter((r) => neighboursOf(game.board, r.province).includes(to)), purse);
+  const near = (to: ProvinceId): Regiment[] => affordable(game, power, riders(game, to, free.filter((r) => neighboursOf(game.board, r.province).includes(to))), purse);
   const blocked = (to: ProvinceId): boolean => shut(to) || hit.has(to);
+  // Пока соседи цели те же, состав для неё тот же.
+  const known = new Map<string, Regiment[]>();
+  const enough = (to: ProvinceId): Regiment[] => {
+    const ready = near(to);
+    const key = `${to}:${ready.map((r) => r.id).join()}`;
+    if (!known.has(key)) known.set(key, squad(game, ready, to));
+    return known.get(key)!;
+  };
   for (;;) {
-    const target = landTarget(game, power, foes, free, (to) => blocked(to) || !enough(game, near(to), to));
+    const target = landTarget(game, power, foes, free, (to) => blocked(to) || !enough(to).length);
     if (!target) break;
-    const ready = near(target.to);
-    const army = ready.slice(0, enough(game, ready, target.to));
+    const army = enough(target.to);
     hit.add(target.to);
     purse -= attackCost(tec(game), power, army);
     free = free.filter((r) => !army.includes(r));
@@ -38,7 +61,7 @@ export function strikes(game: Game, power: PowerId, enemies: readonly string[], 
   return next ? [...orders, ...take(power, new Map([[next.from, free]]))] : orders;
 }
 
-/** Лишние полки рядом с целью идут в тот же бой: с запасом потерь меньше. На кого денег нет (Ч29), остаётся. */
+/** Лишние полки рядом с целью идут в тот же бой, если с ними потерь не больше (Ъ80): конница в лес, на пики и под целую стену не идёт. На кого денег нет (Ч29), остаётся. */
 export function reinforce(game: Game, power: PowerId, orders: readonly Order[], strike: readonly Regiment[], chest: number): Order[] {
   const busy = new Set(orders.flatMap((o) => (o.regiments ?? []) as string[]));
   const spare = strike.filter((r) => !busy.has(r.id));
@@ -46,9 +69,19 @@ export function reinforce(game: Game, power: PowerId, orders: readonly Order[], 
   let purse = chest - attackCost(tec(game), power, strike.filter((r) => sent.has(r.id)));
   return orders.map((o) => {
     if (o.order !== 'attack') return o;
-    const extra = affordable(game, power, spare.filter((r) => neighboursOf(game.board, r.province).includes(o.to as number)), purse);
-    purse -= attackCost(tec(game), power, extra);
-    for (const r of extra) spare.splice(spare.indexOf(r), 1);
-    return extra.length ? { ...o, regiments: [...(o.regiments as string[]), ...extra.map((r) => r.id)] } : o;
+    const to = o.to as ProvinceId;
+    const posts = postedIn(game, to);
+    const army = strike.filter((r) => (o.regiments as string[]).includes(r.id));
+    let toll = tollOf(careful(game, army, posts, to), army.length);
+    for (const r of riders(game, to, spare.filter((s) => neighboursOf(game.board, s.province).includes(to)))) {
+      const price = attackCost(tec(game), power, [r]);
+      const result = careful(game, [...army, r], posts, to);
+      if (price > purse || !result.won || tollOf(result, army.length + 1) > toll) continue;
+      toll = tollOf(result, army.length + 1);
+      purse -= price;
+      army.push(r);
+      spare.splice(spare.indexOf(r), 1);
+    }
+    return { ...o, regiments: army.map((r) => r.id) };
   });
 }

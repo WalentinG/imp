@@ -9,6 +9,7 @@ import { armyOf, postedIn, takes, wins } from './force.ts';
 import { affordable, homeOf, isMerchant, nav, overland, pol, powersOf, shipsOf } from './parts.ts';
 import type { Prey } from './overseas.ts';
 import { blockade } from './rear.ts';
+import { isHorse } from './tactics.ts';
 import { shoreOf } from './threat.ts';
 import { dispatch, type Duty } from './voyage.ts';
 
@@ -40,7 +41,8 @@ export function landing(game: Game, power: PowerId, foes: readonly (string | und
   if (!room || !army.length) return null;
   const { owners } = pol(game);
   const dry = overland(game, power);
-  const force = [...army].sort((a, b) => a.losses - b.losses).slice(0, room);
+  // Ъ80: высадке разгона нет (Ч45) — конница грузится последней.
+  const force = [...army].sort((a, b) => Number(isHorse(a)) - Number(isHorse(b)) || a.losses - b.losses).slice(0, room);
   const capital = (to: ProvinceId): number => Number(foes.some((f) => f && homeOf(game, f) === to));
   const set = (to: ProvinceId): number => Number(berthsAt(nav(game), power, to) > 0);
   const lead = merchantsOf(game, power)[0]!;
