@@ -73,10 +73,10 @@ test('У24: с новым видом рода прежний не нанять; 
 
 test('У25: пушки меняются сразу во всех фортах державы, бесплатно; у малых стран и ничьих областей — королевские', () => {
   assert.deepEqual([GUNS.heavy, GUNS.siege], [{ fire: 13, range: 11, armor: 2 }, { fire: 17, range: 13, armor: 3 }]);
-  // Область 3 Испании с фортом уровня 1 и ничья область 8: две конные артиллерии берут королевскую пушку, тяжёлую — уже нет.
+  // Область 3 Испании с фортом уровня 1 и ничья область 8: каливермены с конной артиллерией берут королевскую пушку, тяжёлую — уже нет: она разбивает заслон раньше.
   const storm = (to: number, from: number, known: TechId[], wise = 'spain'): boolean => {
-    const game = studying(front(Array.from({ length: 2 }, (): ['portugal', 'horseArtillery', number] => ['portugal', 'horseArtillery', from]), { fort: 1 }), { known }, wise);
-    return said(resolveTurn(game, [hit(to, ...[1, 2].map((n) => `portugal-horseArtillery-${n}`))]).events, 'army/battle')[0].won;
+    const game = studying(front([['portugal', 'calivermen', from], ['portugal', 'horseArtillery', from]], { fort: 1 }), { known }, wise);
+    return said(resolveTurn(game, [hit(to, 'portugal-calivermen-1', 'portugal-horseArtillery-1')]).events, 'army/battle')[0].won;
   };
   const HEAVY: TechId[] = ['heavyEmplacedArtillery'];
   assert.deepEqual([storm(3, 2, []), storm(3, 2, HEAVY), storm(3, 2, HEAVY, 'france')], [true, false, true]);
@@ -89,13 +89,17 @@ test('таблица раздела 12: сколько полков на как�
   const taken = (fort: number, guns: GunKind, army: Partial<Record<RegimentKind, number>>): boolean =>
     battle(Object.entries(army).flatMap(([kind, n]) => Array.from({ length: n }, (_, i) => ({ id: `${kind}-${i}`, kind: kind as RegimentKind, losses: 0, points: 0 }))), [], fort, guns).won;
   const rows: [number, GunKind, Partial<Record<RegimentKind, number>>, boolean][] = [
-    [1, 'royal', { horseArtillery: 2, calivermen: 1 }, true], [1, 'heavy', { lightArtillery: 2, calivermen: 2 }, true], [1, 'heavy', { horseArtillery: 3, skirmishers: 1 }, true],
-    [2, 'royal', { horseArtillery: 3, calivermen: 2 }, true], [2, 'heavy', { lightArtillery: 3, calivermen: 4 }, true], [2, 'heavy', { horseArtillery: 6, skirmishers: 2 }, true],
-    [2, 'siege', { fieldArtillery: 3, skirmishers: 2 }, true], [2, 'siege', { lightArtillery: 6, skirmishers: 2 }, true],
-    [3, 'royal', { horseArtillery: 5, calivermen: 3 }, true], [3, 'heavy', { horseArtillery: 8, calivermen: 6 }, true], [3, 'heavy', { lightArtillery: 4, skirmishers: 3 }, true],
-    [3, 'siege', { lightArtillery: 8, skirmishers: 3 }, true], [3, 'siege', { fieldArtillery: 4, skirmishers: 3 }, true], [3, 'siege', { fieldArtillery: 1, skirmishers: 1 }, false],
-    // Без прикрытия одна конная артиллерия форт не берёт, две берут: издали пушка бьёт вполсилы (Ч27).
-    [1, 'royal', { horseArtillery: 1 }, false], [1, 'royal', { horseArtillery: 2 }, true],
+    // Эпоха 1: пушка на уровень форта и по два пикинёра на пушку — на одного меньше уже мало.
+    [1, 'royal', { pikemen: 2, culverin: 1 }, true], [1, 'royal', { pikemen: 1, culverin: 1 }, false], [2, 'royal', { pikemen: 4, culverin: 2 }, true], [2, 'royal', { pikemen: 3, culverin: 2 }, false],
+    [3, 'royal', { pikemen: 6, culverin: 3 }, true], [3, 'royal', { pikemen: 5, culverin: 3 }, false],
+    // Эпоха 2: алебардист держит королевскую пушку дольше.
+    [2, 'royal', { halberdiers: 2, horseArtillery: 2 }, true], [2, 'royal', { halberdiers: 1, horseArtillery: 2 }, false], [3, 'royal', { halberdiers: 4, royalArtillery: 3 }, true],
+    // Эпохи 3 и 4: пушки форта бьют раньше и сильнее; тяжёлая артиллерия встаёт на раунд позже лёгкой и стоит ещё трёх полков.
+    [1, 'heavy', { regulars: 3, lightArtillery: 1 }, true], [2, 'heavy', { regulars: 5, lightArtillery: 2 }, true], [3, 'heavy', { regulars: 7, lightArtillery: 3 }, true], [3, 'heavy', { regulars: 6, lightArtillery: 3 }, false],
+    [3, 'heavy', { regulars: 10, heavyArtillery: 3 }, true], [3, 'heavy', { regulars: 9, heavyArtillery: 3 }, false],
+    [1, 'siege', { rifleInfantry: 3, fieldArtillery: 1 }, true], [2, 'siege', { rifleInfantry: 5, fieldArtillery: 2 }, true], [3, 'siege', { rifleInfantry: 7, fieldArtillery: 3 }, true], [3, 'siege', { rifleInfantry: 6, fieldArtillery: 3 }, false],
+    // Без заслона пушка разбивает орудия на подходе (Ч48): две конные артиллерии форт 1 не берут, три берут.
+    [1, 'royal', { horseArtillery: 2 }, false], [1, 'royal', { horseArtillery: 3 }, true],
   ];
   for (const [fort, guns, army, won] of rows) assert.equal(taken(fort, guns, army), won, `${fort} ${guns} ${JSON.stringify(army)}`);
 });

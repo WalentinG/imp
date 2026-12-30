@@ -1,4 +1,4 @@
-// Расчёт одного боя (Ч7–Ч18, Ч25–Ч45, Ш14, Г28): чистая функция, без состояния партии. Случай (Ч17) приходит снаружи — `luck.ts`; без него удары средние.
+// Расчёт одного боя (Ч7–Ч18, Ч26–Ч48, Ш14, Г28): чистая функция, без состояния партии. Случай (Ч17) приходит снаружи — `luck.ts`; без него удары средние.
 
 import { FIELD_ROUNDS, GROUNDS, REGIMENTS, SIEGE_ROUNDS, type GunKind } from '../../content/index.ts';
 import { isBroken, type Toll } from './api.ts';
@@ -23,11 +23,11 @@ export interface BattleResult {
   readonly silenced: boolean;
   /** Ш13: хоть кто-то, полк или пушка, понёс потери. */
   readonly bloody: boolean;
-  /** Ч21: как форт потерял уровень — стену проломили (Ч26), пушки взяли штурмом (Ч25) или подавили огнём. Не потерял — поля нет. */
+  /** Ч21: как форт потерял уровень — стену проломили с края (Ч26) или разбили пушки (Ч9). Не потерял — поля нет. */
   readonly fell?: Fell;
 }
 
-export type Fell = 'breach' | 'storm' | 'guns';
+export type Fell = 'breach' | 'guns';
 
 const tolls = (side: readonly Piece[]): Toll[] => side.flatMap((p) => (p.id === null ? [] : [{ regiment: p.id, from: p.before, to: p.losses }]));
 /** Кто не бился: потери прежние; разбитых здесь нет (Ч16). */
@@ -44,22 +44,21 @@ function fight(attackers: readonly Fighter[], defenders: readonly Fighter[], for
   const ours = lineUp(first, true);
   const theirs = [...guns, ...lineUp(second, false)];
   let rounds = 0;
-  let stormed = false;
   for (const distance of fort ? SIEGE_ROUNDS : ground.far ? FIELD_ROUNDS : FIELD_ROUNDS.slice(1)) {
     if (!ours.some(alive) || !theirs.some(alive)) break;
     rounds++;
-    const wall = guns.some(alive) && alive(rampart);
+    const cover = guns.some(alive) && alive(rampart);
+    const intact = fort > 0 && guns.every(alive) && alive(rampart);
     // Ч14: обе стороны бьют силой на начало раунда, поэтому потери копятся отдельно.
     const after = new Map([rampart, ...ours, ...theirs].map((p) => [p, p.losses]));
     const open = (e: Piece): boolean => after.get(e)! < e.limit;
     const fronts = [ours, theirs].map((side) => side.filter((p) => alive(p) && !p.rear).length);
     for (const [side, enemies, spare] of [[ours, theirs, fronts[0]! - fronts[1]!], [theirs, ours, fronts[1]! - fronts[0]!]] as const) {
-      const scene: Scene = { round: rounds, distance, fort, wall, edge, guns, rampart, side, enemies, open, ground, landing: field.landing === true, through: Math.max(0, spare), screened: enemies.some((e) => alive(e) && !e.rear) };
+      const scene: Scene = { round: rounds, distance, fort, intact, cover, edge, guns, rampart, side, enemies, open, ground, landing: field.landing === true, through: Math.max(0, spare) };
       for (const piece of side.filter(alive)) {
         const blow = strike(piece, scene);
         if (!blow) continue;
         after.set(blow.target, Math.min(blow.target.limit, after.get(blow.target)! + roll(blow.hit, piece.attacker))); // Ч13: лишнее пропадает; Ч17
-        stormed ||= blow.storm;
       }
     }
     for (const [piece, losses] of after) piece.losses = losses;
@@ -72,7 +71,7 @@ function fight(attackers: readonly Fighter[], defenders: readonly Fighter[], for
     reserve: [...waiting, ...resting].map((f) => f.id),
     silenced,
     bloody: [...ours, ...theirs].some((p) => p.losses > p.before),
-    ...(silenced && { fell: !alive(rampart) ? 'breach' as const : stormed ? 'storm' as const : 'guns' as const }),
+    ...(silenced && { fell: alive(rampart) ? 'guns' as const : 'breach' as const }),
   };
 }
 

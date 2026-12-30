@@ -115,9 +115,9 @@ test('Ч19: после победы в область входит вся арм
 });
 
 test('Ч20: после неудачи все возвращаются, и разбитые; дом взят — в соседнюю свою область', () => {
-  // Лучники сбивают пушку, но за стеной пикинёры: они и пушка разбивают лучников и ополчение.
-  const posts: Parameters<typeof front>[0] = [...Array.from({ length: 7 }, (): ['portugal', 'bowmen', number] => ['portugal', 'bowmen', 2]), ['portugal', 'levies', 2], ['france', 'levies', 6]];
-  const orders = [hit(3, ...Array.from({ length: 7 }, (_, i) => `portugal-bowmen-${i + 1}`), 'portugal-levies-1')];
+  // Кулеврина сбивает пушку, но за стеной пикинёры: они и пушка разбивают лучников и ополчение.
+  const posts: Parameters<typeof front>[0] = [...Array.from({ length: 7 }, (): ['portugal', 'bowmen', number] => ['portugal', 'bowmen', 2]), ['portugal', 'levies', 2], ['portugal', 'culverin', 2], ['france', 'levies', 6]];
+  const orders = [hit(3, ...Array.from({ length: 7 }, (_, i) => `portugal-bowmen-${i + 1}`), 'portugal-levies-1', 'portugal-culverin-1')];
   const guards = Array.from({ length: 5 }, (): ['spain', 'pikemen', number] => ['spain', 'pikemen', 3]);
   const lost = step(front([...posts, ...guards], { fort: 1 }), orders);
   assert.deepEqual(said(lost.events, 'army/died'), []);
@@ -135,8 +135,8 @@ test('Ч20: после неудачи все возвращаются, и раз
 
 test('Ч21: в бою разбиты все пушки — форт теряет уровень, кто бы ни победил', () => {
   const fort = (game: Game): number | undefined => civ(game).forts[at(game, 4, 0)];
-  const archers = Array.from({ length: 7 }, (): ['portugal', 'bowmen', number] => ['portugal', 'bowmen', 2]);
-  const attack = hit(3, ...archers.map((_, i) => `portugal-bowmen-${i + 1}`));
+  const archers: Parameters<typeof front>[0] = [...Array.from({ length: 7 }, (): ['portugal', 'bowmen', number] => ['portugal', 'bowmen', 2]), ['portugal', 'culverin', 2]];
+  const attack = hit(3, ...Array.from({ length: 7 }, (_, i) => `portugal-bowmen-${i + 1}`), 'portugal-culverin-1');
   const won = step(front(archers, { fort: 1 }), [attack]);
   assert.deepEqual([fort(won.game), said(won.events, 'army/battle')[0].fort], [undefined, { from: 1, to: 0 }]);
   assert.deepEqual(said(won.events, 'civilians/fortBroken'), [{ province: 3, cell: at(won.game, 4, 0), level: 0 }]);

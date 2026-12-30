@@ -184,11 +184,11 @@ test('Щ8: сытый корабль чинит 10 урона, голодный 
 });
 
 test('Щ11: корабли павшей державы исчезают', () => {
-  const archers: Parameters<typeof front>[0] = Array.from({ length: 5 }, () => ['portugal', 'bowmen', 1]);
+  const archers: Parameters<typeof front>[0] = (['squires', 'squires', 'squires', 'culverin', 'culverin'] as const).map((kind) => ['portugal', kind, 1]);
   const start = stocked(front(archers), { france: { lumber: 10, castIron: 10, cloth: 4 } });
   assert.deepEqual(nav(start).ships.map((s) => s.owner), ['portugal', 'portugal', 'spain', 'spain', 'france', 'france']);
   // Португалия берёт столицу Франции; приказ Франции на корабль в этот же ход оплачен раньше, но корабля не будет.
-  const fall = step(start, [hit(5, ...archers.map((_, i) => `portugal-bowmen-${i + 1}`)), { power: 'france', order: 'build', kind: 'carrack', count: 1 }]);
+  const fall = step(start, [hit(5, ...[1, 2, 3].map((n) => `portugal-squires-${n}`), 'portugal-culverin-1', 'portugal-culverin-2'), { power: 'france', order: 'build', kind: 'carrack', count: 1 }]);
   assert.deepEqual(saidIn(fall.events, 'politics/fallen').map((f) => f.country), ['france']);
   assert.deepEqual(nav(fall.game).ships.map((s) => s.owner), ['portugal', 'portugal', 'spain', 'spain']);
   assert.deepEqual(saidIn(fall.events, 'navy/orderDropped').map((d) => d.reason), ['держава пала']);

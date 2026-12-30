@@ -24,7 +24,7 @@ test('Ч22: атакующий, которому не победить и при
   // Шанс есть — бьётся.
   assert.equal(fight(step(front([['portugal', 'knights', 2], ['spain', 'pikemen', 3]]), [hit(3, 'portugal-knights-1')]).events).withdrew, undefined);
   // Область не взять, но пушку форта в среднем бою собьёт (Ч21) — бьётся.
-  const siege = step(front([...many(7, ['portugal', 'bowmen', 2]), ...many(9, ['spain', 'pikemen', 3])], { fort: 1 }), [hit(3, ...names(7, 'portugal-bowmen'))]);
+  const siege = step(front([...many(7, ['portugal', 'bowmen', 2]), ['portugal', 'culverin', 2], ...many(9, ['spain', 'pikemen', 3])], { fort: 1 }), [hit(3, ...names(7, 'portugal-bowmen'), 'portugal-culverin-1')]);
   assert.deepEqual([fight(siege.events).withdrew, fight(siege.events).fort], [undefined, { from: 1, to: 0 }]);
 });
 
@@ -33,11 +33,11 @@ test('Ч22: защитник, которому не удержаться и пр
   const { game, events } = step(front([...many(4, ['portugal', 'knights', 2]), ['spain', 'pikemen', 3]]), [attack]);
   assert.deepEqual([fight(events).withdrew, fight(events).won, stand(game, 'spain'), pol(game).owners[3]], ['defender', true, [[4, 0]], 'portugal']);
   assert.deepEqual(stand(game, 'portugal'), Array(4).fill([3, 0]));
-  const guns = step(front([...many(9, ['portugal', 'bowmen', 2]), ['spain', 'pikemen', 3]], { fort: 1 }), [hit(3, ...names(9, 'portugal-bowmen'))]);
+  const guns = step(front([...many(6, ['portugal', 'pikemen', 2]), ...many(3, ['portugal', 'culverin', 2]), ['spain', 'pikemen', 3]], { fort: 1 }), [hit(3, ...names(6, 'portugal-pikemen'), ...names(3, 'portugal-culverin'))]);
   assert.deepEqual([fight(guns.events).withdrew, fight(guns.events).won, stand(guns.game, 'spain')], ['defender', true, [[4, 0]]]);
   assert.ok(stand(guns.game, 'portugal').some(([, losses]) => losses > 0)); // от пушки
   // Столицу не бросают, и некуда уйти — бьются.
-  const seat = step(front([...many(9, ['portugal', 'bowmen', 3]), ['spain', 'pikemen', 4]]), [hit(4, ...names(9, 'portugal-bowmen'))]);
+  const seat = step(front([...many(6, ['portugal', 'pikemen', 3]), ...many(3, ['portugal', 'culverin', 3]), ['spain', 'pikemen', 4]]), [hit(4, ...names(6, 'portugal-pikemen'), ...names(3, 'portugal-culverin'))]);
   const cornered = step(owning(front([...many(4, ['portugal', 'knights', 2]), ['spain', 'pikemen', 3]]), { 4: 'france' }), [attack]);
   assert.deepEqual([fight(seat.events).withdrew, fight(cornered.events).withdrew], [undefined, undefined]);
 });

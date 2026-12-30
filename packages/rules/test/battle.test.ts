@@ -1,7 +1,7 @@
-// Расчёт боя: правила Ч7–Ч18, Ч25–Ч47 и Г28 свода «Армия и бой», по одному тесту на правило.
+// Расчёт боя: правила Ч7–Ч18, Ч26–Ч48 и Г28 свода «Армия и бой», по одному тесту на правило.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { FIELD_ROUNDS, GUNS, REGIMENTS, SIEGE_ROUNDS, STORM, WALL, type RegimentKind } from '../src/content/index.ts';
+import { FIELD_ROUNDS, GUNS, REGIMENTS, SIEGE_ROUNDS, GUNPORT, WALL, type RegimentKind } from '../src/content/index.ts';
 import { deepFreeze } from '../src/engine/index.ts';
 import { createGame } from '../src/index.ts';
 import { Rng, deployed, diceOf, fieldOf, groundOf } from '../src/modules/army/api.ts';
@@ -26,8 +26,8 @@ test('Ч7: под стенами дистанции 13, 11, 9, 7, 5, 3 и чет
   // Никто никого не одолел: раунды вышли.
   assert.equal(fight({ knights: 9 }, { knights: 1 }, 1).rounds, 10);
   assert.equal(fight({ pikemen: 1 }, { pikemen: 1 }).rounds, 8);
-  // Лучники с дальностью 4 достают на 4 — во втором раунде поля, а под стенами на 3 — в шестом.
-  assert.deepEqual([fight({ bowmen: 3 }, { levies: 1 }).rounds, fight({ bowmen: 7 }, {}, 1).rounds], [2, 6]);
+  // Лучники с дальностью 4 достают на 4 — во втором раунде поля; кулеврина под стенами бьёт с дистанции 3 — в шестом.
+  assert.deepEqual([fight({ bowmen: 3 }, { levies: 1 }).rounds, fight({ pikemen: 3, culverin: 1 }, {}, 1).rounds], [2, 6]);
 });
 
 test('Ч8: огонь — если достаёт дальность; на дистанции 1 — большее из огня и рукопашной, артиллерия без заслона — только рукопашная', () => {
@@ -39,77 +39,81 @@ test('Ч8: огонь — если достаёт дальность; на ди�
   assert.deepEqual(blows(force({ pikemen: 2 }), force({ culverin: 1 }))[1].slice(0, 3), [32, 32, 4]);
 });
 
-test('Ч9: пока цела хоть одна пушка, конница и артиллерия врукопашную не бьются, а на дистанции 1 стреляют все, у кого есть огонь', () => {
+test('Ч9: пока целы все пушки и стена, клинком за неё не достать никому; разбита пушка — в стене дыра: идёт рукопашная, остальные пушки стреляют', () => {
   const blind = fight({ knights: 9 }, { knights: 1 }, 1);
   assert.deepEqual([blind.won, blind.silenced, tolls(blind).at(-1)], [false, false, 0]);
-  // Четвёртый лучник добивает пушку на дистанции 1 — огнём, в седьмом раунде.
-  const { won, rounds } = fight({ bowmen: 4 }, {}, 1);
-  assert.deepEqual([won, rounds], [true, 7]);
+  // На стену не лезут: шестнадцать пикинёров не нанесли ни удара, и с гарнизоном — тоже.
+  assert.deepEqual([fight({ pikemen: 16 }, {}, 1).won, blows(force({ pikemen: 16 }), [], 1)[0], blows(force({ pikemen: 9 }), force({ pikemen: 2 }), 1)[0]], [false, [], []]);
+  // Форт 2: кулеврина разбивает одну пушку (112) — дыра. В седьмом раунде пикинёры берут вторую клинком: потрёпанный на 9, сосед с фланга на 43; до того она стреляет.
+  const hole = fight({ pikemen: 6, culverin: 1 }, {}, 2);
+  assert.deepEqual([hole.won, hole.rounds, hole.fell], [true, 7, 'guns']);
+  assert.deepEqual(blows(force({ pikemen: 6, culverin: 1 }), [], 2), [[112, 9, 43], [18, 18, 36, 36, 36, 36, 63, 36, 36]]);
+  // В дыру идёт и конница: рыцари рубят пикинёра за стеной, он отвечает.
+  assert.deepEqual(blows(force({ knights: 4, culverin: 1 }), force({ pikemen: 1 }), 1), [[112, 18, 22, 22], [13, 27, 27, 63, 22]]);
 });
 
-test('Ч10: издали из-за целой стены бьют только по полкам, у которых есть огонь', () => {
-  // До дистанции 3 пушка занята лучниками и разбивает двоих; на дистанции 3 бьёт первого в строю — ополчение.
-  const hit = fight({ levies: 1, bowmen: 7 }, {}, 1);
-  assert.deepEqual([hit.rounds, tolls(hit)], [6, [50, 50, 50, 0, 0, 0, 0, 0]]);
+test('Ч10: издали из-за целой стены стрелки защитника бьют только по полкам, у которых есть огонь', () => {
+  // Регулярная пехота в форте достаёт на 5, но по рыцарям с дистанции 5 не стреляет — бьёт одна пушка; с дистанции 3 — и она, на 21.
+  assert.deepEqual(blows(force({ knights: 2 }), force({ regulars: 1 }), 1)[1].slice(0, 5), [13, 27, 27, 27, 21]);
 });
 
-test('Ч25: пехота штурмует целую стену рукопашной — сперва пушки, потом защитников; у форта 2 на четверть слабее, у форта 3 вдвое; защитники бьют в полную силу', () => {
-  // Пикинёр бьёт пушку на 35, за стеной на 31: двое снимают пушку форта 1 в первом же раунде на дистанции 1.
-  const storm = fight({ pikemen: 3 }, {}, 1);
-  assert.deepEqual([storm.won, storm.rounds, storm.silenced, storm.fell], [true, 7, true, 'storm']);
-  assert.ok(!fight({ pikemen: 1 }, {}, 1).won);
-  // Конница стену не берёт, сколько бы её ни было.
-  assert.ok(!fight({ knights: 9 }, {}, 1).won);
-  // Защитники на стене: пятеро пикинёров против двух за фортом — мало, шестеро берут.
-  assert.deepEqual([fight({ pikemen: 3 }, { pikemen: 2 }, 1).won, fight({ pikemen: 6 }, { pikemen: 2 }, 1).won], [false, true]);
-  // Чем выше стена, тем слабее штурм: тот же пикинёр бьёт пушку форта 2 на 28 × 75% = 21, форта 3 — на 24 × 50% = 12; пушка его — на 36, как прежде.
-  assert.deepEqual(STORM, { 1: 100, 2: 75, 3: 50 });
-  assert.deepEqual([blows(force({ pikemen: 4 }), [], 2)[0][0], blows(force({ pikemen: 6 }), [], 3)[0][1], blows(force({ pikemen: 6 }), [], 3)[1][0]], [21, 12, 36]);
-  // Пустой форт берут 2, 4 и 8 пикинёров: вдвое больше на каждый уровень.
-  assert.deepEqual([[3, 2], [4, 2], [6, 3], [8, 3]].map(([pikemen, fort]) => fight({ pikemen: pikemen! }, {}, fort).won), [false, true, false, true]);
-});
-
-test('Ч26: артиллерия бьёт по стене с края, где её достаёт одна пушка; пролом снимает укрытие, пускает конницу и стоит форту уровня', () => {
+test('Ч26: артиллерия бьёт по стене с края, где по ней бьёт одна пушка; пролом снимает укрытие и стоит форту уровня', () => {
   assert.equal(WALL, 100);
-  // Форт 3, орудия без заслона: в дуэли три пушки разбивают королевскую артиллерию раньше, чем она их; у края её достаёт одна — и стена проломлена.
-  const edge = fight({ royalArtillery: 4 }, {}, 3);
-  assert.deepEqual([edge.won, edge.fell, edge.silenced], [true, 'breach', true]);
-  // За заслоном (Ч46) дуэль выгоднее: рыцари прикрывают, пушки разбиты огнём.
-  assert.equal(fight({ knights: 4, royalArtillery: 3 }, {}, 3).fell, 'guns');
-  // Форт 1: пушка одна, дуэль выгоднее — по стене не бьют.
-  assert.notEqual(fight({ pikemen: 3, culverin: 3 }, { pikemen: 2 }, 1).fell, 'breach');
-  // Без артиллерии пролома нет.
-  assert.equal(fight({ pikemen: 6 }, {}, 2).fell, 'storm');
-  assert.equal(fight({ bowmen: 7 }, {}, 1).fell, 'guns');
+  // Форт 2, три пикинёра и две кулеврины: дуэль с пушками не выиграть — орудия бьют по стене, 112 и 112 против 200. Бой проигран, но форт теряет уровень.
+  const edge = fight({ pikemen: 3, culverin: 2 }, {}, 2);
+  assert.deepEqual([edge.won, edge.fell, edge.silenced], [false, 'breach', true]);
+  // Четвёртый пикинёр — и дуэль выгоднее: обе пушки разбиты, стена цела.
+  const duel = fight({ pikemen: 4, culverin: 2 }, {}, 2);
+  assert.deepEqual([duel.won, duel.fell], [true, 'guns']);
+  // Форт 1: пушка одна, по стене не бьют. Без артиллерии пролома нет.
+  assert.equal(fight({ pikemen: 3, culverin: 3 }, { pikemen: 2 }, 1).fell, 'guns');
+  assert.equal(fight({ arquebusiers: 10 }, {}, 1).fell, 'guns');
+  // Одной артиллерии край не помогает: без строя по ней бьют все пушки.
+  assert.deepEqual([fight({ culverin: 4 }, {}, 2).won, fight({ culverin: 4 }, {}, 2).silenced], [false, false]);
 });
 
-test('Ч27: пушки форта дальше дистанции 5 бьют вполсилы; с дистанции 3 защитники бьют по всем', () => {
-  // Пушка бьёт лучника на 63, издали на 31: на дистанциях 9 и 7 разбит один, на 5 — второй.
-  assert.deepEqual(blows(force({ bowmen: 2 }), [], 1)[1], [31, 31, 63]);
-  // Рыцари без огня получают с дистанции 3: 9 × (9 − 6) = 27 за выстрел.
-  assert.deepEqual(blows(force({ knights: 1 }), [], 1)[1], [27, 27]);
+test('Ч27: пушки форта дальше дистанции 7 бьют вполсилы — и по всем, с огнём или без', () => {
+  // Пушка бьёт лучника на 63, издали на 31: на дистанции 9 — вполсилы, с 7 — в полную.
+  assert.deepEqual(blows(force({ bowmen: 2 }), [], 1)[1], [31, 63, 63]);
+  // Рыцари без огня получают так же: 9 × (9 − 6) = 27 за выстрел, издали 13.
+  assert.deepEqual(blows(force({ knights: 1 }), [], 1)[1], [13, 27, 27]);
 });
 
-test('Ч28: любая артиллерия атакующего бьёт по пушкам форта и по стене вдвое, и стена от неё не укрывает; тяжёлая стреляет через раунд', () => {
-  // Конная артиллерия бьёт пушку на 5 × 7 × 2 = 70 (первая, уже под огнём, — на 26) и стреляет с дистанции 7, в четвёртом раунде; кулеврина — на 112, но только в чётные раунды с дистанции 5.
-  assert.deepEqual([blows(force({ horseArtillery: 2 }), [], 1)[0], fight({ horseArtillery: 2 }, {}, 1).rounds], [[26, 70], 4]);
-  assert.equal(fight({ culverin: 5 }, {}, 1).rounds, 6);
-  // Потрёпанная кулеврина (сила 60) бьёт пушку на 33 — за стеной было бы 30, мало; вдвое и без укрытия — 67, пушка разбита.
-  const one = battle([...force({ bowmen: 3 }), ...force({ culverin: 1 }, 20)], [], 1);
-  assert.deepEqual([one.won, one.rounds], [true, 6]);
+test('Ч28: артиллерия атакующего бьёт по форту с дистанции 5 и ближе — по пушкам и по стене вдвое, и стена от неё не укрывает; тяжёлая стреляет через раунд', () => {
+  // Конная артиллерия достаёт на 7, но по форту бьёт с дистанции 5, в пятом раунде: пушку на 5 × 7 × 2 = 70. Пушка до того бьёт алебардиста, а в пятом — её (Ч48).
+  assert.deepEqual([blows(force({ halberdiers: 1, horseArtillery: 1 }), [], 1), fight({ halberdiers: 1, horseArtillery: 1 }, {}, 1).rounds], [[[70], [13, 27, 63]], 5]);
+  // Кулеврина — на 112, но только в чётные раунды: в шестом, с дистанции 3.
+  assert.deepEqual([blows(force({ pikemen: 3, culverin: 1 }), [], 1)[0], fight({ pikemen: 3, culverin: 1 }, {}, 1).rounds], [[112], 6]);
+  // Потрёпанная кулеврина (сила 60) бьёт пушку на 33 — мало; вдвое — 67, пушка разбита.
+  const worn = [...force({ pikemen: 3 }), ...force({ culverin: 1 }, 20)];
+  assert.deepEqual([battle(worn, [], 1).won, blows(worn, [], 1)[0]], [true, [67]]);
 });
 
-test('Ч46: артиллерию атакующего за живым заслоном из-за стены не достают; встала на выстрел — издали бьют по заслону без огня вполсилы', () => {
-  // Без заслона две пушки форта 2 разбивают обе кулеврины на подходе: по 31 с дистанций 9 и 7.
-  assert.deepEqual([fight({ culverin: 2 }, {}, 2).won, blows(force({ culverin: 2 }), [], 2)], [false, [[], [31, 31, 31, 31]]]);
-  // За двумя пикинёрами по кулевринам не бьют. Дальность кулеврины 5: с дистанции 5 пушки бьют пикинёра вполсилы (18), с 3 — как всех (36); залп кулеврин на дистанции 3 разбивает обе пушки.
-  const screened = fight({ pikemen: 2, culverin: 2 }, {}, 2);
-  assert.deepEqual([screened.won, screened.fell, tolls(screened)], [true, 'guns', [50, 36, 0, 0]]);
-  assert.deepEqual(blows(force({ pikemen: 2, culverin: 2 }), [], 2), [[112, 112], [18, 18, 36, 36]]);
-  // Конная артиллерия бьёт с дистанции 7 и снимает пушки раньше, чем те пристреляются: алебардист теряет 26.
-  assert.deepEqual(tolls(fight({ halberdiers: 1, horseArtillery: 2 }, {}, 2)), [26, 0, 0]);
-  // Пока кулеврина не встала на выстрел, по рыцарю издали не бьют (Ч10): только с дистанции 5 — вполсилы, 13, и с 3 — на 27.
-  assert.deepEqual(blows(force({ knights: 1, culverin: 1 }), [], 1)[1], [13, 27]);
+test('Ч47: стрелковый огонь по пушке форта за целой стеной — 5, 4 и 2% при форте 1, 2 и 3; стрелки бьют по ней, когда больше не по кому', () => {
+  assert.deepEqual(GUNPORT, { 1: 5, 2: 4, 3: 2 });
+  // Гренадер бьёт пушку на 70, за стеной — на 3, 2 и 1; лучник навесом — не лучше: 21 × 5% = 1.
+  assert.deepEqual([...[1, 2, 3].map((fort) => blows(force({ grenadiers: 12 }), [], fort)[0][0]), blows(force({ bowmen: 14 }), [], 1)[0][0]], [3, 2, 1, 1]);
+  // Сперва гарнизон: аркебузиры бьют пикинёра за стеной (по 18), и только потом пушку (по 1).
+  assert.deepEqual(blows(force({ arquebusiers: 8 }), force({ pikemen: 1 }), 1)[0].slice(0, 5), [18, 18, 18, 1, 1]);
+  // Пустой форт 1 одни аркебузиры берут вдесятером, девять — нет; пушка разбита — стена пала.
+  assert.deepEqual([fight({ arquebusiers: 9 }, {}, 1).won, fight({ arquebusiers: 10 }, {}, 1).won, fight({ arquebusiers: 10 }, {}, 1).fell], [false, true, 'guns']);
+  // Без огня форт не взять вовсе.
+  assert.ok(![1, 2, 3].some((fort) => fight({ pikemen: 12, knights: 12 }, {}, fort).won));
+});
+
+test('Ч48: любая пушка бьёт по любой цели — сперва по орудиям, которые ведут огонь, потом по строю; пушки форта делят цели; от ружей тыл закрывает заслон', () => {
+  // Пушка форта бьёт пикинёров, пока кулеврина молчит; та открыла огонь в шестом раунде — пушка отвечает ей: 63, заслон не спасает.
+  assert.deepEqual(blows(force({ pikemen: 3, culverin: 1 }), [], 1)[1], [18, 36, 36, 63]);
+  // Три пушки форта 3 бьют по трём пикинёрам, а не по одному.
+  assert.deepEqual(tolls(fight({ pikemen: 3 }, {}, 3)), [50, 50, 50]);
+  assert.deepEqual(blows(force({ pikemen: 3 }), [], 3)[1], [18, 18, 18, 36, 36, 36]);
+  // Орудий без заслона пушки разбивают на подходе: две кулеврины у форта 2 не успевают выстрелить.
+  assert.deepEqual([fight({ culverin: 2 }, {}, 2).won, blows(force({ culverin: 2 }), [], 2)], [false, [[], [31, 31, 63, 63]]]);
+  // В поле так же: кулеврины бьют друг друга (по 56), а не пикинёров перед собой.
+  assert.deepEqual([blows(force({ pikemen: 2, culverin: 1 }), force({ pikemen: 2, culverin: 1 }))[0][0], blows(force({ pikemen: 2, culverin: 1 }), force({ pikemen: 2, culverin: 1 }))[1][0]], [56, 56]);
+  // От ружей заслон закрывает: ополченец разбит двумя залпами, а до лучника за ним третий и четвёртый аркебузир в этом раунде не достают.
+  assert.deepEqual(blows(force({ arquebusiers: 3 }), force({ levies: 1, bowmen: 1 }))[0].slice(0, 4), blows(force({ arquebusiers: 4 }), force({ levies: 1, bowmen: 1 }))[0].slice(0, 4));
+  assert.deepEqual(blows(force({ arquebusiers: 4 }), force({ levies: 1, bowmen: 1 }))[0].slice(0, 4), [19, 30, 30, 12]); // 12 — уже следующий раунд
 });
 
 test('Ч11: удар — сила × оценка × (9 − защита цели) / 100 без медалей, вниз до целого', () => {
@@ -119,11 +123,12 @@ test('Ч11: удар — сила × оценка × (9 − защита цел�
   assert.deepEqual([won, rounds, losses.map((l) => l.to)], [true, 5, [22, 32, 0, 50, 50]]);
 });
 
-test('Ч12: за целой стеной потери пушек и защитников меньше на 10, 20 и 30% при форте 1, 2 и 3', () => {
-  // Аркебузир бьёт пушку на 35, за стеной на 31, 28 и 24.
-  assert.deepEqual([1, 2, 3].map((fort) => blows(force({ arquebusiers: 12 }), [], fort)[0][0]), [31, 28, 24]);
-  // Полкам за стеной тоже легче: удар аркебузира по пикинёру — 18, а не 20.
-  assert.equal(blows(force({ arquebusiers: 8 }), force({ pikemen: 1 }), 1)[0].at(-1), 18);
+test('Ч12: за целой стеной потери защитников от огня меньше на 10, 20 и 30% при форте 1, 2 и 3; укрытие держится, пока жива хоть одна пушка', () => {
+  // Аркебузир бьёт пикинёра на 20, за стеной — на 18, 16 и 14.
+  assert.deepEqual([1, 2, 3].map((fort) => blows(force({ arquebusiers: 8 }), force({ pikemen: 1 }), fort)[0][0]), [18, 16, 14]);
+  // Форт 3: мушкетёры бьют пикинёра на 28 × 70% = 19, королевская артиллерия разбивает одну пушку (126) — дыра. Две пушки живы, и укрытие осталось: залп с места — 35 × 70% = 24.
+  const [ours] = blows(force({ halberdiers: 3, musketeers: 4, royalArtillery: 1 }), force({ pikemen: 3 }), 3);
+  assert.deepEqual([ours.slice(0, 5), ours.slice(7, 9)], [[19, 19, 19, 19, 126], [24, 24]]);
 });
 
 test('Ч13: строй по родам войск; выстрел достаётся первой ещё не разбитой цели, лишнее пропадает', () => {
@@ -182,17 +187,16 @@ test('Ч37: залп с места — тяжёлая пехота защитн�
   assert.deepEqual([blows(force({ pikemen: 1 }), force({ arquebusiers: 1 }))[1][0], blows(force({ arquebusiers: 1 }), force({ pikemen: 1 }))[0].slice(0, 2)], [25, [20, 25]]);
 });
 
-test('Ч38: навесом и штурм — лучников, гренадеров и гвардию стена не ослабляет; лучники лат не пробивают', () => {
-  // Лучник бьёт пушку на 21, как без стены; гренадер — на 70, а регулярная пехота за стеной — на 44 вместо 49.
-  assert.equal(blows(force({ bowmen: 7 }), [], 1)[0][0], 21);
-  assert.deepEqual([blows(force({ grenadiers: 2 }), [], 1)[0][1], blows(force({ regulars: 2 }), [], 1)[0][1]], [70, 44]);
+test('Ч38: навесом — лучников, гренадеров и гвардию стена не ослабляет; лучники лат не пробивают', () => {
+  // Гренадер бьёт алебардиста за стеной форта 2 на 30, как без стены; регулярная пехота — на 16 вместо 21.
+  assert.deepEqual([blows(force({ grenadiers: 3 }), force({ halberdiers: 1 }), 2)[0][0], blows(force({ regulars: 3 }), force({ halberdiers: 1 }), 2)[0][0]], [30, 16]);
   // По защите 5 и выше лук бьёт вполсилы: пикинёра на 6, ополчение на 18.
   assert.deepEqual([blows(force({ bowmen: 1 }), force({ pikemen: 1 }))[0][0], blows(force({ bowmen: 1 }), force({ levies: 1 }))[0][0]], [6, 18]);
 });
 
 test('Ч39: на скаку — огонь по лёгкой коннице вдвое слабее', () => {
-  // Пушка форта бьёт оруженосцев на 22 вместо 45.
-  assert.deepEqual(blows(force({ squires: 1 }), [], 1)[1], [22, 22, 22]);
+  // Пушка форта бьёт оруженосцев на 22 вместо 45, издали — на 11.
+  assert.deepEqual(blows(force({ squires: 1 }), [], 1)[1], [11, 22, 22]);
 });
 
 test('Ч40: залп и сабли — тяжёлая конница в первой сшибке бьёт огнём и клинком сразу; кираса — в рукопашной теряет на четверть меньше', () => {
@@ -329,7 +333,7 @@ test('Г28: в форте столько пушек, какой у него ур
   assert.deepEqual(GUNS.royal, { fire: 9, range: 9, armor: 2 });
   // Пушка разбивает лучника за два раунда издали и за один вблизи: трёх лучников одна пушка — к шестому, три — к четвёртому.
   assert.deepEqual([1, 2, 3].map((fort) => fight({ bowmen: 3 }, {}, fort).rounds), [6, 5, 4]);
-  assert.deepEqual([fight({ bowmen: 7 }, {}, 1).silenced, fight({ bowmen: 3 }, {}, 1).silenced, fight({ bowmen: 7 }).silenced], [true, false, false]);
+  assert.deepEqual([fight({ pikemen: 3, culverin: 1 }, {}, 1).silenced, fight({ bowmen: 3 }, {}, 1).silenced, fight({ bowmen: 7 }).silenced], [true, false, false]);
 });
 
 test('таблица раздела 2: свойства полков эпохи 1', () => {
@@ -341,9 +345,11 @@ test('таблица раздела 2: свойства полков эпохи 
 });
 
 test('таблица раздела 5: сколько полков эпохи 1 берут форт уровня 1', () => {
-  const least = (theirs: Force, army: (n: number) => Force): number => Array.from({ length: 20 }, (_, i) => i + 1).find((n) => fight(army(n), theirs, 1).won)!;
+  const least = (theirs: Force, army: (n: number) => Force): number => Array.from({ length: 30 }, (_, i) => i + 1).find((n) => fight(army(n), theirs, 1).won) ?? 0;
   const rows = ([{}, { pikemen: 2 }, { pikemen: 2, arquebusiers: 2 }] as Force[]).map((theirs) => [
-    least(theirs, (bowmen) => ({ bowmen })), least(theirs, (bowmen) => ({ bowmen, pikemen: 3 })), least(theirs, (arquebusiers) => ({ arquebusiers })), least(theirs, (pikemen) => ({ pikemen })),
+    least(theirs, (pikemen) => ({ pikemen, culverin: 1 })), least(theirs, (pikemen) => ({ pikemen, culverin: 2 })), least(theirs, (arquebusiers) => ({ arquebusiers })), least(theirs, (bowmen) => ({ bowmen })),
+    least(theirs, (pikemen) => ({ pikemen })), least(theirs, (knights) => ({ knights })),
   ]);
-  assert.deepEqual(rows, [[4, 1, 4, 2], [8, 4, 6, 4], [undefined, 7, 8, 7]]); // одних лучников нужно 12, а в бою — десять (Ч47)
+  assert.deepEqual(rows, [[2, 2, 10, 14, 0, 0], [4, 3, 11, 18, 0, 0], [7, 6, 12, 21, 0, 0]]);
 });
+

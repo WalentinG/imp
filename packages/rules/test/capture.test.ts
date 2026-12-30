@@ -57,9 +57,9 @@ test('Э3: груз начала хода доходит прежнему вла
 });
 
 test('Э9: ничью область атакуют без войны; защищаются форт и гарнизон, если он есть', () => {
-  const squad = Array.from({ length: 7 }, (): ['france', 'bowmen', number] => ['france', 'bowmen', 7]);
+  const squad = (['pikemen', 'pikemen', 'pikemen', 'pikemen', 'culverin', 'culverin'] as const).map((kind): ['france', typeof kind, number] => ['france', kind, 7]);
   const start = front(squad, { wars: [] });
-  const weak = step(start, [hit(8, 'france-bowmen-1')]);
+  const weak = step(start, [hit(8, 'france-pikemen-1')]);
   assert.deepEqual(said(weak.events, 'army/battle').map((b) => [b.defender, b.won, b.fort.from]), [[null, false, 1]]);
   const { game, events } = step(start, [hit(8, ...arm(start).map((r) => r.id))]);
   assert.deepEqual(said(events, 'politics/captured'), [{ power: 'france', from: null, province: 8 }]);

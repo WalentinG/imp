@@ -8,23 +8,25 @@ import { front, hit, post } from './front.ts';
 
 const refuse = (reason: string) => ({ ok: false, reason });
 type Posts = Parameters<typeof front>[0];
-/** Пять лучников Португалии в области 1 берут столицу Франции — область 5 с фортом уровня 1. */
-const ARCHERS: Posts = Array.from({ length: 5 }, () => ['portugal', 'bowmen', 1]);
-const STORM = hit(5, ...ARCHERS.map((_, i) => `portugal-bowmen-${i + 1}`));
+/** Три оруженосца и две кулеврины Португалии в области 1 берут столицу Франции — область 5 с фортом уровня 1. */
+const squad = (power: 'portugal' | 'france', province: number): Posts => (['squires', 'squires', 'squires', 'culverin', 'culverin'] as const).map((kind) => [power, kind, province]);
+const ids = (power: string): string[] => [...[1, 2, 3].map((n) => `${power}-squires-${n}`), ...[1, 2].map((n) => `${power}-culverin-${n}`)];
+const SQUAD = squad('portugal', 1);
+const TAKE = hit(5, ...ids('portugal'));
 
 test('Э4: страна падает, когда её столица захвачена; падения считаются после всех боёв хода', () => {
   // Область без столицы — ещё не падение.
   const field = step(front([['portugal', 'knights', 2]]), [hit(6, 'portugal-knights-1')]);
   assert.deepEqual([said(field.events, 'politics/captured').length, said(field.events, 'politics/fallen')], [1, []]);
   // Столица Франции взята, но её кулеврина ещё бьётся и берёт область 2; после боёв и эта область ничья.
-  const { game, events } = step(front([...ARCHERS, ['france', 'culverin', 6]]), [STORM, hit(2, 'france-culverin-1')]);
+  const { game, events } = step(front([...SQUAD, ['france', 'culverin', 6]]), [TAKE, hit(2, 'france-culverin-1')]);
   assert.deepEqual(said(events, 'politics/captured'), [{ power: 'portugal', from: 'france', province: 5 }, { power: 'france', from: 'portugal', province: 2 }]);
   assert.deepEqual(said(events, 'politics/fallen'), [{ country: 'france', power: 'portugal', provinces: [2, 6, 7] }]);
   assert.deepEqual(pol(game).owners, { 1: 'portugal', 3: 'spain', 4: 'spain', 5: 'portugal' });
   // Один раз: на следующий ход о падении уже не говорят.
   assert.deepEqual(said(step(game).events, 'politics/fallen'), []);
   // Взяли столицы друг у друга — пали обе.
-  const both = step(front([...ARCHERS, ...ARCHERS.map((): Posts[number] => ['france', 'bowmen', 5])]), [STORM, hit(1, ...ARCHERS.map((_, i) => `france-bowmen-${i + 1}`))]);
+  const both = step(front([...SQUAD, ...squad('france', 5)]), [TAKE, hit(1, ...ids('france'))]);
   assert.deepEqual(said(both.events, 'politics/fallen').map((f) => [f.country, f.power]), [['portugal', 'france'], ['france', 'portugal']]);
   assert.deepEqual(pol(both.game).owners, { 3: 'spain', 4: 'spain' });
   // Малая страна падает так же.
@@ -33,8 +35,8 @@ test('Э4: страна падает, когда её столица захва�
 });
 
 test('Э5: столица остаётся у победителя обычным городом с портом, остальные области ничьи, с тем, что на них стоит', () => {
-  const start = built(front(ARCHERS), { levels: [[4, 3, 2]], roads: [[3, 3, 4, 3]], ports: [[4, 3]] });
-  const { game, events } = step(start, [STORM]);
+  const start = built(front(SQUAD), { levels: [[4, 3, 2]], roads: [[3, 3, 4, 3]], ports: [[4, 3]] });
+  const { game, events } = step(start, [TAKE]);
   assert.equal(said(events, 'politics/fallen').length, 1);
   assert.deepEqual(pol(game).owners, { 1: 'portugal', 2: 'portugal', 3: 'spain', 4: 'spain', 5: 'portugal' });
   assert.deepEqual([civ(game).levels, civ(game).roads], [civ(start).levels, civ(start).roads]);
@@ -48,14 +50,14 @@ test('Э5: столица остаётся у победителя обычны�
   assert.deepEqual(validate(stand('engineer'), { power: 'portugal', order: 'port', unit: 'portugal-engineer-1' }), refuse('порт уже есть'));
   assert.deepEqual(validate(stand('builder'), { power: 'portugal', order: 'town', unit: 'portugal-builder-1' }), refuse('нужна наука'));
   // Ничью область берут без войны (Э9).
-  assert.equal(validate(warring(game), hit(6, 'portugal-bowmen-5')).ok, true);
+  assert.equal(validate(warring(game), hit(6, 'portugal-squires-3')).ok, true);
 });
 
 test('Э6: полки павшей страны остаются гарнизоном в её ничьих областях и не едят; гражданские исчезают, войны и предложения мира кончаются', () => {
-  const start = front([...ARCHERS, ['france', 'levies', 7], ['france', 'knights', 6], ['spain', 'levies', 4]]);
+  const start = front([...SQUAD, ['france', 'levies', 7], ['france', 'knights', 6], ['spain', 'levies', 4]]);
   // Рыцари Франции в этот же ход берут область 2 и остаются там.
-  const { game, events } = step(start, [STORM, hit(2, 'france-knights-1'), foe('portugal', 'peace', 'france'), foe('france', 'peace', 'spain'), foe('spain', 'peace')]);
-  assert.deepEqual(arm(game).map((r) => [r.owner, r.province]), [...ARCHERS.map(() => ['portugal', 5]), ['france', 7], ['france', 2], ['spain', 4]]);
+  const { game, events } = step(start, [TAKE, hit(2, 'france-knights-1'), foe('portugal', 'peace', 'france'), foe('france', 'peace', 'spain'), foe('spain', 'peace')]);
+  assert.deepEqual(arm(game).map((r) => [r.owner, r.province]), [...SQUAD.map(() => ['portugal', 5]), ['france', 7], ['france', 2], ['spain', 4]]);
   assert.deepEqual([pol(game).owners[7], pol(game).owners[2]], [undefined, undefined]);
   // Едой гарнизон не занят, от голода не гибнет и не лечится.
   const garrison = (from: Game) => arm(from).filter((r) => r.owner === 'france');
@@ -74,11 +76,11 @@ test('Э7: павшая держава не играет: приказам от�
     { power: 'france', order: 'trade', bids: { coal: 1 }, offers: { cloth: 1 } },
     { power: 'france', order: 'research', plan: { sawMill: 20 } },
   ];
-  const rich = stocked(front(ARCHERS), { france: { timber: 20, cloth: 9, money: 900 }, spain: { money: 900 } });
+  const rich = stocked(front(SQUAD), { france: { timber: 20, cloth: 9, money: 900 }, spain: { money: 900 } });
   const busy = step(rich, plans).game;
   const enlist = { power: 'france', order: 'enlist', kind: 'levies', count: 1 };
   const owing = stocked(busy, { france: { money: -100, limit: 500 } });
-  const { game, events } = step(owing, [STORM, enlist]);
+  const { game, events } = step(owing, [TAKE, enlist]);
   const about = (list: readonly GameEvent[], type: string): any[] => said(list, type).filter((d) => [d.power, d.seller, d.buyer].includes('france'));
   // В ход падения сделки и заявки фазы 0 уже прошли, остального нет.
   assert.deepEqual(said(events, 'army/orderDropped'), [{ order: enlist, reason: 'держава пала' }]);
@@ -121,7 +123,7 @@ test('Э8: павшая малая страна уходит с торгов и 
 });
 
 test('Э13: захватчик столицы державы получает половину её казны, вниз до доллара; долг не переходит, за обычную область и малую страну добычи нет', () => {
-  const taken = (money: number, posts: Posts = ARCHERS, orders = [STORM]) => {
+  const taken = (money: number, posts: Posts = SQUAD, orders = [TAKE]) => {
     const start = stocked(front(posts), { france: { money, limit: 900 }, portugal: { money: 220, limit: 900 }, spain: { money: 100 } });
     const { game, events } = step(start, orders);
     return { left: ['portugal', 'france', 'spain'].map((p) => shelf(game, p).money), plunder: said(events, 'stock/plundered') };
@@ -134,7 +136,7 @@ test('Э13: захватчик столицы державы получает п
   // Обычная область.
   assert.deepEqual(taken(901, [['portugal', 'knights', 2]], [hit(6, 'portugal-knights-1')]).plunder, []);
   // Взяли столицы друг у друга: пали обе, казны замерли.
-  const both = taken(901, [...ARCHERS, ...ARCHERS.map((): Posts[number] => ['france', 'bowmen', 5])], [STORM, hit(1, ...ARCHERS.map((_, i) => `france-bowmen-${i + 1}`))]);
+  const both = taken(901, [...SQUAD, ...squad('france', 5)], [TAKE, hit(1, ...ids('france'))]);
   assert.deepEqual([both.plunder, both.left], [[], [-30, 651, 100]]);
   const bern = step(warring(post(lands(), [['portugal', 'knights', 1]]), ['portugal', 'bern']), [hit(4, 'portugal-knights-1')]);
   assert.deepEqual([said(bern.events, 'politics/fallen').length, said(bern.events, 'stock/plundered')], [1, []]);

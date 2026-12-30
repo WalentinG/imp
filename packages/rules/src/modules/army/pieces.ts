@@ -1,6 +1,6 @@
 // Кто бьётся в бою: полки сторон, пушки форта и его стена (Ч13, Ч16, Ч26, Г28).
 
-import { CAVALRY, GUNS, LINE, REAR, REGIMENTS, ROLES, STORMERS, WALL, type Arm, type Ground, type GunKind, type RegimentKind } from '../../content/index.ts';
+import { CAVALRY, GUNS, LINE, REAR, REGIMENTS, ROLES, WALL, type Arm, type Ground, type GunKind, type RegimentKind } from '../../content/index.ts';
 import { breakingPoint, isBroken, medalsOf } from './api.ts';
 import type { Limits } from './deploy.ts';
 
@@ -32,8 +32,6 @@ export interface Piece {
   readonly kind: RegimentKind | null;
   /** Ч8: рукопашную артиллерия ведёт только рукопашной оценкой. */
   readonly artillery: boolean;
-  /** Ч25: пехота, может лезть на стену. */
-  readonly foot: boolean;
   /** Ч15: тяжёлая артиллерия. */
   readonly heavy: boolean;
   readonly cavalry: boolean;
@@ -69,7 +67,7 @@ export const lineUp = (fighters: readonly Fighter[], attacker: boolean): Piece[]
       const medals = medalsOf(points);
       return {
         id, kind, arm, medals, attacker, fire, melee, range, armor, limit: breakingPoint(medals), place: LINE.indexOf(arm), before: losses, losses, shots: 0, clashed: false,
-        artillery: arm === 'lightArtillery' || arm === 'heavyArtillery', foot: STORMERS.includes(arm), heavy: arm === 'heavyArtillery', cavalry: CAVALRY.includes(arm), rear: REAR.includes(arm), pike: arm === 'lineInfantry',
+        artillery: arm === 'lightArtillery' || arm === 'heavyArtillery', heavy: arm === 'heavyArtillery', cavalry: CAVALRY.includes(arm), rear: REAR.includes(arm), pike: arm === 'lineInfantry',
         fast: speed >= ROLES.fast,
       };
     })
@@ -77,6 +75,6 @@ export const lineUp = (fighters: readonly Fighter[], attacker: boolean): Piece[]
 
 /** Г28, Ч26: пушки форта — по одной на уровень — и его стена. */
 export function fortOf(fort: number, kind: GunKind): { guns: Piece[]; rampart: Piece } {
-  const gun = { ...GUNS[kind], id: null, kind: null, arm: null, attacker: false, place: -1, artillery: true, foot: false, heavy: true, cavalry: false, rear: true, pike: false, fast: false, melee: 0, medals: 0, before: 0, shots: 0, clashed: false };
+  const gun = { ...GUNS[kind], id: null, kind: null, arm: null, attacker: false, place: -1, artillery: true, heavy: true, cavalry: false, rear: true, pike: false, fast: false, melee: 0, medals: 0, before: 0, shots: 0, clashed: false };
   return { guns: Array.from({ length: fort }, (): Piece => ({ ...gun, limit: breakingPoint(0), losses: 0 })), rampart: { ...gun, fire: 0, limit: WALL * fort, losses: 0 } };
 }

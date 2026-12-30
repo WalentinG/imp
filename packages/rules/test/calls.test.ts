@@ -62,9 +62,9 @@ test('Ы19: вызов снимается без штрафа: война кон
   // Союз кончился в ход нападения: выход в тот же ход, когда ещё никто не знал о вызове.
   const gone = step(pair(), [war('france', 'holland'), leave('france', 'spain')]);
   assert.deepEqual(said(step(gone.game).events, 'diplomacy/breach'), []);
-  // Жертва пала в тот же ход, когда Голландия объявила войну: Испания штурмует её столицу, а Франция — союзница Голландии.
-  const start = allied(warring(league(Array.from({ length: 5 }, () => ['spain', 'bowmen', 4])), ['spain', 'holland']), ['france', 'holland']);
-  const fall = step(start, [war('holland', 'portugal'), hit(8, ...arm(start).filter((r) => r.owner === 'spain' && r.kind === 'bowmen').map((r) => r.id))]);
+  // Жертва пала в тот же ход, когда Голландия объявила войну: Испания берёт её столицу, а Франция — союзница Голландии.
+  const start = allied(warring(league((['levies', 'levies', 'levies', 'levies', 'culverin', 'culverin'] as const).map((kind) => ['spain', kind, 4])), ['spain', 'holland']), ['france', 'holland']);
+  const fall = step(start, [war('holland', 'portugal'), hit(8, ...arm(start).filter((r) => r.owner === 'spain' && (r.kind === 'levies' || r.kind === 'culverin')).map((r) => r.id))]);
   assert.deepEqual(said(fall.events, 'politics/fallen').map((f) => f.country), ['holland']);
   assert.deepEqual([dip(fall.game).calls, dip(fall.game).alliances, said(step(fall.game).events, 'diplomacy/breach')], [[], [], []]);
 });
