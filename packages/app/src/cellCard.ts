@@ -3,7 +3,7 @@
 import type { Order } from '@imp/rules';
 import { play } from './soundPlayer.ts';
 import { cellAt } from '@imp/rules/board';
-import { POLITICS, type PoliticsState } from '@imp/rules/modules/politics';
+import { POLITICS, capitalOf, type PoliticsState } from '@imp/rules/modules/politics';
 import { REGIMENTS, SHIPS, type Courage } from '@imp/rules/content';
 import { isBroken } from '@imp/rules/modules/army';
 import type { Unit } from '@imp/rules/modules/civilians';
@@ -439,7 +439,9 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     // Спит остановка, где все спят и приказа никому нет: её фигура приглушена, как у спящего отряда.
     const napping = stops.filter((s) => s.names.every((name) => asleep.has(name) && !forceOrderOf(party.draft, s.key, name)));
     const dozing = [...dozers(seen, party.draft, party.me).map((u) => ({ ...cellOf(u), owner: party.me, kind: u.kind })), ...napping.map((s) => ({ ...s.at, owner: party.me, kind: s.key === 'ships' ? 'fleet' : 'army' }))];
-    actions.mark({ past, waiting: idleNow, sleeping: dozing, chosen: chosenNow, tool: unit ? (idle(unit) ? unit.kind : null) : go ? (go.key === 'ships' ? 'fleet' : 'army') : null, picked: picked && `${picked.x},${picked.y}`, hints, aim, orders, barren: unit ? barrenFor(seen, unit).map(({ x, y }) => ({ x, y })) : [], zones, sent });
+    // Военный режим карты: выбрано войско или флот либо нажата своя столица.
+    const war = chosenNow?.kind === 'army' || chosenNow?.kind === 'fleet' || (!unit && !!picked && cellAt(board, picked.x, picked.y)?.id === capitalOf(seen.state.modules[POLITICS] as PoliticsState, party.me));
+    actions.mark({ war, past, waiting: idleNow, sleeping: dozing, chosen: chosenNow, tool: unit ? (idle(unit) ? unit.kind : null) : go ? (go.key === 'ships' ? 'fleet' : 'army') : null, picked: picked && `${picked.x},${picked.y}`, hints, aim, orders, barren: unit ? barrenFor(seen, unit).map(({ x, y }) => ({ x, y })) : [], zones, sent });
     // Говорить не о чем: на телефоне «Следующий» висит на карте, а не занимает под ней полосу.
     root.classList.toggle('lone', !picked && !chosen);
     fill(root, ...body());

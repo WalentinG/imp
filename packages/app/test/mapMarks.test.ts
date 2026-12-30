@@ -84,12 +84,28 @@ test('Приказ отдан: силуэт и пунктир — только �
   assert.ok(!drawMarks({ ...none, orders: [order], picked: '2,2', chosen }, 40, art).includes('app-ghost'));
 });
 
-test('Отзыв автора: приказ войску — стрела на новое место и без выбора; атака красная, морем пунктиром; у отряда и флота стрелы нет', () => {
+test('Отзыв автора: военный режим — приказ войску шевронами, атака красная, морем через один; в мирном их нет; у отряда и флота шевронов нет', () => {
   const order = { from: { x: 1, y: 1 }, to: { x: 5, y: 1 }, sign: 'march', key: 'regiments' as const, names: ['a'] };
-  const drawn = (more: object) => drawMarks({ ...none, orders: [{ ...order, ...more }] }, 40, art);
-  assert.ok(drawn({}).includes('app-move') && drawn({}).includes('#d99a26') && !drawn({}).includes('stroke-dasharray'));
-  assert.ok(drawn({ sign: 'attack', sea: true }).includes('#c22d1f') && drawn({ sign: 'attack', sea: true }).includes('stroke-dasharray'));
+  const drawn = (more: object, war = true) => drawMarks({ ...none, war, orders: [{ ...order, ...more }] }, 40, art);
+  assert.ok(drawn({}).includes('app-move') && drawn({}).includes('#f0b429') && !drawn({}).includes('stroke-dasharray'));
+  const count = (text: string) => text.split('<path transform').length - 1;
+  assert.ok(drawn({ sign: 'attack' }).includes('#d32a18') && count(drawn({ sign: 'attack', sea: true })) < count(drawn({ sign: 'attack' })));
+  assert.ok(!drawn({}, false).includes('app-move') && !drawMarks({ ...none, orders: [order] }, 40, art).includes('app-move'));
   for (const more of [{ key: 'unit' }, { key: 'ships' }, { to: order.from }]) assert.ok(!drawn(more).includes('app-move'));
+});
+
+test('Отзыв автора: красная стрела чужой высадки — только в военном режиме, якорь — всегда', () => {
+  const landings = [{ foe: 'spain', province: 3, mine: true, at: { x: 1, y: 1 }, town: { x: 6, y: 1 }, ships: 2, fire: 5, room: 4 }] as unknown as NonNullable<Marks['landings']>;
+  const [calm, war] = [drawMarks({ ...none, landings }, 40, art), drawMarks({ ...none, landings, war: true }, 40, art)];
+  assert.ok(calm.includes('app-landing') && !calm.includes('app-move'));
+  assert.ok(war.includes('app-landing') && war.includes('app-move') && war.includes('#c22d1f') && war.includes('stroke-dasharray'));
+});
+
+test('Отзыв автора: бой прошлого хода на карте — только в военном режиме', () => {
+  const spot = { cells: [{ x: 3, y: 3 }], at: { x: 3, y: 3 }, sign: { x: 3, y: 3 }, hit: true, won: false, battle: { attacker: 'spain' } };
+  const battles = [spot] as unknown as NonNullable<Marks['battles']>;
+  assert.ok(!drawMarks({ ...none, battles }, 40, art).includes('app-battle'));
+  assert.ok(drawMarks({ ...none, battles, war: true }, 40, art).includes('app-battle'));
 });
 
 test('Отзыв автора: выбрано войско — области не обведены вторым контуром, под курсором область горит', () => {

@@ -36,12 +36,14 @@ export interface Marks {
   readonly aim?: (spot: Spot) => readonly string[];
   /** Кто выбран и ждёт приказа — вид отряда, `army`, `fleet`: курсор становится его инструментом. */
   readonly tool?: string | null;
-  /** Бои хода с игроком (`battleMarks.ts`): область обведена, посреди неё поле боя. */
+  /** Бои хода с игроком (`battleMarks.ts`): область обведена, посреди неё поле боя; видны в военном режиме. */
   readonly battles?: readonly BattleSpot[];
   /** Прочее против игрока за ход (`against.ts`): война, перехват, морской бой — предмет с флагом врага. */
   readonly hits?: readonly Hit[];
   /** Чужие корабли на якоре для высадки (`landingMarks.ts`). */
   readonly landings?: readonly Landing[];
+  /** Военный режим: выбрано своё войско или флот либо нажата своя столица. Только в нём видны шевроны приказов полкам, бои прошлого хода и красная стрела чужой высадки. */
+  readonly war?: boolean;
 }
 
 /** Тень на закрытых клетках: контур по рядам, `s` — сторона клетки. На карте по кругу (`round`) — сразу с копиями по сторонам, одной линией: иначе виден шов. */
@@ -81,7 +83,7 @@ function border(path: string, name: string, s: number, power: number, fill: numb
   return !path ? '' : `<g class="${name}" transform="scale(${s})"><path d="${path}" fill="${color}" fill-opacity="${fill}"/>${line('#1c1710', 3.6, 0.4)}${line(color, 1.6, 1)}</g>`;
 }
 
-/** Силуэт на старом месте и тонкий пунктир от него к новому; у войска вместо пунктира стрела (`moveArrows.ts`). */
+/** Силуэт на старом месте и тонкий пунктир от него к новому; у войска вместо пунктира шевроны (`moveArrows.ts`). */
 function trail(at: Chosen, from: Point, s: number, art: Art, round: number): string {
   const [left, foot] = [art.ghost(at, from), art.foot(at)];
   if (!left || !foot) return '';
@@ -113,7 +115,7 @@ export function drawWaiting(waiting: readonly Chosen[], s: number, art: Art): st
 export const drawMarks = (marks: Marks, s: number, art: Art): string => markParts(marks, s, art).join('');
 
 /** Те же отметки частями, снизу вверх: слой пишет в DOM только ту часть, что сменилась, — спящие с их картинками не разбираются заново из-за другой выбранной клетки. */
-export function markParts({ picked, chosen, hints, orders, barren = [], sent = [], zones = [], past = [], sleeping = [], battles = [], hits = [], landings = [], round = 0 }: Marks, s: number, art: Art): string[] {
+export function markParts({ picked, chosen, hints, orders, barren = [], sent = [], zones = [], past = [], sleeping = [], battles = [], hits = [], landings = [], war = false, round = 0 }: Marks, s: number, art: Art): string[] {
   const left = (x: number, y: number): number => (x + (y & 1) / 2) * s;
   const k = s / 40;
   /** Предмет на земле клетки, ближе к нижнему краю. */
@@ -144,8 +146,8 @@ export function markParts({ picked, chosen, hints, orders, barren = [], sent = [
   const own = (figure || busy) && picked === `${chosen!.x},${chosen!.y}`;
   const town = picked === null || own ? null : art.townGlow(x!, y!);
   const cell = picked === null || own ? '' : town ? picture(town, 'app-picked', s) : squareMark([{ x: x!, y: y! }], 'app-picked', s);
-  const fights = drawBattles(battles, s, art.outline, (path, color) => border(path, 'app-battles', s, 1, 0.14, color), left) + drawHits(hits, s, left) + drawLandings(landings, s, left, round);
-  return [fights, area + edge + goals + empty.join('') + piers.join(''), ghosts, nap, cell, chosen ? past.map((from) => trail(chosen, from, s, art, round)).join('') : '', figure ? picture(figure, 'app-chosen', s) : '', lines.join('') + drawMoves(orders, k, center, round)];
+  const fights = (war ? drawBattles(battles, s, art.outline, (path, color) => border(path, 'app-battles', s, 1, 0.14, color), left) : '') + drawHits(hits, s, left) + drawLandings(landings, s, left, round, war);
+  return [fights, area + edge + goals + empty.join('') + piers.join(''), ghosts, nap, cell, chosen ? past.map((from) => trail(chosen, from, s, art, round)).join('') : '', figure ? picture(figure, 'app-chosen', s) : '', lines.join('') + (war ? drawMoves(orders, k, center, round) : '')];
 }
 
 /** Под курсором: клетка в ровном тонком квадрате, её домики в тончайшей кайме; свой отряд или корабль крупнее; город обведён. */
