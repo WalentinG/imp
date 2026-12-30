@@ -8,8 +8,8 @@ export const W = 16;
 export const H = 15;
 /** Сколько колонок от своего края можно занять при расстановке. */
 export const ZONE = 3;
-/** Прочность стены по уровню форта: каменную пробивают пять-шесть попаданий. */
-export const WALL_HP: Readonly<Record<number, number>> = { 1: 36, 2: 60, 3: 84 };
+/** Прочность стены по уровню форта: каменную тяжёлая артиллерия пробивает за пять-шесть попаданий, лёгкой нужно вдвое больше. */
+export const WALL_HP: Readonly<Record<number, number>> = { 1: 72, 2: 120, 3: 168 };
 
 export interface FieldPlan {
   readonly land: Land;

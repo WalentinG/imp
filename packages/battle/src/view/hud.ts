@@ -1,6 +1,6 @@
 // Шапка и нижняя планка боя: кнопки, сведения о полке, строка подсказки. Порядок кнопок — как в оригинале.
 import { green, specOf, type Battle, type Unit } from '../core/index.ts';
-import { ARM, FATE, KIND } from './names.ts';
+import { ARM, FATE, KIND, skills } from './names.ts';
 
 const ICON: Readonly<Record<string, string>> = {
   next: '<path d="M5 16H26M18 8L26 16L18 24"/>',
@@ -75,7 +75,7 @@ export function makeHud(host: HTMLElement): Hud {
       if (!u) return;
       const s = specOf(b, u);
       info.children[0]!.textContent = unitName(b, u);
-      info.children[1]!.textContent = `${u.gun ? 'стоит в стене' : ARM[s.arm]}${u.fate === 'ok' ? '' : ` · ${FATE[u.fate]}`}${u.medals ? ` · медалей ${u.medals}` : ''}`;
+      info.children[1]!.textContent = u.fate !== 'ok' ? `${ARM[s.arm]} · ${FATE[u.fate]}` : u.gun ? 'стоит в стене · два встречных выстрела' : skills(u.kind, s.arm, s.fire) || ARM[s.arm]!;
       info.children[2]!.innerHTML = `Огонь <b>${s.fire}</b> Удар <b>${s.melee}</b> Дальн. <b>${s.fire ? s.range : '–'}</b> Броня <b>${s.armor}</b> Ход <b>${s.speed}</b>`;
       const bar = info.children[3]!.children as HTMLCollectionOf<HTMLElement>;
       bar[0]!.style.width = `${green(u)}%`; bar[1]!.style.width = `${u.gray}%`; bar[2]!.style.width = `${u.red}%`;

@@ -1,5 +1,5 @@
 // Компьютерный командир: по одному приказу за вызов. Память не держит — всё решает по полю.
-import { attackKind, blow, posted, riposte, sees, sideOfWall } from './combat.ts';
+import { attackKind, blow, pistols, posted, riposte, sees, sideOfWall } from './combat.ts';
 import { ZONE } from './field.ts';
 import { col, distance, neighbors } from './hex.ts';
 import { COST, canMove, pathTo, reachOf, unitAt, type Reach } from './moves.ts';
@@ -61,7 +61,7 @@ function danger(b: Battle, u: Unit, cell: number, path: readonly number[]): numb
     }
     if (!e.gun && s.melee > 0 && d <= s.speed + 1 && sideOfWall(b, cell) * sideOfWall(b, e.at) >= 0) worst = Math.max(worst, 0.7 * blow(b, e, ghost, 'melee', e.at, 2));
     sum += worst;
-    if (e.reserved > 0 && path.some((step) => sees(b, e, ghost, e.at, step))) sum += blow(b, e, ghost, 'fire', e.at);
+    if (e.reserved > 0 && path.some((step) => sees(b, e, ghost, e.at, step))) sum += blow(b, e, ghost, 'fire', e.at, 0, true);
   }
   return sum;
 }
@@ -76,7 +76,7 @@ function choose(b: Battle, u: Unit, posture: Posture, march: Map<number, number>
   const s = specOf(b, u);
   const enemies = b.units.filter((e) => e.side !== u.side && (e.fate === 'ok' || e.fate === 'broken'));
   const foes = enemies.filter((e) => e.fate === 'ok');
-  const reach: Reach = canMove(b, u) && u.moved === 0 ? reachOf(b, u) : { cost: new Map([[u.at, 0]]), prev: new Map() };
+  const reach: Reach = canMove(b, u) && (u.moved === 0 || u.acted) ? reachOf(b, u) : { cost: new Map([[u.at, 0]]), prev: new Map() };
   const mine = worth(b, u);
   const press = u.side === 0 ? 1 + b.turn / b.limit : 1;
   const caution = (posture === 'assault' ? 0.12 : 0.5) / press;
@@ -86,8 +86,10 @@ function choose(b: Battle, u: Unit, posture: Posture, march: Map<number, number>
   for (const [cell, cost] of reach.cost) {
     const path = cell === u.at ? [] : pathTo(reach, cell);
     const steps = march.get(cell) ?? 99;
-    let place = -caution * mine * danger(b, u, cell, path) - 0.05 * cost;
-    if (posture === 'hold') place -= 1.2 * home(cell);
+    let place = -caution * mine * danger(b, u, cell, u.acted ? [] : path) - 0.05 * cost;
+    // Ударил и отходит: ищет только, где безопаснее.
+    if (u.acted) place = -mine * danger(b, u, cell, []) - 0.05 * cost;
+    else if (posture === 'hold') place -= 1.2 * home(cell);
     else if (shooter(b, u) && s.fire >= s.melee) {
       // Стрелку — подойти на выстрел, не ближе.
       let need = 99;
@@ -108,8 +110,8 @@ function choose(b: Battle, u: Unit, posture: Posture, march: Map<number, number>
     for (const e of enemies) {
       const how = attackKind(b, ghost, e, cell);
       if (!how) continue;
-      const hit = Math.min(blow(b, ghost, e, how, cell, ghost.moved), 100 - e.red);
-      const back = how === 'melee' ? riposte(b, ghost, e) : 0;
+      const hit = Math.min(blow(b, ghost, e, how, cell, ghost.moved) + (how === 'melee' ? pistols(b, ghost, e, cell) : 0), 100 - e.red);
+      const back = how === 'melee' ? riposte(b, ghost, e, ghost.moved) : 0;
       const value = worth(b, e) * (e.fate === 'broken' ? 0.35 * hit : hit + (hit >= toBreak(e) ? 14 : 0)) - 0.8 * mine * back;
       if (place + value > best.score) best = { score: place + value, to: cell, target: e };
     }

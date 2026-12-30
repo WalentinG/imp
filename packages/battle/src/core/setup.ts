@@ -58,7 +58,7 @@ export function makeBattle(plan: Plan): Battle {
   const field = makeField(plan);
   const units: Unit[] = [];
   const add = (side: Side, kind: string, gun: boolean, at: number, medals = 0, losses = 0): void => {
-    units.push({ id: units.length, side, kind, medals, gun, before: losses, red: losses, gray: Math.min(100 - losses, Math.floor((losses * (4 - medals)) / 4)), at, mp: 0, moved: 0, acted: false, done: false, reserved: 0, fate: 'ok' });
+    units.push({ id: units.length, side, kind, medals, gun, before: losses, red: losses, gray: Math.min(100 - losses, Math.floor((losses * (4 - medals)) / 4)), at, mp: 0, moved: 0, acted: false, done: false, reserved: 0, winded: false, fate: 'ok' });
   };
   for (const side of [0, 1] as const) for (const r of plan.armies[side]) if (SPECS[r.kind]) add(side, r.kind, false, -1, r.medals, r.losses);
   for (const cell of field.gunCells) add(1, 'gun', true, cell);

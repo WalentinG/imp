@@ -1,5 +1,5 @@
 // Бой на экране: чей ход, что выбрано, касания и клавиши, ход компьютера.
-import { reach, act, attackKind, blow, canMove, canShell, charges, distance, makeBattle, neighbors, pathTo, place, reachOf, riposte, sees, specOf, spread, think, unitAt, zone, type Action, type Battle, type Happening, type Plan, type Side, type Unit } from '../core/index.ts';
+import { pistols, reach, act, attackKind, blow, canMove, canShell, charges, distance, makeBattle, neighbors, pathTo, place, reachOf, riposte, sees, specOf, spread, think, unitAt, zone, type Action, type Battle, type Happening, type Plan, type Side, type Unit } from '../core/index.ts';
 import { makeHud, unitName } from './hud.ts';
 import { cellUnder, center } from './layout.ts';
 import { GROUND, POWER } from './names.ts';
@@ -90,7 +90,7 @@ export function startBattle(host: HTMLElement, match: Match, onExit: () => void)
     hud.set('retreat', { off: !human }); hud.set('lock', { lit: locked, off: deploying !== null || !match.human[b.side] || !!b.over });
     hud.set('end', { off: deploying === null && !human, text: deploying !== null ? 'К бою!' : 'Конец хода' });
     if (deploying !== null) hud.hot('Коснитесь своего полка, потом зелёной точки. Готово — «К бою!»');
-    else if (human && marks.hover < 0) hud.hot(u ? `Точка — перейти, прицел или сабли над врагом — ударить${marks.range.size ? '; жёлтое — куда достаёт огонь' : ''}.` : 'Выберите полк.');
+    else if (human && marks.hover < 0) hud.hot(!u ? 'Выберите полк.' : u.acted ? 'Полк ударил и может отойти: точка — куда. Или «Готов».' : `Точка — перейти, прицел или сабли над врагом — ударить${marks.range.size ? '; жёлтое — куда достаёт огонь' : ''}.`);
     else if (!human && !b.over) hud.hot(locked ? 'Бой ведёт компьютер. Замок вернёт его вам.' : `Ходит ${POWER[match.powers[b.side]]!.name}…`);
   }
 
@@ -190,8 +190,8 @@ export function startBattle(host: HTMLElement, match: Match, onExit: () => void)
       const now = attackKind(b, u, x), way = now ? null : approach(u, x);
       const how = now ?? way!.how, run = way ? way.path.length : u.moved;
       const ghost = way ? { ...u, at: way.cell } : u;
-      const [lo, hi] = spread(blow(b, ghost, x, how, ghost.at, run));
-      const [blo, bhi] = spread(how === 'melee' ? riposte(b, ghost, x) : 0);
+      const [lo, hi] = spread(blow(b, ghost, x, how, ghost.at, run) + (how === 'melee' ? pistols(b, ghost, x, ghost.at) : 0));
+      const [blo, bhi] = spread(how === 'melee' ? riposte(b, ghost, x, run) : 0);
       text = `${unitName(b, x)}: ${how === 'fire' ? (way ? 'подойти и выстрелить —' : 'выстрел') : way ? 'подойти и ударить —' : 'рукопашная'} снимет ${lo}–${hi}${how === 'melee' ? (bhi ? `, в ответ ${blo}–${bhi}` : ', без ответа') : ''}${how === 'melee' && charges(b, ghost, x, run) ? ' · с разгона' : ''}`;
     } else if (x.side === b.side && x === u && s.arm === 'general') text = 'Генерал: коснитесь ещё раз — вернёт дух соседям';
     else if (x.reserved > 0) text += ' · сберёг огонь';

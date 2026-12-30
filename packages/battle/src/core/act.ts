@@ -1,7 +1,7 @@
 // Ход боя: приказ → что случилось. Меняет бой на месте; всё, что случилось, отдаёт списком.
-import { attackKind, blow, canFire, canShell, charges, dice, riposte, shellHit } from './combat.ts';
+import { SKILL, attackKind, blow, canFire, canShell, charges, dice, pistols, riposte, shellHit, slips } from './combat.ts';
 import { col, distance, neighbors } from './hex.ts';
-import { COST, canMove, pathTo, reachOf, unitAt } from './moves.ts';
+import { COST, canMove, held, pathTo, reachOf, unitAt } from './moves.ts';
 import { green, isArtillery, specOf, type Action, type Battle, type Happening, type Side, type Unit } from './types.ts';
 
 /** Сколько серого генерал возвращает соседям, в процентах: без медалей и за каждую медаль. */
@@ -10,17 +10,29 @@ export const RALLY = { base: 50, medal: 10 };
 const onField = (u: Unit): boolean => u.fate === 'ok' || u.fate === 'broken';
 const unit = (b: Battle, id: number): Unit => b.units[id]!;
 
-/** Потери и дух: серого прибывает столько же, сколько красного; медали берегут дух (Ш14). */
+/** Потери и дух: серого прибывает столько же, сколько красного; медали берегут дух (Ш14), генерал рядом — тоже. */
 function wound(b: Battle, u: Unit, hit: number, out: Happening[]): void {
   if (!onField(u) || hit <= 0) return;
+  const eye = neighbors(b.w, b.h, u.at).some((n) => { const x = unitAt(b, n); return x && x.side === u.side && x.kind === 'general' && x.fate === 'ok'; });
   u.red = Math.min(100, u.red + hit);
-  u.gray = Math.min(100 - u.red, u.gray + Math.floor((hit * (4 - u.medals)) / 4));
-  const fate = u.red >= 100 || (u.gun && green(u) <= 0) ? 'dead' : green(u) <= 0 ? 'broken' : u.fate;
+  u.gray = Math.min(100 - u.red, u.gray + Math.floor((hit * (4 - u.medals) * (eye ? 100 - SKILL.eye : 100)) / 400));
+  settle(b, u, out);
+}
+
+/** Что стало с полком после потерь или упавшего духа. */
+function settle(b: Battle, u: Unit, out: Happening[]): void {
+  const s = specOf(b, u);
+  let fate = u.red >= 100 || (u.gun && green(u) <= 0) ? 'dead' : green(u) <= 0 ? 'broken' : u.fate;
+  // Разбитое орудие, у которого стоит враг, не бежит: оно взято.
+  if (fate === 'broken' && isArtillery(s) && neighbors(b.w, b.h, u.at).some((n) => { const x = unitAt(b, n); return x && x.side !== u.side && x.fate === 'ok'; })) fate = 'captured';
   if (fate === u.fate) return;
-  u.fate = fate;
+  u.fate = fate as Unit['fate'];
   u.reserved = 0;
-  out.push({ type: 'fate', unit: u.id, fate });
+  out.push({ type: 'fate', unit: u.id, fate: u.fate });
   if (u.gun && fate === 'dead') breach(b, u.at, out);
+  // Генерал пал — войско дрогнуло.
+  if (s.arm === 'general' && (fate === 'dead' || fate === 'captured'))
+    for (const x of b.units) if (x.side === u.side && x.fate === 'ok' && !x.gun) { x.gray = Math.min(100 - x.red, x.gray + SKILL.fall); settle(b, x, out); }
 }
 
 /** Пушка разбита — стена рядом рушится; пробитая клетка стены — тоже пролом. */
@@ -33,10 +45,17 @@ function breach(b: Battle, cell: number, out: Happening[]): void {
   out.push({ type: 'breach', cells });
 }
 
+/** Удар сделан: полк свой ход закончил, если ему не положено отойти. */
+function spend(b: Battle, u: Unit, how: 'fire' | 'melee'): void {
+  u.acted = true;
+  u.mp = slips(b, u, how);
+  u.done = u.mp <= 0;
+}
+
 function shoot(b: Battle, u: Unit, target: Unit, chance: boolean, out: Happening[]): void {
-  const { hit, luck } = dice(b, blow(b, u, target, 'fire'));
+  const { hit, luck } = dice(b, blow(b, u, target, 'fire', u.at, u.moved, chance));
   if (chance) u.reserved--;
-  else u.acted = u.done = true;
+  else spend(b, u, 'fire');
   out.push({ type: 'fire', unit: u.id, target: target.id, from: u.at, hit, luck, chance });
   wound(b, target, hit, out);
 }
@@ -59,13 +78,16 @@ function move(b: Battle, u: Unit, to: number, out: Happening[]): void {
     walked.push(cell);
     const mark = out.length;
     // Сквозь своего проходят не задерживаясь: огонь встречает там, где можно встать.
-    if (!b.units.some((x) => x !== u && onField(x) && x.at === cell)) chanceFire(b, u, out);
+    // Встречный огонь — по тому, кто ещё может ударить; отходящего после удара не трогают.
+    if (!u.acted && !b.units.some((x) => x !== u && onField(x) && x.at === cell)) chanceFire(b, u, out);
     if (out.length > mark) {
       out.splice(mark, 0, { type: 'move', unit: u.id, path: walked.splice(0) });
       if (u.fate !== 'ok') return;
     }
   }
   if (walked.length) out.push({ type: 'move', unit: u.id, path: walked });
+  if (held(b, u, u.at)) u.mp = 0;
+  if (u.acted) u.done = true;
 }
 
 function attack(b: Battle, u: Unit, target: Unit, out: Happening[]): void {
@@ -73,9 +95,17 @@ function attack(b: Battle, u: Unit, target: Unit, out: Happening[]): void {
   const how = attackKind(b, u, target);
   if (how === 'fire') return shoot(b, u, target, false, out);
   if (how !== 'melee') return;
+  // Тяжёлая конница, подъехав вплотную, сперва стреляет, потом рубит.
+  const volley = dice(b, pistols(b, u, target));
+  if (volley.hit) {
+    out.push({ type: 'fire', unit: u.id, target: target.id, from: u.at, hit: volley.hit, luck: volley.luck, chance: false });
+    wound(b, target, volley.hit, out);
+    if (!onField(target)) return spend(b, u, 'melee');
+  }
   const charge = charges(b, u, target, u.moved);
   const there = dice(b, blow(b, u, target, 'melee')), back = dice(b, riposte(b, u, target));
-  u.acted = u.done = true;
+  if (charge && specOf(b, u).arm === 'lanceCavalry') u.winded = true;
+  spend(b, u, 'melee');
   out.push({ type: 'melee', unit: u.id, target: target.id, hit: there.hit, back: back.hit, charge });
   wound(b, target, there.hit, out);
   wound(b, u, back.hit, out);
@@ -153,7 +183,7 @@ function endTurn(b: Battle, out: Happening[]): void {
   out.push({ type: 'turn', side: b.side, turn: b.turn });
   for (const u of b.units) {
     if (u.side !== b.side) continue;
-    Object.assign(u, { mp: specOf(b, u).speed, moved: 0, acted: false, done: false, reserved: 0 });
+    Object.assign(u, { mp: u.winded ? Math.ceil(specOf(b, u).speed / 2) : specOf(b, u).speed, moved: 0, acted: false, done: false, reserved: 0, winded: false });
     if (u.fate === 'broken') flee(b, u, out);
   }
   judge(b, out);

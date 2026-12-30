@@ -271,7 +271,7 @@ export function makeScene(canvas: HTMLCanvasElement, b: Battle, colors: readonly
     const c = last ? { x: a.x + (Math.floor(cell / b.w) % 2 ? -DX / 2 : DX / 2), y: a.y + DY } : center(next);
     const start = Math.floor(cell / b.w) === 0 ? { x: a.x - (c.x - a.x), y: a.y - DY } : a;
     const n = Math.max(4, Math.round(Math.hypot(c.x - start.x, c.y - start.y) / 9));
-    const cracked = b.wallHp[cell]! < 30 && land[cell] === 'wall';
+    const cracked = b.wallHp[cell]! < 60 && land[cell] === 'wall';
     for (let i = 0; i < n; i++) {
       const t = i / n, x = start.x + (c.x - start.x) * t, y = start.y + (c.y - start.y) * t;
       if (b.fort === 1) {

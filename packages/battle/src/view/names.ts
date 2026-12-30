@@ -24,3 +24,15 @@ export const GROUND: Readonly<Record<Ground, string>> = {
   wall: 'Стена форта', breach: 'Пролом в стене',
 };
 export const FATE: Readonly<Record<Fate, string>> = { ok: 'в строю', broken: 'бежит', fled: 'бежал с поля', dead: 'погиб', captured: 'сдался', away: 'отведён' };
+
+/** Умения рода войск — коротко, для планки. */
+export function skills(kind: string, arm: string, fire: number): string {
+  if (kind === 'clubmen') return 'толпа';
+  if (kind === 'horseWarriors') return 'налёт, стреляют с седла';
+  if (kind === 'grenadiers' || kind === 'guards') return 'залп с места, штурм';
+  const by: Readonly<Record<string, string>> = {
+    lightInfantry: fire ? 'рассыпной строй, отход после выстрела' : '', lineInfantry: 'стена против конницы, строй держит', heavyInfantry: 'залп с места', archers: 'бьют навесом через стену',
+    lightCavalry: 'налёт, рубка бегущих', lanceCavalry: 'таран с трёх клеток', heavyCavalry: 'залп и сабли, кираса', lightArtillery: 'с передков, картечь', heavyArtillery: 'бьёт с места, пролом', general: 'возвращает дух',
+  };
+  return by[arm] ?? '';
+}

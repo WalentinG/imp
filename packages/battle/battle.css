@@ -27,7 +27,7 @@ button:disabled{cursor:default}
 .bt-small .bt-btn{width:38px;height:38px;font-size:15px}.bt-small svg{width:22px;height:22px}
 .bt-info{position:relative;flex:none;box-sizing:border-box;width:330px;height:74px;padding:7px 14px 0;border-radius:6px;background:#12352a;box-shadow:0 0 0 2px #c8922f,inset 0 0 18px #0009;text-align:center;line-height:1.12}
 .bt-info>b{display:block;overflow:hidden;font:700 18px/1.1 var(--sc);color:#ffe3a0;white-space:nowrap;text-overflow:ellipsis}
-.bt-info>span{display:block;font-size:15px;color:#cfe0c8}
+.bt-info>span{display:block;overflow:hidden;font-size:15px;color:#cfe0c8;white-space:nowrap;text-overflow:ellipsis}
 .bt-info>p{margin:1px 0 0;font-size:15px;color:#e9dfc4}.bt-info>p b{color:#fff}
 .bt-info.empty>*{visibility:hidden}
 .bt-info.empty::after{content:"Выберите полк";position:absolute;inset:0;display:grid;place-items:center;color:#9fb5a8;font:700 18px var(--sc)}
@@ -59,7 +59,7 @@ button:disabled{cursor:default}
 .bt-sides li span{display:grid}.bt-sides li small{color:#5a3f1a;font-size:14px}
 .bt-sides li .bt-bar{grid-column:2}
 .bt-sides li.dead img,.bt-sides li.captured img{filter:grayscale(1);opacity:.45}.bt-sides li.dead small{color:#a3240f}
-.bt-help{width:760px}.bt-help p{margin:10px 0 0;font-size:18px;line-height:1.25}.bt-ours{padding-top:8px;border-top:1px solid #8a6a3a88}
+.bt-help{width:1240px;padding:18px 34px}.bt-help h2{font-size:32px}.bt-help p{margin:7px 0 0;font-size:17px;line-height:1.2}.bt-cols{display:grid;grid-template-columns:1fr 1fr;gap:0 34px}
 .bt-ask{width:520px;text-align:center}.bt-ask p{font-size:19px}
 
 /* Лист диспозиции */
@@ -112,5 +112,5 @@ button:disabled{cursor:default}
 .phone .bt-small{grid-column:1/-1;grid-template-columns:repeat(4,60px);gap:8px}
 .phone .bt-small .bt-btn{width:60px;height:60px;font-size:22px}.phone .bt-small svg{width:34px;height:34px}
 .phone .bt-sheet{inset:0}
-.phone .bt-help p{font-size:21px}.phone .bt-help{width:1000px;padding:18px 34px}.phone .bt-help h2{font-size:32px}
+.phone .bt-help p{font-size:19px}.phone .bt-help{width:1560px}
 .phone .st{zoom:calc(var(--k)*.864)}

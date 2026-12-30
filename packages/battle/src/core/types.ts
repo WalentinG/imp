@@ -45,6 +45,8 @@ export interface Unit {
   done: boolean;
   /** Сбережённые выстрелы: в чужой ход — по первому, кто подойдёт. У пушек форта их два. */
   reserved: number;
+  /** Копейная конница после тарана: следующий ход идёт вполовину. */
+  winded: boolean;
   fate: Fate;
 }
 
@@ -92,8 +94,10 @@ export const green = (u: Pick<Unit, 'red' | 'gray'>): number => Math.max(0, 100 
 export const specOf = (b: Pick<Battle, 'guns'>, u: Pick<Unit, 'kind' | 'gun'>): Spec => (u.gun ? gunSpec(b.guns) : SPECS[u.kind]!);
 export const isArtillery = (s: Spec): boolean => s.arm === 'lightArtillery' || s.arm === 'heavyArtillery';
 export const isCavalry = (s: Spec): boolean => s.arm === 'lightCavalry' || s.arm === 'heavyCavalry' || s.arm === 'lanceCavalry';
-/** Пики и алебарды: строй без огня, конницу встречает остриём. */
-export const isPike = (s: Spec): boolean => s.arm === 'lineInfantry' && s.fire === 0;
+/** Линейная пехота: пики, алебарды, потом штык — конницу встречает остриём и держит строй. */
+export const isPike = (s: Spec): boolean => s.arm === 'lineInfantry';
+/** Рассыпной строй: лёгкая пехота с ружьём. Ополчение и дубинщики идут толпой. */
+export const isLoose = (s: Spec): boolean => s.arm === 'lightInfantry' && s.fire > 0;
 
 import { GUNS } from '@imp/rules/content';
 const gunSpec = (kind: GunKind): Spec => ({ arm: 'heavyArtillery', melee: 0, speed: 0, ...GUNS[kind] });

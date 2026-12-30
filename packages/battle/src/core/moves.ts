@@ -1,6 +1,6 @@
 // Куда полк дойдёт за ход и каким путём.
 import { neighbors } from './hex.ts';
-import { specOf, type Battle, type Ground, type Unit } from './types.ts';
+import { isPike, specOf, type Battle, type Ground, type Unit } from './types.ts';
 
 /** Цена входа в клетку; стена непроходима. */
 export const COST: Readonly<Record<Ground, number>> = { open: 1, crops: 1, woods: 2, hill: 2, breach: 2, wall: Infinity };
@@ -16,7 +16,11 @@ const onField = (u: Unit): boolean => u.fate === 'ok' || u.fate === 'broken';
 /** Кто стоит в клетке. */
 export const unitAt = (b: Battle, cell: number): Unit | undefined => b.units.find((u) => u.at === cell && onField(u));
 
-/** Все клетки в пределах `mp`. Сквозь своих идти можно, встать на них — нет; чужие закрывают путь. */
+/** Строй держит: клетка рядом с чужой линейной пехотой — дальше в этот ход отсюда не уйти. */
+export const held = (b: Battle, u: Unit, cell: number): boolean =>
+  neighbors(b.w, b.h, cell).some((n) => { const x = unitAt(b, n); return x !== undefined && x.side !== u.side && x.fate === 'ok' && !x.gun && isPike(specOf(b, x)); });
+
+/** Все клетки в пределах `mp`. Сквозь своих идти можно, встать на них — нет; чужие закрывают путь; мимо линейной пехоты не пройти. */
 export function reachOf(b: Battle, u: Unit, mp = u.mp): Reach {
   const cost = new Map<number, number>([[u.at, 0]]);
   const prev = new Map<number, number>();
@@ -26,6 +30,7 @@ export function reachOf(b: Battle, u: Unit, mp = u.mp): Reach {
   while (queue.length) {
     queue.sort((a, c) => cost.get(a)! - cost.get(c)!);
     const cell = queue.shift()!;
+    if (cell !== u.at && held(b, u, cell)) continue;
     for (const next of neighbors(b.w, b.h, cell)) {
       const other = busy.get(next);
       if (other && other.side !== u.side) continue;
@@ -47,4 +52,4 @@ export function pathTo(reach: Reach, to: number): number[] {
 }
 
 /** Может ли полк ходить сейчас. */
-export const canMove = (b: Battle, u: Unit): boolean => u.fate === 'ok' && !u.gun && !u.acted && !u.done && u.side === b.side && !b.over && specOf(b, u).speed > 0;
+export const canMove = (b: Battle, u: Unit): boolean => u.fate === 'ok' && !u.gun && !u.done && u.mp > 0 && u.side === b.side && !b.over;
