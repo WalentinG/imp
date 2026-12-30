@@ -4,9 +4,10 @@ import type { ProvinceId } from '../../board/index.ts';
 import type { PowerId } from '../../core/index.ts';
 import { MEDALS, type RegimentKind } from '../../content/index.ts';
 import type { Tally } from '../industry/api.ts';
+import type { Fell } from './battle.ts';
 
 /** Бой той же функцией, что в движке: без `roll` — средний исход, с `diceOf(new Rng(…))` — один из возможных (Ч17). */
-export { battle, type BattleResult, type Fighter, type Roll } from './battle.ts';
+export { battle, type BattleResult, type Fell, type Fighter, type Roll } from './battle.ts';
 export { diceOf } from './luck.ts';
 /** Ч22: уйдёт ли армия без боя, увидев такую защиту. */
 export { hopelessAttack } from './retreat.ts';
@@ -112,6 +113,8 @@ export interface Battle {
   readonly losses: readonly Toll[];
   /** Уровень форта до боя и после (Ч21); 0 — форта нет. */
   readonly fort: { readonly from: number; readonly to: number };
+  /** Как форт потерял уровень: пролом стены (Ч26), штурм (Ч25) или огонь по пушкам. В записях до 30.12.2026 и если уровень цел — поля нет. */
+  readonly fell?: Fell;
   /** В записях до 26.12.2026 его нет. */
   readonly luck?: Luck;
   /** Ч22: чьи полки ушли без боя; их потери в `losses` прежние. Поля нет — бились обе стороны. */

@@ -73,10 +73,10 @@ test('У24: с новым видом рода прежний не нанять; 
 
 test('У25: пушки меняются сразу во всех фортах державы, бесплатно; у малых стран и ничьих областей — королевские', () => {
   assert.deepEqual([GUNS.heavy, GUNS.siege], [{ fire: 13, range: 11, armor: 2 }, { fire: 17, range: 13, armor: 3 }]);
-  // Область 3 Испании с фортом уровня 1 и ничья область 8: пять лучников берут королевскую пушку, тяжёлую — уже нет.
+  // Область 3 Испании с фортом уровня 1 и ничья область 8: две конные артиллерии берут королевскую пушку, тяжёлую — уже нет.
   const storm = (to: number, from: number, known: TechId[], wise = 'spain'): boolean => {
-    const game = studying(front(Array.from({ length: 5 }, (): ['portugal', 'bowmen', number] => ['portugal', 'bowmen', from]), { fort: 1 }), { known }, wise);
-    return said(resolveTurn(game, [hit(to, ...[1, 2, 3, 4, 5].map((n) => `portugal-bowmen-${n}`))]).events, 'army/battle')[0].won;
+    const game = studying(front(Array.from({ length: 2 }, (): ['portugal', 'horseArtillery', number] => ['portugal', 'horseArtillery', from]), { fort: 1 }), { known }, wise);
+    return said(resolveTurn(game, [hit(to, ...[1, 2].map((n) => `portugal-horseArtillery-${n}`))]).events, 'army/battle')[0].won;
   };
   const HEAVY: TechId[] = ['heavyEmplacedArtillery'];
   assert.deepEqual([storm(3, 2, []), storm(3, 2, HEAVY), storm(3, 2, HEAVY, 'france')], [true, false, true]);
@@ -93,9 +93,9 @@ test('таблица раздела 12: сколько полков на как�
     [2, 'royal', { horseArtillery: 3, calivermen: 2 }, true], [2, 'heavy', { lightArtillery: 3, calivermen: 4 }, true], [2, 'heavy', { horseArtillery: 6, skirmishers: 2 }, true],
     [2, 'siege', { fieldArtillery: 3, skirmishers: 2 }, true], [2, 'siege', { lightArtillery: 6, skirmishers: 2 }, true],
     [3, 'royal', { horseArtillery: 5, calivermen: 3 }, true], [3, 'heavy', { horseArtillery: 8, calivermen: 6 }, true], [3, 'heavy', { lightArtillery: 4, skirmishers: 3 }, true],
-    [3, 'siege', { lightArtillery: 8, skirmishers: 3 }, true], [3, 'siege', { fieldArtillery: 4, skirmishers: 3 }, false], [3, 'siege', { fieldArtillery: 5, skirmishers: 3 }, true],
-    // Без прикрытия две конные артиллерии форт не берут, три берут.
-    [1, 'royal', { horseArtillery: 2 }, false], [1, 'royal', { horseArtillery: 3 }, true],
+    [3, 'siege', { lightArtillery: 8, skirmishers: 3 }, true], [3, 'siege', { fieldArtillery: 4, skirmishers: 3 }, true], [3, 'siege', { fieldArtillery: 2, skirmishers: 2 }, false],
+    // Без прикрытия одна конная артиллерия форт не берёт, две берут: издали пушка бьёт вполсилы (Ч27).
+    [1, 'royal', { horseArtillery: 1 }, false], [1, 'royal', { horseArtillery: 2 }, true],
   ];
   for (const [fort, guns, army, won] of rows) assert.equal(taken(fort, guns, army), won, `${fort} ${guns} ${JSON.stringify(army)}`);
 });

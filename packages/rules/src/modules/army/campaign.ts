@@ -85,14 +85,14 @@ export function campaign(ctx: PhaseCtx<ArmyState>, start: readonly Regiment[], a
     const mayLeave = (): boolean => defender !== null && powers.includes(defender) && ctx.board.cells[capitalOf(politics, owner!)]!.province !== to
       && theirs.some((r) => !isBroken(r)) && refuge.find(to, theirs).size === theirs.length;
     const withdrew = hopelessAttack(ours, theirs, fort, guns) ? 'attacker' : mayLeave() && hopelessDefence(ours, theirs, fort, guns) ? 'defender' : null;
-    const { won, rounds, losses, silenced, bloody } = withdrew === 'attacker' ? standoff(ours, theirs) : clash(ours, theirs, withdrew === 'defender', (enemy) => battle(ours, enemy, fort, guns, roll));
+    const { won, rounds, losses, silenced, bloody, fell } = withdrew === 'attacker' ? standoff(ours, theirs) : clash(ours, theirs, withdrew === 'defender', (enemy) => battle(ours, enemy, fort, guns, roll));
     forts.set(to, silenced ? fort - 1 : fort); // Ч21
     const after = new Map(losses.map((l) => [l.regiment, l.to]));
     // Ш13: победил ли полк; бескровный бой не считается.
     const reward = (r: Regiment): number => (bloody ? (names.has(r.id) === won ? MEDALS.won : MEDALS.lost) : 0);
     const before = new Map(regiments.map((r) => [r.id, r]));
     regiments = regiments.map((r) => (after.has(r.id) ? { ...r, losses: after.get(r.id)!, points: r.points + reward(r) } : r));
-    events.push({ type: 'army/battle', data: { province: to, from, attacker: power, defender, won, rounds, losses, fort: { from: fort, to: forts.get(to)! }, luck, ...(withdrew && { withdrew }) } satisfies Battle });
+    events.push({ type: 'army/battle', data: { province: to, from, attacker: power, defender, won, rounds, losses, fort: { from: fort, to: forts.get(to)! }, ...(fell && { fell }), luck, ...(withdrew && { withdrew }) } satisfies Battle });
     if (won) {
       regiments = regiments.map((r) => (names.has(r.id) ? escaped(r) : r)); // Ч23: поле за ними
       // Ч19, Ч24: защитник уходит в свою область или на корабли; некуда — гибнет.

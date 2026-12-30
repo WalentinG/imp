@@ -55,6 +55,8 @@ export interface BattleView {
   readonly rounds: number;
   /** Форт защитника до боя и после; 0 — форта нет. */
   readonly fort: Battle['fort'];
+  /** Как форт потерял уровень: пролом, штурм или огонь по пушкам (Ч21, Ч25, Ч26). */
+  readonly fell?: Battle['fell'];
   readonly attacker: Side;
   readonly defender: Side;
   readonly role: Role;
@@ -76,6 +78,9 @@ const plural = (n: number, [one, few, many]: readonly [string, string, string]):
   `${n} ${n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many}`;
 export const regimentsWord = (n: number): string => plural(n, ['полк', 'полка', 'полков']);
 export const roundsWord = (n: number): string => plural(n, ['раунд', 'раунда', 'раундов']);
+
+/** Ч21: как форт потерял уровень — строкой следствия и коротко у форта на листе. */
+export const FELL: Readonly<Record<NonNullable<Battle['fell']>, readonly [string, string]>> = { breach: ['Стена форта проломлена', 'стена проломлена'], storm: ['Форт взят штурмом', 'взят штурмом'], guns: ['Пушки форта подавлены', 'пушки подавлены'] };
 
 /** Что сказать игроку одной строкой. */
 function verdictOf(role: Role, won: boolean, attacker: string, defender: string): { verdict: string; bad: boolean } {
@@ -144,6 +149,7 @@ export function battleView(party: Party, battle: Battle): BattleView {
     ...(cell ? { cell } : {}),
     rounds: battle.rounds,
     fort: battle.fort,
+    ...(battle.fell && { fell: battle.fell }),
     attacker,
     defender,
     ...verdictFor(me, attacker, defender, battle.won),
@@ -160,7 +166,7 @@ function aftermath(battle: Battle, attacker: Side, defender: Side, events: Party
   return [
     came ? `Нападавшие пришли: ${came}` : '',
     war ? `Война объявлена в этот ход: ${attacker.name} → ${defender.name}` : '',
-    battle.fort.to < battle.fort.from ? `Пушки форта подавлены: уровень ${battle.fort.from} → ${battle.fort.to}` : '',
+    battle.fort.to < battle.fort.from ? `${FELL[battle.fell ?? 'guns'][0]}: уровень ${battle.fort.from} → ${battle.fort.to}` : '',
     battle.won ? `Область теперь у: ${attacker.name}` : `Область осталась у: ${battle.defender ? name(battle.defender) : 'никого'}`,
     battle.won && defender.dead ? `Защитники погибли: ${regimentsWord(defender.dead)}` : '',
     battle.won && defender.troops.length > defender.dead ? `${battle.withdrew === 'defender' ? 'Защитники отошли без боя' : 'Защитники отступили'}: ${regimentsWord(defender.troops.length - defender.dead)}` : '',

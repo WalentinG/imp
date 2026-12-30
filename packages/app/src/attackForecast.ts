@@ -1,7 +1,7 @@
 // Расчёт боя до хода: удары гуляют (Ч17), поэтому тот же бой по тому, что видно сейчас, сыгран много раз — отсюда шанс; на листе — обычный из этих боёв, с тем исходом, что выпадает чаще.
 // Армия — все полки игрока, посланные в эту область (Ч3); защита — видимые чужие полки там и форт с его пушками. DOM нет.
 import type { PowerId } from '@imp/rules';
-import { GUNS, REGIMENTS } from '@imp/rules/content';
+import { GUNS, REGIMENTS, STORMERS } from '@imp/rules/content';
 import { ARMY, hopelessAttack, medalsOf, type ArmyState, type BattleResult, type Regiment } from '@imp/rules/modules/army';
 import { CIVILIANS, fortOf, type CiviliansState } from '@imp/rules/modules/civilians';
 import { POLITICS, hostOf, rulerOf, type PoliticsState } from '@imp/rules/modules/politics';
@@ -56,7 +56,8 @@ export function attackForecast(party: Party, to: number, names: readonly string[
   const toll = (b: BattleResult): number => b.losses.reduce((sum, l) => sum + (names.includes(l.regiment) ? l.to - l.from : 0), 0);
   const usual = played.filter((b) => b.won === chance >= 50).sort((a, b) => toll(a) - toll(b));
   const likely = usual[Math.floor(usual.length / 2)]!;
-  const result: BattleResult = leaves ? { ...likely, won: false, rounds: 0, silenced: false, losses: likely.losses.map((l) => ({ ...l, to: l.from })) } : likely;
+  const { fell: _, ...calm } = likely;
+  const result: BattleResult = leaves ? { ...calm, won: false, rounds: 0, silenced: false, losses: likely.losses.map((l) => ({ ...l, to: l.from })) } : likely;
   const after = new Map(result.losses.map((l) => [l.regiment, l]));
   const known = knowledge(party);
   // Как в отчёте о бое: сила до и после, свойства вида; судьба — если бой пойдёт так (Ч19, Ч20).
@@ -74,6 +75,7 @@ export function attackForecast(party: Party, to: number, names: readonly string[
     ...(cell ? { cell } : {}),
     rounds: result.rounds,
     fort: { from: fort, to: result.silenced ? fort - 1 : fort },
+    ...(result.fell && { fell: result.fell }),
     attacker,
     defender,
     ...verdictFor(me, attacker, defender, result.won),
@@ -84,10 +86,11 @@ export function attackForecast(party: Party, to: number, names: readonly string[
   return { view, won: result.won, chance: blind ? null : chance, say, mood, leaves, why: blind ? 'если враг намного сильнее — отойдут без боя' : mood !== 'bad' ? null : whyNot(ours, fort, GUNS[guns].range) };
 }
 
-/** Ч10, Г28: форт не замечает полков без ружей и луков, а пушка форта бьёт дальше на 1. */
+/** Ч25, Г28: стену берёт пехота штурмом или огонь; конница одна — никак. Пушка форта бьёт дальше на 1. */
 function whyNot(ours: readonly Regiment[], fort: number, gunRange: number): string | null {
   if (!fort) return null;
+  if (ours.some((r) => STORMERS.includes(REGIMENTS[r.kind].arm))) return null;
   const reach = Math.max(0, ...ours.filter((r) => REGIMENTS[r.kind].fire > 0).map((r) => REGIMENTS[r.kind].range));
-  if (!reach) return 'без ружей, луков и пушек форт не взять';
+  if (!reach) return 'конница стену не берёт: нужна пехота или пушки';
   return reach < gunRange ? `пушка форта бьёт с ${gunRange}, ваши — с ${reach}` : null;
 }

@@ -26,7 +26,7 @@ function scene(kinds: readonly RegimentKind[], bare = true): { party: Party; to:
 }
 
 test('Ч3, Ч17: расчёт атаки — все посланные в область полки одна армия; итог — шанс по многим боям', () => {
-  const { party, to, names } = scene(['culverin', 'culverin']);
+  const { party, to, names } = scene(['culverin', 'squires']);
   const draft = [attack('spain', [names[0]!], to), attack('spain', [names[1]!], to)];
   assert.deepEqual(attackersOf(draft, 'spain', to), names);
   const plan = attackForecast({ ...party, draft }, to)!;
@@ -43,9 +43,11 @@ test('Ч22: намного сильнейшего врага полки не а�
   assert.deepEqual(plan.view.attacker.troops.map((t) => [t.before, t.after, t.fate]), [[100, 100, 'fled']]);
 });
 
-test('Ч10: без ружей, луков и пушек форт не взять; Г28: 2 конные артиллерии и каливермен берут пустой форт', () => {
-  const blunt = scene(['pikemen', 'knights']);
-  assert.equal(attackForecast(blunt.party, blunt.to, blunt.names)?.why, 'без ружей, луков и пушек форт не взять');
+test('Ч25: конница одна стену не берёт, пехота берёт штурмом; Г28: 2 конные артиллерии и каливермен берут пустой форт', () => {
+  const blunt = scene(['knights', 'knights', 'knights']);
+  assert.equal(attackForecast(blunt.party, blunt.to, blunt.names)?.why, 'конница стену не берёт: нужна пехота или пушки');
+  const storm = attackForecast(...(({ party, to, names }) => [party, to, names] as const)(scene(['pikemen', 'pikemen', 'pikemen'])))!;
+  assert.deepEqual([storm.won, storm.why, storm.view.fell], [true, null, 'storm']);
   const guns = scene(['horseArtillery', 'horseArtillery', 'calivermen']);
   const plan = attackForecast(guns.party, guns.to, guns.names)!;
   assert.ok(plan.won && plan.chance! > 50);
@@ -68,7 +70,7 @@ test('Ч17: чем больше войска, тем выше шанс; бой �
     assert.equal(plan.view.attacker.won, plan.chance! >= 50); // лист не спорит с шансом
     return plan.chance!;
   };
-  const row = [2, 4, 5, 6, 9].map(chance);
+  const row = [2, 3, 4, 5, 9].map(chance);
   assert.deepEqual(row, [...row].sort((a, b) => a - b));
   assert.ok(row[0]! < 5 && row.at(-1)! >= 95 && row.some((c) => c >= 5 && c < 95), row.join());
 });

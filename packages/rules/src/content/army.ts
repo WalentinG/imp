@@ -95,6 +95,11 @@ export const LUCK = Object.freeze({ spread: 30, odds: 10, weak: 50, strong: 150 
 export const ESCAPED = 90;
 /** Ч12: на сколько процентов меньше потери за целой стеной, по уровню форта [Н]. */
 export const COVER: Readonly<Record<number, number>> = Object.freeze({ 1: 10, 2: 20, 3: 30 });
-/** Ч9: кто лезет на стену на дистанции 1 и какой процент рукопашной ему остаётся [Н]. Конница и пушки не лезут. */
+/** Ч25: кто штурмует стену на дистанции 1. Конница и пушки не лезут. */
 export const STORMERS: readonly Arm[] = ['lightInfantry', 'lineInfantry', 'heavyInfantry', 'archers'];
-export const STORM = 20;
+/** Ч26: сколько потерь держит стена на уровень форта; защита у неё — как у пушки [Н]. */
+export const WALL = 100;
+/** Ч27: дальше какой дистанции пушки форта бьют вполсилы и дальше какой защитники бьют только по полкам с огнём [Н]. */
+export const FAR = Object.freeze({ half: 5, picky: 3 });
+/** Ч28: во сколько раз сильнее тяжёлая артиллерия атакующего бьёт по пушкам форта и по стене [Н]. */
+export const BREACH = 2;
