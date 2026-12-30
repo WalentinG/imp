@@ -12,6 +12,7 @@ import { SEA, SEA_EDGE, TABLE, duel, eraFor, kindIn } from '../src/hireDuels.ts'
 import { growth } from '../src/hireGrowth.ts';
 import { deeds } from '../src/hireLore.ts';
 import { roster, type HireSection } from '../src/hireRoster.ts';
+import { PAGE, slips, squads } from '../src/loreSquads.ts';
 import { SCENES } from '../src/loreScenes.ts';
 import { ARM_WHY, HULL_TEXT, UNIT_TEXT, WORKER_TEXT } from '../src/hireTexts.ts';
 import { begin, type Party } from '../src/party.ts';
@@ -81,6 +82,23 @@ test('Летопись: у каждого нанимаемого вида 3–5 
   const has = (title: string) => REGIMENT_KINDS.filter((kind) => deeds(kind, eraOf(kind) < 3).some((one) => one.title === title));
   assert.deepEqual(has('Стена пик'), ['pikemen', 'halberdiers']);
   assert.deepEqual(has('Первыми на стену'), ['grenadiers', 'guards']);
+});
+
+test('Летопись, «Составы» и «Как не надо»: у каждого вида есть и то и другое, советы и ошибки подтверждает расчёт боя, полки — его эпохи', () => {
+  for (const kind of REGIMENT_KINDS) {
+    const [good, bad] = [squads(kind), slips(kind)];
+    for (const [list, fits] of [[good, (n: number) => n >= 7], [bad, (n: number) => n <= 3]] as const) {
+      assert.ok(list.length >= 2 && list.length <= PAGE, `${kind}: ${list.length}`);
+      assert.equal(new Set(list.map(({ title }) => title)).size, list.length, kind);
+      for (const { title, why, ours, foes, wins, scene } of list) {
+        assert.ok(fits(wins) && ours.includes(kind) && why.length <= 110, `${kind}: ${title} ${wins}, ${why.length}`);
+        assert.ok([...ours, ...foes].every((of) => eraOf(of) <= eraOf(kind)), `${kind}: ${title}`);
+        assert.deepEqual([scene.ours.length, scene.foes.length], [ours.length, foes.length]);
+      }
+    }
+  }
+  // Одни пушки в атаку не ходят (просьба автора).
+  for (const kind of REGIMENT_KINDS.filter((k) => /Artillery/.test(REGIMENTS[k].arm))) assert.equal(slips(kind)[0]!.title, 'Одни пушки в атаку');
 });
 
 test('Улучшение: цепочка — виды рода от старого к новому, цена без ткани, закрытый назван своей наукой', () => {

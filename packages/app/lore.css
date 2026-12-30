@@ -4,10 +4,20 @@
 .lo-head{display:block;flex:none;padding-bottom:8px;border-bottom:4px double #6b3f1599;text-align:center}
 .lo-head h2{display:block;margin:0 40px;color:#4a1c10;font:700 40px/1 var(--sc);letter-spacing:2px}
 .lo-head p{display:block;margin:5px 0 0;font-size:18px;font-style:italic}
+.lo-tabs{display:flex;justify-content:center;gap:34px;margin-top:4px}
+.lo-tab{min-height:34px;padding:0 6px;border-bottom:3px solid transparent;color:#6b4a25;font:600 22px/1.2 var(--sc)}
+.lo-tab.on{border-color:#a3240f;color:#4a1c10}.lo-tab:hover{color:#1c4a66}.lo-tab:active{translate:0 2px}
 .lo-our{color:var(--our)}.lo-foe{color:var(--foe)}
-.lo-body{display:grid;flex:1;grid-template-columns:1fr 1fr;gap:10px 40px;align-content:space-evenly;min-height:0;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#a8743a transparent}
-.lo-deed h3{margin:4px 0 0;font:700 24px/1.1 var(--sc)}.lo-deed h3>b{color:#a3240f}
+.lo-body{display:grid;flex:1;grid-template-columns:1fr 1fr;gap:2px 40px;align-content:space-evenly;min-height:0;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#a8743a transparent}
+.lo-deed h3{margin:4px 0 0;font:700 24px/1.1 var(--sc)}.lo-deed h3 b{color:#a3240f}
 .lo-deed p{margin:3px 0 0;font-size:18px;line-height:1.2}
+.lo-squad .lo-pic{margin-top:-8%}
+.lo-squad h3{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.lo-squad small{flex:none;font:600 17px/1 var(--sc);color:#6b4a25;white-space:nowrap}
+.lo-roll{display:flex;justify-content:space-between;gap:20px;font-weight:600}.lo-squad .lo-roll{font-size:16px}
+.lo-roll .lo-foe{text-align:right}
+/* Нечётная последняя запись — посередине листа, а не в углу. */
+.lore .lo-deed:last-child:nth-child(odd){grid-column:1/-1;justify-self:center;width:calc(50% - 20px)}
 .lo-pic{position:relative;aspect-ratio:400/170;overflow:hidden}
 .lo-pic>i{position:absolute;inset:0}.lo-pic svg{display:block;width:100%;height:100%;fill:none;stroke:#4a2c14;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .lo-pic>.fig{position:absolute;width:auto;margin:0;translate:-50%;filter:grayscale(.75) sepia(.55) contrast(1.1)}
@@ -23,6 +33,9 @@
 .is-ph .lo-head h2{margin:0 34px;font-size:26px;letter-spacing:0}.is-ph .lo-head p{font-size:15px}
 .is-ph .lo-body{grid-template-columns:minmax(0,1fr);gap:16px;align-content:start;padding:4px 0 34px;-webkit-mask:linear-gradient(#000 calc(100% - 34px),transparent);mask:linear-gradient(#000 calc(100% - 34px),transparent);scrollbar-width:none}
 .is-ph .lo-deed h3{font-size:21px}.is-ph .lo-deed p{font-size:17px}
+.is-ph .lore .lo-deed:last-child:nth-child(odd){width:100%}
+.is-ph .lo-head h2{white-space:normal;text-wrap:balance}
+.is-ph .lo-tabs{gap:10px;margin-top:0}.is-ph .lo-tab{min-height:44px;font-size:19px}
 .is-ph .lo-shut{right:-6px;top:-6px}
 @media (prefers-reduced-motion:no-preference){.lo-sheet{animation:lo-lay .3s ease-out}}
 @keyframes lo-lay{from{opacity:0;translate:0 -24px;rotate:-1.5deg}}
