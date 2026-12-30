@@ -1,37 +1,15 @@
-// «Летопись» рода войск: лист из воинского устава поверх «Казармы», три главы с зарисовками пером: приёмы, составы, как не надо. Приёмы — hireLore.ts, их расстановка — loreScenes.ts; составы и ошибки — loreSquads.ts, перо — lorePen.ts, вид — lore.css.
+// «Летопись» рода войск: лист из воинского устава поверх «Казармы», четыре главы: приёмы, составы, как не надо, форт. Приёмы — hireLore.ts, их расстановка — loreScenes.ts; составы и ошибки — loreSquads.ts, форт — siegePage.ts, зарисовка — lorePicture.ts, вид — lore.css.
 import type { RegimentKind } from '@imp/rules/content';
 import { button, el } from './dom.ts';
-import { armKinds, eraOf } from './economyKinds.ts';
-import { figure, titled } from './economyParts.ts';
+import { eraOf } from './economyKinds.ts';
+import { titled } from './economyParts.ts';
 import { kindIn } from './hireDuels.ts';
 import { deeds, isPike } from './hireLore.ts';
-import { TALL, WIDE, scenery, shade, stroke } from './lorePen.ts';
-import { SCENES, type Man, type Scene } from './loreScenes.ts';
+import { picture } from './lorePicture.ts';
+import { SCENES } from './loreScenes.ts';
 import { slips, squads, type Squad } from './loreSquads.ts';
 import { named } from './shellParts.ts';
 import { word } from './words.ts';
-
-const svg = (className: string, inside: string): HTMLElement => {
-  const node = el('i', { className });
-  node.innerHTML = `<svg viewBox="0 0 ${WIDE} ${TALL}">${inside}</svg>`;
-  return node;
-};
-
-/** Зарисовка: за полками — местность, на ней те же фигуры, что в казарме, поверх — стрелки. */
-function picture(kind: RegimentKind, scene: Scene): HTMLElement {
-  const man = (foe: boolean) => ([who, x, y, tall]: Man): HTMLElement => {
-    const fig = figure('regiments', who === 'me' ? kind : (kindIn(who, eraOf(kind)) ?? armKinds(who)[0]!));
-    fig.classList.toggle('lo-turn', foe);
-    Object.assign(fig.style, { left: `${(x / WIDE) * 100}%`, bottom: `${(1 - y / TALL) * 100}%`, height: `${(tall / TALL) * 100}%` });
-    return fig;
-  };
-  // Кто дальше, тот раньше: ближний его заслоняет.
-  const deep = (men: readonly Man[]): Man[] => [...men].sort((a, b) => a[2] - b[2]);
-  return el('div', { className: 'lo-pic', ariaHidden: 'true' },
-    svg('lo-land', scenery(scene) + [...scene.ours, ...scene.foes].map(([, x, y, tall]) => shade(x, y, tall * 0.8)).join('')),
-    ...deep(scene.ours).map(man(false)), ...deep(scene.foes).map(man(true)),
-    svg('lo-marks', scene.marks.map(stroke).join('')));
-}
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V'];
 const numbered = (title: string, i: number): (string | HTMLElement)[] => [el('b', { textContent: `${ROMAN[i]}.` }), ` ${title}`];
@@ -57,29 +35,37 @@ const PAGES: readonly (readonly [name: string, fill: (kind: RegimentKind) => HTM
   ['Как не надо', (kind) => squadPage(kind, slips(kind))],
 ];
 
-export function loreSheet(kind: RegimentKind, close: () => void): HTMLElement {
+/** `siege` рисует главу «Форт»: она зависит от того, кого игрок уже нанимает. */
+export function loreSheet(kind: RegimentKind, siege: () => HTMLElement[], close: () => void): HTMLElement {
   const name = titled(word('regiment', kind));
   const shut = named(button('×', close, 'sh-x lo-shut'), 'Закрыть');
   const body = el('div', { className: 'lo-body' });
+  const inks = el('p', {}, el('span', { className: 'lo-our', textContent: 'синими чернилами — наши' }), ', ', el('span', { className: 'lo-foe', textContent: 'красными — враг' }));
+  const wars = el('p', { textContent: 'шесть полков против форта с одной пушкой' });
+  const pages = [...PAGES, ['Форт', siege] as const];
+  const title = el('h2');
   let page = 0;
-  const tabs = PAGES.map(([title], i) => button(title, () => turn(i), 'sh-bare lo-tab'));
+  const tabs = pages.map(([title], i) => button(title, () => turn(i), 'sh-bare lo-tab'));
   const turn = (to: number): void => {
     page = to;
     tabs.forEach((tab, i) => { tab.classList.toggle('on', i === to); tab.ariaPressed = String(i === to); });
-    body.replaceChildren(...PAGES[to]![1](kind));
+    const fort = to === PAGES.length;
+    body.classList.toggle('sg-body', fort);
+    title.textContent = fort ? 'Как брать форт' : `${name} в бою`;
+    [inks.hidden, wars.hidden] = [fort, !fort];
+    body.replaceChildren(...pages[to]![1](kind));
     body.scrollTop = 0;
   };
   turn(0);
   // `tabIndex` — чтобы и после касания листа Esc доходил сюда.
   const veil = el('div', { className: 'lore', onclick: (event: MouseEvent) => event.target === veil && close() },
     el('div', { className: 'lo-sheet', role: 'dialog', ariaModal: 'true', ariaLabel: `Летопись: ${name}`, tabIndex: -1 }, shut,
-      el('header', { className: 'lo-head' }, el('h2', { textContent: `${name} в бою` }), el('nav', { className: 'lo-tabs' }, ...tabs),
-        el('p', {}, el('span', { className: 'lo-our', textContent: 'синими чернилами — наши' }), ', ', el('span', { className: 'lo-foe', textContent: 'красными — враг' }))),
+      el('header', { className: 'lo-head' }, title, el('nav', { className: 'lo-tabs' }, ...tabs), inks, wars),
       body));
   veil.onkeydown = (event) => {
     if (event.key === 'Escape') close();
     const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
-    if (!step || !PAGES[page + step]) return;
+    if (!step || !pages[page + step]) return;
     turn(page + step);
     tabs[page]!.focus({ preventScroll: true });
   };

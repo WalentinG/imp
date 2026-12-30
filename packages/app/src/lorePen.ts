@@ -33,16 +33,14 @@ const slope = (high: number): string => {
     path(Array.from({ length: 9 }, (_, i) => `M${8 + i * 21} ${round(top + 6 + i * i * 0.55)}l${8 + i} ${round(17 + shake(i) * 3)}`).join(''), 'lo-thin');
 };
 
-const reeds = (x: number, y: number): string => path(`M${x} ${y}l-4 -13M${x + 3} ${y}l0 -17M${x + 6} ${y}l5 -12`) + path(`M${x - 13} ${y + 3}h30M${x - 5} ${y + 7}h26`, 'lo-thin');
-
 /** Стена форта в разрезе: зубцы, кладка, площадка, на которой стоят пушки. Пролом — край осыпался. */
 function wall(x: number, state: NonNullable<Scene['wall']>[1]): string {
   const [top, low] = [88, 160];
   const broken = state === 'broken';
   const from = broken ? x + 88 : x;
-  const to = state === 'yard' ? x + 50 : WIDE;
+  const to = state === 'yard' ? x + 50 : state === 'ours' ? x + 164 : WIDE;
   const teeth = Array.from({ length: Math.floor((to - 6 - from) / 26) }, (_, i) => `h14v7h12v-7`).join('');
-  const rows = [0, 1, 2, 3].map((row) => Array.from({ length: 9 }, (_, i) => {
+  const rows = [0, 1, 2, 3].map((row) => Array.from({ length: 16 }, (_, i) => {
     const at = x + 6 + i * 22 + (row % 2) * 11;
     return at < from + 4 || at > to - 16 ? '' : `M${at} ${top + 16 + row * 15}h13v6`;
   }).join('')).join('');
@@ -55,7 +53,6 @@ const land: Readonly<Record<NonNullable<Scene['land']>, () => string>> = {
   forest: () => ground() + [[18, 118, 1.25], [112, 104, 1.1], [206, 96, 1.2], [252, 90, 0.95], [296, 100, 1.1], [384, 112, 1.25]].map(([x, y, k]) => tree(x!, y!, k!)).join(''),
   hills: () => ground() + slope(62),
   mountains: () => peak(238, 92, 104, 60) + peak(326, 100, 130, 76) + ground() + slope(54),
-  swamp: () => ground(152) + [[24, 158], [168, 156], [204, 166], [250, 154], [286, 164], [388, 162], [130, 167]].map(([x, y]) => reeds(x!, y!)).join(''),
 };
 
 /** Всё, что за полками. */

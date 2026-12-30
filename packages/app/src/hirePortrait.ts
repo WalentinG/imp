@@ -1,5 +1,5 @@
 // Найм, левая половина листа: портрет в овальной раме, имя рода, числа, зачем он, кого бьёт и кого боится, с кем его ставить, во что он растёт. Кнопка «Летопись» открывает лист приёмов (loreSheet.ts).
-import type { RegimentKind } from '@imp/rules/content';
+import type { Arm, RegimentKind } from '@imp/rules/content';
 import { button, el } from './dom.ts';
 import { isPc } from './fit.ts';
 import { figure, titled } from './economyParts.ts';
@@ -8,6 +8,7 @@ import { growthRow } from './hireGrowthRow.ts';
 import type { Face, Recruit, Side } from './hireRoster.ts';
 import { icon } from './icons.ts';
 import { loreSheet } from './loreSheet.ts';
+import { siegePage } from './siegePage.ts';
 import { named } from './shellParts.ts';
 
 export interface Portrait {
@@ -71,7 +72,8 @@ export function portrait(who: Recruit, all: readonly Recruit[], pick: (id: strin
     digits.show(step?.stats ?? null);
   });
   const lore = who.growth && button('Летопись', () => {
-    const sheet = loreSheet(who.of as RegimentKind, () => (sheet.remove(), lore!.focus({ preventScroll: true })));
+    const one = (arm: Arm): { of: RegimentKind; tech: string | null } => all.find(({ id }) => id === arm) as Recruit & { of: RegimentKind };
+    const sheet = loreSheet(who.of as RegimentKind, () => siegePage((arm) => (one(arm).tech ? null : one(arm).of), one), () => (sheet.remove(), lore!.focus({ preventScroll: true })));
     root.closest('.sh-stage')!.append(sheet);
   }, 'sh-label hr-lore');
 

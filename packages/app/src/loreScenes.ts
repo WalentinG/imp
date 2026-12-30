@@ -13,9 +13,9 @@ export interface Mark {
   readonly bend?: number;
 }
 export interface Scene {
-  readonly land?: 'forest' | 'hills' | 'mountains' | 'swamp';
-  /** Стена форта: с какого x и какая — целая, пробитая или с двором за ней. */
-  readonly wall?: readonly [x: number, state: 'whole' | 'broken' | 'yard'];
+  readonly land?: 'forest' | 'hills' | 'mountains';
+  /** Стена форта: с какого x и какая — целая, пробитая, с двором за ней или наша, слева. */
+  readonly wall?: readonly [x: number, state: 'whole' | 'broken' | 'yard' | 'ours'];
   readonly ours: readonly Man[];
   readonly foes: readonly Man[];
   readonly marks: readonly Mark[];
@@ -58,8 +58,10 @@ export const SCENES = {
   gallop: { ours: [['me', 95, 154, 94]], foes: [['heavyInfantry', 340, 154, 88]], marks: [foe(fire([290, 84], [150, 44], -8)), foe(fire([290, 104], [180, 142], 8)), go([154, 104], [240, 104])] },
   grape: { ours: [['me', 85, 152, 82]], foes: [['lineInfantry', 268, 154, 84], ['lineInfantry', 316, 150, 82], ['lineInfantry', 362, 154, 84]], marks: [fire([142, 104], [240, 78], -4), shot([150, 108], [240, 106]), shot([148, 113], [240, 134], 4)] },
   sabres: { ours: [['me', 75, 152, 80]], foes: [['lightCavalry', 310, 154, 94]], marks: [foe(go([256, 100], [134, 100], -20))] },
-  swamp: { land: 'swamp', ours: [['me', 85, 148, 78]], foes: [['lineInfantry', 340, 150, 84]], marks: [halt([148, 104], [226, 104])] },
   breach: { wall: [226, 'broken'], ours: [['me', 56, 156, 76], ['lineInfantry', 146, 158, 76], ['lanceCavalry', 200, 158, 80]], foes: [['heavyArtillery', 356, 86, 50]], marks: [fire([106, 112], [304, 92], -66), go([242, 116], [310, 122], -8)] },
-  duel: { wall: [232, 'whole'], ours: [['me', 85, 154, 80]], foes: [['heavyArtillery', 330, 86, 54]], marks: [fire([138, 110], [284, 50], -22), foe(fire([292, 64], [152, 126], 14))] },
+  hold: { wall: [0, 'ours'], ours: [['me', 82, 86, 62]], foes: [['lineInfantry', 300, 156, 84], ['lineInfantry', 354, 152, 82]], marks: [fire([130, 48], [292, 60], -26), foe(halt([262, 118], [186, 118]))] },
+  /** Для «Как брать форт»: форт с пушкой, пустой и с полками. */
+  fortEmpty: { wall: [70, 'whole'], ours: [], foes: [['heavyArtillery', 235, 86, 66]], marks: [] },
+  fortHeld: { wall: [70, 'whole'], ours: [], foes: [['lineInfantry', 118, 86, 76], ['heavyArtillery', 235, 86, 66], ['lineInfantry', 340, 86, 76]], marks: [] },
 } as const satisfies Readonly<Record<string, Scene>>;
 export type SceneName = keyof typeof SCENES;

@@ -1,0 +1,20 @@
+/* Глава летописи «Форт» (siegePage.ts): места, войско фигурами, чем кончится у пустого форта и у форта с полками. */
+.sg-body.sg-body{display:block}
+.sg-body ol{margin:0;padding:0;list-style:none}
+.sg-head,.sg-body li{display:grid;grid-template-columns:1fr 250px 250px;align-items:center;column-gap:24px}
+.sg-head{height:92px}.sg-head>div{text-align:center}.sg-head>:first-child{grid-column:2}
+.sg-head>div>:first-child:not(b){width:166px;margin:0 auto}.sg-head b{display:block;font:700 18px/1 var(--sc)}
+.sg-body li{grid-template-rows:auto 52px;min-height:79px;border-top:1px solid #6b3f1540}
+.sg-body h3{grid-area:1/1;margin:4px 0 0;font:700 21px/1 var(--sc)}.sg-body h3>b{color:#a3240f}
+.sg-men{display:flex;grid-area:2/1;align-items:flex-end;gap:8px;height:50px;padding-left:22px}
+.sg-men .fig{width:auto;height:49px;margin:0;filter:grayscale(.75) sepia(.55) contrast(1.1)}
+.sg-body p{grid-row:1/3;margin:0;font-size:18px;line-height:1.2;text-align:center}
+.sg-body p>small{display:none}.sg-body p>:is(b,span){display:block}.sg-body p>b{font-size:20px}
+.sg-good>b{color:#345635}.sg-bad>b,.sg-body .sg-wide.sg-bad{color:#9c2413}
+.sg-body .sg-wide{grid-column:2/4;font-size:20px;font-style:italic}
+.sg-shut>:is(h3,.sg-men){opacity:.5}
+.is-ph .sg-head{display:none}
+.is-ph .sg-body li{grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto;column-gap:8px;padding:9px 0}
+.is-ph .sg-body h3{grid-area:1/1/2/3;font-size:20px}.is-ph .sg-men{grid-area:2/1/3/3;gap:4px;height:46px;padding:0}.is-ph .sg-men .fig{height:44px}
+.is-ph .sg-body p{grid-row:3;margin-top:5px;font-size:16px}.is-ph .sg-body p>small{display:block;font-size:15px;font-style:italic}.is-ph .sg-body p>b{font-size:17px}
+.is-ph .sg-body .sg-wide{grid-column:1/3;font-size:17px}

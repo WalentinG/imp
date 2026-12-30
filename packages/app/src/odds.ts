@@ -11,8 +11,8 @@ export interface Odds {
 }
 
 /** Поток случая свой, а не партии: расчёт не подглядывает, что выпадет на самом деле, и не прыгает от касания к касанию. */
-export function oddsOf(attackers: readonly Fighter[], defenders: readonly Fighter[], fort: number, guns: GunKind): Odds {
+export function oddsOf(attackers: readonly Fighter[], defenders: readonly Fighter[], fort: number, guns: GunKind, tries = TRIES): Odds {
   const rng = new Rng(1);
-  const played = Array.from({ length: TRIES }, () => battle(attackers, defenders, fort, guns, diceOf(rng).roll));
-  return { chance: Math.round((100 * played.filter((b) => b.won).length) / TRIES), played };
+  const played = Array.from({ length: tries }, () => battle(attackers, defenders, fort, guns, diceOf(rng).roll));
+  return { chance: Math.round((100 * played.filter((b) => b.won).length) / tries), played };
 }

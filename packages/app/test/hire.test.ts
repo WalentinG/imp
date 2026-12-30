@@ -15,6 +15,7 @@ import { roster, type HireSection } from '../src/hireRoster.ts';
 import { PAGE, slips, squads } from '../src/loreSquads.ts';
 import { SCENES } from '../src/loreScenes.ts';
 import { ARM_WHY, HULL_TEXT, UNIT_TEXT, WORKER_TEXT } from '../src/hireTexts.ts';
+import { PLANS, RIDERS, TROOPS, better, siegeRank, tryPlan, type Hired } from '../src/siegeRank.ts';
 import { begin, type Party } from '../src/party.ts';
 import { word } from '../src/words.ts';
 import { findWorld } from './world.ts';
@@ -99,6 +100,18 @@ test('Летопись, «Составы» и «Как не надо»: у ка�
   }
   // Одни пушки в атаку не ходят (просьба автора).
   for (const kind of REGIMENT_KINDS.filter((k) => /Artillery/.test(REGIMENTS[k].arm))) assert.equal(slips(kind)[0]!.title, 'Одни пушки в атаку');
+});
+
+test('Как брать форт: места — по расчёту боя, в любой эпохе; чего не нанять, того в списке нет', () => {
+  for (const { men } of [...PLANS, RIDERS]) assert.equal(men.reduce((sum, [, n]) => sum + n, 0), TROOPS);
+  for (const era of [1, 2, 3, 4]) {
+    const hired: Hired = (arm) => kindIn(arm, era) ?? null;
+    const rank = siegeRank(hired);
+    assert.deepEqual(rank.map(({ name }) => name).sort(), PLANS.filter(({ men }) => men.every(([arm]) => hired(arm))).map(({ name }) => name).sort());
+    rank.slice(1).forEach((place, i) => assert.ok(better(rank[i]!, place) <= 0, `${era}: ${place.name}`));
+    for (const { empty, held } of [...rank, tryPlan(RIDERS, hired)!]) for (const { chance, broken } of [empty, held]) assert.ok(chance >= 0 && chance <= 100 && broken >= 0 && broken <= TROOPS);
+  }
+  assert.ok(siegeRank((arm) => (arm === 'lineInfantry' ? 'pikemen' : null)).length === 1);
 });
 
 test('Улучшение: цепочка — виды рода от старого к новому, цена без ткани, закрытый назван своей наукой', () => {

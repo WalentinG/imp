@@ -1,9 +1,9 @@
 /* «Летопись» рода войск (loreSheet.ts): лист из воинского устава с опалённым краем. Фигуры — как гравюры, местность и стрелки — пером. */
 .lore{--our:#1c4a66;--foe:#9c2413;position:absolute;inset:0;z-index:4;display:grid;place-items:center;background:#140a0499;color:#2b1a0c}
 .lo-sheet{position:relative;display:flex;flex-direction:column;width:1190px;height:772px;margin-bottom:76px;padding:8px 34px 6px;border:22px solid transparent;border-image:url(art/shell/sheet.webp) 40 fill/40px stretch;outline:0;filter:drop-shadow(0 18px 26px #000b)}
-.lo-head{display:block;flex:none;padding-bottom:8px;border-bottom:4px double #6b3f1599;text-align:center}
+.lo-head{position:relative;z-index:1;display:block;flex:none;padding-bottom:8px;border-bottom:4px double #6b3f1599;text-align:center}
 .lo-head h2{display:block;margin:0 40px;color:#4a1c10;font:700 40px/1 var(--sc);letter-spacing:2px}
-.lo-head p{display:block;margin:5px 0 0;font-size:18px;font-style:italic}
+.lo-head p:not([hidden]){display:block;margin:5px 0 0;font-size:18px;font-style:italic}
 .lo-tabs{display:flex;justify-content:center;gap:34px;margin-top:4px}
 .lo-tab{min-height:34px;padding:0 6px;border-bottom:3px solid transparent;color:#6b4a25;font:600 22px/1.2 var(--sc)}
 .lo-tab.on{border-color:#a3240f;color:#4a1c10}.lo-tab:hover{color:#1c4a66}.lo-tab:active{translate:0 2px}
@@ -30,12 +30,12 @@
 .lo-shut{position:absolute;right:4px;top:4px;z-index:1;width:44px;height:44px;padding:0}
 .is-ph .lore{place-items:start center}
 .is-ph .lo-sheet{width:380px;height:calc(var(--tall) - 84px);margin:14px 0 0;padding:4px 6px 0;border-width:18px;border-image-width:26px}
-.is-ph .lo-head h2{margin:0 34px;font-size:26px;letter-spacing:0}.is-ph .lo-head p{font-size:15px}
+.is-ph .lo-head h2{margin:0 34px;font-size:26px;letter-spacing:0}.is-ph .lo-head p:not([hidden]){font-size:15px}
 .is-ph .lo-body{grid-template-columns:minmax(0,1fr);gap:16px;align-content:start;padding:4px 0 34px;-webkit-mask:linear-gradient(#000 calc(100% - 34px),transparent);mask:linear-gradient(#000 calc(100% - 34px),transparent);scrollbar-width:none}
 .is-ph .lo-deed h3{font-size:21px}.is-ph .lo-deed p{font-size:17px}
 .is-ph .lore .lo-deed:last-child:nth-child(odd){width:100%}
 .is-ph .lo-head h2{white-space:normal;text-wrap:balance}
-.is-ph .lo-tabs{gap:10px;margin-top:0}.is-ph .lo-tab{min-height:44px;font-size:19px}
+.is-ph .lo-tabs{gap:6px;margin-top:0}.is-ph .lo-tab{min-height:44px;padding:0 3px;font-size:17.5px}
 .is-ph .lo-shut{right:-6px;top:-6px}
 @media (prefers-reduced-motion:no-preference){.lo-sheet{animation:lo-lay .3s ease-out}}
 @keyframes lo-lay{from{opacity:0;translate:0 -24px;rotate:-1.5deg}}
