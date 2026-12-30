@@ -11,7 +11,7 @@ import { armyOf, fight, fortIn, postedIn, takes, wins } from './force.ts';
 import { byWorth } from './garrison.ts';
 import { dip, homeOf, minorsOf, neighboursOf, pol, powersOf, provincesOf, tec } from './parts.ts';
 import { progressOf, worthOf } from './tactics.ts';
-import { reach, shoreOf, strangers, strengthOf } from './threat.ts';
+import { reach, rivalsNear, shoreOf, strangers, strengthOf } from './threat.ts';
 
 /** Сколько целей и областей под угрозой берут в расчёт и сколько своих полков ставят в пробный бой: перебор дешёвый. */
 const AIMS = 4;
@@ -66,6 +66,13 @@ function perils(game: Game, power: PowerId): { to: ProvinceId; threat: Regiment[
   return found;
 }
 
+/** Армия главного соперника: на войне — врага, в мирное время — соседа или того, кто доплывёт; у кого полков больше. */
+function main(game: Game, power: PowerId): Regiment[] {
+  const enemies = strangers(game, power).filter((p) => atWar(dip(game), power, p));
+  const armies = (enemies.length ? enemies : rivalsNear(game, power)).map((p) => armyOf(game, p));
+  return armies.sort((a, b) => b.length - a.length)[0]?.sort((a, b) => a.losses - b.losses).slice(0, MOST) ?? [];
+}
+
 /** Открытые виды от нужного к ненужному: что новый полк прибавляет армии в бою на единицу цены. */
 export function wanted(game: Game, power: PowerId): RegimentKind[] {
   const kinds = LINE.flatMap((arm) => newest(game, power, arm) ?? []);
@@ -88,6 +95,15 @@ export function wanted(game: Game, power: PowerId): RegimentKind[] {
     const base = worth(posted);
     return (kind: RegimentKind): number => worth([...posted, recruit(kind, to)]) - base;
   });
+  // Главный соперник в поле: его армия на нашу и наша на его — так состав отвечает чужому составу (пики на конницу, огонь на пики, конница на орудия).
+  const rival = main(game, power);
+  if (rival.length) {
+    const ours = (list: readonly Regiment[]): number => progressOf(battle(list, rival, 0), list.length);
+    const theirs = (list: readonly Regiment[]): number => -worthOf(battle(rival, list, 0), rival.length);
+    const [a, d] = [army.length ? ours(army) : 0, theirs(army)];
+    attacks.push((kind) => ours([...army, recruit(kind, home)]) - a);
+    defences.push((kind) => theirs([...army, recruit(kind, home)]) - d);
+  }
   const score = new Map(kinds.map((kind) => [kind, [...attacks, ...defences].reduce((sum, gain) => sum + gain(kind), 0) / priceOf(kind)]));
   return kinds.sort((a, b) => score.get(b)! - score.get(a)!);
 }
