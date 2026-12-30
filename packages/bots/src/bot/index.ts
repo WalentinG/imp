@@ -41,7 +41,7 @@ export const bot: Bot = (given, power, character = PLAIN) => {
   const signs = signsOf(whole, power);
   const dash = !signs.length && dashing(game, power);
   const pit = signs.length > 0 || dash;
-  // Ъ78: кого нанять, считают один раз на ход.
+  // Ъ81: кого нанять, считают один раз на ход.
   let order: readonly RegimentKind[] | undefined;
   const ranked = (): readonly RegimentKind[] => (order ??= wanted(whole, power));
   const kind = regiment(game, power, signs, ranked);

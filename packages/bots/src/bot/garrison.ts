@@ -24,7 +24,7 @@ export function byWorth(game: Game, power: PowerId): ProvinceId[] {
   return provincesOf(game, power).sort((a, b) => Number(near.has(b)) - Number(near.has(a)) || (worth(b) > worth(a) ? 1 : worth(b) < worth(a) ? -1 : a - b));
 }
 
-/** Ъ81: кто встаёт в гарнизон — по одному, каждый раз тот вид, с которым бой для врага хуже всего: тяжёлая артиллерия в обороне стреляет каждый раунд, а одни орудия конница вырубит. При равном — кто уже здесь. */
+/** Ъ84: кто встаёт в гарнизон — по одному, каждый раз тот вид, с которым бой для врага хуже всего: тяжёлая артиллерия в обороне стреляет каждый раунд, а одни орудия конница вырубит. При равном — кто уже здесь. */
 function stand(game: Game, threats: readonly (readonly Regiment[])[], free: readonly Regiment[], p: ProvinceId, falls: typeof wins): Regiment[] {
   const rest = [...free.filter((r) => r.province === p), ...free.filter((r) => r.province !== p)];
   const chosen: Regiment[] = [];

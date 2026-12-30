@@ -1,4 +1,4 @@
-// «Бой 2» у бота: свод «Соперники», Ъ78–Ъ81. Карта суши: у первой державы области 1–3 (столица 3), у второй 4–6; область 2 граничит с 6 (холмы), 5 — горы, 4 — открытая.
+// «Бой 2» у бота: свод «Соперники», Ъ81–Ъ84. Карта суши: у первой державы области 1–3 (столица 3), у второй 4–6; область 2 граничит с 6 (холмы), 5 — горы, 4 — открытая.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Game, Order } from '@imp/rules';
@@ -25,7 +25,7 @@ function sent(game: Game, army: readonly Regiment[], to: number): string[] {
   return orders.filter((o) => o.order === 'attack' && o.to === to).flatMap((o) => o.regiments as string[]);
 }
 
-test('Ъ78: нанимают расчётом — на вражескую конницу пики, на пики огонь; конница на стену не нужна; берут самого нужного, на кого хватает склада', () => {
+test('Ъ81: нанимают расчётом — на вражескую конницу пики, на пики огонь; конница на стену не нужна; берут самого нужного, на кого хватает склада', () => {
   const guns = troops(US, 2, 2, 'culverin');
   assert.ok(['pikemen', 'arquebusiers'].includes(wanted(war(withArmy(field, guns, troops(FOE, 6, 6, 'knights'))), US)[0]!), 'орудиям нужен заслон от конницы');
   const pikes = troops(US, 2, 2, 'pikemen');
@@ -45,7 +45,7 @@ test('Ъ78: нанимают расчётом — на вражескую кон
   assert.equal(regiment(withStock(game, US, { ...stock, bronze: 2 }), US), 'culverin');
 });
 
-test('Ъ79: форт берут пехотой и пушками, конница одна на стену не идёт; лёгкие пушки раньше тяжёлых', () => {
+test('Ъ82: форт берут пехотой и пушками, конница одна на стену не идёт; лёгкие пушки раньше тяжёлых', () => {
   const knights = troops(US, 2, 5, 'knights');
   assert.deepEqual(sent(war(withArmy(border, knights)), knights, 6), [], 'одна конница');
   // Те же рыцари стоят первыми, но на штурм идёт пехота.
@@ -58,7 +58,7 @@ test('Ъ79: форт берут пехотой и пушками, конница
   assert.deepEqual(breach, ['lightArtillery', 'lineInfantry', 'lightArtillery', 'lineInfantry', 'heavyArtillery', 'heavyArtillery', 'lanceCavalry']);
 });
 
-test('Ъ80: конницу не ведут в горы и на пики, в открытое поле на стрелков — ведут', () => {
+test('Ъ83: конницу не ведут в горы и на пики, в открытое поле на стрелков — ведут', () => {
   // Область 6 своя: из неё видны 5 (горы) и 4 (открытая).
   const { owners } = field.state.modules.politics as { owners: Record<number, string> };
   const land = war(patch(field, 'politics', { owners: { ...owners, 6: US } }));
@@ -69,7 +69,7 @@ test('Ъ80: конницу не ведут в горы и на пики, в от
   assert.deepEqual([...new Set(arms(4, troops(FOE, 4, 2, 'pikemen')))], ['lineInfantry'], 'пики');
 });
 
-test('Ъ81: в гарнизоне орудия стоят за пехотой, тяжёлая артиллерия встаёт в оборону первой', () => {
+test('Ъ84: в гарнизоне орудия стоят за пехотой, тяжёлая артиллерия встаёт в оборону первой', () => {
   // Свои кулеврины уже в области 2, на них идёт конница: к ним встаёт пехота, а не третье орудие.
   const own = [...troops(US, 2, 3, 'culverin'), ...troops(US, 3, 3, 'pikemen')];
   const posts = (game: Game, army: Regiment[]): string[] => [...garrison(game, US, [FOE], army, [2]).values()].flat().map((r) => r.kind);

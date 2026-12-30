@@ -39,7 +39,7 @@ test('Ъ16: открыт вид эпохи 3 — бот учит плавку и
   assert.ok(!('steel' in offers(2)));
 });
 
-test('Ъ63: осадную науку бот учит раньше конной; кого нанять, решает расчёт (Ъ78)', () => {
+test('Ъ63: осадную науку бот учит раньше конной; кого нанять, решает расчёт (Ъ81)', () => {
   const ready = withScience(MAPS.border(1), US, 'sawMill', 'landEnclosure', 'mineEngineering', 'ironMining', 'roadConstruction', 'copperTinMining', 'printingPress', 'cropRotation', 'animalHusbandry');
   const plan = projects(ready);
   assert.ok(plan.includes('siegeEngineering') && plan.indexOf('siegeEngineering') < plan.indexOf('horseArtillery'), plan.join(', '));

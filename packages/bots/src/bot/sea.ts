@@ -9,7 +9,6 @@ import { armyOf, fortIn, isFit, postedIn, takes, wins } from './force.ts';
 import { affordable, homeOf, isMerchant, nav, overland, pol, powersOf, shipsOf } from './parts.ts';
 import type { Prey } from './overseas.ts';
 import { blockade } from './rear.ts';
-import { isHorse } from './tactics.ts';
 import { isHorse, noRide } from './tactics.ts';
 import { shoreOf } from './threat.ts';
 import { dispatch, type Duty } from './voyage.ts';
@@ -42,7 +41,7 @@ export function landing(game: Game, power: PowerId, foes: readonly (string | und
   if (!room || !army.length) return null;
   const { owners } = pol(game);
   const dry = overland(game, power);
-  // Ъ80: высадке разгона нет (Ч45) — конница грузится последней.
+  // Ъ83: высадке разгона нет (Ч45) — конница грузится последней.
   const force = [...army].sort((a, b) => Number(isHorse(a)) - Number(isHorse(b)) || a.losses - b.losses).slice(0, room);
   const capital = (to: ProvinceId): number => Number(foes.some((f) => f && homeOf(game, f) === to));
   const set = (to: ProvinceId): number => Number(berthsAt(nav(game), power, to) > 0);
@@ -54,7 +53,7 @@ export function landing(game: Game, power: PowerId, foes: readonly (string | und
     if (zone === null || stepsBetween(game.board, pol(game), power, 'home', zone) === null) return [];
     const posts = postedIn(game, to);
     const owner = owners[to];
-    // Ъ80: в лес, горы, болото и на пики конница не плывёт.
+    // Ъ83: в лес, горы, болото и на пики конница не плывёт.
     const troops = noRide(groundOf(game.board, to), fortIn(game, to), posts.filter(isFit)) ? force.filter((r) => !isHorse(r)) : force;
     const sure = owner === undefined || !powersOf(game).includes(owner) || wins(game, troops, armyOf(game, owner), to);
     const enough = troops.findIndex((_, i) => takes(game, troops.slice(0, i + 1), posts, to)) + 1;

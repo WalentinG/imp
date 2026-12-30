@@ -8,7 +8,7 @@ import { keeps, landTarget } from './land.ts';
 import { affordable, neighboursOf, tec } from './parts.ts';
 import { isHorse, lineups, noRide, tollOf } from './tactics.ts';
 
-/** Ъ79: наименьшая армия из `ready`, которая берёт область и удержит её: из способов собрать её (`lineups`) — тот, где полков меньше, а при равном числе меньше потерь; пусто — не взять и всеми. */
+/** Ъ82: наименьшая армия из `ready`, которая берёт область и удержит её: из способов собрать её (`lineups`) — тот, где полков меньше, а при равном числе меньше потерь; пусто — не взять и всеми. */
 function squad(game: Game, ready: readonly Regiment[], to: ProvinceId): Regiment[] {
   const posts = postedIn(game, to);
   let best: Regiment[] = [];
@@ -24,7 +24,7 @@ function squad(game: Game, ready: readonly Regiment[], to: ProvinceId): Regiment
   return best;
 }
 
-/** Ъ80: те же полки без конницы, если ей там не место. */
+/** Ъ83: те же полки без конницы, если ей там не место. */
 const riders = (game: Game, to: ProvinceId, ready: readonly Regiment[]): Regiment[] => {
   const shy = noRide(groundOf(game.board, to), fortIn(game, to), postedIn(game, to).filter(isFit));
   return ready.filter((r) => !shy || !isHorse(r));
@@ -61,7 +61,7 @@ export function strikes(game: Game, power: PowerId, enemies: readonly string[], 
   return next ? [...orders, ...take(power, new Map([[next.from, free]]))] : orders;
 }
 
-/** Лишние полки рядом с целью идут в тот же бой, если с ними потерь не больше (Ъ80): конница в лес, на пики и под целую стену не идёт. На кого денег нет (Ч29), остаётся. */
+/** Лишние полки рядом с целью идут в тот же бой, если с ними потерь не больше (Ъ83): конница в лес, на пики и под целую стену не идёт. На кого денег нет (Ч29), остаётся. */
 export function reinforce(game: Game, power: PowerId, orders: readonly Order[], strike: readonly Regiment[], chest: number): Order[] {
   const busy = new Set(orders.flatMap((o) => (o.regiments ?? []) as string[]));
   const spare = strike.filter((r) => !busy.has(r.id));

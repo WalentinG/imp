@@ -1,4 +1,4 @@
-// Ъ78: кого нанять — расчётом. Каждый открытый вид пробуют в бою рядом с нынешней армией: против ближних целей и в обороне своих областей под угрозой.
+// Ъ81: кого нанять — расчётом. Каждый открытый вид пробуют в бою рядом с нынешней армией: против ближних целей и в обороне своих областей под угрозой.
 import type { Game, PowerId } from '@imp/rules';
 import type { ProvinceId } from '@imp/rules/board';
 import { GARRISON, LINE, REGIMENTS, REGIMENT_KINDS, START_PRICE, type Arm, type Good, type GunKind, type RegimentKind, type TradeGood } from '@imp/rules/content';

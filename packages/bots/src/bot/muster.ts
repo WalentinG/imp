@@ -31,7 +31,7 @@ function surplus(game: Game, power: PowerId): boolean {
   return workersOf(game, power) > foodIncome(game, power) && FOODS.reduce((sum, food) => sum + own[food], 0) < RATIONS * eatersOf(game, power);
 }
 
-/** Самый нужный (Ъ78), на кого хватает склада и людей и кого прокормит земля. */
+/** Самый нужный (Ъ81), на кого хватает склада и людей и кого прокормит земля. */
 export function regiment(game: Game, power: PowerId, signs: readonly Sign[] = [], order: () => readonly RegimentKind[] = () => wanted(game, power)): RegimentKind | null {
   const peasants = ind(game).workers[power]!.peasant.total;
   // Ъ54: столицу возьмут — тогда рабочие уже ни к чему.
