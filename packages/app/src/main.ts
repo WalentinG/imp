@@ -2,7 +2,7 @@
 import { loadAtlas } from './atlas.ts';
 import { gameScreen } from './gameScreen.ts';
 import { studied } from './autoStudy.ts';
-import { begin, endTurn, resign, type Party } from './party.ts';
+import { begin, endTurn, resign, rivalOrders, type Party } from './party.ts';
 import { startScreen } from './startScreen.ts';
 import { keep, recall } from './storage.ts';
 import { seenOf } from './draft.ts';
@@ -21,8 +21,9 @@ function play(party: Party, fresh = false): void {
   let now = party;
   app.replaceChildren(
     gameScreen(party, {
-      endTurn(told) {
-        now = endTurn({ ...now, told });
+      rivals: () => rivalOrders(now),
+      endTurn(told, rivals) {
+        now = endTurn({ ...now, told }, now.draft, rivals);
         keep(shelf, now);
         for (const [name, delay] of turnSounds(now)) sound(name, delay);
         return now;

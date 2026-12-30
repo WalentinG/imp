@@ -1,6 +1,7 @@
 // Экран партии: карта или экран меню на каркасе (`shell.ts`), под ними меню-лента (`menuRibbon.ts`) — одна на всех. Страна и казна — в правой панели карты, на экранах — на верхней ленте каркаса.
 import { spotlight } from './spotlight.ts';
 import { POLITICS, capitalOf, provincesHeld, provincesToWin, type PoliticsState } from '@imp/rules/modules/politics';
+import type { Order } from '@imp/rules';
 import type { Study } from './autoStudy.ts';
 import { cellCard } from './cellCard.ts';
 import { countriesScreen } from './countriesScreen.ts';
@@ -20,6 +21,7 @@ import { mapView } from './mapView.ts';
 import { marketScreen } from './marketScreen.ts';
 import { menuRibbon, TABS, type Tab } from './menuRibbon.ts';
 import { powerName } from './names.ts';
+import { offersAfter } from './offers.ts';
 import { offerScreen } from './offerScreen.ts';
 import { politics, type Party } from './party.ts';
 import { purseOf } from './purse.ts';
@@ -31,6 +33,7 @@ import { play } from './soundPlayer.ts';
 import type { Sound } from './sounds.ts';
 import type { IdleSpot } from './idleSpots.ts';
 import { onTechLink } from './techLink.ts';
+import { trucesAsked } from './truce.ts';
 import { turnSheet } from './turnSheet.ts';
 import type { Told } from './told.ts';
 import { foodWindow } from './foodWindow.ts';
@@ -50,7 +53,9 @@ const TAB_SOUND: Readonly<Record<string, Sound>> = { Перевозка: 'waves'
 
 export interface GameActions {
   /** Считает ход и возвращает новую партию; `told` — о чём лист «Перед концом хода» больше не говорит. */
-  endTurn(told: Told): Party;
+  endTurn(told: Told, rivals: readonly Order[]): Party;
+  /** Что решили соперники на этот ход; партию не меняет. */
+  rivals(): Order[];
   /** Записывает черновик приказов и возвращает партию с ним. */
   setDraft(draft: Draft): Party;
   /** Записывает цель науки и «Авто», а с ними, если дан, черновик; при «Авто» план наук строит бот. */
@@ -133,9 +138,25 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
   const finish = (told: Told): void => {
     open('Карта');
     thinking(true);
-    void unhurried(() => actions.endTurn(told), TURN_LEAST).finally(() => thinking(false)).then((now) => {
-      show(now);
-      turnStart(last, { front, result, look: card.look, draft: (next) => (show(actions.setDraft(next)), last), append: (node) => root.append(node) });
+    const draft = (next: Draft): Party => (show(actions.setDraft(next)), last);
+    const append = (node: HTMLElement): void => root.append(node);
+    const fight = (rivals: readonly Order[]): void => {
+      try {
+        show(actions.endTurn(told, rivals));
+      } finally {
+        thinking(false);
+      }
+      turnStart(last, { front, result, look: card.look, draft, append });
+    };
+    // Мира просят до боёв: согласие входит в этот же ход. Никто не просит — ход считается сразу.
+    void unhurried(actions.rivals, TURN_LEAST).then((rivals) => {
+      const asked = offerScreen(last, trucesAsked(last, rivals), draft, () => (thinking(true), void unhurried(() => rivals, 0).then(fight)));
+      if (!asked) return fight(rivals);
+      thinking(false);
+      append(asked);
+    }).catch((error: unknown) => {
+      thinking(false);
+      throw error;
     });
   };
   const sheet = turnSheet();
@@ -212,7 +233,7 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
   if (endingOf(party)) result.open(party);
   else {
     // Страницу закрыли, не ответив державам: спросить снова.
-    const asked = offerScreen(party, (next) => (show(actions.setDraft(next)), last), () => {});
+    const asked = offerScreen(party, offersAfter(party), (next) => (show(actions.setDraft(next)), last), () => {});
     if (asked) root.append(asked);
   }
   return root;

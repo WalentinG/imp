@@ -50,5 +50,8 @@ export function offersTo(party: Party): Offer[] {
   })];
 }
 
+/** О чём спрашивают после хода: о мире уже спросили до боёв (`truce.ts`). */
+export const offersAfter = (party: Party): Offer[] => offersTo(party).filter((o) => o.kind !== 'peace');
+
 /** Черновик с ответом «да» или без него. */
 export const answered = (draft: Draft, me: PowerId, offer: Offer, yes: boolean): Draft => (offer.taken === yes ? draft : toggled(draft, me, offer.order, offer.to));

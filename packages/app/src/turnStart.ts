@@ -1,9 +1,10 @@
-// Начало хода, по порядку: предложения держав, итог хода, «Ведомости» (если есть о чём писать), донесения об угрозе (если могут напасть); потом карта смотрит на область, где был бой (сперва — где напали на игрока).
+// Начало хода, по порядку: предложения держав (о мире уже спросили до боёв, `truce.ts`), итог хода, «Ведомости» (если есть о чём писать), донесения об угрозе (если могут напасть); потом карта смотрит на область, где был бой (сперва — где напали на игрока).
 // Из итога ушли по строке — газета и угрозы всё равно выходят, а строка ведёт на место после них.
 import type { BattleFront } from './battleFront.ts';
 import { endingOf } from './ending.ts';
 import { gazetteOf } from './gazette.ts';
 import { gazetteView } from './gazetteView.ts';
+import { offersAfter } from './offers.ts';
 import { offerScreen } from './offerScreen.ts';
 import type { Party } from './party.ts';
 import type { ReportScreen } from './reportScreen.ts';
@@ -33,7 +34,7 @@ export function turnStart(party: Party, { front, result, look, draft, append }: 
     else go();
   };
   const review = (): void => result.open(now, (go = land) => (news ? append(gazetteView(news, () => warn(go))) : warn(go)));
-  const offers = offerScreen(now, (next) => (now = draft(next)), review);
+  const offers = offerScreen(now, offersAfter(now), (next) => (now = draft(next)), review);
   if (offers) append(offers);
   else review();
 }

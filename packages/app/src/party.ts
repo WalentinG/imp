@@ -64,15 +64,18 @@ export function begin({ number, made }: Found, me: PowerId): Party {
 
 export const politics = (game: Game): PoliticsState => game.state.modules[POLITICS] as PoliticsState;
 
+/** Приказы соперников на этот ход. */
+export function rivalOrders({ game, me }: Party): Order[] {
+  const cast = byCountry(game.state.settings.powers);
+  return playing(game.board, game.state.settings, politics(game)).filter((p) => p !== me).flatMap((p) => bot(seenBy(game, p), p, cast[p]));
+}
+
 /** Ход: черновик игрока и приказы ботов остальных держав считаются разом; черновик и «Пусть стоит» после хода пусты, спящие войска остаются (дома засыпают сами), только при «Авто» в нём сразу новый план наук. Характеры — «по стране». */
-export function endTurn(party: Party, given: readonly Order[] = party.draft): Party {
+export function endTurn(party: Party, given: readonly Order[] = party.draft, rivals: readonly Order[] = rivalOrders(party)): Party {
   const { game, me } = party;
   if (party.resigned) throw new Error('Партия окончена: игрок сдался');
   const orders = party.study.auto ? autoPlan({ ...party, draft: given }).draft : given;
-  const cast = byCountry(game.state.settings.powers);
-  const others = playing(game.board, game.state.settings, politics(game)).filter((p) => p !== me);
-  const all = [...orders, ...others.flatMap((p) => bot(seenBy(game, p), p, cast[p]))];
-  const result = resolveTurn(game, all);
+  const result = resolveTurn(game, [...orders, ...rivals]);
   if (result.status !== 'done') throw new Error(`Ход ${game.state.turn} ждёт ответов, а экрана для вопросов ещё нет`);
   const next: Party = { ...party, game: result.game, events: result.events, draft: [], resting: [], asleep: nextAsleep(game, result.game, me, party.asleep, orders), rhythm: nextRhythm(party, orders) };
   // План производства прошлого хода может не влезть в новый склад: шкалы сразу без минуса. Свободные трюмы добирают ждущий груз.

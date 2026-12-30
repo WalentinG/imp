@@ -1,11 +1,12 @@
 // Предложения держав — по одному, во весь экран, как в Imperialism II: в медальоне флаг пришедшего, посередине вопрос, по бокам печати «Отказать» и «Принять»,
-// ниже карта с его землёй. Показываются после хода, до итога. «Принять» кладёт ответный приказ в черновик (`offers.ts`). Вид — offer.css.
+// ниже карта с его землёй. Мира просят посреди хода, до боёв (`truce.ts`); союз, империя и вызов — после хода, до итога. «Принять» кладёт ответный приказ в черновик (`offers.ts`). Вид — offer.css.
 import { atlasView } from './atlasView.ts';
 import { many } from './countryFacts.ts';
+import { ordered } from './countryOrders.ts';
 import { el } from './dom.ts';
 import { seenOf } from './draft.ts';
 import { isPc } from './fit.ts';
-import { answered, offersTo, type Offer, type OfferKind } from './offers.ts';
+import { answered, type Offer, type OfferKind } from './offers.ts';
 import type { Party } from './party.ts';
 import { shell } from './shell.ts';
 import { flagImg, signOf } from './signView.ts';
@@ -16,16 +17,16 @@ import { powerName } from './words.ts';
 
 interface Say { readonly head: string; readonly after: (o: Offer) => string; readonly sign: string; readonly yes: string; readonly role: string }
 const SAY: Readonly<Record<OfferKind, Say>> = {
-  peace: { head: 'просит мира', after: () => 'Война кончится в конце хода, атаки отменятся.', sign: 'deed:peace', yes: 'Принять', role: 'враг' },
+  peace: { head: 'просит мира', after: () => 'Согласитесь — война кончится сейчас же, все атаки отменятся.', sign: 'deed:peace', yes: 'Принять', role: 'враг' },
   ally: { head: 'предлагает союз', after: () => 'Нападут на неё — позовёт вас на войну. Не придёте — союз кончится.', sign: 'deed:ally', yes: 'Принять', role: 'сосед' },
   union: { head: 'зовёт вас в империю', after: () => 'Ваша держава станет её частью, и партия для вас кончится.', sign: 'deed:join', yes: 'Принять', role: 'держава' },
   call: { head: 'зовёт на войну', after: (o) => `Враг — ${powerName(o.to)}. Откажете — союз кончится, и все станут относиться к вам хуже: −30.`, sign: 'deed:war', yes: 'Вступить', role: 'союзник' },
 };
 
 /** `draft` — записать черновик и вернуть партию с ним; `done` — отвечено на всё. Нечего предложить — `null`. */
-export function offerScreen(party: Party, draft: (next: Party['draft']) => Party, done: () => void): HTMLElement | null {
+export function offerScreen(party: Party, all: readonly Offer[], draft: (next: Party['draft']) => Party, done: () => void): HTMLElement | null {
   // Чего принять уже нельзя, не спрашивают, как и о том, что уже принято.
-  const offers = offersTo(party).filter((o) => !o.taken && o.verdict.ok);
+  const offers = all.filter((o) => !o.taken && o.verdict.ok);
   if (!offers.length) return null;
   const view = shell('offer sh-premium', null);
   const atlas = atlasView();
@@ -40,8 +41,7 @@ export function offerScreen(party: Party, draft: (next: Party['draft']) => Party
     const offer = offers[n]!;
     if (yes && offer.kind === 'union' && !sure) return ((sure = true), show());
     play(yes ? (offer.kind === 'peace' ? 'peace' : offer.kind === 'call' ? 'horn' : 'seal') : 'cancel');
-    const fresh = offersTo(now).find((o) => o.kind === offer.kind && o.from === offer.from);
-    if (fresh) now = draft(answered(now.draft, now.me, fresh, yes));
+    now = draft(answered(now.draft, now.me, { ...offer, taken: ordered(now.draft, now.me, offer.order, offer.to) }, yes));
     sure = false;
     if (++n < offers.length) return show();
     view.root.remove();
