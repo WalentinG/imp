@@ -6,7 +6,7 @@ import { mapLayers } from './mapLayers.ts';
 import { seenOf, type Draft } from './draft.ts';
 import { around } from './forceOrders.ts';
 import { draftBoard, draftMarks, type DraftBoard, type Mark } from './draftMarks.ts';
-import { mapData, middleOf, type MapBoard } from './mapData.ts';
+import { mapData, type MapBoard } from './mapData.ts';
 import { aimCursor } from './aimCursor.ts';
 import { cellLabel, drawLabel } from './cellLabel.ts';
 import { drawHover, drawWaiting, markParts, veilPath, type Marks } from './mapMarks.ts';
@@ -19,8 +19,8 @@ import type { Menu } from './tapMenu.ts';
 import { PAUSE, mapFlight } from './mapFlight.ts';
 import { clearOf, freeMiddle, into, type Box } from './mapRoom.ts';
 
-/** Масштаб первого показа: на телефоне клетка около 45 точек, на широком экране — около 58: предметы читаются без «Ближе». */
-const firstZoom = (): number => (canvases.clientWidth < 700 ? 0.7 : 0.9);
+/** Масштаб первого показа: на телефоне клетка около 58 точек, на широком экране — около 77: предметы читаются без «Ближе». */
+const firstZoom = (): number => (canvases.clientWidth < 700 ? 0.9 : 1.2);
 /** Сторона клетки, в которой рисует `drawMarks`. */
 const CELL = 40;
 const SVG = 'http://www.w3.org/2000/svg';
@@ -394,9 +394,8 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
       layers.veil(veilPath(board.hidden, CELL, round));
       mini.show(game, board, me, map.color);
       home = board.towns.find((t) => t.type === 'capital' && board.owners[t.province] === me) ?? home;
-      // Первый показ — между столицей и серединой страны: столица у берега не оставляет пол-экрана моря.
-      const middle = middleOf(game, board, me);
-      if (first && home && middle) map.look(Math.round((home.x + middle.x) / 2), Math.round((home.y + middle.y) / 2), firstZoom());
+      // Первый показ — у столицы; к тому, чей ход, карту тут же ведёт `focus`.
+      if (first && home) map.look(home.x, home.y, firstZoom());
       first = false;
       renew();
       later();

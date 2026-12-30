@@ -597,7 +597,7 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
       const list = ready();
       const able = everyone().filter(({ id }) => list.includes(id));
       const start = able.find(({ names }) => names.some((name) => born.has(name))) ?? able[0];
-      if (start) start.go(turned ? 'centre' : 'near');
+      if (start) start.go('centre');
       else choose(undefined);
     },
   };

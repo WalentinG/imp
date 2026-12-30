@@ -95,10 +95,3 @@ export function mapData(game: Game, me: PowerId, hidden?: readonly string[]): Ma
     board: { ...board, me, names: landNames(board), colors: Object.fromEntries(minorGreys(game.state.settings)), armies: armiesOf(game, me, board.armies), fleets: fleetsOf(game, me, board.fleets), towns: board.towns.map((t) => ({ ...t, id: t.name, name: townName(t.name), ...(game.state.settings.powers.includes(board.owners[t.province] ?? '') && { taken: true as const }) })) },
   };
 }
-
-/** Середина своей страны; null — земли не осталось. */
-export function middleOf(game: Game, board: Snapshot, me: PowerId): { x: number; y: number } | null {
-  const mine = game.board.cells.filter(({ province }) => province != null && board.owners[province] === me);
-  const mean = (of: 'x' | 'y'): number => mine.reduce((sum, cell) => sum + cell[of], 0) / mine.length;
-  return mine.length ? { x: mean('x'), y: mean('y') } : null;
-}
