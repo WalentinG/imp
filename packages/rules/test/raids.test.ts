@@ -134,7 +134,7 @@ test('Чем берётся племя: таблица раздела 4', () => 
     const guards = ['aztec', 'tupi'].flatMap((tribe) => settleTribe([], game.board, pol(game), tribe, turn));
     return [6, 7, 8].map((p) => Array.from({ length: 30 }, (_, i) => i + 1).find((n) => battle(squad({ knights: n }), guards.filter((r) => r.province === p), 0).won)!);
   };
-  assert.deepEqual([knights(1), knights(90)], [[13, 10, 7], [16, 12, 9]]);
+  assert.deepEqual([knights(1), knights(90)], [[10, 9, 6], [undefined, 9, 6]]); // Ч47: бьются десять, к 90-му ходу столицу ацтеков одними рыцарями не взять
 });
 
 test('За племя не заступаются: нападение не рождает просьбы о защите', () => {

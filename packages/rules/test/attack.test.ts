@@ -192,3 +192,22 @@ test('Ч29: нет денег — атаки нет, полки остаются
   assert.deepEqual(said(events, 'army/orderDropped'), [{ order: second, reason: 'не хватило денег на атаку' }]);
   assert.deepEqual([where(game, P)?.[0], where(game, 'portugal-knights-2'), shelf(game, 'portugal').money], [3, [2, 0], 0]);
 });
+
+test('Ч47: предел — на всю армию, хоть из разных областей; запас входит во взятую область без очков, запас защитника отступает', () => {
+  // Столицу не бросают без боя (Ч22). По 10 очков у каждого: победа даёт медаль.
+  const crew = (owner: string, kind: 'guards' | 'levies', province: number, n: number, points = 0) => Array.from({ length: n }, (): Parameters<typeof front>[0][number] => [owner, kind, province, 0, points]);
+  const ids = (from: number, to: number): string[] => Array.from({ length: to - from + 1 }, (_, i) => `france-guards-${from + i}`);
+  const start = front([...crew('france', 'guards', 5, 7, 10), ...crew('france', 'guards', 6, 6, 10), ...crew('portugal', 'levies', 1, 12)]);
+  const fought = (game: Game) => {
+    const { game: after, events } = step(game, [hit(1, ...ids(1, 7)), hit(1, ...ids(8, 13))]);
+    const [battle] = said(events, 'army/battle');
+    return { after, battle, medals: said(events, 'army/medal').length };
+  };
+  const { after, battle, medals } = fought(start);
+  assert.deepEqual([battle.won, battle.from, battle.losses.length, medals], [true, [5, 6], 25, 10]);
+  assert.deepEqual(battle.reserve, [...ids(11, 13), 'portugal-levies-11', 'portugal-levies-12']);
+  assert.ok(ids(1, 13).every((id) => where(after, id)?.[0] === 1));
+  assert.deepEqual(where(after, 'portugal-levies-12'), [2, 0]);
+  // «Национализм» — двенадцать.
+  assert.deepEqual(fought(studying(start, { known: ['nationalism'] }, 'france')).battle.reserve, ['france-guards-13', 'portugal-levies-11', 'portugal-levies-12']);
+});

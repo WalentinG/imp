@@ -44,6 +44,8 @@ export interface TechRow {
   readonly mildWars?: true;
   /** Ч29: атаки вдвое дешевле [М], во сколько — [Н]. */
   readonly cheapAttacks?: true;
+  /** Ч47, У28: сколько полков стороны бьётся в одном бою [М]. */
+  readonly battleLimit?: number;
   /** У29: разрешает звать в империю другие державы [М]. */
   readonly unions?: true;
   /** Й20, Й49: разрешает нанимать купцов [М]. */

@@ -11,7 +11,7 @@ const flagOf = (who: string | null): HTMLElement | null =>
   who && (FLAGS as readonly string[]).includes(who) ? el('img', { className: 'flag', src: `art/flags/${who}.svg`, alt: '' }) : icon(who ? 'Страны' : 'terrain:b');
 
 /** Судьба полка: короткое слово и знак. */
-const FATE: Readonly<Record<Fate, readonly [string, string]>> = { dead: ['погиб', '†'], entered: ['вошёл', '⚑'], fled: ['отступил', '↩'], held: ['устоял', '⛨'] };
+const FATE: Readonly<Record<Fate, readonly [string, string]>> = { dead: ['погиб', '†'], entered: ['вошёл', '⚑'], fled: ['отступил', '↩'], held: ['устоял', '⛨'], spare: ['в запасе', '…'] };
 
 /** Сила полоской: была — светлым, стала — цветом; 0 — разбит. */
 function bar(before: number, after: number): HTMLElement {
@@ -34,6 +34,12 @@ function troop(t: Troop): HTMLElement {
     el('span', { className: 'tfate' }, el('i', { textContent: sign }), said, t.medal ? el('em', { title: 'медаль', textContent: '★' }) : null));
 }
 
+/** Ч47: сколько полков бьётся: «10», а с запасом — «10 из 14». */
+export const fighting = (troops: readonly Pick<Troop, 'fate'>[]): string => {
+  const n = troops.filter((t) => t.fate !== 'spare').length;
+  return n < troops.length ? `${n} из ${troops.length}` : String(n);
+};
+
 function side(s: Side, role: string, fort: BattleView['fort'] | null, fell: BattleView['fell'] = 'guns'): HTMLElement {
   const walls = fort && fort.from > 0
     ? el('div', { className: `troop walls${fort.to < fort.from ? ' hurt' : ''}` }, icon('fort'),
@@ -47,7 +53,7 @@ function side(s: Side, role: string, fort: BattleView['fort'] | null, fell: Batt
       el('span', { className: 'b-fate', textContent: s.won ? 'Победа' : 'Поражение' })),
     el('p', { className: 'b-might', title: 'Мощь: (огонь + удар) × сила полков' },
       el('span', {}, 'Мощь ', el('b', { textContent: `${s.might.before} → ${s.might.after}` })),
-      el('span', {}, `полков ${s.troops.length}`, s.dead ? el('b', { className: 'bad', textContent: ` · погибло ${s.dead}` }) : null),
+      el('span', {}, `полков ${fighting(s.troops)}`, s.dead ? el('b', { className: 'bad', textContent: ` · погибло ${s.dead}` }) : null),
       lost ? el('span', { className: lost >= 50 ? 'bad' : '' }, `потери ${lost}%`) : null),
     el('div', { className: 'b-troops' }, walls, ...s.troops.map(troop), !s.troops.length && !walls && el('span', { className: 'b-none', textContent: 'полков не было' })));
 }

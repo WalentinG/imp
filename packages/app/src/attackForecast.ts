@@ -2,11 +2,11 @@
 // Армия — все полки игрока, посланные в эту область (Ч3); защита — видимые чужие полки там и форт с его пушками. DOM нет.
 import type { PowerId } from '@imp/rules';
 import { CAVALRY, GUNS, REGIMENTS, ROLES, STORMERS } from '@imp/rules/content';
-import { ARMY, fieldOf, hopelessAttack, medalsOf, type ArmyState, type BattleResult, type Regiment } from '@imp/rules/modules/army';
+import { ARMY, fieldOf, hopelessAttack, limitsOf, medalsOf, type ArmyState, type BattleResult, type Regiment } from '@imp/rules/modules/army';
 import { CIVILIANS, fortOf, type CiviliansState } from '@imp/rules/modules/civilians';
 import { POLITICS, hostOf, rulerOf, type PoliticsState } from '@imp/rules/modules/politics';
 import { TECHNOLOGY, gunsOf, type TechnologyState } from '@imp/rules/modules/technology';
-import { fieldLines, sideName, sideOf, troopOf, verdictFor, type BattleView, type Side } from './battleView.ts';
+import { fieldLines, sideName, sideOf, spareLine, troopOf, verdictFor, type BattleView, type Side } from './battleView.ts';
 import { seenOf, type Draft } from './draft.ts';
 import { oddsOf } from './odds.ts';
 import type { Party } from './party.ts';
@@ -47,8 +47,10 @@ export function attackForecast(party: Party, to: number, names: readonly string[
   const theirs = all.filter((r) => r.province === to && r.owner !== me);
   const town = seen.board.provinces.get(to)?.town ?? null;
   const fort = town === null ? 0 : fortOf(seen.state.modules[CIVILIANS] as CiviliansState, town);
-  const guns = gunsOf(seen.state.modules[TECHNOLOGY] as TechnologyState, owner === null ? null : hostOf(politics, owner));
-  const field = fieldOf(seen.board, to, ours); // Ч44, Ч45
+  const science = seen.state.modules[TECHNOLOGY] as TechnologyState;
+  const host = owner === null ? null : hostOf(politics, owner);
+  const guns = gunsOf(science, host);
+  const field = { ...fieldOf(seen.board, to, ours), limits: limitsOf(science, me, host) }; // Ч44, Ч45, Ч47
   const { chance, played } = oddsOf(ours, theirs, fort, guns, undefined, field);
   const blind = town !== null && hiddenCells(seen, me).has(town);
   const leaves = !blind && hopelessAttack(ours, theirs, fort, guns, field);
@@ -58,7 +60,7 @@ export function attackForecast(party: Party, to: number, names: readonly string[
   const usual = played.filter((b) => b.won === chance >= 50).sort((a, b) => toll(a) - toll(b));
   const likely = usual[Math.floor(usual.length / 2)]!;
   const { fell: _, ...calm } = likely;
-  const result: BattleResult = leaves ? { ...calm, won: false, rounds: 0, silenced: false, losses: likely.losses.map((l) => ({ ...l, to: l.from })) } : likely;
+  const result: BattleResult = leaves ? { ...calm, won: false, rounds: 0, silenced: false, reserve: [], losses: likely.losses.map((l) => ({ ...l, to: l.from })) } : likely;
   const after = new Map(result.losses.map((l) => [l.regiment, l]));
   const known = knowledge(party);
   // Как в отчёте о бое: сила до и после, свойства вида; судьба — если бой пойдёт так (Ч19, Ч20).
@@ -67,7 +69,7 @@ export function attackForecast(party: Party, to: number, names: readonly string[
     const [from, to] = [loss?.from ?? r.losses, loss?.to ?? r.losses];
     const medals = medalsOf(r.points);
     const gone = to >= 100;
-    return troopOf(r.id, r.kind, from, to, gone, medals, 0, gone ? 'dead' : attacking ? (result.won ? 'entered' : 'fled') : result.won ? 'fled' : 'held');
+    return troopOf(r.id, r.kind, from, to, gone, medals, 0, gone ? 'dead' : result.reserve.includes(r.id) ? 'spare' : attacking ? (result.won ? 'entered' : 'fled') : result.won ? 'fled' : 'held');
   }));
   const [attacker, defender] = [side(me, result.won, true, ours), side(owner, !result.won, false, theirs)];
   const cell = provinceCell(seen, me, to);
@@ -82,7 +84,7 @@ export function attackForecast(party: Party, to: number, names: readonly string[
     ...verdictFor(me, attacker, defender, result.won),
     verdict: blind || leaves ? say : `${say} · ${chance}%`,
     bad: mood === 'bad',
-    after: fieldLines(field.ground, field.landing, fort),
+    after: [...fieldLines(field.ground, field.landing, fort), spareLine(attacker.name, attacker.troops), spareLine(defender.name, defender.troops)].filter(Boolean),
   };
   return { view, won: result.won, chance: blind ? null : chance, say, mood, leaves, why: blind ? 'если враг намного сильнее — отойдут без боя' : mood !== 'bad' ? null : whyNot(ours, theirs, fort, GUNS[guns].range) };
 }

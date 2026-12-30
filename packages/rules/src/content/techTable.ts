@@ -76,9 +76,9 @@ export const TECH_TABLE = {
   highGradeSteel: { needs: ['heavyArtillery', 'industrialFunding', 'modernMilitaryFunding'], regiment: 'siegeArtillery' },
   dynamite: { needs: ['laterSteamEngine', 'banking', 'explosives'], rails: ['M'] },
   safetyLamp: { needs: ['largeCoalMines', 'dynamite'], levels: { coal: 4 } },
-  // Науки договоров. «Национализм» ничего не открывает сам (У28): по мануалу он поднимает предел полков в бою, а предела у нас нет.
+  // Науки договоров. «Национализм» поднимает предел полков в бою (У28, Ч47).
   propaganda: { needs: ['nationalBureaucracy', 'university'], mildWars: true },
-  nationalism: { needs: ['propaganda', 'masterArtisans', 'modernForts'] },
+  nationalism: { needs: ['propaganda', 'masterArtisans', 'modernForts'], battleLimit: 12 },
   empireBuilding: { needs: ['nationalism', 'banking'], unions: true },
   // Корабельные науки. «Каперские компании» ничего не открывают сами: их польза — улов, часть 8в. «Речные пароходы» поднимают меха (Й49).
   superiorHullDesign: { needs: [], ship: 'fluyte' },

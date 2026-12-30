@@ -1,20 +1,22 @@
 // Удары хода (Ъ60): каждой цели — наименьшая армия, которая берёт, пока хватает полков; кому цели рядом не нашлось, идут к следующей.
 import type { Game, Order, PowerId } from '@imp/rules';
 import type { ProvinceId } from '@imp/rules/board';
-import { attackCost, groundOf, type Regiment } from '@imp/rules/modules/army';
+import { attackCost, deployed, groundOf, type Regiment } from '@imp/rules/modules/army';
+import { battleLimit } from '@imp/rules/modules/technology';
 import { careful, fortIn, isFit, postedIn } from './force.ts';
 import { take } from './garrison.ts';
 import { keeps, landTarget } from './land.ts';
 import { affordable, neighboursOf, tec } from './parts.ts';
 import { isHorse, lineups, noRide, tollOf } from './tactics.ts';
 
-/** Ъ82: наименьшая армия из `ready`, которая берёт область и удержит её: из способов собрать её (`lineups`) — тот, где полков меньше, а при равном числе меньше потерь; пусто — не взять и всеми. */
+/** Ъ82: наименьшая армия из `ready`, которая берёт область и удержит её: из способов собрать её (`lineups`) — тот, где полков меньше, а при равном числе меньше потерь; пусто — не взять и всеми. Ъ85: больше предела (Ч47) в бой не посылают — лишние бьют другую цель. */
 function squad(game: Game, ready: readonly Regiment[], to: ProvinceId): Regiment[] {
   const posts = postedIn(game, to);
   let best: Regiment[] = [];
   let cost = Infinity;
-  for (const line of lineups(ready))
-    for (let n = 1; n <= (best.length || line.length); n++) {
+  const limit = ready.length ? battleLimit(tec(game), ready[0]!.owner) : 0;
+  for (const line of [...lineups(ready), ...(ready.length > limit ? [deployed(ready, limit)] : [])])
+    for (let n = 1; n <= Math.min(limit, best.length || line.length); n++) {
       const army = line.slice(0, n);
       const result = careful(game, army, posts, to);
       if (!result.won || !keeps(game, army, to)) continue;
@@ -72,11 +74,12 @@ export function reinforce(game: Game, power: PowerId, orders: readonly Order[], 
     const to = o.to as ProvinceId;
     const posts = postedIn(game, to);
     const army = strike.filter((r) => (o.regiments as string[]).includes(r.id));
+    const limit = battleLimit(tec(game), power); // Ъ85
     let toll = tollOf(careful(game, army, posts, to), army.length);
     for (const r of riders(game, to, spare.filter((s) => neighboursOf(game.board, s.province).includes(to)))) {
       const price = attackCost(tec(game), power, [r]);
       const result = careful(game, [...army, r], posts, to);
-      if (price > purse || !result.won || tollOf(result, army.length + 1) > toll) continue;
+      if (army.length >= limit || price > purse || !result.won || tollOf(result, army.length + 1) > toll) continue;
       toll = tollOf(result, army.length + 1);
       purse -= price;
       army.push(r);

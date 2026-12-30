@@ -42,8 +42,8 @@ test('У27: «пропаганда» вдвое уменьшает Ы6 и Ы11 �
   assert.deepEqual([mildWars(tec(late), 'portugal'), toward(late, 'france')], [true, -10]);
 });
 
-test('У28: «национализм» сам ничего не открывает, только ведёт к «строительству империи»', () => {
-  assert.deepEqual(TECHS.nationalism, { needs: ['propaganda', 'masterArtisans', 'modernForts'], tier: 5, price: 1000, boost: 0, slots: 0, levels: {}, credit: 0, discount: 0 });
+test('У28: «национализм» поднимает предел полков в бою (Ч47) и ведёт к «строительству империи»', () => {
+  assert.deepEqual(TECHS.nationalism, { needs: ['propaganda', 'masterArtisans', 'modernForts'], tier: 5, price: 1000, boost: 0, slots: 0, levels: {}, credit: 0, discount: 0, battleLimit: 12 });
   assert.deepEqual(TECH_IDS.filter((id) => (TECHS[id].needs as readonly string[]).includes('nationalism')), ['empireBuilding']);
   assert.equal(unionsOpen(tec(wise(league(), 'nationalism')), 'portugal'), false);
 });

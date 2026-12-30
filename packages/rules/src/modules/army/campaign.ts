@@ -11,8 +11,9 @@ import { NAVY, type NavyState } from '../navy/api.ts';
 import { POLITICS, capitalOf, hostOf, playing, type PoliticsState } from '../politics/api.ts';
 import { TECHNOLOGY, gunsOf, type TechnologyState } from '../technology/api.ts';
 import { turnOrder } from '../trade/api.ts';
-import { isBroken, medalsOf, type ArmyState, type Battle, type Captured, type Died, type Marched, type Medal, type Regiment, type Toll } from './api.ts';
-import { battle, type BattleResult } from './battle.ts';
+import { isBroken, medalsOf, type ArmyState, type Battle, type Captured, type Died, type Marched, type Medal, type Regiment } from './api.ts';
+import { battle, unhurt, type BattleResult } from './battle.ts';
+import { limitsOf } from './deploy.ts';
 import { diceOf } from './luck.ts';
 import type { Move } from './march.ts';
 import { fieldOf } from './ground.ts';
@@ -79,22 +80,23 @@ export function campaign(ctx: PhaseCtx<ArmyState>, start: readonly Regiment[], a
     const defends = (r: Regiment): boolean => r.province === to && !away.has(r.id);
     const fort = forts.get(to)!;
     const { roll, luck } = diceOf(ctx.rng); // Ч17
-    const guns = gunsOf(ctx.read<TechnologyState>(TECHNOLOGY), defender);
+    const science = ctx.read<TechnologyState>(TECHNOLOGY);
+    const guns = gunsOf(science, defender);
     const ours = regiments.filter((r) => names.has(r.id));
     const theirs = regiments.filter(defends);
     // Ч22: страны и племена свою землю не бросают, столицу — никто.
     const mayLeave = (): boolean => defender !== null && powers.includes(defender) && ctx.board.cells[capitalOf(politics, owner!)]!.province !== to
       && theirs.some((r) => !isBroken(r)) && refuge.find(to, theirs).size === theirs.length;
-    const field = fieldOf(ctx.board, to, ours); // Ч44, Ч45
+    const field = { ...fieldOf(ctx.board, to, ours), limits: limitsOf(science, power, defender) }; // Ч44, Ч45, Ч47
     const withdrew = hopelessAttack(ours, theirs, fort, guns, field) ? 'attacker' : mayLeave() && hopelessDefence(ours, theirs, fort, guns, field) ? 'defender' : null;
-    const { won, rounds, losses, silenced, bloody, fell } = withdrew === 'attacker' ? standoff(ours, theirs) : clash(ours, theirs, withdrew === 'defender', (enemy) => battle(ours, enemy, fort, guns, roll, field));
+    const { won, rounds, losses, reserve, silenced, bloody, fell } = withdrew === 'attacker' ? standoff(ours, theirs) : clash(ours, theirs, withdrew === 'defender', (enemy) => battle(ours, enemy, fort, guns, roll, field));
     forts.set(to, silenced ? fort - 1 : fort); // Ч21
     const after = new Map(losses.map((l) => [l.regiment, l.to]));
-    // Ш13: победил ли полк; бескровный бой не считается.
-    const reward = (r: Regiment): number => (bloody ? (names.has(r.id) === won ? MEDALS.won : MEDALS.lost) : 0);
+    // Ш13: победил ли полк; бескровный бой и запас (Ч47) не считаются.
+    const reward = (r: Regiment): number => (bloody && !reserve.includes(r.id) ? (names.has(r.id) === won ? MEDALS.won : MEDALS.lost) : 0);
     const before = new Map(regiments.map((r) => [r.id, r]));
     regiments = regiments.map((r) => (after.has(r.id) ? { ...r, losses: after.get(r.id)!, points: r.points + reward(r) } : r));
-    events.push({ type: 'army/battle', data: { province: to, from, attacker: power, defender, won, rounds, losses, fort: { from: fort, to: forts.get(to)! }, ...(fell && { fell }), ...(!fort && field.ground && { ground: field.ground }), ...(field.landing && { landing: true as const }), luck, ...(withdrew && { withdrew }) } satisfies Battle });
+    events.push({ type: 'army/battle', data: { province: to, from, attacker: power, defender, won, rounds, losses, fort: { from: fort, to: forts.get(to)! }, ...(fell && { fell }), ...(!fort && field.ground && { ground: field.ground }), ...(field.landing && { landing: true as const }), luck, ...(withdrew && { withdrew }), ...(reserve.length && { reserve }) } satisfies Battle });
     if (won) {
       regiments = regiments.map((r) => (names.has(r.id) ? escaped(r) : r)); // Ч23: поле за ними
       // Ч19, Ч24: защитник уходит в свою область или на корабли; некуда — гибнет.
@@ -123,10 +125,8 @@ export function campaign(ctx: PhaseCtx<ArmyState>, start: readonly Regiment[], a
   return { regiments, events };
 }
 
-const unhurt = (regiments: readonly Regiment[]): Toll[] => regiments.filter((r) => !isBroken(r)).map((r) => ({ regiment: r.id, from: r.losses, to: r.losses }));
-
 /** Ч22: атакующие ушли — никто не пострадал. */
-const standoff = (ours: readonly Regiment[], theirs: readonly Regiment[]): BattleResult => ({ won: false, rounds: 0, losses: [...unhurt(ours), ...unhurt(theirs)], silenced: false, bloody: false });
+const standoff = (ours: readonly Regiment[], theirs: readonly Regiment[]): BattleResult => ({ won: false, rounds: 0, losses: [...unhurt(ours), ...unhurt(theirs)], reserve: [], silenced: false, bloody: false });
 
 /** Бой; ушли защитники (Ч22) — бьются одни пушки форта, а ушедшие названы без потерь. */
 function clash(ours: readonly Regiment[], theirs: readonly Regiment[], left: boolean, fight: (enemy: readonly Regiment[]) => BattleResult): BattleResult {

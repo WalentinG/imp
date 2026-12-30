@@ -27,6 +27,7 @@
 @media (max-width:699px){.battle .troop{min-height:44px}}
 .battle .troop:nth-child(odd){background:#efe5cd66}
 .battle .troop .fig,.battle .troop>.ico{width:54px;height:54px;margin:0;object-fit:contain}
+.battle .troop.f-spare{opacity:.6}
 .battle .troop.f-dead .fig{filter:grayscale(1);opacity:.45}
 .battle .tname{display:grid;min-width:0}.battle .tname b{overflow:hidden;font-size:16px;line-height:1.15;text-overflow:ellipsis;white-space:nowrap}
 .battle .stats{display:flex;gap:8px;color:#6f624a;font-size:14px;font-variant-numeric:tabular-nums}.battle .st i{margin-right:2px;font-style:normal;color:#8a6a35}

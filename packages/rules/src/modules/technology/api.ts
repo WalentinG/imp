@@ -2,7 +2,7 @@
 // Имён наук здесь и в других модулях нет: что даёт наука, записано в её строке таблицы.
 
 import type { DeepReadonly, GameEvent, PowerId } from '../../core/index.ts';
-import { CARRY, GUNS, MAX_BIDS, START_FORT, TECHS, TECH_IDS, levelWithoutScience, type Good, type GunKind, type RecipeId, type RegimentKind, type ShipKind, type Tech, type TechId, type WorkerLevel } from '../../content/index.ts';
+import { BATTLE_LIMIT, CARRY, GUNS, MAX_BIDS, START_FORT, TECHS, TECH_IDS, levelWithoutScience, type Good, type GunKind, type RecipeId, type RegimentKind, type ShipKind, type Tech, type TechId, type WorkerLevel } from '../../content/index.ts';
 
 /** Места (У2, У13), цена для отставшего (У30) и числа проекта (У8, У9, У12, У31). */
 export { placesOf, priceOf, projectOf, type Project, type TechPrice } from './progress.ts';
@@ -90,6 +90,9 @@ export const embassiesOpen = (state: State, power: PowerId): boolean => learned(
 
 /** Ч29: вдвое ли дешевле атаки. */
 export const cheapAttacks = (state: State, power: PowerId): boolean => learned(state, power).some((tech) => tech.cheapAttacks);
+
+/** Ч47: сколько полков стороны бьётся в одном бою; у малой страны, племени и ничьей области (null) наук нет. */
+export const battleLimit = (state: State, owner: string | null): number => Math.max(BATTLE_LIMIT, ...(owner !== null && state[owner] ? learned(state, owner) : []).map((tech) => tech.battleLimit ?? 0));
 
 /** У27: вдвое ли меньше цена объявления войны. */
 export const mildWars = (state: State, power: PowerId): boolean => learned(state, power).some((tech) => tech.mildWars);

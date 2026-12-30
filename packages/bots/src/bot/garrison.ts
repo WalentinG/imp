@@ -7,7 +7,8 @@ import { knownDeposits } from '@imp/rules/modules/civilians';
 import { armyOf, fight, risks, wins } from './force.ts';
 import { worthOf } from './tactics.ts';
 import { berthsAt } from '@imp/rules/modules/navy';
-import { civ, homeOf, nav, overland, provincesOf, shipsOf } from './parts.ts';
+import { battleLimit } from '@imp/rules/modules/technology';
+import { civ, homeOf, nav, overland, pol, provincesOf, shipsOf, tec } from './parts.ts';
 import { goodAt } from './prospect.ts';
 import { reach, strangers } from './threat.ts';
 
@@ -29,7 +30,8 @@ function stand(game: Game, threats: readonly (readonly Regiment[])[], free: read
   const rest = [...free.filter((r) => r.province === p), ...free.filter((r) => r.province !== p)];
   const chosen: Regiment[] = [];
   const holds = (r: Regiment): number => threats.reduce((sum, t) => sum - worthOf(fight(game, t, [...chosen, r], p), t.length), 0);
-  while (rest.length && threats.some((t) => falls(game, t, chosen, p))) {
+  const limit = battleLimit(tec(game), pol(game).owners[p] ?? null); // Ъ85: сверх предела обороне не помогают
+  while (rest.length && chosen.length < limit && threats.some((t) => falls(game, t, chosen, p))) {
     const kinds = rest.filter((r, i) => rest.findIndex((x) => x.kind === r.kind) === i);
     const scores = kinds.map(holds);
     const best = kinds[scores.indexOf(Math.max(...scores))]!;

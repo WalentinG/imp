@@ -3,6 +3,7 @@
 import { FIELD_ROUNDS, GROUNDS, REGIMENTS, SIEGE_ROUNDS, type GunKind } from '../../content/index.ts';
 import { isBroken, type Toll } from './api.ts';
 import { strike, type Scene } from './blows.ts';
+import { EQUAL, deployed } from './deploy.ts';
 import { alive, fortOf, lineUp, type Field, type Fighter, type Piece } from './pieces.ts';
 
 export type { Field, Fighter } from './pieces.ts';
@@ -14,8 +15,10 @@ export interface BattleResult {
   /** Ч18: победил атакующий. */
   readonly won: boolean;
   readonly rounds: number;
-  /** Все, кто был в бою: сначала атакующие, потом защитники. */
+  /** Сначала атакующие, потом защитники; у стороны за теми, кто бился, стоит её запас (Ч47) с прежними потерями. */
   readonly losses: Toll[];
+  /** Ч47: кто ждал в запасе: предел полков в бою. */
+  readonly reserve: string[];
   /** Ч21: у форта были пушки, и все разбиты, или стена проломлена. */
   readonly silenced: boolean;
   /** Ш13: хоть кто-то, полк или пушка, понёс потери. */
@@ -26,12 +29,20 @@ export interface BattleResult {
 
 export type Fell = 'breach' | 'storm' | 'guns';
 
+const tolls = (side: readonly Piece[]): Toll[] => side.flatMap((p) => (p.id === null ? [] : [{ regiment: p.id, from: p.before, to: p.losses }]));
+/** Кто не бился: потери прежние; разбитых здесь нет (Ч16). */
+export const unhurt = (side: readonly Fighter[]): Toll[] => side.filter((f) => !isBroken(f)).map((f) => ({ regiment: f.id, from: f.losses, to: f.losses }));
+
 /** Один бой: `edge` — артиллерия атакующего бьёт по стене с края (Ч26), а не по пушкам. */
 function fight(attackers: readonly Fighter[], defenders: readonly Fighter[], fort: number, kind: GunKind, roll: Roll, edge: boolean, field: Field): BattleResult {
   const ground = GROUNDS[fort ? 'open' : field.ground ?? 'open']; // Ч44: земля — только в поле
   const { guns, rampart } = fortOf(fort, kind);
-  const ours = lineUp(attackers, true);
-  const theirs = [...guns, ...lineUp(defenders, false)];
+  const { attacker, defender } = field.limits ?? EQUAL; // Ч47
+  const [first, second] = [deployed(attackers, attacker), deployed(defenders, defender)];
+  const spare = (side: readonly Fighter[], sent: readonly Fighter[]): Fighter[] => (side.length > sent.length ? side.filter((f) => !isBroken(f) && !sent.includes(f)) : []);
+  const [waiting, resting] = [spare(attackers, first), spare(defenders, second)];
+  const ours = lineUp(first, true);
+  const theirs = [...guns, ...lineUp(second, false)];
   let rounds = 0;
   let stormed = false;
   for (const distance of fort ? SIEGE_ROUNDS : ground.far ? FIELD_ROUNDS : FIELD_ROUNDS.slice(1)) {
@@ -57,7 +68,8 @@ function fight(attackers: readonly Fighter[], defenders: readonly Fighter[], for
   return {
     won: ours.some(alive) && !theirs.some(alive),
     rounds,
-    losses: [...ours, ...theirs].flatMap((p) => (p.id === null ? [] : [{ regiment: p.id, from: p.before, to: p.losses }])),
+    losses: [...tolls(ours), ...unhurt(waiting), ...tolls(theirs), ...unhurt(resting)],
+    reserve: [...waiting, ...resting].map((f) => f.id),
     silenced,
     bloody: [...ours, ...theirs].some((p) => p.losses > p.before),
     ...(silenced && { fell: !alive(rampart) ? 'breach' as const : stormed ? 'storm' as const : 'guns' as const }),

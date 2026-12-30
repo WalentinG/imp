@@ -2,12 +2,15 @@
 
 import { CAVALRY, GUNS, LINE, REAR, REGIMENTS, ROLES, STORMERS, WALL, type Arm, type Ground, type GunKind, type RegimentKind } from '../../content/index.ts';
 import { breakingPoint, isBroken, medalsOf } from './api.ts';
+import type { Limits } from './deploy.ts';
 
 /** Ч44, Ч45: где идёт бой. Без поля — открытая земля, по суше. */
 export interface Field {
   readonly ground?: Ground;
   /** Вся армия атакующего высаживается с моря. */
   readonly landing?: boolean;
+  /** Ч47: предел полков у сторон; без него — обычный у обеих. */
+  readonly limits?: Limits;
 }
 
 /** Полк на входе в бой. */

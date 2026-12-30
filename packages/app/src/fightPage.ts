@@ -17,8 +17,8 @@ import { named } from './shellParts.ts';
 import { powerName, word } from './words.ts';
 
 const FATE: Readonly<Record<Crew['group'], Readonly<Record<Fate, string>>>> = {
-  regiments: { dead: 'погибли', entered: 'вошли', fled: 'отступили', held: 'устояли' },
-  ships: { dead: 'на дне', entered: 'в строю', fled: 'отход', held: 'в строю' },
+  regiments: { dead: 'погибли', entered: 'вошли', fled: 'отступили', held: 'устояли', spare: 'в запасе' },
+  ships: { dead: 'на дне', entered: 'в строю', fled: 'отход', held: 'в строю', spare: 'в строю' },
 };
 
 function crew({ group, kind, n, before, after, fate, medal }: Crew): HTMLElement {

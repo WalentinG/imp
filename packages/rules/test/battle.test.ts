@@ -1,10 +1,10 @@
-// Расчёт боя: правила Ч7–Ч18, Ч25–Ч46 и Г28 свода «Армия и бой», по одному тесту на правило.
+// Расчёт боя: правила Ч7–Ч18, Ч25–Ч47 и Г28 свода «Армия и бой», по одному тесту на правило.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { FIELD_ROUNDS, GUNS, REGIMENTS, SIEGE_ROUNDS, STORM, WALL, type RegimentKind } from '../src/content/index.ts';
 import { deepFreeze } from '../src/engine/index.ts';
 import { createGame } from '../src/index.ts';
-import { Rng, diceOf, fieldOf, groundOf } from '../src/modules/army/api.ts';
+import { Rng, deployed, diceOf, fieldOf, groundOf } from '../src/modules/army/api.ts';
 import { battle, type BattleResult, type Field, type Fighter } from '../src/modules/army/battle.ts';
 import { GRID } from './front.ts';
 
@@ -291,10 +291,38 @@ test('Ч17: равный бой решает случай, перевес — н
 });
 
 test('Ч18: бой кончается, когда некому биться или вышли раунды; атакующий победил, если остался один', () => {
-  assert.deepEqual(fight({ levies: 1 }), { won: true, rounds: 0, losses: [{ regiment: 'levies-1', from: 0, to: 0 }], silenced: false, bloody: false });
+  assert.deepEqual(fight({ levies: 1 }), { won: true, rounds: 0, losses: [{ regiment: 'levies-1', from: 0, to: 0 }], reserve: [], silenced: false, bloody: false });
   assert.equal(fight({ pikemen: 1 }, { pikemen: 1 }).won, false); // раунды вышли, оба стоят
   assert.deepEqual([fight({ culverin: 1 }, { culverin: 1 }).won, fight({ culverin: 1 }, { culverin: 1 }).rounds], [false, 2]); // разбиты оба
   assert.deepEqual([fight({ bowmen: 1 }, {}, 1).won, fight({ bowmen: 1 }, {}, 1).rounds], [false, 4]);
+});
+
+test('Ч47: в бою не больше десяти полков стороны, остальные ждут в запасе и целы; пушки форта не в счёт', () => {
+  const ten = fight({ pikemen: 10 }, { pikemen: 5 });
+  const many = fight({ pikemen: 14 }, { pikemen: 5 });
+  assert.deepEqual([ten.reserve, many.reserve], [[], [11, 12, 13, 14].map((n) => `pikemen-${n}`)]);
+  assert.deepEqual([many.won, many.rounds, many.losses.slice(0, 10), many.losses.slice(14)], [ten.won, ten.rounds, ten.losses.slice(0, 10), ten.losses.slice(10)]); // толпа не сильнее десяти
+  assert.ok(many.losses.slice(10, 14).every((l) => l.from === l.to));
+  // Десять защитников разбиты — область взята, сколько бы ни ждало за ними.
+  const crowd = fight({ guards: 10 }, { levies: 14 });
+  assert.deepEqual([crowd.won, crowd.reserve.length], [true, 4]);
+  // С пределом 12 выходят двенадцать.
+  assert.equal(battle(force({ pikemen: 14 }), force({ pikemen: 5 }), 0, 'royal', undefined, { limits: { attacker: 12, defender: 10 } }).reserve.length, 2);
+});
+
+test('Ч47: в бой идут сильнейшие, орудиям — не больше половины мест, пока есть кому стоять рядом', () => {
+  const sent = (kinds: Force, losses = 0): Record<string, number> => {
+    const out: Record<string, number> = {};
+    for (const { kind } of deployed(force(kinds, losses), 10)) out[kind] = (out[kind] ?? 0) + 1;
+    return out;
+  };
+  assert.deepEqual(sent({ culverin: 8, pikemen: 8 }), { culverin: 5, pikemen: 5 });
+  assert.deepEqual(sent({ culverin: 2, levies: 6, pikemen: 5, knights: 3 }), { culverin: 2, pikemen: 5, knights: 3 });
+  assert.deepEqual(sent({ culverin: 12, pikemen: 2 }), { culverin: 8, pikemen: 2 });
+  // Раненый уступает целому, разбитый места не занимает.
+  const tired = [...force({ knights: 1 }, 40), ...force({ pikemen: 10 })];
+  assert.ok(!deployed(tired, 10).some((f) => f.kind === 'knights'));
+  assert.equal(deployed([...force({ knights: 5 }, 50), ...force({ pikemen: 10 })], 10).length, 10);
 });
 
 test('Г28: в форте столько пушек, какой у него уровень, и в каждом бою они целы', () => {
@@ -317,5 +345,5 @@ test('таблица раздела 5: сколько полков эпохи 1 
   const rows = ([{}, { pikemen: 2 }, { pikemen: 2, arquebusiers: 2 }] as Force[]).map((theirs) => [
     least(theirs, (bowmen) => ({ bowmen })), least(theirs, (bowmen) => ({ bowmen, pikemen: 3 })), least(theirs, (arquebusiers) => ({ arquebusiers })), least(theirs, (pikemen) => ({ pikemen })),
   ]);
-  assert.deepEqual(rows, [[4, 1, 4, 2], [8, 4, 6, 4], [12, 7, 8, 7]]);
+  assert.deepEqual(rows, [[4, 1, 4, 2], [8, 4, 6, 4], [undefined, 7, 8, 7]]); // одних лучников нужно 12, а в бою — десять (Ч47)
 });

@@ -43,6 +43,7 @@ export function gives(id: TechId): string {
     t.merchants && 'купцы',
     t.mildWars && 'война вдвое дешевле',
     t.cheapAttacks && 'атаки вдвое дешевле',
+    t.battleLimit && `в бою до ${t.battleLimit} полков`,
     t.unions && 'союз держав в империю',
   ].filter(Boolean).join(' · ');
   return rest || 'открывает следующие науки';

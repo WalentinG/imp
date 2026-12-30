@@ -1,4 +1,4 @@
-// «Бой 2» у бота: свод «Соперники», Ъ81–Ъ84. Карта суши: у первой державы области 1–3 (столица 3), у второй 4–6; область 2 граничит с 6 (холмы), 5 — горы, 4 — открытая.
+// «Бой 2» у бота: свод «Соперники», Ъ81–Ъ85. Карта суши: у первой державы области 1–3 (столица 3), у второй 4–6; область 2 граничит с 6 (холмы), 5 — горы, 4 — открытая.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Game, Order } from '@imp/rules';
@@ -79,4 +79,13 @@ test('Ъ84: в гарнизоне орудия стоят за пехотой, �
   const guns = [...troops(US, 3, 2, 'horseArtillery'), ...troops(US, 3, 2, 'royalArtillery'), ...troops(US, 3, 3, 'halberdiers')];
   const kept = posts(war(withArmy(field, guns, troops(FOE, 6, 5, 'halberdiers'))), guns);
   assert.ok(kept.includes('royalArtillery') && !kept.includes('horseArtillery'), kept.join());
+});
+
+test('Ъ85: в один бой бот шлёт не больше предела (Ч47), и в гарнизон ставит не больше', () => {
+  const army = troops(US, 2, 14, 'pikemen');
+  const went = sent(war(withArmy(border, army, troops(FOE, 6, 4, 'pikemen'))), army, 6);
+  assert.ok(went.length > 0 && went.length <= 10, String(went.length));
+  const home = troops(US, 3, 14, 'pikemen');
+  const game = war(withArmy(border, home, troops(FOE, 6, 14, 'knights')));
+  for (const post of garrison(game, US, [FOE], home, [3, 2]).values()) assert.ok(post.length <= 10);
 });

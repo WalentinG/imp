@@ -44,6 +44,7 @@ function faceOf(id: TechId): Face {
   if (t.embassies) return { branch: 'Держава', chain: 'state', draw: drawn('embassy') };
   if (t.mildWars) return { branch: 'Держава', chain: 'state', draw: deed('war') };
   if (t.cheapAttacks) return { branch: 'Армия', chain: 'money', draw: drawn('money') };
+  if (t.battleLimit) return { branch: 'Армия', chain: 'state', draw: drawn('arm:lineInfantry') };
   if (t.unions) return { branch: 'Держава', chain: 'state', draw: deed('join') };
   // Сама ничего не даёт, только ведёт дальше.
   return { branch: 'Держава', chain: 'learning', draw: drawn('Наука') };

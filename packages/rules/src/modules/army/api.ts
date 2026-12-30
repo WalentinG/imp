@@ -11,6 +11,8 @@ import type { Fell, Field } from './battle.ts';
 export { battle, type BattleResult, type Fell, type Field, type Fighter, type Roll } from './battle.ts';
 /** Ч44, Ч45: земля области и высадка для боя за неё. */
 export { fieldOf, groundOf } from './ground.ts';
+/** Ч47: предел полков в бою и кто из стороны в него попадает. */
+export { deployed, limitsOf, type Limits } from './deploy.ts';
 export { diceOf } from './luck.ts';
 /** Ч22: уйдёт ли армия без боя, увидев такую защиту. */
 export { hopelessAttack } from './retreat.ts';
@@ -116,7 +118,7 @@ export interface Battle {
   /** Победил атакующий. */
   readonly won: boolean;
   readonly rounds: number;
-  /** Только те, кто бился: пришедших разбитыми здесь нет (Ч16). */
+  /** Кто бился и кто ждал в запасе (`reserve`, потери прежние): пришедших разбитыми здесь нет (Ч16). */
   readonly losses: readonly Toll[];
   /** Уровень форта до боя и после (Ч21); 0 — форта нет. */
   readonly fort: { readonly from: number; readonly to: number };
@@ -129,6 +131,8 @@ export interface Battle {
   readonly luck?: Luck;
   /** Ч22: чьи полки ушли без боя; их потери в `losses` прежние. Поля нет — бились обе стороны. */
   readonly withdrew?: 'attacker' | 'defender';
+  /** Ч47: полки обеих сторон сверх предела — в бою не были. Все влезли — поля нет. */
+  readonly reserve?: readonly string[];
 }
 
 /** Ч17: сколько у сторон вышло метких и слабых ударов. */

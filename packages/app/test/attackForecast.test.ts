@@ -5,6 +5,7 @@ import { ARMY, type ArmyState, type Regiment } from '@imp/rules/modules/army';
 import { CIVILIANS, type CiviliansState } from '@imp/rules/modules/civilians';
 import { POLITICS, type PoliticsState } from '@imp/rules/modules/politics';
 import { attackersOf, attackForecast } from '../src/attackForecast.ts';
+import { fighting } from '../src/battleSheet.ts';
 import { attack } from '../src/forceOrders.ts';
 import { begin, type Party } from '../src/party.ts';
 import { findWorld } from './world.ts';
@@ -83,4 +84,17 @@ test('Й5: город племени не открыт — гарнизона н
   const plan = attackForecast(party, tribe, ours)!;
   assert.deepEqual([plan.chance, plan.say, plan.mood, plan.view.verdict], [null, 'Гарнизон не виден', 'even', 'Гарнизон не виден']);
   assert.ok(plan.view.after.some((line) => line.startsWith('Высадка с моря'))); // Ч45: за море — только высадкой, лист это говорит
+});
+
+test('Ч47: послано больше десяти — в бою десять, лист называет запас, и шанс от лишних не растёт', () => {
+  const plan = (n: number) => {
+    const { party, to, names } = scene(Array.from({ length: n }, () => 'bowmen' as const), false);
+    return attackForecast(party, to, names)!;
+  };
+  const [ten, many] = [plan(10), plan(14)];
+  assert.equal(many.view.attacker.troops.filter((t) => t.fate === 'spare').length, 4);
+  assert.deepEqual([many.chance, many.view.attacker.might.before], [ten.chance, ten.view.attacker.might.before]);
+  assert.ok(many.view.after.some((line) => line.endsWith('в запасе 4 полка — в одном бою бьются не больше 10')), many.view.after.join());
+  assert.ok(!ten.view.after.some((line) => line.includes('запас')));
+  assert.deepEqual([fighting(many.view.attacker.troops), fighting(ten.view.attacker.troops)], ['10 из 14', '10']);
 });

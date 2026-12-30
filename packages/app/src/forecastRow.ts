@@ -1,7 +1,7 @@
 // Расчёт атаки строкой: шанс, наши полки против форта и гарнизона. Стоит у клетки перед приказом и под отданным приказом.
 import { attackForecast, attackersOf } from './attackForecast.ts';
 import { ARMY, type ArmyState } from '@imp/rules/modules/army';
-import { battleSheet } from './battleSheet.ts';
+import { battleSheet, fighting } from './battleSheet.ts';
 import { button, el } from './dom.ts';
 import { seenOf } from './draft.ts';
 import { icon } from './icons.ts';
@@ -19,15 +19,15 @@ export function forecastRow(party: Party, to: number, more: readonly string[] = 
   const names = new Set(view.attacker.troops.map((t) => t.id));
   const seen = seenOf(party);
   const price = attackPrice(seen, party.me, (seen.state.modules[ARMY] as ArmyState).regiments.filter((r) => names.has(r.id)));
-  const guards = chance === null ? '?' : String(view.defender.troops.length);
+  const [mine, guards] = [fighting(view.attacker.troops), chance === null ? '?' : fighting(view.defender.troops)];
   const open = (): void => {
-    const sheet = battleSheet(view, () => sheet.remove(), null, `Расчёт боя: идут все ${army} посланных сюда · так бой пойдёт скорее всего`);
+    const sheet = battleSheet(view, () => sheet.remove(), null, `Расчёт боя: ${mine === String(army) ? `идут все ${army}` : `бьются ${mine}`} посланных сюда · так бой пойдёт скорее всего`);
     document.body.append(sheet);
   };
   const row = button('', open, `forecast ${mood}`);
-  row.title = row.ariaLabel = `${say}. В бою полков ${army}; защита: ${view.fort.from ? `форт уровня ${view.fort.from}, ` : ''}полков ${guards}. Поход стоит ${price}. Расчёт боя`;
+  row.title = row.ariaLabel = `${say}. В бою полков ${mine}; защита: ${view.fort.from ? `форт уровня ${view.fort.from}, ` : ''}полков ${guards}. Поход стоит ${price}. Расчёт боя`;
   const count = (sign: string, n: string): HTMLElement => el('span', {}, icon(sign), el('b', { textContent: n }));
   row.append(el('b', { textContent: odds }), ...(why ? [el('small', { textContent: why })] : []),
-    el('span', { className: 'fc-sides' }, count('arm:lineInfantry', String(army)), el('i', { textContent: 'против' }), view.fort.from > 0 && count('fort', String(view.fort.from)), count('arm:lineInfantry', guards), count('money', String(price)), el('i', { textContent: '›' })));
+    el('span', { className: 'fc-sides' }, count('arm:lineInfantry', mine), el('i', { textContent: 'против' }), view.fort.from > 0 && count('fort', String(view.fort.from)), count('arm:lineInfantry', guards), count('money', String(price)), el('i', { textContent: '›' })));
   return [row];
 }

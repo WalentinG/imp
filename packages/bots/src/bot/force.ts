@@ -1,7 +1,7 @@
 // Сила и исход боя. Чужие полки видны (Ъ5), поэтому бот считает бой той же функцией, что и движок; случай (Ч17) заранее не известен — считается средний бой, а для своей атаки ещё и с запасом (Ъ71).
 import type { Game } from '@imp/rules';
 import type { ProvinceId } from '@imp/rules/board';
-import { battle, fieldOf, isBroken, type BattleResult, type Regiment, type Roll } from '@imp/rules/modules/army';
+import { battle, fieldOf, limitsOf, isBroken, type BattleResult, type Regiment, type Roll } from '@imp/rules/modules/army';
 import { rulerOf, tribesOnMap } from '@imp/rules/modules/politics';
 import { PLAIN_TRIBE, TRIBE_ARMIES, TRIBE_GROWTH } from '@imp/rules/content';
 import { fortOf } from '@imp/rules/modules/civilians';
@@ -34,7 +34,7 @@ export function fortIn(game: Game, province: ProvinceId): number {
 
 /** Бой за область: с её фортом, пушками её владельца, землёй и высадкой (Ч44, Ч45). */
 export const fight = (game: Game, attackers: readonly Regiment[], defenders: readonly Regiment[], to: ProvinceId, fort = fortIn(game, to), roll?: Roll): BattleResult =>
-  battle(attackers, defenders, fort, gunsOf(tec(game), rulerOf(pol(game), to)), roll, fieldOf(game.board, to, attackers));
+  battle(attackers, defenders, fort, gunsOf(tec(game), rulerOf(pol(game), to)), roll, { ...fieldOf(game.board, to, attackers), limits: limitsOf(tec(game), attackers[0]?.owner ?? '', rulerOf(pol(game), to)) });
 export const wins = (game: Game, attackers: readonly Regiment[], defenders: readonly Regiment[], to: ProvinceId): boolean => fight(game, attackers, defenders, to).won;
 
 /** Ъ71, Ъ74: запас на случай, в процентах удара. С ним удачны 96 своих атак из 100, без него — 86; гарнизон держит 95 раз из 100, без него — 80. */
