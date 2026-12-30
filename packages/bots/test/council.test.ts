@@ -9,7 +9,7 @@ import { armyOf } from '../src/bot/force.ts';
 import { landTarget } from '../src/bot/land.ts';
 import { risingOf } from '../src/bot/leader.ts';
 import { MAPS } from '../tournament/maps.ts';
-import { patch, troops, withArmy } from './state.ts';
+import { host, patch, troops, withArmy } from './state.ts';
 
 const [WEST, US, FOE, FAR] = ['england', 'france', 'holland', 'portugal'] as const;
 const at = (game: Game, turn: number): Game => ({ ...game, state: { ...game.state, turn } });
@@ -33,7 +33,7 @@ test('Ъ89: растущий — у кого областей больше вс�
 });
 
 test('Ъ90: тиски — на того, с кем воюет союзник, идут и без порога армии', () => {
-  const allied = patch(fighting(withArmy(border, troops(US, 6, 6, 'musketeers'), troops(WEST, 3, 9), troops(FOE, 7, 5), troops(FAR, 12, 6)), [FAR, FOE]), 'diplomacy', { wars: [[FOE, FAR]], alliances: [pairKey(US, FAR)] });
+  const allied = patch(fighting(withArmy(border, host(US, 6, 6), troops(WEST, 3, 9), troops(FOE, 7, 5), troops(FAR, 12, 6)), [FAR, FOE]), 'diplomacy', { wars: [[FOE, FAR]], alliances: [pairKey(US, FAR)] });
   assert.deepEqual([wars(allied, US, { army: 20 }), wars(allied, US, { army: 20, pincer: true })], [[], [FOE]]);
 });
 
@@ -45,13 +45,13 @@ test('Ъ91: набег — из равных областей берут зас�
 });
 
 test('Ъ92: союзника бьют, только когда он открыл столицу и у бота есть эта повадка', () => {
-  const game = (guard: number): Game => patch(withArmy(border, troops(US, 5, 8, 'musketeers'), troops(WEST, 3, 14, 'musketeers'), troops(FOE, 9, guard, 'musketeers'), troops(FAR, 12, 14)), 'diplomacy', { alliances: [pairKey(US, FOE)] });
+  const game = (guard: number): Game => patch(withArmy(border, host(US, 5, 8), troops(WEST, 3, 14, 'musketeers'), troops(FOE, 9, guard, 'musketeers'), troops(FAR, 12, 14)), 'diplomacy', { alliances: [pairKey(US, FOE)] });
   assert.deepEqual([wars(game(0), US), wars(game(0), US, { betray: true }), wars(game(7), US, { betray: true })], [[], [FOE], []]);
 });
 
 test('Ъ94: слабую область бьют, даже когда всё войско врага больше', () => {
   // У врага четырнадцать полков далеко от границы, у нас шесть.
-  const game = fighting(withArmy(owned(border, { 4: FOE }), troops(US, 6, 6, 'musketeers'), troops(FOE, 7, 14)), [US, FOE]);
+  const game = fighting(withArmy(owned(border, { 4: FOE }), host(US, 6, 6), troops(FOE, 7, 14)), [US, FOE]);
   assert.ok(targets(decide(game, US, FOE).attacks).includes(4));
 });
 
