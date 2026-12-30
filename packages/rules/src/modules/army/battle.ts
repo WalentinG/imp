@@ -43,7 +43,7 @@ function fight(attackers: readonly Fighter[], defenders: readonly Fighter[], for
     const open = (e: Piece): boolean => after.get(e)! < e.limit;
     const fronts = [ours, theirs].map((side) => side.filter((p) => alive(p) && !p.rear).length);
     for (const [side, enemies, spare] of [[ours, theirs, fronts[0]! - fronts[1]!], [theirs, ours, fronts[1]! - fronts[0]!]] as const) {
-      const scene: Scene = { round: rounds, distance, fort, wall, edge, guns, rampart, side, enemies, open, ground, landing: field.landing === true, through: Math.max(0, spare) };
+      const scene: Scene = { round: rounds, distance, fort, wall, edge, guns, rampart, side, enemies, open, ground, landing: field.landing === true, through: Math.max(0, spare), screened: enemies.some((e) => alive(e) && !e.rear) };
       for (const piece of side.filter(alive)) {
         const blow = strike(piece, scene);
         if (!blow) continue;

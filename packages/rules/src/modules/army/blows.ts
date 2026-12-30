@@ -1,6 +1,6 @@
-// Удар одного полка в раунде: чем бьёт, по кому и во сколько раз сильнее (Ч8–Ч12, Ч15, Ч25–Ч43).
+// Удар одного полка в раунде: чем бьёт, по кому и во сколько раз сильнее (Ч8–Ч12, Ч15, Ч25–Ч43, Ч46).
 
-import { BREACH, COVER, FAR, FIELD_ROUNDS, LANDING, ROLES, type GroundSpec } from '../../content/index.ts';
+import { BREACH, COVER, FAR, FIELD_ROUNDS, LANDING, ROLES, STORM, type GroundSpec } from '../../content/index.ts';
 import { strengthOf } from './api.ts';
 import { alive, type Piece } from './pieces.ts';
 
@@ -25,6 +25,8 @@ export interface Scene {
   readonly landing: boolean;
   /** Ч31: сколько конных ещё пройдёт мимо заслона. */
   through: number;
+  /** Ч46: у противника жив заслон — его артиллерию из-за стены не достать. */
+  readonly screened: boolean;
 }
 
 export interface Blow {
@@ -69,10 +71,13 @@ function melee(p: Piece, s: Scene): { target: Piece; mult: number } | null {
   return { target, mult };
 }
 
-/** Ч10, Ч13, Ч26, Ч27, Ч36–Ч39, Ч41: по кому придётся выстрел и во сколько раз он сильнее; некого — null. */
+/** Ч10, Ч13, Ч26, Ч27, Ч36–Ч39, Ч41, Ч46: по кому придётся выстрел и во сколько раз он сильнее; некого — null. */
 function shot(p: Piece, s: Scene): { target: Piece; mult: number } | null {
+  // Ч46: артиллерию за живым заслоном из-за стены не достать; встала на выстрел — издали бьют и по заслону без огня.
+  const battery = s.wall && s.screened && s.enemies.some((e) => alive(e) && e.artillery && e.range >= s.distance);
+  const far = (e: Piece): boolean => s.wall && s.distance > FAR.picky && e.fire === 0;
   // Ч26: у края артиллерию достаёт одна пушка. Ч27: издали из-за стены бьют только по тем, у кого есть огонь.
-  const seen = (e: Piece): boolean => !(s.edge && e.artillery && p.place < 0 && p !== s.guns[0]) && !(s.wall && s.distance > FAR.picky && e.fire === 0);
+  const seen = (e: Piece): boolean => !(s.edge && e.artillery && p.place < 0 && p !== s.guns[0]) && !(far(e) && !(battery && !e.rear)) && !(s.wall && s.screened && e.artillery);
   // Ч35: быстрые проходят поле броском — на подходе по ним не стреляют.
   const dash = (e: Piece): boolean => e.fast && !s.fort && s.ground.far && s.distance > 1 && s.distance < FIELD_ROUNDS[0]!;
   const target = p.attacker && s.edge && s.wall && p.artillery ? s.rampart : s.enemies.find((e) => s.open(e) && !dash(e) && (p.attacker || seen(e)));
@@ -83,7 +88,7 @@ function shot(p: Piece, s: Scene): { target: Piece; mult: number } | null {
   if (p.arm === 'heavyInfantry' && (!p.attacker || p.shots > 0)) mult = times(mult, ROLES.volley); // Ч37
   if (p.arm === 'archers' && target.armor >= ROLES.plate.armor) mult = times(mult, ROLES.plate.hit); // Ч38
   if (p.arm === 'lightArtillery' && s.distance <= ROLES.canister.from) mult = times(mult, ROLES.canister.hit); // Ч41
-  if (p.place < 0 && s.distance > FAR.half) mult /= 2; // Ч27
+  if ((p.place < 0 && s.distance > FAR.half) || (!p.attacker && far(target))) mult /= 2; // Ч27, Ч46
   mult = times(times(mult, s.ground.fire), p.attacker && p.artillery ? s.ground.guns : 100); // Ч44
   return { target, mult };
 }
@@ -111,5 +116,7 @@ export function strike(p: Piece, s: Scene): Blow | null {
   // Ч12, Ч38: стена не укрывает от тяжёлой артиллерии, лучников, гренадеров и гвардии; сама стена — не укрытие себе.
   const bare = ram || target === s.rampart || p.arm === 'archers' || p.kind === 'grenadiers' || p.kind === 'guards';
   const covered = s.wall && p.attacker && !bare;
-  return { target, hit: covered ? Math.floor((hit * (100 - COVER[s.fort]!)) / 100) : hit, storm: byHand && s.wall && p.attacker && target.place < 0 };
+  const kept = covered ? Math.floor((hit * (100 - COVER[s.fort]!)) / 100) : hit;
+  // Ч25: рукопашная через стену слабеет с её уровнем.
+  return { target, hit: covered && byHand ? Math.floor((kept * STORM[s.fort]!) / 100) : kept, storm: byHand && s.wall && p.attacker && target.place < 0 };
 }
