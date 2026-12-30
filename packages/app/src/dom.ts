@@ -21,3 +21,6 @@ export const button = (text: string, onclick: () => void, className = ''): HTMLB
 export function brass(name: string, label: string, onclick: () => void, count = 0): HTMLButtonElement {
   return el('button', { type: 'button', className: `tool ${name}`, title: label, ariaLabel: label, onclick }, el('img', { src: `art/frame/${name}.svg`, alt: '' }), count > 0 && el('b', { textContent: String(count) }));
 }
+
+/** Узнать тот же элемент после перерисовки: имя без числа. */
+export const keyOf = (node: Element): string => `${node.tagName} ${(node.ariaLabel ?? node.textContent ?? '').replace(/\d+/g, '')}`;

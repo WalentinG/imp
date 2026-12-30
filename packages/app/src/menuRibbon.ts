@@ -12,6 +12,8 @@ export interface MenuRibbon {
   mark(tab: Tab | null): void;
   /** Часы: сколько ждут приказа; партия окончена — не нажать. */
   turn(waiting: number, over: boolean): void;
+  /** Ход считается: часы переворачиваются, пока не скажут хватит. */
+  flip(on: boolean): void;
 }
 
 export function menuRibbon(open: (tab: Tab) => void, endTurn: () => void): MenuRibbon {
@@ -32,6 +34,7 @@ export function menuRibbon(open: (tab: Tab) => void, endTurn: () => void): MenuR
         item.ariaCurrent = TABS[i] === tab ? 'page' : null;
       });
     },
+    flip: (on) => void end.classList.toggle('flip', on),
     turn(waiting, over) {
       end.disabled = over;
       badge.hidden = over || !waiting;

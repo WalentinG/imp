@@ -35,6 +35,11 @@ import type { Told } from './told.ts';
 import { foodWindow } from './foodWindow.ts';
 import { battleFront } from './battleFront.ts';
 import { turnStart } from './turnStart.ts';
+import { unhurried } from './unhurried.ts';
+import { watchPress } from './press.ts';
+
+/** Ход считается не меньше стольких мс: часы успевают перевернуться (`.flip`, shell.css). */
+const TURN_LEAST = 600;
 
 /** Открыта карта или экран меню. */
 type Place = 'Карта' | Tab;
@@ -122,7 +127,16 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
   /** Итог поверх карты: два каркаса разом не открыты. */
   const review = (): void => (open('Карта'), result.open(last));
   // «Закончить ход» сперва открывает лист «Перед концом хода»: что упущено; ход кончает кнопка под ним. Нечего сказать нового — ход кончается сразу.
-  const finish = (told: Told): void => (open('Карта'), show(actions.endTurn(told)), turnStart(last, { front, result, look: card.look, draft: (next) => (show(actions.setDraft(next)), last), append: (node) => root.append(node) }));
+  // Пока ход считается, переворачиваются часы, а экран не нажимается: приказ, отданный между счётом и показом, лёг бы на уже прошедший ход.
+  const thinking = (on: boolean): void => (ribbon.flip(on), void (root.inert = on));
+  const finish = (told: Told): void => {
+    open('Карта');
+    thinking(true);
+    void unhurried(() => actions.endTurn(told), TURN_LEAST).finally(() => thinking(false)).then((now) => {
+      show(now);
+      turnStart(last, { front, result, look: card.look, draft: (next) => (show(actions.setDraft(next)), last), append: (node) => root.append(node) });
+    });
+  };
   const sheet = turnSheet();
   /** Рисунок на листе ведёт туда, где это исправляют. */
   const fix = (to: IdleSpot['to']): void => {
@@ -189,6 +203,7 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
   }, report: review, menu: () => menu.open(last) });
   const root = el('main', { className: 'game' }, map.root, ...Object.values(panes).map((pane) => pane.root), side.root, strip, ribbon.root, result.root, tome.root, menu.root, sheet.root);
   watchHot(root);
+  watchPress(root);
   fit(root, () => show(last));
   open('Карта');
   show(party);

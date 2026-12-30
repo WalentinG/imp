@@ -114,6 +114,17 @@
 .is-ph .dock nav button{height:46px}
 .is-ph .dock button::before{width:32px;height:32px}
 .is-pc:has(>.sh-premium:not([hidden]))>.dock{background:none;width:520px;height:56px;bottom:calc(var(--tall)*.069 - 54px);padding:0}
+/* Нажатие: кнопка уходит в доску — ниже, темнее, без тени; всплывает из press.ts. Касание берёт и чуть мимо края: сжатая кнопка не должна уйти из-под пальца */
+:is(.sh-coin,.shell .step,.sh-gold,.sh-sign):active:not(:disabled){translate:0 2px;scale:.92;filter:brightness(.8)}
+.sh-coin,.shell .step{position:relative}:is(.sh-coin,.shell .step)::after{content:"";position:absolute;inset:-4px}
+.dock button::before{transition:transform .12s}.dock button:active::before{transform:translateY(3px) scale(.86)}
+.dock .turn:is(:active,.flip){background:radial-gradient(#d9c393,#8f713c);box-shadow:0 0 0 2px #ffe9a8,inset 0 3px 6px #3c1e00b3}
+/* Кружок наведения под нажатыми часами не светится */
+.dock .turn:is(:active,.flip)::before{background-color:transparent;box-shadow:none}
+/* Ход считается: часы переворачивают. Только transform — он идёт и тогда, когда страница занята счётом */
+.dock .turn.flip::before{animation:hourglass 1.4s ease-in-out infinite;will-change:transform;filter:none}
+@keyframes hourglass{0%{transform:none}36%,50%{transform:rotate(180deg)}86%,100%{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.dock .turn.flip::before{animation:hourdim 1.2s ease-in-out infinite}}@keyframes hourdim{50%{opacity:.35}}
 @media (max-width:999px){
   .dock{width:384px;height:46px;bottom:-6px;gap:5px;padding:0 24px;background-image:url(art/shell/dockribp.webp)}
   .dock nav{gap:0}.dock nav button{width:52px}

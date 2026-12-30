@@ -28,6 +28,7 @@ def tour(page, shot):
     for _ in range(TURNS):
         press('.dock .turn')
         page.wait_for_timeout(300)
+        page.wait_for_selector('.dock .turn.flip', state='detached')
         while name := next((n for n, (css, _) in over.items() if seen(css)), None):
             if name not in done:
                 page.wait_for_timeout(1500)
@@ -35,6 +36,7 @@ def tour(page, shot):
                 done.add(name)
             press(over[name][1])
             page.wait_for_timeout(200)
+            page.wait_for_selector('.dock .turn.flip', state='detached')
         if 'gazette' in done: break
     print('сняты:', *sorted(done))
 

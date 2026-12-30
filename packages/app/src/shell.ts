@@ -1,5 +1,5 @@
 // Каркас экрана: лента с флагом, разделами и «горячим текстом», вазы «Назад» и «?», два свитка, синее полотно, лист и нижние таблички. Экран даёт содержимое (`ShellParts`), каркас расставляет; вид — shell.css, масштаб — fit.ts, меню внизу — menuRibbon.ts.
-import { button, el, fill } from './dom.ts';
+import { button, el, fill, keyOf } from './dom.ts';
 import { seenOf } from './draft.ts';
 import { icon } from './icons.ts';
 import { powerName } from './names.ts';
@@ -132,9 +132,6 @@ function sectionButton({ name, sign, on, count, go }: Section): HTMLElement {
 
 /** Долг пишется с настоящим минусом. */
 const said = (n: number): string => String(n).replace('-', '−');
-
-/** Узнать тот же элемент после перерисовки: имя без числа. */
-const keyOf = (node: Element): string => `${node.tagName} ${(node.ariaLabel ?? node.textContent ?? '').replace(/\d+/g, '')}`;
 
 /** Слова у самого глубокого элемента: `data-hot`, а нет его — `title`. */
 const textAt = (node: Element | null | undefined): string | undefined => {
