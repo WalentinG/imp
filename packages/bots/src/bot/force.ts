@@ -42,6 +42,7 @@ const CARE = 10;
 const unlucky: Roll = (blow, attacker) => Math.floor((blow * (attacker ? 100 - CARE : 100 + CARE)) / 100);
 const lucky: Roll = (blow, attacker) => unlucky(blow, !attacker);
 /** Возьмёт ли область своя армия, даже если случай немного против неё. */
-export const takes = (game: Game, attackers: readonly Regiment[], defenders: readonly Regiment[], to: ProvinceId): boolean => fight(game, attackers, defenders, to, undefined, unlucky).won;
+export const careful = (game: Game, attackers: readonly Regiment[], defenders: readonly Regiment[], to: ProvinceId): BattleResult => fight(game, attackers, defenders, to, undefined, unlucky);
+export const takes = (game: Game, attackers: readonly Regiment[], defenders: readonly Regiment[], to: ProvinceId): boolean => careful(game, attackers, defenders, to).won;
 /** Ъ74: может ли враг взять свою область, если случай немного за него. */
 export const risks = (game: Game, attackers: readonly Regiment[], defenders: readonly Regiment[], to: ProvinceId): boolean => fight(game, attackers, defenders, to, undefined, lucky).won;

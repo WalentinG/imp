@@ -11,7 +11,7 @@ import { defence } from './defence.ts';
 import { byWorth, garrison, homeGuard, take } from './garrison.ts';
 import { landTarget } from './land.ts';
 import { menace } from './leader.ts';
-import { newest } from './muster.ts';
+import { newest } from './roster.ts';
 import { appeal } from './path.ts';
 import { preyOf, withoutShip } from './overseas.ts';
 import { affords, dip, homeOf, islander, minorsOf, neighboursOf, overland, pol, powersOf, regimentsOf, shelf, tec } from './parts.ts';

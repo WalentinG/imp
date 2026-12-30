@@ -39,12 +39,7 @@ test('Ъ16: открыт вид эпохи 3 — бот учит плавку и
   assert.ok(!('steel' in offers(2)));
 });
 
-test('Ъ63: без лошади бот нанимает королевскую артиллерию, с лошадью — конную, без бронзы — пехоту; осадную науку учит раньше конной', () => {
-  const base = withArmy(withScience(MAPS.border(1), US, 'horseArtillery', 'siegeEngineering'));
-  const { workers } = base.state.modules.industry as { workers: Record<string, { peasant: object }> };
-  const game = patch(base, 'industry', { workers: { ...workers, [US]: { ...workers[US], peasant: { ...workers[US]!.peasant, total: 6 } } } });
-  const hired = (goods: object): string | null => regiment(withStock(game, US, { grain: 200, lumber: 1, bronze: 3, cloth: 1, castIron: 0, horses: 0, ...goods }), US);
-  assert.deepEqual([hired({}), hired({ horses: 1 }), hired({ bronze: 0 })], ['royalArtillery', 'horseArtillery', 'bowmen']);
+test('Ъ63: осадную науку бот учит раньше конной; кого нанять, решает расчёт (Ъ78)', () => {
   const ready = withScience(MAPS.border(1), US, 'sawMill', 'landEnclosure', 'mineEngineering', 'ironMining', 'roadConstruction', 'copperTinMining', 'printingPress', 'cropRotation', 'animalHusbandry');
   const plan = projects(ready);
   assert.ok(plan.includes('siegeEngineering') && plan.indexOf('siegeEngineering') < plan.indexOf('horseArtillery'), plan.join(', '));

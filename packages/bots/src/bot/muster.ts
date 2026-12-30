@@ -1,12 +1,12 @@
 // Кого нанять и что построить: полк и корабль, не больше одного за ход, — и сколько чего на них держать.
 import type { Game, PowerId } from '@imp/rules';
-import { FOODS, LINE, REGIMENTS, REGIMENT_KINDS, SHIPS, SHIP_KINDS, type Arm, type Bundle, type Good, type RegimentKind, type ShipKind } from '@imp/rules/content';
+import { FOODS, REGIMENTS, SHIPS, SHIP_KINDS, type Bundle, type Good, type RegimentKind, type ShipKind } from '@imp/rules/content';
 import { portZone } from '@imp/rules/board';
 import { atWar } from '@imp/rules/modules/diplomacy';
 import type { Ship } from '@imp/rules/modules/navy';
 import { capitalOf } from '@imp/rules/modules/politics';
 import type { Lots } from '@imp/rules/modules/trade';
-import { regimentOpen, shipOpen } from '@imp/rules/modules/technology';
+import { shipOpen } from '@imp/rules/modules/technology';
 import type { Character } from '../character.ts';
 import { freighters } from './haul.ts';
 import { affords, dip, eatersOf, ind, islander, isMerchant, pol, powersOf, regimentsOf, rich, shelf, shipsOf, tec, workersOf } from './parts.ts';
@@ -14,23 +14,13 @@ import { sails } from './overseas.ts';
 import { RESERVE, seaward } from './science.ts';
 import type { Sign } from './stance.ts';
 import { foodRoom, young } from './growth.ts';
+import { wanted } from './roster.ts';
 import { foodIncome } from './works.ts';
 
 /** Крестьян, которых бот не отдаёт ни в полки, ни на корабли. */
 export const HANDS = 4;
 /** Столько рабочих хватает богатому, чтобы делать по полку за ход; остальные едоки полезнее в полках: еду за деньги не купить. */
 const CREW = 12;
-
-/** Новейший открытый вид рода: старше него уже не наймёшь (У24). */
-export const newest = (game: Game, power: PowerId, arm: Arm): RegimentKind | undefined => REGIMENT_KINDS.filter((kind) => REGIMENTS[kind].arm === arm && regimentOpen(tec(game), power, kind)).at(-1);
-
-/** Роды от лучшего к худшему по эпохам: кто берёт форт меньшим числом. Без огня форт не взять, поэтому пика и конница — на крайний случай. Ъ63: королевская артиллерия берёт форт не хуже конной и лошади не просит, но медленнее и дороже бронзой — поэтому сразу за ней. */
-const BEST: readonly RegimentKind[] = ['fieldArtillery', 'lightArtillery', 'guards', 'grenadiers', 'rifleInfantry', 'regulars', 'sharpshooters', 'skirmishers', 'horseArtillery', 'royalArtillery', 'musketeers', 'calivermen', 'arquebusiers', 'bowmen', 'halberdiers', 'pikemen'];
-/** Кого держава может нанять, от лучшего к худшему. */
-function choice(game: Game, power: PowerId): RegimentKind[] {
-  const open = LINE.map((arm) => newest(game, power, arm));
-  return BEST.filter((kind) => open.includes(kind));
-}
 
 /** Еды на складе осталось на столько ходов — пора отдавать лишних рабочих в полки. */
 const RATIONS = 5;
@@ -41,16 +31,16 @@ function surplus(game: Game, power: PowerId): boolean {
   return workersOf(game, power) > foodIncome(game, power) && FOODS.reduce((sum, food) => sum + own[food], 0) < RATIONS * eatersOf(game, power);
 }
 
-/** Лучший, на кого хватает склада и людей и кого прокормит земля. */
-export function regiment(game: Game, power: PowerId, signs: readonly Sign[] = []): RegimentKind | null {
+/** Самый нужный (Ъ78), на кого хватает склада и людей и кого прокормит земля. */
+export function regiment(game: Game, power: PowerId, signs: readonly Sign[] = [], order: () => readonly RegimentKind[] = () => wanted(game, power)): RegimentKind | null {
   const peasants = ind(game).workers[power]!.peasant.total;
   // Ъ54: столицу возьмут — тогда рабочие уже ни к чему.
-  if (signs.includes('capital') && peasants > 1) return choice(game, power).find((kind) => affords(game, power, REGIMENTS[kind].cost)) ?? null;
+  if (signs.includes('capital') && peasants > 1) return order().find((kind) => affords(game, power, REGIMENTS[kind].cost)) ?? null;
   const hungry = peasants > 0 && surplus(game, power);
   // Ъ57, Ъ69: пока держава мала, на двух рабочих — один полк, и лишнего сверх того нет: крестьянин и ткань нужнее труду.
   if (!hungry && !islander(game, power) && regimentsOf(game, power).length >= workersOf(game, power) / 2 && young(game, power)) return null;
   if (!hungry && (peasants <= HANDS || foodRoom(game, power) < 0 || (regimentsOf(game, power).length >= workersOf(game, power) && !(rich(game, power) && workersOf(game, power) > CREW)))) return null;
-  return choice(game, power).find((kind) => affords(game, power, REGIMENTS[kind].cost)) ?? null;
+  return order().find((kind) => affords(game, power, REGIMENTS[kind].cost)) ?? null;
 }
 
 /** Ъ54: сколько таких полков нанять разом. Обычно один; под угрозой столицы — на сколько хватит склада и крестьян, кроме последнего. */
@@ -63,12 +53,14 @@ export function squad(game: Game, power: PowerId, kind: RegimentKind, signs: rea
 }
 
 /** Сколько чего держать на следующий полк. Сталь — как только открыт вид, которому она нужна (Ъ16), если есть уголь; лошадь только покупают, поэтому рядом — полк без лошади. */
-export function regimentGoal(game: Game, power: PowerId): Lots {
+export function regimentGoal(game: Game, power: PowerId, order: readonly RegimentKind[] = wanted(game, power)): Lots {
   const own = shelf(game, power);
-  const real = choice(game, power).map((kind): Bundle => REGIMENTS[kind].cost).filter((cost) => !cost.steel || own.coal > 0 || own.steel >= cost.steel);
+  const real = order.map((kind): Bundle => REGIMENTS[kind].cost).filter((cost) => !cost.steel || own.coal > 0 || own.steel >= cost.steel);
   const foot = real.find((cost) => !cost.horses) ?? {};
   const mounted = real[0]?.horses && own.money > RESERVE ? real[0] : {};
-  return atLeast(foot, mounted);
+  // Ъ16: сталь — на первый вид, которому она нужна, даже если нужнее сейчас другой.
+  const { steel } = real.find((cost) => cost.steel) ?? {};
+  return atLeast(atLeast(foot, mounted), steel ? { steel } : {});
 }
 
 /** Цена `n` одинаковых. */
