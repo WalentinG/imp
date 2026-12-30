@@ -1,0 +1,22 @@
+/* Казарма, строка «Улучшение» (hireGrowthRow.ts): фигуры рода от старой к новой, между ними — чернильная стрелка. */
+.gr-row{padding-top:2px;border-top:1px solid #95693988}
+.gr-row h3{flex:none;margin:0;color:#153947;font:700 18px/1 var(--sc)}
+.gr-head{display:flex;align-items:center;gap:10px;height:24px}
+.gr-head p{display:flex;align-items:center;gap:7px;margin:0;color:var(--soft);font-size:16px;line-height:1}
+.gr-head p>span{display:flex;align-items:center;gap:2px}.gr-head p b{color:var(--ink);font-size:17px}
+.gr-head p .fig,.gr-head p .fig>.ico{width:25px;height:25px;margin:0;object-fit:contain}
+.gr-line{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:14px}
+.gr-step{position:relative;display:grid;align-self:start;grid-template-rows:42px auto;align-content:start;justify-items:center;gap:1px;padding:2px 0 3px!important;border-radius:4px!important;font-size:14px;line-height:1;text-align:center}
+.gr-step>.fig{width:100%;height:42px;object-fit:contain;filter:drop-shadow(0 3px 2px #3c220859)}
+.gr-step>b{color:#4b2f0c;font-weight:500}.gr-step.now>b{color:#153947;font-weight:800}
+.gr-step>small{color:var(--soft);font-size:13px;line-height:1}.gr-step>small .ico{width:15px;height:15px;margin:0 2px 0 0;vertical-align:-3px}
+.gr-step.shut>.fig{filter:grayscale(1) sepia(.35);opacity:.5}.gr-step.shut>b{color:#6b5228}
+.gr-step+.gr-step::before{content:"";position:absolute;left:-17px;top:20px;width:20px;height:12px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 12' fill='none' stroke='%236b3f15' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M1 6.6Q9 5 18 6M12.5 1.6Q15 5 18.4 6Q15 7.4 13 10.8'/%3E%3C/svg%3E") 50%/contain no-repeat}
+.gr-step:hover{background:#fff6ced9}
+/* Кого смотрят — чернильная черта под именем */
+.gr-step>b{border-bottom:2px solid transparent}.gr-step[aria-pressed=true]>b{border-color:#153947}
+.gr-heir{display:flex;align-items:center;gap:10px;min-height:52px}.gr-heir p{flex:1;margin:0;font-size:17px;line-height:1.1}.gr-heir .fig{width:54px;height:48px;object-fit:contain;filter:drop-shadow(0 3px 2px #3c220866)}
+.gr-nums{display:none}.is-ph .gr-nums{display:block;margin:3px 0 0;color:#153947;font-size:15px;font-weight:700;text-align:center;white-space:nowrap}
+.is-ph .gr-line{gap:10px}.is-ph .gr-step+.gr-step::before{left:-14px;width:17px}
+.is-ph .gr-step>b{font-size:13.5px}.is-ph .gr-step>small{font-size:12.5px}.is-ph .gr-step>small .ico{display:none}
+.is-ph .gr-head p{font-size:15px}.is-ph .gr-heir p{font-size:15px}

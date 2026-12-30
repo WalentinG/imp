@@ -8,10 +8,14 @@ import { HULLS, HULL_IDS, eraNow, eraOf, hullOf } from '../src/economyKinds.ts';
 import { withCount } from '../src/economyOrders.ts';
 import type { Scene } from '../src/economyParts.ts';
 import { costOf, lackOf, roomFor } from '../src/hireDeal.ts';
-import { SEA, SEA_EDGE, duel, edge, eraFor, kindIn } from '../src/hireDuels.ts';
+import { SEA, SEA_EDGE, TABLE, duel, eraFor, kindIn } from '../src/hireDuels.ts';
+import { growth } from '../src/hireGrowth.ts';
+import { deeds } from '../src/hireLore.ts';
 import { roster, type HireSection } from '../src/hireRoster.ts';
+import { SCENES } from '../src/loreScenes.ts';
 import { ARM_WHY, HULL_TEXT, UNIT_TEXT, WORKER_TEXT } from '../src/hireTexts.ts';
 import { begin, type Party } from '../src/party.ts';
+import { word } from '../src/words.ts';
 import { findWorld } from './world.ts';
 
 /** Партия, где у игрока известны науки `known`, а на складе всего по `stock`. */
@@ -40,19 +44,57 @@ test('Найм: таблица морских боёв совпадает с д�
   }
 });
 
-test('Найм: полк сравнивают с полками той же эпохи; кто силён, того другой боится; считается один раз', () => {
+test('Найм: «силён» и «слаб» — по таблице «Кто кого бьёт», в полках той же эпохи; кто силён, того другой боится', () => {
   assert.equal(eraFor('pikemen', 4), 1);
   assert.equal(eraFor('bowmen', 3), 3);
   assert.equal(eraFor('lancers', 1), 2);
   assert.equal(kindIn('lightArtillery', 1), undefined);
-  assert.equal(duel('guards', 4), duel('guards', 4));
+  for (const arm of LINE) assert.ok(!TABLE[arm].beats.some((foe) => TABLE[arm].fears.includes(foe)), arm);
+  // Главный круг: пики — конница — стрелки и пушки — пики.
+  assert.deepEqual(duel('halberdiers', 2).beats, ['lancers', 'harquebusiers', 'cossacks']);
+  assert.deepEqual(duel('lancers', 2).beats, ['musketeers', 'calivermen', 'royalArtillery', 'horseArtillery']);
+  assert.deepEqual(duel('royalArtillery', 2).beats, ['halberdiers', 'musketeers', 'horseArtillery']);
+  // Ополчение без ружья пик не бьёт.
+  assert.deepEqual([duel('levies', 1).beats, duel('pikemen', 1).fears], [[], ['arquebusiers', 'culverin']]);
   for (const kind of REGIMENT_KINDS) {
     const era = eraFor(kind, eraOf(kind));
     const { beats, fears } = duel(kind, era);
-    for (const foe of beats) assert.ok(-edge(foe, kind) > 0 || edge(kind, foe) > 0, `${kind} и ${foe}`);
     assert.ok(![...beats, ...fears].includes(kind));
-    // Прочие роды эпохи: у обычных полков ответы двух сторон зеркальны; тяжёлая пушка — своим счётом (Ч15).
-    if (REGIMENTS[kind].arm !== 'heavyArtillery') for (const foe of beats) if (REGIMENTS[foe].arm !== 'heavyArtillery') assert.ok(duel(foe, era).fears.includes(kind), `${foe} боится ${kind}`);
+    assert.ok(!beats.some((foe) => fears.includes(foe)), kind);
+    for (const foe of beats) assert.ok(duel(foe, era).fears.includes(kind), `${foe} боится ${kind}`);
+  }
+});
+
+test('Летопись: у каждого нанимаемого вида 3–5 коротких записей, каждая со своей зарисовкой, где он стоит', () => {
+  for (const kind of REGIMENT_KINDS) {
+    const all = deeds(kind, eraOf(kind) < 3);
+    assert.ok(all.length >= 3 && all.length <= 5, kind);
+    assert.equal(new Set(all.map(({ scene }) => scene)).size, all.length, kind);
+    for (const { title, text, scene } of all) {
+      const { ours, foes } = SCENES[scene];
+      const arm = REGIMENTS[kind].arm;
+      assert.ok(ours.some(([who]) => who === 'me' || who === arm), `${kind}: ${title}`);
+      assert.ok(foes.length > 0 && text.length <= 125, `${kind}: ${title}`);
+    }
+  }
+  // Стена пик — только у пехоты без ружья; стена форта не ослабляет только гренадеров и гвардию.
+  const has = (title: string) => REGIMENT_KINDS.filter((kind) => deeds(kind, eraOf(kind) < 3).some((one) => one.title === title));
+  assert.deepEqual(has('Стена пик'), ['pikemen', 'halberdiers']);
+  assert.deepEqual(has('Первыми на стену'), ['grenadiers', 'guards']);
+});
+
+test('Улучшение: цепочка — виды рода от старого к новому, цена без ткани, закрытый назван своей наукой', () => {
+  const [young, wise] = [party(), party(Object.keys(TECHS))];
+  for (const kind of REGIMENT_KINDS) {
+    const { steps, heir } = growth(kind, seenOf(young), young.me);
+    assert.deepEqual(steps.map(({ of }) => of), REGIMENT_KINDS.filter((k) => REGIMENTS[k].arm === REGIMENTS[kind].arm));
+    assert.equal(!!heir, steps.length === 1, kind);
+    for (const { of, cost, tech } of steps) {
+      const { cloth: _, ...rest } = REGIMENTS[of].cost as Record<string, number>;
+      assert.deepEqual(cost, rest, of);
+      assert.equal(tech, word('tech', Object.entries(TECHS).find(([, t]) => t.regiment === of)?.[0] ?? '') || null, of);
+    }
+    assert.ok(growth(kind, seenOf(wise), wise.me).steps.every(({ tech }) => !tech));
   }
 });
 
@@ -70,9 +112,6 @@ test('Найм: слова «равных нет», «всех слабее», �
       if (said) assert.equal(REGIMENTS[kind!].melee, Number(said), kind);
     });
   assert.equal(Math.max(...REGIMENT_KINDS.map((k) => REGIMENTS[k].melee)), REGIMENTS.carbineers.melee);
-  // Тяжёлая пушка сильна стоя и слаба в атаке; пехоту последней эпохи она не держит и в обороне.
-  assert.deepEqual(duel('siegeArtillery', 4).beats.filter((k) => /Infantry/.test(REGIMENTS[k].arm)), []);
-  assert.equal(duel('royalArtillery', 2).beats.length, LINE.length - 1);
   for (const [big, light] of [['fluyte', 'carrack'], ['indiaman', 'trader'], ['steamship', 'clipper']] as const) assert.ok(SHIPS[big].hull > SHIPS[light].hull && SHIPS[big].holds > SHIPS[light].holds, HULL_TEXT.bigTrader.why[0]);
 });
 

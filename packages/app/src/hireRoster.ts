@@ -9,6 +9,7 @@ import type { ArtGroup } from './economyArt.ts';
 import { GROUPS, eraNow, hullOf, regimentStats, shipStats, shut, type GroupName, type Hull, type Stats } from './economyKinds.ts';
 import { industry, type Line } from './economyOrders.ts';
 import { SEA, duel, eraFor } from './hireDuels.ts';
+import { growth, type Growth } from './hireGrowth.ts';
 import { ARM_TEXT, ARM_WHY, HULL_TEXT, UNIT_TEXT, WORKER_TEXT } from './hireTexts.ts';
 import { word } from './words.ts';
 
@@ -42,6 +43,8 @@ export interface Recruit extends Face {
   readonly up: Side;
   readonly down: Side;
   readonly pals: { readonly title: string; readonly ids: readonly string[]; readonly text: string };
+  /** Во что растёт; есть только у полков, у них же и летопись. */
+  readonly growth?: Growth;
 }
 
 const armFace = (of: RegimentKind): Face => ({ id: REGIMENTS[of].arm, art: 'regiments', of, name: word('arm', REGIMENTS[of].arm), kind: word('regiment', of), stats: regimentStats(of) });
@@ -65,6 +68,7 @@ function regiments(seen: Game, me: PowerId): Recruit[] {
       up: { title: 'Силён против', mood: 'good', faces: beats.map(armFace), signs: [], text: strong },
       down: { title: 'Слаб против', mood: 'bad', faces: fears.map(armFace), signs: [], text: weak },
       pals: { title: 'С кем', ids: pals, text },
+      growth: growth(kind, seen, me),
     };
   });
 }

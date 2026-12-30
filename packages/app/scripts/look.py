@@ -22,6 +22,16 @@ def tour(page, shot):
     press('.begin')
     page.wait_for_timeout(2500)
     shot('map')
+    # Казарма и летопись её рода.
+    press('.dock nav button:nth-child(2)')
+    press('.economy .sh-sign[aria-label^="Казарма"]')
+    page.wait_for_timeout(700)
+    shot('barracks')
+    press('.hr-lore')
+    page.wait_for_timeout(700)
+    shot('lore')
+    page.keyboard.press('Escape')
+    press('.economy .sh-back')
     # Что вышло поверх карты — снять один раз и закрыть своей кнопкой.
     over = {'end': ('.endturn', '.et-go'), 'gazette': ('.gazette', '.gz-go'), 'threat': ('.threat', '.lt-acts button'), 'offer': ('.offer', '.of-seal.no'), 'report': ('.report', '.sh-next button')}
     done = set()

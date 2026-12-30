@@ -154,3 +154,24 @@ button.hr-room{border-radius:6px!important}button.hr-room:hover{background:#ffe2
 .is-ph .hr-deal .hr-price{gap:1px 5px}
 .is-ph .hr-deal .tech{max-width:145px}
 .is-ph .hr-deal .step+b{min-width:31px}
+/* Казарма: слова рядом с кнопкой «Летопись»; соперники стоят справа во всю высоту строки, чтобы осталось место «Улучшению» */
+.hr-one .hr-lead{display:flex;align-items:center;gap:10px}
+.hr-lead>p{flex:1}
+.hr-one .hr-lore{position:relative;flex:none;min-height:32px;padding:1px 18px;font-size:18px}
+.hr-lore::before{content:"";position:absolute;inset:-6px 0}
+.is-pc .hr-one:has(.hr-lore){gap:3px}
+.is-pc .hr-one:has(.hr-lore) .hr-oval{height:172px}
+.is-pc .hr-one:has(.hr-lore) h1{font-size:25px}.is-pc .hr-one:has(.hr-lore) .hr-kind{margin-top:2px!important}.is-pc .hr-one:has(.hr-lore) .hr-nums{margin-top:1px!important}
+.is-pc .hr-one:has(.hr-lore) .hr-nums dt{font-size:17px}.is-pc .hr-one:has(.hr-lore) .hr-nums dd{font-size:20px}
+.is-pc .hr-one:has(.hr-lore) .hr-deal{padding:3px 0}.is-pc .hr-one:has(.hr-lore) .hr-deal .step{width:44px;height:44px}
+.is-pc .hr-one:has(.hr-lore) .hr-price>span{height:34px}
+.is-pc .hr-sides .hr-side{display:grid;grid-template-columns:1fr auto;column-gap:6px;align-content:center;min-height:54px;padding:2px 0 2px 50px}
+.is-pc .hr-sides .hr-side p,.is-pc .hr-one:has(.hr-lore) .hr-pals p{font-size:16px;line-height:1.08}
+.is-pc .hr-one:has(.hr-lore) .hr-pals{min-height:44px}.is-pc .hr-one:has(.hr-lore) .hr-pal .fig{height:42px}
+.is-pc .hr-sides .hr-side>div{display:contents}
+.is-pc .hr-sides .hr-side :is(h3,p){grid-column:1}.is-pc .hr-sides .hr-side p:only-child{grid-column:1/3}
+.is-pc .hr-side .hr-faces{grid-area:1/2/3/3;align-self:center}
+.hr-oval.shut>.fig{filter:grayscale(1) sepia(.3);opacity:.75}
+.is-ph .hr-sides .hr-side>div{flex-direction:column}
+/* На телефоне карточка листается: «Улучшение» стоит раньше «С кем», чтобы край его был виден сразу */
+.is-ph .hr-one:has(.hr-lore)>.hr-pals{order:1}
