@@ -129,8 +129,8 @@ export function markParts({ picked, chosen, hints, orders, barren = [], sent = [
   // Спит — фигура приглушена, но не прозрачна, как силуэт старого места.
   const dim = sleeping.map((at) => art.portrait(at, { grow: 1, glow: false })).map((p) => (p ? picture(p, 'app-nap', s).replace('<image', '<image filter="url(#app-nap)"') : '')).join('');
   const nap = dim && `<filter id="app-nap" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0.12"/><feComponentTransfer><feFuncR type="linear" slope="0.82" intercept="0.05"/><feFuncG type="linear" slope="0.82" intercept="0.05"/><feFuncB type="linear" slope="0.82" intercept="0.07"/></feComponentTransfer></filter>${dim}`;
-  // Куда можно: область и зона моря — по своей границе; клетки работы не обведены, квадрат только под курсором (`drawHover`).
-  const area = zones.filter((z) => !z.goal).map(({ cells }) => border(art.outline(cells), 'app-hints', s, 0.8, 0.05)).join('');
+  // Куда можно: зона моря — по своей границе. У войска области не обведены: их линии уже есть на карте, вторая двоится; под курсором горит вся область (`drawHover`); клетки работы не обведены, квадрат только под курсором (`drawHover`).
+  const area = chosen?.kind === 'army' ? '' : zones.filter((z) => !z.goal).map(({ cells }) => border(art.outline(cells), 'app-hints', s, 0.8, 0.05)).join('');
   const dark = hints.filter((h) => h.dark);
   const edge = dark.length ? border(art.outline(dark), 'app-dark', s, 0.8, 0.22) : '';
   const piers = hints.filter((h) => h.sign === 'port' && !(chosen && h.x === chosen.x && h.y === chosen.y)).map((h) => thing(PIER, h, 'app-pier'));

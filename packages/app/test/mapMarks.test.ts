@@ -92,6 +92,13 @@ test('Отзыв автора: приказ войску — стрела на �
   for (const more of [{ key: 'unit' }, { key: 'ships' }, { to: order.from }]) assert.ok(!drawn(more).includes('app-move'));
 });
 
+test('Отзыв автора: выбрано войско — области не обведены вторым контуром, под курсором область горит', () => {
+  const zones = [{ cells: [{ x: 3, y: 3 }] }];
+  assert.ok(!drawMarks({ ...none, chosen: { ...chosen, kind: 'army' }, zones }, 40, art).includes('app-hints'));
+  assert.ok(drawMarks({ ...none, chosen: { ...chosen, kind: 'fleet' }, zones }, 40, art).includes('app-hints'));
+  assert.ok(drawHover({ cell: { x: 3, y: 3 }, figure: null }, { hints: zones[0]!.cells, zones }, 40, art).includes('app-hover'));
+});
+
 test('Кто ждёт приказа, тот отмечен: подставка на каждого, чужих и отсутствующих нет', () => {
   assert.equal(drawWaiting([chosen, { ...chosen, x: 4 }], 40, art).match(/stroke-opacity="1"/g)?.length, 2);
   assert.equal(drawWaiting([chosen], 40, { ...art, foot: () => null }), '');
