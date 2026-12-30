@@ -84,8 +84,8 @@ test('Ъ38: previous и first лежат в пакете и живут сами:
     const dir = new URL(`../src/${folder}/`, import.meta.url);
     for (const file of readdirSync(dir)) {
       const specs = [...readFileSync(new URL(file, dir), 'utf8').matchAll(/from\s+'([^']+)'/g)].map(([, spec]) => spec!);
-      // Своя папка, правила и общий тип; previous, пока она та же версия, берёт first целиком.
-      const own = folder === 'previous' ? /^(\.\/[a-z]+\.ts|\.\.\/(type|first\/index)\.ts|@imp\/rules.*)$/ : /^(\.\/[a-z]+\.ts|\.\.\/(type|character)\.ts|@imp\/rules.*)$/;
+      // Своя папка, правила, общий тип и характеры.
+      const own = /^(\.\/[a-z]+\.ts|\.\.\/(type|character)\.ts|@imp\/rules.*)$/;
       assert.deepEqual(specs.filter((s) => !own.test(s)), [], `${folder}/${file}`);
     }
   }

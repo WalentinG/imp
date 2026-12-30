@@ -1,16 +1,17 @@
 // Что бот читает в партии: части состояния модулей и простые вопросы к ним. Имён стран здесь и во всём боте нет (Ъ8).
 import type { Game, PowerId } from '@imp/rules';
-import { borders, type Board, type ProvinceId } from '@imp/rules/board';
+import { borders, type Board, type CellId, type ProvinceId } from '@imp/rules/board';
 import { SHIPS, type Bundle, type Good } from '@imp/rules/content';
-import type { ArmyState, Regiment } from '@imp/rules/modules/army';
+import { attackCost, type ArmyState, type Regiment } from '@imp/rules/modules/army';
 import type { CiviliansState } from '@imp/rules/modules/civilians';
 import type { DiplomacyState } from '@imp/rules/modules/diplomacy';
 import { laborOf, type IndustryState } from '@imp/rules/modules/industry';
 import type { NavyState, Ship } from '@imp/rules/modules/navy';
-import { capitalOf, minorsLeft, playing, type PoliticsState } from '@imp/rules/modules/politics';
+import { capitalOf, minorsLeft, newWorld, playing, type PoliticsState } from '@imp/rules/modules/politics';
 import type { Shelf, StockState } from '@imp/rules/modules/stock';
 import type { TechnologyState } from '@imp/rules/modules/technology';
 import type { TradeState } from '@imp/rules/modules/trade';
+import { links, type Link } from '@imp/rules/modules/transport';
 
 export const arm = (game: Game): readonly Regiment[] => (game.state.modules.army as ArmyState).regiments;
 export const civ = (game: Game): CiviliansState => game.state.modules.civilians as CiviliansState;
@@ -58,8 +59,47 @@ export function overland(game: Game, power: PowerId): ReadonlySet<ProvinceId> {
   return reached;
 }
 
+/** Клетка в Новом Свете: стройка там дешевле (Й57). */
+export const inNewWorld = (game: Game, cell: CellId): boolean => newWorld(game.state.settings).has(game.board.cells[cell]!.province);
+
+/** Свои области за морем: взятые с кораблей. */
+export function outlands(game: Game, power: PowerId): ProvinceId[] {
+  const land = overland(game, power);
+  return provincesOf(game, power).filter((p) => !land.has(p));
+}
+
+/** Остров: ни до одной державы по суше не дойти, воевать с ними — только морем. */
+export function islander(game: Game, power: PowerId): boolean {
+  const land = overland(game, power);
+  return powersOf(game).every((p) => p === power || !land.has(homeOf(game, p)));
+}
+
+/** Связь своих клеток спрашивают за ход десятки раз, а земля, владельцы и науки при этом те же: один расчёт на державу. */
+const ties = new WeakMap<object, Map<PowerId, { politics: object; science: object; links: ReadonlyMap<CellId, Link> }>>();
+export function linksOf(game: Game, power: PowerId): ReadonlyMap<CellId, Link> {
+  const [land, politics, science] = [civ(game), pol(game), tec(game)];
+  const known = ties.get(land) ?? new Map();
+  ties.set(land, known);
+  const old = known.get(power);
+  if (old?.politics === politics && old.science === science) return old.links;
+  const fresh = links(game.board, politics, land, science, power);
+  known.set(power, { politics, science, links: fresh });
+  return fresh;
+}
+
+/** С такой казной деньги бот уже не копит, а тратит. */
+const RICH = 3000;
+export const rich = (game: Game, power: PowerId): boolean => shelf(game, power).money >= RICH;
+
 /** Хватает ли на складе на этот набор. */
 export const affords = (game: Game, power: PowerId, cost: Bundle): boolean => Object.entries(cost).every(([good, n]) => shelf(game, power)[good as Good] >= n!);
+
+/** Ч29: сколько первых из `ready` можно послать в атаку на эти деньги. */
+export function affordable(game: Game, power: PowerId, ready: readonly Regiment[], money: number): Regiment[] {
+  let n = ready.length;
+  while (n && attackCost(tec(game), power, ready.slice(0, n)) > money) n--;
+  return ready.slice(0, n);
+}
 
 /** Партия, какой её увидит следующее решение: без товаров и денег, которые уже потрачены, и без крестьян, ушедших в полк или на корабль. */
 export function spend(game: Game, power: PowerId, cost: Bundle, peasants = 0): Game {
