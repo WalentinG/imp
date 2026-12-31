@@ -69,7 +69,7 @@ test('Ъ159: бот не учит того, чем не воспользуетс
   assert.ok(TECH_IDS.filter((id) => useful(border, id)).length > 5);
 });
 
-test('Ъ160: одно место всегда за цепочкой плана, даже когда заявок хозяйства хватает на все', () => {
+test('Ъ160: одно место всегда за стратегией, даже когда заявок хозяйства хватает на все', () => {
   const chain = new Set(goalsOf('choker').flatMap(([id]) => path(id)));
   assert.ok(learns(islands, { doctrine: 'choker' }).some((id) => chain.has(id) && path('convoying').concat(path('navigation')).includes(id)));
 });

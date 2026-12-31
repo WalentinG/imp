@@ -8,7 +8,7 @@ import { KEEN, goalsOf, plainWorth } from './doctrine.ts';
 import { landed, settles } from './estates.ts';
 import { sails } from './overseas.ts';
 import { URGENT, path, requests } from './request.ts';
-import { dip, neighboursOf, pol, powersOf, provincesOf, rich, shelf, tec } from './parts.ts';
+import { dip, islander, neighboursOf, pol, powersOf, provincesOf, rich, shelf, tec } from './parts.ts';
 import { usefulFor } from './useful.ts';
 
 import { FLOOR, SCHOOLING, budget as share } from './purse.ts';
@@ -28,8 +28,8 @@ type Goal = readonly [TechId, number];
 const GROWTH = 2;
 /** Место на ход дороже денег: наука любой цены занимает его около десяти ходов (У5, У8). Столько долларов стоит место на всю науку. */
 const PLACE = 600;
-/** Насколько нужна сталь, когда открыт вид, которому она нужна (Ъ16); новое оружие врага (Ъ15); любимая наука характера (Ъ19); купец и земля за морем (Ъ48); трюмы богатому (Ъ49). */
-const WORTH = { steel: 12, foe: 8, favourite: 8, merchant: 40, estate: 10, luxury: 6, hulls: 10 } as const;
+/** Насколько нужна сталь, когда открыт вид, которому она нужна (Ъ16); новое оружие врага (Ъ15); любимая наука характера (Ъ19); купец и земля за морем (Ъ48); трюмы богатому (Ъ49); шлюп и галеон острову. */
+const WORTH = { steel: 12, foe: 8, favourite: 8, merchant: 40, estate: 10, luxury: 6, hulls: 10, fleet: 12 } as const;
 /** Ъ158: за столько ходов до своей войны бот берётся за военные науки всерьёз; до того они ждут, на войне — нужнее. */
 const EVE = 25;
 const ARMS = { calm: 0.6, eve: 1.3, war: 1.6 } as const;
@@ -63,6 +63,8 @@ function goals(game: Game, power: PowerId, character: Character): Wanted {
     ...goalsOf(character.doctrine ?? 'plain'),
     ...rivalry(game, power),
     ...character.techs.map((id) => [id, WORTH.favourite] as const),
+    // Острову до держав только морем: без боевых кораблей у него войны нет вовсе.
+    ...(islander(game, power) ? [['navigation', WORTH.fleet], ['convoying', WORTH.fleet]] as const : []),
     ...(steel ? [['crucibleProcess', WORTH.steel] as const] : []),
     ...(settles(game, character) ? [['merchantCompanies', WORTH.merchant] as const] : []),
     ...(landed(game, power) && sails(game, character) ? [['preciousStones', WORTH.estate], ['preciousMetals', WORTH.estate], ['apprenticeWorkers', WORTH.luxury]] as const : []),

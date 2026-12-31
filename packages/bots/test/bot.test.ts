@@ -131,7 +131,7 @@ test('приёмка 10б: есть полки эпохи 3, галеон или
     }
   }
   assert.ok(modern > 0, 'полки эпохи 3');
-  assert.ok([1, 3, 7].some((seed) => said(run('islands', bot, seed), 'navy/built').some((d) => ['galleon', 'frigate'].includes(d.kind))), 'галеон или фрегат'); // боты строят их редко: 31.12.2026 — в одной партии из восьми (7), и при прежнем голоде не чаще
+  assert.ok([1, 3, 5].some((seed) => said(run('islands', bot, seed), 'navy/built').some((d) => ['galleon', 'frigate'].includes(d.kind))), 'галеон или фрегат'); // боты строят их редко: 31.12.2026 — в двух партиях из восьми (5 и 8)
   assert.ok(battles > 0 && empty * 2 < battles, `без защитников ${empty} из ${battles}`);
   assert.ok(MAP_NAMES.some((map) => said(run(map), 'army/captured').length > 0));
 });
