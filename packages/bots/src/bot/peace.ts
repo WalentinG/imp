@@ -17,21 +17,22 @@ import { strengthOf } from './threat.ts';
 export const strikeOn = (game: Game, power: PowerId, enemy: string, army: readonly Regiment[], purse = shelf(game, power).money): boolean =>
   purse >= attackCost(tec(game), power, army.slice(0, WEAK)) && (!!campaign(game, power, [enemy], army) || !!landing(game, power, [enemy], army));
 
-/** Ъ80, Ъ109: блокада держит войну, только пока она идёт: флот запирает столицу этого врага, а пока не запер ничью — любого, кого может. */
-function chokes(game: Game, power: PowerId, enemy: string, choke: boolean): boolean {
+/** Ъ80, Ъ109: блокада держит войну, только пока она идёт: флот запирает столицу этого врага, а пока не запер ничью — любого, кого может. `mine` — флот свой: чужих заданий не видно (Ъ6), и чужая блокада не в счёт. */
+function chokes(game: Game, power: PowerId, enemy: string, choke: boolean, mine: boolean): boolean {
   if (!(conqueror(game, enemy) || (choke && powersOf(game).includes(enemy))) || !squeezes(game, power, enemy)) return false;
+  if (!mine) return true;
   const ports = shipsOf(game, power).flatMap((s) => (s.mission?.kind === 'blockade' ? [s.mission.port] : []));
   return !ports.length || ports.includes(capitalOf(pol(game), enemy));
 }
 
 /** Ъ102: армии почти нет, или удара по врагу нет и не предвидится: его нет и у войска, каким оно станет, когда вылечится, — война ни к чему. */
-export const pointless = (game: Game, power: PowerId, enemy: string, army: readonly Regiment[], choke = false, purse?: number): boolean =>
-  !chokes(game, power, enemy, choke) && (army.length < WEAK || !strikeOn(game, power, enemy, rested(game, army), purse));
+export const pointless = (game: Game, power: PowerId, enemy: string, army: readonly Regiment[], choke = false, purse?: number, mine = true): boolean =>
+  !chokes(game, power, enemy, choke, mine) && (army.length < WEAK || !strikeOn(game, power, enemy, rested(game, army), purse));
 
 /** Ы22: мириться вместе. С врагом бот мирится, только когда того же хотят все, кто с той и с другой стороны воюет как союзник: отдельный мир рвёт союз, а новый союз снова втягивает в те же войны (Ы34). Чужой казны не видно (Ъ6): у союзника считают одно войско. */
 function waits(game: Game, power: PowerId, enemy: string): boolean {
   const state = dip(game);
-  const tired = (p: PowerId, foe: string): boolean => pointless(game, p, foe, armyOf(game, p), false, p === power ? undefined : Infinity);
+  const tired = (p: PowerId, foe: string): boolean => pointless(game, p, foe, armyOf(game, p), false, p === power ? undefined : Infinity, p === power);
   // Вызов ещё без ответа: союзник вступит в войну в этот же ход.
   return (
     state.calls.some(({ victim, attacker }) => (victim === power && attacker === enemy) || (victim === enemy && attacker === power)) ||

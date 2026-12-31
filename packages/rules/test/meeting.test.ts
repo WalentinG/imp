@@ -1,6 +1,7 @@
 // Встречи, уклонение, исход боя и медали: правила Щ10, Щ22–Щ26, Щ33 свода «Флот». Часть 8б, пункт 4.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { seaZones } from '../src/board/index.ts';
 import { MEDALS } from '../src/content/index.ts';
 import type { Battle, Evaded, Lost, Medal } from '../src/modules/navy/api.ts';
 import { might, wantsBattle } from '../src/modules/navy/fleets.ts';
@@ -131,7 +132,7 @@ test('Щ26: урон прежних боёв хода остаётся; два �
   assert.deepEqual(battles(step(game).events).map((b) => b.found), turnOrder([F, H], 1).map((p) => p));
 });
 
-test('Щ33: проиграл тот, кто потерял большую долю корпусов; уцелевшие уходят домой, задание снято, победитель остаётся', () => {
+test('Щ33: проиграл тот, кто потерял большую долю корпусов; уцелевшие отходят в соседнюю зону на стоянку, победитель остаётся', () => {
   // Два шлюпа против галеона: силы близки, исход решают броски (Щ31).
   const winners = new Set<string>();
   for (let seed = 0; seed < 20; seed++) {
@@ -143,7 +144,11 @@ test('Щ33: проиграл тот, кто потерял большую дол
     for (const s of b!.ships) {
       const now = shipOf(game, s.id);
       if (s.after >= 100) assert.equal(now, undefined);
-      else assert.deepEqual([now!.at, now!.damage, now!.points], [s.owner === b!.winner ? 2 : undefined, s.after, s.owner === b!.winner ? MEDALS.won : MEDALS.lost]);
+      else {
+        assert.deepEqual([now!.damage, now!.points], [s.after, s.owner === b!.winner ? MEDALS.won : MEDALS.lost]);
+        if (s.owner === b!.winner) assert.equal(now!.at, 2);
+        else assert.deepEqual([seaZones(game.board).near[1]!.includes(now!.at!), now!.mission!.kind], [true, 'anchor']);
+      }
     }
   }
   assert.equal(winners.size, 2);
@@ -152,6 +157,28 @@ test('Щ33: проиграл тот, кто потерял большую дол
   assert.equal(battles(three.events)[0]!.winner, E);
   assert.equal(shipOf(three.game, 'france-galleon-1'), undefined);
   assert.deepEqual(shipOf(three.game, 'england-sloop-2')?.at, 2); // победитель остаётся
+});
+
+test('Щ33: побитый отходит туда, где нет врага, второй раз за ход не бьётся; шёл домой — в порт не вошёл', () => {
+  const near = seaZones(world().board).near[1]!;
+  assert.ok(near.length > 1, 'у зоны боя несколько соседей');
+  const beaten = (at: number) => galleons(F, 4, { at });
+  const hunters = (at: number) => galleons(E, 5, { mission: 'patrol', at });
+  /** Где стоят уцелевшие французы: все вместе и после единственного боя. */
+  const refugeOf = ({ game, events }: ReturnType<typeof step>): number | undefined => {
+    assert.deepEqual(battles(events).map((b) => [b.zone, b.winner]), [[2, E]]);
+    const places = [...new Set([1, 2, 3, 4].map((i) => shipOf(game, `france-galleon-${i}`)).filter((s) => s !== undefined).map((s) => s.at))];
+    assert.equal(places.length, 1, 'кто-то уцелел');
+    return places[0];
+  };
+  for (const guarded of near) {
+    const at = refugeOf(step(war(hunters(2), hunters(guarded), beaten(2))))!;
+    assert.ok(near.includes(at) && at !== guarded);
+  }
+  // Враг во всех соседних зонах: отходит всё равно, но в этот ход там не бьётся.
+  assert.ok(near.includes(refugeOf(step(war(hunters(2), ...near.map(hunters), beaten(2))))!));
+  const inbound = war(hunters(2), beaten(3));
+  assert.ok(near.includes(refugeOf(step(inbound, [sail(inbound, [1, 2, 3, 4].map((i) => `france-galleon-${i}`), 'home', F)]))!));
 });
 
 test('Щ10: за бой корабль получает очки, 5 победитель и 3 проигравший; каждые 15 очков — медаль', () => {

@@ -97,7 +97,7 @@ test('Щ46: флот проиграл или уклонился — высадк
   const six = hit(2, ...names(1, 6));
   const beaten = step(shore(knights(6), [STRONG]), [six]);
   assert.deepEqual([fates(beaten.events), died(beaten.events).length, dropped(beaten.events), homes(beaten.game)], [[[false, ['sunk', 'gone']]], 3, ['высадка сорвана'], [1, 1, 1]]);
-  assert.equal(shipOf(beaten.game, FLEET[1]!)!.at, undefined);
+  assert.ok(![undefined, 2].includes(shipOf(beaten.game, FLEET[1]!)!.at)); // Щ33: отошёл в соседнюю зону
   // Галеон медленнее каракк: они уходят целыми.
   const dodged = step(shore(knights(6), [{ owner: F, kind: 'galleon', at: 2, mission: 'patrol' }]), [six]);
   assert.deepEqual([said(dodged.events, 'navy/evaded').length, fates(dodged.events), died(dodged.events), homes(dodged.game).length], [1, [[false, ['gone', 'gone']]], [], 6]);

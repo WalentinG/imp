@@ -61,7 +61,7 @@ export const navy = defineModule<NavyState>({
       ],
     }),
 
-    // Щ18–Щ22: переходы и задания; Щ23–Щ33: встречи и бои; Щ34–Щ41: перехват; Щ42–Щ46: высадки; в конце идущие домой входят в порт.
+    // Щ18–Щ22: переходы и задания; Щ23–Щ33: встречи и бои; Щ34–Щ41: перехват; Щ42–Щ46: высадки; в конце идущие домой входят в порт, кроме побитых у входа (Щ33).
     naval: (all) => {
       // Ы32: корабли присоединённой державы исчезают до встреч, приказы им отпадают.
       const united = unitedIn(all.events);
@@ -70,7 +70,7 @@ export const navy = defineModule<NavyState>({
       const { ships, events, entering, left } = voyage(ctx);
       const fought = meetings(ctx, ships, new Set([...entering, ...left]));
       const caught = intercept(ctx, fought.ships, ships.filter((s) => s.at === undefined), fought.events);
-      return { state: { ships: arrive(caught.ships, entering) }, events: [...lost, ...events, ...fought.events, ...caught.events, ...landings(ctx.self.ships, ships, fought.ships, fought.events)] };
+      return { state: { ships: arrive(caught.ships, new Set([...entering].filter((id) => !fought.fled.has(id)))) }, events: [...lost, ...events, ...fought.events, ...caught.events, ...landings(ctx.self.ships, ships, fought.ships, fought.events)] };
     },
 
     production: (ctx) => {
