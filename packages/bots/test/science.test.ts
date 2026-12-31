@@ -16,7 +16,7 @@ const projects = (game: Game): string[] => {
 };
 
 test('Ъ15, Ъ158: у врага новый вид полка — та же наука идёт следующей; мирный сосед и дальний враг — не указ', () => {
-  const base = withScience(MAPS.border(1), US, 'landEnclosure', 'mineEngineering', 'ironMining', 'organisedRegiments');
+  const base = withScience(MAPS.border(1), US, 'landEnclosure', 'sawMill', 'cropRotation', 'mineEngineering', 'ironMining', 'copperTinMining', 'roadConstruction', 'printingPress', 'organisedRegiments');
   const learns = (foe: string, war: boolean): boolean => projects(patch(withScience(base, foe, 'improvedIronWeapons'), 'diplomacy', { wars: war ? [[foe, US]] : [] })).includes('improvedIronWeapons');
   assert.deepEqual([learns('france', true), learns('france', false), learns('sweden', true)], [true, false, false]);
 });

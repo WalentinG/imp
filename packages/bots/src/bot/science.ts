@@ -7,7 +7,7 @@ import type { Character } from '../character.ts';
 import { KEEN, goalsOf, plainWorth } from './doctrine.ts';
 import { landed, settles } from './estates.ts';
 import { sails } from './overseas.ts';
-import { path, requests } from './request.ts';
+import { URGENT, path, requests } from './request.ts';
 import { dip, neighboursOf, pol, powersOf, provincesOf, rich, shelf, tec } from './parts.ts';
 import { usefulFor } from './useful.ts';
 
@@ -42,17 +42,24 @@ function rivalry(game: Game, power: PowerId): Goal[] {
   return arms.filter((id) => eraOf(TECHS[id].regiment!) > ours(TECHS[id].regiment!)).map((id) => [id, WORTH.foe]);
 }
 
-/** Цели державы в этот ход и насколько каждая нужна: цепочка плана, заявка хозяйства, соседи, характер, земля за морем — и всё, чему найдётся дело. */
-function goals(game: Game, power: PowerId, character: Character): ReadonlyMap<TechId, number> {
+interface Wanted {
+  /** Все цели и насколько каждая нужна. */
+  readonly all: ReadonlyMap<TechId, number>;
+  /** Из них дело стратегии (Ъ160): цепочка плана, характер, враг, земля за морем; остальное — хозяйство и прочее, чему найдётся дело. */
+  readonly strategy: readonly TechId[];
+}
+
+/** Цели державы в этот ход. */
+function goals(game: Game, power: PowerId, character: Character): Wanted {
   const useful = usefulFor(game, power, character);
   const { known } = tec(game)[power]!;
   const { turn } = game.state;
   const fighting = powersOf(game).some((p) => p !== power && atWar(dip(game), power, p));
   const arms = fighting ? ARMS.war : turn >= character.since - EVE ? ARMS.eve : ARMS.calm;
   const steel = REGIMENT_KINDS.some((kind) => 'steel' in REGIMENTS[kind].cost && regimentOpen(tec(game), power, kind));
+  // Что ни плану, ни хозяйству не нужно, учит только богатый: прочим эти деньги нужнее на войну (Ъ159). Новый вид полка — дело плана и врага.
+  const rest = TECH_IDS.map((id) => [id, plainWorth(id)] as const).filter(([id, worth]) => useful(id) && (worth >= KEEN || (rich(game, power) && !TECHS[id].regiment)));
   const listed: Goal[] = [
-    // Что ни плану, ни хозяйству не нужно, учит только богатый: прочим эти деньги нужнее на войну (Ъ159). Новый вид полка — дело плана и врага.
-    ...TECH_IDS.map((id) => [id, plainWorth(id)] as const).filter(([id, worth]) => worth >= KEEN || (rich(game, power) && !TECHS[id].regiment)),
     ...goalsOf(character.doctrine ?? 'plain'),
     ...rivalry(game, power),
     ...character.techs.map((id) => [id, WORTH.favourite] as const),
@@ -60,14 +67,14 @@ function goals(game: Game, power: PowerId, character: Character): ReadonlyMap<Te
     ...(settles(game, character) ? [['merchantCompanies', WORTH.merchant] as const] : []),
     ...(landed(game, power) && sails(game, character) ? [['preciousStones', WORTH.estate], ['preciousMetals', WORTH.estate], ['apprenticeWorkers', WORTH.luxury]] as const : []),
     ...(rich(game, power) ? [['improvedSailDesign', WORTH.hulls], ['largeHulls', WORTH.hulls]] as const : []),
-  ].filter(([id]) => useful(id));
+  ].filter(([id]) => useful(id) && !known.includes(id));
   const best = new Map<TechId, number>();
   // Заявку хозяйство уже проверило само (Ъ117).
-  for (const [id, worth] of [...listed, ...requests(game, power)]) {
+  for (const [id, worth] of [...rest, ...listed, ...requests(game, power)]) {
     const now = TECHS[id].regiment ? worth * arms : worth;
     if (!known.includes(id) && now > (best.get(id) ?? 0)) best.set(id, now);
   }
-  return best;
+  return { all: best, strategy: listed.map(([id]) => id) };
 }
 
 /** Ъ157: польза каждого шага — сумма по целям, к которым он ведёт: сколько цель нужна на всё, что до неё осталось заплатить. */
@@ -93,20 +100,19 @@ export function study(game: Game, power: PowerId, character: Character, goal?: T
   // Й47, Й48: наук Нового Света на картах без него нет, а где он есть, часть ждёт находки: закрытую науку проверка не пустит и с нулём.
   const open = (id: TechId): boolean => validate(game, { power, order: 'research', plan: { [id]: 0 } }).ok;
   const wanted = goals(game, power, character);
-  const gain = gains(game, power, wanted);
+  const gain = gains(game, power, wanted.all);
   const own = goal ? path(goal) : [];
   const order = (ids: readonly TechId[]): TechId[] => [...ids].sort((a, b) => Number(own.includes(b)) - Number(own.includes(a)) || (gain.get(b) ?? 0) - (gain.get(a) ?? 0));
   const places = Math.max(0, placesOf(known) - begun.length);
   const free = order(TECH_IDS.filter((id) => (own.includes(id) || gain.has(id)) && !known.includes(id) && !(id in plan)));
-  // Ъ160: одно место всегда за цепочкой плана — за той её целью, что сейчас выгоднее всех.
-  const chain = goalsOf(character.doctrine ?? 'plain').flatMap(([id]) => (wanted.has(id) ? [id] : []));
-  const main = new Set(order(chain).slice(0, 1).flatMap(path));
+  // Ъ160: одно место всегда за стратегией — за той её целью, что сейчас выгоднее всех.
+  const main = new Set(order(wanted.strategy).slice(0, 1).flatMap(path));
   const fresh: TechId[] = [];
   const take = (ids: readonly TechId[], most: number): void => { for (const id of ids) if (most > 0 && fresh.length < places && !fresh.includes(id) && open(id)) { fresh.push(id); most--; } };
   take(free.filter((id) => own.includes(id)), places);
   if (!begun.some((id) => main.has(id))) take(free.filter((id) => main.has(id)), 1);
-  // Ъ117: два места — заявке хозяйства, пока она не пуста: без еды, железа и дорог нечем платить и плану.
-  const grown = new Set(requests(game, power).flatMap(([id]) => path(id)));
+  // Ъ117: до двух мест — еде, железу и дорогам, пока хозяйство их ждёт: без них нечем платить и плану. Рельсы и сталь к ним — по пользе, как все.
+  const grown = new Set(requests(game, power).filter(([, worth]) => worth >= URGENT).flatMap(([id]) => path(id)));
   take(free.filter((id) => grown.has(id)), GROWTH - [...begun, ...fresh].filter((id) => grown.has(id)).length);
   take(free, places);
   // Экран («Авто») потолка трат не ставит: чему не нашёл дела бот, найдёт человек.
