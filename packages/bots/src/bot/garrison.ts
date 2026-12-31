@@ -6,11 +6,12 @@ import { SHIPS, isRich } from '@imp/rules/content';
 import { knownDeposits } from '@imp/rules/modules/civilians';
 import { armyOf, fight, risks, wins } from './force.ts';
 import { worthOf } from './tactics.ts';
+import { atWar } from '@imp/rules/modules/diplomacy';
 import { berthsAt } from '@imp/rules/modules/navy';
 import { battleLimit } from '@imp/rules/modules/technology';
-import { civ, homeOf, nav, overland, pol, provincesOf, shipsOf, tec } from './parts.ts';
+import { civ, dip, homeOf, nav, overland, pol, provincesOf, shipsOf, tec } from './parts.ts';
 import { goodAt } from './prospect.ts';
-import { reach, strangers } from './threat.ts';
+import { closing, reach, strangers } from './threat.ts';
 
 export type Posts = ReadonlyMap<ProvinceId, readonly Regiment[]>;
 
@@ -63,7 +64,7 @@ export function garrison(game: Game, power: PowerId, foes: readonly PowerId[], a
 /** Ъ60: кто остаётся в столице, пока войско за морем: столько, чтобы не взял её десант ни одной чужой державы, сколько его ни влезло бы на её корабли. Не удержать и всеми — никто: сидя дома, войны не выиграть. */
 export function homeGuard(game: Game, power: PowerId, army: readonly Regiment[]): readonly Regiment[] {
   const home = homeOf(game, power);
-  const raids = strangers(game, power).map((foe) => armyOf(game, foe).slice(0, shipsOf(game, foe).reduce((sum, s) => sum + SHIPS[s.kind].holds, 0))).filter((raid) => raid.length);
+  const raids = strangers(game, power).filter((foe) => atWar(dip(game), power, foe) || closing(game, foe, home)).map((foe) => armyOf(game, foe).slice(0, shipsOf(game, foe).reduce((sum, s) => sum + SHIPS[s.kind].holds, 0))).filter((raid) => raid.length);
   const ready = [...army].sort((a, b) => Number(b.province === home) - Number(a.province === home));
   let n = 0;
   while (n < ready.length && raids.some((raid) => wins(game, raid, ready.slice(0, n), home))) n++;

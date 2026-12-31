@@ -61,14 +61,15 @@ test('Ъ62: рывок — не хватает трети нужных обла�
   assert.equal(pay(strong(vast(need - 1), 9)), 0);
 });
 
-test('Ъ60: остров, уходя в десант, держит столицу от самого большого чужого десанта', () => {
+test('Ъ60: остров, уходя в десант, держит столицу от самого большого десанта того, с кем воюет; с кем мир — не в счёт', () => {
   const isle = MAPS.islands(1);
   const [me, foe] = ['france', 'sweden'];
   const home = homeOf(isle, me);
-  const scene = (ours: number, theirs: number): Game => withArmy(isle, troops(me, home, ours), troops(foe, homeOf(isle, foe), theirs));
-  const guard = (ours: number, theirs: number): number => homeGuard(scene(ours, theirs), me, troops(me, home, ours)).length;
+  const scene = (ours: number, theirs: number, wars: [string, string][]): Game => patch(withArmy(isle, troops(me, home, ours), troops(foe, homeOf(isle, foe), theirs)), 'diplomacy', { wars });
+  const guard = (ours: number, theirs: number, wars: [string, string][] = [[me, foe]]): number => homeGuard(scene(ours, theirs, wars), me, troops(me, home, ours)).length;
   assert.equal(guard(9, 0), 0);
   assert.ok(guard(9, 6) > 0 && guard(9, 6) < 9);
+  assert.equal(guard(9, 6, []), 0);
   // Кораблей у врага на шестерых: больше шести полков угрозы не прибавляют.
   assert.equal(guard(9, 12), guard(9, 6));
 });

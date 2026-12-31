@@ -155,7 +155,10 @@ export function warfare(game: Game, power: PowerId, left: Game | null, character
 
   const known = preyOf(game, power, character);
   const spared = spares(game);
-  const prey = { ...known, shut: (to: ProvinceId): boolean => known.shut(to) || spared(to) };
+  const own = { ...known, shut: (to: ProvinceId): boolean => known.shut(to) || spared(to) };
+  // Ъ100: пока у врага есть куда высадиться, ни племён, ни ничьей земли не берут: иначе войско и флот каждый ход зовут то туда, то сюда.
+  const busyAtSea = enemies.length > 0 && !fronted(game, power, enemies) && landing(game, power, enemies, army, undefined, own.shut) !== null;
+  const prey = busyAtSea ? { tribes: [], shut: (to: ProvinceId): boolean => own.shut(to) || pol(game).owners[to] === undefined } : own;
   const { posts, land, strike, sorties, ships, calm, idle } = (fronted(game, power, rivals) ? front : quiet)(game, power, rivals, enemies, army, prey, character, chest);
   const guard = !islander(game, power) ? [] : homeGuard(game, power, strike);
   const sea = seaOrders(ships.reduce(withoutShip, game), power, rivals, enemies, strike.filter((r) => !guard.includes(r)), land.length > 0, prey, chest - attackCost(tec(game), power, army.filter((r) => land.some((o) => o.order === 'attack' && (o.regiments as string[]).includes(r.id)))));

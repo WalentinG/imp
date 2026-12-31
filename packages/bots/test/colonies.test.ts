@@ -27,9 +27,12 @@ const turns: Game[] = [];
 /** Кто хоть раз держал область за морем. */
 const raiders = new Set<PowerId>();
 let early: Game | undefined;
+/** Пока воюющий флот сам не открыл чужих берегов. */
+let fresh: Game | undefined;
 /** На этой карте у племени одни столица и твердыня, обычных областей нет, поэтому гарнизоны убавлены: проверяем решения бота, а не силу племён.
  * Три партии по 200 ходов на все тесты: шесть ботов «по стране» на карте с Новым Светом. С Ъ55 победа часто раньше, чем первая колония, поэтому партия не одна. */
 const parties = [5, 8, 11].map((seed) => play(thin(newWorld(seed), 2), (power) => (game, p) => bot(game, p, cast[power]), 200, (events, before) => {
+  if (before.state.turn === 10) fresh ??= before;
   if (before.state.turn === 40) early ??= before;
   if (before.state.turn % 10 === 0) turns.push(before);
   for (const p of SIX) if (landed(before, p)) raiders.add(p);
@@ -59,7 +62,7 @@ test('Ъ41: кому нужен Новый Свет, тот открывает �
 
 test('Ъ41: кто Новый Свет не ищет, не принимает закрытую землю за ничью и десант туда не шлёт', () => {
   for (const p of ['england', 'france', 'sweden']) {
-    const seen = seenBy(early!, p);
+    const seen = seenBy(fresh!, p);
     const { shut } = preyOf(seen, p, cast[p]!);
     const dark = [...seen.board.provinces].filter(([, { cells }]) => cells.every((c) => hidden(seen, p).has(c))).map(([id]) => id);
     assert.ok(dark.length > 0, p);
