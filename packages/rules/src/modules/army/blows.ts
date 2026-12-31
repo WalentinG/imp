@@ -89,12 +89,15 @@ function aim(p: Piece, s: Scene): Piece | null {
     const reach = line.length ? line : all;
     // Ч49: сперва по орудиям, которые сами ведут огонь, потом по строю; пушки форта делят цели — каждая берёт следующую.
     const loud = reach.filter((e) => e.artillery && fireOf(e, s, s.enemies) > 0);
-    const order = [...loud, ...reach.filter((e) => !loud.includes(e))];
+    // В поле — и по молчащим орудиям: кто достаёт дальше, бьёт первым.
+    const mute = s.fort ? [] : reach.filter((e) => e.artillery && !loud.includes(e));
+    const order = [...loud, ...mute, ...reach.filter((e) => !loud.includes(e) && !mute.includes(e))];
     const turn = p.place < 0 ? s.guns.filter(alive).indexOf(p) : 0;
     return order.map((_, i) => order[(turn + i) % order.length]!).find(s.open) ?? null;
   }
   const live = s.enemies.filter((e) => s.open(e) && !dash(e));
-  const screened = s.enemies.some((e) => alive(e) && !e.rear);
+  // Заслон в броске (Ч35) тыл не прикрывает.
+  const screened = s.enemies.some((e) => alive(e) && !e.rear && !dash(e));
   // Ч10: издали из-за стены стрелки бьют только по тем, у кого есть огонь. Ч49: тыл за живым заслоном ружьём не достать.
   const far = (e: Piece): boolean => !p.attacker && s.cover && s.distance > FAR.picky && e.fire === 0;
   const seen = live.filter((e) => !far(e) && !(screened && e.rear && e.place >= 0));
