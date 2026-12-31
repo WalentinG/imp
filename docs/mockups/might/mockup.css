@@ -1,0 +1,49 @@
+/* Макет «Сила держав»: поверх каркаса «Стран». Префикс mt-; в игру не подключён. */
+.is-pc .countries.mt .sh-roll{display:block}
+.is-pc .countries.mt .sh-main{left:220px;width:1000px;bottom:10%}
+.is-pc .countries.mt .sh-sign{width:16.66%;gap:3px}.is-pc .countries.mt .sh-sign::after{font-size:15px}.is-pc .countries.mt .sh-sign>*{width:32px;height:32px}
+.is-pc .countries.mt .sh-sheet{margin-top:10px}
+.is-pc .countries.mt .sh-stage::after{content:none}
+
+/* Свитки: знак показателя и место своей державы */
+.mt-roll{display:flex;flex-direction:column;justify-content:space-around;width:100%;height:100%;padding:10px 0}
+.mt-pick{display:grid;justify-items:center;gap:0;width:100%;padding:4px 0 6px;border:0;background:none;color:#3b2408;font:700 22px/1 Alegreya,serif;cursor:pointer}
+.mt-pick .ico{width:66px;height:66px;margin:0;filter:drop-shadow(0 2px 2px #3c1e0055)}
+.mt-pick:not(.on){opacity:.88}.mt-pick:not(.on) .ico{filter:saturate(.75)}
+.mt-pick.on{background:linear-gradient(90deg,transparent,#ffd86e99 30% 70%,transparent);box-shadow:inset 0 2px 0 -1px #8a5a16,inset 0 -2px 0 -1px #8a5a16}
+.mt-pick.top b{color:#7a1f12}
+
+/* Лист: роспись столбцами в красках держав */
+.mt-sheet{display:flex;flex-direction:column;height:100%;padding:22px 44px 26px;color:#2e1c08;font-family:Alegreya,serif}
+.mt-sheet h2{margin:0;font:700 34px/1 'Alegreya SC',Alegreya,serif;text-align:center;letter-spacing:1px}
+.mt-sheet h2+p{margin:6px 0 0;color:#6f5a3a;font-size:18px;font-style:italic;text-align:center}
+.mt-rule{height:10px;margin:8px auto 0;width:300px;background:linear-gradient(90deg,transparent,#5a3a12 20% 80%,transparent) 50% 50%/100% 1.5px no-repeat}
+.mt-cols{flex:1;min-height:0;display:grid;grid-template-columns:repeat(6,1fr);gap:0 10px;margin-top:10px}
+.mt-col{display:grid;grid-template-rows:1fr auto;min-height:0;padding:6px 6px 8px;border-radius:4px}
+.mt-col.me{background:linear-gradient(#ffd86e00,#ffd86e59 45%)}
+.mt-bar{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;min-height:0;border-bottom:2px solid #3b2408}
+.mt-bar b{font-size:30px;line-height:1.1}
+.mt-bar i{display:block;width:78px;border:1.5px solid #3b2408;border-bottom:0;border-radius:3px 3px 0 0;background-image:linear-gradient(90deg,#fff5,#fff0 40%,#0002);box-shadow:inset 0 0 16px #0003;mix-blend-mode:multiply;opacity:.9}
+.mt-foot{display:grid;justify-items:center;gap:3px;padding-top:10px}
+.mt-foot .flag{width:60px;height:40px;box-shadow:0 0 0 1px #3b2408,0 2px 4px #32190066}
+.mt-foot span{font-size:20px;font-weight:700;line-height:1.1}
+.mt-more{display:flex;align-items:center;gap:3px;height:30px;color:#5a4424;font-size:19px;font-weight:700}
+.mt-more .ico{width:30px;height:30px;margin:0}
+
+/* Телефон: знаки строкой, державы строками */
+.is-ph .mt-sheet{padding:2px 0 6px;height:auto}
+.mt-signs{display:flex;justify-content:space-between;margin:0 0 10px}
+.is-ph .mt-pick{width:38px;height:38px;padding:0;border-radius:50%;place-items:center;background:radial-gradient(circle at 40% 32%,#fff6d8,#e9c983);box-shadow:inset 0 0 0 2px #8a5a16,0 2px 4px #3c1e0066;opacity:1}
+.is-ph .mt-pick .ico{width:30px;height:30px}.is-ph .mt-pick b{display:none}
+.is-ph .mt-pick:not(.on){filter:saturate(.45);opacity:.85}
+.is-ph .mt-pick.on{box-shadow:inset 0 0 0 3px #7a1f12,0 0 0 2px #fff0bd,0 2px 5px #3c1e0080}
+.is-ph .mt-sheet h2{font-size:27px}.is-ph .mt-sheet h2+p{font-size:16px;margin-top:3px}
+.mt-rows{display:grid;gap:4px;margin:12px 0 0;padding:0;list-style:none}
+.mt-rows li{display:grid;grid-template-columns:48px 104px minmax(0,1fr) 50px;align-items:center;gap:8px;min-height:58px;padding:0 6px;border-radius:5px}
+.mt-rows li.me{background:#ffd86e59}
+.mt-rows .flag{width:48px;height:32px;box-shadow:0 0 0 1px #3b2408,0 2px 4px #32190066}
+.mt-rows .mt-name{font-size:19px;font-weight:700;line-height:1}
+.mt-rows .mt-more{height:24px;font-size:16px}.mt-rows .mt-more .ico{width:24px;height:24px}
+.mt-line{height:20px;border-left:2px solid #3b2408}
+.mt-line i{display:block;height:100%;border:1.5px solid #3b2408;border-left:0;border-radius:0 3px 3px 0;background-image:linear-gradient(#fff5,#fff0 40%,#0002);mix-blend-mode:multiply;opacity:.9}
+.mt-rows b{font-size:24px;text-align:right}
