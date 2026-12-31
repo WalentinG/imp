@@ -12,6 +12,8 @@ import { FOES, flips, idleWar, leadOf, onLand, stalled, type Foe, type Lead } fr
 export const MARKS = [30, 60, 100, 150, 200] as const;
 export const LEADS = [60, 100] as const;
 export const MINORS = [100, 150, 200] as const;
+/** События моря, которые считает мерка. */
+export const SEA = ['navy/battle', 'navy/caught', 'navy/raided', 'navy/landing'] as const;
 export const FIELDS = ['regiments', 'workers', 'known', 'merchants', 'warships', 'held', 'money', 'food', 'eaters', 'starved', 'roads', 'rails'] as const;
 /** Числа одной державы в начале хода; `starved` — умерло от голода с начала партии. */
 export type Mark = Record<(typeof FIELDS)[number], number>;
@@ -36,6 +38,8 @@ export interface Line {
   /** Малых стран живо: по ходам и в конце (`end`). */
   readonly minors: Readonly<Record<string, number>>;
   readonly lead: Readonly<Record<number, Lead>>;
+  /** Море за партию: бои флотов, пойманные грузы, обстрелы у порта, состоявшиеся высадки. В записях до 31.12.2026 поля нет. */
+  readonly sea?: Readonly<Record<(typeof SEA)[number], number>>;
 }
 
 function markOf(game: Game, power: PowerId, starved: number): Mark {
@@ -58,6 +62,7 @@ export function resist(world: World, bot: Bot, turns: number): Line {
   const [minors, lead]: [Record<string, number>, Record<number, Lead>] = [{}, {}];
   const starved = new Map(powers.map((p) => [p, 0]));
   const [most, taken]: [number[], number[]] = [[], []];
+  const sea = Object.fromEntries(SEA.map((type) => [type, 0])) as Record<(typeof SEA)[number], number>;
   let four: number | null = null;
   let three: number | null = null;
   const watch = (events: readonly GameEvent[], before: Game): void => {
@@ -77,10 +82,11 @@ export function resist(world: World, bot: Bot, turns: number): Line {
     for (const { type, data } of events) {
       const d = data as { power?: PowerId; province?: number; reason?: string; died?: number };
       if (type === 'politics/captured') taken.push(d.province!);
+      if (type in sea && (type !== 'navy/landing' || (data as { landed?: boolean }).landed)) sea[type as (typeof SEA)[number]]++;
       const dead = type === 'army/died' && d.reason === 'голод' ? 1 : type === 'industry/fed' ? (d.died ?? 0) : 0;
       if (dead && starved.has(d.power!)) starved.set(d.power!, starved.get(d.power!)! + dead);
     }
   };
   const { game, winner, turns: played } = play(start, (power) => (g, p) => bot(g, p, cast[power]), turns, watch);
-  return { world: world.report.world, winner, turns: played, need: provincesToWin(game.board, game.state.settings), marks, war, stall: stalled(most), flips: flips(taken), four, three, minors: { ...minors, end: minorsOf(game).length }, lead };
+  return { world: world.report.world, winner, turns: played, need: provincesToWin(game.board, game.state.settings), marks, war, stall: stalled(most), flips: flips(taken), four, three, minors: { ...minors, end: minorsOf(game).length }, lead, sea };
 }

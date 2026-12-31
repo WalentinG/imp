@@ -1,13 +1,14 @@
 // Итог мерки «сопротивление» двумя таблицами Markdown: числа держав по ходам и война, победа, эндшпиль, лидер.
 import { table } from '../report.ts';
 import { FLIPS, FOES, STALL, mean, median } from './count.ts';
-import { FIELDS, LEADS, MARKS, MINORS, type Line } from './game.ts';
+import { FIELDS, LEADS, MARKS, MINORS, SEA, type Line } from './game.ts';
 
 const num = (n: number, digits = 1): string => (Number.isNaN(n) ? '—' : n.toFixed(digits).replace(/[.,]0+$/, '').replace('.', ','));
 const pct = (a: number, b: number): string => (b ? `${Math.round((100 * a) / b)}%` : '—');
 const some = <T>(list: readonly (T | null | undefined)[]): T[] => list.filter((x): x is T => x != null);
 
 const HEAD = ['К ходу', 'Партий; держав', 'Полков', 'Рабочих', 'Наук', 'Купцов', 'Боевых кораблей', 'Областей', 'Казна', 'Приход еды', 'Едоков', 'Умерло от голода', 'Дорог', 'Железных дорог'];
+const SEAS = { 'navy/battle': 'Морских боёв', 'navy/caught': 'Пойманных грузов', 'navy/raided': 'Обстрелов у порта', 'navy/landing': 'Состоявшихся высадок' } as const;
 const WAR = { any: 'Ходов войны без единой атаки', powers: 'Ходов войны с державами без атаки на державу', minors: 'Ходов войны с малыми странами без атаки на малую' } as const;
 
 export function resistReport(all: readonly Line[]): string {
@@ -21,6 +22,7 @@ export function resistReport(all: readonly Line[]): string {
   });
   const rest: [string, string][] = [
     ...(['any', ...FOES] as const).map((key): [string, string] => [WAR[key], `${pct(sum((l) => l.war[key].idle), sum((l) => l.war[key].turns))} (${sum((l) => l.war[key].idle)} из ${sum((l) => l.war[key].turns)})`]),
+    ...SEA.map((type): [string, string] => [`${SEAS[type]} на партию`, num(mean(some(all.map((l) => l.sea?.[type]))))]),
     ['Партий с победой', `${won.length} из ${all.length}`],
     ['Ход победы, медиана', num(median(won.map((l) => l.turns)))],
     [`Ходов, когда лидер стоит без прироста дольше ${STALL} ходов, на партию`, num(mean(all.map((l) => l.stall)))],
