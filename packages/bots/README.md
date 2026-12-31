@@ -21,6 +21,7 @@ npm run tournament:fair -- --sample real --worlds 1-100 --turns 250 --save /tmp/
 node tournament/colonies.ts --games 1-12   # из packages/bots: шесть ботов на карте с Новым Светом — колонии, купленные клетки, области племён, отказы
 node tournament/battles.ts --worlds 1-24   # из packages/bots: как бот воюет в настоящей партии — составы армий в атаках, конница не по делу, разбитых на взятый форт; --bot previous — прежним
 node tournament/battles.ts --versus --worlds 1-12 --save /tmp/v.jsonl   # трое новых против троих прежних на тех же мирах, четыре раздачи на мир
+node tournament/resist.ts --worlds 1-9 --save /tmp/r.jsonl   # из packages/bots: мерка «сопротивление», по ней принимают работу над ботами — рост к ходам 30–200, дороги, ходы войны без атаки, победа, эндшпиль, лидер; --bot previous — прежним
 ```
 
 Боты Нового Света, часть 9д свода «Новый Свет»:
