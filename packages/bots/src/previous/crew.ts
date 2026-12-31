@@ -1,7 +1,7 @@
 // Вторые строитель и инженер (Ъ46): за морем поднимают клетки, ведут дороги от портов, ставят порты и форты — и на купленной земле, и на захваченной.
 import type { Game, Order, PowerId } from '@imp/rules';
 import type { CellId } from '@imp/rules/board';
-import { FOODS, RICHES, UNIT_COST, isRich, levelWork, portWork, type Good, type UnitKind } from '@imp/rules/content';
+import { FOODS, LEVEL_WORK, PORT_WORK, RICHES, UNIT_COST, isRich, type Good, type UnitKind } from '@imp/rules/content';
 import { levelOf, lotOf, unitAt, type Unit } from '@imp/rules/modules/civilians';
 import { cellsOf } from '@imp/rules/modules/politics';
 import { levelCap } from '@imp/rules/modules/technology';
@@ -9,7 +9,7 @@ import { PURSE, abroad, estatesOf, hosts, idle, spot, type Estate } from './esta
 import { fortify } from './forts.ts';
 import { RAW } from './haul.ts';
 import { hidden } from './overseas.ts';
-import { civ, inNewWorld, linksOf, outlands, pol, shelf, spend, tec } from './parts.ts';
+import { civ, linksOf, outlands, pol, shelf, spend, tec } from './parts.ts';
 import { portFits } from './port.ts';
 import { goodAt } from './prospect.ts';
 import { lay, section } from './routes.ts';
@@ -37,7 +37,7 @@ function raise(game: Game, power: PowerId, unit: Unit, own: readonly Estate[]): 
     .sort((a, b) => Number(isRich(b.good)) - Number(isRich(a.good)) || a.level - b.level || worth(b.good) - worth(a.good) || CARGO.indexOf(a.good) - CARGO.indexOf(b.good) || a.cell - b.cell)[0];
   if (!wish) return [];
   if (wish.cell !== unit.cell) return [{ power, order: 'move', unit: unit.id, ...spot(game, wish.cell) }];
-  return spares(game, power, null, levelWork(wish.level + 1, inNewWorld(game, wish.cell))!.cost) ? [{ power, order: 'improve', unit: unit.id }] : [];
+  return spares(game, power, null, LEVEL_WORK[wish.level + 1]!.cost) ? [{ power, order: 'improve', unit: unit.id }] : [];
 }
 
 /** Порт, когда дорогу вести неоткуда: у моря, где рядом больше нужных клеток — он сам возит всё, что вокруг. */
@@ -48,7 +48,7 @@ function harbour(game: Game, power: PowerId, unit: Unit, area: ReadonlySet<CellI
     .sort((a, b) => gain(b) - gain(a) || a - b)[0];
   if (site === undefined || civ(game).works.some((w) => w.cell === site && w.kind !== 'survey')) return [];
   if (site !== unit.cell) return [{ power, order: 'move', unit: unit.id, ...spot(game, site) }];
-  return spares(game, power, null, portWork(inNewWorld(game, site)).cost) ? [{ power, order: 'port', unit: unit.id }] : [];
+  return spares(game, power, null, PORT_WORK.cost) ? [{ power, order: 'port', unit: unit.id }] : [];
 }
 
 /** Инженер связывает с портом клетки без пути: сперва те, где богатства. */

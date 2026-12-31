@@ -1,12 +1,12 @@
 // Гражданские: строитель поднимает клетки, инженер ведёт дороги.
 import type { Game, Order, PowerId } from '@imp/rules';
-import { FOODS, FORT_WORK, LEVEL_WORK, levelWork, portWork, roadWork, roadWorkIn, type Bundle, type Good } from '@imp/rules/content';
+import { FOODS, FORT_WORK, LEVEL_WORK, PORT_WORK, roadWork, type Bundle, type Good } from '@imp/rules/content';
 import { fortOf, levelOf, unitAt, yieldOf, type Unit } from '@imp/rules/modules/civilians';
 import { capitalOf, cellsOf } from '@imp/rules/modules/politics';
 import { levelCap, recipeOpen } from '@imp/rules/modules/technology';
 import { homeGrain } from '@imp/rules/modules/transport';
 import { fortify } from './forts.ts';
-import { affords, civ, inNewWorld, islander, linksOf, pol, shelf, spend, tec } from './parts.ts';
+import { affords, civ, islander, linksOf, pol, shelf, spend, tec } from './parts.ts';
 import { foodAfloat } from './haul.ts';
 import { young } from './growth.ts';
 import { homePort } from './port.ts';
@@ -135,8 +135,7 @@ export function worksCost(game: Game, orders: readonly Order[]): Bundle {
     const at = civ(game).units.find((u) => u.id === unit)?.cell;
     if (at === undefined) continue;
     const cell = order === 'improve' && x !== undefined ? cells.find((c) => c.x === x && c.y === y)!.id : at;
-    const afar = inNewWorld(game, cell);
-    const spec = order === 'improve' ? levelWork(levelOf(civ(game), cell) + 1, afar) : order === 'fort' ? FORT_WORK[fortOf(civ(game), cell) + 1] : order === 'port' ? portWork(afar) : order === 'road' ? roadWorkIn(cells[cell]!.code, cells.find((c) => c.x === x && c.y === y)!.code, afar) : undefined;
+    const spec = order === 'improve' ? LEVEL_WORK[levelOf(civ(game), cell) + 1] : order === 'fort' ? FORT_WORK[fortOf(civ(game), cell) + 1] : order === 'port' ? PORT_WORK : order === 'road' ? roadWork(cells[cell]!.code, cells.find((c) => c.x === x && c.y === y)!.code) : undefined;
     for (const [good, n] of Object.entries(spec?.cost ?? {})) total[good] = (total[good] ?? 0) + n!;
   }
   return total;

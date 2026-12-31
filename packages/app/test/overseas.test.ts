@@ -73,12 +73,12 @@ test('Новый Свет: купец покупает клетку с карт�
   assert.equal(civilians(seenOf(party)).lots[farm.id], ME);
   assert.deepEqual(told(party, /^Куплена земля за 500$/)?.cell, { x: farm.x, y: farm.y });
   assert.match(card(party, farm), /землю купила держава: Португалия/);
-  // Й57: за морем первый уровень — из одних досок; то же в ценах панели и на карточке клетки.
+  // Г11: за морем первый уровень стоит столько же, сколько дома; то же в ценах панели и на карточке клетки.
   const seen = seenOf(party);
   const settler = { ...civilians(seen).units.find((u) => u.power === ME && u.kind === 'builder')!, cell: farm.id };
-  assert.deepEqual(specOf(seen, { power: ME, order: 'improve', unit: settler.id, x: farm.x, y: farm.y })?.cost, { lumber: 2 });
-  assert.deepEqual(pricesOf(seen, settler)[0]!.cost, { lumber: 2 });
-  assert.deepEqual(growthOf(seen, ME, farm, undefined)?.next?.cost, { lumber: 2 });
+  assert.deepEqual(specOf(seen, { power: ME, order: 'improve', unit: settler.id, x: farm.x, y: farm.y })?.cost, { lumber: 1, castIron: 1 });
+  assert.deepEqual(pricesOf(seen, settler)[0]!.cost, { lumber: 1, castIron: 1 });
+  assert.deepEqual(growthOf(seen, ME, farm, undefined)?.next?.cost, { lumber: 1, castIron: 1 });
   const again = buying(party, farm).verdict;
   assert.equal(!again.ok && again.reason, 'земля уже куплена');
 

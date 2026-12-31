@@ -51,10 +51,10 @@ test('Й25: строитель, инженер и путеец входят в �
 test('Й26: дороги, рельсы и порты строят на любой клетке этой страны за материалы державы; строителю нужна купленная клетка', () => {
   const game = stand(welcome(), { [ENGINEER]: [4, 4], [BUILDER]: [3, 4], [RAILMAN]: [2, 4] });
   assert.equal(why(game, cmd('improve', BUILDER)), 'земля не куплена');
-  // Дорога, потом по ней рельсы; материалы — со склада Португалии. За морем чугун не нужен (Й57).
+  // Дорога, потом по ней рельсы; материалы — со склада Португалии.
   const road = turn(game, [cmd('road', ENGINEER, 5, 4)]);
   assert.ok(hasRoad(civ(road), at(game, 5, 4), at(game, 4, 4)));
-  assert.deepEqual([shelf(road).lumber, shelf(road).castIron, shelf(road, 'spain').lumber], [58, 60, 60]);
+  assert.deepEqual([shelf(road).lumber, shelf(road).castIron, shelf(road, 'spain').lumber], [59, 59, 60]);
   const railed = turn(patch(stand(road, { [RAILMAN]: [4, 4], [ENGINEER]: [1, 3] }), 'technology', { ...(road.state.modules.technology as object), portugal: { known: ['earlySteamEngine'], plan: {}, saved: {} } }), [cmd('rail', RAILMAN, 5, 4), cmd('port', ENGINEER)]);
   assert.ok(hasRail(civ(railed), at(game, 5, 4), at(game, 4, 4)));
   assert.equal(unit(railed, RAILMAN)!.cell, at(game, 5, 4)); // Ж5: идёт вперёд и за границей
@@ -88,7 +88,7 @@ test('Й27: стройка на клетке или участке идёт од
       const result = resolveTurn(onTurn(game, n), list);
       assert.deepEqual(civ(result.game).works.map((w) => w.power), [winner]);
       assert.deepEqual(said(result.events, 'civilians/orderDropped').map((d) => [d.order.power, d.reason]), [[loser, 'здесь уже строят']]);
-      assert.deepEqual([shelf(result.game, winner).lumber, shelf(result.game, loser).lumber], [50, 60]);
+      assert.deepEqual([shelf(result.game, winner).lumber, shelf(result.game, loser).lumber], [55, 60]);
     }
 });
 
