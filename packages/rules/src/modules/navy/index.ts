@@ -24,7 +24,7 @@ import { checkScrap, scrap } from './scrap.ts';
 import { newShip } from './ships.ts';
 import { landings } from './landing.ts';
 import { meetings } from './meet.ts';
-import { arrive, leavers, voyage } from './voyage.ts';
+import { arrive, lapse, leavers, voyage } from './voyage.ts';
 
 export interface NavySettings {
   readonly start?: readonly ShipKind[];
@@ -108,7 +108,8 @@ export const navy = defineModule<NavyState>({
     },
 
     // Щ6: корабли едят после рабочих, раньше полков.
-    civilians: ({ self, settings, read, events: earlier }) => {
+    civilians: (ctx) => {
+      const { self, settings, read, events: earlier } = ctx;
       // Щ8: побывавшие под огнём в этот ход не чинятся.
       const hits = (e: GameEvent): readonly Hit[] => (e.type === 'navy/battle' || e.type === 'navy/raided' ? (e.data as Battle | Raided).ships : e.type === 'navy/evaded' ? ((e.data as Evaded).hits ?? []) : []);
       const fought = new Set(earlier.flatMap(hits).map((s) => s.id));
@@ -124,7 +125,8 @@ export const navy = defineModule<NavyState>({
         const after = new Map(meal.ships.map((s) => [s.id, s]));
         ships = ships.flatMap((s) => (s.owner === power ? (after.get(s.id) ?? []) : s));
       }
-      return { state: { ships }, events };
+      // Щ54: область взята или помирились — флот свободен уже к следующему ходу.
+      return { state: { ships: ships.map((s) => lapse(s, ctx)) }, events };
     },
   },
 });

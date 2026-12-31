@@ -27,8 +27,8 @@ export interface Voyage {
 
 const anchor = (courage: Mission['courage'] = 'normal'): Mission => ({ kind: 'anchor', courage });
 
-/** Щ20: задание против того, с кем войны больше нет, и высадка у своей области становятся стоянкой. */
-function lapse(ship: Ship, ctx: PhaseCtx<NavyState>): Ship {
+/** Щ20, Щ54: задание против того, с кем войны больше нет, и высадка у своей области становятся стоянкой. */
+export function lapse(ship: Ship, ctx: PhaseCtx<NavyState>): Ship {
   const { mission } = ship;
   if (!mission || (mission.kind !== 'blockade' && mission.kind !== 'landing')) return ship;
   const politics = ctx.read<PoliticsState>(POLITICS);

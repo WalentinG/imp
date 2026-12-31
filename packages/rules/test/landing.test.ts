@@ -57,6 +57,16 @@ test('Щ42: высадку готовят за ход до атаки: флот 
   assert.equal(pol(step(nobody, [hit(3, ...names(1, 1))]).game).owners[3], E);
 });
 
+test('Щ54: область взята — флот сразу на стоянке и свободен; атака отбита — высадку держит дальше', () => {
+  const orders = (game: Game) => FLEET.map((id) => shipOf(game, id)!.mission!.kind);
+  const won = step(shore(knights(2), [], { courage: 'bold' }), [hit(2, ...names(1, 2))]);
+  assert.equal(pol(won.game).owners[2], E);
+  assert.deepEqual([orders(won.game), shipOf(won.game, FLEET[0]!)!.at, shipOf(won.game, FLEET[0]!)!.mission!.courage], [['anchor', 'anchor'], 2, 'bold']);
+  const held = step(shore([...knights(1), ...Array.from({ length: 8 }, (): Posts[number] => [F, 'knights', 2])]), [hit(2, ...names(1, 1))]);
+  assert.equal(pol(held.game).owners[2], F);
+  assert.deepEqual(orders(held.game), ['landing', 'landing']);
+});
+
 test('Щ42: мир в ход атаки отменяет и высадку', () => {
   const { game, events } = step(shore(knights(1)), [hit(2, ...names(1, 1)), foe(F, 'peace', E), foe(E, 'peace', F)]);
   assert.deepEqual([dropped(events), fates(events), homes(game)], [['мир'], [], [1]]);
