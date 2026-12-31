@@ -4,9 +4,11 @@ import type { ProvinceId } from '@imp/rules/board';
 import { FORT_WORK, type Bundle } from '@imp/rules/content';
 import { unitAt, type Unit } from '@imp/rules/modules/civilians';
 import { fortCap } from '@imp/rules/modules/technology';
-import { fortIn } from './force.ts';
+import { atWar } from '@imp/rules/modules/diplomacy';
+import { fortIn, postedIn } from './force.ts';
 import { byWorth } from './garrison.ts';
-import { affords, civ, homeOf, neighboursOf, outlands, overland, pol, tec } from './parts.ts';
+import { affords, civ, dip, homeOf, neighboursOf, outlands, overland, pol, tec } from './parts.ts';
+import { homelands } from './stance.ts';
 import { shoreOf } from './threat.ts';
 
 /** На границе с чужими или у моря. */
@@ -16,7 +18,10 @@ const exposed = (game: Game, power: PowerId, p: ProvinceId): boolean => shoreOf(
 function weak(game: Game, power: PowerId): ProvinceId[] {
   const wants = (p: ProvinceId): number => (game.board.provinces.get(p)!.town === null ? 0 : Math.min(exposed(game, power, p) ? 2 : 1, fortCap(tec(game), power)));
   const near = overland(game, power);
-  return byWorth(game, power).filter((p) => fortIn(game, p) < wants(p)).sort((a, b) => Number(near.has(b)) - Number(near.has(a)) || fortIn(game, a) - fortIn(game, b));
+  // Ъ108: взятая область у границы с врагом, где уже стоит свой гарнизон, — раньше прочих: после захвата форта в ней нет (Ч21), а враг рядом.
+  const own = homelands(game, power);
+  const taken = (p: ProvinceId): boolean => !own.includes(p) && near.has(p) && postedIn(game, p).some((r) => r.owner === power) && neighboursOf(game.board, p).some((n) => atWar(dip(game), power, pol(game).owners[n] ?? power));
+  return byWorth(game, power).filter((p) => fortIn(game, p) < wants(p)).sort((a, b) => Number(taken(b)) - Number(taken(a)) || Number(near.has(b)) - Number(near.has(a)) || fortIn(game, a) - fortIn(game, b));
 }
 const costOf = (game: Game, p: ProvinceId): Bundle => FORT_WORK[fortIn(game, p) + 1]!.cost;
 

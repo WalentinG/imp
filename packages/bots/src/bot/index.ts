@@ -73,7 +73,7 @@ export const bot: Bot = (given, power, character = PLAIN) => {
   const afar = settler ? [...(seek ?? []), ...land.orders, ...develop(spend(funded, power, worksCost(game, home)), power)] : [];
   const household = apart([...home.filter((o) => !o.unit || !afar.some((a) => a.unit === o.unit)), ...afar]);
   // Чугуна на стройку и на улучшение полка сразу может не хватить: полк ждёт.
-  const building = household.some((o) => ['improve', 'road', 'fort'].includes(o.order));
+  const building = household.some((o) => ['improve', 'road', 'fort', 'port', 'rail', 'build', 'hire'].includes(o.order));
   return unique([
     ...(kind ? [{ power, order: 'enlist', kind, count }] : []),
     ...(build ? [{ power, order: 'build', kind: build, count: 1 }] : []),

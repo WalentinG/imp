@@ -7,6 +7,7 @@ import { careful, fortIn, isFit, postedIn } from './force.ts';
 import { take } from './garrison.ts';
 import { keeps, landTarget } from './land.ts';
 import { affordable, neighboursOf, tec } from './parts.ts';
+import { besiegers } from './siege.ts';
 import { isHorse, lineups, noRide, tollOf } from './tactics.ts';
 
 /** Ъ82: наименьшая армия из `ready`, которая берёт область и удержит её: из способов собрать её (`lineups`) — тот, где полков меньше, а при равном числе меньше потерь; пусто — не взять и всеми. Ъ85: больше предела (Ч47) в бой не посылают — лишние бьют другую цель. */
@@ -24,6 +25,14 @@ export function squad(game: Game, ready: readonly Regiment[], to: ProvinceId, st
       break;
     }
   return best;
+}
+
+/** Ъ103: кем бить цель в этот ход: наименьшей армией, которая берёт её за бой (`squad`), а нет такой — осадой: сильнейшими, сколько бьётся в бою, пока расчёт осады за бота. `battles` — сколько боёв до взятия. */
+export function assault(game: Game, ready: readonly Regiment[], to: ProvinceId, stay: typeof keeps = keeps): { force: Regiment[]; battles: number } | null {
+  const force = squad(game, ready, to, stay);
+  if (force.length) return { force, battles: 1 };
+  const long = besiegers(game, ready, to);
+  return long && stay(game, long.force, to) ? long : null;
 }
 
 /** Ъ83: те же полки без конницы, если ей там не место. */
@@ -47,7 +56,7 @@ export function strikes(game: Game, power: PowerId, enemies: readonly string[], 
   const enough = (to: ProvinceId): Regiment[] => {
     const ready = near(to);
     const key = `${to}:${ready.map((r) => r.id).join()}`;
-    if (!known.has(key)) known.set(key, squad(game, ready, to));
+    if (!known.has(key)) known.set(key, assault(game, ready, to)?.force ?? []);
     return known.get(key)!;
   };
   for (;;) {

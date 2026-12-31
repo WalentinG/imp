@@ -8,7 +8,7 @@ import { economy } from '../src/bot/economy.ts';
 import { homeOf, minorsOf } from '../src/bot/parts.ts';
 import { threatened } from '../src/bot/pledge.ts';
 import { MAPS, SIX } from '../tournament/maps.ts';
-import { patch, troops, withArmy, withScience, withStock } from './state.ts';
+import { host, patch, troops, withArmy, withScience, withStock } from './state.ts';
 
 const US = 'england';
 const FOE = 'france';
@@ -19,10 +19,10 @@ const owners = (border.state.modules.politics as { owners: Record<number, string
 const allied = (game: Game, ...pairs: [string, string][]): Game => patch(game, 'diplomacy', { alliances: pairs.map(([a, b]) => pairKey(a, b)) });
 
 test('Ъ10: война — только когда сила на его стороне; союзники в счёт', () => {
-  const ahead = at(withArmy(border, troops(US, 2, 12, 'musketeers'), troops(FOE, 4, 4), troops('holland', 9, 9)), 30);
+  const ahead = at(withArmy(border, host(US, 2, 12), troops(FOE, 4, 4), troops('holland', 9, 9)), 30);
   assert.deepEqual(told(ahead, 'war'), [FOE]);
   assert.deepEqual(told(allied(ahead, [FOE, 'holland']), 'war'), [], 'у соседа сильный союзник');
-  assert.deepEqual(told(at(withArmy(border, troops(US, 2, 12, 'musketeers'), troops(FOE, 4, 12)), 30), 'war'), [], 'силы равны');
+  assert.deepEqual(told(at(withArmy(border, host(US, 2, 12), troops(FOE, 4, 12)), 30), 'war'), [], 'силы равны');
   // Ход решения от номера в списке держав не зависит.
   for (let turn = 30; turn < 36; turn++) assert.deepEqual(told(at(ahead, turn), 'war'), [FOE], `ход ${turn}`);
 });

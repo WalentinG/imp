@@ -3,9 +3,10 @@ import type { Game, PowerId } from '@imp/rules';
 import type { ProvinceId } from '@imp/rules/board';
 import type { Regiment } from '@imp/rules/modules/army';
 import { levelOf } from '@imp/rules/modules/civilians';
-import { armyOf, fight, fortIn, postedIn, takes } from './force.ts';
+import { armyOf, fight, fortIn, isFit, postedIn, takes } from './force.ts';
 import { homelands } from './stance.ts';
 import { civ, homeOf, islander, neighboursOf, pol } from './parts.ts';
+import { besiegers } from './siege.ts';
 
 /** Ъ68: потерянная область своего острова: пока враг на ней, к столице он идёт по суше. */
 const foothold = (game: Game, power: PowerId, to: ProvinceId): boolean => islander(game, power) && homelands(game, power).includes(to);
@@ -28,13 +29,14 @@ function outlasts(game: Game, army: readonly Regiment[], to: ProvinceId, enemy: 
   return !fight(game, enemy.filter((r) => r.province !== to), tired, to, fortIn(game, to) - (silenced ? 1 : 0)).won;
 }
 
-/** Ъ94: устоит ли армия во взятой области против тех полков врагов, что стоят рядом. */
-export const stays = (game: Game, army: readonly Regiment[], to: ProvinceId, foes: readonly PowerId[]): boolean => {
+/** Ъ105: удержат ли взятую область: на следующий ход в неё успеют встать и остальные полки `army` (переходы идут раньше боёв), а бьют по ней те полки врагов, что стоят рядом. */
+export const stays = (game: Game, force: readonly Regiment[], to: ProvinceId, foes: readonly PowerId[], army: readonly Regiment[] = force): boolean => {
   const near = neighboursOf(game.board, to);
-  return foes.every((foe) => {
-    const enemy = armyOf(game, foe).filter((r) => near.includes(r.province));
-    return !enemy.length || outlasts(game, army, to, enemy);
-  });
+  const threats = foes.map((foe) => armyOf(game, foe).filter((r) => near.includes(r.province))).filter((enemy) => enemy.length);
+  if (!threats.length) return true;
+  const { losses, silenced } = fight(game, force, postedIn(game, to), to);
+  const guard = army.map((r) => ({ ...r, losses: losses.find((l) => l.regiment === r.id)?.to ?? r.losses })).filter(isFit);
+  return threats.every((enemy) => !fight(game, enemy, guard, to, fortIn(game, to) - (silenced ? 1 : 0)).won);
 };
 
 /** Ъ91: сколько в области добра: уровни клеток и чужие отряды, которые там погибнут (Э1, Э2); больше десяти не считаем. */
@@ -63,7 +65,8 @@ export function landTarget(game: Game, power: PowerId, foes: readonly (string | 
       .flatMap((to) => {
         // Где полков уже больше, оттуда и бить: меньше идти.
         const from = near(to).filter((p) => owners[p] === power).sort((a, b) => posted(b) - posted(a))[0];
-        return from !== undefined && takes(game, army, postedIn(game, to), to) && keeps(game, army, to) ? [{ to, from }] : [];
+        // Ъ103: чего не взять за бой, берут осадой.
+        return from !== undefined && (takes(game, army, postedIn(game, to), to) || besiegers(game, army, to)) && keeps(game, army, to) ? [{ to, from }] : [];
       })
       .sort((a, b) => worth(b.to) - worth(a.to))[0] ?? null
   );

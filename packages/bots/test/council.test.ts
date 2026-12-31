@@ -1,10 +1,10 @@
-// Военный совет и выбор жертвы: свод «Соперники», Ъ86, Ъ89–Ъ96. Карта border: у держав по три области, столицы 3, 6, 9, 12, 15, 18; соседи — 2 и 6, 5 и 9, 8 и 12.
+// Военный совет и выбор жертвы: свод «Соперники», Ъ86, Ъ89–Ъ95; Ъ96 заменён Ъ106 — test/campaign.test.ts. Карта border: у держав по три области, столицы 3, 6, 9, 12, 15, 18; соседи — 2 и 6, 5 и 9, 8 и 12.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Game, Order } from '@imp/rules';
 import { pairKey } from '@imp/rules/modules/diplomacy';
 import { PLAIN, bot, type Character } from '../src/index.ts';
-import { council, rally } from '../src/bot/council.ts';
+import { council } from '../src/bot/council.ts';
 import { armyOf } from '../src/bot/force.ts';
 import { landTarget } from '../src/bot/land.ts';
 import { risingOf } from '../src/bot/leader.ts';
@@ -27,7 +27,7 @@ test('Ъ86: до 25-го хода столицу державы не берут,
 });
 
 test('Ъ89: растущий — у кого областей больше всех; повадка бьёт его раньше слабейшего', () => {
-  const game = withArmy(owned(border, { 7: FOE, 10: FOE, 11: FOE, 13: FOE, 14: FOE }), troops(US, 6, 12, 'musketeers'), troops(WEST, 3, 1), troops(FOE, 7, 5));
+  const game = withArmy(owned(border, { 7: FOE, 10: FOE, 11: FOE, 13: FOE, 14: FOE }), host(US, 6, 12), troops(WEST, 3, 1), troops(FOE, 7, 5));
   assert.deepEqual([risingOf(border), risingOf(game)], [null, FOE]);
   assert.deepEqual([wars(game, US, { press: true })], [[FOE]]);
 });
@@ -59,11 +59,4 @@ test('Ъ95: гарнизон — где враг рядом; туда, куда 
   const game = fighting(withArmy(border, troops(US, 6, 12, 'musketeers'), troops(FOE, 9, 5)), [US, FOE]);
   const { posts } = decide(game, US, FOE);
   assert.ok(!posts.has(4) && !posts.has(6));
-});
-
-test('Ъ96: полки без дела собирают в одну область у фронта', () => {
-  const game = fighting(withArmy(border, troops(US, 4, 3), troops(US, 6, 3), troops(FOE, 9, 14, 'musketeers')), [US, FOE]);
-  const orders = rally(game, US, [FOE], armyOf(game, US), () => false);
-  assert.deepEqual([...new Set(targets(orders))], [5]);
-  assert.equal(orders.flatMap((o) => o.regiments as string[]).length, 6);
 });

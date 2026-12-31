@@ -1,20 +1,18 @@
-// Военный совет (Ъ94–Ъ96): на войне с державой, до которой дошли по суше, удары и оборона спорят за одни и те же полки, и каждый полк идёт туда, где от него больше пользы.
+// Военный совет (Ъ94, Ъ95, Ъ104, Ъ105): на войне с державой, до которой дошли по суше, удары и оборона спорят за одни и те же полки, и каждый полк идёт туда, где от него больше пользы.
 import type { Game, Order, PowerId } from '@imp/rules';
 import type { ProvinceId } from '@imp/rules/board';
 import { attackCost, type Regiment } from '@imp/rules/modules/army';
 import { newWorld } from '@imp/rules/modules/politics';
-import { postedIn } from './force.ts';
-import { garrison, take, type Posts } from './garrison.ts';
+import { garrison, type Posts } from './garrison.ts';
 import { lootIn, stays } from './land.ts';
 import { affordable, homeOf, neighboursOf, pol, provincesOf, tec } from './parts.ts';
 import { homelands } from './stance.ts';
-import { riders, squad } from './strikes.ts';
+import { lacking } from './path.ts';
+import { assault, riders } from './strikes.ts';
 import { reach } from './threat.ts';
 
 /** Ъ94: столица врага кончает войну, поэтому стоит как столько областей. */
 const CAPITAL = 8;
-/** Ъ94: область, которую на следующий ход отобьют соседи, стоит такую долю. */
-const FLEETING = 1 / 5;
 /** Ъ95: сколько областей враг успевает атаковать за ход; угроза делится на все, до которых он достаёт. */
 const BLOWS = 2;
 
@@ -37,7 +35,7 @@ export interface Council {
   readonly spare: readonly Regiment[];
 }
 
-/** Ъ94, Ъ95: сперва гарнизон столицы, потом раз за разом самое полезное дело на полк — удар или гарнизон, — пока есть кому. `foes` — все враги, `rivals` из них державы. */
+/** Ъ94, Ъ95: сперва гарнизон столицы, потом взятые области (Ъ104), потом раз за разом самое полезное дело на полк — удар или гарнизон, — пока есть кому. `foes` — все враги, `rivals` из них державы. */
 export function council(game: Game, power: PowerId, rivals: readonly PowerId[], foes: readonly string[], army: readonly Regiment[], shut: (to: ProvinceId) => boolean, chest: number): Council {
   const home = homeOf(game, power);
   const { owners } = pol(game);
@@ -50,7 +48,18 @@ export function council(game: Game, power: PowerId, rivals: readonly PowerId[], 
   const chance = new Map(rivals.map((r) => [r, Math.min(1, BLOWS / (provincesOf(game, power).filter((p) => reach(game, r, p).length).length || 1))]));
   const risk = (p: ProvinceId): number => Math.max(0, ...rivals.filter((r) => reach(game, r, p).length).map((r) => chance.get(r)!));
   const hot = mine.map((p) => ({ p, worth: valueOf(game, power, rivals, p) * risk(p) })).filter(({ worth }) => worth > 0);
+  // Ъ104: взятое держат раньше, чем бьют дальше: гарнизон во взятую область, до которой враг достаёт, — до ударов; ценная раньше.
+  const own = homelands(game, power);
+  for (const { p } of hot.filter(({ p }) => !own.includes(p)).sort((a, b) => b.worth - a.worth || a.p - b.p)) {
+    const force = garrison(game, power, rivals, free, [p]).get(p);
+    done.add(p);
+    if (!force) continue;
+    posts.set(p, force);
+    free = free.filter((r) => !force.includes(r));
+  }
   const goals = [...game.board.provinces.keys()].filter((to) => (owners[to] === undefined || foes.includes(owners[to])) && !shut(to)).map((to) => ({ to, worth: valueOf(game, power, rivals, to) }));
+  // Ъ105: область, которую соседи врага тут же отобьют, не берут — кроме столицы врага (с ней он падает) и той, что даёт победу.
+  const holds = (worth: number) => (_: Game, force: readonly Regiment[], to: ProvinceId): boolean => worth >= CAPITAL || lacking(game, power) <= attacks.length + 1 || stays(game, force, to, rivals, army);
   // Пока годные для дела полки те же, ответ тот же.
   const known = new Map<string, readonly Regiment[]>();
   const ask = (key: string, ready: readonly Regiment[], find: () => readonly Regiment[]): readonly Regiment[] => {
@@ -64,8 +73,9 @@ export function council(game: Game, power: PowerId, rivals: readonly PowerId[], 
       if (done.has(to)) continue;
       const ready = affordable(game, power, riders(game, to, free.filter((r) => neighboursOf(game.board, r.province).includes(to))), purse);
       if (!ready.length) continue;
-      const force = ask(`a${to}`, ready, () => squad(game, ready, to, () => true));
-      if (force.length) deeds.push({ to, attack: true, force, gain: (worth * (worth >= CAPITAL || stays(game, force, to, rivals) ? 1 : FLEETING)) / force.length });
+      const stay = holds(worth);
+      const force = ask(`a${to}:${attacks.length}`, ready, () => assault(game, ready, to, stay)?.force ?? []);
+      if (force.length) deeds.push({ to, attack: true, force, gain: worth / force.length });
     }
     for (const { p, worth } of hot) {
       if (done.has(p)) continue;
@@ -82,14 +92,4 @@ export function council(game: Game, power: PowerId, rivals: readonly PowerId[], 
     } else posts.set(best.to, best.force);
   }
   return { posts, attacks, spare: free };
-}
-
-/** Ъ96: кому дела не нашлось — в кулак: в свою область у фронта, откуда ближе самая ценная из слабее всего прикрытых целей. */
-export function rally(game: Game, power: PowerId, rivals: readonly PowerId[], spare: readonly Regiment[], shut: (to: ProvinceId) => boolean): Order[] {
-  if (!spare.length) return [];
-  const { owners } = pol(game);
-  const best = provincesOf(game, power)
-    .flatMap((from) => neighboursOf(game.board, from).filter((to) => rivals.includes(owners[to] ?? '') && !shut(to)).map((to) => ({ from, to, gain: valueOf(game, power, rivals, to) / (1 + postedIn(game, to).length) })))
-    .sort((a, b) => b.gain - a.gain || a.from - b.from)[0];
-  return best ? take(power, new Map([[best.from, spare]])) : [];
 }
