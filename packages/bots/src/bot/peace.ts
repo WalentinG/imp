@@ -8,6 +8,7 @@ import { campaign, rested } from './campaign.ts';
 import { WEAK, armyOf } from './force.ts';
 import { capitalOf } from '@imp/rules/modules/politics';
 import { dip, pol, powersOf, shelf, shipsOf, tec } from './parts.ts';
+import { chasing } from './hunt.ts';
 import { conqueror, squeezes } from './rear.ts';
 import { landing } from './sea.ts';
 import type { Sign } from './stance.ts';
@@ -53,5 +54,5 @@ export function truces(game: Game, power: PowerId, enemies: readonly string[], a
   // Ъ102: враг сам предложил мир, а удара по нему нет ни в этот ход, ни в следующий — соглашаются, не дожидаясь, пока войско вылечится.
   const struck = (e: string): boolean => land.some((o) => o.order === 'attack' && owners[o.to as ProvinceId] === e);
   const asked = (e: string): boolean => dip(game).offers.some(([from, to]) => from === e && to === power) && !struck(e) && !strikeOn(game, power, e, army);
-  return enemies.filter((e) => truce(e) || pit(e) || ((asked(e) || pointless(game, power, e, army, character.choke)) && !waits(game, power, e))).map((to) => ({ power, order: 'peace', to }));
+  return enemies.filter((e) => !chasing(game, power, e)).filter((e) => truce(e) || pit(e) || ((asked(e) || pointless(game, power, e, army, character.choke)) && !waits(game, power, e))).map((to) => ({ power, order: 'peace', to }));
 }

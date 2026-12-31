@@ -4,10 +4,11 @@ import type { ProvinceId } from '@imp/rules/board';
 import { attackCost, type Regiment } from '@imp/rules/modules/army';
 import { newWorld } from '@imp/rules/modules/politics';
 import { garrison, type Posts } from './garrison.ts';
+import { hunt } from './hunt.ts';
 import { lootIn, stays } from './land.ts';
-import { affordable, homeOf, neighboursOf, pol, provincesOf, tec } from './parts.ts';
+import { affordable, homeOf, minorsOf, neighboursOf, pol, provincesOf, tec } from './parts.ts';
 import { homelands } from './stance.ts';
-import { lacking } from './path.ts';
+import { lacking } from './race.ts';
 import { assault, riders } from './strikes.ts';
 import { reach } from './threat.ts';
 
@@ -19,6 +20,9 @@ const BLOWS = 2;
 /** Ъ94: чего стоит область: одна к победе, застроенная — до двух; своя прежняя и та, что у столицы — чужой или своей, — на половину больше. */
 export function valueOf(game: Game, power: PowerId, rivals: readonly PowerId[], to: ProvinceId): number {
   if (rivals.some((r) => homeOf(game, r) === to)) return CAPITAL;
+  // Ъ129: со столицей малой страны достаётся вся её земля Старого Света (Э5).
+  const minor = minorsOf(game).find((m) => pol(game).owners[to] === m && homeOf(game, m) === to);
+  if (minor !== undefined) return Math.max(1, [...game.board.provinces.keys()].filter((p) => pol(game).owners[p] === minor && !newWorld(game.state.settings).has(p)).length);
   const near = neighboursOf(game.board, to);
   const doors = [homeOf(game, power), ...rivals.map((r) => homeOf(game, r))].some((home) => near.includes(home));
   return (newWorld(game.state.settings).has(to) ? 1 / 2 : 1) + lootIn(game, to) / 10 + Number(homelands(game, power).includes(to)) / 2 + Number(doors) / 2;
@@ -44,13 +48,26 @@ export function council(game: Game, power: PowerId, rivals: readonly PowerId[], 
   let purse = chest;
   const attacks: Order[] = [];
   const done = new Set<ProvinceId>([home]);
+  // Ъ129: с начала охоты малые страны-враги — раньше гарнизонов.
+  const { attacks: seized, camps } = hunt(game, power, foes, free, shut, purse);
+  for (const order of seized) {
+    done.add(order.to as ProvinceId);
+    attacks.push(order);
+    free = free.filter((r) => !(order.regiments as string[]).includes(r.id));
+    purse -= attackCost(tec(game), power, army.filter((r) => (order.regiments as string[]).includes(r.id)));
+  }
+  for (const [camp, force] of camps) {
+    done.add(camp);
+    posts.set(camp, [...(posts.get(camp) ?? []), ...force]);
+    free = free.filter((r) => !force.includes(r));
+  }
   const mine = provincesOf(game, power).filter((p) => p !== home);
   const chance = new Map(rivals.map((r) => [r, Math.min(1, BLOWS / (provincesOf(game, power).filter((p) => reach(game, r, p).length).length || 1))]));
   const risk = (p: ProvinceId): number => Math.max(0, ...rivals.filter((r) => reach(game, r, p).length).map((r) => chance.get(r)!));
   const hot = mine.map((p) => ({ p, worth: valueOf(game, power, rivals, p) * risk(p) })).filter(({ worth }) => worth > 0);
   // Ъ104: взятое держат раньше, чем бьют дальше: гарнизон во взятую область, до которой враг достаёт, — до ударов; ценная раньше.
   const own = homelands(game, power);
-  for (const { p } of hot.filter(({ p }) => !own.includes(p)).sort((a, b) => b.worth - a.worth || a.p - b.p)) {
+  for (const { p } of hot.filter(({ p }) => !own.includes(p) && !done.has(p)).sort((a, b) => b.worth - a.worth || a.p - b.p)) {
     const force = garrison(game, power, rivals, free, [p]).get(p);
     done.add(p);
     if (!force) continue;

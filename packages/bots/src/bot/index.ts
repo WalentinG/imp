@@ -12,11 +12,12 @@ import { explore, landed, missing, purchase, settles } from './estates.ts';
 import { fortGoal } from './forts.ts';
 import { atLeast, refit, regiment, regimentGoal, ship, squad, times } from './muster.ts';
 import { sails, scout, scoutFor, withoutShip } from './overseas.ts';
-import { powersOf, spend } from './parts.ts';
+import { powersOf, rich, shelf, spend } from './parts.ts';
 import { wanted } from './roster.ts';
-import { dashing } from './path.ts';
+import { dashing } from './race.ts';
 import { pledges } from './pledge.ts';
 import { budget } from './purse.ts';
+import { afloat } from './shoal.ts';
 import { signsOf } from './stance.ts';
 import { study } from './science.ts';
 import { warChest, warfare } from './war.ts';
@@ -40,7 +41,8 @@ export const bot: Bot = (given, power, character = PLAIN) => {
   // Ъ52: положение — одно на ход; в яме деньги и люди идут на выход из неё (Ъ54).
   const signs = signsOf(whole, power);
   const dash = !signs.length && dashing(game, power);
-  const pit = signs.length > 0 || dash;
+  // Ъ130: казна, которой не потратить на войну, в яме и в рывке не лежит: богатый платит науке и подаркам как обычно, если его столице ничто не грозит.
+  const pit = signs.includes('capital') || ((signs.length > 0 || dash) && !rich(game, power));
   // Ъ81: кого нанять, считают один раз на ход.
   let order: readonly RegimentKind[] | undefined;
   const ranked = (): readonly RegimentKind[] => (order ??= wanted(whole, power));
@@ -67,7 +69,8 @@ export const bot: Bot = (given, power, character = PLAIN) => {
   // Ъ50: ученики — после науки и представительств, из того, что осталось; хозяйство не планирует им труда.
   const lessons = train(spend(taught, power, { money: embassyCost(game, power, abroad) }), power);
   const goals = [goal, regimentGoal(left, power, ranked()), fortGoal(left, power), trainGoal(game, power), settler && missing(game, power) ? { paper: UNIT_COST.paper! } : {}];
-  const home = economy(spend(lessons.game, power, lessons.cost), power, count + Number(!!build), goals.reduce(atLeast), budget(game, power, 'market'));
+  const rest = spend(lessons.game, power, lessons.cost);
+  const home = afloat(rest, power, shelf(whole, power).money, economy(rest, power, count + Number(!!build), goals.reduce(atLeast), budget(game, power, 'market')));
   // Ъ46, Ъ47: дела за морем — из того, что осталось после домашних; кому нашлось дело за морем, дома не работает.
   const seek = buyer || (settler && sails(game, character)) ? explore(game, power) : null;
   const afar = settler ? [...(seek ?? []), ...land.orders, ...develop(spend(funded, power, worksCost(game, home)), power)] : [];

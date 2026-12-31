@@ -7,13 +7,13 @@ import { alliesOf, atWar } from '@imp/rules/modules/diplomacy';
 import type { Ship } from '@imp/rules/modules/navy';
 import { tribesOnMap } from '@imp/rules/modules/politics';
 import type { Character } from '../character.ts';
-import { friendsOf } from './embassy.ts';
 import { WEAK, armyOf, isFit } from './force.ts';
 import { truces } from './peace.ts';
 import { campaign, muster } from './campaign.ts';
 import { council, fronted } from './council.ts';
 import { defence } from './defence.ts';
 import { byWorth, garrison, homeGuard, take, type Posts } from './garrison.ts';
+import { quarry, sparedMinors } from './hunt.ts';
 import { landTarget } from './land.ts';
 import { menace, risingOf } from './leader.ts';
 import { newest } from './roster.ts';
@@ -47,7 +47,7 @@ const spares = (game: Game) => (to: ProvinceId): boolean => game.state.turn < GR
 function declare(game: Game, power: PowerId, army: readonly Regiment[], character: Character, enemies: readonly string[]): Order[] {
   if (game.state.turn < EARLY * character.since) return [];
   const early = game.state.turn < character.since;
-  const spared = [power, ...enemies, ...alliesOf(dip(game), power), ...friendsOf(game, power)];
+  const spared = [power, ...enemies, ...alliesOf(dip(game), power), ...sparedMinors(game, power)];
   const weaker = (p: string): boolean => !spared.includes(p) && strengthOf(game, power) + tied(game, power, p) > strengthOf(game, p);
   const leader = menace(game, power);
   // Ъ86: натиск меряет не всю силу державы, а бой за область: хватает и равных полков.
@@ -163,10 +163,15 @@ export function warfare(game: Game, power: PowerId, left: Game | null, character
   const busyAtSea = enemies.length > 0 && !fronted(game, power, enemies) && landing(game, power, enemies, army, undefined, own.shut) !== null;
   const prey = busyAtSea ? { tribes: [], shut: (to: ProvinceId): boolean => own.shut(to) || pol(game).owners[to] === undefined } : own;
   const { posts, land, strike, sorties, ships, calm, idle } = (fronted(game, power, rivals) ? front : quiet)(game, power, rivals, enemies, army, prey, character, chest);
+  // Ъ128: без денег на удар десант не ударит — купцы не уходят в море, а возят товар: выручка и есть следующий поход.
+  const broke = shelf(game, power).money < attackCost(tec(game), power, army.slice(0, WEAK));
   const guard = !islander(game, power) ? [] : homeGuard(game, power, strike);
-  const sea = seaOrders(ships.reduce(withoutShip, game), power, rivals, enemies, strike.filter((r) => !guard.includes(r)), land.length > 0, prey, chest - attackCost(tec(game), power, army.filter((r) => land.some((o) => o.order === 'attack' && (o.regiments as string[]).includes(r.id)))));
+  const sea = seaOrders(ships.reduce(withoutShip, game), power, rivals, enemies, strike.filter((r) => !guard.includes(r)), land.length > 0 || broke, prey, chest - attackCost(tec(game), power, army.filter((r) => land.some((o) => o.order === 'attack' && (o.regiments as string[]).includes(r.id)))));
   const busy = new Set([...land, ...sea].flatMap((o) => (o.regiments ?? []) as string[]));
-  const wars = (rivals.length ? land.length : land.some((o) => o.order === 'attack' && powersOf(game).includes(pol(game).owners[o.to as ProvinceId] ?? ''))) || (rivals.length ? enemies : []).some((e) => landTarget(game, power, [e], army) || landing(game, power, [e], army)?.sure) ? [] : declare(game, power, army, character, enemies);
+  const willed = (rivals.length ? land.length : land.some((o) => o.order === 'attack' && powersOf(game).includes(pol(game).owners[o.to as ProvinceId] ?? ''))) || (rivals.length ? enemies : []).some((e) => landTarget(game, power, [e], army) || landing(game, power, [e], army)?.sure) ? [] : declare(game, power, army, character, enemies);
+  // Ъ124: малую страну берут и на войне с державой: в ответ она не бьёт (Ъ93).
+  const hunted = signs.length ? undefined : quarry(game, power, army, enemies, prey.shut);
+  const wars = hunted === undefined || willed.some((o) => o.to === hunted) ? willed : [...willed, { power, order: 'war', to: hunted }];
   // Ъ101: в ход объявления войско уже идёт к цели; Ъ106: на войне у границы полки без дела идут к следующей цели.
   const aims = idle ? [...enemies, ...prey.tribes] : wars.map((o) => o.to as string).filter((to) => campaign(game, power, [to], army, prey.shut));
   const home = homeOf(game, power);

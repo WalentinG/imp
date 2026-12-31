@@ -7,7 +7,8 @@ import { provincesToWin } from '@imp/rules/modules/politics';
 import { bot } from '../src/index.ts';
 import { homeGuard } from '../src/bot/garrison.ts';
 import { homeOf, neighboursOf, pol, powersOf } from '../src/bot/parts.ts';
-import { appeal, dashing, lacking } from '../src/bot/path.ts';
+import { appeal } from '../src/bot/path.ts';
+import { dashing, lacking } from '../src/bot/race.ts';
 import { strikes } from '../src/bot/strikes.ts';
 import { MAPS } from '../tournament/maps.ts';
 import { patch, troops, withArmy, withStock } from './state.ts';
@@ -52,11 +53,11 @@ test('Ъ60: за ход — удар по каждой области, на ко
   assert.ok(sent.length > named.length && sent.length === new Set(sent).size);
 });
 
-test('Ъ62: рывок — не хватает трети нужных областей и войско сильнейшее: науке не платят, полки нанимают по нескольку', () => {
+test('Ъ62: рывок — по расчёту гонки держава успевает (Ъ126): науке не платят, полки нанимают по нескольку', () => {
   const need = provincesToWin(base.board, base.state.settings);
   const strong = (game: Game, n: number): Game => withArmy(game, troops(US, homeOf(base, US), n), ...powersOf(base).filter((p) => p !== US).map((p: PowerId) => troops(p, homeOf(base, p), 3)));
-  assert.deepEqual([dashing(strong(vast(need - 1), 9), US), dashing(strong(vast(need - 1), 2), US), dashing(strong(base, 9), US)], [true, false, false]);
-  const pay = (game: Game): number => Object.values((bot(withStock(game, US, { money: 9000, grain: 300 }), US).find((o) => o.order === 'research')?.plan ?? {}) as Record<string, number>).reduce((a, b) => a + b, 0);
+  assert.deepEqual([dashing(strong(vast(need - 1), 9), US), dashing(strong(vast(need - 1), 2), US), dashing(strong(base, 9), US)], [true, true, false]);
+  const pay = (game: Game): number => Object.values((bot(withStock(game, US, { money: 2500, grain: 300 }), US).find((o) => o.order === 'research')?.plan ?? {}) as Record<string, number>).reduce((a, b) => a + b, 0);
   assert.ok(pay(strong(base, 9)) > 0);
   assert.equal(pay(strong(vast(need - 1), 9)), 0);
 });
