@@ -411,3 +411,19 @@ test('О5: за ход можно купить сколько угодно от�
   const next = turn(patch(result.game, 'stock', { portugal: { ...shelf(result.game), money: 500, paper: 3 } }), [cmd('disband', BUILDER), hire('builder')]);
   assert.deepEqual(civ(next).units.filter((u) => u.kind === 'builder').map((u) => u.id), ['portugal-builder-2', 'portugal-builder-3', 'portugal-builder-4']);
 });
+
+test('Г33: рудник на земле, ставшей своей, разведывать не нужно; клетку руды без постройки ищет исследователь', () => {
+  const bare = duo();
+  const ores = bare.board.cells.filter((c) => c.province === 3 && c.terrain?.needsSurvey);
+  assert.ok(ores.length >= 2, 'в области 3 две клетки руды');
+  const [mine, wild] = [ores[0]!.id, ores[1]!.id];
+  const land = civ(bare);
+  const start = patch(bare, 'civilians', { ...land, levels: { ...land.levels, [mine]: 1, [wild]: 0 }, deposits: { ...land.deposits, [mine]: 'iron' } });
+  // Пока область у Испании, Португалия не знает, что в руднике.
+  assert.equal(civ(turn(start)).surveys.portugal![mine], undefined);
+  const taken = patch(start, 'politics', { ...pol(start), owners: { ...pol(start).owners, 3: 'portugal' } });
+  const game = turn(taken);
+  assert.equal(civ(game).surveys.portugal![mine], 'iron');
+  assert.equal(knownDeposits(civ(game), 'portugal')[mine], 'iron');
+  assert.equal(civ(game).surveys.portugal![wild], undefined);
+});

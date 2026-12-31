@@ -2,7 +2,7 @@
 
 import type { DeepReadonly, GameEvent } from '../../core/index.ts';
 import type { Board, CellId } from '../../board/index.ts';
-import { ownerOf, type PoliticsState } from '../politics/api.ts';
+import { cellsOf, ownerOf, type PoliticsState } from '../politics/api.ts';
 import { fortOf, levelOf, type CiviliansState, type Work } from './api.ts';
 
 /** Кладёт участок в список: меньший номер клетки первым, список по порядку. */
@@ -52,3 +52,17 @@ export function advance(state: CiviliansState, board: Board, politics: DeepReado
   state.works = going;
   return events;
 }
+
+/** Г33: рудник на своей земле разведывать не нужно — держава знает, что он добывает, с хода, когда клетка стала её. Меняет `state`. */
+export function inspect(state: CiviliansState, board: Board, politics: DeepReadonly<PoliticsState>, powers: readonly string[]): GameEvent[] {
+  const events: GameEvent[] = [];
+  for (const power of powers)
+    for (const cell of cellsOf(board, politics, power)) {
+      if (!board.cells[cell]!.terrain?.needsSurvey || levelOf(state, cell) === 0 || state.surveys[power]?.[cell] !== undefined) continue;
+      const found = state.deposits[cell] ?? null;
+      (state.surveys[power] ??= {})[cell] = found;
+      events.push({ type: 'civilians/surveyed', data: { power, cell, found } });
+    }
+  return events;
+}
+

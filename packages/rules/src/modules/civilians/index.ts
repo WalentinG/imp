@@ -19,7 +19,7 @@ import { checkHire, freePlaces, hires, newUnit } from './hire.ts';
 import { buy, inherit, lapse } from './lots.ts';
 import { forUnits, plan } from './plan.ts';
 import { byWater, raise, settleMinor } from './start.ts';
-import { advance } from './works.ts';
+import { advance, inspect } from './works.ts';
 
 const claimId = (unit: string): string => `${CIVILIANS}:${unit}`;
 
@@ -157,6 +157,7 @@ export const civilians = defineModule<CiviliansState>({
         }
       }
       events.push(...advance(state, ctx.board, politics));
+      events.push(...inspect(state, ctx.board, politics, ctx.settings.powers));
 
       // О3, О4: купленные отряды встают после всех переходов этого хода.
       for (const hire of hires(ctx.orders, ctx.board, politics, ctx.self)) {
