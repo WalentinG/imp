@@ -13,7 +13,7 @@ const zone = seaZones(game.board).cells.findIndex((_, i) => coastTouches(game.bo
 const foe = nav(game).ships.find((s) => s.owner === 'france')!;
 const having = (mission: object) => patch(game, 'navy', { ships: nav(game).ships.map((s) => (s.id === foe.id ? { ...s, at: zone, mission: { courage: 'normal', ...mission } } : s)) });
 
-test('Щ53: чужую высадку видно, корабль стоит у берега цели; хозяин видит его там, куда послал', () => {
+test('Щ53: высадку видно, корабль стоит у берега цели и у врага на карте, и у хозяина', () => {
   const landing = having({ kind: 'landing', to: TO });
   assert.deepEqual(nav(seenBy(landing, 'england')).ships.find((s) => s.id === foe.id)!.mission, { courage: 'normal', kind: 'landing', to: TO });
   const cell = game.board.cells[shipCell(landing, 'england')(nav(landing).ships.find((s) => s.id === foe.id)!)!]!;
@@ -21,7 +21,7 @@ test('Щ53: чужую высадку видно, корабль стоит у �
   assert.ok(cell.neighbors.some((n) => game.board.cells[n]!.province === TO));
   assert.ok(viewFor(landing, 'england').fleets.some((f) => f.owner === 'france' && f.x === cell.x && f.y === cell.y));
   assert.deepEqual(viewFor(seenBy(landing, 'england'), 'england'), viewFor(landing, 'england'));
-  assert.deepEqual(viewFor(landing, 'france').fleets, viewFor(having({ kind: 'anchor' }), 'france').fleets);
+  assert.ok(viewFor(landing, 'france').fleets.some((f) => f.owner === 'france' && f.x === cell.x && f.y === cell.y));
 });
 
 test('Щ53: дозор остаётся тайной', () => {

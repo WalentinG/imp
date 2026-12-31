@@ -1,10 +1,10 @@
 // Строки «Книги»: свои полки по областям, корабли по местам, гражданские отряды — и приказы, что даёт сама книга:
 // `upgrade` (Ш12), `refit` (Щ9), `sleep` и `disband` (Г6). Повторное касание снимает приказ. DOM здесь нет.
-import type { Game, Order, PowerId, Verdict } from '@imp/rules';
+import { shipCell, type Game, type Order, type PowerId, type Verdict } from '@imp/rules';
 import { REGIMENTS, REGIMENT_KINDS, SHIPS, SHIP_KINDS, UNIT_KINDS, type Bundle, type RegimentKind, type ShipKind } from '@imp/rules/content';
 import { ARMY, isBroken, type ArmyState, type Regiment } from '@imp/rules/modules/army';
 import { CIVILIANS, type CiviliansState, type Unit, type Work } from '@imp/rules/modules/civilians';
-import { NAVY, seaCell, type NavyState, type Ship } from '@imp/rules/modules/navy';
+import { NAVY, type NavyState, type Ship } from '@imp/rules/modules/navy';
 import { POLITICS, capitalOf, type PoliticsState } from '@imp/rules/modules/politics';
 import { TECHNOLOGY, regimentOpen, shipOpen, type TechnologyState } from '@imp/rules/modules/technology';
 import { check, drop, orderOf, put, rouse, type Draft } from './draft.ts';
@@ -125,7 +125,7 @@ export function fleetGroups(seen: Game, me: PowerId): Group<Ship>[] {
   return places.map((zone) => {
     const here = mine.filter((s) => (s.at ?? 0) === zone);
     const first = here[0]!;
-    const at = zone ? point(seen, seaCell(seen.board, { at: zone, spot: first.spot })) : capital === undefined ? undefined : point(seen, capital);
+    const at = zone ? point(seen, shipCell(seen, me)(first)!) : capital === undefined ? undefined : point(seen, capital);
     const near = zone && at ? nearTown(seen, me, at) : undefined;
     const name = zone ? (near ? `Море · ${near}` : 'Море') : 'В порту';
     return { id: zone ? `z${zone}` : 'home', name, at, items: here };

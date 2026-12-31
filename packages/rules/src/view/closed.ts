@@ -15,7 +15,7 @@ export interface Sight {
   readonly province: (id: ProvinceId) => boolean;
   /** Полки области видно, если открыта клетка, на которой их показывают. */
   readonly regiments: (id: ProvinceId) => boolean;
-  /** Щ53: клетка корабля в море: чужой с высадкой — у берега цели, если область известна; прочие — на `seaCell`. Дома — null. */
+  /** Щ53: клетка корабля в море: с высадкой, свой и чужой, — у берега цели, если область известна; прочие — на `seaCell`. Дома — null. */
   readonly berth: (ship: DeepReadonly<Ship>) => CellId | null;
   /** Корабль в море видно, если открыта его клетка (`berth`); свой видно всегда. */
   readonly ship: (ship: DeepReadonly<Ship>) => boolean;
@@ -31,9 +31,9 @@ export function sightOf(board: Board, state: GameState, power: PowerId): Sight {
   const hidden = hiddenFrom(board, state.settings, state.modules[CIVILIANS] as CiviliansState, power);
   const cell = (id: CellId): boolean => !hidden.has(id);
   const province = (id: ProvinceId): boolean => board.provinces.get(id)!.cells.some(cell);
-  const berth = ({ owner, at, spot, mission }: DeepReadonly<Ship>): CellId | null => {
+  const berth = ({ at, spot, mission }: DeepReadonly<Ship>): CellId | null => {
     if (at === undefined) return null;
-    const shore = owner !== power && mission?.kind === 'landing' && province(mission.to!) ? landingCell(board, mission.to!, at, cell) : null;
+    const shore = mission?.kind === 'landing' && province(mission.to!) ? landingCell(board, mission.to!, at, cell) : null;
     return shore ?? seaCell(board, { at, spot });
   };
   return {

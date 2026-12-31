@@ -1,10 +1,10 @@
 // Приказы полкам и кораблям в черновике: `march`, `attack`, `sail`, `mission`. DOM здесь нет.
 // Правило замены: у полка и у корабля один приказ за ход (движок берёт первый, а приказ с занятым именем отбрасывает целиком),
 // поэтому новый приказ забирает свои полки или корабли из прежних; приказ, оставшийся без имён, уходит.
-import type { Game, Order, PowerId, Verdict } from '@imp/rules';
+import { shipCell, type Game, type Order, type PowerId, type Verdict } from '@imp/rules';
 import { borders, cellAt, coastTouches, seaZones, type Cell } from '@imp/rules/board';
 import { ARMY, type ArmyState, type Regiment } from '@imp/rules/modules/army';
-import { NAVY, seaCell, type NavyState, type Ship } from '@imp/rules/modules/navy';
+import { NAVY, type NavyState, type Ship } from '@imp/rules/modules/navy';
 import type { Courage } from '@imp/rules/content';
 import { POLITICS, capitalOf, rulerOf, type PoliticsState } from '@imp/rules/modules/politics';
 import { check, type Draft } from './draft.ts';
@@ -140,8 +140,9 @@ export function sailReach(seen: Game, me: PowerId, ships: readonly Ship[]): Reac
 }
 
 /** Клетка из списка, ближняя к кораблю на карте; список пуст — null. */
-export function nearest({ board, state }: Game, me: PowerId, ship: Ship | undefined, ids: readonly number[]): Cell | null {
-  const from = board.cells[ship?.at === undefined ? capitalOf(state.modules[POLITICS] as PoliticsState, me)! : seaCell(board, { at: ship.at, spot: ship.spot })]!;
+export function nearest(seen: Game, me: PowerId, ship: Ship | undefined, ids: readonly number[]): Cell | null {
+  const { board, state } = seen;
+  const from = board.cells[(ship && shipCell(seen, me)(ship)) ?? capitalOf(state.modules[POLITICS] as PoliticsState, me)!]!;
   return ids.map((id) => board.cells[id]!).reduce<Cell | null>((best, cell) => (best && apart(board, best, from) <= apart(board, cell, from) ? best : cell), null);
 }
 

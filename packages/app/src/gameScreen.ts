@@ -38,6 +38,7 @@ import { turnSheet } from './turnSheet.ts';
 import type { Told } from './told.ts';
 import { foodWindow } from './foodWindow.ts';
 import { battleFront } from './battleFront.ts';
+import { ownLandings } from './landings.ts';
 import { turnStart } from './turnStart.ts';
 import { unhurried } from './unhurried.ts';
 import { watchPress } from './press.ts';
@@ -211,7 +212,7 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
     strip.replaceChildren(who(), ...sums());
     side.realm(powerName(me), flag, `${game.state.year} год · ход ${game.state.turn}`, sums());
     map.show(game, me, now.draft);
-    map.mark({ battles: front.spots(now), hits: front.hits(now), landings: front.landings(now) });
+    map.mark({ battles: front.spots(now), hits: front.hits(now), landings: front.landings(now), moored: ownLandings(now) });
     card.show(now);
     tome.show(now);
     for (const name of Object.keys(panes)) stale.add(name);

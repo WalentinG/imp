@@ -4,7 +4,7 @@ import type { Mark } from './draftMarks.ts';
 import { drawHits, type Hit } from './against.ts';
 import { drawBattles, type BattleSpot } from './battleMarks.ts';
 import { drawMoves } from './moveArrows.ts';
-import { drawLandings } from './landingMarks.ts';
+import { drawLandings, drawMoored } from './landingMarks.ts';
 import type { Landing } from './landings.ts';
 import { around, type Point } from './forceOrders.ts';
 import { squareMark } from './mapSquares.ts';
@@ -42,6 +42,8 @@ export interface Marks {
   readonly hits?: readonly Hit[];
   /** Чужие корабли на якоре для высадки (`landingMarks.ts`). */
   readonly landings?: readonly Landing[];
+  /** Свои корабли на высадке: у них на берегу тот же якорь, без флага. */
+  readonly moored?: readonly Point[];
   /** Военный режим: выбрано своё войско или флот либо нажата своя столица. Только в нём видны шевроны приказов полкам, бои прошлого хода и красная стрела чужой высадки. */
   readonly war?: boolean;
 }
@@ -115,7 +117,7 @@ export function drawWaiting(waiting: readonly Chosen[], s: number, art: Art): st
 export const drawMarks = (marks: Marks, s: number, art: Art): string => markParts(marks, s, art).join('');
 
 /** Те же отметки частями, снизу вверх: слой пишет в DOM только ту часть, что сменилась, — спящие с их картинками не разбираются заново из-за другой выбранной клетки. */
-export function markParts({ picked, chosen, hints, orders, barren = [], sent = [], zones = [], past = [], sleeping = [], battles = [], hits = [], landings = [], war = false, round = 0 }: Marks, s: number, art: Art): string[] {
+export function markParts({ picked, chosen, hints, orders, barren = [], sent = [], zones = [], past = [], sleeping = [], battles = [], hits = [], landings = [], moored = [], war = false, round = 0 }: Marks, s: number, art: Art): string[] {
   const left = (x: number, y: number): number => (x + (y & 1) / 2) * s;
   const k = s / 40;
   /** Предмет на земле клетки, ближе к нижнему краю. */
@@ -146,7 +148,7 @@ export function markParts({ picked, chosen, hints, orders, barren = [], sent = [
   const own = (figure || busy) && picked === `${chosen!.x},${chosen!.y}`;
   const town = picked === null || own ? null : art.townGlow(x!, y!);
   const cell = picked === null || own ? '' : town ? picture(town, 'app-picked', s) : squareMark([{ x: x!, y: y! }], 'app-picked', s);
-  const fights = (war ? drawBattles(battles, s, art.outline, (path, color) => border(path, 'app-battles', s, 1, 0.14, color), left) : '') + drawHits(hits, s, left) + drawLandings(landings, s, left, round, war);
+  const fights = (war ? drawBattles(battles, s, art.outline, (path, color) => border(path, 'app-battles', s, 1, 0.14, color), left) : '') + drawHits(hits, s, left) + drawLandings(landings, s, left, round, war) + drawMoored(moored, s, left);
   return [fights, area + edge + goals + empty.join('') + piers.join(''), ghosts, nap, cell, chosen ? past.map((from) => trail(chosen, from, s, art, round)).join('') : '', figure ? picture(figure, 'app-chosen', s) : '', lines.join('') + (war ? drawMoves(orders, k, center, round) : '')];
 }
 

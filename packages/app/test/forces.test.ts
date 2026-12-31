@@ -137,7 +137,7 @@ test('Часть 11: «Следующий ›» видит полки и кор�
   const { ships: fleet } = modules[NAVY] as NavyState;
   const change = (patch: Record<string, unknown>): Party['game'] => ({ ...party.game, state: { ...party.game.state, modules: { ...modules, ...patch } } });
   const zone = seaZones(party.game.board).zoneOf.values().next().value!;
-  const keysWith = (kind: string): string[] => forceStops(change({ [NAVY]: { ...(modules[NAVY] as NavyState), ships: fleet.map((s) => (s.owner === ME ? { ...s, at: zone, mission: { kind, courage: 'bold' } } : s)) } }), ME).map((s) => s.key);
+  const keysWith = (kind: string): string[] => forceStops(change({ [NAVY]: { ...(modules[NAVY] as NavyState), ships: fleet.map((s) => (s.owner === ME ? { ...s, at: zone, mission: { kind, courage: 'bold', ...(kind === 'landing' && { to: LAND }) } } : s)) } }), ME).map((s) => s.key);
   assert.deepEqual([keysWith('anchor'), keysWith('patrol'), keysWith('landing')], [['regiments', 'ships'], ['regiments'], ['regiments']]);
   const broken = change({ [ARMY]: { regiments: regiments(party).map((r) => ({ ...r, losses: 99 })) } });
   assert.deepEqual(forceStops(broken, ME).map((s) => s.key), ['ships']);

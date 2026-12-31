@@ -1,9 +1,9 @@
 // Приказы черновика на карте: кто где встанет, что начнёт строить, каким значком. Партию они не меняют. DOM здесь нет.
-import type { Game, Order, PowerId } from '@imp/rules';
+import { shipCell, type Game, type Order, type PowerId } from '@imp/rules';
 import { borders, cellAt } from '@imp/rules/board';
 import { ARMY, type ArmyState } from '@imp/rules/modules/army';
 import { CIVILIANS, type CiviliansState, type Unit } from '@imp/rules/modules/civilians';
-import { NAVY, seaCell, type NavyState, type Ship } from '@imp/rules/modules/navy';
+import { NAVY, type NavyState, type Ship } from '@imp/rules/modules/navy';
 import { POLITICS, capitalOf, type PoliticsState } from '@imp/rules/modules/politics';
 import type { Draft } from './draft.ts';
 import type { Key, Point } from './forceOrders.ts';
@@ -84,10 +84,13 @@ export function draftMarks(seen: Game, me: PowerId, draft: Draft): Mark[] {
     // Распускаемые до конца хода стоят со всеми.
     if (order.order === 'scrap') return [];
     if (Array.isArray(order.ships)) {
-      const at = ({ at: zone, spot }: Ship): Point | null => (zone === undefined ? home() : point(seaCell(board, { at: zone, spot })));
+      const berth = shipCell(seen, me);
+      const at = (ship: Ship): Point | null => point(berth(ship)) ?? home();
       const { to } = order;
+      // Щ53: с новым заданием корабль сразу там, где встанет: на высадку — у берега цели.
+      const kept = (ship: Ship): Point | null => at(order.order === 'mission' ? { ...ship, mission: { kind: order.kind, courage: 'normal', ...(typeof to === 'number' && { to }) } as Ship['mission'] & object } : ship);
       const sea = Array.isArray(to) ? { x: Number(to[0]), y: Number(to[1]) } : null;
-      return ofForces(order, 'ships', (state.modules[NAVY] as NavyState).ships, at, (s) => sea ?? (to === 'home' ? home() : at(s)), typeof to === 'number' ? town(to) : null);
+      return ofForces(order, 'ships', (state.modules[NAVY] as NavyState).ships, at, (s) => sea ?? (to === 'home' ? home() : kept(s)), typeof to === 'number' ? town(to) : null);
     }
     return [];
   });

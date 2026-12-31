@@ -9,8 +9,9 @@ import { POLITICS, type PoliticsState } from '@imp/rules/modules/politics';
 import { resolveTurn } from '@imp/rules';
 import { cellInfo } from '../src/cellInfo.ts';
 import { seenOf } from '../src/draft.ts';
-import { drawLandings } from '../src/landingMarks.ts';
-import { landings } from '../src/landings.ts';
+import { drawLandings, drawMoored } from '../src/landingMarks.ts';
+import { landings, ownLandings } from '../src/landings.ts';
+import { mission } from '../src/forceOrders.ts';
 import { mapData } from '../src/mapData.ts';
 import { begin, type Party } from '../src/party.ts';
 import { findWorld } from './world.ts';
@@ -54,4 +55,21 @@ test('якорь брошен в один ход, атака — не раньш
 
   const struck = resolve(hasty, attack);
   assert.ok(struck.events.some((e) => e.type === 'army/battle' && (e.data as Battle).province === shore));
+});
+
+test('Щ53: свой корабль на высадке сразу после приказа стоит у берега цели с якорем, и на следующий ход тоже; без задания — где стоял', () => {
+  const mine = (modules[NAVY] as NavyState).ships.filter((s) => s.owner === calm.me).map((s) => s.id);
+  const to = Object.keys(owners).map(Number).find((p) => owners[p] !== calm.me && zones.some((z) => coastTouches(board, p, z)))!;
+  const at = zones.find((z) => coastTouches(board, to, z))!;
+  const foe = owners[to]!;
+  const sea = withGame(calm, { [DIPLOMACY]: { ...(modules[DIPLOMACY] as DiplomacyState), wars: [[calm.me, foe].sort()] }, [NAVY]: { ships: (modules[NAVY] as NavyState).ships.map((s) => (mine.includes(s.id) ? { ...s, at, mission: { kind: 'anchor', courage: 'normal' } } : s)) } });
+  assert.deepEqual(ownLandings(sea), []);
+  const order = mission(calm.me, mine, 'landing', to);
+  const [spot, ...rest] = ownLandings({ ...sea, draft: [order] });
+  assert.equal(rest.length, 0);
+  assert.ok(board.cells.find((c) => c.x === spot!.x && c.y === spot!.y)!.neighbors.some((n) => board.cells[n]!.province === to));
+  assert.match(drawMoored([spot!], 40, (x) => x * 40), /app-landing own/);
+  const next = resolve(sea, order);
+  assert.deepEqual(ownLandings(next), [spot]);
+  assert.ok(mapData(next.game, next.me).board.fleets.some((f) => f.owner === next.me && f.x === spot!.x && f.y === spot!.y));
 });
