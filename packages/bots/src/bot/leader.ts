@@ -31,12 +31,19 @@ function worksOf(game: Game, power: PowerId): number {
   }, 0);
 }
 
-/** Ъ132: сила державы одним числом — области, застройка, годные полки и науки, каждое в долях от среднего по державам; четыре — обычная держава. Всё это видно каждому (Ъ5), поэтому и сильнейшего все видят одного. */
-export function mightOf(game: Game, power: PowerId): number {
+type Count = (game: Game, power: PowerId) => number;
+/** Сумма долей: каждое число — от среднего по державам. */
+const shares = (game: Game, power: PowerId, counts: readonly Count[]): number => {
   const all = powersOf(game);
-  const counts = [heldBy, worksOf, bandOf, (g: Game, p: PowerId) => tec(g)[p]!.known.length];
   return counts.reduce((sum, count) => sum + (count(game, power) * all.length) / (all.reduce((n, p) => n + count(game, p), 0) || 1), 0);
-}
+};
+const GROWTH: readonly Count[] = [heldBy, worksOf, (g, p) => tec(g)[p]!.known.length];
+
+/** Ъ172: рост державы — области, застройка и науки без войска; три — обычная держава. */
+export const growthOf = (game: Game, power: PowerId): number => shares(game, power, GROWTH);
+
+/** Ъ132: сила державы одним числом — рост и годные полки, каждое в долях от среднего по державам; четыре — обычная держава. Всё это видно каждому (Ъ5), поэтому и сильнейшего все видят одного. */
+export const mightOf = (game: Game, power: PowerId): number => shares(game, power, [...GROWTH, bandOf]);
 
 /** Первый по числу `of` и второй за ним; у двоих поровну — первого нет. */
 function topOf(game: Game, of: (power: PowerId) => number): { power: PowerId; first: number; second: number } | null {
@@ -54,17 +61,21 @@ export function leaderOf(game: Game): PowerId | null {
 export function risingOf(game: Game): PowerId | null {
   const leader = leaderOf(game);
   if (leader !== null) return leader;
+  const settled = game.state.turn >= SETTLED;
+  // Ъ172: кто ушёл вперёд хозяйством, опасен и без войска.
+  const built = topOf(game, (p) => growthOf(game, p));
+  if (settled && built && built.first >= APART * built.second) return built.power;
   const top = topOf(game, (p) => mightOf(game, p));
   if (!top) return null;
   const wide = heldBy(game, top.power) >= RISING * provincesToWin(game.board, game.state.settings);
-  return wide || (game.state.turn >= SETTLED && top.first >= APART * top.second) ? top.power : null;
+  return wide || (settled && top.first >= APART * top.second) ? top.power : null;
 }
 
 /** Ъ133: во столько раз растущий сильнее второго — отрыв, ради которого остальные бросают свои дела. */
 const GAP = 1.15;
 export function runaway(game: Game): PowerId | null {
   const rising = risingOf(game);
-  return rising !== null && powersOf(game).every((p) => p === rising || mightOf(game, rising) >= GAP * mightOf(game, p)) ? rising : null;
+  return rising !== null && [mightOf, growthOf].some((of) => powersOf(game).every((p) => p === rising || of(game, rising) >= GAP * of(game, p))) ? rising : null;
 }
 
 /** Ъ23: лидер, против которого держава объединяется с остальными; null — его нет или это она сама. */

@@ -1,16 +1,19 @@
-// Против растущего: свод «Соперники», Ъ132–Ъ138. Карта border: у держав по три области, столицы 3, 6, 9, 12, 15, 18; соседи — 2 и 6, 5 и 9, 8 и 12; для победы нужно 10.
+// Против растущего: свод «Соперники», Ъ132–Ъ138, Ъ170–Ъ173. Карта border: у держав по три области, столицы 3, 6, 9, 12, 15, 18; соседи — 2 и 6, 5 и 9, 8 и 12; для победы нужно 10.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { seenBy, type Game } from '@imp/rules';
 import type { ShipKind } from '@imp/rules/content';
 import { pairKey } from '@imp/rules/modules/diplomacy';
 import { MAPS, SIX } from '../tournament/maps.ts';
+import { realGame, worldOf } from '../tournament/fair/game.ts';
 import { PLAIN, bot } from '../src/index.ts';
 import { armyOf } from '../src/bot/force.ts';
 import { quarry } from '../src/bot/hunt.ts';
 import { leagueOf } from '../src/bot/league.ts';
-import { mightOf, risingOf, runaway } from '../src/bot/leader.ts';
-import { minorsOf, neighboursOf, pol, powersOf, provincesOf } from '../src/bot/parts.ts';
+import { growthOf, mightOf, risingOf, runaway } from '../src/bot/leader.ts';
+import { homeOf, minorsOf, neighboursOf, pol, powersOf, provincesOf } from '../src/bot/parts.ts';
+import { landings } from '../src/bot/sea.ts';
+import { isSoft, softFor } from '../src/bot/soft.ts';
 import { blockade } from '../src/bot/rear.ts';
 import { host, patch, troops, withArmy, withScience, withStock } from './state.ts';
 
@@ -21,7 +24,7 @@ const owned = (game: Game, land: Record<number, string>): Game => patch(game, 'p
 const fighting = (game: Game, ...wars: [string, string][]): Game => patch(game, 'diplomacy', { wars });
 const told = (game: Game, power: string, order: string): unknown[] => bot(seenBy(game, power), power, { ...PLAIN, since: 200 }).filter((o) => o.order === order).map((o) => o.to);
 /** У Голландии пять областей и девять полков; у соседей по шесть–семь: каждый слабее её, вместе сильнее. */
-const ahead = (ours = 7, theirs = 6): Game => [US, EAST].reduce((g, p) => withStock(g, p, { money: 3000, grain: 300 }), withArmy(owned(border, { 13: FOE, 14: FOE }), host(US, 6, ours), troops(FOE, 9, 9, 'musketeers'), host(EAST, 12, theirs), troops(WEST, 3, 1), troops('spain', 15, 1), troops('sweden', 18, 1)));
+const ahead = (ours = 7, theirs = 6): Game => [US, EAST].reduce((g, p) => withStock(g, p, { money: 3000, grain: 300 }), withArmy(owned(border, { 13: FOE, 14: FOE }), host(US, 6, ours), troops(FOE, 9, 9, 'musketeers'), host(EAST, 12, theirs), troops(WEST, 3, 3), troops('spain', 15, 3), troops('sweden', 18, 3)));
 
 test('Ъ132: сила — области, застройка, полки и науки одним числом; сильнейшего все видят одного и того же', () => {
   const even = withArmy(border, ...SIX.map((p, i) => troops(p, 3 * i + 3, 4)));
@@ -86,4 +89,44 @@ test('Ъ138: из малых стран раньше берут ту, котор
   const first = pick([]);
   assert.ok(first);
   assert.ok(beside(we).filter((m) => m !== first).some((m) => pick([m]) === m));
+});
+
+/** У Голландии один полк, у остальных по шесть; наша область 8 граничит с её 7 (столицу до 25-го хода не берут, Ъ86). */
+const bare = (turn: number, game = owned(border, { 8: US })): Game => withStock(at(withArmy(game, host(US, 8, 7), ...SIX.filter((p) => p !== US).map((p) => troops(p, 3 * SIX.indexOf(p) + 3, p === FOE ? 1 : 6, 'musketeers'))), turn), US, { money: 900, grain: 300 });
+
+test('Ъ170: беззащитная держава — у кого полков вдвое меньше среднего у остальных, с 15-го хода', () => {
+  assert.deepEqual([14, 15].map((turn) => isSoft(bare(turn), FOE)), [false, true]);
+  assert.ok(!isSoft(bare(15), US));
+});
+
+test('Ъ171: беззащитную берут, не дожидаясь срока и порога характера и на другой войне; в союзники её не зовут', () => {
+  assert.deepEqual(told(bare(16), US, 'war'), [FOE]);
+  assert.deepEqual(told(fighting(bare(16), [US, WEST]), US, 'war'), [FOE]);
+  const allied = patch(bare(16), 'diplomacy', { alliances: [pairKey(FOE, EAST)] });
+  assert.deepEqual(softFor(allied, US), [], 'с союзником она не слабее нас');
+  assert.ok(!SIX.some((p) => told(bare(30), p, 'ally').includes(FOE)));
+  assert.ok(!told(fighting(bare(30), [US, FOE]), US, 'peace').includes(FOE), 'и миром войну не кончают');
+});
+
+test('Ъ172: кто ушёл вперёд хозяйством, тот растущий и без войска', () => {
+  const cells = [7, 8, 9].flatMap((p) => border.board.provinces.get(p)!.cells.slice(0, 5));
+  const game = bare(30, patch(border, 'civilians', { levels: Object.fromEntries(cells.map((c) => [c, 3])) }));
+  assert.ok(growthOf(game, FOE) > growthOf(game, US) * 1.25);
+  assert.equal(risingOf(game), FOE);
+  assert.notEqual(risingOf(bare(30)), FOE);
+});
+
+test('Ъ173: до растущего за морем достаёт сговор на кораблях, а к беззащитному плывут и на своём материке', () => {
+  const ship = (owner: string, n: number) => ({ id: `${owner}-carrack-${n}`, owner, kind: 'carrack', damage: 0, points: 0 });
+  const isle = at(MAPS.islands(1), 30);
+  const cells = [7, 8, 9].flatMap((p) => isle.board.provinces.get(p)!.cells.slice(0, 5));
+  const game = (n: number): Game => patch(patch(withArmy(isle, troops(US, 6, 6), troops(WEST, 3, 6), troops(FOE, 9, 1), troops(EAST, 12, 1)), 'civilians', { levels: Object.fromEntries(cells.map((c) => [c, 3])) }), 'navy', { ships: [US, WEST].flatMap((p) => Array.from({ length: n }, (_, i) => ship(p, i + 1))) });
+  assert.deepEqual([leagueOf(game(0)), leagueOf(game(2))?.members], [null, [WEST, US]]);
+  // Настоящий мир: от нас до жертвы по суше — через чужих.
+  const land = realGame(worldOf('real', 1)!);
+  const [we, far] = powersOf(land).flatMap((p) => powersOf(land).filter((q) => q !== p && !provincesOf(land, p).some((a) => neighboursOf(land.board, a).some((b) => pol(land).owners[b] === q))).map((q) => [p, q] as const)).find(([p, q]) => {
+    const scene = (guard: number): Game => patch(at(withArmy(land, host(p, homeOf(land, p), 8), ...powersOf(land).filter((x) => x !== p).map((x) => troops(x, homeOf(land, x), x === q ? guard : 8))), 30), 'navy', { ships: [1, 2, 3, 4].map((n) => ship(p, n)) });
+    return landings(scene(1), p, [q], armyOf(scene(1), p)).length > 0 && landings(scene(8), p, [q], armyOf(scene(8), p)).length === 0;
+  }) ?? [];
+  assert.ok(we && far);
 });

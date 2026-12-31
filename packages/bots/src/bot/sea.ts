@@ -9,7 +9,8 @@ import { battleLimit } from '@imp/rules/modules/technology';
 import { sharedFoes } from './aid.ts';
 import { armyOf, fortIn, isFit, postedIn, takes } from './force.ts';
 import { valueOf } from './council.ts';
-import { affordable, homeOf, isMerchant, nav, overland, pol, powersOf, shipsOf, tec } from './parts.ts';
+import { affordable, homeOf, isMerchant, nav, neighboursOf, overland, pol, powersOf, provincesOf, shipsOf, tec } from './parts.ts';
+import { isSoft } from './soft.ts';
 import type { Prey } from './overseas.ts';
 import { locks } from './rear.ts';
 import { seaworthy, squadron } from './squadron.ts';
@@ -17,7 +18,7 @@ import { isHorse, noRide } from './tactics.ts';
 import { shoreOf } from './threat.ts';
 import { dispatch, type Duty } from './voyage.ts';
 
-const berths = (ships: readonly Ship[]): number => ships.reduce((sum, s) => sum + SHIPS[s.kind].holds, 0);
+export const berths = (ships: readonly Ship[]): number => ships.reduce((sum, s) => sum + SHIPS[s.kind].holds, 0);
 /** Зона, в которую выходит столица; null — моря рядом нет. */
 const zoneOf = (game: Game, power: PowerId): ZoneId | null => portZone(game.board, capitalOf(pol(game), power));
 /** Купцы — в том порядке, в каком их берут под десант: кто уже в море, потом новые. */
@@ -61,8 +62,10 @@ export function landings(game: Game, power: PowerId, foes: readonly (string | un
   const turns = (zone: ZoneId): number => Math.ceil((stepsBetween(game.board, pol(game), power, placeOf(lead), zone) ?? Infinity) / speedOf([lead]));
   // Ъ185: берег врага, с которым бьётся и союзник, милее: удар с двух сторон тянет его полки врозь.
   const shared = sharedFoes(game, power);
+  // Ъ173: к беззащитной державе, до которой по суше идти через чужих, плывут и на своём материке.
+  const beyond = known.filter((f) => isSoft(game, f) && !provincesOf(game, power).some((p) => neighboursOf(game.board, p).some((q) => owners[q] === f)));
   const plans = [...game.board.provinces.keys()].flatMap((to): (Landing & { gain: number })[] => {
-    if (owners[to] === power || !foes.includes(owners[to]) || dry.has(to) || shut(to)) return [];
+    if (owners[to] === power || !foes.includes(owners[to]) || (dry.has(to) && !beyond.includes(owners[to] ?? '')) || shut(to)) return [];
     const zone = shoreOf(game, to);
     if (zone === null || stepsBetween(game.board, pol(game), power, 'home', zone) === null) return [];
     const posts = postedIn(game, to);

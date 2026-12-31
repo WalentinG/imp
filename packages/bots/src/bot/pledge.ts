@@ -6,6 +6,7 @@ import { foesOf, harms, helps, sharedFoes } from './aid.ts';
 import { armyOf } from './force.ts';
 import { garrison } from './garrison.ts';
 import { risingOf } from './leader.ts';
+import { isSoft } from './soft.ts';
 import { dip, homeOf, powersOf, provincesOf, regimentsOf } from './parts.ts';
 import { pointless } from './peace.ts';
 import { rivalsNear, strengthOf } from './threat.ts';
@@ -16,13 +17,13 @@ const COURTSHIP = 20;
 /** Ъ11: державе угрожает чужая, чьи области рядом или чей флот может приплыть, и она сильнее. */
 export const threatened = (game: Game, power: PowerId): boolean => rivalsNear(game, power).some((p) => strengthOf(game, p) > strengthOf(game, power));
 
-/** Ъ184: каждый из двоих может ударить по врагам другого. Пары будущих союзников: державы без союзника, которым угрожают, кроме растущего (Ъ23, Ъ137), сперва те, кому угрожают, от слабейших; каждой — первый, с кем можно. При равной силе — по месту столицы, а не по номеру в списке. */
+/** Ъ184: каждый из двоих может ударить по врагам другого. Пары будущих союзников: державы без союзника, которым угрожают, кроме растущего (Ъ23, Ъ137), сперва те, кому угрожают, от слабейших; каждой — первый, с кем можно. Беззащитному союзником не будут: он не поможет, а взять его станет нельзя (Ъ171). При равной силе — по месту столицы, а не по номеру в списке. */
 function couples(game: Game): [PowerId, PowerId][] {
   const state = dip(game);
   const might = (p: PowerId): number => regimentsOf(game, p).length + provincesOf(game, p).length;
   // Ъ137: против растущего союзника ищет каждый, а не только тот, кому угрожает сосед.
   const leader = risingOf(game);
-  const free = powersOf(game).filter((p) => p !== leader && !alliesOf(state, p).length && (leader !== null || threatened(game, p))).sort((a, b) => Number(threatened(game, b)) - Number(threatened(game, a)) || might(a) - might(b) || homeOf(game, a) - homeOf(game, b));
+  const free = powersOf(game).filter((p) => p !== leader && !isSoft(game, p) && !alliesOf(state, p).length && (leader !== null || threatened(game, p))).sort((a, b) => Number(threatened(game, b)) - Number(threatened(game, a)) || might(a) - might(b) || homeOf(game, a) - homeOf(game, b));
   const pairs: [PowerId, PowerId][] = [];
   while (free.length) {
     const one = free.shift()!;

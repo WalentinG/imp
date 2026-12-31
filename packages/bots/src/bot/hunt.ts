@@ -10,9 +10,11 @@ import { friendsOf } from './embassy.ts';
 import { armyOf } from './force.ts';
 import { garrison } from './garrison.ts';
 import { affordable, dip, homeOf, minorsOf, neighboursOf, shelf, tec } from './parts.ts';
-import { risingOf } from './leader.ts';
+import { pinnedBy, risingOf } from './leader.ts';
 import { appeal } from './path.ts';
 import { hunting } from './race.ts';
+import { landing } from './sea.ts';
+import { isSoft, softFor } from './soft.ts';
 import { assault, riders } from './strikes.ts';
 import { strangers } from './threat.ts';
 
@@ -35,15 +37,21 @@ export const sparedMinors = (game: Game, power: PowerId): string[] => (hunting(g
 
 /** Ъ124: следующая малая страна — та, что даёт больше областей на полк и форт (Ъ58), если на неё есть поход (Ъ101) у полков, не занятых столицей и походами на прежних малых врагов; с пактом — последней (Ы11). Нет такой — undefined. */
 export function quarry(game: Game, power: PowerId, army: readonly Regiment[], enemies: readonly string[], shut: (to: ProvinceId) => boolean): string | undefined {
-  if (!hunting(game)) return undefined;
+  const soft = softFor(game, power);
+  if (!hunting(game) && !soft.length) return undefined;
   const home = homeOf(game, power);
   const guard = garrison(game, power, strangers(game, power), army, [home]).get(home) ?? [];
   let free = army.filter((r) => !guard.includes(r));
-  const minors = minorsOf(game);
-  for (const foe of enemies.filter((e) => minors.includes(e))) {
+  const minors = hunting(game) ? minorsOf(game) : [];
+  for (const foe of enemies.filter((e) => minors.includes(e) || soft.includes(e))) {
     const busy = campaign(game, power, [foe], free, shut)?.force ?? [];
     free = free.filter((r) => !busy.includes(r));
   }
+  // Ъ171: беззащитная держава — раньше малых стран: денег хватит и на один поход, а до неё не дойти — высадка.
+  const money = shelf(game, power).money;
+  const lands = (p: PowerId): boolean => { const plan = landing(game, power, [p], free, undefined, shut); return !!plan && plan.sure && attackCost(tec(game), power, plan.force.slice(0, plan.enough)) <= money; };
+  const bare = soft.find((p) => !atWar(dip(game), power, p) && (campaign(game, power, [p], free, shut, money, pinnedBy(game, power, p)) || lands(p)));
+  if (bare !== undefined) return bare;
   const tribes = tribesOnMap(game.state.settings);
   const spared = sparedMinors(game, power);
   const purse = shelf(game, power).money / FOLLOW;
@@ -59,7 +67,8 @@ export function quarry(game: Game, power: PowerId, army: readonly Regiment[], en
 
 /** Ъ127: войну с малой страной не кончают, пока отдохнувшее войско её берёт: ждать она не мешает, а мир и новая война каждый второй ход не дают ударить. */
 export const chasing = (game: Game, power: PowerId, enemy: string): boolean =>
-  minorsOf(game).includes(enemy) && hunting(game) && !!campaign(game, power, [enemy], rested(game, armyOf(game, power)), () => false);
+  ((hunting(game) && minorsOf(game).includes(enemy)) || isSoft(game, enemy)) &&
+  (!!campaign(game, power, [enemy], rested(game, armyOf(game, power)), () => false) || (isSoft(game, enemy) && !!landing(game, power, [enemy], rested(game, armyOf(game, power)))));
 
 export interface Hunt {
   readonly attacks: readonly Order[];
@@ -71,9 +80,10 @@ export interface Hunt {
 export function hunt(game: Game, power: PowerId, foes: readonly string[], army: readonly Regiment[], shut: (to: ProvinceId) => boolean, chest: number): Hunt {
   const attacks: Order[] = [];
   const camps = new Map<ProvinceId, readonly Regiment[]>();
-  if (!hunting(game)) return { attacks, camps };
+  const soft = softFor(game, power).filter((p) => foes.includes(p));
+  if (!hunting(game) && !soft.length) return { attacks, camps };
   let [free, purse] = [army, chest];
-  const prey = minorsOf(game).filter((m) => foes.includes(m)).sort((a, b) => appeal(game, power, b) - appeal(game, power, a) || homeOf(game, a) - homeOf(game, b));
+  const prey = [...soft, ...(hunting(game) ? minorsOf(game) : []).filter((m) => foes.includes(m))].sort((a, b) => Number(soft.includes(b)) - Number(soft.includes(a)) || appeal(game, power, b) - appeal(game, power, a) || homeOf(game, a) - homeOf(game, b));
   for (const minor of prey) {
     const plan = campaign(game, power, [minor], free, shut);
     if (!plan) continue;

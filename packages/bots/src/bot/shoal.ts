@@ -7,16 +7,18 @@ import { islander, nav, shelf, trd } from './parts.ts';
 
 /** С такой казной держава на мели: нет денег и на удар тремя полками нового вида. */
 const AGROUND = 300;
+/** Остров живёт из-за моря, ему груз дороже торгов — пока есть хоть что-то: без гроша он стоит до конца партии. */
+const DRY = 50;
 /** Столько трюмов груз уступает торгам. */
 const STALLS = 6;
 /** Чем торгуют: товар → сколько его оставить себе. */
 const WARES: Readonly<Partial<Record<TradeGood, number>>> = { bronze: 4, steel: 4, castIron: 8, cloth: 6, lumber: 8, copper: 8, tin: 8, coal: 8, iron: 8, wool: 8, horses: 4, timber: 8 };
 
-/** Приказы хозяйства, поправленные на мели (`money` — вся казна, и отложенное на поход): груз по воде уступает торгам несколько трюмов — с конца своей очереди, — и на продажу идёт лишнее. Остров живёт из-за моря: ему груз дороже. */
+/** Приказы хозяйства, поправленные на мели (`money` — вся казна, и отложенное на поход): груз по воде уступает торгам несколько трюмов — с конца своей очереди, — и на продажу идёт лишнее. */
 export function afloat(game: Game, power: PowerId, money: number, orders: readonly Order[]): Order[] {
   const own = shelf(game, power);
   const room = Math.min(STALLS, holdsOf(nav(game), power));
-  if (money >= AGROUND || !room || islander(game, power)) return [...orders];
+  if (money >= AGROUND || !room || (islander(game, power) && money >= DRY)) return [...orders];
   const { prices } = trd(game);
   const trade = orders.find((o) => o.order === 'trade');
   const bids = (trade?.bids ?? {}) as Bundle;

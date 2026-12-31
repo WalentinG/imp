@@ -103,7 +103,8 @@ test('Ъ131: на мели груз уступает торгам трюмы, и
   const sold = afloat(land, US, 20, orders).find((o) => o.order === 'trade')!.offers as Record<string, number>;
   assert.ok(sold.copper! > 0 && !('bronze' in sold), 'своё оставляют');
   const isle = docked(MAPS.islands(1));
-  assert.deepEqual(afloat(isle, US, 20, orders), orders, 'острову груз дороже');
+  assert.deepEqual(afloat(isle, US, 150, orders), orders, 'острову груз дороже');
+  assert.notDeepEqual(afloat(isle, US, 0, orders), orders, 'но не без гроша');
 });
 
 test('Ъ139: до победы не больше трёх областей — бьют всем, что есть, и не держат взятое', () => {
