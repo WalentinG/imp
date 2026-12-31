@@ -33,10 +33,10 @@ export function spending(seen: Game, draft: Draft, me: PowerId): Bundle {
 /** Крестьяне, которых заберут полки и корабли черновика: по одному на каждый (Ш3, Щ3). */
 export const peasantsAsked = (draft: Draft, me: PowerId): number => counts(draft, me, 'enlist') + counts(draft, me, 'build');
 
-/** Труд на этот ход и труд, которого просит план. Ученики и уходящие крестьяне не работают (Х2, Ш4). */
-export function labor(seen: Game, draft: Draft, me: PowerId): { have: number; asked: number } {
+/** Труд на этот ход и труд, которого просит план. Ученики и уходящие крестьяне не работают (Х2, Ш4); `more` — если с завода уйдут ещё и эти. */
+export function labor(seen: Game, draft: Draft, me: PowerId, more: Partial<Record<WorkerLevel, number>> = {}): { have: number; asked: number } {
   const workers = industry(seen).workers[me]!;
-  const away: Partial<Record<WorkerLevel, number>> = {};
+  const away: Partial<Record<WorkerLevel, number>> = { ...more };
   for (const [level, n] of Object.entries(lessonsOf(draft, me))) {
     const from = WORKER_LEVELS[WORKER_LEVELS.indexOf(level as WorkerLevel) - 1]!;
     away[from] = (away[from] ?? 0) + n;

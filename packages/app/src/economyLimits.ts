@@ -36,13 +36,25 @@ export function leftOf(seen: Game, draft: Draft, me: PowerId, code: string): num
   return industry(seen).workers[me]![code as WorkerLevel].total - learning - (level ? 0 : peasantsAsked(draft, me));
 }
 
+/** Кого можно забрать в полк, на корабль или учиться, не остановив завод: остались и без них плану хватает труда. */
+export function idleOf(seen: Game, draft: Draft, me: PowerId, level: WorkerLevel): number {
+  let n = Math.max(0, leftOf(seen, draft, me, level));
+  const enough = (): boolean => { const work = labor(seen, draft, me, { [level]: n }); return work.asked <= work.have; };
+  while (n > 0 && !enough()) n--;
+  return n;
+}
+
 /** Из кого учат на этот уровень. */
 export const pupilOf = (of: string): WorkerLevel => WORKER_LEVELS[WORKER_LEVELS.indexOf(of as WorkerLevel) - 1]!;
 
-/** Можно ли поставить в строку найма или обучения число `n`: согласен `check`, и хватает на все приказы вместе. */
+/** Можно ли поставить в строку найма или обучения число `n`: согласен `check`, хватает на все приказы вместе, и человека не забирают с занятого завода. */
 export function fits(seen: Game, draft: Draft, me: PowerId, line: Line, n: number): boolean {
   const next = withCount(seen, draft, me, line, n);
   const codes = [...Object.keys(priceOf(line)), ...(line.order === 'train' ? [pupilOf(line.of)] : [])];
+  if (codes.some((code) => (WORKER_LEVELS as readonly string[]).includes(code))) {
+    const work = labor(seen, next, me);
+    if (work.asked > work.have) return false;
+  }
   return check(seen, orderWith(seen, draft, me, line, n)).ok && codes.every((code) => leftOf(seen, next, me, code) >= 0);
 }
 

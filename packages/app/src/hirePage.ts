@@ -1,7 +1,7 @@
 // «Хозяйство», найм: Казарма, Верфь, Рабочие, Отряды. Слева портрет выбранного (hirePortrait.ts), справа доска родов (hireBoard.ts), внизу сделка (hireDeal.ts). Вид — hire.css.
 import { el } from './dom.ts';
 import type { EconomyFrame, PageParts } from './economyFrame.ts';
-import { leftOf } from './economyLimits.ts';
+import { idleOf } from './economyLimits.ts';
 import { figure } from './economyParts.ts';
 import { isPc } from './fit.ts';
 import { board } from './hireBoard.ts';
@@ -42,7 +42,7 @@ export function hirePage(): HirePage {
       const tiles = board(scene, section, all, now, pick, compare);
       const sale = deal(scene, now, remedy);
       if (isPc()) root.querySelector('.hr-head')!.after(sale);
-      const free = Math.max(0, leftOf(scene.seen, scene.draft, scene.me, 'peasant'));
+      const free = idleOf(scene.seen, scene.draft, scene.me, 'peasant');
       const around = frame.around(scene, party, root, { price: now.tech ? {} : costOf(now.line), shelf: section === 'Рабочие' ? 'staff' : 'made', man: section === 'Рабочие' ? now.id : undefined });
       return {
         ...around,

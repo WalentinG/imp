@@ -138,3 +138,22 @@ test('Завод: зачёркнуто столько сырья, сколько
   };
   assert.deepEqual([lack(0), lack(1), lack(2), lack(2, 1)], [{ timber: 2 }, { timber: 1 }, {}, {}]);
 });
+
+test('Ш4, Щ3: люди заняты заводом — в полк, на корабль и учиться их не взять; убавил завод — можно; «−» и товары тут ни при чём', async () => {
+  const { idleOf } = await import('../src/economyLimits.ts');
+  const p = party({ timber: 30, cloth: 30, lumber: 30, iron: 30, castIron: 30, paper: 30, money: 5000 }, { known: ['apprenticeWorkers'] }); // труда 4
+  const seen = seenOf(p);
+  const lines: Line[] = [{ order: 'enlist', of: 'levies' }, { order: 'build', of: 'carrack' }, { order: 'train', of: 'apprentice' }];
+  const full = withMade(seen, p.draft, p.me, 'lumber', reach(seen, p.draft, p.me, 'lumber').can);
+  assert.equal(idleOf(seen, full, p.me, 'peasant'), 0);
+  for (const line of lines) {
+    assert.equal(fits(seen, p.draft, p.me, line, 1), true, line.order);
+    assert.equal(fits(seen, full, p.me, line, 1), false, line.order);
+  }
+  assert.equal(fits(seen, full, p.me, { order: 'recruit', of: '' }, 1), true, 'приём людей с завода не берёт');
+  const eased = withMade(seen, full, p.me, 'lumber', 1);
+  assert.ok(idleOf(seen, eased, p.me, 'peasant') > 0);
+  const hired = withCount(seen, eased, p.me, lines[0]!, idleOf(seen, eased, p.me, 'peasant'));
+  assert.equal(fits(seen, hired, p.me, lines[1]!, 1), false);
+  assert.equal(reach(seen, hired, p.me, 'lumber').can, 1, 'и завод не заберёт ушедших');
+});
