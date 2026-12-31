@@ -37,6 +37,13 @@ test('Ъ79: завоеватель — кто воюет и держит бол�
   assert.deepEqual([told(decide(late(game), US, 50), 'war'), told(decide(late(war), US, 50), 'war')], [[], [FOE]]);
 });
 
+test('Ъ150: ради блокады воюют только с уловом в два шлюпа; одним запирают столицу врага, с которым уже война', () => {
+  const ship = (n: number) => ({ id: `${WEST}-sloop-${n}`, owner: WEST, kind: 'sloop' as ShipKind, damage: 0, points: 0 });
+  const sea = (n: number): Game => patch(fighting(withArmy(MAPS.islands(1), troops(WEST, 3, 4), troops(US, 6, 12)), [US, WEST]), 'navy', { ships: [1, 2].slice(0, n).map(ship) });
+  assert.deepEqual([squeezes(sea(1), WEST, US), squeezes(sea(2), WEST, US)], [false, true]);
+  assert.ok(decide(sea(1), WEST).some((o) => o.order === 'sail'), 'вышел запирать');
+});
+
 test('Ъ80: боевые корабли без десанта запирают столицу врага, у которого флот слабее', () => {
   const ship = (owner: string, kind: ShipKind, n: number) => ({ id: `${owner}-${kind}-${n}`, owner, kind, damage: 0, points: 0 });
   const sea = (...ships: object[]): Game => patch(fighting(withArmy(MAPS.islands(1), troops(WEST, 3, 4), troops(US, 6, 12)), [US, WEST]), 'navy', { ships });

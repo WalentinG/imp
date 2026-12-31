@@ -28,20 +28,21 @@ test('Ъ19: расчётливый из возможных целей берёт
   assert.deepEqual([wars(game, {}, FOE), wars(game, { sly: true }, FOE)], [[US], [THIRD]]);
 });
 
-test('Ъ19: купцы и боевые корабли — сколько велит характер; у любителя флота первые боевые дешёвые', () => {
+test('Ъ19: купцов — сколько велит характер; боевых — по размеру державы (Ъ140), первый дешёвый (Ъ141)', () => {
   const { workers } = MAPS.islands(1).state.modules.industry as { workers: Record<string, { peasant: object }> };
   // Ъ66: боевые — когда держава уже не мала.
   const grown = patch(MAPS.islands(1), 'industry', { workers: { ...workers, [US]: { ...workers[US], peasant: { total: 9, sick: 0 } } } });
   const stocked = withStock(withScience(grown, US, 'navigation', 'convoying'), US, { lumber: 20, bronze: 9, cloth: 9, castIron: 9 });
   const fleet = (carracks: number, sloops: number): Game => patch(stocked, 'navy', { ships: [...Array<string>(carracks).fill('carrack'), ...Array<string>(sloops).fill('sloop')].map((kind, i) => ({ id: `${US}-${kind}-${i}`, owner: US, kind, damage: 0, points: 0 })) });
   const wanted = (game: Game, character: Character): string | null => {
-    const { build, goal } = ship(game, US, 99, character);
-    return build ?? ({ 5: goal.castIron ? 'carrack' : 'sloop', 11: 'galleon' }[goal.lumber ?? 0] ?? null);
+    const { build } = ship(game, US, -99, character);
+    return build;
   };
   const { england, sweden, holland } = CHARACTERS;
-  assert.deepEqual([wanted(fleet(2, 0), sweden), wanted(fleet(2, 1), sweden)], ['galleon', null]);
-  assert.deepEqual([wanted(fleet(3, 0), holland), wanted(fleet(4, 0), holland)], ['carrack', 'galleon']);
-  assert.deepEqual([0, 1, 2, 3, 4].map((n) => wanted(fleet(3, n), england)), ['sloop', 'sloop', 'galleon', 'galleon', null]);
+  // Девять рабочих острова — два боевых корабля.
+  assert.deepEqual([wanted(fleet(1, 0), sweden), wanted(fleet(2, 0), sweden), wanted(fleet(2, 2), sweden)], ['carrack', 'sloop', null]);
+  assert.deepEqual([wanted(fleet(3, 2), holland), wanted(fleet(4, 2), holland)], ['carrack', null]);
+  assert.deepEqual([wanted(fleet(3, 1), england), wanted(fleet(3, 2), england)], ['galleon', null]);
 });
 
 test('Ъ19: обхаживает столько малых стран, сколько велит характер', () => {

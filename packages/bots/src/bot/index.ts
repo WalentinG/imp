@@ -18,6 +18,7 @@ import { dashing } from './race.ts';
 import { pledges } from './pledge.ts';
 import { budget } from './purse.ts';
 import { afloat } from './shoal.ts';
+import { berth, keel, supplied } from './shipyard.ts';
 import { signsOf } from './stance.ts';
 import { schooling, study } from './science.ts';
 import { warChest, warfare } from './war.ts';
@@ -46,7 +47,10 @@ export const bot: Bot = (given, power, character = PLAIN) => {
   // Ъ81: кого нанять, считают один раз на ход.
   let order: readonly RegimentKind[] | undefined;
   const ranked = (): readonly RegimentKind[] => (order ??= wanted(whole, power));
-  const kind = regiment(game, power, signs, ranked, !!character.rush);
+  // Ъ142: бронза и доски на корабль — не полкам, ни новым, ни переделке; материалы собраны — полк ждёт корабля.
+  const stocks = pit ? {} : keel(game, power, character);
+  const launch = !pit && berth(game, power, character);
+  const kind = launch ? null : regiment(Object.keys(stocks).length ? spend(game, power, stocks) : game, power, signs, ranked, !!character.rush);
   const count = kind ? squad(game, power, kind, signs, dash) : 0;
   const armed = kind ? spend(game, power, times(REGIMENTS[kind].cost, count), count) : game;
   const { build, goal } = ship(armed, power, count, character);
@@ -72,7 +76,7 @@ export const bot: Bot = (given, power, character = PLAIN) => {
   const lessons = train(spend(taught, power, { money: embassyCost(game, power, abroad) }), power);
   const goals = [goal, regimentGoal(left, power, ranked()), fortGoal(left, power), trainGoal(game, power), settler && missing(game, power) ? { paper: UNIT_COST.paper! } : {}];
   const rest = spend(lessons.game, power, lessons.cost);
-  const home = afloat(rest, power, shelf(whole, power).money, economy(rest, power, count + Number(!!build), goals.reduce(atLeast), budget(game, power, 'market')));
+  const home = afloat(rest, power, shelf(whole, power).money, supplied(rest, power, character, economy(rest, power, count + Number(!!build), goals.reduce(atLeast), budget(game, power, 'market'))));
   // Ъ46, Ъ47: дела за морем — из того, что осталось после домашних; кому нашлось дело за морем, дома не работает.
   const seek = buyer || (settler && sails(game, character)) ? explore(game, power) : null;
   const afar = settler ? [...(seek ?? []), ...land.orders, ...develop(spend(funded, power, worksCost(game, home)), power)] : [];
@@ -89,7 +93,7 @@ export const bot: Bot = (given, power, character = PLAIN) => {
     ...pledges(game, power),
     ...unions(game, power),
     ...defences(game, power),
-    ...warfare([explorer, better?.ship].reduce((g, s) => (s ? withoutShip(g, s) : g), whole), power, building ? null : left, character, signs, chest),
+    ...warfare([explorer, better?.ship].reduce((g, s) => (s ? withoutShip(g, s) : g), whole), power, building ? null : build ? left : spend(left, power, stocks), character, signs, chest),
     ...(explorer ? scout(game, power, explorer) : []),
     ...abroad,
   ]);

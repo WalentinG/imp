@@ -40,13 +40,14 @@ test('Ъ63: осадную науку бот учит раньше конной;
 });
 
 test('боевой корабль — лучший из открытых: фрегат, галеон, шлюп', () => {
-  const fleet = [1, 2, 3].map((i) => ({ id: `${US}-carrack-${i}`, owner: US, kind: 'carrack', damage: 0, points: 0 }));
+  // Первые два — шлюпы (Ъ141): они уже есть, дальше строят лучший.
+  const fleet = ['carrack', 'carrack', 'carrack', 'sloop', 'sloop'].map((kind, i) => ({ id: `${US}-${kind}-${i}`, owner: US, kind, damage: 0, points: 0 }));
   const built = (...known: string[]): string | null => {
     const game = withStock(withScience(MAPS.islands(1), US, ...known), US, { lumber: 20, bronze: 9, cloth: 9 });
     const { modules } = game.state;
     const workers = (modules.industry as { workers: Record<string, { peasant: object }> }).workers;
-    const industry = { ...(modules.industry as object), workers: { ...workers, [US]: { ...workers[US], peasant: { ...workers[US]!.peasant, total: 9 } } } };
-    return ship({ ...game, state: { ...game.state, modules: { ...modules, navy: { ships: fleet }, industry } } } as Game, US, -9, PLAIN).build;
+    const industry = { ...(modules.industry as object), workers: { ...workers, [US]: { ...workers[US], peasant: { ...workers[US]!.peasant, total: 16 } } } };
+    return ship({ ...game, state: { ...game.state, modules: { ...modules, navy: { ships: fleet }, industry } } } as Game, US, -99, PLAIN).build;
   };
   assert.deepEqual([built(), built('navigation'), built('navigation', 'convoying'), built('convoying', 'advancedHullDesign')], [null, 'sloop', 'galleon', 'frigate']);
 });

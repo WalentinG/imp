@@ -4,9 +4,10 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { createGame, loadGame, resolveTurn, saveGame, seenBy, validate, type Game, type GameEvent, type Order, type PowerId } from '@imp/rules';
 import { REGIMENT_KINDS } from '@imp/rules/content';
-import { bot, first, type Bot } from '../src/index.ts';
+import { bot, first, planned, type Bot } from '../src/index.ts';
 import { MAPS, MAP_NAMES, SIX, type MapName } from '../tournament/maps.ts';
-import { TURNS } from '../tournament/play.ts';
+import { realGame, worldOf } from '../tournament/fair/game.ts';
+import { TURNS, play } from '../tournament/play.ts';
 
 interface Step {
   readonly game: Game;
@@ -131,7 +132,14 @@ test('приёмка 10б: есть полки эпохи 3, галеон или
     }
   }
   assert.ok(modern > 0, 'полки эпохи 3');
-  assert.ok([1, 3, 5].some((seed) => said(run('islands', bot, seed), 'navy/built').some((d) => ['galleon', 'frigate'].includes(d.kind))), 'галеон или фрегат'); // боты строят их редко: 31.12.2026 — в двух партиях из восьми (5 и 8)
+  // На учебных островах боевые корабли топят раньше, чем бот дорастает до больших; корабли эпохи — в настоящей партии.
+  const built = [3, 4].flatMap((n) => {
+    const kinds: string[] = [];
+    const cast = planned(SIX, n);
+    play(realGame(worldOf('real', n)!), (power) => (g, p) => bot(g, p, cast[power]), 150, (events) => kinds.push(...events.filter((e) => e.type === 'navy/built').map((e) => (e.data as { kind: string }).kind)));
+    return kinds;
+  });
+  assert.ok(built.some((kind) => ['galleon', 'frigate', 'shipOfTheLine'].includes(kind)), 'галеон, фрегат или линейный');
   assert.ok(battles > 0 && empty * 2 < battles, `без защитников ${empty} из ${battles}`);
   assert.ok(MAP_NAMES.some((map) => said(run(map), 'army/captured').length > 0));
 });

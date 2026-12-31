@@ -46,8 +46,10 @@ test('Ъ49: богатый ничего не продаёт и покупает 
 
 test('Ъ49: богатый строит и переделывает купцов в самых вместительных, по одному за ход; плывущего и разведчика не трогает', () => {
   const game = withScience(stocked(RICH), US, ...HULLS);
-  assert.equal(ship(game, US, -99, PLAIN).build, 'indiaman');
-  assert.equal(ship(withStock(game, US, POOR), US, -99, PLAIN).build, 'carrack');
+  // Боевых уже довольно (Ъ140): очередь купцов.
+  const guarded = patch(game, 'navy', { ships: [...shipsOf(game, US), ...[1, 2, 3, 4].map((n) => ({ id: `${US}-sloop-${n}`, owner: US, kind: 'sloop', damage: 0, points: 0 }))] });
+  assert.equal(ship(guarded, US, -99, PLAIN).build, 'indiaman');
+  assert.equal(ship(withStock(guarded, US, POOR), US, -99, PLAIN).build, 'carrack');
   const [first, second] = shipsOf(game, US);
   assert.deepEqual([refit(game, US)?.ship.id, refit(game, US, first)?.ship.id, refit(withStock(game, US, POOR), US)], [first!.id, second!.id, null]);
   const away = patch(game, 'navy', { ships: shipsOf(game, US).map((s) => ({ ...s, at: 1 })) });

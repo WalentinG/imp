@@ -8,12 +8,14 @@ import { capitalOf } from '@imp/rules/modules/politics';
 import type { Lots } from '@imp/rules/modules/trade';
 import { shipOpen } from '@imp/rules/modules/technology';
 import type { Character } from '../character.ts';
+import { due, rearm } from './armada.ts';
+import { settles } from './estates.ts';
 import { freighters } from './haul.ts';
 import { affords, dip, eatersOf, ind, islander, isMerchant, pol, powersOf, regimentsOf, rich, shelf, shipsOf, tec, workersOf } from './parts.ts';
 import { sails } from './overseas.ts';
 import { RESERVE, seaward } from './science.ts';
 import type { Sign } from './stance.ts';
-import { foodRoom, young } from './growth.ts';
+import { fedBy, foodRoom, young } from './growth.ts';
 import { wanted } from './roster.ts';
 import { foodIncome } from './works.ts';
 
@@ -72,40 +74,32 @@ export const times = (cost: Bundle, n: number): Bundle => Object.fromEntries(Obj
 /** Из двух запасов — больший по каждому товару. */
 export const atLeast = (a: Bundle, b: Bundle): Lots => Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map((good) => [good, Math.max(a[good as Good] ?? 0, b[good as Good] ?? 0)]));
 
-/** Столько боевых кораблей должны быть лучшими; если нужно больше, первыми идут самые дешёвые: флот нужен раньше. */
-const BEST_SHIPS = 2;
-
 /** Самый вместительный из открытых купцов, который плывёт не медленнее каракки: ест он столько же. */
 const roomiest = (game: Game, power: PowerId): ShipKind =>
   SHIP_KINDS.filter((kind) => SHIPS[kind].class === 'merchant' && SHIPS[kind].speed >= SHIPS.carrack.speed && shipOpen(tec(game), power, kind)).sort((a, b) => SHIPS[b].holds - SHIPS[a].holds)[0] ?? 'carrack';
 
 /** Щ9: богатый переделывает купцов дома, по одному за ход, в самый вместительный вид: трюмов больше, а едоков столько же. */
 export function refit(game: Game, power: PowerId, busy?: Ship): { ship: Ship; kind: ShipKind } | null {
-  if (!rich(game, power)) return null;
+  // Ъ143: боевой корабль — в лучший вид своего рода, раньше купцов.
+  if (!rich(game, power)) return rearm(game, power, RESERVE);
   const kind = roomiest(game, power);
   const ship = shipsOf(game, power).find((s) => isMerchant(s) && s.at === undefined && s.id !== busy?.id && SHIP_KINDS.indexOf(s.kind) < SHIP_KINDS.indexOf(kind) && SHIPS[s.kind].holds < SHIPS[kind].holds);
-  return ship && affords(game, power, SHIPS[kind].cost) ? { ship, kind } : null;
+  return ship && affords(game, power, SHIPS[kind].cost) ? { ship, kind } : rearm(game, power, RESERVE);
 }
 
-/** Ъ80: на войне боевой корабль строят, как только столько купцов уже возят товар. */
-const CONVOY = 2;
 /** Ъ80: идёт война с державой, у чьей столицы есть море. */
 const hunting = (game: Game, power: PowerId): boolean => powersOf(game).some((p) => p !== power && atWar(dip(game), power, p) && portZone(game.board, capitalOf(pol(game), p)) !== null);
 
-/** Какой корабль нужен: сперва под десант, потом боевой. Купцы и возят товар, и высаживают десант. Флот держит тот, кому до соперника только морем. */
+/** Какой корабль нужен: боевой — пока их меньше положенного (Ъ140), потом купцы под товар и десант; их строит тот, кому до соперника только морем. */
 function wantedShip(game: Game, power: PowerId, character: Character): ShipKind | null {
-  const { merchants: most, raiders } = character;
+  // Ъ80: на войне с приморской державой боевых — не меньше, чем в характере.
+  const kind = due(game, power, character, hunting(game, power) && !young(game, power) ? character.raiders : 0);
+  if (kind) return kind;
   if (!seaward(game, power) && !sails(game, character)) return null;
+  // Ъ140: боевой с трюмами каракки дома возит груз как купец (Щ12) — он вместо купца под груз, а не сверх него.
   const own = shipsOf(game, power);
-  const merchants = own.filter(isMerchant).length;
-  const armed = own.length - merchants;
-  const open = (['sloop', 'galleon', 'frigate'] as const).filter((kind) => shipOpen(tec(game), power, kind));
-  if (hunting(game, power) && !young(game, power) && merchants >= CONVOY && armed < raiders && open.length) return armed ? open.at(-1)! : open[0]!;
-  if (merchants < most + freighters(game, power)) return rich(game, power) ? roomiest(game, power) : 'carrack';
-  // Ъ66: пока держава мала, боевой корабль — лишний едок и крестьянин, а отбиваться ему ещё нечем.
-  if (young(game, power)) return null;
-  const best = (['frigate', 'galleon', 'sloop'] as const).filter((kind) => shipOpen(tec(game), power, kind));
-  return armed < raiders ? (best.at(armed < raiders - BEST_SHIPS ? -1 : 0) ?? null) : null;
+  const merchants = own.filter((s) => isMerchant(s) || (!settles(game, character) && SHIPS[s.kind].holds >= SHIPS.carrack.holds)).length;
+  return merchants < character.merchants + freighters(game, power) ? (rich(game, power) ? roomiest(game, power) : 'carrack') : null;
 }
 
 /** Строить ли корабль сейчас; нет — сколько чего на него держать. `recruits` — сколько едоков уже прибавил этот ход. */
@@ -113,7 +107,11 @@ export function ship(game: Game, power: PowerId, recruits: number, character: Ch
   const kind = wantedShip(game, power, character);
   if (!kind) return { build: null, goal: {} };
   const { cost } = SHIPS[kind];
-  const fed = ind(game).workers[power]!.peasant.total > HANDS - 1 && foodRoom(game, power) > recruits && (islander(game, power) || hunting(game, power) || workersOf(game, power) >= CREW);
+  const armed = SHIPS[kind].class !== 'merchant';
+  // Ъ110: корабль — едок. Боевому, как полку, хватает места на одного; купца строит остров, воюющий с моря и держава с двенадцатью рабочими.
+  const room = armed ? fedBy(game, power) - 1 >= recruits : foodRoom(game, power) > recruits && (islander(game, power) || hunting(game, power) || workersOf(game, power) >= CREW);
+  const fed = ind(game).workers[power]!.peasant.total > HANDS - 1 && room;
   const build = fed && affords(game, power, cost);
-  return { build: build ? kind : null, goal: build ? {} : (cost as Bundle) };
+  // Ъ142: материалы на боевой копит верфь; в срочном хозяйства они шли бы раньше чугуна на поля, и рост вставал.
+  return { build: build ? kind : null, goal: build || armed ? {} : (cost as Bundle) };
 }

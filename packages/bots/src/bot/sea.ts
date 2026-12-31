@@ -10,7 +10,7 @@ import { armyOf, fortIn, isFit, postedIn, takes } from './force.ts';
 import { valueOf } from './council.ts';
 import { affordable, homeOf, isMerchant, nav, overland, pol, powersOf, shipsOf, tec } from './parts.ts';
 import type { Prey } from './overseas.ts';
-import { blockade } from './rear.ts';
+import { seaworthy, squadron } from './squadron.ts';
 import { isHorse, noRide } from './tactics.ts';
 import { shoreOf } from './threat.ts';
 import { dispatch, type Duty } from './voyage.ts';
@@ -111,15 +111,23 @@ export function seaOrders(game: Game, power: PowerId, rivals: readonly PowerId[]
   const home = homeOf(game, power);
   const orders: Order[] = [];
 
-  const plans = busy ? [] : fists(game, landings(game, power, [undefined, ...enemies, ...prey.tribes], army, undefined, prey.shut), merchants, army);
+  /** Корабли врагов в зоне. */
+  const guards = (zone: ZoneId | null): Ship[] => nav(game).ships.filter((s) => s.at !== undefined && s.at === zone && rivals.includes(s.owner));
+  // Ъ148: где флот врага сильнее всего своего, туда десант не плывёт: купцы утонут вместе с полками.
+  const convoy = might([...merchants, ...raiders.filter(seaworthy)]);
+  const barred = (to: ProvinceId): boolean => prey.shut(to) || might(guards(shoreOf(game, to))) > convoy;
+  const plans = busy ? [] : fists(game, landings(game, power, [undefined, ...enemies, ...prey.tribes], army, undefined, barred), merchants, army);
   const aim = plans[0]?.aim ?? null;
+  // Ъ145: к берегу державы годные боевые корабли идут одним флотом с купцами, с тем же заданием: бьются вместе (Щ1), и трюмы их — тоже места.
+  const escort = aim && rivals.includes(pol(game).owners[aim.to] ?? '') ? [...plans[0]!.fleet, ...raiders.filter(seaworthy)] : [];
+  // Ъ148: и вместе слабее врагов у берега — боевые туда не идут.
+  if (aim && escort.length && might(escort) >= might(guards(aim.zone))) plans[0] = { aim, fleet: escort };
   // Против кого воюет флот: у кого высаживается, а когда полки уже идут по его земле — у чьей столицы стоит.
-  const here = (zone: ZoneId): Ship[] => nav(game).ships.filter((s) => s.at === zone && rivals.includes(s.owner));
   const target = aim ? pol(game).owners[aim.to] : undefined;
   const foe = target !== undefined && rivals.includes(target) ? target : aim ? undefined : rivals.find((e) => merchants.some((s) => s.at !== undefined && s.at === zoneOf(game, e)));
   const front = aim?.zone ?? (foe ? zoneOf(game, foe) : null);
   /** Стеречь столицу врага, а если рядом его флот или столицы тут нет — искать корабли. */
-  const siege = (enemy: PowerId, zone: ZoneId): Duty => (here(zone).length || zoneOf(game, enemy) !== zone ? { kind: 'patrol' } : { kind: 'blockade', port: capitalOf(pol(game), enemy) });
+  const siege = (enemy: PowerId, zone: ZoneId): Duty => (guards(zone).length || zoneOf(game, enemy) !== zone ? { kind: 'patrol' } : { kind: 'blockade', port: capitalOf(pol(game), enemy) });
   const fleet = aim ? plans.flatMap((p) => p.fleet) : merchants.filter((s) => s.at !== undefined && s.at === front);
   if (!aim && front !== null) orders.push(...dispatch(game, power, fleet, front, siege(foe!, front)));
   for (const plan of plans) orders.push(...dispatch(game, power, plan.fleet, plan.aim.zone, { kind: 'landing', to: plan.aim.to }));
@@ -141,11 +149,8 @@ export function seaOrders(game: Game, power: PowerId, rivals: readonly PowerId[]
     if (far.length) orders.push({ power, order: 'march', regiments: far, to: home });
   }
 
-  // Боевые: с десантом, без него — запереть столицу врага (Ъ80), а если он на море сильнее — в дозор у своей.
-  const chase = foe && front !== null ? null : blockade(game, power, rivals, raiders);
-  if (!rivals.length) orders.push(...dispatch(game, power, raiders, 'home'));
-  else if (foe && front !== null) orders.push(...dispatch(game, power, raiders, front, siege(foe, front)));
-  else if (chase) orders.push(...chase);
-  else if (might(raiders) >= might(here(gate))) orders.push(...dispatch(game, power, raiders, gate, { kind: 'patrol' }));
+  // Боевые без десанта: у столицы врага, где ждут купцы, — стеречь её; иначе — по своим делам (Ъ146–Ъ149).
+  if (foe && front !== null && !aim) orders.push(...dispatch(game, power, raiders.filter(seaworthy), front, siege(foe, front)), ...dispatch(game, power, raiders.filter((s) => !seaworthy(s)), 'home'));
+  else orders.push(...squadron(game, power, rivals, raiders.filter((s) => !fleet.includes(s))));
   return orders;
 }

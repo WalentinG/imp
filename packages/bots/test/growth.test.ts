@@ -50,15 +50,15 @@ test('Ъ57: пока держава мала, полк — на двух раб�
   assert.equal(ship(armed(6, 0), US, 0, PLAIN).build, null);
 });
 
-test('Ъ66: пока держава мала, остров строит купцов, но не боевые корабли', () => {
+test('Ъ66: пока держава мала, остров строит купцов; боевой корабль ему — с пяти рабочих (Ъ140)', () => {
   const isle = withScience(MAPS.islands(1), US, 'navigation');
   const fleet = (peasants: number, carracks: number): ReturnType<typeof ship> => {
     const ships = Array.from({ length: carracks }, (_, i) => ({ id: `${US}-carrack-${i}`, owner: US, kind: 'carrack', damage: 0, points: 0 }));
     return ship(patch(peopled(peasants, { ...PLENTY, grain: 400 }, isle), 'navy', { ships }), US, 0, PLAIN);
   };
-  assert.equal(fleet(7, PLAIN.merchants - 1).build, 'carrack');
-  assert.deepEqual(fleet(7, PLAIN.merchants), { build: null, goal: {} });
-  assert.ok(fleet(8, PLAIN.merchants).build === 'sloop');
+  assert.equal(fleet(4, PLAIN.merchants - 1).build, 'carrack');
+  assert.deepEqual(fleet(4, PLAIN.merchants), { build: null, goal: {} });
+  assert.equal(fleet(5, PLAIN.merchants).build, 'sloop');
 });
 
 test('Ъ56: порт ради рыбы ставит только выросший остров', () => {

@@ -4,6 +4,7 @@ import { MAX_PAYMENT, REGIMENTS, REGIMENT_KINDS, TECHS, TECH_IDS, eraOf, type Re
 import { atWar } from '@imp/rules/modules/diplomacy';
 import { placesOf, priceOf, projectOf, regimentOpen, type ResearchPlan } from '@imp/rules/modules/technology';
 import type { Character } from '../character.ts';
+import { fleetTechs } from './armada.ts';
 import { KEEN, goalsOf, plainWorth } from './doctrine.ts';
 import { landed, settles } from './estates.ts';
 import { sails } from './overseas.ts';
@@ -71,8 +72,9 @@ function goals(game: Game, power: PowerId, character: Character): Wanted {
     ...(rich(game, power) ? [['improvedSailDesign', WORTH.hulls], ['largeHulls', WORTH.hulls]] as const : []),
   ].filter(([id]) => useful(id) && !known.includes(id));
   const best = new Map<TechId, number>();
-  // Заявку хозяйство уже проверило само (Ъ117).
-  for (const [id, worth] of [...rest, ...listed, ...requests(game, power)]) {
+  // Заявки хозяйство и флот уже проверили сами (Ъ117, Ъ144): флот нужен и тому, кто до всех дойдёт по суше.
+  const fleet = fleetTechs(game, power, character).slice(-1).map((id) => [id, WORTH.fleet] as const);
+  for (const [id, worth] of [...rest, ...listed, ...requests(game, power), ...fleet]) {
     const now = TECHS[id].regiment ? worth * arms : worth;
     if (!known.includes(id) && now > (best.get(id) ?? 0)) best.set(id, now);
   }
