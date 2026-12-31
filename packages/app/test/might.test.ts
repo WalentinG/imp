@@ -2,12 +2,14 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { bot, byCountry } from '@imp/bots';
 import { seenBy, type GameEvent } from '@imp/rules';
+import { REGIMENT_KINDS, eraOf, type RegimentKind } from '@imp/rules/content';
 import { ARMY, type ArmyState } from '@imp/rules/modules/army';
 import { NAVY, type NavyState } from '@imp/rules/modules/navy';
 import { provincesHeld } from '@imp/rules/modules/politics';
 import { LAST_TURN, MEASURES, mightOf, ranked } from '../src/might.ts';
 import { chart, spread, stepOf } from '../src/mightChart.ts';
 import { linesOf, type Point } from '../src/mightHistory.ts';
+import { partsOf, plainTotal, totalOf } from '../src/mightTotal.ts';
 import { placeWords } from '../src/mightPage.ts';
 import { begin, endTurn, loadParty, politics, saveParty, type Party } from '../src/party.ts';
 import { start as overseas, ME, TRIBE } from './newWorld.ts';
@@ -145,4 +147,33 @@ test('Сила по годам: показатель за ход — средн�
 test('Сила по годам: деления круглые, флаги не наезжают и не выходят за лист', () => {
   assert.deepEqual([stepOf(3, 5), stepOf(12, 5), stepOf(1000, 5), stepOf(120, 7)], [1, 5, 200, 20]);
   assert.deepEqual(spread([10, 10, 95, 98], 20, 5, 100), [10, 30, 80, 100]);
+});
+
+const NOTHING = { regiments: [], warships: [], holds: 0, land: 0, workers: 0, sciences: 0 } as const;
+
+test('Общая сила: очки складываются из войска, земли, флота, труда и наук; раненый полк слабее целого', () => {
+  const parts = partsOf({ regiments: [{ kind: 'levies', strength: 100 }, { kind: 'pikemen', strength: 60 }], warships: ['sloop'], holds: 6, land: 4, workers: 5, sciences: 3 });
+  assert.deepEqual(parts, { army: 16, land: 28, navy: 16, labour: 15, science: 3 });
+  assert.equal(totalOf(parts), 78);
+  assert.equal(totalOf(partsOf(NOTHING)), 0);
+});
+
+test('Общая сила: полк и корабль нового поколения стоят больше, показатель «Военная сила» эпох не различает', () => {
+  const army = (kind: RegimentKind): number => partsOf({ ...NOTHING, regiments: [{ kind, strength: 100 }] }).army;
+  assert.deepEqual([1, 2, 3, 4].map((era) => army(REGIMENT_KINDS.find((kind) => eraOf(kind) === era)!)), [10, 13, 16, 20]);
+  assert.deepEqual((['galleon', 'shipOfTheLine', 'ironclad'] as const).map((kind) => partsOf({ ...NOTHING, warships: [kind] }).navy), [10, 13, 16]);
+});
+
+test('Общая сила: в таблице — сумма своих частей; в старте полки первой эпохи, и простой счёт даёт то же', () => {
+  for (const { marks, parts } of mightOf(start())) {
+    assert.equal(marks.total.n, totalOf(parts));
+    assert.equal(marks.total.n, plainTotal({ army: marks.army.n, navy: marks.navy.n, merchant: marks.merchant.n, land: marks.land.n, labour: marks.labour.n, science: marks.science.n }));
+  }
+});
+
+test('Общая сила по годам: у точек из девяти чисел она считается из них, у новых записана десятым', () => {
+  const [army, navy, merchant, land, labour, science] = [300, 1, 6, 4, 5, 3];
+  const old = [army, navy, merchant, land, labour, 9, science, 500, 70];
+  const [line] = linesOf([{ year: 1500, of: [old] }, { year: 1502, of: [[...old, 111]] }], ['england'], 'england', 'total');
+  assert.deepEqual(line!.spots, [[1500, 30 + 28 + 16 + 15 + 3], [1502, 111]]);
 });

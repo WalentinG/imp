@@ -7,10 +7,11 @@ import { INDUSTRY, laborOf, type IndustryState } from '@imp/rules/modules/indust
 import { NAVY, type NavyState } from '@imp/rules/modules/navy';
 import { newWorld, playing, provincesHeld } from '@imp/rules/modules/politics';
 import { TECHNOLOGY, type TechnologyState } from '@imp/rules/modules/technology';
+import { partsOf, totalOf, type Parts } from './mightTotal.ts';
 import { politics, type Party } from './party.ts';
 
-/** Показатели в порядке свитков. */
-export const MEASURES = ['army', 'navy', 'merchant', 'land', 'labour', 'industry', 'science', 'exports', 'overseas'] as const;
+/** Показатели в порядке записи истории (`mightHistory.ts`): новый — только в конец. */
+export const MEASURES = ['army', 'navy', 'merchant', 'land', 'labour', 'industry', 'science', 'exports', 'overseas', 'total'] as const;
 export type Measure = (typeof MEASURES)[number];
 
 /** Эти считаются по событиям прошлого хода: на первом ходу у всех ноль. */
@@ -29,6 +30,8 @@ export interface PowerMight {
   readonly id: PowerId;
   readonly me: boolean;
   readonly marks: Readonly<Record<Measure, Mark>>;
+  /** Из чего сложилась общая сила, очки. */
+  readonly parts: Parts;
 }
 
 type Data = Record<string, any>; // данные событий описаны в api модулей; здесь читаются только названные поля
@@ -47,7 +50,8 @@ const earned = (events: readonly GameEvent[], type: string, who: string, id: Pow
  * - `industry` — штук товара, выпущенных заводом за прошлый ход;
  * - `science` — открытые науки;
  * - `exports` — выручка от продаж на рынке за прошлый ход;
- * - `overseas` — доход колоний и богатства за прошлый ход (Й31, Й34).
+ * - `overseas` — доход колоний и богатства за прошлый ход (Й31, Й34);
+ * - `total` — общая сила очками, веса — `mightTotal.ts`; из чего сложилась — `parts`.
  */
 export function mightOf({ game, me, events }: Pick<Party, 'game' | 'me' | 'events'>): PowerMight[] {
   const { settings, modules } = game.state;
@@ -58,29 +62,42 @@ export function mightOf({ game, me, events }: Pick<Party, 'game' | 'me' | 'event
   const { workers } = modules[INDUSTRY] as IndustryState;
   const science = modules[TECHNOLOGY] as TechnologyState;
 
-  const numbers = (id: PowerId): Record<Measure, readonly [n: number, more?: number]> => {
+  type Numbers = Record<Measure, readonly [n: number, more?: number]>;
+  const numbers = (id: PowerId): { of: Numbers; parts: Parts } => {
     const troops = regiments.filter((r) => r.owner === id && !isBroken(r));
     const fleet = ships.filter((s) => s.owner === id);
     const merchants = fleet.filter((s) => SHIPS[s.kind].class === 'merchant').length;
     const overseas = Object.entries(state.owners).filter(([p, owner]) => far.has(Number(p)) && (owner === id || state.colonies[owner] === id)).length;
     const crews = Object.values(workers[id] ?? {});
-    return {
+    const land = provincesHeld(settings, state, id) + overseas;
+    const workersAll = sum(crews.map((c) => c.total));
+    const holds = sum(fleet.map((s) => SHIPS[s.kind].holds));
+    const sciences = science[id]?.known.length ?? 0;
+    const parts = partsOf({
+      regiments: troops.map((r) => ({ kind: r.kind, strength: strengthOf(r.losses, medalsOf(r.points)) })),
+      warships: fleet.map((s) => s.kind).filter((kind) => SHIPS[kind].class !== 'merchant'),
+      holds, land, workers: workersAll, sciences,
+    });
+    const of: Numbers = {
       army: [sum(troops.map((r) => strengthOf(r.losses, medalsOf(r.points)))), troops.length],
       navy: [fleet.length - merchants],
-      merchant: [sum(fleet.map((s) => SHIPS[s.kind].holds)), merchants],
-      land: [provincesHeld(settings, state, id) + overseas, overseas],
-      labour: [sum(crews.map((c) => c.total)), workers[id] ? laborOf(workers[id]) : 0],
+      merchant: [holds, merchants],
+      land: [land, overseas],
+      labour: [workersAll, workers[id] ? laborOf(workers[id]) : 0],
       industry: [earned(events, 'industry/produced', 'power', id, (d) => sum(Object.values(d.goods ?? {}) as number[]))],
-      science: [science[id]?.known.length ?? 0],
+      science: [sciences],
       exports: [earned(events, 'trade/deal', 'seller', id, (d) => d.count * d.price)],
       overseas: [earned(events, 'trade/profit', 'power', id, (d) => d.money ?? 0) + earned(events, 'transport/riches', 'power', id, (d) => d.money ?? 0)],
+      total: [totalOf(parts)],
     };
+    return { of, parts };
   };
 
-  const rows = playing(game.board, settings, state).map((id) => ({ id, of: numbers(id) }));
-  return rows.map(({ id, of }) => ({
+  const rows = playing(game.board, settings, state).map((id) => ({ id, ...numbers(id) }));
+  return rows.map(({ id, of, parts }) => ({
     id,
     me: id === me,
+    parts,
     marks: Object.fromEntries(MEASURES.map((m) => {
       const [n, more] = of[m];
       return [m, { n, place: 1 + rows.filter((r) => r.of[m][0] > n).length, ...(more !== undefined && { more }) }];
