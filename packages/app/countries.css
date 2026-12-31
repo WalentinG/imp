@@ -104,6 +104,9 @@ button.deed:hover{background:#ffecaabf}
 .is-pc .countries .c-legend{position:absolute;left:14px;top:14px;display:grid;grid-template-rows:repeat(3,auto);grid-auto-flow:column;gap:5px 9px;font-size:14px;line-height:1}.is-pc .c-legend>span{gap:5px}.is-pc .c-legend i{width:16px;height:13px}
 .c-i{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#1f6f7a;box-shadow:inset 0 0 0 2px #e3ba72;color:#ffe08a;font:italic 700 27px/1 Alegreya,serif}
 .countries .sh-sign .sign{width:40px;height:40px}
+/* Шесть режимов на ленте; строке справа остаётся место от последнего знака до края */
+.is-pc .countries .sh-sign{width:16.66%;gap:3px}.is-pc .countries .sh-sign::after{font-size:15px}.is-pc .countries .sh-sign>*{width:32px;height:32px}
+.is-pc .countries .sh-hot{width:172px;max-width:none;text-align:center}.is-pc .countries .sh-hot>span{flex:1}
 /* Сведения */
 .c-info{display:grid;flex:1;grid-template-columns:auto 1fr;align-content:center;gap:12px 26px;margin:0;padding-left:34px;border-left:1.5px solid #9a6b2866;font-size:21px}.c-info>dt{color:var(--soft)}.c-info>dd{margin:0;font-weight:700}
 /* Отношения: война, союз, пакт — строками флагов */

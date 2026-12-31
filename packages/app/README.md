@@ -21,7 +21,7 @@
 | «Наука», цель и «Авто» | [science](docs/science.md) | `scienceScreen.ts`, `scienceSum.ts`, `autoStudy.ts`, `researchOrders.ts` |
 | «Страны», договоры, предложения держав | [countries](docs/countries.md) | `countriesScreen.ts`, `countryOrders.ts`, `offers.ts` |
 | «Власть», карта старинным атласом | [power](docs/power.md) | `standing.ts`, `powerPage.ts`, `atlasView.ts` |
-| Сила держав: показатели и место каждой | [might](docs/might.md) | `might.ts` |
+| «Сила»: показатели и место каждой державы | [might](docs/might.md) | `might.ts`, `mightPage.ts` |
 | Новый Свет: неизвестное, земля на продажу, племена | [new-world](docs/new-world.md) | `unknown.ts`, `lots.ts`, `tribes.ts` |
 | Письмо «Перед концом хода» | [turn-end](docs/turn-end.md) | `turnSheet.ts`, `idleSpots.ts` |
 | После хода: газета, предложения, итог, конец партии | [report](docs/report.md) | `turnStart.ts`, `gazette.ts`, `offerScreen.ts`, `reportScreen.ts`, `turnReport.ts` |

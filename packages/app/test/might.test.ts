@@ -6,6 +6,7 @@ import { ARMY, type ArmyState } from '@imp/rules/modules/army';
 import { NAVY, type NavyState } from '@imp/rules/modules/navy';
 import { provincesHeld } from '@imp/rules/modules/politics';
 import { LAST_TURN, MEASURES, mightOf, ranked } from '../src/might.ts';
+import { placeWords } from '../src/mightPage.ts';
 import { begin, endTurn, politics, type Party } from '../src/party.ts';
 import { start as overseas, ME, TRIBE } from './newWorld.ts';
 import { findWorld } from './world.ts';
@@ -99,4 +100,13 @@ test('Сила держав: земля за морем — свои облас�
   const { land } = mightOf(colony).find((p) => p.id === ME)!.marks;
   assert.equal(land.more, lands);
   assert.equal(land.n, provincesHeld(party.game.state.settings, state, ME) + lands);
+});
+
+test('Сила держав: место словами на ленте; у всех ноль — сравнивать нечего', () => {
+  const party = start();
+  const army = party.game.state.modules[ARMY] as ArmyState;
+  const mine = army.regiments.filter((r) => r.owner !== party.me);
+  assert.equal(placeWords(mightOf(withModule(party, ARMY, { regiments: mine })), 'army'), 'Вы шестые из шести');
+  assert.equal(placeWords(mightOf(withModule(party, ARMY, { regiments: army.regiments.filter((r) => r.owner === party.me) })), 'army'), 'Вы первые из шести');
+  assert.equal(placeWords(mightOf(party), 'exports'), 'Сравнить пока нечего');
 });

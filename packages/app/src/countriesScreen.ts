@@ -1,4 +1,4 @@
-// Экран «Страны», как в оригинале: пять режимов знаками на ленте, под ними табличка режима, ниже — карта во весь лист. Страну выбирают касанием карты; сперва выбрана своя.
+// Экран «Страны», как в оригинале: шесть режимов знаками на ленте, под ними табличка режима, ниже — карта во весь лист. Страну выбирают касанием карты; сперва выбрана своя.
 import type { Game } from '@imp/rules';
 import { POLITICS, playing, type PoliticsState } from '@imp/rules/modules/politics';
 import { atlasView } from './atlasView.ts';
@@ -13,6 +13,7 @@ import { amongKnown, feelingOf, tiesOf } from './countryTies.ts';
 import { button, el } from './dom.ts';
 import { seenOf, type Draft } from './draft.ts';
 import { isPc } from './fit.ts';
+import { mightPage } from './mightPage.ts';
 import type { Party } from './party.ts';
 import { powerPage } from './powerPage.ts';
 import { shell, type Section, type ShellExits, type ShellParts } from './shell.ts';
@@ -27,8 +28,8 @@ export interface CountriesScreen {
   show(party: Party): void;
 }
 
-const MODES: readonly (readonly [Mode | 'Власть', () => Section['sign']])[] = [
-  ['Сведения', () => el('i', { className: 'c-i', textContent: 'i' })], ['Отношения', () => sign('ally')], ['Договоры', () => sign('pact')], ['Подкуп', () => sign('aid')], ['Власть', () => 'capital'],
+const MODES: readonly (readonly [Mode | 'Власть' | 'Сила', () => Section['sign']])[] = [
+  ['Сведения', () => el('i', { className: 'c-i', textContent: 'i' })], ['Отношения', () => sign('ally')], ['Договоры', () => sign('pact')], ['Подкуп', () => sign('aid')], ['Власть', () => 'capital'], ['Сила', () => 'arm:heavyCavalry'],
 ];
 const HELP: Readonly<Record<Mode, readonly string[]>> = {
   Сведения: ['Карта показывает, чья земля.', 'Коснитесь страны — увидите, что о ней известно.'],
@@ -41,7 +42,7 @@ export function countriesScreen(first: Party, actions: { draft(next: Draft): voi
   const view = shell('countries sh-premium', exits);
   const atlas = atlasView();
   let party = first;
-  let mode: Mode | 'Власть' = 'Отношения';
+  let mode: Mode | 'Власть' | 'Сила' = 'Отношения';
   /** Открытая страна — одна на все режимы. */
   let picked: string = first.me;
   /** Телефон показывает один Свет: Новый — `true`. */
@@ -54,6 +55,7 @@ export function countriesScreen(first: Party, actions: { draft(next: Draft): voi
   let why = '';
   let turn: Game | null = null;
   const again = (): void => show(party);
+  const might = mightPage(again);
   const pick = (who: string): void => {
     [picked, asking, why] = [who, null, ''];
     again();
@@ -109,7 +111,7 @@ export function countriesScreen(first: Party, actions: { draft(next: Draft): voi
     const hostOf = (id: string): string => realms.colonies.find((c) => c.tribe === id)?.host ?? id;
     /** Чьи отношения на карте: в «Отношениях» — открытой страны, в делах — свои. */
     const eye = mode === 'Отношения' ? hostOf(picked) : me;
-    const feelings = mode !== 'Сведения' && mode !== 'Власть';
+    const feelings = mode !== 'Сведения' && mode !== 'Власть' && mode !== 'Сила';
 
     const dark = !pc && overseas && !tribes.length;
     const legend = feelings && !dark && el('div', { className: 'c-legend' }, ...Object.values(ATTITUDES).map(({ color, word }) => {
@@ -129,11 +131,13 @@ export function countriesScreen(first: Party, actions: { draft(next: Draft): voi
 
     let parts: Omit<ShellParts, 'title' | 'sections'>;
     if (mode === 'Власть') parts = powerPage(now, row, map, picked, scene);
+    else if (mode === 'Сила') parts = might.parts(now, scene.color);
     else {
       const panel = el('div', { className: 'c-plate' }, ...modePanel(mode, scene, picked, realms, { tool: held, take }));
       const world = mode === 'Отношения' && worldTies(scene, picked);
       parts = { help: HELP[mode], ...(pc ? { top: panel, topLook: 'plate', page: el('div', { className: 'c-page' }, map, world, legend) } : { page: el('div', { className: 'c-page' }, row, map, world, panel) }) };
     }
+    view.root.classList.toggle('mt', mode === 'Сила');
     view.show(now, {
       ...parts,
       title: mode,
@@ -144,6 +148,7 @@ export function countriesScreen(first: Party, actions: { draft(next: Draft): voi
       } })),
     });
 
+    if (mode === 'Сила') return; // карты на этом листе нет
     atlas.root.hidden = dark;
     atlas.show({
       seen, me, picked, world: pc ? 'both' : overseas ? 'new' : 'old',
