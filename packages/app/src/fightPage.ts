@@ -62,7 +62,8 @@ export function fightPage(party: Party, atlas: AtlasView, { fights, at, go }: Fi
   const { taken, gone, mine, theirs } = scoreOf(fights);
   const { needed, powers } = standing(party);
   const fact = (pic: HTMLElement | null, n: string, say: string, tone: string): HTMLElement => el('div', { className: 'rp-fact' }, pic, el('b', { className: tone, textContent: n }), el('small', { textContent: say }));
-  const score = [
+  // Дрались только чужие — своих потерь не было и считать нечего.
+  const score = fights.every((f) => f.tone === 'far') ? [] : [
     taken > 0 && fact(icon('capital'), `+${taken}`, 'взяли', 'gain'),
     gone > 0 && fact(icon('capital'), `−${gone}`, 'потеряли', 'loss'),
     fact(icon('arm:lineInfantry'), String(mine), 'погибло у нас', mine ? 'loss' : ''),
@@ -81,6 +82,6 @@ export function fightPage(party: Party, atlas: AtlasView, { fights, at, go }: Fi
   });
   return {
     top, left: [el('small', { className: 'rp-goal', textContent: `Областей до победы — ${needed}` }), ...race], right: score,
-    page: el('div', { className: 'rp-field' }, el('div', { className: 'c-map rp-map' }, atlas.root), !isPc() && el('div', { className: 'rp-score' }, ...score)),
+    page: el('div', { className: 'rp-field' }, el('div', { className: 'c-map rp-map' }, atlas.root), !isPc() && score.length > 0 && el('div', { className: 'rp-score' }, ...score)),
   };
 }

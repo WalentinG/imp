@@ -1,4 +1,4 @@
-// Бои хода для листа «Бои»: свои первыми (сперва — где напали на игрока), за ними морские и чужие. Одинаковые полки и корабли с одной судьбой — одной картинкой с числом. DOM нет.
+// Бои хода для листа «Бои»: свои первыми (сперва — где напали на игрока), за ними чужие захваты и прочие чужие бои. Одинаковые полки и корабли с одной судьбой — одной картинкой с числом. DOM нет.
 import type { Battle } from '@imp/rules/modules/army';
 import type { Battle as SeaBattle } from '@imp/rules/modules/navy';
 import type { Good } from '@imp/rules/content';
@@ -61,7 +61,8 @@ const luckOf = (luck?: { readonly strong: number; readonly weak: number }): stri
 const leftBy = (battle: Battle, side: 'attacker' | 'defender', toll: string, n: number): string => (battle.withdrew === side && n ? 'отошли без боя' : toll);
 const deadOf = (troops: readonly { fate: Fate }[]): number => troops.filter((t) => t.fate === 'dead').length;
 
-const VERDICT: Readonly<Record<BattleView['role'], readonly [won: string, lost: string]>> = { defended: ['Область потеряна', 'Нападение отбито'], attacked: ['Область взята', 'Нас отбили'], watched: ['Область взята', 'Нападение отбито'] };
+const TAKEN = 'Область взята';
+const VERDICT: Readonly<Record<BattleView['role'], readonly [won: string, lost: string]>> = { defended: ['Область потеряна', 'Нападение отбито'], attacked: [TAKEN, 'Нас отбили'], watched: [TAKEN, 'Нападение отбито'] };
 
 /** Бой на суше. */
 export function landFight(party: Party, battle: Battle): Fight {
@@ -95,7 +96,7 @@ function seaFight(party: Party, d: SeaBattle, name: (id: string) => string): Fig
   };
 }
 
-/** Все бои хода, о которых игрок знает; своих нет — листа «Бои» нет, и список пуст. */
+/** Все бои хода, о которых игрок знает: свои, за ними чужие захваты, потом остальное. Ни своих, ни захватов — листа «Бои» нет, и список пуст. */
 export function fightsOf(party: Party): Fight[] {
   const { me } = party;
   const known = knowledge(party);
@@ -103,12 +104,14 @@ export function fightsOf(party: Party): Fight[] {
   const land = events.filter((e) => e.type === 'army/battle').map((e) => e.data as Battle).sort((a, b) => Number(b.defender === me) - Number(a.defender === me));
   const all = [...land.map((b) => landFight(party, b)), ...events.filter((e) => e.type === 'navy/battle').map((e) => seaFight(party, e.data as SeaBattle, known.name)), ...seaRaids(party, known.name)];
   const own = all.filter((f) => f.tone !== 'far');
-  return own.length ? [...own, ...all.filter((f) => f.tone === 'far')] : [];
+  const far = all.filter((f) => f.tone === 'far');
+  const taken = far.filter((f) => f.verdict === TAKEN);
+  return own.length || taken.length ? [...own, ...taken, ...far.filter((f) => f.verdict !== TAKEN)] : [];
 }
 
 /** Итог своих боёв хода: взято и потеряно областей, погибло у нас и у врага. */
 export function scoreOf(fights: readonly Fight[]): { readonly taken: number; readonly gone: number; readonly mine: number; readonly theirs: number } {
   const own = fights.filter((f) => f.tone !== 'far');
   const count = (verdict: string): number => own.filter((f) => f.verdict === verdict).length;
-  return { taken: count('Область взята'), gone: count('Область потеряна'), mine: own.reduce((n, f) => n + f.lost.mine, 0), theirs: own.reduce((n, f) => n + f.lost.theirs, 0) };
+  return { taken: count(TAKEN), gone: count('Область потеряна'), mine: own.reduce((n, f) => n + f.lost.mine, 0), theirs: own.reduce((n, f) => n + f.lost.theirs, 0) };
 }

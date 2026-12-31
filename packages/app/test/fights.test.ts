@@ -14,9 +14,18 @@ const theirs = regiments.find((r) => r.owner === 'alba')!;
 const fight = (data: object): GameEvent => ({ type: 'army/battle', data: { province: theirs.province, from: [], attacker: 'spain', defender: 'alba', won: true, rounds: 2, losses: [], fort: { from: 0, to: 0 }, ...data } });
 const at = (...events: GameEvent[]): Party => ({ ...p, events });
 
-test('Бои: чужие без своих листа не открывают; свои — первыми, где напали на игрока — раньше всех', () => {
+test('Бои: чужой захват открывает лист и без своих боёв, с полками и мечами; отбитое чужое нападение одно — нет', () => {
+  const far = fight({ attacker: 'england', defender: 'alba', losses: [{ regiment: 'england-knights-8', from: 0, to: 10 }, { regiment: 'alba-bowmen-7', from: 0, to: 40 }] });
+  const held = fight({ attacker: 'france', defender: 'alba', won: false });
+  assert.deepEqual(fightsOf(at(held)), []);
+  const all = fightsOf(at(held, far));
+  assert.deepEqual(all.map((f) => [f.tone, f.verdict]), [['far', 'Область взята'], ['far', 'Нападение отбито']]);
+  assert.deepEqual(all[0]!.camps.map((c) => c.crews.map((x) => x.kind)), [['knights'], ['bowmen']]);
+  assert.ok(all[0]!.cell, 'мечи стоят у города');
+});
+
+test('Бои: свои — первыми, где напали на игрока — раньше всех', () => {
   const far = fight({ attacker: 'england', defender: 'alba' });
-  assert.deepEqual(fightsOf(at(far)), []);
   const home = regiments.find((r) => r.owner === 'spain')!.province;
   const all = fightsOf(at(far, fight({}), fight({ province: home, attacker: 'france', defender: 'spain', won: false })));
   assert.deepEqual(all.map((f) => [f.tone, f.verdict]), [['good', 'Нападение отбито'], ['good', 'Область взята'], ['far', 'Область взята']]);
