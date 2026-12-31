@@ -2,7 +2,7 @@
 import type { Game, Order, PowerId } from '@imp/rules';
 import type { CellId } from '@imp/rules/board';
 import { FOODS, NO_PORT_TERRAIN, PORT_WORK, SHIPS } from '@imp/rules/content';
-import { unitAt, type Unit } from '@imp/rules/modules/civilians';
+import { type Unit } from '@imp/rules/modules/civilians';
 import { capitalOf, cellsOf } from '@imp/rules/modules/politics';
 import { young } from './growth.ts';
 import { waiting } from './haul.ts';
@@ -28,7 +28,7 @@ export function homePort(game: Game, power: PowerId, engineer: Unit): Order[] {
   const capital = capitalOf(pol(game), power);
   const fish = (c: number): number => [c, ...cells[c]!.neighbors].filter((n) => cells[n]!.terrain!.water || cells[n]!.river).length;
   const site = cellsOf(game.board, pol(game), power)
-    .filter((c) => c !== capital && !civ(game).ports.includes(c) && near.has(cells[c]!.province) && portFits(game, c) && fish(c) >= CATCH && (c === engineer.cell || !unitAt(civ(game), c)))
+    .filter((c) => c !== capital && !civ(game).ports.includes(c) && near.has(cells[c]!.province) && portFits(game, c) && fish(c) >= CATCH && !civ(game).works.some((w) => w.cell === c && w.kind !== 'survey'))
     .sort((a, b) => fish(b) - fish(a) || Number(b === engineer.cell) - Number(a === engineer.cell) || a - b)[0];
   if (site === undefined) return [];
   return site === engineer.cell ? [{ power, order: 'port', unit: engineer.id }] : [{ power, order: 'move', unit: engineer.id, x: cells[site]!.x, y: cells[site]!.y }];

@@ -2,7 +2,7 @@
 import type { Game, Order, PowerId } from '@imp/rules';
 import type { ProvinceId } from '@imp/rules/board';
 import { FORT_WORK, type Bundle } from '@imp/rules/content';
-import { unitAt, type Unit } from '@imp/rules/modules/civilians';
+import { type Unit } from '@imp/rules/modules/civilians';
 import { fortCap } from '@imp/rules/modules/technology';
 import { atWar } from '@imp/rules/modules/diplomacy';
 import { fortIn, postedIn } from './force.ts';
@@ -42,10 +42,8 @@ const within = (game: Game, power: PowerId, where: Reach): ((p: ProvinceId) => b
 /** Куда инженеру идти или что строить; пусто — форты в порядке, не хватает материалов или науки. */
 export function fortify(game: Game, power: PowerId, engineer: Unit, where: Reach = 'all'): Order[] {
   const { board } = game;
-  for (const p of weak(game, power).filter(within(game, power, where)).filter((p) => affords(game, power, costOf(game, p)))) {
-    const town = board.provinces.get(p)!.town!;
-    if (engineer.cell === town) return [{ power, order: 'fort', unit: engineer.id }];
-    if (!unitAt(civ(game), town)) return [{ power, order: 'move', unit: engineer.id, x: board.cells[town]!.x, y: board.cells[town]!.y }];
-  }
-  return [];
+  const p = weak(game, power).filter(within(game, power, where)).find((p) => affords(game, power, costOf(game, p)));
+  if (p === undefined) return [];
+  const town = board.provinces.get(p)!.town!;
+  return engineer.cell === town ? [{ power, order: 'fort', unit: engineer.id }] : [{ power, order: 'move', unit: engineer.id, x: board.cells[town]!.x, y: board.cells[town]!.y }];
 }

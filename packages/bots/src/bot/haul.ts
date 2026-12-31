@@ -6,6 +6,7 @@ import { holdsOf } from '@imp/rules/modules/navy';
 import { validate } from '@imp/rules';
 import { portsOf, waysIn, type TransportState } from '@imp/rules/modules/transport';
 import { civ, ind, isMerchant, labor, linksOf, minorsOf, nav, pol, rich, shelf, shipsOf, tec } from './parts.ts';
+import { stranded } from './iron.ts';
 import { trainedOf } from './train.ts';
 import { goodAt } from './prospect.ts';
 
@@ -78,7 +79,8 @@ export function splitOf(game: Game, power: PowerId): Cargo {
     }
   };
   load(FOODS, Math.floor(free / 2));
-  free -= Math.min(free, 2 * trainedOf(ind(game).workers[power]!));
+  // Ъ181: в железной яме трюмы нужны железу раньше богатств и сырья.
+  free -= Math.min(free, 2 * trainedOf(ind(game).workers[power]!) + 2 * Number(stranded(game, power)));
   load(RICH, rich(game, power) ? Math.max(0, free - BUYING) : free);
   load(FOODS, free);
   load(RAW.filter((good) => shelf(game, power)[good] < ENOUGH), free);

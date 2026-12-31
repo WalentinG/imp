@@ -2,14 +2,14 @@
 import type { Game, Order, PowerId } from '@imp/rules';
 import type { CellId } from '@imp/rules/board';
 import { FOODS, LEVEL_WORK, PORT_WORK, RICHES, UNIT_COST, isRich, type Good, type UnitKind } from '@imp/rules/content';
-import { levelOf, lotOf, unitAt, type Unit } from '@imp/rules/modules/civilians';
+import { levelOf, lotOf, type Unit } from '@imp/rules/modules/civilians';
 import { cellsOf } from '@imp/rules/modules/politics';
 import { levelCap } from '@imp/rules/modules/technology';
 import { PURSE, abroad, estatesOf, hosts, idle, spot, type Estate } from './estates.ts';
 import { fortify } from './forts.ts';
 import { RAW } from './haul.ts';
 import { hidden } from './overseas.ts';
-import { civ, linksOf, outlands, pol, shelf, spend, tec } from './parts.ts';
+import { civ, foreman, linksOf, outlands, pol, shelf, spend, tec } from './parts.ts';
 import { portFits } from './port.ts';
 import { goodAt } from './prospect.ts';
 import { lay, section } from './routes.ts';
@@ -33,7 +33,7 @@ function conquests(game: Game, power: PowerId): Estate[] {
 function raise(game: Game, power: PowerId, unit: Unit, own: readonly Estate[]): Order[] {
   const wish = own
     .map((e) => ({ ...e, level: levelOf(civ(game), e.cell) }))
-    .filter(({ cell, good, water, level }) => level < Math.min(water, game.board.cells[cell]!.terrain!.maxLevel, levelCap(tec(game), power, good)) && !civ(game).works.some((w) => w.cell === cell && w.kind !== 'survey') && (cell === unit.cell || !unitAt(civ(game), cell, power)))
+    .filter(({ cell, good, water, level }) => level < Math.min(water, game.board.cells[cell]!.terrain!.maxLevel, levelCap(tec(game), power, good)) && !civ(game).works.some((w) => w.cell === cell && w.kind !== 'survey'))
     .sort((a, b) => Number(isRich(b.good)) - Number(isRich(a.good)) || a.level - b.level || worth(b.good) - worth(a.good) || CARGO.indexOf(a.good) - CARGO.indexOf(b.good) || a.cell - b.cell)[0];
   if (!wish) return [];
   if (wish.cell !== unit.cell) return [{ power, order: 'move', unit: unit.id, ...spot(game, wish.cell) }];
@@ -41,18 +41,18 @@ function raise(game: Game, power: PowerId, unit: Unit, own: readonly Estate[]): 
 }
 
 /** Порт, когда дорогу вести неоткуда: у моря, где рядом больше нужных клеток — он сам возит всё, что вокруг. */
-function harbour(game: Game, power: PowerId, unit: Unit, area: ReadonlySet<CellId>, dry: ReadonlySet<CellId>): Order[] {
+function harbour(game: Game, power: PowerId, unit: Unit, area: ReadonlySet<CellId>, dry: ReadonlySet<CellId>): Order[] | null {
   const { cells } = game.board;
   const gain = (c: CellId): number => [c, ...cells[c]!.neighbors].filter((n) => dry.has(n)).length;
-  const site = [...area].filter((c) => portFits(game, c) && gain(c) > 0 && (c === unit.cell || !unitAt(civ(game), c, power)))
+  const site = [...area].filter((c) => portFits(game, c) && gain(c) > 0)
     .sort((a, b) => gain(b) - gain(a) || a - b)[0];
-  if (site === undefined || civ(game).works.some((w) => w.cell === site && w.kind !== 'survey')) return [];
+  if (site === undefined || civ(game).works.some((w) => w.cell === site && w.kind !== 'survey')) return null;
   if (site !== unit.cell) return [{ power, order: 'move', unit: unit.id, ...spot(game, site) }];
   return spares(game, power, null, PORT_WORK.cost) ? [{ power, order: 'port', unit: unit.id }] : [];
 }
 
-/** Инженер связывает с портом клетки без пути: сперва те, где богатства. */
-function connect(game: Game, power: PowerId, unit: Unit, own: readonly Estate[]): Order[] {
+/** Инженер связывает с портом клетки без пути: сперва те, где богатства. Пусто — ждёт материалов там, где стоит (Ъ183); null — вести нечего. */
+function connect(game: Game, power: PowerId, unit: Unit, own: readonly Estate[]): Order[] | null {
   const closed = hidden(game, power);
   const out = new Set(outlands(game, power));
   const lands = [
@@ -67,18 +67,18 @@ function connect(game: Game, power: PowerId, unit: Unit, own: readonly Estate[])
       const next = section(game, civ(game).ports.filter((p) => area.has(p)), area, (c) => dry.has(c) && area.has(c));
       if (next) return lay(game, power, unit, next);
       // На чужой земле бот портов не ставит: там он держит только купленные клетки.
-      const orders = out.has(game.board.cells[cells[0]!]!.province) ? harbour(game, power, unit, area, dry) : [];
-      if (orders.length) return orders;
+      const orders = out.has(game.board.cells[cells[0]!]!.province) ? harbour(game, power, unit, area, dry) : null;
+      if (orders) return orders;
     }
   }
-  return [];
+  return null;
 }
 
 /** Кто работает за морем: второй, а пока на него нет денег — первый, но только ради богатств: они и дадут эти деньги. */
 function hand(game: Game, power: PowerId, kind: UnitKind): { unit: Unit | undefined; lent: boolean } {
   const second = abroad(game, power, kind);
   const lent = !second.length && shelf(game, power).money < PURSE + UNIT_COST.money!;
-  return { unit: (lent ? civ(game).units.filter((u) => u.id === `${power}-${kind}-1`) : second).find((u) => idle(game, u)), lent };
+  return { unit: (lent ? [foreman(game, power, kind)].filter((u) => u !== undefined) : second).find((u) => idle(game, u)), lent };
 }
 
 /** Ъ46: дела вторых строителя и инженера. Инженер сперва ставит первый форт в захваченных областях, потом ведёт дороги, потом поднимает форты. `game` — партия с остатком склада после дел дома. */
@@ -91,10 +91,8 @@ export function develop(game: Game, power: PowerId): Order[] {
   const { unit: engineer, lent: borrowed } = hand(game, power, 'engineer');
   if (!engineer) return raised;
   const left = spend(game, power, worksCost(game, raised));
-  if (borrowed) return [...raised, ...connect(left, power, engineer, riches)];
-  for (const orders of [() => fortify(left, power, engineer, 'first'), () => connect(left, power, engineer, own), () => fortify(left, power, engineer, 'abroad')]) {
-    const done = orders();
-    if (done.length) return [...raised, ...done];
-  }
-  return raised;
+  if (borrowed) return [...raised, ...(connect(left, power, engineer, riches) ?? [])];
+  const first = fortify(left, power, engineer, 'first');
+  // Ъ183: ждёт чугуна у начала дороги, а не ходит к форту и обратно.
+  return [...raised, ...(first.length ? first : connect(left, power, engineer, own) ?? fortify(left, power, engineer, 'abroad'))];
 }

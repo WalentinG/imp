@@ -2,14 +2,14 @@
 import { validate, type Game, type Order, type PowerId } from '@imp/rules';
 import type { CellId } from '@imp/rules/board';
 import { RICHES, UNIT_COST, isRich, landPrice, type Bundle, type Good, type Rich, type UnitKind } from '@imp/rules/content';
-import { lotOf, unitAt, type Unit } from '@imp/rules/modules/civilians';
+import { lotOf, type Unit } from '@imp/rules/modules/civilians';
 import { missionOf } from '@imp/rules/modules/diplomacy';
 import { cellsOf, hostOf, newWorld, tribesOnMap } from '@imp/rules/modules/politics';
 import { merchantsOpen } from '@imp/rules/modules/technology';
 import { waysIn } from '@imp/rules/modules/transport';
 import type { Character } from '../character.ts';
 import { hidden, knownTribes, sails } from './overseas.ts';
-import { civ, dip, minorsOf, outlands, pol, shelf, tec } from './parts.ts';
+import { civ, dip, foreman, minorsOf, outlands, pol, shelf, tec } from './parts.ts';
 import { goodAt, prospect } from './prospect.ts';
 
 /** Покупает ли держава землю за морем: это дело тех, кто дружит с племенами. */
@@ -26,8 +26,8 @@ const IRON = 3;
 export const spot = (game: Game, cell: CellId): { x: number; y: number } => ({ x: game.board.cells[cell]!.x, y: game.board.cells[cell]!.y });
 export const idle = (game: Game, unit: Unit): boolean => !civ(game).works.some((w) => w.unit === unit.id);
 const unitsOf = (game: Game, power: PowerId, kind: UnitKind): Unit[] => civ(game).units.filter((u) => u.power === power && u.kind === kind);
-/** Первый строитель и первый инженер работают дома (works.ts), остальные — за морем. */
-export const abroad = (game: Game, power: PowerId, kind: UnitKind): Unit[] => unitsOf(game, power, kind).filter((u) => u.id !== `${power}-${kind}-1`);
+/** Один строитель и один инженер работают дома (works.ts, Ъ182), остальные — за морем. */
+export const abroad = (game: Game, power: PowerId, kind: UnitKind): Unit[] => unitsOf(game, power, kind).filter((u) => u.id !== foreman(game, power, kind)?.id);
 
 /** Племена, где держава может покупать и строить: с её посольством и её колонии. */
 export const hosts = (game: Game, power: PowerId): string[] => {
@@ -70,7 +70,7 @@ export function purchase(game: Game, power: PowerId): Purchase {
   }
   const merchant = unitsOf(game, power, 'merchant').find((u) => idle(game, u));
   if (!merchant) return none;
-  const goal = offers(game, power).filter(({ cell, good }) => landPrice(good)! <= purse && (cell === merchant.cell || !unitAt(civ(game), cell, power)))
+  const goal = offers(game, power).filter(({ cell, good }) => landPrice(good)! <= purse)
     .sort((a, b) => Number(b.cell === merchant.cell) - Number(a.cell === merchant.cell))[0];
   if (!goal) return none;
   const cost = { money: landPrice(goal.good)! };

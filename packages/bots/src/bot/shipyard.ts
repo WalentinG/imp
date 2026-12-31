@@ -81,7 +81,8 @@ function cast(game: Game, power: PowerId, produce: Order): Order {
 /** Ъ142: приказы хозяйства, в которых верфь получила своё: сырьё и труд на бронзу корабля, а его материалы не на продажу. */
 export function supplied(game: Game, power: PowerId, character: Character, orders: readonly Order[]): Order[] {
   const kind = due(game, power, character);
-  if (!kind) return [...orders];
+  // Ъ70: на мели материалы корабля продают вместе с прочим.
+  if (!kind || shelf(game, power).money < FLOOR) return [...orders];
   const lack = missing(game, power, kind, 'bronze');
   // Кто зовёт племена в колонии (Ъ45), у того подарки раньше флота: медь — только сверх запаса.
   const floor = settles(game, character) ? RESERVE : young(game, power) ? 2 * FLOOR : FLOOR;

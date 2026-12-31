@@ -1,6 +1,7 @@
 // Бот: хозяин, воин, адмирал, союзник и дипломат в одном. Чистая функция, без памяти и случайности (Ъ2), без имён стран (Ъ8).
 import { seenBy, type Order } from '@imp/rules';
 import { REGIMENTS, SHIPS, UNIT_COST, type RegimentKind } from '@imp/rules/content';
+import { atWar } from '@imp/rules/modules/diplomacy';
 import { newWorld } from '@imp/rules/modules/politics';
 import { PLAIN } from '../character.ts';
 import type { Bot } from '../type.ts';
@@ -10,9 +11,10 @@ import { unions } from './empire.ts';
 import { develop } from './crew.ts';
 import { explore, landed, missing, purchase, settles } from './estates.ts';
 import { fortGoal } from './forts.ts';
+import { sealed, stranded, supplier } from './iron.ts';
 import { atLeast, refit, regiment, regimentGoal, ship, squad, times } from './muster.ts';
 import { sails, scout, scoutFor, withoutShip } from './overseas.ts';
-import { powersOf, rich, shelf, spend } from './parts.ts';
+import { dip, powersOf, rich, shelf, spend } from './parts.ts';
 import { wanted } from './roster.ts';
 import { dashing } from './race.ts';
 import { pledges } from './pledge.ts';
@@ -21,6 +23,7 @@ import { afloat } from './shoal.ts';
 import { berth, keel, supplied } from './shipyard.ts';
 import { signsOf } from './stance.ts';
 import { schooling, study } from './science.ts';
+import { dispatch } from './voyage.ts';
 import { warChest, warfare } from './war.ts';
 import { train, trainGoal } from './train.ts';
 import { worksCost } from './works.ts';
@@ -47,15 +50,22 @@ export const bot: Bot = (given, power, character = PLAIN) => {
   // Ъ81: кого нанять, считают один раз на ход.
   let order: readonly RegimentKind[] | undefined;
   const ranked = (): readonly RegimentKind[] => (order ??= wanted(whole, power));
+  // Ъ181: последний чугун державы без своего железа — не полкам и не кораблям, пока нет войны с державой.
+  const iron = powersOf(game).some((p) => p !== power && atWar(dip(game), power, p)) ? 0 : Math.min(sealed(game, power), shelf(game, power).castIron);
+  const store = iron ? spend(game, power, { castIron: iron }) : game;
   // Ъ142: бронза и доски на корабль — не полкам, ни новым, ни переделке; материалы собраны — полк ждёт корабля.
-  const stocks = pit ? {} : keel(game, power, character);
-  const launch = !pit && berth(game, power, character);
-  const kind = launch ? null : regiment(Object.keys(stocks).length ? spend(game, power, stocks) : game, power, signs, ranked, !!character.rush);
-  const count = kind ? squad(game, power, kind, signs, dash) : 0;
-  const armed = kind ? spend(game, power, times(REGIMENTS[kind].cost, count), count) : game;
+  const stocks = pit ? {} : keel(store, power, character);
+  const launch = !pit && berth(store, power, character);
+  const kind = launch ? null : regiment(Object.keys(stocks).length ? spend(store, power, stocks) : store, power, signs, ranked, !!character.rush);
+  const count = kind ? squad(store, power, kind, signs, dash) : 0;
+  const armed = kind ? spend(store, power, times(REGIMENTS[kind].cost, count), count) : store;
   const { build, goal } = ship(armed, power, count, character);
-  const launched = build ? spend(armed, power, SHIPS[build].cost, 1) : armed;
-  const explorer = scoutFor(game, power, character);
+  const paid = iron ? spend(armed, power, { castIron: -iron }) : armed;
+  const launched = build ? spend(paid, power, SHIPS[build].cost, 1) : paid;
+  // Ъ181: купец с железом — ни в разведку, ни в десант.
+  const carrier = supplier(game, power);
+  const scouted = scoutFor(game, power, character);
+  const explorer = scouted?.id === carrier?.id ? undefined : scouted;
   const better = refit(launched, power, explorer);
   const left = better ? spend(launched, power, SHIPS[better.kind].cost) : launched;
   // Ъ45: земля за морем — раньше подарков; цена клетки, к которой идёт купец, отложена: остальные решения её не видят.
@@ -76,7 +86,9 @@ export const bot: Bot = (given, power, character = PLAIN) => {
   const lessons = train(spend(taught, power, { money: embassyCost(game, power, abroad) }), power);
   const goals = [goal, regimentGoal(left, power, ranked()), fortGoal(left, power), trainGoal(game, power), settler && missing(game, power) ? { paper: UNIT_COST.paper! } : {}];
   const rest = spend(lessons.game, power, lessons.cost);
-  const home = afloat(rest, power, shelf(whole, power).money, supplied(rest, power, character, economy(rest, power, count + Number(!!build), goals.reduce(atLeast), budget(game, power, 'market'))));
+  const plans = economy(rest, power, count + Number(!!build), goals.reduce(atLeast), budget(game, power, 'market'));
+  // Ъ181: в железной яме трюмы и заявки — железу, а не верфи.
+  const home = afloat(rest, power, shelf(whole, power).money, stranded(rest, power) ? plans : supplied(rest, power, character, plans));
   // Ъ46, Ъ47: дела за морем — из того, что осталось после домашних; кому нашлось дело за морем, дома не работает.
   const seek = buyer || (settler && sails(game, character)) ? explore(game, power) : null;
   const afar = settler ? [...(seek ?? []), ...land.orders, ...develop(spend(funded, power, worksCost(game, home)), power)] : [];
@@ -93,8 +105,9 @@ export const bot: Bot = (given, power, character = PLAIN) => {
     ...pledges(game, power),
     ...unions(game, power),
     ...defences(game, power),
-    ...warfare([explorer, better?.ship].reduce((g, s) => (s ? withoutShip(g, s) : g), whole), power, building ? null : build ? left : spend(left, power, stocks), character, signs, chest),
+    ...warfare([explorer, better?.ship, carrier].reduce((g, s) => (s ? withoutShip(g, s) : g), whole), power, building ? null : build ? left : spend(left, power, stocks), character, signs, chest),
     ...(explorer ? scout(game, power, explorer) : []),
+    ...(carrier ? dispatch(game, power, [carrier], 'home') : []),
     ...abroad,
   ]);
 };

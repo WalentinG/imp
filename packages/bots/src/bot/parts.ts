@@ -1,9 +1,9 @@
 // Что бот читает в партии: части состояния модулей и простые вопросы к ним. Имён стран здесь и во всём боте нет (Ъ8).
 import type { Game, PowerId } from '@imp/rules';
 import { borders, type Board, type CellId, type ProvinceId } from '@imp/rules/board';
-import { SHIPS, type Bundle, type Good } from '@imp/rules/content';
+import { SHIPS, type Bundle, type Good, type UnitKind } from '@imp/rules/content';
 import { attackCost, type ArmyState, type Regiment } from '@imp/rules/modules/army';
-import type { CiviliansState } from '@imp/rules/modules/civilians';
+import type { CiviliansState, Unit } from '@imp/rules/modules/civilians';
 import type { DiplomacyState } from '@imp/rules/modules/diplomacy';
 import { laborOf, type IndustryState } from '@imp/rules/modules/industry';
 import type { NavyState, Ship } from '@imp/rules/modules/navy';
@@ -111,3 +111,9 @@ export function spend(game: Game, power: PowerId, cost: Bundle, peasants = 0): G
   };
   return { ...game, state: { ...game.state, modules } };
 }
+
+/** Ъ182: кто из строителей, инженеров и старателей работает дома: первый по номеру из живых. Погиб первый — его место занимает следующий, а не никто. */
+export const foreman = (game: Game, power: PowerId, kind: UnitKind): Unit | undefined => {
+  const crew = civ(game).units.filter((u) => u.power === power && u.kind === kind);
+  return crew.find((u) => u.id === `${power}-${kind}-1`) ?? crew[0];
+};

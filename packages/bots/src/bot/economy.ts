@@ -5,11 +5,12 @@ import { bidLimit } from '@imp/rules/modules/technology';
 import type { Lots } from '@imp/rules/modules/trade';
 import { RAW, haul, tradeRoom, trader } from './haul.ts';
 import { hands } from './hands.ts';
+import { WAYOUT, lifeline, sealed, stranded } from './iron.ts';
 import { deals } from './market.ts';
 import { rails } from './rails.ts';
 import { atLeast } from './muster.ts';
 import { FLOOR, RESERVE } from './purse.ts';
-import { rich, shelf, spend, tec, trd } from './parts.ts';
+import { isMerchant, rich, shelf, shipsOf, spend, tec, trd } from './parts.ts';
 import { fedBy, young } from './growth.ts';
 import { foodWorks, works, worksCost } from './works.ts';
 
@@ -53,7 +54,8 @@ export function economy(whole: Game, power: PowerId, recruits: number, needs: Lo
   // Нанятые уже не крестьяне, но едят: каждый сменил место за столом.
   const spare = fedBy(game, power) - recruits;
   // Ъ114: без трюмов дома нет ни выручки, ни сырья — каракка под торговлю раньше рабочего и раньше строек.
-  const ship = trader(game, power, spare);
+  // Ъ181: купец уже есть — последний чугун идёт на железо, а не на второго.
+  const ship = sealed(game, power) && own.castIron <= WAYOUT && shipsOf(game, power).some(isMerchant) ? { build: false, goal: {} } : trader(game, power, spare);
   const goal = [crew2.goal, track.goal, ship.goal].reduce(atLeast, needs);
   const docked = ship.build ? spend(game, power, SHIPS.carrack.cost, 1) : spend(game, power, Object.fromEntries(Object.entries(ship.goal).map(([good, n]) => [good, Math.min(n!, own[good as Good])])));
   // Чего не хватает: ткани на новых рабочих, потом на полк, корабль и форт, потом запаса.
@@ -73,6 +75,8 @@ export function economy(whole: Game, power: PowerId, recruits: number, needs: Lo
   const people = [['cloth', grow + (goal.cloth ?? 0)], ...Object.entries(goal)];
   // Чугун раньше досок: леса у всех вдоволь, а железо и труд на чугун — нет.
   const food = Object.entries(fields).reverse();
+  // Ъ181: в железной яме чугун — раньше всего.
+  if (stranded(game, power)) { want(wants, 'castIron', WAYOUT); want(urgent, 'castIron', WAYOUT); }
   for (const [good, n] of [...LUXURIES.map((good) => [good, goal[good] ?? 0]), ...(spare > 0 ? [...people, ...food] : [...food, ...people])] as [TradeGood, number][]) {
     want(wants, good, n);
     want(urgent, good, n);
@@ -87,7 +91,7 @@ export function economy(whole: Game, power: PowerId, recruits: number, needs: Lo
   let [spent, room, gain] = [0, tradeRoom(game, power), market];
   const small = young(game, power);
   const last = small ? 0 : FLOOR;
-  const tiers: [Record<string, number>, number, boolean][] = [[{ horses: wants.horses ?? 0 }, last, false], [trade.bids, last, false], [urgent, last, false], [wants, RESERVE, false], [trade.profit, RESERVE, true]];
+  const tiers: [Record<string, number>, number, boolean][] = [[lifeline(game, power) as Record<string, number>, FLOOR, false], [{ horses: wants.horses ?? 0 }, last, false], [trade.bids, last, false], [urgent, last, false], [wants, RESERVE, false], [trade.profit, RESERVE, true]];
   for (const [list, floor, extra] of tiers)
     for (const [good, n] of Object.entries(list) as [TradeGood, number][]) {
       const money = Math.min(own.money - spent - floor, extra ? gain : Infinity);

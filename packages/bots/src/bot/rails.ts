@@ -2,7 +2,7 @@
 import { validate, type Game, type Order, type PowerId } from '@imp/rules';
 import { distance, type CellId } from '@imp/rules/board';
 import { CARRY, FOODS, RAIL_WORK, UNIT_COST, type Bundle, type Good } from '@imp/rules/content';
-import { levelOf, unitAt, type Unit } from '@imp/rules/modules/civilians';
+import { levelOf, type Unit } from '@imp/rules/modules/civilians';
 import { levelCap, railTerrain } from '@imp/rules/modules/technology';
 import type { Lots } from '@imp/rules/modules/trade';
 import { FLOOR } from './purse.ts';
@@ -73,7 +73,7 @@ export function rails(game: Game, power: PowerId): Rails {
   if (!free) return { ...none, goal };
   const [a, b] = next;
   const at = free.cell === a ? b : free.cell === b ? a : null;
-  if (at === null) return unitAt(civ(game), a, power) ? { ...none, goal } : { orders: [{ power, order: 'move', unit: free.id, ...spot(game, a) }], cost: {}, goal };
+  if (at === null) return { orders: [{ power, order: 'move', unit: free.id, ...spot(game, a) }], cost: {}, goal };
   const order: Order = { power, order: 'rail', unit: free.id, ...spot(game, at) };
   return validate(game, order).ok ? { orders: [order], cost: RAIL_WORK.cost, goal } : { ...none, goal };
 }
