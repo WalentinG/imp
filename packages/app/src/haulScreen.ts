@@ -8,7 +8,8 @@ import { isPc } from './fit.ts';
 import { HAUL_COLUMNS, haulRows, holdUse, moves, type HaulRow } from './haulRows.ts';
 import { holdBar, legend, shipRoll } from './haulSides.ts';
 import { haulStrip } from './haulStrip.ts';
-import { checkHold, evenHolds, holdSplitOf, holdsCaption, withHold } from './holdSplit.ts';
+import { checkHold, evenHolds, isEven } from './holdLimits.ts';
+import { holdSplitOf, holdsCaption, withHold } from './holdSplit.ts';
 import { icon } from './icons.ts';
 import { needSide } from './needSide.ts';
 import type { Party } from './party.ts';
@@ -64,7 +65,7 @@ export function haulScreen(actions: HaulActions, exits: ShellExits): HaulScreen 
       const node = el('div', { className: 'hl-row' }, face,
         el('span', { className: `hl-n${shown.loaded < shown.waiting ? ' less' : ''}` }, n, `/${shown.land + shown.waiting}`),
         haulStrip(shown, {
-          name, most: Math.min(row.waiting, row.loaded + split.market),
+          name, most: Math.min(row.waiting, row.loaded + use.free),
           set: (k) => actions.draft(withHold(seen, draft, me, good, k)),
           refuse: (k) => { const verdict = checkHold(seen, draft, me, good, k); tell(verdict.ok ? '' : `${name}: ${verdict.reason}`, true); },
           preview: (k) => void (n.textContent = String(shown.land + k)),
@@ -74,8 +75,9 @@ export function haulScreen(actions: HaulActions, exits: ShellExits): HaulScreen 
       return node;
     };
 
-    const auto = named(button('Авто', () => actions.draft(evenHolds(seen, draft, me)), `sh-gold hl-auto${split.own ? '' : ' on'}`), split.own ? 'Вернуть деление движку: поровну' : 'Трюмы делятся поровну сами');
-    auto.ariaPressed = String(!split.own);
+    const even = isEven(seen, draft, me);
+    const auto = named(button('Авто', () => actions.draft(evenHolds(seen, draft, me)), `sh-gold hl-auto${even ? ' on' : ''}`), !even ? 'Поделить свободные от рынка трюмы поровну' : 'Трюмы делятся поровну сами');
+    auto.ariaPressed = String(even);
 
     const sums = el('div', { className: 'hl-sums' },
       named(el('span', {}, el('img', { src: 'art/shell/m_haul.svg', alt: '' }), el('b', { textContent: String(land) }), 'по суше'), `По суше едет ${land}, трюмов не нужно`),
@@ -87,7 +89,7 @@ export function haulScreen(actions: HaulActions, exits: ShellExits): HaulScreen 
     const common = {
       title: 'Перевозка', hot: `Свободно трюмов: ${use.free} из ${use.all}`, brief: el('span', { className: 'hl-brief' }, icon('ship:merchant'), `${use.free}/${use.all}`),
       top: el('div', { className: 'hl-top' }, sums, holds, isPc() && auto),
-      help: ['По суше груз едет сам, трюмы не нужны.', 'Морем каждая единица занимает трюм корабля, что стоит дома.', 'Коснитесь полосы или стрелок, чтобы поделить трюмы. «Авто» делит поровну.', 'Свободные трюмы достаются рынку.'],
+      help: ['По суше груз едет сам, трюмы не нужны.', 'Морем каждая единица занимает трюм корабля, что стоит дома.', 'Коснитесь полосы или стрелок, чтобы поделить трюмы. «Авто» делит поровну.', 'Свободные трюмы достаются рынку. Трюмы под его сделками груз не берут.'],
     };
     if (isPc()) {
       view.show(party, {
@@ -108,7 +110,7 @@ export function haulScreen(actions: HaulActions, exits: ShellExits): HaulScreen 
       page: el('div', { className: 'hl-list' }, needSide(seen, draft, me, actions.food),
         el('div', { className: 'hl-tabs' }, tab('sea', 'Морем'), tab('land', 'По суше')),
         ...(mine.length ? mine.map((row) => line(row, way)) : [el('p', { className: 'hl-calm', textContent: way === 'sea' ? 'В портах груза нет — все трюмы рынку.' : 'По суше ничего не едет.' })]),
-        way === 'sea' && mine.length > 0 && el('div', { className: 'hl-even' }, el('span', { className: 'hl-calm', textContent: split.own ? 'Трюмы делите вы' : 'Трюмы делятся поровну' }), auto),
+        way === 'sea' && mine.length > 0 && el('div', { className: 'hl-even' }, el('span', { className: 'hl-calm', textContent: !even ? 'Трюмы делите вы' : 'Трюмы делятся поровну' }), auto),
         el('div', { className: 'hl-none' }, el('h3', { textContent: 'Пока не возим' }), el('div', {}, ...none.map((row) => {
           const b = button('', () => tell(paleWord(row)), 'sh-bare');
           b.append(figure('goods', row.good));

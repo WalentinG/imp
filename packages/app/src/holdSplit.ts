@@ -1,10 +1,10 @@
 // Деление трюмов (приказ `holds`): сколько кораблей дома, что ждёт в портах, сколько трюмов везёт каждый товар и сколько остаётся рынку.
 // П9, П10, Ф1, Щ12–Щ14. Груз считает движок (`forecast` в haul.ts); здесь только черновик и сумма. DOM нет.
-import type { Game, Order, PowerId, Verdict } from '@imp/rules';
+import type { Game, Order, PowerId } from '@imp/rules';
 import { GOODS, type Bundle, type Good } from '@imp/rules/content';
 import { NAVY, holdsOf, type NavyState } from '@imp/rules/modules/navy';
 import { TRANSPORT, type TransportState } from '@imp/rules/modules/transport';
-import { check, type Draft } from './draft.ts';
+import type { Draft } from './draft.ts';
 import { forecast } from './haul.ts';
 
 /** Товар, что ждёт трюмов в портах: сколько ждёт, сколько повезут и сколько трюмов ему дано делением игрока. */
@@ -83,7 +83,7 @@ export function holdSplitOf(seen: Game, draft: Draft, me: PowerId): HoldSplit {
 }
 
 /** Приказ с `n` трюмами у товара; прочие — как сейчас везут. Нулей в делении нет. */
-function holdsWith(seen: Game, draft: Draft, me: PowerId, good: Good, n: number): Order {
+export function holdsWith(seen: Game, draft: Draft, me: PowerId, good: Good, n: number): Order {
   const now = holdSplitOf(seen, draft, me);
   const split: Record<string, number> = {};
   for (const row of now.rows) if (row.loaded > 0) split[row.good] = row.loaded;
@@ -95,7 +95,7 @@ const same = (a: Bundle | null, b: Bundle | null): boolean =>
   a === null || b === null ? a === b : GOODS.every((good) => (a[good] ?? 0) === (b[good] ?? 0));
 
 /** Черновик с приказом: прежний `holds` уходит; деление, равное тому, что помнит движок, приказа не требует. */
-function withOrder(seen: Game, draft: Draft, me: PowerId, order: Order): Draft {
+export function withOrder(seen: Game, draft: Draft, me: PowerId, order: Order): Draft {
   const rest = draft.filter((o) => !(o.power === me && o.order === 'holds'));
   const kept = ((seen.state.modules[TRANSPORT] as TransportState).split[me] as Bundle | null | undefined) ?? null;
   return same(order.split as Bundle | null, kept) ? rest : [...rest, order];
@@ -103,23 +103,6 @@ function withOrder(seen: Game, draft: Draft, me: PowerId, order: Order): Draft {
 
 export const withHold = (seen: Game, draft: Draft, me: PowerId, good: Good, n: number): Draft =>
   withOrder(seen, draft, me, holdsWith(seen, draft, me, good, n));
-
-/** Вернуть деление движку: поровну между товарами портов. */
-export const evenHolds = (seen: Game, draft: Draft, me: PowerId): Draft =>
-  withOrder(seen, draft, me, { power: me, order: 'holds', split: null });
-
-/** Можно ли дать товару `n` трюмов: убавить можно всегда; прибавить — пока есть свободный трюм дома и товар в порту; решает `check` движка. */
-export function checkHold(seen: Game, draft: Draft, me: PowerId, good: Good, n: number): Verdict {
-  const now = holdSplitOf(seen, draft, me);
-  const row = now.rows.find((r) => r.good === good);
-  const was = row?.loaded ?? 0;
-  if (n < 0) return { ok: false, reason: 'меньше нуля нельзя' };
-  if (n <= was) return check(seen, holdsWith(seen, draft, me, good, n));
-  if (now.holds === 0) return { ok: false, reason: now.away ? 'корабли в море — трюмов дома нет' : 'кораблей нет — трюмов нет' };
-  if (n - was > now.market) return { ok: false, reason: 'все трюмы дома уже везут' };
-  if (n > (row?.waiting ?? 0)) return { ok: false, reason: 'больше в портах не ждёт' };
-  return check(seen, holdsWith(seen, draft, me, good, n));
-}
 
 /** «2 корабля»: число и слово в нужном падеже. */
 export function ships(n: number): string {

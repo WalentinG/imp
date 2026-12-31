@@ -41,6 +41,13 @@ function most(seen: Game, me: PowerId, side: Side, good: string): number {
   return side === 'bids' ? holds : Math.min(holds, (shelfOf(seen, me) as Table)[good] ?? 0);
 }
 
+/** Трюмы, что держат сделки хода: чего на складе уже нет, то трюма не занимает. */
+export function heldLots(seen: Game, draft: Draft, me: PowerId): number {
+  const { bids, offers } = tradePlanOf(seen, draft, me);
+  const shelf = shelfOf(seen, me) as Table;
+  return lotsOf({ bids, offers: Object.fromEntries(Object.entries(offers).map(([good, n]) => [good, Math.min(n, shelf[good] ?? 0)])) });
+}
+
 /** Приказ, каким он станет с числом `n` у товара: его и проверяет `check`. Нулей в плане нет, прочие товары урезаны до возможного: из-за одного лишнего движок отверг бы весь приказ. */
 export function tradeWith(seen: Game, draft: Draft, me: PowerId, side: Side, good: string, n: number): Order {
   const plan = tradePlanOf(seen, draft, me);

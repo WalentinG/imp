@@ -11,7 +11,7 @@ import { haulPlan, holdSplitOf } from './holdSplit.ts';
 import { science } from './researchOrders.ts';
 import { closedGood, opensGood } from './stockShelf.ts';
 import { techThat } from './techText.ts';
-import { lotsOf, tradePlanOf } from './tradeOrders.ts';
+import { heldLots } from './tradeOrders.ts';
 
 /** Ж13, Й36: материалы, что делают улучшенные города. */
 const TOWN_MADE = new Set<Good>([...TOWN_RECIPES, ...NEW_WORLD_TOWN_RECIPES].map((id) => RECIPES[id].output));
@@ -81,7 +81,7 @@ export interface HoldUse {
 
 export function holdUse(seen: Game, draft: Draft, me: PowerId): HoldUse {
   const split = holdSplitOf(seen, draft, me);
-  const asks = lotsOf(tradePlanOf(seen, draft, me));
+  const asks = heldLots(seen, draft, me);
   const trade = Math.min(asks, split.market);
   const fleet = (seen.state.modules[NAVY] as NavyState).ships.filter((s) => s.owner === me).reduce((sum, s) => sum + SHIPS[s.kind].holds, 0);
   return { all: split.holds, haul: split.used, trade, free: split.market - trade, short: asks - trade, sea: fleet - split.holds };

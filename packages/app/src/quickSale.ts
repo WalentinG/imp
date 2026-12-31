@@ -4,7 +4,8 @@ import { TRADE_GOODS, type TradeGood } from '@imp/rules/content';
 import type { Draft } from './draft.ts';
 import { shelfOf } from './economyNeeds.ts';
 import { stockLeft } from './economyLimits.ts';
-import { checkDeal, dealOf, freeHolds, lotsOf, trade, tradePlanOf, withDeal } from './tradeOrders.ts';
+import { emptyHolds } from './holdLimits.ts';
+import { checkDeal, dealOf, trade, tradePlanOf, withDeal } from './tradeOrders.ts';
 
 /** Сырьё нужно мастерским, лошади — полкам: их быстрая продажа не трогает. */
 export const RAW: readonly TradeGood[] = ['wool', 'cotton', 'timber', 'iron', 'coal', 'copper', 'tin', 'sugarCane', 'tobacco', 'furs'];
@@ -26,7 +27,7 @@ export interface Sale {
 export function quickSale(seen: Game, draft: Draft, me: PowerId): Sale {
   const { prices } = trade(seen);
   const left = new Map<string, number>(stockLeft(seen, draft, me));
-  let free = freeHolds(seen, draft, me) - lotsOf(tradePlanOf(seen, draft, me));
+  let free = emptyHolds(seen, draft, me);
   let next = draft;
   let gain = 0;
   for (const good of [...WARES].sort((a, b) => prices[b] - prices[a])) {

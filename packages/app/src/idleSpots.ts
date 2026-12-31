@@ -15,6 +15,7 @@ import { fits } from './economyLimits.ts';
 import { countOf } from './economyOrders.ts';
 import { EATERS, foodBudget } from './foodBudget.ts';
 import { forcesAt } from './forceOrders.ts';
+import { emptyHolds } from './holdLimits.ts';
 import { holdSplitOf } from './holdSplit.ts';
 import { lateHelp } from './lateHelp.ts';
 import { homeOf } from './capitalAlarm.ts';
@@ -23,7 +24,6 @@ import type { Point } from './forceOrders.ts';
 import type { Party } from './party.ts';
 import { purseOf, type Held } from './purse.ts';
 import { openTechs, researchPlanOf, science, stepOf } from './researchOrders.ts';
-import { lotsOf, tradePlanOf } from './tradeOrders.ts';
 import { freeLabor } from './turnAhead.ts';
 
 export interface IdleSpot {
@@ -103,7 +103,7 @@ export function idleSpots(party: Party): IdleSpot[] {
 
   const split = holdSplitOf(seen, draft, me);
   const left = split.rows.reduce((sum, r) => sum + r.waiting - r.loaded, 0);
-  const empty = split.market - lotsOf(tradePlanOf(seen, draft, me));
+  const empty = emptyHolds(seen, draft, me);
   // Груз ждёт: пустые трюмы — разделить их, все заняты — нужен корабль с трюмами.
   if (left > 0 && empty > 0) spots.push({ id: 'cargo', pen: 'cargo', title: 'Груз не вывезут', note: `останется в портах: ${Math.min(left, empty)}`, count: Math.min(left, empty), to: 'holds' });
   else if (left > 0) {

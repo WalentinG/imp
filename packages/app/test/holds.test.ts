@@ -6,7 +6,8 @@ import { NAVY, holdsOf, type NavyState } from '@imp/rules/modules/navy';
 import { POLITICS, capitalOf, cellsOf, type PoliticsState } from '@imp/rules/modules/politics';
 import type { Booking } from '@imp/rules/modules/transport';
 import { check, seenOf } from '../src/draft.ts';
-import { checkHold, evenHolds, holdSplitOf, holdsCaption, withHold } from '../src/holdSplit.ts';
+import { checkHold, evenHolds } from '../src/holdLimits.ts';
+import { holdSplitOf, holdsCaption, withHold } from '../src/holdSplit.ts';
 import { begin, type Party } from '../src/party.ts';
 import { freeHolds } from '../src/tradeOrders.ts';
 import { findWorld } from './world.ts';
@@ -103,4 +104,26 @@ test('Щ12: корабли в море — трюмов дома нет, так 
   assert.equal(holdsCaption(split), 'корабли в море — трюмов дома нет');
   const r = split.rows[0];
   if (r) assert.match((checkHold(seenOf(atSea), [], party.me, r.good, 1) as { reason: string }).reason, /корабли в море/);
+});
+
+test('П10, Ф2: трюм под сделкой рынка груза не берёт — ни «+», ни «Авто», ни начало хода', async () => {
+  const { filled } = await import('../src/holdFill.ts');
+  const { holdUse } = await import('../src/haulRows.ts');
+  const party = busy();
+  const seen = seenOf(party);
+  const { me } = party;
+  const row = holdSplitOf(seen, [], me).rows.find((r) => r.loaded > 0)!;
+  const bids: Order = { power: me, order: 'trade', bids: { timber: row.loaded }, offers: {} };
+  const draft = [...withHold(seen, [], me, row.good, 0), bids];
+  const no = checkHold(seen, draft, me, row.good, 1);
+  assert.ok(!no.ok && /заняты торговлей/.test(no.reason));
+  assert.ok(checkHold(seen, draft.slice(0, -1), me, row.good, 1).ok, 'без сделки трюм свободен');
+  for (const next of [evenHolds(seen, draft, me), filled(seen, [bids], me)]) {
+    const use = holdUse(seen, next, me);
+    assert.deepEqual([use.trade, use.short, use.free], [row.loaded, 0, 0]);
+    assert.ok(next.every((order) => check(seen, order).ok));
+    assert.equal(holdSplitOf(seen, next, me).used, bookedOf(party, next).holds);
+  }
+  const gone: Order = { power: me, order: 'trade', bids: {}, offers: { steel: 5 } };
+  assert.equal(holdUse(seen, [gone], me).trade, 0, 'чего нет на складе, трюма не держит');
 });

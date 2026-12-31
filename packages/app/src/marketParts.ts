@@ -13,7 +13,7 @@ import { goodName, signed } from './marketRow.ts';
 import { salesIncome } from './quickSale.ts';
 import type { Part } from './shell.ts';
 import { fact, named } from './shellParts.ts';
-import { bidsCost, lotsOf, trade, tradePlanOf } from './tradeOrders.ts';
+import { bidsCost, heldLots, trade, tradePlanOf } from './tradeOrders.ts';
 
 /** Занято из скольких, с подписью; на телефоне подписи нет. */
 const amount = (sign: string, n: number, of: number, caption: string): readonly Part[] =>
@@ -22,7 +22,7 @@ const amount = (sign: string, n: number, of: number, caption: string): readonly 
 /** Полотно: трюмы рынка (касание — экран «Перевозка»), заявки, деньги плана по нынешним ценам. */
 export function counters(seen: Game, draft: Draft, me: string, haul: () => void): HTMLElement[] {
   const [plan, split] = [tradePlanOf(seen, draft, me), holdSplitOf(seen, draft, me)];
-  const [busy, bids, most] = [lotsOf(plan), Object.keys(plan.bids).length, bidLimit(seen.state.modules[TECHNOLOGY] as TechnologyState, me)];
+  const [busy, bids, most] = [heldLots(seen, draft, me), Object.keys(plan.bids).length, bidLimit(seen.state.modules[TECHNOLOGY] as TechnologyState, me)];
   const net = salesIncome(seen, draft, me) - bidsCost(seen, draft, me);
   const why = split.holds ? (split.used ? `ещё ${split.used} занято перевозкой` : 'перевозка их не занимает') : split.away ? 'корабли в море' : 'кораблей нет';
   const holds = button('', haul, 'mk-count sh-bare');
