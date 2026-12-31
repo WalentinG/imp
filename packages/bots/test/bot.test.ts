@@ -114,7 +114,7 @@ test('версия 1 — все пятеро в одном: растёт, вою
   assert.deepEqual([count('border', 'navy/built'), count('neighbours', 'navy/built')], [0, 0]);
 });
 
-test('приёмка 10б: есть полки эпохи 3, галеон или фрегат; боёв без полков защитника меньше половины; война и захваты есть', () => {
+test('приёмка 10б: есть полки эпохи 3 и корабль новее первых; боёв без полков защитника меньше половины; война и захваты есть', () => {
   const era3 = REGIMENT_KINDS.slice(REGIMENT_KINDS.indexOf('skirmishers'));
   let [modern, battles, empty] = [0, 0, 0];
   for (const map of MAP_NAMES) {
@@ -131,7 +131,7 @@ test('приёмка 10б: есть полки эпохи 3, галеон или
     }
   }
   assert.ok(modern > 0, 'полки эпохи 3');
-  assert.ok([1, 3, 5].some((seed) => said(run('islands', bot, seed), 'navy/built').some((d) => ['galleon', 'frigate'].includes(d.kind))), 'галеон или фрегат'); // хоть в одной из трёх партий: с «Боем 2» войны раньше, флот позже
+  assert.ok([1, 3, 5, 6].some((seed) => said(run('islands', bot, seed), 'navy/built').some((d) => ['galleon', 'frigate', 'indiaman'].includes(d.kind))), 'галеон, фрегат или индиец'); // хоть в одной из четырёх партий: новый корабль боты строят редко
   assert.ok(battles > 0 && empty * 2 < battles, `без защитников ${empty} из ${battles}`);
   assert.ok(MAP_NAMES.some((map) => said(run(map), 'army/captured').length > 0));
 });

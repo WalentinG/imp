@@ -4,7 +4,8 @@ import { resolveTurn } from '@imp/rules';
 import { FOODS, WORKERS, WORKER_LEVELS } from '@imp/rules/content';
 import { INDUSTRY, type IndustryState } from '@imp/rules/modules/industry';
 import { STOCK, type StockState } from '@imp/rules/modules/stock';
-import { seenOf } from '../src/draft.ts';
+import { check, seenOf } from '../src/draft.ts';
+import { swapped, troopsOf } from '../src/ration.ts';
 import { industry } from '../src/economyOrders.ts';
 import { foodBudget, foodPast, mouthsOf } from '../src/foodBudget.ts';
 import { luxuryOf } from '../src/luxury.ts';
@@ -68,4 +69,30 @@ test('Е8–Е10: своей роскоши нет, выручает чужая;
     const fed = events.find((e) => e.type === 'industry/fed' && (e.data as { power: string }).power === party.me)!.data as { sick: number };
     assert.equal(luxuryOf(seenOf(party), [], party.me).short, fed.sick);
   }
+});
+
+test('Ш16: кого не кормить — касание меняет едоков местами, а прогноз сходится с ходом', () => {
+  const party = trained({}, { grain: 0, meat: 0, fish: 0 });
+  const seen = seenOf(party);
+  const troops = troopsOf(seen, [], party.me);
+  const { workers } = mouthsOf(seen, party.me);
+  const coming = foodBudget(seen, [], party.me).coming;
+  // Еды хватает всем, кроме одного.
+  const stock = party.game.state.modules[STOCK] as StockState;
+  const short = { ...party, game: { ...party.game, state: { ...party.game.state, modules: { ...party.game.state.modules, [STOCK]: { ...stock, [party.me]: { ...stock[party.me]!, grain: Math.max(0, workers + troops.length - 1 - coming) } } } } } };
+  const view = seenOf(short);
+  const before = foodBudget(view, [], party.me).starving;
+  assert.equal(before.length, 1);
+  assert.equal(before[0]!.id, troops.at(-1)!.id);
+  const chosen = troops[0]!;
+  const draft = swapped([], party.me, troops, before, chosen.id);
+  assert.deepEqual(foodBudget(view, draft, party.me).starving.map((e) => e.id), [chosen.id]);
+  assert.equal(check(view, draft[0]!).ok, true);
+  const { events } = resolveTurn(short.game, [...draft]);
+  const past = foodPast(events, party.me);
+  assert.deepEqual([past.hungryShips, past.hungryRegiments], chosen.group === 'ships' ? [1, 0] : [0, 1]);
+  // Голодного накормить — уступает другой, число голодных прежнее.
+  const back = foodBudget(view, swapped(draft, party.me, troops, foodBudget(view, draft, party.me).starving, chosen.id), party.me).starving;
+  assert.equal(back.length, 1);
+  assert.notEqual(back[0]!.id, chosen.id);
 });

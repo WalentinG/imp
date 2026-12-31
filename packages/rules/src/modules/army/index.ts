@@ -7,7 +7,7 @@
 // Настройки: modules.army = { start: ['bowmen'], extra: { spain: ['pikemen'] } } — полки на старте, в столице: `start` у каждой
 // державы (Ь37; без настройки их нет), `extra` — у отдельных (Ъ30, Ъ31).
 //
-// Наём — enlist.ts, улучшение — upgrade.ts, роспуск — demob.ts, приказы полкам — march.ts, плата за атаку — expense.ts, атаки через море — landing.ts, атаки хода — campaign.ts, один бой — battle.ts, гарнизоны стран — garrison.ts, еда — feed.ts.
+// Наём — enlist.ts, улучшение — upgrade.ts, роспуск — demob.ts, приказы полкам — march.ts, кому еда последним — ration.ts, плата за атаку — expense.ts, атаки через море — landing.ts, атаки хода — campaign.ts, один бой — battle.ts, гарнизоны стран — garrison.ts, еда — feed.ts.
 
 import type { GameEvent, PowerId } from '../../core/index.ts';
 import type { ProvinceId } from '../../board/index.ts';
@@ -18,13 +18,14 @@ import { draft } from '../industry/api.ts';
 import { eatenBy } from '../navy/api.ts';
 import { POLITICS, UNITED, capitalOf, fallenIn, goneWhy, ifPlaying, minorsLeft, minorsOnMap, playing, startingPolitics, tribesOnMap, unitedIn, type Fallen, type Freed, type PoliticsState } from '../politics/api.ts';
 import { STOCK, claim, granted, type StockState } from '../stock/api.ts';
-import { ARMY, type ArmyState, type Battle, type Died, type Enlisted, type Fed, type GarrisonJoined, type Marched, type Regiment } from './api.ts';
+import { ARMY, eatsLast, type ArmyState, type Battle, type Died, type Enlisted, type Fed, type GarrisonJoined, type Marched, type Regiment } from './api.ts';
 import { campaign } from './campaign.ts';
 import { paid, payAttacks } from './expense.ts';
 import { embark } from './landing.ts';
 import { checkEnlist, musters, newRegiment } from './enlist.ts';
 import { checkDemob, demob } from './demob.ts';
 import { feed } from './feed.ts';
+import { checkRation, rations } from './ration.ts';
 import { settleMinor, settlePower } from './garrison.ts';
 import { joining, settleTribe, tendTribe } from './tribes.ts';
 import { assign, checkAttack, checkMarch } from './march.ts';
@@ -48,7 +49,7 @@ export const army = defineModule<ArmyState>({
     return state;
   },
 
-  orders: ifPlaying({ enlist: checkEnlist, march: checkMarch, attack: checkAttack, upgrade: checkUpgrade, demob: checkDemob }),
+  orders: ifPlaying({ enlist: checkEnlist, march: checkMarch, attack: checkAttack, upgrade: checkUpgrade, demob: checkDemob, ration: checkRation }),
 
   phases: {
     orders: (ctx) => ({
@@ -56,6 +57,7 @@ export const army = defineModule<ArmyState>({
         ...musters(ctx.orders, ctx)
           .filter((m) => !m.short)
           .flatMap((m) => [claim(m.claim, m.order.power, REGIMENTS[m.kind].cost), draft(m.claim, m.order.power)]),
+        ...rations(ctx.orders),
         ...payUpgrades(ctx.orders, ctx),
         ...payAttacks(ctx.orders, ctx),
       ],
@@ -131,6 +133,7 @@ export const army = defineModule<ArmyState>({
       // Э12: в ход присоединения гарнизон не ест и не голодает.
       const joined = new Set(before.filter((e) => e.type === 'army/joined').flatMap((e) => (e.data as GarrisonJoined).regiments));
       const fought = new Set(before.filter((e) => e.type === 'army/battle').flatMap((e) => (e.data as Battle).losses.map((l) => l.regiment)));
+      const fresh = new Set(before.filter((e) => e.type === 'army/enlisted').map((e) => (e.data as Enlisted).regiment));
       const eats = (r: Regiment, power: string): boolean => r.owner === power && !joined.has(r.id);
       const events: GameEvent[] = [];
       let regiments = self.regiments as Regiment[];
@@ -140,8 +143,8 @@ export const army = defineModule<ArmyState>({
         // Щ6: полки едят то, что осталось после кораблей.
         const left: Record<string, number> = { ...read<StockState>(STOCK)[power]! };
         for (const [good, n] of Object.entries(eatenBy(before, power))) left[good] = left[good]! - n;
-        const meal = feed(own, left, fought);
-        if (meal.hungry < own.length) events.push(claim(`${ARMY}:food:${power}`, power, meal.eaten));
+        const meal = feed(own, left, fought, eatsLast(before, power), fresh);
+        if (Object.keys(meal.eaten).length) events.push(claim(`${ARMY}:food:${power}`, power, meal.eaten));
         events.push({ type: 'army/fed', data: { power, eaten: meal.eaten, hungry: meal.hungry } satisfies Fed });
         for (const regiment of meal.died) events.push({ type: 'army/died', data: { power, regiment, reason: 'голод' } satisfies Died });
         const after = new Map(meal.regiments.map((r) => [r.id, r]));

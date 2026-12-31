@@ -1,7 +1,7 @@
 // Полки: правила Ш1–Ш10 и Э12 свода «Армия и бой», по одному тесту на правило.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { REGIMENTS } from '../src/content/index.ts';
+import { HUNGER_LOSS, REGIMENTS } from '../src/content/index.ts';
 import { createGame, resolveTurn, validate, type Game, type Grid, type Order } from '../src/index.ts';
 import { arm, civ, duo, fleet, ind, patch, pol, shelf, solo, staff } from './helpers.ts';
 import { lands, said, ties, to } from './lands.ts';
@@ -126,24 +126,42 @@ test('Ш7: полк державы съедает 1 еду за ход, посл
   assert.deepEqual(arm(minors.game), arm(lands()));
 });
 
-test('Ш8: полк без еды теряет 25; на 100 полк погибает', () => {
-  let game = troops([0, 74, 75, 90], {});
+test('Ш7: полк, нанятый в этот ход, без еды не слабеет, а со следующего голодает', () => {
+  const first = resolveTurn(troops([0], { grain: 3, cloth: 1 }, 3), [enlist('levies')]); // два крестьянина и старый полк
+  assert.deepEqual(losses(first.game), [0, 0]);
+  assert.deepEqual(said(first.events, 'army/fed'), [{ power: 'portugal', eaten: { grain: 1 }, hungry: 0 }]);
+  assert.deepEqual(losses(resolveTurn(patch(first.game, 'stock', { ...first.game.state.modules.stock as object, portugal: { ...shelf(first.game), grain: 3 } }), []).game), [0, HUNGER_LOSS]);
+});
+
+test('Ш16: названные едят последними; хватило на всех — едят и они; чужих и дважды не назвать', () => {
+  const ration = (...last: string[]) => ({ power: 'portugal', order: 'ration', last });
+  const [one, two] = ['portugal-levies-1', 'portugal-levies-2'];
+  assert.deepEqual(losses(resolveTurn(troops([0, 0], { grain: 1 }), []).game), [0, HUNGER_LOSS]);
+  assert.deepEqual(losses(resolveTurn(troops([0, 0], { grain: 1 }), [ration(one!)]).game), [HUNGER_LOSS, 0]);
+  assert.deepEqual(losses(resolveTurn(troops([0, 0], { grain: 2 }), [ration(one!)]).game), [0, 0]);
+  const start = troops([0, 0], {});
+  for (const bad of [ration(), ration(one!, one!), ration('spain-levies-1')]) assert.equal(validate(start, bad).ok, false);
+  assert.equal(validate(start, ration(one!, two!)).ok, true);
+});
+
+test('Ш8: полк без еды теряет 15; на 100 полк погибает', () => {
+  let game = troops([0, 84, 85, 90], {});
   const { game: next, events } = resolveTurn(game, []);
-  assert.deepEqual(losses(next), [25, 99]);
+  assert.deepEqual(losses(next), [15, 99]);
   assert.deepEqual(said(events, 'army/died'), [
     { power: 'portugal', regiment: 'portugal-levies-3', reason: 'голод' },
     { power: 'portugal', regiment: 'portugal-levies-4', reason: 'голод' },
   ]);
-  // Новый полк без еды живёт четыре хода.
+  // Новый полк без еды живёт семь ходов.
   game = troops([0], {});
   const seen: number[][] = [];
-  for (let i = 0; i < 4; i++) seen.push(losses((game = resolveTurn(game, []).game)));
-  assert.deepEqual(seen, [[25], [50], [75], []]);
+  for (let i = 0; i < 7; i++) seen.push(losses((game = resolveTurn(game, []).game)));
+  assert.deepEqual(seen, [[15], [30], [45], [60], [75], [90], []]);
 });
 
 test('Ш9: сытый полк восстанавливает 10 потерь; голодный — нет', () => {
   assert.deepEqual(losses(resolveTurn(troops([0, 4, 10, 60], { grain: 10 }), []).game), [0, 0, 0, 50]);
-  assert.deepEqual(losses(resolveTurn(troops([60, 60], { grain: 1 }), []).game), [50, 85]);
+  assert.deepEqual(losses(resolveTurn(troops([60, 60], { grain: 1 }), []).game), [50, 75]);
 });
 
 const march = (to: unknown, ...names: string[]): Order => ({ power: 'portugal', order: 'march', regiments: names, to });

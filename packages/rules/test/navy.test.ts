@@ -162,25 +162,33 @@ test('Щ6: корабль съедает 1 еду за ход, после раб
   assert.deepEqual([saidIn(short.events, 'navy/fed')[0]!.hungry, saidIn(short.events, 'army/fed')[0]!.hungry], [0, 1]);
 });
 
-test('Щ7: корабль без еды получает 25 урона; на 100 корабля нет', () => {
-  const { game, events } = resolveTurn(afloat([0, 74, 75, 90], {}), []);
-  assert.deepEqual(damage(game), [25, 99]);
+test('Ш16: отложенный корабль уступает еду полку, а при достатке ест', () => {
+  const regiment = { id: 'portugal-levies-1', owner: P, kind: 'levies', province: 1, losses: 0, points: 0 };
+  const ration = { power: P, order: 'ration', last: ['portugal-carrack-1'] };
+  const after = (grain: number) => resolveTurn(patch(afloat([0, 0], { grain }), 'army', { regiments: [regiment] }), [ration]).events;
+  assert.deepEqual([saidIn(after(2), 'navy/fed')[0]!.hungry, saidIn(after(2), 'army/fed')[0]!.hungry], [1, 0]);
+  assert.deepEqual([saidIn(after(3), 'navy/fed')[0]!.hungry, saidIn(after(3), 'army/fed')[0]!.hungry], [0, 0]);
+});
+
+test('Щ7: корабль без еды получает 15 урона; на 100 корабля нет', () => {
+  const { game, events } = resolveTurn(afloat([0, 84, 85, 90], {}), []);
+  assert.deepEqual(damage(game), [15, 99]);
   assert.deepEqual(saidIn(events, 'navy/lost'), [
     { power: P, ship: 'portugal-carrack-3', reason: 'голод' },
     { power: P, ship: 'portugal-carrack-4', reason: 'голод' },
   ]);
-  // Новый корабль без еды живёт четыре хода.
+  // Новый корабль без еды живёт семь ходов.
   let ship = afloat([0], {});
   const seen: number[][] = [];
-  for (let i = 0; i < 4; i++) seen.push(damage((ship = resolveTurn(ship, []).game)));
-  assert.deepEqual(seen, [[25], [50], [75], []]);
+  for (let i = 0; i < 7; i++) seen.push(damage((ship = resolveTurn(ship, []).game)));
+  assert.deepEqual(seen, [[15], [30], [45], [60], [75], [90], []]);
   assert.equal(holdsOf(nav(ship), P), 0); // без кораблей нет и трюмов
 });
 
 test('Щ8: сытый корабль чинит 10 урона, голодный — нет', () => {
   assert.deepEqual(damage(resolveTurn(afloat([0, 4, 10, 60], { grain: 10 }), []).game), [0, 0, 0, 50]);
   // Еды на одного: первый по постройке поел, второй получил урон.
-  assert.deepEqual(damage(resolveTurn(afloat([60, 60], { grain: 1 }), []).game), [50, 85]);
+  assert.deepEqual(damage(resolveTurn(afloat([60, 60], { grain: 1 }), []).game), [50, 75]);
 });
 
 test('Щ11: корабли павшей державы исчезают', () => {

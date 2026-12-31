@@ -1,9 +1,9 @@
 // Что другие модули видят у army: полки держав и малых стран.
 
 import type { ProvinceId } from '../../board/index.ts';
-import type { DeepReadonly, PowerId } from '../../core/index.ts';
-import { ATTACK_PRICE, CHEAP_ATTACKS, MEDALS, eraOf, type RegimentKind } from '../../content/index.ts';
-import type { Tally } from '../industry/api.ts';
+import type { DeepReadonly, GameEvent, PowerId } from '../../core/index.ts';
+import { ATTACK_PRICE, CHEAP_ATTACKS, FOODS, MEDALS, eraOf, type RegimentKind } from '../../content/index.ts';
+import { take, type Tally } from '../industry/api.ts';
 import { cheapAttacks, type TechnologyState } from '../technology/api.ts';
 import type { Fell, Field } from './battle.ts';
 
@@ -148,6 +148,12 @@ export interface Toll {
   readonly to: number;
 }
 
+/** Данные события army/ration (фаза 0): кому еда в последнюю очередь (Ш16). */
+export interface Ration {
+  readonly power: PowerId;
+  readonly last: readonly string[];
+}
+
 /** Данные событий army/captured и politics/captured: область взята боем; `from` — прежний владелец, null — ничья. */
 export interface Captured {
   readonly power: PowerId;
@@ -160,4 +166,17 @@ export interface GarrisonJoined {
   readonly power: PowerId;
   readonly minor: string;
   readonly regiments: readonly string[];
+}
+
+/** Кому держава велела есть последними; из двух приказов действует первый. */
+export const eatsLast = (events: readonly GameEvent[], power: PowerId): ReadonlySet<string> =>
+  new Set((events.find((e) => e.type === 'army/ration' && (e.data as Ration).power === power)?.data as Ration | undefined)?.last ?? []);
+
+/** Кто поел: сперва прочие, раньше появившиеся первыми, потом `last` — им оставляют `reserve` единиц для тех, кто ест позже. `eaten` пополняется. */
+export function served(units: readonly DeepReadonly<{ id: string }>[], shelf: Tally, eaten: Tally, last: ReadonlySet<string> = new Set(), reserve = 0): ReadonlySet<string> {
+  const pool = { ...shelf };
+  const [first, rest] = [units.filter(({ id }) => !last.has(id)), units.filter(({ id }) => last.has(id))];
+  const fed = first.slice(0, take(pool, FOODS, first.length, eaten));
+  const spare = Math.max(0, FOODS.reduce((n, good) => n + (pool[good] ?? 0), 0) - reserve);
+  return new Set([...fed, ...rest.slice(0, take(pool, FOODS, Math.min(rest.length, spare), eaten))].map(({ id }) => id));
 }

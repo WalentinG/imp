@@ -44,6 +44,7 @@ const TEXT: Readonly<Record<string, (order: Order, seen: Game) => string>> = {
   absorb: (o) => `позвать в империю: ${powerName(str(o.to))}`,
   yield: (o) => `уйти в империю: ${powerName(str(o.to))}`,
   upgrade: (o) => `улучшить полки: ${Array.isArray(o.regiments) ? o.regiments.length : 0}`,
+  ration: (o) => `еда в последнюю очередь: ${Array.isArray(o.last) ? o.last.length : 0}`,
   demob: () => 'роспуск в конце хода',
   scrap: () => 'роспуск в конце хода',
   refit: (o) => `переделать в ${named('ship', o.kind)}: ${Array.isArray(o.ships) ? o.ships.length : 0}`,

@@ -11,6 +11,7 @@
 import type { GameEvent, PowerId } from '../../core/index.ts';
 import { SHIPS, START_SHIPS, isShip, type ShipKind } from '../../content/index.ts';
 import { defineModule, extras } from '../../engine/index.ts';
+import { ARMY, eatsLast, type ArmyState, type GarrisonJoined } from '../army/api.ts';
 import { draft } from '../industry/api.ts';
 import { POLITICS, UNITED, fallenIn, goneWhy, ifPlaying, playing, unitedIn, type PoliticsState } from '../politics/api.ts';
 import { STOCK, claim, granted, type StockState } from '../stock/api.ts';
@@ -113,13 +114,18 @@ export const navy = defineModule<NavyState>({
       // Щ8: побывавшие под огнём в этот ход не чинятся.
       const hits = (e: GameEvent): readonly Hit[] => (e.type === 'navy/battle' || e.type === 'navy/raided' ? (e.data as Battle | Raided).ships : e.type === 'navy/evaded' ? ((e.data as Evaded).hits ?? []) : []);
       const fought = new Set(earlier.flatMap(hits).map((s) => s.id));
+      const fresh = new Set(earlier.filter((e) => e.type === 'navy/built').map((e) => (e.data as Built).ship));
+      const joined = new Set(earlier.filter((e) => e.type === 'army/joined').flatMap((e) => (e.data as GarrisonJoined).regiments)); // Э12: в этот ход не едят
       const events: GameEvent[] = [];
       let ships = self.ships as Ship[];
       for (const power of settings.powers) {
         const own = ships.filter((s) => s.owner === power);
         if (!own.length) continue;
-        const meal = feed(own, read<StockState>(STOCK)[power]!, fought);
-        if (meal.hungry < own.length) events.push(claim(`${NAVY}:food:${power}`, power, meal.eaten));
+        // Ш16: отложенный корабль ест, только если хватит и неотложенным полкам.
+        const last = eatsLast(earlier, power);
+        const reserve = read<ArmyState>(ARMY).regiments.filter((r) => r.owner === power && !joined.has(r.id) && !last.has(r.id)).length;
+        const meal = feed(own, read<StockState>(STOCK)[power]!, fought, { last, fresh, reserve });
+        if (Object.keys(meal.eaten).length) events.push(claim(`${NAVY}:food:${power}`, power, meal.eaten));
         events.push({ type: 'navy/fed', data: { power, eaten: meal.eaten, hungry: meal.hungry } satisfies Fed });
         for (const ship of meal.died) events.push({ type: 'navy/lost', data: { power, ship, reason: 'голод' } satisfies Lost });
         const after = new Map(meal.ships.map((s) => [s.id, s]));

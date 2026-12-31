@@ -1,5 +1,5 @@
 // Еда державы глазами игрока: кто ест (рабочие, корабли, полки — по 1 за ход, Е1, Щ6, Ш7), что привезут в этот ход и что останется.
-// Порядок тот же, что у движка: рабочие едят сперва привезённое, потом склад (Е3), за ними корабли и полки берут из остатка; каждый раз — та еда, которой больше (Е2).
+// Порядок тот же, что у движка: рабочие едят сперва привезённое, потом склад (Е3), за ними корабли и полки берут из остатка, названные игроком — последними (Ш16, `ration.ts`); каждый раз — та еда, которой больше (Е2).
 // Прошлый ход — из событий `industry/fed`, `navy/fed`, `army/fed`. DOM нет.
 import type { Game, GameEvent, PowerId } from '@imp/rules';
 import { FOODS, WORKER_LEVELS, type Good } from '@imp/rules/content';
@@ -11,6 +11,7 @@ import { shelfOf } from './economyNeeds.ts';
 import { industry } from './economyOrders.ts';
 import { arriving, haulOf } from './haul.ts';
 import { haulPlan } from './holdSplit.ts';
+import { lastOf, starving, troopsOf, type Eater as Trooper } from './ration.ts';
 
 export type Food = (typeof FOODS)[number];
 export type Eater = 'workers' | 'ships' | 'regiments';
@@ -35,6 +36,8 @@ export interface FoodBudget {
   readonly net: number;
   /** Кому в этот ход не хватит, по группам. */
   readonly hungry: Readonly<Record<Eater, number>>;
+  /** Голодные корабли и полки поимённо. */
+  readonly starving: readonly Trooper[];
   /** Запас тает — на сколько ходов его хватит при нынешних едоках; `null` — не тает. */
   readonly lasts: number | null;
 }
@@ -69,15 +72,21 @@ export function mouthsOf(seen: Game, me: PowerId): Record<Eater, number> {
 export function foodBudget(seen: Game, draft: Draft, me: PowerId): FoodBudget {
   const shelf = shelfOf(seen, me);
   const haul = haulOf(seen, me, haulPlan(seen, draft, me));
-  const mouths = mouthsOf(seen, me);
+  const troops = troopsOf(seen, draft, me);
+  const mouths = { workers: mouthsOf(seen, me).workers, ships: troops.filter((t) => t.group === 'ships').length, regiments: troops.filter((t) => t.group === 'regiments').length };
+  // Нанятый полк и заложенный корабль уводят крестьянина от стола рабочих; сами в этот ход едят последними и без еды не слабеют (Ш7, Щ6).
+  const leaving = Math.min(mouths.workers, draft.reduce((n, o) => n + (o.power === me && (o.order === 'enlist' || o.order === 'build') ? Number(o.count ?? 1) : 0), 0));
+  const hands = mouths.workers - leaving;
   const fresh: Tally = Object.fromEntries(FOODS.map((good) => [good, arriving(haul, good)]));
   const stored: Tally = Object.fromEntries(FOODS.map((good) => [good, shelf[good]]));
   const eaten: Tally = {};
-  const first = take(fresh, FOODS as readonly Good[], mouths.workers, eaten);
-  const workers = first + take(stored, FOODS as readonly Good[], mouths.workers - first, eaten);
+  const first = take(fresh, FOODS as readonly Good[], hands, eaten);
+  const workers = first + take(stored, FOODS as readonly Good[], hands - first, eaten);
   const pool: Tally = Object.fromEntries(FOODS.map((good) => [good, (fresh[good] ?? 0) + (stored[good] ?? 0)]));
-  const ships = take(pool, FOODS as readonly Good[], mouths.ships, eaten);
-  const regiments = take(pool, FOODS as readonly Good[], mouths.regiments, eaten);
+  const without = starving(troops, lastOf(draft, me), total(pool));
+  const count = (group: 'ships' | 'regiments'): number => without.filter((t) => t.group === group).length;
+  take(pool, FOODS as readonly Good[], mouths.ships - count('ships'), eaten);
+  take(pool, FOODS as readonly Good[], mouths.regiments - count('regiments') + leaving, eaten);
   const rows = FOODS.map((good) => ({ good, stock: shelf[good], coming: arriving(haul, good), eaten: eaten[good] ?? 0, left: pool[good] ?? 0 }));
   const coming = rows.reduce((n, r) => n + r.coming, 0);
   const ate = total(eaten);
@@ -86,7 +95,8 @@ export function foodBudget(seen: Game, draft: Draft, me: PowerId): FoodBudget {
   const stock = rows.reduce((n, r) => n + r.stock, 0);
   return {
     rows, mouths, coming, eaten: ate, net,
-    hungry: { workers: mouths.workers - workers, ships: mouths.ships - ships, regiments: mouths.regiments - regiments },
+    hungry: { workers: hands - workers, ships: count('ships'), regiments: count('regiments') },
+    starving: without,
     lasts: net < 0 ? Math.floor(stock / -net) : null,
   };
 }
