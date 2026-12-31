@@ -28,8 +28,8 @@ export interface TroopFace {
 
 /** «Каракка»; разные виды — «Корабли». */
 export const briefName = (names: readonly string[], many: string): string => titled(new Set(names).size === 1 ? names[0]! : many);
-/** Сколько пойдёт: «×3», а не все — «2 из 3»; один одинокий — без числа. */
-export const briefCount = (going: number, all: number): string => (going < all ? `${going} из ${all}` : going > 1 ? `×${going}` : '');
+/** Сколько пойдёт: «×3», а не все — «2/3»; один одинокий — без числа. */
+export const briefCount = (going: number, all: number): string => (going < all ? `${going}/${all}` : going > 1 ? `×${going}` : '');
 
 function braveBar({ now, set }: NonNullable<TroopFace['courage']>): HTMLElement {
   return el('span', { className: 'brave', role: 'radiogroup', ariaLabel: 'Смелость флота' }, ...COURAGES.map((c) => {

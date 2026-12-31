@@ -3,10 +3,10 @@ import { test } from 'node:test';
 import { kindState, holdsText } from '../src/forceCard.ts';
 import { briefCount, briefName } from '../src/troopPanel.ts';
 
-test('Низкая строка войск: один вид — его имя, разные — общее слово; число — от двух или «2 из 3»', () => {
+test('Низкая строка войск: один вид — его имя, разные — общее слово; число — от двух или «2/3»', () => {
   assert.equal(briefName(['каракка', 'каракка'], 'корабли'), 'Каракка');
   assert.equal(briefName(['каракка', 'флейт'], 'корабли'), 'Корабли');
-  assert.deepEqual([briefCount(1, 1), briefCount(3, 3), briefCount(2, 3)], ['', '×3', '2 из 3']);
+  assert.deepEqual([briefCount(1, 1), briefCount(3, 3), briefCount(2, 3)], ['', '×3', '2/3']);
 });
 
 test('Строка вида: спящих и разбитых видно словом; все бодры и целы — пусто', () => {

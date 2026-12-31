@@ -177,7 +177,7 @@ export function forceCard(actions: ForceActions): ForceCard {
         const look = button('', () => ((focus = on.some(({ id }) => id === focus) ? null : on[0]?.id ?? null), actions.redraw()), 'flook');
         look.title = look.ariaLabel = `${titled(name)}, сила ${strength}%: карточка`;
         look.append(art, el('span', {}, el('b', { textContent: titled(name) }), hpBar(strength), under && el('small', { textContent: under })));
-        return el('div', { className: on.length ? 'fkind' : 'fkind none' }, look, less, el('b', { className: 'fnum', textContent: String(on.length) }), more, el('small', { textContent: `из ${fit.length}` }));
+        return el('div', { className: on.length ? 'fkind' : 'fkind none' }, look, less, el('b', { className: 'fnum', title: `пойдёт ${on.length} из ${fit.length}` }, String(on.length), el('small', { textContent: `/${fit.length}` })), more);
       });
     }
 
