@@ -42,8 +42,8 @@ export interface Marks {
   readonly hits?: readonly Hit[];
   /** Чужие корабли на якоре для высадки (`landingMarks.ts`). */
   readonly landings?: readonly Landing[];
-  /** Свои корабли на высадке: у них на берегу тот же якорь, без флага. */
-  readonly moored?: readonly Point[];
+  /** Свои корабли на высадке: у носа тот же якорь, без флага. */
+  readonly moored?: readonly Chosen[];
   /** Военный режим: выбрано своё войско или флот либо нажата своя столица. Только в нём видны шевроны приказов полкам, бои прошлого хода и красная стрела чужой высадки. */
   readonly war?: boolean;
 }
@@ -148,7 +148,7 @@ export function markParts({ picked, chosen, hints, orders, barren = [], sent = [
   const own = (figure || busy) && picked === `${chosen!.x},${chosen!.y}`;
   const town = picked === null || own ? null : art.townGlow(x!, y!);
   const cell = picked === null || own ? '' : town ? picture(town, 'app-picked', s) : squareMark([{ x: x!, y: y! }], 'app-picked', s);
-  const fights = (war ? drawBattles(battles, s, art.outline, (path, color) => border(path, 'app-battles', s, 1, 0.14, color), left) : '') + drawHits(hits, s, left) + drawLandings(landings, s, left, round, war) + drawMoored(moored, s, left);
+  const fights = (war ? drawBattles(battles, s, art.outline, (path, color) => border(path, 'app-battles', s, 1, 0.14, color), left) : '') + drawHits(hits, s, left) + drawLandings(landings, s, left, art.foot, round, war) + drawMoored(moored, s, left, art.foot);
   return [fights, area + edge + goals + empty.join('') + piers.join(''), ghosts, nap, cell, chosen ? past.map((from) => trail(chosen, from, s, art, round)).join('') : '', figure ? picture(figure, 'app-chosen', s) : '', lines.join('') + (war ? drawMoves(orders, k, center, round) : '')];
 }
 

@@ -131,11 +131,14 @@ function houseGlow(sites){
 const hit=(s,u,v)=>{const [x,y,w,h]=box(s);return Math.hypot((u-x-w/2)/(w*.42),(v-y-h*.52)/(h*.46))<1};
 // Далеко ли точка от середины фигуры отряда или полка: меньше 1 — попали; pad — запас вокруг.
 const reach=(s,u,v,pad=0)=>{const [x,y,w,h]=box(s);return Math.hypot((u-x-w/2)/(Math.max(w*.42,.2*S)+pad),(v-y-h/2)/(h*.5+pad))};
-// Где стоит: подставка или ватерлиния корабля. Клетки.
+// Клюз — откуда у корабля идёт якорный канат: доли ширины и высоты картинки. Все корабли смотрят вправо.
+const BOW={carrack:[.82,.79],clipper:[.84,.88],fluyte:[.84,.81],frigate:[.81,.86],galleon:[.78,.84],indiaman:[.82,.87],ironclad:[.92,.84],raider:[.9,.92],shipOfTheLine:[.82,.85],sloop:[.67,.83],steamship:[.79,.84],trader:[.83,.84]};
+// Где стоит: подставка или ватерлиния корабля, у корабля ещё и клюз (bow). Клетки.
 function foot(s){
  const [x,y,w,h]=box(s),{K}=live,k=h/(.98*S);
  const [v,rx,ry]=s.kind==='fleet'?[y+h*.84,w*.42,h*.1]:[y+h-.04*S,.25*S*Math.max(.52,k),.1*S*Math.max(.52,k)];
- return {x:(x+w/2)/S,y:v/(S*K),rx:rx/S,ry:ry/(S*K),flat:true}
+ const bow=s.kind==='fleet'&&BOW[s.ship];
+ return {x:(x+w/2)/S,y:v/(S*K),rx:rx/S,ry:ry/(S*K),flat:true,...bow&&{bow:{x:(x+w*bow[0])/S,y:(y+h*bow[1])/(S*K)}}}
 }
 return {shown,box,draw,portrait,frames,townGlow,houseGlow,hit,reach,foot};
 }

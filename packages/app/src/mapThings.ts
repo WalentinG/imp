@@ -18,8 +18,15 @@ export const WRECK = shade(13, 3.6, 1, '#0a2230') + SMOKE + picture('wreck', 26,
 /** Перехваченный груз. */
 export const CARGO = shade(12, 3.4, 1, '#0a2230') + picture('cargo', 23, 13.5, 3.5);
 
-/** Якорь: чужие корабли встали под высадку. */
-export const ANCHOR = [[INK, 5.4], ['#e9dcc0', 2.6]].map(([color, width]) => `<g fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"><circle cy="-17" r="2.6"/><path d="M0 -14.400V1M-5 -11H5M-8.500 -6C-8 -1 -4 1 0 1S8 -1 8.500 -6"/></g>`).join('');
+/** Брошенный якорь (`scripts/anchor-art.py`): начало координат — кольцо, к нему идёт канат. */
+export const ANCHOR = picture('anchor', 26, 26, 22.4, -3.2);
+
+/** Якорный канат от носа к кольцу, чуть провис; светлые штрихи — витки. */
+export function cable([ax, ay]: readonly [number, number], [bx, by]: readonly [number, number], k: number): string {
+  const d = `M${ax} ${ay}Q${ax + 0.6 * k} ${(ay + by) / 2 + k} ${bx} ${by}`;
+  const line = (color: string, width: number, more = ''): string => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width * k}" stroke-linecap="round"${more}/>`;
+  return line(INK, 1.35) + line('#a07a48', 0.85) + line('#dcc08c', 0.5, ` stroke-dasharray="${0.5 * k} ${1.1 * k}"`);
+}
 
 /** Флаг врага на древке, воткнутый в землю; своего рисунка у флага нет — ничего. */
 export const flagpole = (href: string | null, x: number, y: number): string =>

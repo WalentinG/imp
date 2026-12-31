@@ -5,6 +5,7 @@ import { NAVY, type NavyState, type Ship } from '@imp/rules/modules/navy';
 import { hostOf, type PoliticsState, POLITICS } from '@imp/rules/modules/politics';
 import { seenOf } from './draft.ts';
 import { draftMarks } from './draftMarks.ts';
+import type { Chosen } from './atlas.ts';
 import type { Point } from './forceOrders.ts';
 import { strongest } from './mapData.ts';
 import type { Party } from './party.ts';
@@ -64,14 +65,14 @@ export function landings(party: Pick<Party, 'game' | 'me'>): Landing[] {
 }
 
 /** Свои высадки: где корабли держат её или встанут по приказу этого хода. */
-export function ownLandings({ game, me, draft }: Pick<Party, 'game' | 'me' | 'draft'>): Point[] {
+export function ownLandings({ game, me, draft }: Pick<Party, 'game' | 'me' | 'draft'>): Chosen[] {
   const seen = seenOf({ game, me });
   const marks = draftMarks(seen, me, draft).filter(({ key }) => key === 'ships');
   const ordered = new Set(marks.flatMap(({ names }) => names));
   const berth = shipCell(seen, me);
   const held = (seen.state.modules[NAVY] as NavyState).ships.filter((s) => s.owner === me && s.mission?.kind === 'landing' && !ordered.has(s.id)).map((s) => seen.board.cells[berth(s)!]!);
   const spots = [...held, ...marks.filter(({ sign }) => sign === 'landing').map(({ to }) => to)];
-  return [...new Map(spots.map(({ x, y }) => [`${x},${y}`, { x, y }])).values()];
+  return [...new Map(spots.map(({ x, y }) => [`${x},${y}`, { x, y, owner: me, kind: 'fleet' }])).values()];
 }
 
 /** «Испания · кораблей: 3, огонь 6 · полков: до 6». */

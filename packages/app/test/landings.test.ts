@@ -49,7 +49,7 @@ test('якорь брошен в один ход, атака — не раньш
   assert.deepEqual([landing!.foe, landing!.province, landing!.mine, landing!.ships], [FOE, shore, true, fleet.length]);
   assert.ok(landing!.fire > 0 && landing!.room > 0);
   assert.ok(mapData(hasty.game, hasty.me).board.fleets.some((f) => f.owner === FOE && f.x === landing!.at.x && f.y === landing!.at.y && f.kind));
-  assert.match(drawLandings([landing!], 40, (x) => x * 40), /app-landing hit.*flags\/spain/);
+  assert.match(drawLandings([landing!], 40, (x) => x * 40, () => null), /app-landing hit.*flags\/spain/);
 
   assert.ok(cellInfo(hasty.game, seenOf(hasty), hasty.me, landing!.at.x, landing!.at.y).notes.some((n) => n.startsWith('десант: ')));
 
@@ -68,7 +68,10 @@ test('Щ53: свой корабль на высадке сразу после п
   const [spot, ...rest] = ownLandings({ ...sea, draft: [order] });
   assert.equal(rest.length, 0);
   assert.ok(board.cells.find((c) => c.x === spot!.x && c.y === spot!.y)!.neighbors.some((n) => board.cells[n]!.province === to));
-  assert.match(drawMoored([spot!], 40, (x) => x * 40), /app-landing own/);
+  // Канат идёт от носа; издали корабля нет — один якорь.
+  const drawn = (bow?: { x: number; y: number }) => drawMoored([spot!], 40, (x) => x * 40, () => ({ x: 1, y: 1, rx: 1, ry: 1, flat: true, ...(bow && { bow, drop: { x: 2, y: 4 } }) }));
+  assert.match(drawn({ x: 2, y: 3 }), /app-landing own.*d="M80 120Q.*thing-anchor/);
+  assert.match(drawn(), /^<g class="app-landing own"><g transform.*thing-anchor/);
   const next = resolve(sea, order);
   assert.deepEqual(ownLandings(next), [spot]);
   assert.ok(mapData(next.game, next.me).board.fleets.some((f) => f.owner === next.me && f.x === spot!.x && f.y === spot!.y));

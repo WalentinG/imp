@@ -36,6 +36,10 @@ export interface Foot extends Cell {
   readonly rx: number;
   readonly ry: number;
   readonly flat: boolean;
+  /** У корабля: откуда на носу идёт якорный канат. */
+  readonly bow?: Cell;
+  /** Куда упал якорь: его кольцо, на воде. */
+  readonly drop?: Cell;
 }
 
 /** Картинка и её место в клетках. */

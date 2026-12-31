@@ -133,11 +133,18 @@ function frames(at,glow){
  const s=signOf(at);
  return s?figures.frames(s,glow):null
 }
+// Куда падает якорь: под нос, а где там суша — левее, под борт, чтобы обе лапы были в воде. Кольцо якоря, клетки.
+function dropOf({x,y}){
+ const {cells,w:W,h:H}=live.active.grid;
+ const sea=(u,v)=>{const j=Math.floor(v);return j<0||j>=H||cells[j][((Math.floor(u-shift(j))%W)+W)%W]==='~'};
+ const wet=dx=>[-.35,.12].every(u=>[.25,.5].every(v=>sea(x+dx+u,y+.16+v)));
+ return {x:x+([-.08,-.2,-.32,-.44,-.56].find(wet)??-.08),y:y+.16}
+}
 // Где стоит фигура: овал {x,y,rx,ry} в клетках; издали — круг простого знака.
 function foot(at){
  const s=signOf(at),{K,zoom}=live;
  if(!s)return null;
- if(figures.shown(s,zoom))return figures.foot(s);
+ if(figures.shown(s,zoom)){const at=figures.foot(s);return at.bow?{...at,drop:dropOf(at.bow)}:at}
  const {x,y,k}=spots(zoom).find(p=>p.s===s);
  return {x:x/S,y:y/(S*K),rx:9.5*k/S,ry:9.5*k/(S*K),flat:false}
 }
