@@ -1,5 +1,6 @@
 // «Сообщить об ошибке»: игрок пишет, что случилось, прямо в игре, а текст и запись партии уходят в приёмник `relay/bug.js`.
 // Ключа GitHub на странице нет и быть не может: его увидел бы любой игрок. Issue заводит приёмник, игрок GitHub не видит.
+import { gunzip, gzip } from './gzip.ts';
 import { powerName } from './names.ts';
 import { saveParty, type Party } from './party.ts';
 
@@ -14,15 +15,11 @@ const toBase64 = (bytes: Uint8Array): string => {
   return btoa(text);
 };
 
-const through = async (text: Uint8Array, stream: CompressionStream | DecompressionStream): Promise<Uint8Array> =>
-  new Uint8Array(await new Response(new Blob([text as BlobPart]).stream().pipeThrough(stream)).arrayBuffer());
-
 /** Запись партии: gzip и base64. */
-export const packSave = async (party: Party): Promise<string> => toBase64(await through(new TextEncoder().encode(saveParty(party)), new CompressionStream('gzip')));
+export const packSave = async (party: Party): Promise<string> => toBase64(await gzip(saveParty(party)));
 
 /** Обратно — текст записи для `loadParty`. */
-export const unpackSave = async (packed: string): Promise<string> =>
-  new TextDecoder().decode(await through(Uint8Array.from(atob(packed.replace(/\s/g, '')), (c) => c.charCodeAt(0)), new DecompressionStream('gzip')));
+export const unpackSave = (packed: string): Promise<string> => gunzip(Uint8Array.from(atob(packed.replace(/\s/g, '')), (c) => c.charCodeAt(0)));
 
 /** Где и когда: держава, год, ход, экран. */
 export const placeOf = (party: Party, screen: string): string => `${powerName(party.me)}, ${party.game.state.year} год, ход ${party.game.state.turn} · экран ${screen}`;

@@ -66,6 +66,8 @@ export interface GameActions {
   setAsleep(names: readonly string[]): Party;
   /** Сдаться: партия кончается и записывается. */
   resign(): Party;
+  /** Скачать журнал партий. */
+  journal(): Promise<void>;
   toStart(): void;
 }
 
@@ -128,7 +130,7 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
     },
     toStart: actions.toStart,
   });
-  const menu = gameMenu({ toStart: actions.toStart, resign: () => (show(actions.resign()), result.open(last)) });
+  const menu = gameMenu({ toStart: actions.toStart, journal: actions.journal, resign: () => (show(actions.resign()), result.open(last)) });
   let last = party;
   let idle = 0;
   /** Итог поверх карты: два каркаса разом не открыты. */

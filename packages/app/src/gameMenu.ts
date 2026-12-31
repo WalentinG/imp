@@ -1,4 +1,4 @@
-// Меню партии: вернуться, звук, сообщить об ошибке (лист с описанием прямо здесь), выйти к началу, сдаться. Партия пишется после каждой правки, поэтому «сохранить» отдельно не нужно.
+// Меню партии: вернуться, звук, сообщить об ошибке (лист с описанием прямо здесь), скачать журнал, выйти к началу, сдаться. Партия пишется после каждой правки, поэтому «сохранить» отдельно не нужно.
 import { sendBug } from './bugReport.ts';
 import { button, el, fill } from './dom.ts';
 import { endingOf } from './ending.ts';
@@ -8,6 +8,8 @@ import { setSoundOn, soundOn } from './soundPlayer.ts';
 
 export interface MenuActions {
   toStart(): void;
+  /** Скачать журнал всех хранимых партий (`journal.ts`). */
+  journal(): Promise<void>;
   /** Сдаться: партия кончается, открывается итог с концом. */
   resign(): void;
 }
@@ -68,12 +70,18 @@ export function gameMenu(actions: MenuActions): GameMenu {
         setSoundOn(!soundOn());
         sound.textContent = soundOn() ? 'Звук: включён' : 'Звук: выключен';
       }, 'sound');
+      const journal = act('Скачать журнал', () => {
+        journal.disabled = true;
+        journal.textContent = 'Собираю…';
+        actions.journal().then(() => 'Журнал скачан', () => 'Не вышло — ещё раз').then((said) => ((journal.disabled = false), (journal.textContent = said)));
+      }, 'journal');
       fill(sheet,
         el('div', { className: 'lord' }, el('img', { className: 'flag', src: `art/flags/${party.me}.svg`, alt: '' }), el('div', {}, el('b', { textContent: powerName(party.me) }), el('span', { textContent: `${year} год · ход ${turn}` }))),
         el('p', { className: 'kept', textContent: over ? 'Партия окончена' : 'Партия сохраняется сама' }),
         back,
         sound,
         bug,
+        journal,
         act('Выйти к началу', () => (close(), actions.toStart())),
         !over && quit);
       root.hidden = false;

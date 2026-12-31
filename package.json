@@ -12,6 +12,7 @@
     "tournament": "npm run tournament -w @imp/bots --",
     "tournament:fair": "npm run tournament:fair -w @imp/bots --",
     "balance:newworld": "npm run balance:newworld -w @imp/bots --",
-    "journal:newworld": "npm run journal:newworld -w @imp/bots"
+    "journal:newworld": "npm run journal:newworld -w @imp/bots",
+    "journal:human": "npm run journal:human -w @imp/bots --"
   }
 }

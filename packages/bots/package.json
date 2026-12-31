@@ -11,7 +11,8 @@
     "tournament": "node --disable-warning=ExperimentalWarning tournament/run.ts",
     "tournament:fair": "node --disable-warning=ExperimentalWarning tournament/fair/run.ts",
     "balance:newworld": "node --disable-warning=ExperimentalWarning tournament/balance.ts",
-    "journal:newworld": "node --disable-warning=ExperimentalWarning tournament/journalNewWorld.ts"
+    "journal:newworld": "node --disable-warning=ExperimentalWarning tournament/journalNewWorld.ts",
+    "journal:human": "node --disable-warning=ExperimentalWarning tournament/human.ts"
   },
   "dependencies": {
     "@imp/rules": "*"

@@ -6,24 +6,33 @@ import { begin, endTurn, resign, rivalOrders, type Party } from './party.ts';
 import { startScreen } from './startScreen.ts';
 import { keep, recall } from './storage.ts';
 import { seenOf } from './draft.ts';
+import { headOf, nameOf, nowOf, turnOf } from './journal.ts';
+import { download, journalShelf } from './journalShelf.ts';
 import { play as sound } from './soundPlayer.ts';
 import { draftSound, turnSounds } from './sounds.ts';
 
 const app = document.querySelector<HTMLElement>('#app')!;
 const shelf = localStorage;
+const journals = journalShelf();
 
 function toStart(): void {
   app.replaceChildren(startScreen({ saved: recall(shelf), resume: play, start: (found, me) => play(begin(found, me), true) }));
 }
 
 function play(party: Party, fresh = false): void {
-  if (fresh) keep(shelf, party);
-  let now = party;
+  // Партия без имени журнала — новая или записанная до журнала: журнал начинается с этого хода.
+  let now: Party = party.journal ? party : { ...party, journal: nameOf(party, new Date()) };
+  if (fresh || now !== party) {
+    keep(shelf, now);
+    journals.open(now.journal!, headOf(now, new Date()));
+  }
   app.replaceChildren(
-    gameScreen(party, {
+    gameScreen(now, {
       rivals: () => rivalOrders(now),
       endTurn(told, rivals) {
+        const before = now;
         now = endTurn({ ...now, told }, now.draft, rivals);
+        journals.add(before.journal!, before.game.state.turn, turnOf(before, rivals, now.events));
         keep(shelf, now);
         for (const [name, delay] of turnSounds(now)) sound(name, delay);
         return now;
@@ -55,6 +64,7 @@ function play(party: Party, fresh = false): void {
         keep(shelf, now);
         return now;
       },
+      journal: async () => download(`${now.journal}.jsonl.gz`, await journals.all(now.journal!, nowOf(now))),
       toStart,
     }),
   );

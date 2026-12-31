@@ -10,3 +10,9 @@
 .menu .ask{text-align:center;font:700 24px/1.1 var(--sc)}
 .menu .say{min-height:140px;padding:10px 12px;border:1px solid #6b3f15;border-radius:0;outline:1px solid #6b3f1566;outline-offset:-5px;background:#fffaf0;color:var(--ink);font:18px/1.35 Alegreya,serif;resize:vertical}
 .menu .sent{margin:6px 0;text-align:center;font:700 21px/1.25 var(--sc)}
+/* Телефон боком: кнопки в две колонки, иначе нижние уходят за край. */
+@media (max-height:560px){
+  .menu .sheet{grid-template-columns:1fr 1fr;gap:10px 12px;width:min(600px,calc(100vw - 32px))}
+  .menu :is(.lord,.kept,.ask,.say,.sent){grid-column:1/-1}
+  .menu .say{min-height:90px;height:90px}
+}

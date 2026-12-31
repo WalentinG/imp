@@ -36,6 +36,8 @@ export interface Party {
   readonly resigned: boolean;
   /** Показатели держав по ходам, последняя точка — этот ход; см. `mightHistory.ts`. */
   readonly history: readonly Point[];
+  /** Имя журнала партии, см. `journal.ts`; его даёт `main.ts`, без него журнал не пишется. */
+  readonly journal?: string;
 }
 
 export interface Found {
@@ -73,11 +75,14 @@ export function rivalOrders({ game, me, world }: Party): Order[] {
   return playing(game.board, game.state.settings, politics(game)).filter((p) => p !== me).flatMap((p) => bot(seenBy(game, p), p, cast[p]));
 }
 
+/** Приказы игрока, как они уйдут в движок: при «Авто» план наук в них от бота. */
+export const ordersOf = (party: Party, given: readonly Order[] = party.draft): readonly Order[] => (party.study.auto ? autoPlan({ ...party, draft: given }).draft : given);
+
 /** Ход: черновик игрока и приказы ботов остальных держав считаются разом; черновик и «Пусть стоит» после хода пусты, спящие войска остаются (дома засыпают сами), только при «Авто» в нём сразу новый план наук. Характеры — «по стране», план каждого на партию — по номеру мира (Ъ86). */
 export function endTurn(party: Party, given: readonly Order[] = party.draft, rivals: readonly Order[] = rivalOrders(party)): Party {
   const { game, me } = party;
   if (party.resigned) throw new Error('Партия окончена: игрок сдался');
-  const orders = party.study.auto ? autoPlan({ ...party, draft: given }).draft : given;
+  const orders = ordersOf(party, given);
   const result = resolveTurn(game, [...orders, ...rivals]);
   if (result.status !== 'done') throw new Error(`Ход ${game.state.turn} ждёт ответов, а экрана для вопросов ещё нет`);
   const next: Party = { ...party, game: result.game, events: result.events, draft: [], resting: [], asleep: nextAsleep(game, result.game, me, party.asleep, orders), rhythm: nextRhythm(party, orders), history: [...party.history, pointOf({ game: result.game, me, events: result.events })] };
@@ -106,17 +111,19 @@ interface SaveRecord {
   readonly resigned?: boolean;
   /** В записях до 31.12.2026 его нет: история начинается с текущего хода. */
   readonly history?: readonly Point[];
+  /** В записях до 31.12.2026 его нет: журнал начинается с текущего хода. */
+  readonly journal?: string;
 }
 
-/** Одна запись: сохранение движка, страна игрока, номер мира, события последнего хода, черновик, «Пусть стоит», спящие войска, порядок ходов, сказанное листом конца хода, цель науки и «Авто», сдался ли игрок, история показателей держав. */
+/** Одна запись: сохранение движка, страна игрока, номер мира, события последнего хода, черновик, «Пусть стоит», спящие войска, порядок ходов, сказанное листом конца хода, цель науки и «Авто», сдался ли игрок, история показателей держав, имя журнала. */
 export const saveParty = (party: Party): string =>
-  JSON.stringify({ game: saveGame(party.game), me: party.me, world: party.world, events: party.events, draft: party.draft, resting: party.resting, asleep: party.asleep, rhythm: party.rhythm, told: party.told, study: party.study, resigned: party.resigned, history: party.history } satisfies SaveRecord);
+  JSON.stringify({ game: saveGame(party.game), me: party.me, world: party.world, events: party.events, draft: party.draft, resting: party.resting, asleep: party.asleep, rhythm: party.rhythm, told: party.told, study: party.study, resigned: party.resigned, history: party.history, journal: party.journal } satisfies SaveRecord);
 
 /** Бросает ошибку с причиной, если запись не читается или у движка другая версия сохранения. */
 export function loadParty(text: string): Party {
   const record = JSON.parse(text) as SaveRecord;
   const game = loadGame(record.game);
-  const party: Party = { game, me: record.me, world: record.world, events: record.events, draft: record.draft ?? [], resting: record.resting ?? [], asleep: record.asleep ?? homeForces(game, record.me), rhythm: record.rhythm ?? [], told: record.told ?? {}, study: record.study ?? NO_STUDY, resigned: record.resigned ?? false, history: record.history ?? [pointOf({ game, me: record.me, events: record.events })] };
+  const party: Party = { game, me: record.me, world: record.world, events: record.events, draft: record.draft ?? [], resting: record.resting ?? [], asleep: record.asleep ?? homeForces(game, record.me), rhythm: record.rhythm ?? [], told: record.told ?? {}, study: record.study ?? NO_STUDY, resigned: record.resigned ?? false, history: record.history ?? [pointOf({ game, me: record.me, events: record.events })], ...(record.journal && { journal: record.journal }) };
   // Записи до 21.12.2026: план прошлого хода мог остаться больше склада.
   return { ...party, draft: fitted(seenOf(party), party.draft, party.me) };
 }
