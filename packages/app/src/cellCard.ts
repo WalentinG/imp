@@ -15,7 +15,7 @@ import { brass, button, el, fill } from './dom.ts';
 import { drop, put, rouse, seenOf, type Draft } from './draft.ts';
 import { draftMarks } from './draftMarks.ts';
 import { courageOf, withCourage } from './courage.ts';
-import { forceCard } from './forceCard.ts';
+import { forceCard, holdsText } from './forceCard.ts';
 import { disbandForce } from './forceDisband.ts';
 import { forceBook } from './forceWindow.ts';
 import { regimentHealth, shipHealth } from './forceHealth.ts';
@@ -327,6 +327,7 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
         { name: 'done', label: 'Готовы: стоят этот ход', go: stop && still.length ? () => done(stop, still) : null },
         { name: 'stay', label: still.length && still.every((name) => asleep.has(name)) ? 'Спать дальше' : 'Спать: обороняют место и не ждут приказа, пока не разбудят', go: stop && still.length ? () => stay(stop, still) : null },
       ],
+      ...(fleet.length && { room: holdsText(fleet.reduce((sum, s) => sum + SHIPS[s.kind].holds, 0)) }),
       ...(fleet.length && {
         courage: {
           now: levels.size === 1 ? [...levels][0]! : null,

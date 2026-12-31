@@ -1,9 +1,10 @@
 // Строки карточки клетки о своих полках и кораблях: кого послать и отмена. Куда — касанием карты (`tapActions.ts`).
 import type { Game, Order } from '@imp/rules';
 import { cellAt } from '@imp/rules/board';
-import { REGIMENTS, SHIPS } from '@imp/rules/content';
+import { REGIMENTS, SHIPS, type ShipKind } from '@imp/rules/content';
 import { isBroken, type Regiment } from '@imp/rules/modules/army';
 import type { Ship } from '@imp/rules/modules/navy';
+import { many } from './countryFacts.ts';
 import { brass, button, el } from './dom.ts';
 import { seenOf, type Draft } from './draft.ts';
 import { dropForce, forceOrderOf, forcesAt, type Key } from './forceOrders.ts';
@@ -31,6 +32,8 @@ export interface ForceActions {
   redraw(): void;
 }
 
+/** «3 трюма»: столько груза или полков везёт корабль (Щ44). */
+export const holdsText = (n: number): string => many(n, ['трюм', 'трюма', 'трюмов']);
 /** Щ42: что карточка корабля говорит о высадке. */
 export const LANDING_NOTE = 'Высадка идёт три хода: выйти в море, встать на задание «высадка», атаковать.';
 
@@ -155,6 +158,9 @@ export function forceCard(actions: ForceActions): ForceCard {
         const { art, name } = face(mine[0]!);
         const fit = mine.filter(({ id }) => able.includes(id));
         const state = kindState(fit.filter(({ id }) => party.asleep.includes(id)).length, mine.length - fit.length);
+        // Трюмы одного корабля; сумма отмеченных — у заголовка панели.
+        const room = kind in SHIPS ? `${fit.length > 1 ? 'по ' : ''}${holdsText(SHIPS[kind as ShipKind].holds)}` : '';
+        const under = [room, state].filter(Boolean).join(' · ');
         const strength = Math.round(mine.reduce((sum, item) => sum + face(item).strength, 0) / mine.length);
         const less = button('◀', () => (off.add(on.at(-1)!.id), actions.redraw()), 'fstep');
         less.disabled = !on.length || going.length === 1;
@@ -170,7 +176,7 @@ export function forceCard(actions: ForceActions): ForceCard {
         more.title = more.ariaLabel = `${titled(name)}: послать на одного больше`;
         const look = button('', () => ((focus = on.some(({ id }) => id === focus) ? null : on[0]?.id ?? null), actions.redraw()), 'flook');
         look.title = look.ariaLabel = `${titled(name)}, сила ${strength}%: карточка`;
-        look.append(art, el('span', {}, el('b', { textContent: titled(name) }), hpBar(strength), state && el('small', { textContent: state })));
+        look.append(art, el('span', {}, el('b', { textContent: titled(name) }), hpBar(strength), under && el('small', { textContent: under })));
         return el('div', { className: on.length ? 'fkind' : 'fkind none' }, look, less, el('b', { className: 'fnum', textContent: String(on.length) }), more, el('small', { textContent: `из ${fit.length}` }));
       });
     }

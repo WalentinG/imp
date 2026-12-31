@@ -10,6 +10,8 @@ export interface TroopFace {
   readonly art: HTMLElement;
   /** «Флот» или «Гарнизон» — на широком экране; на телефоне вместо строк по видам — кто пойдёт. */
   readonly title: string;
+  /** Сколько трюмов у отмеченных кораблей: «6 трюмов»; у полков нет. */
+  readonly room?: string;
   /** Имена отмеченных. */
   readonly names: readonly string[];
   /** Сколько войск этого рода на клетке всего. */
@@ -36,13 +38,13 @@ function braveBar({ now, set }: NonNullable<TroopFace['courage']>): HTMLElement 
   }));
 }
 
-export function troopPanel({ art, title, names, all, strength, buttons, sure, courage, shut }: TroopFace, many: string): HTMLElement {
+export function troopPanel({ art, title, room, names, all, strength, buttons, sure, courage, shut }: TroopFace, many: string): HTMLElement {
   return el('div', { className: 'unit fbrief' },
     el('div', { className: 'face' }, art),
-    el('div', { className: 'say' }, el('h3', {}, el('span', { className: 'fwide', textContent: title }), el('span', { className: 'fthin', textContent: briefName(names, many) })), sure ? el('div', { className: 'sure' }, el('span', { textContent: sure.text }), button('Да', sure.yes, 'yes'), button('Нет', sure.no)) : orderBar(...buttons)),
+    el('div', { className: 'say' }, el('h3', {}, el('span', { className: 'fwide', textContent: title }), el('span', { className: 'fthin', textContent: briefName(names, many) }), room ? el('small', { className: 'froom', textContent: room, title: 'Перевозят отмеченные: единица товара или полк — один трюм' }) : null), sure ? el('div', { className: 'sure' }, el('span', { textContent: sure.text }), button('Да', sure.yes, 'yes'), button('Нет', sure.no)) : orderBar(...buttons)),
     shut,
     el('div', { className: 'fline' },
-      el('span', { className: 'bhp', title: `сила ${strength}%` }, hpBar(strength), el('b', { textContent: `${strength}%` }), el('small', { textContent: briefCount(names.length, all) })),
+      el('span', { className: 'bhp', title: `сила ${strength}%` }, hpBar(strength), el('b', { textContent: `${strength}%` }), el('small', { textContent: [briefCount(names.length, all), room].filter(Boolean).join(' · ') })),
       courage ? braveBar(courage) : null,
       courage ? el('p', { className: 'bravesay', textContent: courage.now ? titled(COURAGE_SAYS[courage.now].split(': ')[1]!) : 'Смелость у кораблей разная' }) : null));
 }

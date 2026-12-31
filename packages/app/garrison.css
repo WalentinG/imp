@@ -76,3 +76,5 @@
   .sea .fb-one::before{top:88px}.sea .fb-one>.fig{height:102px}
   .fb-up{padding:4px 2px;font-size:15px}.fb-up>span+span{gap:3px;font-size:15px}.fb-up>span .fig{width:20px;height:20px}.fb-end{font-size:16px}
 }
+.unit .froom{margin-left:10px;color:var(--soft);font:500 15px/1 Alegreya,serif;white-space:nowrap}
+@media (max-width:699px){.unit h3 .froom{display:none}}
