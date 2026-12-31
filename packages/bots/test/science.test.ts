@@ -15,22 +15,15 @@ const projects = (game: Game): string[] => {
   return Object.keys(order.plan);
 };
 
-test('Ъ15: сосед открыл новый вид полка — та же наука идёт следующей; чужой дальний — не указ', () => {
-  const base = withScience(MAPS.border(1), US, 'cropRotation');
-  assert.ok(!projects(base).includes('recruitSteppeHorsemen'));
-  assert.ok(projects(withScience(base, 'france', 'recruitSteppeHorsemen')).includes('recruitSteppeHorsemen'));
-  assert.ok(!projects(withScience(base, 'sweden', 'recruitSteppeHorsemen')).includes('recruitSteppeHorsemen'));
-});
-
-test('Ъ15: вид корабля важен только тому, кому плыть', () => {
-  const known = ['superiorHullDesign', 'navigation', 'merchantCompanies', 'convoying', 'sawMill', 'windSawMill'];
-  const learns = (map: 'border' | 'islands'): boolean => projects(withScience(withScience(MAPS[map](1), US, ...known), 'france', 'improvedSailDesign')).includes('improvedSailDesign');
-  assert.deepEqual([learns('islands'), learns('border')], [true, false]);
+test('Ъ15, Ъ158: у врага новый вид полка — та же наука идёт следующей; мирный сосед и дальний враг — не указ', () => {
+  const base = withScience(MAPS.border(1), US, 'landEnclosure', 'mineEngineering', 'ironMining', 'organisedRegiments');
+  const learns = (foe: string, war: boolean): boolean => projects(patch(withScience(base, foe, 'improvedIronWeapons'), 'diplomacy', { wars: war ? [[foe, US]] : [] })).includes('improvedIronWeapons');
+  assert.deepEqual([learns('france', true), learns('france', false), learns('sweden', true)], [true, false, false]);
 });
 
 test('Ъ16: открыт вид эпохи 3 — бот учит плавку и держит сталь на один полк', () => {
-  const game = withScience(MAPS.border(1), US, 'explosives', 'mineEngineering', 'ironMining', 'coalMining', 'steamInMining', 'squareSetTimbering');
-  assert.ok(projects(game).includes('crucibleProcess'));
+  const plan = (goods: object): string[] => projects(withStock(withScience(MAPS.border(1), US, 'landEnclosure', 'sawMill', 'cropRotation', 'printingPress', 'explosives', 'mineEngineering', 'ironMining', 'coalMining', 'steamInMining', 'squareSetTimbering'), US, goods));
+  assert.deepEqual([{ coal: 4 }, {}].map((goods) => plan(goods).includes('crucibleProcess')), [true, false], 'без угля плавка ни к чему (Ъ159)');
   const coal = withStock(withScience(MAPS.border(1), US, 'explosives', 'crucibleProcess'), US, { coal: 4, iron: 4 });
   assert.equal(regimentGoal(coal, US).steel, 2);
   const made = bot(coal, US).find((o) => o.order === 'produce') as Order & { plan: Record<string, number> };

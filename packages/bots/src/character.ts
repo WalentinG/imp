@@ -1,6 +1,7 @@
 // Характеры (Ъ19–Ъ21): строка чисел для одного и того же бота. Кому какой — решает тот, кто ведёт партию; движок и решения бота имён стран не знают (Ъ8).
 import type { PowerId } from '@imp/rules';
 import type { TechId } from '@imp/rules/content';
+import type { DoctrineName } from './bot/doctrine.ts';
 
 export interface Character {
   /** С такой армией бот объявляет войну соседу; за море хватает на два полка меньше: области там часто пустые. */
@@ -18,6 +19,8 @@ export interface Character {
   readonly cortes?: number;
   /** Науки раньше прочих. */
   readonly techs: readonly TechId[];
+  /** Ъ156: чью цепочку наук он учит; нет её — общую. */
+  readonly doctrine?: DoctrineName;
   /** Из возможных целей берёт того, кто уже воюет. */
   readonly sly?: true;
   /** Ъ86, планы: ранний натиск; малые страны раньше держав; войны ради блокады. */
@@ -36,12 +39,12 @@ export const PLAIN: Character = { army: 7, since: 1, merchants: 3, raiders: 2, m
 
 /** Таблица раздела 4 свода «Соперники». */
 export const CHARACTERS = {
-  england: { army: 7, since: 50, merchants: 3, raiders: 4, minors: 1, tribes: 0, cortes: Infinity, techs: ['navigation', 'privateeringCompanies', 'advancedHullDesign'] },
-  spain: { army: 6, since: 40, merchants: 3, raiders: 1, minors: 0, tribes: 0, cortes: Infinity, techs: ['weaponCraftsmanship', 'horseArtillery', 'bayonet'] },
-  sweden: { army: 4, since: 30, merchants: 2, raiders: 1, minors: 0, tribes: 0, cortes: Infinity, techs: [] },
-  france: { army: 8, since: 50, merchants: 3, raiders: 2, minors: 1, tribes: 0, cortes: Infinity, techs: ['horseArtillery', 'printingPress', 'bayonet', 'roadConstruction'], sly: true },
-  holland: { army: 7, since: 60, merchants: 4, raiders: 2, minors: 2, tribes: 1, cortes: Infinity, techs: ['moneyLending', 'merchantCompanies', 'diplomaticExpertise'] },
-  portugal: { army: 8, since: 80, merchants: 4, raiders: 1, minors: 2, tribes: 2, cortes: Infinity, techs: ['landEnclosure', 'animalHusbandry', 'printingPress', 'ironMining', 'diplomaticExpertise'] },
+  england: { army: 7, since: 50, merchants: 3, raiders: 4, minors: 1, tribes: 0, cortes: Infinity, techs: ['navigation', 'privateeringCompanies', 'advancedHullDesign'], doctrine: 'choker' },
+  spain: { army: 6, since: 40, merchants: 3, raiders: 1, minors: 0, tribes: 0, cortes: Infinity, techs: ['weaponCraftsmanship', 'horseArtillery', 'bayonet'], doctrine: 'hunter' },
+  sweden: { army: 4, since: 30, merchants: 2, raiders: 1, minors: 0, tribes: 0, cortes: Infinity, techs: [], doctrine: 'rush' },
+  france: { army: 8, since: 50, merchants: 3, raiders: 2, minors: 1, tribes: 0, cortes: Infinity, techs: ['horseArtillery', 'printingPress', 'bayonet', 'roadConstruction'], doctrine: 'hunter', sly: true },
+  holland: { army: 7, since: 60, merchants: 4, raiders: 2, minors: 2, tribes: 1, cortes: Infinity, techs: ['moneyLending', 'merchantCompanies', 'diplomaticExpertise'], doctrine: 'suitor' },
+  portugal: { army: 8, since: 80, merchants: 4, raiders: 1, minors: 2, tribes: 2, cortes: Infinity, techs: ['landEnclosure', 'animalHusbandry', 'printingPress', 'ironMining', 'diplomaticExpertise'], doctrine: 'settler' },
 } as const satisfies Readonly<Record<string, Character>>;
 
 /** Ъ21: нрав партии — сколько полков прибавить к порогу войны и ходов к её началу, всем сразу. */

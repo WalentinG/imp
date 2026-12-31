@@ -19,7 +19,7 @@ import { pledges } from './pledge.ts';
 import { budget } from './purse.ts';
 import { afloat } from './shoal.ts';
 import { signsOf } from './stance.ts';
-import { study } from './science.ts';
+import { schooling, study } from './science.ts';
 import { warChest, warfare } from './war.ts';
 import { train, trainGoal } from './train.ts';
 import { worksCost } from './works.ts';
@@ -63,8 +63,10 @@ export const bot: Bot = (given, power, character = PLAIN) => {
   // Кто зовёт племена в колонии, платит за это раньше науки: иначе до денег на подарки дело доходит к концу партии.
   // Ъ51: наука, подарки и выгода на рынке берут каждая свою долю денег сверх запаса, счёт — от казны в начале хода.
   const early = buyer ? embassies(funded, power, character, pit ? 0 : budget(game, power, 'diplomacy')) : null;
-  const science = study(early ? spend(funded, power, { money: embassyCost(game, power, early) }) : settler ? funded : game, power, character, undefined, pit ? 0 : budget(game, power, 'science'));
-  const taught = spend(funded, power, { money: science.cost });
+  // Ъ161: деньги, которые только копятся на отряд за море, науку не останавливают.
+  const saving = !buyer && land.orders.length === 0;
+  const science = study(early ? spend(funded, power, { money: embassyCost(game, power, early) }) : saving ? left : funded, power, character, undefined, pit ? 0 : schooling(game, power));
+  const taught = saving ? spend(left, power, { ...land.cost, money: Math.min(shelf(left, power).money, (land.cost.money ?? 0) + science.cost) }) : spend(funded, power, { money: science.cost });
   const abroad = early ?? embassies(taught, power, character, pit ? 0 : budget(game, power, 'diplomacy'));
   // Ъ50: ученики — после науки и представительств, из того, что осталось; хозяйство не планирует им труда.
   const lessons = train(spend(taught, power, { money: embassyCost(game, power, abroad) }), power);

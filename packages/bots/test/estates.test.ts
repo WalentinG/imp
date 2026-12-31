@@ -140,11 +140,12 @@ test('Ъ47: старатель сперва ищет железо дома, а �
   assert.ok(overseas.includes(target({ surveys: Object.fromEntries(home.slice(0, 3).map((c) => [c, 'iron'])) })!));
 });
 
-test('Ъ48: кто дружит с племенами, учит «торговые компании», а с первой клеткой — драгоценные металлы и камни', () => {
+test('Ъ48: кто дружит с племенами, учит «торговые компании», а с купленной клеткой золота и камней — драгоценные металлы и камни', () => {
   const plan = (s: Scene, character: Character): string[] => Object.keys((decide(s, character).find((o) => o.order === 'research')?.plan ?? {}) as object);
   const friend = { ...PLAIN, tribes: 2 };
-  assert.deepEqual([friend, PLAIN].map((c) => plan({ known: [] }, c)[0] === 'merchantCompanies'), [true, false]);
-  const precious = { known: ['merchantCompanies', 'sugarRefining', 'apprenticeWorkers', ...TECHS.preciousMetals.needs], surveys: Object.fromEntries(tribal.slice(0, 2).map((c, i) => [c, ['gold', 'gems'][i]!])), units: crew };
-  assert.deepEqual(['preciousMetals', 'preciousStones'].filter((id) => plan({ ...precious, lots: [spices[0]!] }, friend).includes(id)), ['preciousMetals', 'preciousStones']);
+  assert.deepEqual([friend, PLAIN].map((c) => plan({ known: [] }, c).includes('merchantCompanies')), [true, false]);
+  const hills = tribal.filter((c) => board.cells[c]!.terrain!.needsSurvey).slice(0, 2);
+  const precious = { known: ['landEnclosure', 'sawMill', 'cropRotation', 'mineEngineering', 'ironMining', 'roadConstruction', 'printingPress', 'copperTinMining', 'merchantCompanies', 'sugarRefining', 'apprenticeWorkers', ...TECHS.preciousMetals.needs], surveys: Object.fromEntries(hills.map((c, i) => [c, ['gold', 'gems'][i]!])), units: crew };
+  assert.deepEqual(['preciousMetals', 'preciousStones'].filter((id) => plan({ ...precious, lots: hills }, friend).includes(id)), ['preciousMetals', 'preciousStones']);
   assert.deepEqual(['preciousMetals', 'preciousStones'].filter((id) => plan(precious, friend).includes(id)), []);
 });

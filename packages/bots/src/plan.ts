@@ -7,17 +7,17 @@ type Country = keyof typeof CHARACTERS;
 /** Ъ86: шесть планов — чем план отличается от характера страны. */
 export const PLANS = {
   /** Ранний натиск. */
-  rush: (c) => ({ ...c, army: 4, since: 25, rush: true }),
+  rush: (c) => ({ ...c, doctrine: 'rush' as const, army: 4, since: 25, rush: true }),
   /** Хищник: малые страны раньше держав. */
-  hunter: (c) => ({ ...c, since: Math.min(c.since, 35), minorsFirst: true }),
+  hunter: (c) => ({ ...c, doctrine: 'hunter' as const, since: Math.min(c.since, 35), minorsFirst: true }),
   /** Морской душитель: боевые корабли раньше третьего купца, войны ради блокады. */
-  choker: (c) => ({ ...c, merchants: 2, raiders: Math.max(c.raiders, 3), choke: true }),
+  choker: (c) => ({ ...c, doctrine: 'choker' as const, merchants: 2, raiders: Math.max(c.raiders, 3), choke: true }),
   /** Колонизатор: больше трюмов, война дома позже. */
-  settler: (c) => ({ ...c, merchants: c.merchants + 1, since: c.since + 10 }),
+  settler: (c) => ({ ...c, doctrine: 'settler' as const, merchants: c.merchants + 1, since: c.since + 10 }),
   /** Собиратель: дружит и присоединяет. */
-  suitor: (c) => ({ ...c, minors: Math.max(c.minors, 2), tribes: Math.max(c.tribes, 1), since: c.since + 10 }),
+  suitor: (c) => ({ ...c, doctrine: 'suitor' as const, minors: Math.max(c.minors, 2), tribes: Math.max(c.tribes, 1), since: c.since + 10 }),
   /** Тихий рывок: поздняя война новыми полками. */
-  sprint: (c) => ({ ...c, army: 8, since: Math.max(c.since, 70), techs: [...new Set([...c.techs, 'weaponCraftsmanship', 'bayonet'] as const)] }),
+  sprint: (c) => ({ ...c, doctrine: 'sprint' as const, army: 8, since: Math.max(c.since, 70), techs: [...new Set([...c.techs, 'weaponCraftsmanship', 'bayonet'] as const)] }),
 } as const satisfies Record<string, (c: Character) => Character>;
 export type Plan = keyof typeof PLANS;
 

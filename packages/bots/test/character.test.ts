@@ -52,9 +52,11 @@ test('Ъ19: обхаживает столько малых стран, скол�
 
 test('Ъ19: любимые науки раньше прочих; корабельные — только кому плыть', () => {
   const first = (game: Game, techs: Character['techs']): string[] => Object.keys((study(game, US, { ...PLAIN, techs }).orders[0] as { plan?: object } | undefined)?.plan ?? {});
-  assert.ok(first(border, ['merchantCompanies']).includes('merchantCompanies') && !first(border, []).includes('merchantCompanies'));
+  const known = ['landEnclosure', 'sawMill', 'mineEngineering', 'cropRotation'];
+  const ready = withScience(border, US, ...known);
+  assert.ok(first(ready, ['moneyLending']).includes('moneyLending') && !first(ready, []).includes('moneyLending'));
   assert.ok(!first(border, ['navigation']).includes('superiorHullDesign'));
-  assert.ok(first(MAPS.islands(1), ['navigation']).includes('superiorHullDesign'));
+  assert.ok(first(withScience(MAPS.islands(1), US, ...known, 'ironMining', 'roadConstruction', 'printingPress', 'copperTinMining', 'moneyLending'), ['navigation']).includes('superiorHullDesign'));
 });
 
 test('Ъ20: «по стране» — характер своего имени; «вперемешку» — те же шесть без повторов, по номеру партии', () => {

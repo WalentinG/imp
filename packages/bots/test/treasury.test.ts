@@ -58,7 +58,8 @@ test('Ъ49: богатый строит и переделывает купцов
   assert.ok(!orders.some((o) => ['sail', 'mission'].includes(o.order) && (o.ships as string[]).includes((order.ships as string[])[0]!)));
 });
 
-test('Ъ49: богатый учит купцов вместительнее — после любимых наук', () => {
-  const plan = (goods: object): string[] => Object.keys(bot(withScience(stocked(goods), US, 'landEnclosure', 'sawMill', 'mineEngineering', 'ironMining', 'roadConstruction'), US).find((o) => o.order === 'research')!.plan as object);
+test('Ъ49: богатый учит купцов вместительнее, прочим трюмы ни к чему (Ъ159)', () => {
+  const known = ['landEnclosure', 'sawMill', 'mineEngineering', 'ironMining', 'roadConstruction', 'printingPress', 'cropRotation', 'copperTinMining', 'moneyLending', 'superiorHullDesign', 'navigation', 'merchantCompanies', 'convoying'];
+  const plan = (goods: object): string[] => Object.keys(bot(withScience(stocked(goods), US, ...known), US).find((o) => o.order === 'research')!.plan as object);
   assert.ok(plan(FLUSH).includes('windSawMill') && !plan(POOR).includes('windSawMill'));
 });
