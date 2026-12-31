@@ -6,7 +6,7 @@ import { button, el } from './dom.ts';
 import { titled } from './economyParts.ts';
 import { icon } from './icons.ts';
 import { checkResearch, mostOf, researchPlanOf, stepOf } from './researchOrders.ts';
-import { goalPath, pathAround } from './sciencePath.ts';
+import { goalPath, onWay, pathAround } from './sciencePath.ts';
 import { cost, flags, lens, lessSign, price, nameOf, type ScienceScene } from './scienceParts.ts';
 import type { Project } from './scienceSum.ts';
 import { heading, named } from './shellParts.ts';
@@ -25,7 +25,7 @@ export function goalCard(scene: ScienceScene): HTMLElement {
   const left = before.length;
   const face = named(button('', () => scene.look(goal), 'sci-body'), nameOf(goal));
   face.append(techPicture(goal), el('span', { className: 'sci-say' }, el('b', { textContent: nameOf(goal) }), el('span', { textContent: titled(gives(goal)) }), el('small', { textContent: left ? `сперва «${nameOf(before[0]!)}»${left > 1 ? ` и ещё ${left - 1}` : ''}` : scene.state(goal) === 'going' ? 'изучается' : 'можно изучать' })), cost(scene, goal));
-  return el('div', { className: 'sci-goal' }, face, el('div', { className: 'sci-two' }, cross('Снять цель', () => scene.aim(goal)), lens(scene, goal)), left > 0 && goalPath(scene, goal, 8));
+  return el('div', { className: 'sci-goal' }, face, el('div', { className: 'sci-two' }, cross('Снять цель', () => scene.aim(goal)), lens(scene, goal)), goalPath(scene, goal, 7));
 }
 
 /** Полоса: накоплено и прибавка хода; полная — две цены, открытие наверняка (У8). */
@@ -55,7 +55,7 @@ function place(scene: ScienceScene, id: TechId, money: number): HTMLElement {
   const project = scene.project(id, money);
   const face = named(button('', () => scene.look(id), 'sci-body'), nameOf(id));
   face.append(techPicture(id), el('span', { className: 'sci-say' },
-    el('b', { textContent: nameOf(id) }), el('span', { className: 'sh-pc', textContent: titled(gives(id)) }), bar(project), ...['sh-pc', 'sh-ph'].map((look) => el('small', { className: project.turns !== null ? look : `${look} sci-idle`, textContent: forecast(project, look === 'sh-ph') }))));
+    el('b', onWay(scene, id) ? { className: 'sci-way', title: 'Ведёт к цели', textContent: nameOf(id) } : { textContent: nameOf(id) }), el('span', { className: 'sh-pc', textContent: titled(gives(id)) }), bar(project), ...['sh-pc', 'sh-ph'].map((look) => el('small', { className: project.turns !== null ? look : `${look} sci-idle`, textContent: forecast(project, look === 'sh-ph') }))));
   return el('div', { className: 'sci-place' }, face, el('div', { className: 'sci-money' }, pay(scene, id, money), el('small', { className: 'sci-help' }, price(scene, id), lessSign(scene, id), flags(scene, id))), el('div', { className: 'sci-two' }, cross(`Снять проект: ${nameOf(id)}`, () => scene.put(id, null)), lens(scene, id)));
 }
 

@@ -6,7 +6,7 @@ import { titled } from './economyParts.ts';
 import { check } from './draft.ts';
 import { icon } from './icons.ts';
 import { startOf } from './researchOrders.ts';
-import { needsOf } from './sciencePath.ts';
+import { needsOf, onWay } from './sciencePath.ts';
 import { cost, flags, goalFlag, lens, nameOf, plain, type ScienceScene } from './scienceParts.ts';
 import { emptyNote, heading, named } from './shellParts.ts';
 import { BRANCHES, BRANCH_SIGN, branchOf, techPicture, type Branch } from './techFace.ts';
@@ -53,7 +53,7 @@ function row(scene: ScienceScene, id: TechId, best: boolean): HTMLElement {
   const state = scene.state(id);
   const face = named(button('', () => scene.look(id), 'sci-body'), nameOf(id));
   const text = state === 'shut' ? waits(scene, id) : titled(gives(id));
-  face.append(techPicture(id), el('span', { className: 'sci-say' }, el('b', { textContent: nameOf(id) }), el('span', { textContent: text }), best && el('em', { textContent: 'выгоднее всего' })), state === 'known' ? learned(scene, id) : cost(scene, id));
+  face.append(techPicture(id), el('span', { className: 'sci-say' }, el('b', onWay(scene, id) ? { className: 'sci-way', title: 'Ведёт к цели', textContent: nameOf(id) } : { textContent: nameOf(id) }), el('span', { textContent: text }), best && el('em', { textContent: 'выгоднее всего' })), state === 'known' ? learned(scene, id) : cost(scene, id));
   let act: HTMLElement;
   if (state === 'open') {
     const start = startOf(scene.seen, scene.draft, scene.me, id);
@@ -61,7 +61,7 @@ function row(scene: ScienceScene, id: TechId, best: boolean): HTMLElement {
     const add = named(button('+', () => money !== null && scene.put(id, money), 'sh-coin'), 'money' in start ? `Изучать: ${nameOf(id)}, ${money} за ход` : plain(start.reason));
     add.disabled = money === null;
     act = add;
-  } else act = el('i', { className: 'sci-done', textContent: state === 'known' ? '✓' : state === 'going' ? '…' : '' });
+  } else act = el('i', { className: 'sci-done', textContent: state === 'known' ? '✓' : '' }, state === 'going' && el('img', { src: 'art/shell/m_sci.svg', alt: 'изучается', title: 'изучается' }));
   return el('div', { className: `sci-row ${state}${id === scene.goal ? ' goal' : ''}` }, face, el('div', { className: 'sci-two' }, lens(scene, id), state === 'known' ? el('i') : goalFlag(scene, id)), act);
 }
 

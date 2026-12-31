@@ -26,7 +26,12 @@
 .sci-lens>img{width:23px;height:23px}.sci-aim.on{color:var(--loss)}
 :is(.sci-lens,.sci-aim):hover{background:#a3240f1f;color:var(--loss)}
 .sci-coin{position:relative;display:grid;flex:none;place-items:center;width:48px;height:48px;padding:0;border:0;border-radius:7px;background:#fff6d6;box-shadow:0 0 0 1.5px #b98a3a;color:inherit;--pic:40px}
-.sci-coin.going{box-shadow:0 0 0 3px #7fa63c}.sci-coin.goal{background:#ffe59a;box-shadow:0 0 0 3px var(--loss)}.sci-coin.shut{background:#e3d8b6}
+.sci-coin.known{background:#e9edc4}
+/* Знак в углу: изучено — галочка, изучается — циркуль, тот же, что у «Изучаются» */
+.sci-path .sci-coin:is(.known,.going)::after{position:absolute;right:-8px;bottom:-7px;display:grid;place-items:center;width:23px;height:23px;border-radius:50%;box-shadow:0 0 0 1.5px #6b3f15,0 1px 2px #3c220880;content:'';font:700 17px/1 Alegreya,serif}
+.sci-path .sci-coin.known::after{background:#5f8a2c;color:#fffbe6;content:'✓'}.sci-path .sci-coin.going::after{background:#fff3c9 url(art/shell/m_sci.svg) center/17px no-repeat}
+.sci-way{justify-self:start;padding-bottom:1px;border-bottom:2.5px solid var(--loss)}.sci-path>.sci-past{color:var(--gain)}
+.sci-coin.going{background:#ffe9a8;box-shadow:0 0 0 2.5px #c98a1f}.sci-coin.goal{background:#ffe59a;box-shadow:0 0 0 3px var(--loss)}.sci-coin.shut{background:#e3d8b6}
 .sci-coin.shut:not(.goal) .art>*,.sci-row.shut .art>*,.sci-place.shut .art>*{filter:grayscale(1) sepia(.35);opacity:.55}
 .sci-mark{font-style:normal;color:var(--loss)}
 /* Левая половина */
@@ -54,6 +59,7 @@
 .sci-row:has(em){padding-block:8px}.sci-say>em{margin-top:3px}
 .sci-row:hover{background:#ffecaa8c}.sci-row.goal{background:#ffd66e61}.sci-row.shut{color:#6d5936}.sci-row.shut .sci-cost{opacity:.8}
 .sci-done{flex:none;width:42px;color:var(--gain);font-size:24px;font-style:normal;font-weight:700;text-align:center}
+.sci-done>img{width:26px;height:26px;vertical-align:middle}
 .sci-row.known{min-height:62px;opacity:.75}
 .sci-list>.sh-empty{height:100%}
 /* Разделы */
@@ -109,7 +115,7 @@
 .is-ph .sci-left{gap:5px}.is-ph .sci-lens{display:none}
 .is-ph .sci-goal{gap:4px;padding:5px 2px 6px 6px;--pic:42px}.is-ph .sci-goal .sci-say>b{font-size:16.5px}.is-ph .sci-goal .sci-say>span{font-size:14px}.is-ph .sci-goal .sci-say>small{font-size:13px}
 .is-ph .sci-goal.empty{gap:12px;min-height:56px;padding:4px 12px}.is-ph .sci-goal.empty>i{font-size:32px}.is-ph .sci-goal.empty b{font-size:17px}.is-ph .sci-goal.empty small{font-size:14px}
-.is-ph .sci-goal>.sci-two>.sci-x{width:40px;height:44px}.is-ph .sci-path{gap:4px;margin:-6px 0}.is-ph .sci-path{padding:1px 2px}.is-ph .sci-path .sci-coin{width:40px;height:40px;background:none;box-shadow:none;--pic:28px}.is-ph .sci-path .sci-coin>.art{border-radius:5px;background:#fff6d6;box-shadow:0 0 0 1.5px #b98a3a}.is-ph .sci-path .going>.art{box-shadow:0 0 0 2.5px #7fa63c}.is-ph .sci-path .goal>.art{background:#ffe59a;box-shadow:0 0 0 2.5px var(--loss)}.is-ph .sci-path>*+*::before{left:-6px;font-size:18px}
+.is-ph .sci-goal>.sci-two>.sci-x{width:40px;height:44px}.is-ph .sci-path{gap:4px;margin:-6px 0}.is-ph .sci-path{padding:1px 2px}.is-ph .sci-path .sci-coin{width:40px;height:40px;background:none;box-shadow:none;--pic:28px}.is-ph .sci-path .sci-coin>.art{border-radius:5px;background:#fff6d6;box-shadow:0 0 0 1.5px #b98a3a}.is-ph .sci-path .known>.art{background:#e9edc4}.is-ph .sci-path .going>.art{background:#ffe9a8;box-shadow:0 0 0 2.5px #c98a1f}.is-ph .sci-path .sci-coin:is(.known,.going)::after{right:-1px;bottom:0;width:17px;height:17px;font-size:13px;background-size:13px}.is-ph .sci-way{border-bottom-width:2px}.is-ph .sci-path .goal>.art{background:#ffe59a;box-shadow:0 0 0 2.5px var(--loss)}.is-ph .sci-path>*+*::before{left:-6px;font-size:18px}
 .is-ph .sci-places{gap:4px}.is-ph .sci-place{flex:none;height:61px;gap:6px;padding:1px 4px 1px 6px;--pic:42px}.is-ph .sci-place .sci-say>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.is-ph .sci-place>.sci-two{display:none}
 .is-ph .sci-place .sci-say>b{font-size:15px}.is-ph .sci-place .sci-say>small{font-size:12.5px}.is-ph .sci-money{gap:2px}.is-ph .sci-help{gap:4px;font-size:14px}.is-ph .sci-help>small{font-size:12px}.is-ph .sci-help>.sci-flags{display:none}.is-ph .sci-flags>img{width:15px;height:10px}
 .is-ph .sci-place.empty{height:42px;font-size:16px}.is-ph .sci-place.empty>.ico{width:32px;height:32px}.is-ph .sci-place.shut{height:40px;font-size:14px;--pic:30px}

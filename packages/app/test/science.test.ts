@@ -11,7 +11,7 @@ import { begin, endTurn, loadParty, saveParty, type Party } from '../src/party.t
 import { science, studyCost, yearOf } from '../src/researchOrders.ts';
 import { chronicle } from '../src/scienceAnnals.ts';
 import { listed } from '../src/scienceList.ts';
-import { pathAround } from '../src/sciencePath.ts';
+import { goalSteps, pathAround } from '../src/sciencePath.ts';
 import type { ScienceScene, TechState } from '../src/scienceParts.ts';
 import { projectOf, techPrice } from '../src/scienceSum.ts';
 import { techNamed } from '../src/techLink.ts';
@@ -181,4 +181,17 @@ test('Наука: летопись — по годам, от новых к ст�
 test('Ссылка на науку: по имени находится своя наука, имена не повторяются', () => {
   for (const id of TECH_IDS) assert.equal(techNamed(word('tech', id)), id);
   assert.equal(techNamed(''), undefined);
+});
+
+test('Просьба автора: путь к цели — оставшееся и ближайшее изученное, вместе не больше места', () => {
+  const goal = TECH_IDS.reduce((a, b) => (pathTo(b).length > pathTo(a).length ? b : a));
+  const way = pathTo(goal).filter((id) => id !== goal);
+  for (let n = 0; n <= way.length; n++) {
+    const known = way.slice(0, n);
+    const { learned, done, left, rest } = goalSteps(goal, known, false, 8);
+    assert.equal(learned.length + done, n);
+    assert.equal(left.length + rest, way.length - n);
+    assert.ok(learned.every((id) => known.includes(id)) && left.every((id) => !known.includes(id)));
+    assert.ok(learned.length + Number(done > 0 && learned.length > 0) + left.length + Number(rest > 0) + 1 <= 8);
+  }
 });
