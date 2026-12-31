@@ -312,6 +312,8 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
     const here = ship?.owner === me ? [{ ...ship, kind: 'fleet' }] : [...shown.units, ...shown.armies.map((a) => ({ ...a, kind: 'army' }))].filter((u) => u.owner === me && u.x === x && u.y === y);
     return here.find((c) => !taken(c)) ?? null;
   };
+  /** Чужой корабль под курсором: касание расскажет о флоте. */
+  const strangeAt = ({ ship, who }: Spot): Chosen | null => (ship && !who && ship.owner !== last?.me ? { ...ship, kind: 'fleet' } : null);
   /** На клетке свой отряд, и он нарисован знаком, а не фигурой. */
   const farAt = (x: number, y: number): boolean => {
     const at = shown?.units.find((u) => u.owner === last?.me && u.x === x && u.y === y);
@@ -329,10 +331,10 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
     over = under;
     // Над фигурой светится её клетка; пока выбирают место приказа — клетка под курсором.
     const spot = under?.who && !marks.hints.length ? { ...under, x: under.who.x, y: under.who.y } : under;
-    const figure = spot && figureAt(spot);
     const self = under && selfAt(under);
     const same = spot && marks.picked === `${spot.x},${spot.y}`;
     const signs = under ? aimAt(under) : [];
+    const figure = spot && (figureAt(spot) ?? (signs.length ? null : strangeAt(spot)));
     // Пока выбирают место, голубым горит только то, где касание прикажет: курсор и подсветка говорят одно. Своя фигура, которую касание выберет, растёт, как обычно.
     const idle = marks.hints.length > 0 && !!marks.aim && !signs.length;
     const quiet = !map || !spot || (same && !figure && !self);
@@ -415,7 +417,7 @@ export function mapView(onCell: (x: number, y: number, ship?: Chosen, who?: Chos
         return head(way);
       }
       const before = calls;
-      onCell(x, y, ship && ship.owner === last?.me ? ship : undefined, who ?? undefined, farAt(x, y));
+      onCell(x, y, ship ?? undefined, who ?? undefined, farAt(x, y));
       // Карточка могла вырасти и закрыть клетку. Очередь уже увела карту к следующему — не возвращать.
       if (calls === before) focus(who?.x ?? x, who?.y ?? y, true);
     };

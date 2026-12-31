@@ -17,6 +17,8 @@ import { draftMarks } from './draftMarks.ts';
 import { courageOf, withCourage } from './courage.ts';
 import { forceCard, holdsText } from './forceCard.ts';
 import { disbandForce } from './forceDisband.ts';
+import { fleetHead, fleetRows, foreignFleet, type Stranger } from './foreignFleet.ts';
+import { foreignGuard, guardRows } from './foreignGuard.ts';
 import { forceBook } from './forceWindow.ts';
 import { regimentHealth, shipHealth } from './forceHealth.ts';
 import { newcomers } from './forceSleep.ts';
@@ -39,7 +41,7 @@ import { yieldRow } from './yieldRow.ts';
 import { waitList, type Waiter } from './waitList.ts';
 import { carryRows, growthRows, levelTail, type FactActions } from './cellFacts.ts';
 import { leftOf } from './economyLimits.ts';
-import { word } from './words.ts';
+import { powerName, word } from './words.ts';
 import { townHead } from './townHead.ts';
 import { aimOf, troopAnswer, troopHints, unitAnswer, unitHints, warnOf, type Answer, type Hint, type Troops } from './tapActions.ts';
 import type { Source } from './shortage.ts';
@@ -75,8 +77,8 @@ export interface CardActions {
 
 export interface CellCard {
   readonly root: HTMLElement;
-  /** `ship` — коснулись своего корабля: он нарисован рядом со своей клеткой; `who` — фигуры отряда или полка, она заходит на соседние. Касание клетки на карте: приказ выбранному отряду, выбор отряда или сведения о клетке. */
-  pick(x: number, y: number, ship?: Point, who?: Chosen, far?: boolean): void;
+  /** `ship` — коснулись корабля, своего или чужого: он нарисован рядом со своей клеткой; `who` — фигуры отряда или полка, она заходит на соседние. Касание клетки на карте: приказ выбранному отряду, выбор отряда или сведения о клетке. */
+  pick(x: number, y: number, ship?: Stranger, who?: Chosen, far?: boolean): void;
   /** Только показать клетку: выбор отряда снимается, приказа не будет. */
   look(x: number, y: number): void;
   /** Выбрать свой отряд этого вида — сперва ждущего приказа — и поставить карту на нём; нет такого — ничего. */
@@ -104,7 +106,9 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
   /** Полки или корабли клетки выбраны: касание местности — приказ им. Клетку просто смотрят — `false`. */
   let armed = false;
   /** Ответ клетки, ждущий выбора игрока. */
-  let question: { at: Point; answer: Answer } | null = null;
+  let question: { at: Point; answer: Answer; foe?: Stranger } | null = null;
+  /** Чужой флот, о котором карточка: до следующего выбора. */
+  let stranger: Stranger | null = null;
   let started = false;
   /** Спрашиваем, точно ли распустить отряд. */
   let asking = false;
@@ -123,7 +127,7 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
 
   /** `move`: 'near' — сдвинуть карту, если отряда не видно, 'centre' — поставить его посередине. */
   function choose(unit: Unit | undefined, move: 'near' | 'centre' | null = 'near'): void {
-    [chosen, question, said, asking] = [unit?.id ?? null, null, '', false];
+    [chosen, question, said, asking, stranger] = [unit?.id ?? null, null, '', false, null];
     if (unit) armed = false;
     if (unit) picked = { x: cellOf(unit).x, y: cellOf(unit).y };
     // Г6: выбрали спящего — он проснулся и ждёт приказа; новый черновик сам перерисует карточку.
@@ -388,6 +392,8 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     if (armed && here()) return [panel(stop, still, left), ...force.rows(party, picked!.x, picked!.y, { armed, key: here()!.key, kinds: true }), said ? line(said, 'note') : null];
     // Клетка не выбрана: кто ждёт приказа и кто спит.
     if (!picked) return [waitBlock(call)];
+    const foe = stranger && foreignFleet(seen, party.me, stranger);
+    if (foe) return [waitBlock(null), el('div', { className: 'place' }, fleetHead(foe), call, cross()), ...fleetRows(foe)];
     const info = cellInfo(party.game, seen, party.me, picked.x, picked.y, party.draft);
     const faces = info.units.map((u) => {
       const b = button('', () => choose(u), 'tile');
@@ -416,7 +422,7 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     // Свой город: войска плитками всегда, отряды — подписью «ждёт» или «спит».
     const units = faces.length ? el('div', { className: 'tiles' }, ...faces) : null;
     const crew = home && units ? [el('div', { className: 'fsec' }, el('span', { textContent: 'Отряды в городе' }), el('small', { textContent: String(faces.length) })), units] : [units];
-    return [waitBlock(null), el('div', { className: 'place' }, head, call, shut), facts, actions.realm(picked.x, picked.y), ...(home ? [...troopRows(picked, { port: home.capital }), ...crew] : [...crew, ...(armed ? troopRows(picked, undefined) : [])])];
+    return [waitBlock(null), el('div', { className: 'place' }, head, call, shut), facts, ...guardRows(foreignGuard(seen, party.me, picked.x, picked.y)), actions.realm(picked.x, picked.y), ...(home ? [...troopRows(picked, { port: home.capital }), ...crew] : [...crew, ...(armed ? troopRows(picked, undefined) : [])])];
   }
 
   function render(): void {
@@ -443,14 +449,16 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
     const napping = stops.filter((s) => s.names.every((name) => asleep.has(name) && !forceOrderOf(party.draft, s.key, name)));
     const dozing = [...dozers(seen, party.draft, party.me).map((u) => ({ ...cellOf(u), owner: party.me, kind: u.kind })), ...napping.map((s) => ({ ...s.at, owner: party.me, kind: s.key === 'ships' ? 'fleet' : 'army' }))];
     const war = warMode((seen.state.modules[DIPLOMACY] as DiplomacyState).wars, party.me, chosenNow?.kind, !unit && !!picked && cellAt(board, picked.x, picked.y)?.id === capitalOf(seen.state.modules[POLITICS] as PoliticsState, party.me));
-    actions.mark({ war, past, waiting: idleNow, sleeping: dozing, chosen: chosenNow, tool: unit ? (idle(unit) ? unit.kind : null) : go ? (go.key === 'ships' ? 'fleet' : 'army') : null, picked: picked && `${picked.x},${picked.y}`, hints, aim, orders, barren: unit ? barrenFor(seen, unit).map(({ x, y }) => ({ x, y })) : [], zones, sent });
+    // Чужой флот в порту: речь о корабле, город под ним не выбран.
+    const harboured = !!stranger && !!foreignFleet(seen, party.me, stranger)?.port;
+    actions.mark({ war, past, waiting: idleNow, sleeping: dozing, chosen: chosenNow, tool: unit ? (idle(unit) ? unit.kind : null) : go ? (go.key === 'ships' ? 'fleet' : 'army') : null, picked: picked && !harboured ? `${picked.x},${picked.y}` : null, hints, aim, orders, barren: unit ? barrenFor(seen, unit).map(({ x, y }) => ({ x, y })) : [], zones, sent });
     // Говорить не о чем: на телефоне «Следующий» висит на карте, а не занимает под ней полосу.
     root.classList.toggle('lone', !picked && !chosen);
     fill(root, ...body());
     if (win && !(win.root.isConnected && key && picked)) (win.close(), (win = null));
     const book = win && here();
     if (book) win!.show(...forceBook({ party, seen, going: going()?.list.map(({ id }) => id) ?? [], draft: (next) => ((said = ''), orderForces(next, true)), toggle: tick, say: (text) => ((said = text), render()) }, book.key, book[book.key].list), said ? line(said, 'note') : null);
-    actions.menu(question && tapMenu(seen, party.draft, party.me, question.at, question.answer, order, supply, foretold(question.answer)));
+    actions.menu(question && tapMenu(seen, party.draft, party.me, question.at, question.answer, order, supply, question.foe ? facing(question.foe) : foretold(question.answer)));
     actions.waiting(ready().length);
   }
 
@@ -482,6 +490,12 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
   function foretold({ fight }: Answer): HTMLElement[] {
     const go = going();
     return fight === undefined || !go ? [] : [el('p', { textContent: provinceName(seen, party.me, fight) }), ...forecastRow(party, fight, go.list.map(({ id }) => id))];
+  }
+
+  /** Свой флот у чужого: перед приказом — кто там стоит. */
+  function facing(at: Stranger): HTMLElement[] {
+    const foe = foreignFleet(seen, party.me, at);
+    return foe ? [el('p', { textContent: `Флот: ${powerName(foe.owner)}` }), ...fleetRows(foe)] : [];
   }
 
   /** Приказ с карты или из меню у клетки. */
@@ -517,7 +531,8 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
 
   return {
     root,
-    pick(x, y, ship, who, far) {
+    pick(x, y, touched, who, far) {
+      const ship = touched?.owner === party.me ? touched : undefined;
       const unit = unitOf(chosen);
       const free = unit && idle(unit) ? unit : null;
       const go = going();
@@ -535,6 +550,17 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
       };
       const same = (key: Key, at: Point): boolean => go?.key === key && picked?.x === at.x && picked.y === at.y;
       if (ship && !same('ships', ship)) return select('ships', ship);
+      // Чужой корабль: своему флоту — приказ, но сперва кто там стоит; иначе — карточка чужого флота.
+      const foe = touched && !ship && !who && foreignFleet(seen, party.me, touched) ? touched : null;
+      if (foe) {
+        const answer = go?.key === 'ships' ? troopAnswer(seen, party.me, go, reachOf(go).areas.flat(), x, y, party.draft) : null;
+        play('tick');
+        if (answer?.acts.length) return ((question = { at: { x, y }, answer, foe }), render());
+        [picked, armed] = [{ x: foe.x, y: foe.y }, false];
+        choose(undefined);
+        stranger = foe;
+        return render();
+      }
       const mine = who?.owner === party.me ? who : undefined;
       if (mine?.kind === 'army' && !same('regiments', mine)) return select('regiments', mine);
       // Клетка, где ждёт работа, важнее фигуры отряда над ней. Полк закрывает лишь край соседней и ей не уступает.
@@ -560,8 +586,8 @@ export function cellCard(first: Party, actions: CardActions): CellCard {
       }
       // Двое одного вида стоят вместе: касание фигуры берёт второго.
       const kin = body && mine ? units.filter((u) => u.kind === body.kind) : [];
-      const touched = kin[(kin.findIndex((u) => u.id === chosen) + 1) % kin.length];
-      if (touched && touched.id !== chosen) return (play('tick'), choose(touched, null));
+      const second = kin[(kin.findIndex((u) => u.id === chosen) + 1) % kin.length];
+      if (second && second.id !== chosen) return (play('tick'), choose(second, null));
       const self = free && units.includes(free);
       // Земля клетки с работой — приказ, даже если там стоит свой отряд; его фигура — выбрать его.
       const ground = !body && onGround({ x, y, who, far }, hinted, answer);

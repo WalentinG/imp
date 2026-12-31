@@ -82,12 +82,13 @@ export function cellInfo(game: Game, seen: Game, me: PowerId, x: number, y: numb
   const sale = lot ? `землю купила держава: ${powerName(lot.owner)}` : offer ? `земля продаётся за ${offer.price}, даёт ${oreName(offer.good)}` : null;
 
   const ordered = (item: object): string => ('ordered' in item ? ', по приказу' : '');
-  const stand = [
+  const troops = at(view.armies).map((a) => `полков: ${a.size} (${powerName(a.owner)}${ordered(a)})`);
+  const others = [
     ...at(view.units).map((u) => `${unitName(u.kind)} (${powerName(u.owner)}${ordered(u)})`),
-    ...at(view.armies).map((a) => `полков: ${a.size} (${powerName(a.owner)}${ordered(a)})`),
     ...at(view.fleets).map((f) => `кораблей: ${f.size} (${powerName(f.owner)}${ordered(f)})`),
   ];
-  const strangers = [...at(view.units), ...at(view.armies), ...at(view.fleets)].some((t) => t.owner !== me);
+  // Чужих полков в `notes` нет: их карточка рисует составом (`foreignGuard.ts`).
+  const strangers = [...at(view.units), ...at(view.fleets)].some((t) => t.owner !== me);
   const ships = shipsOut(seen, me, cell.id);
   const works = land.works.filter((w) => w.cell === cell.id || w.to === cell.id).map((w) => `${workName(w.kind)}, осталось ходов: ${w.turnsLeft}`);
 
@@ -96,7 +97,7 @@ export function cellInfo(game: Game, seen: Game, me: PowerId, x: number, y: numb
   const landed = landings({ game, me }).filter((l) => same(l.at) || (l.town && same(l.town))).map((l) => `десант: ${l.name} — ${landingForce(l)}`);
   const rest = [...landed, ...(ships ? [ships] : []), ...(sale ? [sale] : []), ...(works.length ? [`строится: ${works.join('; ')}`] : [])];
   return {
-    lines: [join(first), join([whose, `стоит: ${stand.join(', ') || 'никого'}`]), ...(carry ? [carry] : []), ...rest],
+    lines: [join(first), join([whose, `стоит: ${[...troops, ...others].join(', ') || 'никого'}`]), ...(carry ? [carry] : []), ...rest],
     units: land.units.filter((u) => u.power === me && same(placeOf(seen, marks, u))),
     gives,
     where,
@@ -104,7 +105,7 @@ export function cellInfo(game: Game, seen: Game, me: PowerId, x: number, y: numb
     carry: carrying ? carryOf(seen, me, cell, growth ? growth.now : null) : null,
     home: town && owner === me ? { capital: town.type === 'capital', name: townName(town.name), province: cell.province, fort: fort?.level ?? 0, port: at(view.ports).length > 0 } : null,
     // Свои на клетке видны фигурами; чужие — словами.
-    notes: [join(first), ...(strangers ? [`стоит: ${stand.join(', ')}`] : []), ...rest],
+    notes: [join(first), ...(strangers ? [`стоит: ${others.join(', ')}`] : []), ...rest],
   };
 }
 
