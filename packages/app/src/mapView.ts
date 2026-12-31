@@ -20,7 +20,7 @@ import { PAUSE, mapFlight } from './mapFlight.ts';
 import { clearOf, freeMiddle, into, type Box } from './mapRoom.ts';
 
 /** Масштаб первого показа: на телефоне клетка около 58 точек, на широком экране — около 77: предметы читаются без «Ближе». */
-const firstZoom = (): number => (canvases.clientWidth < 700 ? 0.9 : 1.2);
+const firstZoom = (): number => (canvases.clientWidth < 700 ? 1 : 1.55);
 /** Сторона клетки, в которой рисует `drawMarks`. */
 const CELL = 40;
 const SVG = 'http://www.w3.org/2000/svg';
