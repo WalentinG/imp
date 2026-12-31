@@ -6,8 +6,10 @@ import { ARMY, type ArmyState } from '@imp/rules/modules/army';
 import { NAVY, type NavyState } from '@imp/rules/modules/navy';
 import { provincesHeld } from '@imp/rules/modules/politics';
 import { LAST_TURN, MEASURES, mightOf, ranked } from '../src/might.ts';
+import { chart, spread, stepOf } from '../src/mightChart.ts';
+import { linesOf, type Point } from '../src/mightHistory.ts';
 import { placeWords } from '../src/mightPage.ts';
-import { begin, endTurn, politics, type Party } from '../src/party.ts';
+import { begin, endTurn, loadParty, politics, saveParty, type Party } from '../src/party.ts';
 import { start as overseas, ME, TRIBE } from './newWorld.ts';
 import { findWorld } from './world.ts';
 
@@ -102,11 +104,45 @@ test('Сила держав: земля за морем — свои облас�
   assert.equal(land.n, provincesHeld(party.game.state.settings, state, ME) + lands);
 });
 
-test('Сила держав: место словами на ленте; у всех ноль — сравнивать нечего', () => {
+test('Сила держав: место словами на ленте; у всех ноль — все наравне', () => {
   const party = start();
   const army = party.game.state.modules[ARMY] as ArmyState;
   const mine = army.regiments.filter((r) => r.owner !== party.me);
   assert.equal(placeWords(mightOf(withModule(party, ARMY, { regiments: mine })), 'army'), 'Вы шестые из шести');
   assert.equal(placeWords(mightOf(withModule(party, ARMY, { regiments: army.regiments.filter((r) => r.owner === party.me) })), 'army'), 'Вы первые из шести');
-  assert.equal(placeWords(mightOf(party), 'exports'), 'Сравнить пока нечего');
+  assert.equal(placeWords(mightOf(party), 'exports'), 'Все наравне');
+});
+
+test('Сила по годам: точка на каждый ход, с записью не теряется; старая запись начинает историю с текущего хода', () => {
+  const party = endTurn(endTurn(start()));
+  assert.deepEqual(party.history.map((p) => p.year), [1500, 1502, 1504]);
+  const last = party.history.at(-1)!;
+  assert.deepEqual(last.of, mightOf(party).map((p) => MEASURES.map((m) => p.marks[m].n)));
+  assert.deepEqual(loadParty(saveParty(party)).history, party.history);
+  const { history: _, ...old } = JSON.parse(saveParty(party));
+  assert.deepEqual(loadParty(JSON.stringify(old)).history, [last]);
+});
+
+/** Точка, где у каждой державы все показатели равны `n`; `null` — пала. */
+const point = (year: number, ...powers: (number | null)[]): Point => ({ year, of: powers.map((n) => (n === null ? [] : MEASURES.map(() => n))) });
+
+test('Сила по годам: линия павшей державы кончается, остальные идут дальше', () => {
+  const [a, b] = linesOf([point(1500, 3, 4), point(1502, 5, 1), point(1504, 6, null)], ['england', 'spain'], 'england', 'land');
+  assert.deepEqual(a, { id: 'england', me: true, fallen: false, spots: [[1500, 3], [1502, 5], [1504, 6]] });
+  assert.deepEqual(b, { id: 'spain', me: false, fallen: true, spots: [[1500, 4], [1502, 1]] });
+  const drawn = chart([a!, b!], { pc: true, color: () => 'red', name: (id) => id });
+  assert.equal(drawn.match(/class="mt-gone"/g)?.length, 1);
+  assert.equal(drawn.match(/class="mt-end/g)?.length, 1);
+  assert.doesNotMatch(drawn, /NaN|Infinity/);
+});
+
+test('Сила по годам: показатель за ход — среднее до пяти ходов, без первой точки: прошлого хода у неё нет', () => {
+  const history = [0, 10, 0, 0, 0, 0, 20].map((n, i) => point(1500 + i * 2, n));
+  assert.deepEqual(linesOf(history, ['england'], 'england', 'exports')[0]!.spots.map(([, n]) => n), [10, 5, 10 / 3, 2.5, 2, 4]);
+  assert.deepEqual(linesOf(history, ['england'], 'england', 'army')[0]!.spots.map(([, n]) => n), [0, 10, 0, 0, 0, 0, 20]);
+});
+
+test('Сила по годам: деления круглые, флаги не наезжают и не выходят за лист', () => {
+  assert.deepEqual([stepOf(3, 5), stepOf(12, 5), stepOf(1000, 5), stepOf(120, 7)], [1, 5, 200, 20]);
+  assert.deepEqual(spread([10, 10, 95, 98], 20, 5, 100), [10, 30, 80, 100]);
 });

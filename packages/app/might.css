@@ -57,3 +57,21 @@
 .is-ph .mt-bar>i{display:block;box-sizing:border-box;width:calc(100%*var(--part));height:100%;border-left:0;border-radius:0 3px 3px 0;background-image:linear-gradient(#fff5,#fff0 40%,#0002)}
 .is-ph .mt-rows b{grid-area:1/4/3/5;font-size:24px;text-align:right}
 .is-ph .countries .mt-rows.none>p{margin-top:22px;font-size:20px}
+
+/* По годам: линии держав красками, разметка чернилами (mightChart.ts) */
+.mt-chart{display:block;width:100%;height:100%;fill:none;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+.mt-chart text{fill:#4a3518;font:600 17px Alegreya,serif}
+.mt-ink path{stroke:#3b2408;stroke-width:1.8}.mt-faint{stroke:#6b4a1e;stroke-width:1;stroke-dasharray:1 5;opacity:.6}
+.mt-line path{stroke-width:2.6}.mt-line .mt-under{stroke:#2e1c08;stroke-width:4;opacity:.7}.mt-line .mt-near{stroke:transparent;stroke-width:16}
+.mt-line.me path:not(.mt-near,.mt-gone){stroke-width:5}.mt-line.me .mt-under{stroke-width:7}
+.mt-line:hover path:not(.mt-near,.mt-under,.mt-gone){stroke-width:5}
+.mt-line .mt-gone{stroke:#2e1c08}
+.mt-lead{stroke:#6b4a1e;stroke-width:1.2}.mt-edge{stroke:#3b2408;stroke-width:1.2}
+.mt-chart .mt-end text{font-size:19px;font-weight:700;fill:#2e1c08}.mt-end.me .mt-edge{stroke:#7a1f12;stroke-width:2.6}.mt-chart .mt-end.me text{fill:#7a1f12}
+.is-ph .mt-chart{height:auto}.is-ph .mt-chart text{font-size:15px}
+
+/* Переключатель «сейчас — по годам»: рисунок пером в углу листа */
+.mt-turn{position:absolute;right:38px;top:20px;display:grid;justify-items:center;gap:3px;min-height:0;padding:4px 6px;border:0;border-radius:0;background:none;color:#3b2408;font:700 17px/1 'Alegreya SC',Alegreya,serif;cursor:pointer}
+.mt-turn svg{display:block;width:54px;height:45px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.mt-turn .mt-bold{stroke:#7a1f12;stroke-width:3.2}
+.mt-turn:hover{color:#0f4a63}.mt-turn:active{translate:0 2px;filter:brightness(.8)}
+.is-ph .mt-turn{right:0;top:58px;padding:0 2px}.is-ph .mt-turn svg{width:36px;height:30px}.is-ph .mt-turn::after{content:"";position:absolute;inset:-7px 0 -7px -6px}.is-ph .mt-turn small{display:none}

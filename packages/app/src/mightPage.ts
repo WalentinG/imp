@@ -1,10 +1,13 @@
-// «Страны», раздел «Сила»: показатели держав столбцами в их красках, как Game Status оригинала. Счёт — might.ts, вид — might.css.
+// «Страны», раздел «Сила»: показатели держав столбцами в их красках или линиями по годам, как Game Status оригинала. Счёт — might.ts, линии — mightChart.ts, вид — might.css.
 import { el } from './dom.ts';
 import { isPc } from './fit.ts';
 import { icon } from './icons.ts';
 import { MEASURES, mightOf, ranked, type Measure, type PowerMight } from './might.ts';
+import { SIGNS, chart } from './mightChart.ts';
+import { linesOf } from './mightHistory.ts';
 import type { Party } from './party.ts';
 import type { ShellParts } from './shell.ts';
+import { play } from './soundPlayer.ts';
 import { powerName } from './words.ts';
 
 interface Face {
@@ -12,6 +15,8 @@ interface Face {
   readonly name: string;
   /** Что за число: строка под именем. */
   readonly note: string;
+  /** То же по годам, если число другое: за ход — среднее. */
+  readonly mean?: string;
   /** Вместо столбцов, пока у всех ноль. */
   readonly none: string;
   /** Знак и слово второго числа; нет — его не показываем. */
@@ -23,12 +28,12 @@ const FACES: Readonly<Record<Measure, Face>> = {
   merchant: { sign: 'ship:merchant', name: 'Торговый флот', note: 'трюмы всех кораблей', none: 'Кораблей ни у кого нет', more: ['ship:merchant', 'купцов'] },
   land: { sign: 'capital', name: 'Земля', note: 'области дома и за морем', none: 'Земли ни у кого нет', more: ['ship:fast', 'за морем'] },
   labour: { sign: 'builder', name: 'Труд', note: 'рабочие', none: 'Рабочих ни у кого нет' },
-  industry: { sign: 'Хозяйство', name: 'Промышленность', note: 'товары заводов за прошлый ход', none: 'За прошлый ход заводы ничего не сделали' },
+  industry: { sign: 'Хозяйство', name: 'Промышленность', note: 'товары заводов за прошлый ход', mean: 'товары за ход, среднее по пяти', none: 'За прошлый ход заводы ничего не сделали' },
   science: { sign: 'Наука', name: 'Наука', note: 'открытые науки', none: 'Наук ещё никто не открыл' },
-  exports: { sign: 'Рынок', name: 'Вывоз', note: 'выручка на рынке за прошлый ход', none: 'За прошлый ход никто ничего не продал' },
-  overseas: { sign: 'gold', name: 'Доход из‑за моря', note: 'колонии и богатства за прошлый ход', none: 'За прошлый ход из‑за моря ничего не пришло' },
+  exports: { sign: 'Рынок', name: 'Вывоз', note: 'выручка на рынке за прошлый ход', mean: 'выручка за ход, среднее по пяти', none: 'За прошлый ход никто ничего не продал' },
+  overseas: { sign: 'gold', name: 'Доход из‑за моря', note: 'колонии и богатства за прошлый ход', mean: 'доход за ход, среднее по пяти', none: 'За прошлый ход из‑за моря ничего не пришло' },
 };
-const HELP = ['Кто из держав сильнее и чем.', 'Под знаком — ваше место среди держав; коснитесь знака, чтобы сравнить.'];
+const HELP = ['Кто из держав сильнее и чем.', 'Под знаком — ваше место среди держав; коснитесь знака, чтобы сравнить.', 'Рисунок в углу листа — те же державы по годам.'];
 const NTH = ['первые', 'вторые', 'третьи', 'четвёртые', 'пятые', 'шестые'];
 const OF = ['одной', 'двух', 'трёх', 'четырёх', 'пяти', 'шести'];
 
@@ -41,7 +46,7 @@ const placeText = (table: readonly PowerMight[], measure: Measure): string => {
 /** То же словами — на ленту. */
 export function placeWords(table: readonly PowerMight[], measure: Measure): string {
   const mine = table.find((p) => p.me);
-  if (!mine || empty(table, measure)) return 'Сравнить пока нечего';
+  if (!mine || empty(table, measure)) return 'Все наравне';
   return `Вы ${NTH[mine.marks[measure].place - 1]} из ${OF[table.length - 1]}`;
 }
 
@@ -69,6 +74,15 @@ function columns(table: readonly PowerMight[], measure: Measure, color: Color): 
   return el('div', { className: `mt-rows${top ? '' : ' none'}` }, el('ul', {}, ...rows.map((p) => powerRow(p, measure, top, color, withMore))), !top && el('p', { textContent: FACES[measure].none }));
 }
 
+/** С такого числа ходов есть что рисовать по годам. */
+const ENOUGH = 3;
+/** Показателя никогда ни у кого не было — `null`: рисовать нечего. */
+function byYears({ game, me, history }: Party, measure: Measure, color: Color): HTMLElement | null {
+  const lines = linesOf(history, game.state.settings.powers, me, measure);
+  if (lines.every((l) => l.spots.every(([, n]) => !n))) return null;
+  return el('div', { className: 'mt-rows', innerHTML: chart(lines, { pc: isPc(), color, name: powerName }) });
+}
+
 export interface MightPage {
   parts(party: Party, color: Color): Omit<ShellParts, 'title' | 'sections'>;
 }
@@ -76,6 +90,12 @@ export interface MightPage {
 /** Помнит выбранный показатель; `again` — перерисовать экран. */
 export function mightPage(again: () => void): MightPage {
   let measure: Measure = 'army';
+  /** Лист по годам, а не на сейчас. */
+  let years = false;
+  const turn = (): HTMLElement => {
+    const label = years ? 'Сейчас' : 'По годам';
+    return el('button', { type: 'button', className: 'mt-turn', ariaLabel: label, title: label, onclick: () => ((years = !years), play('page'), again()) }, el('span', { innerHTML: years ? SIGNS.now : SIGNS.years }), el('small', { textContent: label }));
+  };
   const pick = (table: readonly PowerMight[], m: Measure): HTMLElement => {
     const { sign, name } = FACES[m];
     const place = placeText(table, m);
@@ -86,7 +106,9 @@ export function mightPage(again: () => void): MightPage {
   return {
     parts(party, color) {
       const table = mightOf(party);
-      const { name, note } = FACES[measure];
+      const { name, note, mean } = FACES[measure];
+      const enough = party.history.length >= ENOUGH;
+      const old = years && enough ? byYears(party, measure, color) : null;
       const pc = isPc();
       const picks = MEASURES.map((m) => pick(table, m));
       const roll = (from: number, to?: number): HTMLElement => el('div', { className: 'mt-roll' }, ...picks.slice(from, to));
@@ -96,7 +118,7 @@ export function mightPage(again: () => void): MightPage {
         help: HELP,
         ...(pc && { left: [roll(0, 5)], right: [roll(5)] }),
         page: el('div', { className: 'mt-sheet' }, !pc && el('div', { className: 'mt-signs' }, ...picks),
-          el('h2', { textContent: name }), el('p', { className: 'mt-note', textContent: note }), columns(table, measure, color)),
+          el('h2', { textContent: name }), el('p', { className: 'mt-note', textContent: (old && mean) || note }), old ?? columns(table, measure, color), enough && turn()),
       };
     },
   };

@@ -49,7 +49,7 @@ const earned = (events: readonly GameEvent[], type: string, who: string, id: Pow
  * - `exports` — выручка от продаж на рынке за прошлый ход;
  * - `overseas` — доход колоний и богатства за прошлый ход (Й31, Й34).
  */
-export function mightOf({ game, me, events }: Party): PowerMight[] {
+export function mightOf({ game, me, events }: Pick<Party, 'game' | 'me' | 'events'>): PowerMight[] {
   const { settings, modules } = game.state;
   const state = politics(game);
   const far = newWorld(settings);
