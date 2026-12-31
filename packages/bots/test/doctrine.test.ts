@@ -34,8 +34,8 @@ test('Ъ156: у каждого плана своя цепочка из четы�
 });
 
 test('Ъ156: на одной и той же земле разные планы берутся за разные науки, каждый — за свою цепочку', () => {
-  const game = withScience(islands, US, ...MIDDLE);
-  const first = (doctrine: DoctrineName): TechId[] => learns(game, { doctrine, since: 60 });
+  // Шлюп и галеон нужны острову при любом плане: у прочих они уже открыты.
+  const first = (doctrine: DoctrineName): TechId[] => learns(withScience(islands, US, ...MIDDLE, ...(doctrine === 'choker' ? [] : ['superiorHullDesign', 'navigation', 'merchantCompanies', 'convoying'])), { doctrine, since: 60 });
   assert.ok(first('rush').includes('organisedRegiments'));
   assert.ok(first('hunter').includes('copperTinMining'));
   assert.ok(first('choker').includes('superiorHullDesign'));
