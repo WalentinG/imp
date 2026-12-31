@@ -15,7 +15,8 @@ import { defence } from './defence.ts';
 import { byWorth, garrison, homeGuard, take, type Posts } from './garrison.ts';
 import { quarry, sparedMinors } from './hunt.ts';
 import { landTarget } from './land.ts';
-import { menace, risingOf } from './leader.ts';
+import { leagueOf } from './league.ts';
+import { beset, menace, pinnedBy, risingOf } from './leader.ts';
 import { newest } from './roster.ts';
 import { appeal } from './path.ts';
 import { preyOf, withoutShip, type Prey } from './overseas.ts';
@@ -56,15 +57,20 @@ function declare(game: Game, power: PowerId, army: readonly Regiment[], characte
   // Расчётливый берёт сперва того, кто уже воюет (Ъ19). При равной силе — по месту столицы, а не по номеру в списке.
   // Ъ89: растущего бьют раньше прочих; Ъ90: того, с кем уже воюет союзник, — следом; хищник — сперва малых (Ъ86).
   const rising = character.press ? risingOf(game) : null;
+  // Ъ133: растущего, который уже связан другой войной, бьют и без повадки: слабый не лезет один, а присоединяется.
+  const joint = beset(game, power);
   const pinned = (p: string): boolean => !!character.pincer && rivals.includes(p) && alliesOf(dip(game), power).some((a) => atWar(dip(game), a, p));
-  const first = (p: string): number => (p === rising ? 4 : 0) + (pinned(p) ? 2 : 0) + (character.minorsFirst && !rivals.includes(p) ? 1 : 0);
+  const first = (p: string): number => (p === rising ? 4 : 0) + (p === joint ? 3 : 0) + (pinned(p) ? 2 : 0) + (character.minorsFirst && !rivals.includes(p) ? 1 : 0);
   const shut = spares(game);
   // Ъ101: войну — только под готовый удар: цель, состав, который возьмёт её, даже когда враг стянет к ней все полки, и деньги на поход (Ч29).
   const purse = shelf(game, power).money;
   const struck = (p: string): boolean => {
     const guard = powersOf(game).includes(p) ? garrison(game, power, [p], army, [homeOf(game, power)]).get(homeOf(game, power)) ?? [] : [];
     // Полки врага, занятые другими державами, к цели не придут (Ъ79, Ъ90).
-    const pinned = powersOf(game).filter((q) => q !== power && q !== p && atWar(dip(game), q, p)).reduce((sum, q) => sum + armyOf(game, q).length, 0);
+    // Ъ134: растущий стережёт много земли — к цели он стянет не больше половины полков, а связана половина другой войной — никого.
+    const tiedUp = pinnedBy(game, power, p);
+    const half = armyOf(game, p).length / 2;
+    const pinned = p !== risingOf(game) ? tiedUp : tiedUp >= half ? Infinity : Math.floor(half);
     return !!campaign(game, power, [p], army.filter((r) => !guard.includes(r)), shut, purse / FOLLOW, pinned);
   };
   const paid = (p: string): boolean => { const plan = landing(game, power, [p], army, undefined, shut); return !!plan && attackCost(tec(game), power, plan.force.slice(0, plan.enough)) <= purse; };
@@ -79,7 +85,7 @@ function declare(game: Game, power: PowerId, army: readonly Regiment[], characte
   const overseas = (list: string[]): string[] => list.filter((p) => (grown || easy(p) || (conqueror(game, p) && army.length >= RAIDERS)) && paid(p));
   // Ъ64: малая страна полков не двигает, поэтому хватает расчёта боя; с державой — порог армии, а раньше срока — двойной перевес.
   // Ъ79: завоевателю в спину бьют, не дожидаясь ни своего срока, ни порога армии.
-  const ready = (p: string): boolean => !rivals.includes(p) || ((conqueror(game, p) || pinned(p)) && army.length >= RAIDERS) || (early && !character.rush ? strengthOf(game, power) >= TWICE * strengthOf(game, p) : army.length >= character.army);
+  const ready = (p: string): boolean => !rivals.includes(p) || ((conqueror(game, p) || pinned(p) || p === joint) && army.length >= RAIDERS) || (early && !character.rush ? strengthOf(game, power) >= TWICE * strengthOf(game, p) : army.length >= character.army);
   // Ъ93: малая страна в ответ не бьёт, поэтому война с ней не мешает напасть на державу.
   const engaged = enemies.some((e) => powersOf(game).includes(e));
   const near = engaged ? [] : foes.filter((p) => (!enemies.length || rivals.includes(p)) && ready(p) && struck(p));
@@ -89,7 +95,7 @@ function declare(game: Game, power: PowerId, army: readonly Regiment[], characte
   const stuck = enemies.every((e) => !campaign(game, power, [e], army, shut) && !landings(game, power, [e], army, undefined, shut).some((plan) => plan.sure));
   const prey = weakest(near) ?? (stuck ? weakest(sure.filter((p) => p === leader || !rivals.includes(p))) : undefined) ?? (enemies.length ? undefined : weakest(sure) ?? weakest(overseas(foes)));
   // Ъ80: до завоевателя не дойти, но флот его запрёт.
-  const choked = prey || enemies.length ? undefined : weakest(powersOf(game).filter((p) => !spared.includes(p) && (!leader || p === leader) && (conqueror(game, p) || character.choke) && (rivals.includes(p) || !overland(game, power).has(homeOf(game, p))) && squeezes(game, power, p)));
+  const choked = prey || enemies.length ? undefined : weakest(powersOf(game).filter((p) => !spared.includes(p) && (!leader || p === leader) && (conqueror(game, p) || character.choke || p === risingOf(game)) && (rivals.includes(p) || !overland(game, power).has(homeOf(game, p))) && squeezes(game, power, p)));
   // Ъ92: союзника бьют, только когда больше некого, а его столицу берут уже сейчас.
   const friend = !character.betray || early || shut(homeOf(game, power)) || prey || choked || enemies.length ? undefined
     : alliesOf(dip(game), power).find((a) => army.length > armyOf(game, a).length && landTarget(game, power, [a], army)?.to === homeOf(game, a));
@@ -171,7 +177,10 @@ export function warfare(game: Game, power: PowerId, left: Game | null, character
   const willed = (rivals.length ? land.length : land.some((o) => o.order === 'attack' && powersOf(game).includes(pol(game).owners[o.to as ProvinceId] ?? ''))) || (rivals.length ? enemies : []).some((e) => landTarget(game, power, [e], army) || landing(game, power, [e], army)?.sure) ? [] : declare(game, power, army, character, enemies);
   // Ъ124: малую страну берут и на войне с державой: в ответ она не бьёт (Ъ93).
   const hunted = signs.length ? undefined : quarry(game, power, army, enemies, prey.shut);
-  const wars = hunted === undefined || willed.some((o) => o.to === hunted) ? willed : [...willed, { power, order: 'war', to: hunted }];
+  // Ъ133: в сговоре против растущего войну объявляют все разом, хотя бы денег хватало лишь на один удар и шла другая война.
+  const league = leagueOf(game);
+  const sworn = league?.members.includes(power) && !broke && !signs.includes('capital') && !enemies.includes(league.foe) ? league.foe : undefined;
+  const wars = [...willed, ...[hunted, sworn].filter((to) => to !== undefined && !willed.some((o) => o.to === to)).map((to) => ({ power, order: 'war', to: to! }))];
   // Ъ101: в ход объявления войско уже идёт к цели; Ъ106: на войне у границы полки без дела идут к следующей цели.
   const aims = idle ? [...enemies, ...prey.tribes] : wars.map((o) => o.to as string).filter((to) => campaign(game, power, [to], army, prey.shut));
   const home = homeOf(game, power);

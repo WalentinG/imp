@@ -4,7 +4,7 @@ import { portZone } from '@imp/rules/board';
 import { atWar } from '@imp/rules/modules/diplomacy';
 import { might, stepsBetween, type Ship } from '@imp/rules/modules/navy';
 import { capitalOf, newWorld, provincesHeld } from '@imp/rules/modules/politics';
-import { armyOf } from './force.ts';
+import { pinnedBy, risingOf } from './leader.ts';
 import { dip, homeOf, isMerchant, minorsOf, pol, powersOf, shipsOf } from './parts.ts';
 import { homelands } from './stance.ts';
 import { dispatch } from './voyage.ts';
@@ -15,9 +15,9 @@ export const conqueror = (game: Game, power: PowerId): boolean =>
   provincesHeld(game.state.settings, pol(game), power) > homelands(game, power).filter((p) => !newWorld(game.state.settings).has(p)).length &&
   [...powersOf(game), ...minorsOf(game)].some((p) => p !== power && atWar(dip(game), power, p));
 
-/** Ъ79: полки держав, которые уже бьют завоевателя: против них он держит столько же своих. */
+/** Ъ79, Ъ133: полки держав, которые уже бьют завоевателя или растущего: против них он держит столько же своих. */
 export const tied = (game: Game, power: PowerId, foe: string): number =>
-  conqueror(game, foe) ? powersOf(game).filter((p) => p !== power && p !== foe && atWar(dip(game), p, foe)).reduce((sum, p) => sum + armyOf(game, p).length, 0) : 0;
+  conqueror(game, foe) || foe === risingOf(game) ? pinnedBy(game, power, foe) : 0;
 
 /** Боевые корабли державы. */
 const warships = (game: Game, power: PowerId): Ship[] => shipsOf(game, power).filter((s) => !isMerchant(s));
@@ -28,9 +28,10 @@ export function squeezes(game: Game, power: PowerId, foe: PowerId, fleet: readon
   return fleet.length > 0 && zone !== null && stepsBetween(game.board, pol(game), power, 'home', zone) !== null && might(fleet) >= might(warships(game, foe));
 }
 
-/** Ъ80: боевые корабли без другого дела встают у столицы врага, у которого флот слабее; завоеватель — первым. */
+/** Ъ80: боевые корабли без другого дела встают у столицы врага, у которого флот слабее; растущий (Ъ135), потом завоеватель — первыми. */
 export function blockade(game: Game, power: PowerId, rivals: readonly PowerId[], fleet: readonly Ship[]): Order[] | null {
-  const foe = rivals.filter((r) => squeezes(game, power, r, fleet)).sort((a, b) => Number(conqueror(game, b)) - Number(conqueror(game, a)) || might(warships(game, a)) - might(warships(game, b)))[0];
+  const rising = risingOf(game);
+  const foe = rivals.filter((r) => squeezes(game, power, r, fleet)).sort((a, b) => Number(b === rising) - Number(a === rising) || Number(conqueror(game, b)) - Number(conqueror(game, a)) || might(warships(game, a)) - might(warships(game, b)))[0];
   if (foe === undefined) return null;
   const port = capitalOf(pol(game), foe);
   return dispatch(game, power, fleet, portZone(game.board, port)!, { kind: 'blockade', port });

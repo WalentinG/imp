@@ -9,6 +9,7 @@ import { WEAK, armyOf } from './force.ts';
 import { capitalOf } from '@imp/rules/modules/politics';
 import { dip, pol, powersOf, shelf, shipsOf, tec } from './parts.ts';
 import { chasing } from './hunt.ts';
+import { leagueOf } from './league.ts';
 import { conqueror, squeezes } from './rear.ts';
 import { landing } from './sea.ts';
 import type { Sign } from './stance.ts';
@@ -48,11 +49,16 @@ export function truces(game: Game, power: PowerId, enemies: readonly string[], a
   const { owners } = pol(game);
   const rivals = enemies.filter((e) => powersOf(game).includes(e));
   // Ъ23: против лидера остальные державы мирятся между собой.
-  const truce = (e: string): boolean => leader !== null && e !== leader && rivals.includes(e);
+  // Ъ136: в сговоре — тоже.
+  const league = leagueOf(game);
+  const sworn = (e: string): boolean => !!league?.members.includes(power) && league.members.includes(e as PowerId);
+  const truce = (e: string): boolean => (leader !== null && e !== leader && rivals.includes(e)) || sworn(e);
   // Ъ54: из ямы — мир с каждым, кто не слабее.
   const pit = (e: string): boolean => (signs.includes('capital') || signs.includes('land')) && strengthOf(game, e) >= strengthOf(game, power);
   // Ъ102: враг сам предложил мир, а удара по нему нет ни в этот ход, ни в следующий — соглашаются, не дожидаясь, пока войско вылечится.
   const struck = (e: string): boolean => land.some((o) => o.order === 'attack' && owners[o.to as ProvinceId] === e);
   const asked = (e: string): boolean => dip(game).offers.some(([from, to]) => from === e && to === power) && !struck(e) && !strikeOn(game, power, e, army);
-  return enemies.filter((e) => !chasing(game, power, e)).filter((e) => truce(e) || pit(e) || ((asked(e) || pointless(game, power, e, army, character.choke)) && !waits(game, power, e))).map((to) => ({ power, order: 'peace', to }));
+  // Ъ136: с растущим, пока с ним воюет ещё кто-то, не мирятся, если своей столице ничто не грозит: связанные полки у границы нужны и тем, кто бьёт.
+  const joint = signs.includes('capital') ? null : league?.members.includes(power) ? league.foe : null;
+  return enemies.filter((e) => e !== joint && !chasing(game, power, e)).filter((e) => truce(e) || pit(e) || ((asked(e) || pointless(game, power, e, army, character.choke)) && !waits(game, power, e))).map((to) => ({ power, order: 'peace', to }));
 }

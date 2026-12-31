@@ -54,9 +54,10 @@ test('Ъ23: с лидером союзов не заключают', () => {
 });
 
 test('Ъ24: и против лидера нужен перевес; союзники лидера в счёт', () => {
-  const army = (n: number): Game => at(withArmy(seven, host(US, 6, 12), troops(LEADER, 9, n), troops(EAST, 12, 9), troops(WEST, 3, 1)), 30);
+  // Больше бить лидера некому: вдвоём и сильнее его шли бы и без перевеса (Ъ133).
+  const army = (n: number, east = 3): Game => at(withArmy(seven, host(US, 6, 12), troops(LEADER, 9, n), troops(EAST, 12, east), troops(WEST, 3, 1)), 30);
   assert.deepEqual([told(army(4), US, 'war'), told(army(12), US, 'war')], [[LEADER], []]);
-  assert.deepEqual(told(patch(army(4), 'diplomacy', { alliances: [pairKey(LEADER, EAST)] }), US, 'war'), []);
+  assert.deepEqual(told(patch(army(4, 9), 'diplomacy', { alliances: [pairKey(LEADER, EAST)] }), US, 'war'), []);
 });
 
 test('Ъ25: кто играет за лидера, бот не различает: узнать это ему неоткуда', () => {

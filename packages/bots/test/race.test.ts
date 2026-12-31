@@ -1,4 +1,4 @@
-// Гонка к победе: свод «Соперники», Ъ123–Ъ131. Карта border: у держав по три области с фортом 1; у нас 4–6 (столица 6), у врага 7–9 (столица 9); для победы нужно 10.
+// Гонка к победе: свод «Соперники», Ъ123–Ъ131, Ъ139. Карта border: у держав по три области с фортом 1; у нас 4–6 (столица 6), у врага 7–9 (столица 9); для победы нужно 10.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Game, Order } from '@imp/rules';
@@ -104,4 +104,15 @@ test('Ъ131: на мели груз уступает торгам трюмы, и
   assert.ok(sold.copper! > 0 && !('bronze' in sold), 'своё оставляют');
   const isle = docked(MAPS.islands(1));
   assert.deepEqual(afloat(isle, US, 20, orders), orders, 'острову груз дороже');
+});
+
+test('Ъ139: до победы не больше трёх областей — бьют всем, что есть, и не держат взятое', () => {
+  // Область 8 взята у врага, у его столицы 9 стоит войско: оно достаёт до 8; область 7 пуста.
+  const scene = (land: number): Game => {
+    const more = others.filter((p) => ![8, 12].includes(p)).slice(0, land);
+    return patch(withArmy(owned(border, { 8: US, ...Object.fromEntries(more.map((p) => [p, US])) }), host(US, 8, 8), troops(FOE, 9, 8, 'musketeers')), 'diplomacy', { wars: [[US, FOE]] });
+  };
+  const hits = (game: Game): unknown[] => council(game, US, [FOE], [FOE], armyOf(game, US), none, 5000).attacks.map((o) => o.to);
+  assert.deepEqual([lacking(scene(1), US), lacking(scene(3), US)], [5, 3]);
+  assert.deepEqual([hits(scene(1)).includes(7), hits(scene(3)).includes(7)], [false, true]);
 });

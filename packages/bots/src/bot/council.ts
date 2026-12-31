@@ -17,6 +17,9 @@ const CAPITAL = 8;
 /** Ъ95: сколько областей враг успевает атаковать за ход; угроза делится на все, до которых он достаёт. */
 const BLOWS = 2;
 
+/** Ъ139: не хватает не больше стольких областей — последний бросок. */
+const LAST = 3;
+
 /** Ъ94: чего стоит область: одна к победе, застроенная — до двух; своя прежняя и та, что у столицы — чужой или своей, — на половину больше. */
 export function valueOf(game: Game, power: PowerId, rivals: readonly PowerId[], to: ProvinceId): number {
   if (rivals.some((r) => homeOf(game, r) === to)) return CAPITAL;
@@ -48,6 +51,8 @@ export function council(game: Game, power: PowerId, rivals: readonly PowerId[], 
   let purse = chest;
   const attacks: Order[] = [];
   const done = new Set<ProvinceId>([home]);
+  // Ъ139: последний бросок — до победы рукой подать: бьют всем, кроме гарнизона столицы, не глядя, удержат ли взятое.
+  const last = lacking(game, power) <= LAST;
   // Ъ129: с начала охоты малые страны-враги — раньше гарнизонов.
   const { attacks: seized, camps } = hunt(game, power, foes, free, shut, purse);
   for (const order of seized) {
@@ -67,7 +72,7 @@ export function council(game: Game, power: PowerId, rivals: readonly PowerId[], 
   const hot = mine.map((p) => ({ p, worth: valueOf(game, power, rivals, p) * risk(p) })).filter(({ worth }) => worth > 0);
   // Ъ104: взятое держат раньше, чем бьют дальше: гарнизон во взятую область, до которой враг достаёт, — до ударов; ценная раньше.
   const own = homelands(game, power);
-  for (const { p } of hot.filter(({ p }) => !own.includes(p) && !done.has(p)).sort((a, b) => b.worth - a.worth || a.p - b.p)) {
+  for (const { p } of (last ? [] : hot).filter(({ p }) => !own.includes(p) && !done.has(p)).sort((a, b) => b.worth - a.worth || a.p - b.p)) {
     const force = garrison(game, power, rivals, free, [p]).get(p);
     done.add(p);
     if (!force) continue;
@@ -76,7 +81,7 @@ export function council(game: Game, power: PowerId, rivals: readonly PowerId[], 
   }
   const goals = [...game.board.provinces.keys()].filter((to) => (owners[to] === undefined || foes.includes(owners[to])) && !shut(to)).map((to) => ({ to, worth: valueOf(game, power, rivals, to) }));
   // Ъ105: область, которую соседи врага тут же отобьют, не берут — кроме столицы врага (с ней он падает) и той, что даёт победу.
-  const holds = (worth: number) => (_: Game, force: readonly Regiment[], to: ProvinceId): boolean => worth >= CAPITAL || lacking(game, power) <= attacks.length + 1 || stays(game, force, to, rivals, army);
+  const holds = (worth: number) => (_: Game, force: readonly Regiment[], to: ProvinceId): boolean => worth >= CAPITAL || last || stays(game, force, to, rivals, army);
   // Пока годные для дела полки те же, ответ тот же.
   const known = new Map<string, readonly Regiment[]>();
   const ask = (key: string, ready: readonly Regiment[], find: () => readonly Regiment[]): readonly Regiment[] => {
@@ -94,7 +99,8 @@ export function council(game: Game, power: PowerId, rivals: readonly PowerId[], 
       const force = ask(`a${to}:${attacks.length}`, ready, () => assault(game, ready, to, stay)?.force ?? []);
       if (force.length) deeds.push({ to, attack: true, force, gain: worth / force.length });
     }
-    for (const { p, worth } of hot) {
+    // Гарнизоны — из тех, кому бить нечего.
+    if (!last || !deeds.length) for (const { p, worth } of hot) {
       if (done.has(p)) continue;
       const force = ask(`d${p}`, free, () => garrison(game, power, rivals, free, [p]).get(p) ?? []);
       if (force.length) deeds.push({ to: p, attack: false, force, gain: worth / force.length });

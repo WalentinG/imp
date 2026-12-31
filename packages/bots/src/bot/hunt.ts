@@ -10,6 +10,7 @@ import { friendsOf } from './embassy.ts';
 import { armyOf } from './force.ts';
 import { garrison } from './garrison.ts';
 import { affordable, dip, homeOf, minorsOf, neighboursOf, shelf, tec } from './parts.ts';
+import { risingOf } from './leader.ts';
 import { appeal } from './path.ts';
 import { hunting } from './race.ts';
 import { assault, riders } from './strikes.ts';
@@ -17,6 +18,8 @@ import { strangers } from './threat.ts';
 
 /** Ъ125: с такой доли отношений, нужных для присоединения (Ы9), страну проще дождаться, чем брать. */
 const NEARLY = 3 / 5;
+/** Ъ138: во столько раз милее страна, где есть представительство растущего. */
+const COURTED = 2;
 /** Ъ101: денег — на столько походов. */
 const FOLLOW = 2;
 
@@ -44,10 +47,13 @@ export function quarry(game: Game, power: PowerId, army: readonly Regiment[], en
   const tribes = tribesOnMap(game.state.settings);
   const spared = sparedMinors(game, power);
   const purse = shelf(game, power).money / FOLLOW;
+  // Ъ138: страна, которую обхаживает растущий, вдвое милее: возьмёшь её — ему она не достанется.
+  const rising = risingOf(game);
+  const gain = (m: string): number => appeal(game, power, m) * (rising !== null && rising !== power && missionOf(dip(game), rising, m) ? COURTED : 1);
   const pact = (m: string): number => Number(hasPact(dip(game), power, m));
   return minors
     .filter((m) => !tribes.includes(m) && !spared.includes(m) && !atWar(dip(game), power, m))
-    .sort((a, b) => pact(a) - pact(b) || appeal(game, power, b) - appeal(game, power, a) || homeOf(game, a) - homeOf(game, b))
+    .sort((a, b) => pact(a) - pact(b) || gain(b) - gain(a) || homeOf(game, a) - homeOf(game, b))
     .find((m) => campaign(game, power, [m], free, shut, purse));
 }
 
