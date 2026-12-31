@@ -69,11 +69,11 @@ test('Ы19: вызов снимается без штрафа: война кон
   assert.deepEqual([dip(fall.game).calls, dip(fall.game).alliances, said(step(fall.game).events, 'diplomacy/breach')], [[], [], []]);
 });
 
-test('Ы20: вызов рождает только собственное решение напасть: ответ вызовов не рождает, старые войны нового союзника не касаются', () => {
+test('Ы20: вызов рождает только собственное решение напасть: ответ вызовов не рождает, вступление нового союзника (Ы34) — тоже', () => {
   const start = allied(league(), ['spain', 'france'], ['holland', 'portugal'], ['spain', 'portugal']);
   const answer = step(called(start), [war('holland', 'spain')]);
   assert.deepEqual([said(answer.events, 'diplomacy/war')[0]!.reason, said(answer.events, 'diplomacy/called')], ['call', []]);
-  // Испания и Португалия стали союзниками, хотя Испания давно воюет с Голландией: никого не зовут.
+  // Испания давно воюет с Голландией, Португалия стала её союзницей: вступает сама, никого не зовут.
   const fresh = step(warring(league(), ['spain', 'holland']), [{ power: 'spain', order: 'ally', to: 'portugal' }, { power: 'portugal', order: 'ally', to: 'spain' }]);
   assert.deepEqual([friends(fresh.game, 'spain', 'portugal'), said(fresh.events, 'diplomacy/called')], [true, []]);
 });
@@ -92,9 +92,9 @@ test('Ы6 (союзник): друг державы — её союзник на
   const lost = (game: Game, orders = [war('france', 'holland')]): number => st(step(game, orders).game, 'holland', 'spain');
   assert.equal(lost(pair()), -10);
   assert.equal(lost(standings(pair(), { 'france|spain': 70 })), -10);
-  // Вышел из союза в этот же ход — всё равно был другом; вступил в этот же ход — ещё не был.
+  // Вышел из союза в этот же ход — всё равно был другом; вступил в этот же ход — ещё не был: −20 здесь — за его войну вслед за союзником (Ы5, Ы34).
   assert.equal(lost(pair(), [war('france', 'holland'), leave('france', 'spain')]), -10);
-  assert.equal(lost(league(), [war('france', 'holland'), { power: 'spain', order: 'ally', to: 'france' }, { power: 'france', order: 'ally', to: 'spain' }]), 0);
+  assert.equal(lost(league(), [war('france', 'holland'), { power: 'spain', order: 'ally', to: 'france' }, { power: 'france', order: 'ally', to: 'spain' }]), -20);
   assert.equal(lost(league()), 0);
 });
 
@@ -107,4 +107,14 @@ test('Ы17 (таблица раздела 4): ход 10 — война и выз
   assert.deepEqual([dip(ten).calls, canHit(ten, strike), canHit(ten, answer)], [[{ ally: 'spain', victim: 'france', attacker: 'portugal' }], true, false]);
   const eleven = step(ten, [war('portugal', 'spain'), strike]).game; // Испания отвечает, Португалия бьёт
   assert.deepEqual([atWar(dip(eleven), 'spain', 'portugal'), canHit(eleven, answer)], [true, true]);
+});
+
+test('Ы34: новые союзники в тот же ход вступают в войны друг друга с державами, но не против своих союзников; вызовов это не рождает', () => {
+  const both = (a: string, b: string) => [{ power: a, order: 'ally', to: b }, { power: b, order: 'ally', to: a }];
+  const one = step(warring(league(), ['holland', 'spain'], ['spain', 'alba']), both('spain', 'portugal'));
+  assert.deepEqual(said(one.events, 'diplomacy/war'), [{ power: 'portugal', to: 'holland', reason: 'alliance' }]);
+  assert.deepEqual([atWar(dip(one.game), 'portugal', 'holland'), atWar(dip(one.game), 'portugal', 'alba'), dip(one.game).calls], [true, false, []]);
+  // Врагу союзница — в такую войну не вступает; своя война ведёт за собой другую сторону.
+  const torn = step(patch(allied(league(), ['holland', 'portugal']), 'diplomacy', { ...dip(allied(league(), ['holland', 'portugal'])), wars: [['spain', 'holland'], ['portugal', 'france']] }), both('spain', 'portugal'));
+  assert.deepEqual(said(torn.events, 'diplomacy/war'), [{ power: 'spain', to: 'france', reason: 'alliance' }]);
 });

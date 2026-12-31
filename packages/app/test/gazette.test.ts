@@ -44,3 +44,12 @@ test('Газета: наука — когда обучились, руда — �
 test('Газета: кому — по-русски', () => {
   assert.deepEqual(['Англия', 'Генуя', 'Корсика', 'Берн', 'Ирокезы', 'Гуроны', 'Инки', 'Тупи', 'Сиу', 'Майя'].map(toWhom), ['Англии', 'Генуе', 'Корсике', 'Берну', 'Ирокезам', 'Гуронам', 'Инкам', 'Тупи', 'Сиу', 'Майя']);
 });
+
+test('Газета: союз и война вслед за союзником — одна заметка (Ы34)', () => {
+  const paper = gazetteOf(start([
+    { type: 'diplomacy/allied', data: { a: 'england', b: 'france' } },
+    { type: 'diplomacy/war', data: { power: 'england', to: 'spain', reason: 'alliance' } },
+    { type: 'diplomacy/war', data: { power: 'england', to: 'sweden', reason: 'alliance' } },
+  ]))!;
+  assert.deepEqual(paper.world.map((n) => [n.head, n.text]), [['Англия и Франция: союз и общая война', 'Грамоты скреплены печатями. Англия вступает в нашу войну. Враги: Испания, Швеция.']]);
+});

@@ -1,4 +1,4 @@
-// Мир посреди хода: спрашивают до боёв, согласие действует в этот же ход (Ю3, Ю5).
+// Мир и союз посреди хода: спрашивают до боёв, согласие действует в этот же ход (Ю3, Ю5).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Order } from '@imp/rules';
@@ -9,9 +9,9 @@ import { POLITICS, capitalOf, type PoliticsState } from '@imp/rules/modules/poli
 import { diplomacy } from '../src/countryOrders.ts';
 import { seenOf } from '../src/draft.ts';
 import { attack } from '../src/forceOrders.ts';
-import { answered } from '../src/offers.ts';
+import { answered, offersAfter } from '../src/offers.ts';
 import { begin, endTurn, type Party } from '../src/party.ts';
-import { trucesAsked } from '../src/truce.ts';
+import { treatiesAsked } from '../src/truce.ts';
 import { findWorld } from './world.ts';
 
 const [ME, FOE] = ['england', 'spain'];
@@ -33,7 +33,7 @@ const fought = (party: Party): boolean => party.events.some((e) => e.type === 'a
 
 test('мира просят до боёв: согласился — мир в этот же ход, атаки обеих сторон отменены', () => {
   const party = { ...war(), draft: [attack(ME, [`${ME}-guards-1`], next)] };
-  const [offer, ...rest] = trucesAsked(party, rivals);
+  const [offer, ...rest] = treatiesAsked(party, rivals);
   assert.deepEqual([offer!.kind, offer!.from, rest.length], ['peace', FOE, 0]);
   const after = endTurn(party, answered(party.draft, ME, offer!, true), rivals);
   assert.equal(atWar(diplomacy(seenOf(after)), ME, FOE), false);
@@ -43,15 +43,30 @@ test('мира просят до боёв: согласился — мир в э
 
 test('отказал — война и атака идут своим чередом', () => {
   const party = war();
-  const [offer] = trucesAsked(party, rivals);
+  const [offer] = treatiesAsked(party, rivals);
   const after = endTurn(party, answered(party.draft, ME, offer!, false), rivals);
   assert.equal(atWar(diplomacy(seenOf(after)), ME, FOE), true);
   assert.ok(fought(after));
 });
 
 test('не спрашивают: войны нет, просят не меня, я уже предложил мир сам', () => {
-  assert.deepEqual(trucesAsked(calm, rivals), []);
-  assert.deepEqual(trucesAsked(war(), [{ power: FOE, order: 'peace', to: 'france' }]), []);
-  assert.deepEqual(trucesAsked({ ...war(), draft: [{ power: ME, order: 'peace', to: FOE }] }, rivals), []);
-  assert.deepEqual(trucesAsked(war({ offers: [[ME, FOE]] }), rivals), []);
+  assert.deepEqual(treatiesAsked(calm, rivals), []);
+  assert.deepEqual(treatiesAsked(war(), [{ power: FOE, order: 'peace', to: 'france' }]), []);
+  assert.deepEqual(treatiesAsked({ ...war(), draft: [{ power: ME, order: 'peace', to: FOE }] }, rivals), []);
+  assert.deepEqual(treatiesAsked(war({ offers: [[ME, FOE]] }), rivals), []);
+});
+
+test('союз предлагают до боёв: согласился — союз и общая война в этот же ход (Ы34)', () => {
+  const FRIEND = 'france';
+  const offers: Order[] = [{ power: FRIEND, order: 'ally', to: ME }];
+  const party = war({ wars: [[FOE, ME], [FRIEND, 'sweden']] });
+  const [offer, ...rest] = treatiesAsked(party, offers);
+  assert.deepEqual([offer!.kind, offer!.from, offer!.wars, rest.length], ['ally', FRIEND, { theirs: [FOE], mine: ['sweden'] }, 0]);
+  const after = endTurn(party, answered(party.draft, ME, offer!, true), offers);
+  const now = diplomacy(seenOf(after));
+  assert.deepEqual([atWar(now, FRIEND, FOE), atWar(now, ME, 'sweden')], [true, true]);
+  assert.equal(offersAfter(after).filter((o) => o.kind === 'ally').length, 0);
+  // Отказал — после хода о том же союзе не спрашивают.
+  const alone = endTurn(party, party.draft, offers);
+  assert.deepEqual([atWar(diplomacy(seenOf(alone)), FRIEND, FOE), offersAfter(alone).length], [false, 0]);
 });

@@ -50,12 +50,20 @@ export function gazetteOf(party: Party): Gazette | null {
   const home: News[] = [];
   const name = powerName;
 
+  /** Ы34: кто из двух новых союзников в какую войну вступает — по фразе на каждого. */
+  const joined = (a: string, b: string): string[] => [a, b].flatMap((power) => {
+    const foes = events.filter((e) => e.type === 'diplomacy/war' && (e.data as Data).reason === 'alliance' && (e.data as Data).power === power).map((e) => name((e.data as Data).to));
+    const friend = power === a ? b : a;
+    return foes.length ? [`${power === me ? 'Мы вступаем' : `${name(power)} вступает`} в ${friend === me ? 'нашу войну' : 'войну союзницы'}. Враги: ${foes.join(', ')}.`] : [];
+  });
+
   const abroad = ({ type, data }: GameEvent): Omit<News, 'mine'> | null => {
     const d = (data ?? {}) as Data;
     switch (type) {
-      case 'diplomacy/war': return { kind: 'war', sign: 'deed:war', sides: [d.power, d.to], head: `${did(name(d.power), 'объявил')} войну ${d.to === me ? 'нам' : toWhom(name(d.to))}`, text: d.power === me ? 'Манифест зачитан на площадях. Полки ждут приказа.' : d.to === me ? 'Посол покинул столицу. Пора укрепить границу.' : 'Послы разъехались, слово за пушками.' };
+      // Ы34: войны, в которые вступили вслед за союзником, стоят в заметке о союзе.
+      case 'diplomacy/war': return d.reason === 'alliance' && d.to !== me ? null : { kind: 'war', sign: 'deed:war', sides: [d.power, d.to], head: `${did(name(d.power), 'объявил')} войну ${d.to === me ? 'нам' : toWhom(name(d.to))}`, text: d.power === me ? 'Манифест зачитан на площадях. Полки ждут приказа.' : d.to === me ? 'Посол покинул столицу. Пора укрепить границу.' : 'Послы разъехались, слово за пушками.' };
       case 'diplomacy/peace': return { kind: 'peace', sign: 'deed:peace', sides: [d.power, d.to], head: `${name(d.power)} и ${name(d.to)}: мир`, text: 'Договор подписан, пушки умолкли.' };
-      case 'diplomacy/allied': return { kind: 'ally', sign: 'deed:ally', sides: [d.a, d.b], head: `${name(d.a)} и ${name(d.b)}: союз`, text: 'Напавший на одну ответит перед обеими.' };
+      case 'diplomacy/allied': return { kind: 'ally', sign: 'deed:ally', sides: [d.a, d.b], head: `${name(d.a)} и ${name(d.b)}: союз${joined(d.a, d.b).length ? ' и общая война' : ''}`, text: ['Грамоты скреплены печатями.', ...joined(d.a, d.b)].join(' ') + (joined(d.a, d.b).length ? '' : ' Напавший на одну ответит перед обеими.') };
       case 'diplomacy/allianceEnded': return { kind: 'break', sign: 'deed:pact', sides: [d.power, d.with], head: `Союз распался: ${name(d.power)} и ${name(d.with)}`, text: d.reason === 'refusal' ? 'На зов о помощи не ответили.' : d.reason === 'war' ? 'Вчерашние друзья взялись за оружие.' : d.reason === 'peace' ? 'Одна из сторон помирилась с врагом отдельно.' : 'Прежние клятвы забыты.' };
       case 'politics/fallen': return { kind: 'fallen', sign: 'capital', sides: [d.country, d.power], head: `${did(name(d.country), 'пал')}`, text: `Над столицей чужое знамя: ${name(d.power)}.` };
       case 'politics/annexed': return { kind: 'join', sign: 'deed:join', sides: [d.minor, d.power], head: `${name(d.minor)} входит в империю`, text: `Отныне у неё один государь: ${name(d.power)}.` };

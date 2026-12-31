@@ -20,6 +20,8 @@ export interface Offer {
   readonly taken: boolean;
   /** Можно ли принять сейчас и почему нет. */
   readonly verdict: Verdict;
+  /** Союз (Ы34): в войну с кем вступит предложивший и с кем — игрок. */
+  readonly wars?: { readonly theirs: readonly PowerId[]; readonly mine: readonly PowerId[] };
 }
 
 const ANSWER: Readonly<Record<OfferKind, CountryOrder>> = { peace: 'peace', ally: 'ally', union: 'yield', call: 'war' };
@@ -50,8 +52,8 @@ export function offersTo(party: Party): Offer[] {
   })];
 }
 
-/** О чём спрашивают после хода: о мире уже спросили до боёв (`truce.ts`). */
-export const offersAfter = (party: Party): Offer[] => offersTo(party).filter((o) => o.kind !== 'peace');
+/** О чём спрашивают после хода: о мире и союзе уже спросили до боёв (`truce.ts`). */
+export const offersAfter = (party: Party): Offer[] => offersTo(party).filter((o) => o.kind !== 'peace' && o.kind !== 'ally');
 
 /** Черновик с ответом «да» или без него. */
 export const answered = (draft: Draft, me: PowerId, offer: Offer, yes: boolean): Draft => (offer.taken === yes ? draft : toggled(draft, me, offer.order, offer.to));

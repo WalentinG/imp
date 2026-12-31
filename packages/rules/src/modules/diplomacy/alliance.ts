@@ -1,10 +1,10 @@
-// Союзы держав (Ы12–Ы15): проверка приказов `ally` и `leave`, выходы и новые союзы хода.
+// Союзы держав (Ы12–Ы15, Ы34): проверка приказов `ally` и `leave`, выходы и новые союзы хода.
 
 import { OK, no, type GameEvent, type Order, type Verdict } from '../../core/index.ts';
 import { ALLY_STANDING } from '../../content/index.ts';
 import type { ReadCtx } from '../../engine/index.ts';
 import { POLITICS, playing, type PoliticsState } from '../politics/api.ts';
-import { DIPLOMACY, alliedWith, atWar, pairKey, standingOf, type AllianceEnded, type Allied, type DiplomacyState, type Pact } from './api.ts';
+import { DIPLOMACY, alliedWith, atWar, pairKey, sharedWars, standingOf, type AllianceEnded, type Allied, type Declared, type DiplomacyState, type Pact } from './api.ts';
 
 const own = (ctx: ReadCtx): DiplomacyState => ctx.read<DiplomacyState>(DIPLOMACY) as DiplomacyState;
 
@@ -29,8 +29,8 @@ export function end(state: DiplomacyState, power: string, other: string, reason:
   return { type: 'diplomacy/allianceEnded', data: { power, with: other, reason } satisfies AllianceEnded };
 }
 
-/** Ы15, Ы12: выходы хода, потом новые союзы. Меняет `state`. Предложение живёт свой ход и следующий, как мир (Ю3). */
-export function unite(state: DiplomacyState, leaves: readonly Order[], offers: readonly Order[]): GameEvent[] {
+/** Ы15, Ы12: выходы хода, потом новые союзы; Ы34: союзники сразу вступают в войны друг друга — те, что шли до новых союзов хода. Меняет `state`. Предложение живёт свой ход и следующий, как мир (Ю3). */
+export function unite(state: DiplomacyState, leaves: readonly Order[], offers: readonly Order[], powers: readonly string[]): GameEvent[] {
   const events: GameEvent[] = [];
   for (const { power, to } of leaves) {
     if (alliedWith(state, power, to as string)) events.push(end(state, power, to as string, 'leave'));
@@ -48,11 +48,20 @@ export function unite(state: DiplomacyState, leaves: readonly Order[], offers: r
   }
   const all = [...state.proposals, ...now];
   const agreed = (a: string, b: string): boolean => all.some(([x, y]) => x === a && y === b) && all.some(([x, y]) => x === b && y === a);
+  const joined: Pact[] = [];
+  const before = { ...state, wars: [...state.wars] };
   for (const [power, to] of now) {
     if (!agreed(power, to) || alliedWith(state, power, to) || atWar(state, power, to)) continue;
     const [a, b] = pairKey(power, to).split('|') as [string, string];
     state.alliances.push(pairKey(power, to));
     events.push({ type: 'diplomacy/allied', data: { a, b } satisfies Allied });
+    joined.push(...sharedWars(before, a, b, powers));
+  }
+  for (const { power, to } of joined) {
+    // Два новых союза хода могли свести державу с тем же врагом или подружить с ним.
+    if (atWar(state, power, to) || alliedWith(state, power, to)) continue;
+    state.wars.push([power, to]);
+    events.push({ type: 'diplomacy/war', data: { power, to, reason: 'alliance' } satisfies Declared });
   }
   state.proposals = now.filter(([a, b]) => !alliedWith(state, a, b));
   return events;

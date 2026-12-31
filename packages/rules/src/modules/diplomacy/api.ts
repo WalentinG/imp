@@ -67,6 +67,13 @@ export const hasPact = (state: State, power: PowerId, minor: string): boolean =>
 /** Ю1: идёт ли война между двумя странами; порядок имён не важен. */
 export const atWar = (state: State, a: string, b: string): boolean => state.wars.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
 
+/** Ы34: в какие войны с державами вступят `a` и `b`, став союзниками: каждый — во все войны другого, кроме войн со своими союзниками. */
+export function sharedWars(state: State, a: PowerId, b: PowerId, powers: readonly PowerId[]): Pact[] {
+  const foes = (p: PowerId): PowerId[] => powers.filter((q) => q !== a && q !== b && atWar(state, p, q));
+  const joins = (power: PowerId, friend: PowerId): Pact[] => foes(friend).filter((to) => !atWar(state, power, to) && !alliedWith(state, power, to)).map((to) => ({ power, to }));
+  return [...joins(a, b), ...joins(b, a)];
+}
+
 /** Ы16: вызов — союзник `ally` жертвы `victim` может ответить войной на напавшего `attacker`; это и данные события diplomacy/called. */
 export interface Call {
   readonly ally: PowerId;
@@ -74,8 +81,8 @@ export interface Call {
   readonly attacker: PowerId;
 }
 
-/** Ы17: кто и по какой причине объявил войну: сам, в ответ на вызов или заступаясь. */
-export type WarReason = 'own' | 'call' | 'defence';
+/** Ы17: кто и по какой причине объявил войну: сам, в ответ на вызов, заступаясь или вслед за новым союзником (Ы34). */
+export type WarReason = 'own' | 'call' | 'defence' | 'alliance';
 
 /** Данные события diplomacy/war. */
 export interface Declared {

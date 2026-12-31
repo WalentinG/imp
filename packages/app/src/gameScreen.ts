@@ -33,7 +33,7 @@ import { play } from './soundPlayer.ts';
 import type { Sound } from './sounds.ts';
 import type { IdleSpot } from './idleSpots.ts';
 import { onTechLink } from './techLink.ts';
-import { trucesAsked } from './truce.ts';
+import { treatiesAsked } from './truce.ts';
 import { turnSheet } from './turnSheet.ts';
 import type { Told } from './told.ts';
 import { foodWindow } from './foodWindow.ts';
@@ -148,9 +148,9 @@ export function gameScreen(party: Party, actions: GameActions): HTMLElement {
       }
       turnStart(last, { front, result, look: card.look, draft, append });
     };
-    // Мира просят до боёв: согласие входит в этот же ход. Никто не просит — ход считается сразу.
+    // Мира просят и союз предлагают до боёв: согласие входит в этот же ход. Никто не просит — ход считается сразу.
     void unhurried(actions.rivals, TURN_LEAST).then((rivals) => {
-      const asked = offerScreen(last, trucesAsked(last, rivals), draft, () => (thinking(true), void unhurried(() => rivals, 0).then(fight)));
+      const asked = offerScreen(last, treatiesAsked(last, rivals), draft, () => (thinking(true), void unhurried(() => rivals, 0).then(fight)));
       if (!asked) return fight(rivals);
       thinking(false);
       append(asked);

@@ -1,5 +1,5 @@
 // Предложения держав — по одному, во весь экран, как в Imperialism II: в медальоне флаг пришедшего, посередине вопрос, по бокам печати «Отказать» и «Принять»,
-// ниже карта с его землёй. Мира просят посреди хода, до боёв (`truce.ts`); союз, империя и вызов — после хода, до итога. «Принять» кладёт ответный приказ в черновик (`offers.ts`). Вид — offer.css.
+// ниже карта с его землёй. Мира просят и союз предлагают посреди хода, до боёв (`truce.ts`); империя и вызов — после хода, до итога. «Принять» кладёт ответный приказ в черновик (`offers.ts`). Вид — offer.css.
 import { atlasView } from './atlasView.ts';
 import { many } from './countryFacts.ts';
 import { ordered } from './countryOrders.ts';
@@ -16,9 +16,15 @@ import { landColor } from './standingView.ts';
 import { powerName } from './words.ts';
 
 interface Say { readonly head: string; readonly after: (o: Offer) => string; readonly sign: string; readonly yes: string; readonly role: string }
+const list = (powers: readonly string[]): string => powers.map(powerName).join(', ');
+/** Ы34: чьи войны станут общими; войн нет — чем союз обязывает. */
+function allied({ wars }: Offer): string {
+  const lines = [wars?.theirs.length && `Сразу вступит в вашу войну. Враги: ${list(wars.theirs)}.`, wars?.mine.length && `Вы вступите в её войну. Враги: ${list(wars.mine)}.`].filter(Boolean);
+  return lines.join(' ') || 'Нападут на неё — позовёт вас на войну. Не придёте — союз кончится.';
+}
 const SAY: Readonly<Record<OfferKind, Say>> = {
   peace: { head: 'просит мира', after: () => 'Согласитесь — война кончится сейчас же, все атаки отменятся.', sign: 'deed:peace', yes: 'Принять', role: 'враг' },
-  ally: { head: 'предлагает союз', after: () => 'Нападут на неё — позовёт вас на войну. Не придёте — союз кончится.', sign: 'deed:ally', yes: 'Принять', role: 'сосед' },
+  ally: { head: 'предлагает союз', after: allied, sign: 'deed:ally', yes: 'Принять', role: 'сосед' },
   union: { head: 'зовёт вас в империю', after: () => 'Ваша держава станет её частью, и партия для вас кончится.', sign: 'deed:join', yes: 'Принять', role: 'держава' },
   call: { head: 'зовёт на войну', after: (o) => `Враг — ${powerName(o.to)}. Откажете — союз кончится, и все станут относиться к вам хуже: −30.`, sign: 'deed:war', yes: 'Вступить', role: 'союзник' },
 };

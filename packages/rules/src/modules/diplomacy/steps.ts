@@ -34,7 +34,7 @@ export function diplomacyPhase({ self, orders, settings, turn }: PhaseCtx<Diplom
   const events: GameEvent[] = [...gone.map((data) => ({ type: 'diplomacy/joined', data })), ...declared, ...reconcile(state, peace, settings.powers)];
   const defended = defend(state, first('defend'), settings.powers, turn);
   events.push(...defended, ...parted(state, fighting), ...judge(state, old), ...summon(state, [...declared, ...defended], settings.powers));
-  events.push(...unite(state, first('leave'), first('ally')));
+  events.push(...unite(state, first('leave'), first('ally'), settings.powers));
   // Ы32: что держава сделала на шагах 1–8, остаётся, остальные её приказы отпадают; её войны и договоры забывает сводка.
   const union = absorb(state, first('absorb'), first('yield'));
   const attacks = declared.filter((e) => !union.gone.includes((e.data as Pact).power));
