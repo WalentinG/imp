@@ -42,7 +42,8 @@ test('Ъ16: открыт вид эпохи 3 — бот учит плавку и
 test('Ъ63: осадную науку бот учит раньше конной; кого нанять, решает расчёт (Ъ81)', () => {
   const ready = withScience(MAPS.border(1), US, 'sawMill', 'landEnclosure', 'mineEngineering', 'ironMining', 'roadConstruction', 'copperTinMining', 'printingPress', 'cropRotation', 'animalHusbandry');
   const plan = projects(ready);
-  assert.ok(plan.includes('siegeEngineering') && plan.indexOf('siegeEngineering') < plan.indexOf('horseArtillery'), plan.join(', '));
+  // Ъ117: два места из трёх держит заявка хозяйства — конная пушка может ждать своего.
+  assert.ok(plan.includes('siegeEngineering') && (!plan.includes('horseArtillery') || plan.indexOf('siegeEngineering') < plan.indexOf('horseArtillery')), plan.join(', '));
 });
 
 test('боевой корабль — лучший из открытых: фрегат, галеон, шлюп', () => {

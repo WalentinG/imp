@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { resolveTurn, validate, type Game } from '@imp/rules';
 import { bot } from '../src/index.ts';
-import { foodRoom, young } from '../src/bot/growth.ts';
+import { fedBy, young } from '../src/bot/growth.ts';
 import { regiment, ship } from '../src/bot/muster.ts';
 import { homePort } from '../src/bot/port.ts';
 import { NO_PORT_TERRAIN } from '@imp/rules/content';
@@ -25,7 +25,7 @@ function peopled(peasants: number, goods: object, game = base): Game {
 
 test('Ъ55: едоков бот набирает и по запасу: его хватит на двадцать ходов', () => {
   const gap = foodIncome(base, US) - eatersOf(base, US);
-  const room = (grain: number): number => foodRoom(withStock(base, US, { grain, meat: 0, fish: 0 }), US);
+  const room = (grain: number): number => fedBy(withStock(base, US, { grain, meat: 0, fish: 0 }), US);
   assert.deepEqual([room(0), room(19), room(20), room(80)], [gap, gap, gap + 1, gap + 4]);
 });
 
@@ -40,7 +40,7 @@ test('Ъ56: строитель и старатель берутся за раб�
 });
 
 test('Ъ57: пока держава мала, полк — на двух рабочих, корабль — после двенадцати', () => {
-  const fed = { ...PLENTY, grain: 200 };
+  const fed = { ...PLENTY, grain: 400 };
   const armed = (peasants: number, n: number): Game => withArmy(peopled(peasants, fed), troops(US, homeOf(base, US), n));
   assert.deepEqual([young(armed(7, 0), US), young(armed(8, 0), US)], [true, false]);
   assert.ok(regiment(armed(6, 2), US));
@@ -102,12 +102,14 @@ function raises(peasants: number, hungry: boolean, levels: Readonly<Record<strin
   return goodAt(seen, US, cells.find((c) => c.x === order.x && c.y === order.y)!.id);
 }
 
-test('Ъ69: пока держава мала и еда впритык, после первого железа и леса строитель поднимает еду, а не вторые', () => {
+test('Ъ69: пока держава мала и еда впритык, после первого леса и железа на чугун строитель поднимает еду, а не следующие', () => {
   assert.ok(['iron', 'timber'].includes(raises(5, true, {})!));
-  assert.ok(['grain', 'meat'].includes(raises(5, true, { iron: 1, timber: 1 })!));
-  assert.ok(['iron', 'timber'].includes(raises(9, true, { iron: 1, timber: 1 })!));
+  // Ъ113: чугуна на складе не больше, чем досок, — железа нужно два.
+  assert.equal(raises(5, true, { iron: 1, timber: 1 }), 'iron');
+  assert.ok(['grain', 'meat'].includes(raises(5, true, { iron: 2, timber: 1 })!));
+  assert.ok(['iron', 'timber'].includes(raises(9, true, { iron: 2, timber: 1 })!));
 });
 
 test('Ъ69: своя шерсть — раньше третьего железа и леса', () => {
-  assert.equal(raises(5, false, { iron: 2, timber: 2 }), 'wool');
+  assert.equal(raises(5, false, { iron: 4, timber: 2 }), 'wool');
 });

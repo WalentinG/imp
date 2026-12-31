@@ -7,6 +7,13 @@ import { bidLimit, recipeOpen } from '@imp/rules/modules/technology';
 import type { Lots } from '@imp/rules/modules/trade';
 import { labor, nav, shelf, tec, trd } from './parts.ts';
 
+/** Ъ112: готового на складе больше этого — значит, его не берут: ради выгоды такое не делают. */
+const GLUT = 12;
+/** Ъ112: чугун и доски — до такого запаса раньше всякой выгоды: они нужны каждой стройке. Остаток труда — в ткань и бронзу из своего сырья. */
+const BUILDING: readonly RecipeId[] = ['castIron', 'lumber'];
+const SPARE: readonly RecipeId[] = ['clothWool', 'bronze'];
+const STOCK = 16;
+
 const inputsOf = (recipe: RecipeId): [TradeGood, number][] => Object.entries(RECIPES[recipe].input) as [TradeGood, number][];
 
 export interface Deals {
@@ -42,7 +49,11 @@ export function deals(game: Game, power: PowerId, wants: Lots, trading = true, h
     for (const [good, n] of inputsOf(id)) left[good] -= count * n;
   };
   for (const id of own) make(id, lack(id));
-  for (const id of ranked) make(id, Infinity);
+  // Ъ112: чугун и доски стройкам нужны поровну — по одному, пока не наберётся запас.
+  const stored = (id: RecipeId): number => shelf(game, power)[RECIPES[id].output] + (plan[id] ?? 0);
+  for (let round = 0; round < STOCK; round++) for (const id of BUILDING) if (stored(id) < STOCK) make(id, 1);
+  for (const id of ranked) make(id, GLUT - left[RECIPES[id].output]);
+  for (const id of SPARE) if (open.includes(id)) make(id, STOCK - stored(id));
 
   // На следующий ход — сырьё на весь труд: сперва под нужное самому, потом под самое выгодное. Его может не достаться,
   // поэтому оставшиеся заявки (Т4) — под следующие по выгоде. Сырьё одного рецепта делит трюмы поровну: иначе первое займёт все (Ъ50).
@@ -50,7 +61,8 @@ export function deals(game: Game, power: PowerId, wants: Lots, trading = true, h
   const bids: Lots = {};
   const gain: Lots = {};
   let work = full;
-  for (const [id, most, into] of [...own.map((id) => [id, lack(id), bids] as const), ...(trading ? ranked : []).map((id) => [id, Infinity, gain] as const)]) {
+  const building = BUILDING.filter((id) => !own.includes(id)).map((id) => [id, STOCK - stored(id), bids] as const);
+  for (const [id, most, into] of [...own.map((id) => [id, lack(id), bids] as const), ...building, ...(trading ? ranked : []).map((id) => [id, Infinity, gain] as const)]) {
     const count = Math.min(most, Math.floor(Math.min(work, holds) / RECIPES[id].labor));
     const wanted = inputsOf(id)
       .map(([good, n]) => [good, Math.min(holds, n * count - left[good])] as const)

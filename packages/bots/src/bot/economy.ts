@@ -1,20 +1,28 @@
 // Хозяйство: еда, люди, стройка, производство и торговля («Стратегии для ботов», раздел 2).
 import type { Game, Order, PowerId } from '@imp/rules';
-import { LUXURIES, type Good, type TradeGood } from '@imp/rules/content';
+import { LUXURIES, SHIPS, type Good, type TradeGood } from '@imp/rules/content';
 import { bidLimit } from '@imp/rules/modules/technology';
 import type { Lots } from '@imp/rules/modules/trade';
-import { haul, tradeRoom } from './haul.ts';
+import { RAW, haul, tradeRoom, trader } from './haul.ts';
+import { hands } from './hands.ts';
 import { deals } from './market.ts';
+import { rails } from './rails.ts';
 import { atLeast } from './muster.ts';
 import { FLOOR, RESERVE } from './purse.ts';
-import { eatersOf, rich, shelf, tec, trd } from './parts.ts';
-import { foodRoom, young } from './growth.ts';
-import { foodIncome, works, worksCost } from './works.ts';
+import { rich, shelf, spend, tec, trd } from './parts.ts';
+import { fedBy, young } from './growth.ts';
+import { foodWorks, works, worksCost } from './works.ts';
 
 /** Что бот не продаёт и пополняет всегда: материалы на стройку и ткань на одного крестьянина. */
 const KEEP: Lots = { lumber: 8, castIron: 8, cloth: 2 };
 /** То же у богатого: запас на четвёртый уровень клетки, форт, полк и отряд. */
 const STORE: Lots = { lumber: 16, castIron: 16, cloth: 4, bronze: 6, paper: 3 };
+
+/** Столько стали уходит на самое дорогое улучшение полка. */
+const UPGRADE = 4;
+
+/** Ъ115: сырья держит столько — труда на большее у него нет несколько ходов. */
+const SURPLUS = 24;
 
 /** Под скольких новых рабочих сразу делать ткань: каждый окупает её за несколько ходов. */
 const GROW = 3;
@@ -34,15 +42,26 @@ const BROKE = 200;
  * `goal` — сколько чего держать на полк, корабль и форт: этого бот не продаёт, а недостающее делает и покупает раньше прочего.
  * `market` — сколько можно отдать за сырьё ради выгоды (Ъ51); своё бот покупает, пока в казне больше `FLOOR`, а малая держава — до конца (Ъ70).
  */
-export function economy(game: Game, power: PowerId, recruits: number, goal: Lots, market = Infinity): Order[] {
+export function economy(whole: Game, power: PowerId, recruits: number, needs: Lots, market = Infinity): Order[] {
+  // Ъ116: второй строитель — раньше прочих трат хозяйства; бумагу на него держат, как на полк.
+  const crew2 = hands(whole, power);
+  // Ъ120: путеец и рельсы — следом; сталь на них бот держит и делает сам.
+  const track = rails(spend(whole, power, crew2.cost), power);
+  const game = spend(spend(whole, power, crew2.cost), power, track.cost);
   const own = shelf(game, power);
   const { prices } = trd(game);
   // Нанятые уже не крестьяне, но едят: каждый сменил место за столом.
-  const spare = foodRoom(game, power) - recruits;
+  const spare = fedBy(game, power) - recruits;
+  // Ъ114: без трюмов дома нет ни выручки, ни сырья — каракка под торговлю раньше рабочего и раньше строек.
+  const ship = trader(game, power, spare);
+  const goal = [crew2.goal, track.goal, ship.goal].reduce(atLeast, needs);
+  const docked = ship.build ? spend(game, power, SHIPS.carrack.cost, 1) : spend(game, power, Object.fromEntries(Object.entries(ship.goal).map(([good, n]) => [good, Math.min(n!, own[good as Good])])));
   // Чего не хватает: ткани на новых рабочих, потом на полк, корабль и форт, потом запаса.
   // Богатому выручка не нужна: трюмы — под то, из чего он строит, и ничего на продажу.
   const wealthy = rich(game, power);
-  const hold = atLeast(goal, wealthy ? STORE : KEEP);
+  // Ъ111: материалы на ближайший подъём еды — заявка строителя; пока кормить новых нечем, она раньше ткани, полка и корабля.
+  const fields = foodWorks(game, power) as Lots;
+  const hold = atLeast(atLeast(goal, fields), wealthy ? STORE : KEEP);
   const grow = spare > 0 ? 2 * Math.min(spare, GROW) : 0;
   // Роскошь — первой: без неё обученный не даёт труда вовсе (Е10, Ъ50).
   // Ъ51: на полк, корабль, форт, рабочих и роскошь бот тратит и запас, а запас материалов пополняет только сверх него.
@@ -51,7 +70,10 @@ export function economy(game: Game, power: PowerId, recruits: number, goal: Lots
   const want = (into: Record<string, number>, good: TradeGood, n: number): void => {
     if (n > own[good]) into[good] = Math.max(n - own[good], into[good] ?? 0);
   };
-  for (const [good, n] of [...LUXURIES.map((good) => [good, goal[good] ?? 0]), ['cloth', grow + (goal.cloth ?? 0)], ...Object.entries(goal)] as [TradeGood, number][]) {
+  const people = [['cloth', grow + (goal.cloth ?? 0)], ...Object.entries(goal)];
+  // Чугун раньше досок: леса у всех вдоволь, а железо и труд на чугун — нет.
+  const food = Object.entries(fields).reverse();
+  for (const [good, n] of [...LUXURIES.map((good) => [good, goal[good] ?? 0]), ...(spare > 0 ? [...people, ...food] : [...food, ...people])] as [TradeGood, number][]) {
     want(wants, good, n);
     want(urgent, good, n);
   }
@@ -77,12 +99,20 @@ export function economy(game: Game, power: PowerId, recruits: number, goal: Lots
       room -= count;
     }
   const saves = small && own.money > RESERVE;
-  const offers = Object.entries((wealthy ? {} : trade.offers) as Record<string, number>)
+  const offers: (readonly [string, number])[] = Object.entries((wealthy ? {} : trade.offers) as Record<string, number>)
     .filter(([good]) => !(good in wants) && !(good in bids) && !(saves && SAVED.includes(good)))
     .map(([good, n]) => [good, Math.min(n, own[good as Good] - (hold[good as TradeGood] ?? 0))] as const)
     .filter(([, n]) => n > 0);
-  const crew = Math.max(0, Math.min(spare, Math.floor(own.cloth / 2)));
-  let built = works(game, power, foodIncome(game, power) - eatersOf(game, power) - recruits <= 2);
+  // Ъ115: сырьё сверх запаса — на продажу: у одного железо лежит сотнями, а другой стоит без чугуна. Продаёт и богатый.
+  const selling = tradeRoom(game, power);
+  for (const good of [...RAW, 'horses'] as TradeGood[]) {
+    const n = Math.min(selling, own[good] - SURPLUS);
+    if (n > 0 && !(good in bids) && !offers.some(([name]) => name === good)) offers.push([good, n]);
+  }
+  // Ъ110: еда впритык, когда прокормить можно не больше одного нового: тогда поля раньше шерсти и руды.
+  let built = works(docked, power, spare <= 1);
+  const berth = ship.build || Object.keys(ship.goal).length ? SHIPS.carrack.cost.cloth! : 0;
+  const crew = Math.max(0, Math.min(spare - Number(ship.build), Math.floor((own.cloth - berth) / 2)));
   // Ъ70: без денег не купить сырья, и труд стоит. Продаёт то, чего останется больше всего после строек и найма рабочих.
   // Без свободного трюма приказ о торговле отклонят.
   if (small && own.money < POOR && tradeRoom(game, power) > 0) {
@@ -94,7 +124,13 @@ export function economy(game: Game, power: PowerId, recruits: number, goal: Lots
     if (ware && !offers.some(([good]) => good === ware)) offers.push([ware, 1]);
   }
 
+  // Улучшение полка платят раньше строек (Ш3), и бот его откладывает, только когда строит (index.ts): без стройки рельсы кладут с запасом стали на него.
+  const building = built.some((o) => ['improve', 'road', 'fort'].includes(o.order));
+  const laid = track.orders.filter((o) => o.order !== 'rail' || building || (own.steel >= UPGRADE && own.lumber >= 1));
   return [
+    ...crew2.orders,
+    ...laid,
+    ...(ship.build ? [{ power, order: 'build', kind: 'carrack', count: 1 }] : []),
     { power, order: 'produce', plan },
     { power, order: 'trade', bids, offers: Object.fromEntries(offers) },
     ...haul(game, power),

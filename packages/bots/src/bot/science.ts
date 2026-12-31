@@ -5,12 +5,16 @@ import { placesOf, priceOf, projectOf, regimentOpen, type ResearchPlan } from '@
 import type { Character } from '../character.ts';
 import { landed, settles } from './estates.ts';
 import { sails } from './overseas.ts';
+import { wantedTechs } from './request.ts';
 import { homeOf, minorsOf, neighboursOf, overland, pol, powersOf, provincesOf, rich, shelf, tec } from './parts.ts';
 
 /** Казна, ниже которой бот не копит на корабль и пушку и не открывает представительств. */
 export { RESERVE } from './purse.ts';
 /** Сколько наука оставляет в казне на сырьё. */
 const PURSE = 200;
+
+/** Ъ117: столько мест сразу занимают науки, которых ждёт хозяйство. */
+const GROWTH = 2;
 
 /** Наука со всеми предшественниками, от первых к ней самой. */
 const path = (id: TechId): TechId[] => [...TECHS[id].needs.flatMap(path), id];
@@ -62,7 +66,10 @@ export function study(game: Game, power: PowerId, character: Character, goal?: T
   const begun = TECH_IDS.filter((id) => id in plan);
   // Й47, Й48: наук Нового Света на картах без него нет, а где он есть, часть ждёт находки: закрытую науку проверка не пустит и с нулём.
   const open = (id: TechId): boolean => validate(game, { power, order: 'research', plan: { [id]: 0 } }).ok;
-  const fresh = [...new Set([...(goal ? path(goal) : []), ...steel(game, power), ...behind(game, power), ...estates(game, power, character), ...favourites(game, power, character), ...hulls(game, power), ...(seaward(game, power) ? SEA : LAND), ...list(...cheapest(game, power, TECH_IDS))])]
+  // Ъ117: заявка хозяйства держит не больше двух мест, остальные — прежним целям; земля за морем (Ъ48) — впереди неё.
+  const grown = wantedTechs(game, power);
+  const growth = grown.filter((id) => !(id in plan)).slice(0, Math.max(0, GROWTH - begun.filter((id) => grown.includes(id)).length));
+  const fresh = [...new Set([...(goal ? path(goal) : []), ...estates(game, power, character), ...growth, ...steel(game, power), ...behind(game, power), ...favourites(game, power, character), ...hulls(game, power), ...(seaward(game, power) ? SEA : LAND), ...list(...cheapest(game, power, TECH_IDS))])]
     .filter((id) => !known.includes(id) && !(id in plan) && open(id))
     .slice(0, Math.max(0, placesOf(known) - begun.length));
   const next: ResearchPlan = { ...plan };
