@@ -6,10 +6,12 @@ import { groundOf, type Regiment } from '@imp/rules/modules/army';
 import { berthsAt, might, placeOf, speedOf, stepsBetween, type Ship } from '@imp/rules/modules/navy';
 import { capitalOf } from '@imp/rules/modules/politics';
 import { battleLimit } from '@imp/rules/modules/technology';
+import { sharedFoes } from './aid.ts';
 import { armyOf, fortIn, isFit, postedIn, takes } from './force.ts';
 import { valueOf } from './council.ts';
 import { affordable, homeOf, isMerchant, nav, overland, pol, powersOf, shipsOf, tec } from './parts.ts';
 import type { Prey } from './overseas.ts';
+import { locks } from './rear.ts';
 import { seaworthy, squadron } from './squadron.ts';
 import { isHorse, noRide } from './tactics.ts';
 import { shoreOf } from './threat.ts';
@@ -42,6 +44,8 @@ export interface Landing {
 const READY = 1;
 /** Ъ98: неверная победа стоит такую долю верной. */
 const DOUBT = 1 / 2;
+/** Ъ185: а берег общего с союзником врага — во столько раз дороже. */
+const TOGETHER = 3 / 2;
 
 /** Ъ98: куда можно высадиться — области за морем, где `army` на `room` трюмах побеждает; сперва туда, где флот уже встал: цель, которая меняется каждый ход, до удара не доходит; потом — где победа верная, потом где ценность области (Ъ94) на ход пути больше. */
 export function landings(game: Game, power: PowerId, foes: readonly (string | undefined)[], army: readonly Regiment[], room = berths(merchantsOf(game, power)), shut: (to: ProvinceId) => boolean = () => false): Landing[] {
@@ -55,6 +59,8 @@ export function landings(game: Game, power: PowerId, foes: readonly (string | un
   const set = (to: ProvinceId): number => Number(berthsAt(nav(game), power, to) > 0);
   const lead = merchantsOf(game, power)[0]!;
   const turns = (zone: ZoneId): number => Math.ceil((stepsBetween(game.board, pol(game), power, placeOf(lead), zone) ?? Infinity) / speedOf([lead]));
+  // Ъ185: берег врага, с которым бьётся и союзник, милее: удар с двух сторон тянет его полки врозь.
+  const shared = sharedFoes(game, power);
   const plans = [...game.board.provinces.keys()].flatMap((to): (Landing & { gain: number })[] => {
     if (owners[to] === power || !foes.includes(owners[to]) || dry.has(to) || shut(to)) return [];
     const zone = shoreOf(game, to);
@@ -70,7 +76,7 @@ export function landings(game: Game, power: PowerId, foes: readonly (string | un
     // Ъ97: у державы считают бой против всех, кого она стянет.
     const firm = still ? now : least((n) => n >= now && takes(game, troops.slice(0, n), armyOf(game, owner), to));
     const sure = firm > 0;
-    return [{ to, sure, zone, force: troops, enough: firm || now, gain: (valueOf(game, power, known, to) * (sure ? 1 : DOUBT)) / (READY + turns(zone)) }];
+    return [{ to, sure, zone, force: troops, enough: firm || now, gain: (valueOf(game, power, known, to) * (sure ? 1 : DOUBT) * (owner !== undefined && shared.includes(owner) ? TOGETHER : 1)) / (READY + turns(zone)) }];
   });
   return plans.sort((a, b) => set(b.to) - set(a.to) || b.gain - a.gain || a.to - b.to);
 }
@@ -119,7 +125,9 @@ export function seaOrders(game: Game, power: PowerId, rivals: readonly PowerId[]
   const plans = busy ? [] : fists(game, landings(game, power, [undefined, ...enemies, ...prey.tribes], army, undefined, barred), merchants, army);
   const aim = plans[0]?.aim ?? null;
   // Ъ145: к берегу державы годные боевые корабли идут одним флотом с купцами, с тем же заданием: бьются вместе (Щ1), и трюмы их — тоже места.
-  const escort = aim && rivals.includes(pol(game).owners[aim.to] ?? '') ? [...plans[0]!.fleet, ...raiders.filter(seaworthy)] : [];
+  // Ъ185: десант идёт к одному врагу, а союзник бьётся с другим — боевые не с десантом, а запирают другого.
+  const other = aim && sharedFoes(game, power).some((f) => f !== pol(game).owners[aim.to] && locks(game, power, f));
+  const escort = aim && !other && rivals.includes(pol(game).owners[aim.to] ?? '') ? [...plans[0]!.fleet, ...raiders.filter(seaworthy)] : [];
   // Ъ148: и вместе слабее врагов у берега — боевые туда не идут.
   if (aim && escort.length && might(escort) >= might(guards(aim.zone))) plans[0] = { aim, fleet: escort };
   // Против кого воюет флот: у кого высаживается, а когда полки уже идут по его земле — у чьей столицы стоит.

@@ -4,6 +4,7 @@ import type { ProvinceId } from '@imp/rules/board';
 import { attackCost, type Regiment } from '@imp/rules/modules/army';
 import { alliesOf, atWar } from '@imp/rules/modules/diplomacy';
 import type { Character } from '../character.ts';
+import { reaches } from './aid.ts';
 import { campaign, rested } from './campaign.ts';
 import { WEAK, armyOf } from './force.ts';
 import { capitalOf } from '@imp/rules/modules/politics';
@@ -35,14 +36,20 @@ export const pointless = (game: Game, power: PowerId, enemy: string, army: reado
 function waits(game: Game, power: PowerId, enemy: string): boolean {
   const state = dip(game);
   const tired = (p: PowerId, foe: string): boolean => pointless(game, p, foe, armyOf(game, p), false, p === power ? undefined : Infinity, p === power);
+  // Ъ186: друг до друга не достать никому — войну кончают и без союзника: союз тогда кончится без штрафа (Ы22).
+  const idle = powersOf(game).includes(enemy) && !reaches(game, power, enemy) && !reaches(game, enemy, power);
   // Вызов ещё без ответа: союзник вступит в войну в этот же ход.
   return (
     state.calls.some(({ victim, attacker }) => (victim === power && attacker === enemy) || (victim === enemy && attacker === power)) ||
+    (!idle && (
     // Союзника не бросают, пока враг ещё может по нему ударить: отдельный мир кончает союз, а новый союз снова втягивает в те же войны (Ы34).
     alliesOf(state, power).some((f) => atWar(state, f, enemy) && !(tired(f, enemy) && powersOf(game).includes(enemy) && tired(enemy, f))) ||
-    alliesOf(state, enemy).some((other) => atWar(state, power, other) && !tired(power, other))
+    alliesOf(state, enemy).some((other) => atWar(state, power, other) && !tired(power, other))))
   );
 }
+
+/** Ъ54: держава в яме, а этот враг не слабее. */
+export const sunk = (game: Game, power: PowerId, enemy: string, signs: readonly Sign[]): boolean => (signs.includes('capital') || signs.includes('land')) && strengthOf(game, enemy) >= strengthOf(game, power);
 
 /** С кем мириться в этот ход. `army` — полки, не занятые в гарнизонах: удар считают по ним; `land` — приказы суши этого хода: по кому бьют, с тем не мирятся. */
 export function truces(game: Game, power: PowerId, enemies: readonly string[], army: readonly Regiment[], character: Character, signs: readonly Sign[], leader: PowerId | null, land: readonly Order[]): Order[] {
@@ -54,7 +61,7 @@ export function truces(game: Game, power: PowerId, enemies: readonly string[], a
   const sworn = (e: string): boolean => !!league?.members.includes(power) && league.members.includes(e as PowerId);
   const truce = (e: string): boolean => (leader !== null && e !== leader && rivals.includes(e)) || sworn(e);
   // Ъ54: из ямы — мир с каждым, кто не слабее.
-  const pit = (e: string): boolean => (signs.includes('capital') || signs.includes('land')) && strengthOf(game, e) >= strengthOf(game, power);
+  const pit = (e: string): boolean => sunk(game, power, e, signs);
   // Ъ102: враг сам предложил мир, а удара по нему нет ни в этот ход, ни в следующий — соглашаются, не дожидаясь, пока войско вылечится.
   const struck = (e: string): boolean => land.some((o) => o.order === 'attack' && owners[o.to as ProvinceId] === e);
   const asked = (e: string): boolean => dip(game).offers.some(([from, to]) => from === e && to === power) && !struck(e) && !strikeOn(game, power, e, army);

@@ -47,7 +47,7 @@ test('Ъ23: нападают сначала на лидера, на других
 
 test('Ъ23: с лидером союзов не заключают', () => {
   // Угроза — Португалия: без лидера Голландия ищет союзника среди тех, кому угрожают.
-  const army = SIX.map((p, i) => troops(p, 3 * i + 3, p === EAST ? 12 : 4));
+  const army = SIX.map((p, i) => troops(p, p === EAST ? 10 : 3 * i + 3, p === EAST ? 12 : 4)); // войско Португалии не в столице: обоим есть чем по ней ударить (Ъ184)
   const courts = (game: Game): unknown[] => SIX.flatMap((p) => told(at(withArmy(game, ...army), 30), p, 'ally').flatMap((to) => [p, to]));
   assert.ok(courts(border).includes(LEADER));
   assert.ok(!courts(seven).includes(LEADER));

@@ -5,10 +5,12 @@ import type { Game, Order } from '@imp/rules';
 import { portZone } from '@imp/rules/board';
 import { SHIPS, type ShipKind } from '@imp/rules/content';
 import { capitalOf } from '@imp/rules/modules/politics';
-import { PLAIN, bot } from '../src/index.ts';
+import { CHARACTERS, PLAIN, bot } from '../src/index.ts';
 import { due, fleetSize, fleetTechs, rearm, warship } from '../src/bot/armada.ts';
-import { ind, pol } from '../src/bot/parts.ts';
-import { berth, keel, supplied } from '../src/bot/shipyard.ts';
+import { ind, pol, shelf } from '../src/bot/parts.ts';
+import { NO_YARD, berth, keel, laidUp, supplied, yardOf } from '../src/bot/shipyard.ts';
+import { economy } from '../src/bot/economy.ts';
+import { haulFrom, locks } from '../src/bot/rear.ts';
 import { squadron } from '../src/bot/squadron.ts';
 import { shoreOf } from '../src/bot/threat.ts';
 import { MAPS } from '../tournament/maps.ts';
@@ -92,8 +94,9 @@ test('Ъ146: врага у своих берегов бьют, когда фло
 
 test('Ъ147: у берегов чисто — запирают столицу врага, который не меньше тебя; слабого не душат', () => {
   const ours = ship(US, 'galleon', 1, { at: THEIRS, mission: { kind: 'anchor', courage: 'normal' } });
-  assert.deepEqual(moves(squadron(fleet(war, ours), US, [FOE], [ours] as never)), [['mission', 'blockade', [ours.id]]]);
-  const bigger = patch(fleet(war, ours), 'politics', { owners: { ...pol(war).owners, 10: US } });
+  const prey = [1, 2].map((n) => ship(FOE, 'carrack', n)); // есть что ловить (Ъ188)
+  assert.deepEqual(moves(squadron(fleet(war, ours, ...prey), US, [FOE], [ours] as never)), [['mission', 'blockade', [ours.id]]]);
+  const bigger = patch(fleet(war, ours, ...prey), 'politics', { owners: { ...pol(war).owners, 10: US } });
   assert.deepEqual(moves(squadron(bigger, US, [FOE], [ours] as never)), [['sail', 'home', [ours.id]]]);
 });
 
@@ -111,4 +114,34 @@ test('Ъ149: в мире флот дома, а к чужому флоту у с�
   assert.deepEqual(squadron(fleet(calm, ours), US, [], [ours] as never), []);
   const near = (kind: ShipKind) => moves(squadron(fleet(calm, ours, ship(FOE, kind, 1, { at: OURS })), US, [], [ours] as never));
   assert.deepEqual([near('sloop'), near('shipOfTheLine')], [[['sail', 'sea', [ours.id]]], []]);
+});
+
+test('Ъ188: груза у порта ловят тем больше, чем он полнее и чем слабее охрана; пустой порт не запирают', () => {
+  const sloops = [1, 2].map((n) => ship(US, 'sloop', n));
+  const port = (n: number): Game => fleet(war, ...sloops, ...Array.from({ length: n }, (_, i) => ship(FOE, 'carrack', i)));
+  assert.deepEqual([0, 1, 2, 4].map((n) => haulFrom(port(n), FOE, sloops as never)), [0, 2, 4, 6]);
+  assert.deepEqual([locks(port(2), US, FOE), locks(port(0), US, FOE)], [true, false]);
+});
+
+test('Ъ189: любитель флота откладывает на корабль раньше полка и стройки: бронзу — сразу, доски — когда бронза есть; медь и олово покупает первыми', () => {
+  const { england, sweden } = CHARACTERS;
+  const game = withArmy(fleet(withScience(crew(war, 8), US, 'navigation'), ...merchants), troops(US, 6, 3));
+  const poor = withStock(game, US, { bronze: 2, lumber: 9, cloth: 4, castIron: 0, copper: 0, tin: 0, money: 1500 });
+  assert.deepEqual(yardOf(poor, US, sweden), NO_YARD);
+  const yard = yardOf(poor, US, england);
+  assert.deepEqual(yard.hull, SHIPS.sloop.cost);
+  const left = (g: Game) => { const { bronze, lumber } = shelf(laidUp(g, US, yard.hull), US); return [bronze, lumber]; };
+  assert.deepEqual([left(poor), left(withStock(poor, US, { bronze: 3 }))], [[0, 9], [0, 4]]);
+  const { bids, offers } = economy(poor, US, 0, yard.hull, 0, yard).find((o) => o.order === 'trade') as unknown as { bids: object; offers: object };
+  assert.deepEqual(Object.keys(bids).slice(0, 2).sort(), ['copper', 'tin']);
+  assert.ok(!('bronze' in offers));
+  const ready = withStock(poor, US, { bronze: 3, grain: 400 });
+  assert.ok(bot(ready, US, england).some((o) => o.order === 'build' && o.kind === 'sloop'));
+  // Пара шлюпов, потом корабль крепче.
+  const next = (n: number) => due(fleet(withScience(crew(calm, 16), US, 'navigation', 'convoying'), ...merchants, ...[1, 2].slice(0, n).map((i) => ship(US, 'sloop', i))), US, england);
+  assert.deepEqual([0, 1, 2].map(next), ['sloop', 'sloop', 'galleon']);
+});
+
+test('Ъ190: сухопутной державе первый боевой корабль нужен с четырнадцати рабочих, дальше — по одному на десять', () => {
+  assert.deepEqual([13, 14, 19, 21].map((n) => fleetSize(crew(calm, n), US, false, true)), [0, 1, 1, 7]);
 });

@@ -53,7 +53,7 @@ test('Ъ135: из врагов флот запирает сперва расту
   const isle = at(MAPS.islands(1), 30);
   const fleet = [ship(WEST, 'sloop', 1), ship(WEST, 'sloop', 2)];
   const target = (big: string): unknown => {
-    const game = patch(withArmy(owned(isle, Object.fromEntries([13, 14, 16, 17].map((p) => [p, big]))), troops(big, 13, 9)), 'navy', { ships: [...fleet, ship(big, 'sloop', 1)] });
+    const game = patch(withArmy(owned(isle, Object.fromEntries([13, 14, 16, 17].map((p) => [p, big]))), troops(big, 13, 9)), 'navy', { ships: [...fleet, ship(big, 'sloop', 1), ...[US, FOE].flatMap((p) => [1, 2].map((n) => ship(p, 'carrack', n)))] }); // в портах есть что ловить (Ъ188)
     assert.equal(risingOf(game), big);
     return JSON.stringify(blockade(game, WEST, [US, FOE], fleet));
   };

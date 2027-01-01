@@ -3,8 +3,9 @@ import type { Game, Order, PowerId } from '@imp/rules';
 import { portZone } from '@imp/rules/board';
 import { SHIPS } from '@imp/rules/content';
 import { atWar } from '@imp/rules/modules/diplomacy';
-import { might, stepsBetween, type Ship } from '@imp/rules/modules/navy';
+import { might, placeOf, speedOf, stepsBetween, type Ship } from '@imp/rules/modules/navy';
 import { capitalOf, newWorld, provincesHeld } from '@imp/rules/modules/politics';
+import { sharedFoes } from './aid.ts';
 import { pinnedBy, risingOf } from './leader.ts';
 import { dip, homeOf, isMerchant, minorsOf, pol, powersOf, shipsOf } from './parts.ts';
 import { homelands } from './stance.ts';
@@ -34,13 +35,37 @@ const GRIP = 8;
 
 /** Ъ80, Ъ150: можно ли запереть столицу врага так, чтобы ради этого стоило воевать. */
 export const squeezes = (game: Game, power: PowerId, foe: PowerId, fleet: readonly Ship[] = warships(game, power)): boolean =>
-  fleet.reduce((sum, { kind }) => sum + Math.min(SHIPS[kind].fire, SHIPS[kind].speed), 0) >= GRIP && closes(game, power, foe, fleet);
+  catchOf(fleet) >= GRIP && closes(game, power, foe, fleet);
 
-/** Ъ80: боевые корабли без другого дела встают у столицы врага, у которого флот слабее; растущий (Ъ135), потом завоеватель — первыми. */
+const catchOf = (ships: readonly Ship[]): number => ships.reduce((sum, { kind }) => sum + Math.min(SHIPS[kind].fire, SHIPS[kind].speed), 0);
+
+/** Ъ188: сколько груза за ход поймает `fleet` у столицы врага, если трюмы судов в её порту полны (Щ36, Щ37): они же и охрана. */
+export function haulFrom(game: Game, foe: PowerId, fleet: readonly Ship[]): number {
+  const port = shipsOf(game, foe).filter((s) => s.at === undefined);
+  const cargo = port.reduce((sum, { kind }) => sum + SHIPS[kind].holds, 0);
+  const mine = catchOf(fleet);
+  return mine ? Math.min(mine, Math.floor((cargo * mine) / (mine + catchOf(port)))) : 0;
+}
+
+/** Ъ188: запрёт ли флот столицу врага, и будет ли что ловить. */
+export const locks = (game: Game, power: PowerId, foe: PowerId): boolean => closes(game, power, foe) && haulFrom(game, foe, warships(game, power)) > 0;
+
+/** Ъ185, Ъ188: растущего (Ъ135), завоевателя (Ъ80) и общего с союзником врага запирают охотнее, а порт, который уже заперт, не бросают ради другого: во столько раз они милее. */
+const KEEN = { rising: 4, conqueror: 2, shared: 2, held: 3 } as const;
+
+/** Ъ80, Ъ188: боевые корабли без другого дела встают у столицы врага, у которого флот слабее: где больше поймают за ход, считая и путь туда. Где ловить нечего, не стоят. */
 export function blockade(game: Game, power: PowerId, rivals: readonly PowerId[], fleet: readonly Ship[]): Order[] | null {
+  const shared = sharedFoes(game, power);
   const rising = risingOf(game);
-  const foe = rivals.filter((r) => closes(game, power, r, fleet)).sort((a, b) => Number(b === rising) - Number(a === rising) || Number(conqueror(game, b)) - Number(conqueror(game, a)) || might(warships(game, a)) - might(warships(game, b)))[0];
-  if (foe === undefined) return null;
-  const port = capitalOf(pol(game), foe);
+  const worth = (foe: PowerId): number => {
+    const port = capitalOf(pol(game), foe);
+    const zone = portZone(game.board, port)!;
+    const turns = Math.max(...fleet.map((s) => Math.ceil((placeOf(s) === zone ? 0 : (stepsBetween(game.board, pol(game), power, placeOf(s), zone) ?? Infinity)) / speedOf([s]))));
+    const keen = (foe === rising ? KEEN.rising : 1) * (conqueror(game, foe) ? KEEN.conqueror : 1) * (shared.includes(foe) ? KEEN.shared : 1) * (fleet.some((s) => s.mission?.kind === 'blockade' && s.mission.port === port) ? KEEN.held : 1);
+    return (haulFrom(game, foe, fleet) * keen) / (1 + turns);
+  };
+  const [best] = rivals.filter((r) => closes(game, power, r, fleet)).map((foe) => ({ foe, gain: worth(foe) })).filter(({ gain }) => gain > 0).sort((a, b) => b.gain - a.gain);
+  if (!best) return null;
+  const port = capitalOf(pol(game), best.foe);
   return dispatch(game, power, fleet, portZone(game.board, port)!, { kind: 'blockade', port });
 }

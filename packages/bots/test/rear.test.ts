@@ -39,7 +39,7 @@ test('Ъ79: завоеватель — кто воюет и держит бол�
 
 test('Ъ150: ради блокады воюют только с уловом в два шлюпа; одним запирают столицу врага, с которым уже война', () => {
   const ship = (n: number) => ({ id: `${WEST}-sloop-${n}`, owner: WEST, kind: 'sloop' as ShipKind, damage: 0, points: 0 });
-  const sea = (n: number): Game => patch(fighting(withArmy(MAPS.islands(1), troops(WEST, 3, 4), troops(US, 6, 12)), [US, WEST]), 'navy', { ships: [1, 2].slice(0, n).map(ship) });
+  const sea = (n: number): Game => patch(fighting(withArmy(MAPS.islands(1), troops(WEST, 3, 4), troops(US, 6, 12)), [US, WEST]), 'navy', { ships: [...[1, 2].slice(0, n).map(ship), ...[1, 2].map((i) => ({ id: `${US}-carrack-${i}`, owner: US, kind: 'carrack', damage: 0, points: 0 }))] }); // в порту есть что ловить (Ъ188)
   assert.deepEqual([squeezes(sea(1), WEST, US), squeezes(sea(2), WEST, US)], [false, true]);
   assert.ok(decide(sea(1), WEST).some((o) => o.order === 'sail'), 'вышел запирать');
 });
@@ -47,7 +47,7 @@ test('Ъ150: ради блокады воюют только с уловом в 
 test('Ъ80: боевые корабли без десанта запирают столицу врага, у которого флот слабее', () => {
   const ship = (owner: string, kind: ShipKind, n: number) => ({ id: `${owner}-${kind}-${n}`, owner, kind, damage: 0, points: 0 });
   const sea = (...ships: object[]): Game => patch(fighting(withArmy(MAPS.islands(1), troops(WEST, 3, 4), troops(US, 6, 12)), [US, WEST]), 'navy', { ships });
-  const strong = sea(ship(WEST, 'sloop', 1), ship(WEST, 'sloop', 2), ship(US, 'sloop', 1));
+  const strong = sea(ship(WEST, 'sloop', 1), ship(WEST, 'sloop', 2), ship(US, 'sloop', 1), ship(US, 'carrack', 1));
   const weak = sea(ship(WEST, 'sloop', 1), ship(US, 'galleon', 1), ship(US, 'galleon', 2));
   assert.deepEqual([squeezes(strong, WEST, US), squeezes(weak, WEST, US)], [true, false]);
   // Идёт к порту, а придя, ставит блокаду.

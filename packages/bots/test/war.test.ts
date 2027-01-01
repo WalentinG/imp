@@ -31,7 +31,8 @@ test('Ъ11: союза ищет тот, кому угрожают; угрозы 
   const calm = at(withArmy(border, ...SIX.map((p, i) => troops(p, 3 * i + 3, 4))), 30);
   for (const p of SIX) assert.deepEqual([threatened(calm, p), told(calm, 'ally', p)], [false, []], p);
   // Голландия сильнее обоих соседей: они ищут союза, она — нет.
-  const scared = at(withArmy(border, ...SIX.map((p, i) => troops(p, 3 * i + 3, p === 'holland' ? 9 : 4))), 30);
+  // Войско её стоит не в столице: обоим есть чем по ней ударить (Ъ184).
+  const scared = at(withArmy(border, ...SIX.map((p, i) => troops(p, p === 'holland' ? 7 : 3 * i + 3, p === 'holland' ? 9 : 4))), 30);
   assert.deepEqual(SIX.filter((p) => threatened(scared, p)), [FOE, 'portugal']);
   assert.deepEqual([told(scared, 'ally', FOE), told(scared, 'ally', 'portugal'), told(scared, 'ally', 'holland')], [['portugal'], [FOE], []]);
 });
@@ -57,7 +58,7 @@ test('Ъ64: раньше своего срока — война соседу п�
   const twice = withArmy(border, troops(US, 2, 6, 'musketeers'), troops(US, 2, 2, 'culverin'), troops(FOE, 6, 4));
   assert.deepEqual([wars(twice, 29, 75), wars(twice, 30, 75)], [[], [FOE]], 'с двух пятых срока');
   assert.deepEqual(wars(withArmy(border, troops(US, 2, 6, 'musketeers'), troops(US, 2, 2, 'culverin'), troops(FOE, 6, 5)), 30, 75), [], 'перевес меньше двойного');
-  assert.deepEqual(wars(withArmy(border, troops(US, 2, 6, 'musketeers'), troops(US, 2, 2, 'culverin'), troops(FOE, 6, 5)), 75, 75), [FOE], 'в срок хватает перевеса');
+  assert.deepEqual(wars(withArmy(border, troops(US, 2, 9, 'musketeers'), troops(US, 2, 3, 'culverin'), troops(FOE, 6, 7)), 75, 75), [FOE], 'в срок хватает перевеса');
   // Малая страна: порога армии нет, но взять область надо суметь.
   const neighbours = MAPS.neighbours(1);
   const [power, minor] = [FOE, 'alba'];

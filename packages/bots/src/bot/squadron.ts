@@ -3,6 +3,7 @@ import type { Game, Order, PowerId } from '@imp/rules';
 import { portZone, type ZoneId } from '@imp/rules/board';
 import { might, placeOf, stepsBetween, type Ship } from '@imp/rules/modules/navy';
 import { capitalOf } from '@imp/rules/modules/politics';
+import { sharedFoes } from './aid.ts';
 import { nav, pol, provincesOf } from './parts.ts';
 import { blockade } from './rear.ts';
 import { shoreOf, strangers } from './threat.ts';
@@ -42,7 +43,9 @@ export function squadron(game: Game, power: PowerId, rivals: readonly PowerId[],
   const hunt = (zone: ZoneId | null): Order[] | null => (zone === null ? null : dispatch(game, power, fit, zone, { kind: 'patrol' }));
   if (rivals.length) {
     // Ъ147: душат того, кто не меньше тебя: когда каждый запирает каждого, беднеют все, а вырвавшийся — меньше прочих.
-    const big = rivals.filter((r) => provincesOf(game, r).length >= provincesOf(game, power).length);
+    // Ъ185: общего с союзником врага — каким бы он ни был.
+    const shared = sharedFoes(game, power);
+    const big = rivals.filter((r) => shared.includes(r) || provincesOf(game, r).length >= provincesOf(game, power).length);
     // Ъ146: сперва те, кто у своих берегов ловит груз и держит высадку; потом блокада (Ъ80); потом флот врага в море.
     return [...orders, ...(hunt(quarry(game, power, rivals, fit, near)) ?? blockade(game, power, big, fit) ?? hunt(quarry(game, power, rivals, fit)) ?? dispatch(game, power, fit, 'home'))];
   }
