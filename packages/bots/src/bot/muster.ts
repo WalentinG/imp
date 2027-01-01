@@ -8,7 +8,7 @@ import { capitalOf } from '@imp/rules/modules/politics';
 import type { Lots } from '@imp/rules/modules/trade';
 import { shipOpen } from '@imp/rules/modules/technology';
 import type { Character } from '../character.ts';
-import { due, naval, rearm } from './armada.ts';
+import { ashore, due, naval, rearm } from './armada.ts';
 import { settles } from './estates.ts';
 import { freighters } from './haul.ts';
 import { affords, dip, eatersOf, ind, islander, isMerchant, pol, powersOf, regimentsOf, rich, shelf, shipsOf, tec, workersOf } from './parts.ts';
@@ -92,8 +92,8 @@ const hunting = (game: Game, power: PowerId): boolean => powersOf(game).some((p)
 
 /** Какой корабль нужен: боевой — пока их меньше положенного (Ъ140), потом купцы под товар и десант; их строит тот, кому до соперника только морем. */
 function wantedShip(game: Game, power: PowerId, character: Character): ShipKind | null {
-  // Ъ80: на войне с приморской державой боевых — не меньше, чем в характере.
-  const kind = due(game, power, character, hunting(game, power) && !young(game, power) ? character.raiders : 0);
+  // Ъ80: на войне с приморской державой боевых — не меньше, чем в характере; сухопутной и на войне — по росту (Ъ190).
+  const kind = due(game, power, character, hunting(game, power) && !young(game, power) && !ashore(character) ? character.raiders : 0);
   if (kind) return kind;
   if (!seaward(game, power) && !sails(game, character)) return null;
   // Ъ140: боевой с трюмами каракки дома возит груз как купец (Щ12) — он вместо купца под груз, а не сверх него.

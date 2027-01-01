@@ -45,7 +45,7 @@ const BROKE = 200;
  * `hull` — материалы корабля любителя флота (Ъ189): их делают и покупают первыми, на бронзу — до конца казны, и стройка их не берёт; `ore` — сколько меди и сколько олова он держит впрок;
  * `market` — сколько можно отдать за сырьё ради выгоды (Ъ51); своё бот покупает, пока в казне больше `FLOOR`, а малая держава — до конца (Ъ70).
  */
-export function economy(whole: Game, power: PowerId, recruits: number, needs: Lots, market = Infinity, { hull, ore }: Yard = NO_YARD): Order[] {
+export function economy(whole: Game, power: PowerId, recruits: number, needs: Lots, market = Infinity, { hull, ore, floor: least }: Yard = NO_YARD): Order[] {
   // Ъ116: второй строитель — раньше прочих трат хозяйства; бумагу на него держат, как на полк.
   const crew2 = hands(whole, power);
   // Ъ120: путеец и рельсы — следом; сталь на них бот держит и делает сам.
@@ -99,7 +99,7 @@ export function economy(whole: Game, power: PowerId, recruits: number, needs: Lo
   let [spent, room, gain] = [0, tradeRoom(game, power, keep), market];
   const small = young(game, power);
   const last = small ? 0 : FLOOR;
-  const tiers: [Record<string, number>, number, boolean][] = [[Object.fromEntries(lack ? alloy.map((good) => [good, trade.bids[good] ?? 0]) : []), 0, false], [lifeline(game, power) as Record<string, number>, FLOOR, false], [{ horses: wants.horses ?? 0 }, last, false], [trade.bids, last, false], [urgent, last, false], [wants, RESERVE, false], [trade.profit, RESERVE, true], [Object.fromEntries(alloy.map((good) => [good, Math.max(0, ore - own[good])])), FLOOR, false]];
+  const tiers: [Record<string, number>, number, boolean][] = [[Object.fromEntries(lack ? alloy.map((good) => [good, trade.bids[good] ?? 0]) : []), least, false], [lifeline(game, power) as Record<string, number>, FLOOR, false], [{ horses: wants.horses ?? 0 }, last, false], [trade.bids, last, false], [urgent, last, false], [wants, RESERVE, false], [trade.profit, RESERVE, true], [Object.fromEntries(alloy.map((good) => [good, Math.max(0, ore - own[good])])), Math.max(FLOOR, least), false]];
   for (const [list, floor, extra] of tiers)
     for (const [good, n] of Object.entries(list) as [TradeGood, number][]) {
       const money = Math.min(own.money - spent - floor, extra ? gain : Infinity);

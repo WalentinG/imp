@@ -21,22 +21,22 @@ export function harbour(game: Game, power: PowerId): boolean {
 const SAILOR = 3;
 /** Ъ190: а с таким — сухопутная: первый корабль ей нужен, когда она выросла вдвое против прочих. */
 const SHY = 1;
+export const ashore = ({ raiders }: Character): boolean => raiders <= SHY;
 /** Ъ189: любитель флота строит боевые, пока ещё мал, и раньше полка. */
 export const naval = ({ raiders }: Character): boolean => raiders >= SAILOR;
 
 /** Ъ140: морская держава — остров, душитель (Ъ86) и та, у кого флот в характере. */
 export const maritime = (game: Game, power: PowerId, character: Character): boolean => islander(game, power) || !!character.choke || naval(character);
 
-/** Ъ140: первый боевой корабль — с семи рабочих, морской державе — с пяти; дальше по одному на пять и на четыре рабочих. */
-const SINCE = { land: 7, sea: 5, shy: 14 } as const;
-const PER = { land: 5, sea: 4, shy: 10, great: 3 } as const;
+/** Ъ140: первый боевой корабль — с семи рабочих, морской державе — с пяти; дальше по одному на пять и на четыре рабочих. Любителю флота (Ъ189) — по одному на шесть: он строит раньше полка, и с большим флотом не растёт; сухопутной (Ъ190) — на десять. */
+const SINCE = { land: 7, sea: 5, naval: 6, shy: 14 } as const;
+const PER = { land: 5, sea: 4, naval: 6, shy: 10, great: 3 } as const;
 /** Ъ140: с таким числом рабочих держава большая: без перевеса на море ей не взять того, кто отсиживается за водой. */
 const GREAT = 20;
 
 /** Ъ140: сколько боевых кораблей положено державе её размера. */
-export function fleetSize(game: Game, power: PowerId, sea: boolean, shy = false): number {
+export function fleetSize(game: Game, power: PowerId, sea: boolean, kind: keyof typeof SINCE = sea ? 'sea' : 'land'): number {
   const workers = workersOf(game, power);
-  const kind = sea ? 'sea' : shy ? 'shy' : 'land';
   if (workers < SINCE[kind] || !harbour(game, power)) return 0;
   return Math.max(1, Math.floor(workers / (workers >= GREAT ? PER.great : PER[kind])));
 }
@@ -63,7 +63,7 @@ const PACK = 2;
 export function due(game: Game, power: PowerId, character: Character, least = 0): ShipKind | null {
   const own = shipsOf(game, power);
   const armed = warshipsOf(game, power).length;
-  const enough = armed >= Math.max(fleetSize(game, power, maritime(game, power, character), character.raiders <= SHY), least);
+  const enough = armed >= Math.max(fleetSize(game, power, maritime(game, power, character), naval(character) ? 'naval' : maritime(game, power, character) ? 'sea' : ashore(character) ? 'shy' : 'land'), least);
   if (enough || own.length - armed < CONVOY) return null;
   return armed >= (naval(character) ? PACK : CHEAP) ? warship(game, power) : (warshipKinds(game, power).filter((kind) => !('steel' in SHIPS[kind].cost)).sort((a, b) => SHIPS[a].cost.lumber - SHIPS[b].cost.lumber)[0] ?? null);
 }

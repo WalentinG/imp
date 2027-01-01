@@ -50,11 +50,15 @@ export function harms(game: Game, power: PowerId, foe: PowerId): boolean {
 /** Ъ184: кто рядом с державой и сильнее её войска (Ъ11): от них союзник и защищает. */
 const menacing = (game: Game, power: PowerId): PowerId[] => rivalsNear(game, power).filter((p) => strengthOf(game, p) > armyOf(game, power).length);
 
+/** Ъ184: пока полков меньше, ударить нечем никому, а союз бережёт от нападения: хватает того, что до врага можно дойти или доплыть. */
+const GROWN = 6;
+
 /** Ъ184: годится ли держава в союзники другой: есть чем ударить по каждому, с кем та воюет, — в её войны вступают сразу (Ы34), — и хотя бы по одному, кто ей грозит. */
 export function helps(game: Game, power: PowerId, friend: PowerId): boolean {
   const others = (list: PowerId[]): PowerId[] => list.filter((f) => f !== power);
   const threats = others(menacing(game, friend));
-  return others(foesOf(game, friend)).every((f) => harms(game, power, f)) && (!threats.length || threats.some((f) => harms(game, power, f)));
+  const able = (f: PowerId): boolean => (armyOf(game, power).length < GROWN ? reaches(game, power, f) : harms(game, power, f));
+  return others(foesOf(game, friend)).every((f) => harms(game, power, f)) && (!threats.length || threats.some(able));
 }
 
 /** Державы, с которыми держава воюет. */

@@ -42,7 +42,7 @@ test('Ъ19: купцов — сколько велит характер; бое�
   // Девять рабочих острова — два боевых корабля.
   assert.deepEqual([wanted(fleet(1, 0), sweden), wanted(fleet(2, 0), sweden), wanted(fleet(2, 2), sweden)], ['carrack', 'sloop', null]);
   assert.deepEqual([wanted(fleet(3, 2), holland), wanted(fleet(4, 2), holland)], ['carrack', null]);
-  assert.deepEqual([wanted(fleet(3, 1), england), wanted(fleet(3, 2), england)], ['sloop', null]);
+  assert.deepEqual([wanted(fleet(3, 0), england), wanted(fleet(3, 1), england)], ['sloop', null]);
 });
 
 test('Ъ19: обхаживает столько малых стран, сколько велит характер', () => {

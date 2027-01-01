@@ -138,10 +138,14 @@ test('Ъ189: любитель флота откладывает на кораб�
   const ready = withStock(poor, US, { bronze: 3, grain: 400 });
   assert.ok(bot(ready, US, england).some((o) => o.order === 'build' && o.kind === 'sloop'));
   // Пара шлюпов, потом корабль крепче.
-  const next = (n: number) => due(fleet(withScience(crew(calm, 16), US, 'navigation', 'convoying'), ...merchants, ...[1, 2].slice(0, n).map((i) => ship(US, 'sloop', i))), US, england);
+  const next = (n: number) => due(fleet(withScience(crew(calm, 18), US, 'navigation', 'convoying'), ...merchants, ...[1, 2].slice(0, n).map((i) => ship(US, 'sloop', i))), US, england);
   assert.deepEqual([0, 1, 2].map(next), ['sloop', 'sloop', 'galleon']);
 });
 
+test('Ъ189: у любителя флота первый корабль с шести рабочих, дальше — по одному на шесть', () => {
+  assert.deepEqual([5, 6, 12, 18].map((n) => fleetSize(crew(calm, n), US, true, 'naval')), [0, 1, 2, 3]);
+});
+
 test('Ъ190: сухопутной державе первый боевой корабль нужен с четырнадцати рабочих, дальше — по одному на десять', () => {
-  assert.deepEqual([13, 14, 19, 21].map((n) => fleetSize(crew(calm, n), US, false, true)), [0, 1, 1, 7]);
+  assert.deepEqual([13, 14, 19, 21].map((n) => fleetSize(crew(calm, n), US, false, 'shy')), [0, 1, 1, 7]);
 });

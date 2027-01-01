@@ -24,22 +24,23 @@ const ships = (owner: string, kind: string, n: number, more: object = {}) => Arr
 
 test('Ъ184: в союз зовут того, кто может ударить по общему врагу; не может — союза нет', () => {
   // Голландия сильнее соседей. Войско её у западной границы — оба соседа берут пустую область; в столице, у которой стоит Франция, — та не берёт ничего.
-  const scared = (place: number): Game => at(withArmy(border, ...SIX.map((p, i) => troops(p, p === FOE ? place : 3 * i + 3, p === FOE ? 9 : 4))), 30);
+  const scared = (place: number, n = 6): Game => at(withArmy(border, ...SIX.map((p, i) => troops(p, p === FOE ? place : 3 * i + 3, p === FOE ? 9 : n))), 30);
   assert.deepEqual([harms(scared(7), US, FOE), harms(scared(9), US, FOE)], [true, false]);
   assert.deepEqual([told(pledges(scared(7), US), 'ally'), told(pledges(scared(9), US), 'ally')], [[EAST], []]);
+  assert.deepEqual(told(pledges(scared(9, 4), US), 'ally'), [EAST], 'пока полков меньше шести, хватает того, что до врага можно дойти');
   assert.ok(reaches(border, US, FOE) && !reaches(border, WEST, FOE), 'через чужую землю не достать');
 });
 
 test('Ъ186: на вызов отвечают, когда есть чем ударить; нечем — не отвечают, а заранее из такого союза выходят без штрафа', () => {
   const call = { ally: US, victim: EAST, attacker: FOE };
-  const base = (n: number): Game => at(withArmy(border, host(US, 6, n), troops(FOE, 9, 4), troops(EAST, 12, 2)), 30);
+  const base = (n: number): Game => at(withArmy(border, n < 14 ? troops(US, 6, n, 'levies') : host(US, 6, n), troops(FOE, 9, 7), troops(EAST, 12, 2)), 30);
   const called = (n: number): Game => diplomacy(base(n), { wars: [[FOE, EAST]], allies: [[US, EAST]], calls: [call] });
-  assert.deepEqual([answers(called(14), US), answers(called(2), US)], [[FOE], []]);
+  assert.deepEqual([answers(called(14), US), answers(called(6), US)], [[FOE], []]);
   assert.ok(told(bot(called(14), US), 'war').includes(FOE));
   // В час вызова выход — тоже отказ (Ы18), поэтому тогда из союза не выходят; до вызова — выходят (Ы15).
-  assert.deepEqual(told(pledges(called(2), US), 'leave'), []);
+  assert.deepEqual(told(pledges(called(6), US), 'leave'), []);
   const calm = (n: number): Game => diplomacy(base(n), { allies: [[US, EAST]] });
-  assert.deepEqual([told(pledges(calm(14), US), 'leave'), told(pledges(calm(2), US), 'leave')], [[], [EAST]]);
+  assert.deepEqual([told(pledges(calm(14), US), 'leave'), told(pledges(calm(6), US), 'leave')], [[], [EAST]]);
 });
 
 test('Ъ185: войско занято у границы, а союзник бьётся за морем — половина полков плывёт к общему врагу, сперва из столицы', () => {

@@ -42,7 +42,9 @@ const within = (game: Game, power: PowerId, where: Reach): ((p: ProvinceId) => b
 /** Куда инженеру идти или что строить; пусто — форты в порядке, не хватает материалов или науки. */
 export function fortify(game: Game, power: PowerId, engineer: Unit, where: Reach = 'all'): Order[] {
   const { board } = game;
-  const p = weak(game, power).filter(within(game, power, where)).find((p) => affords(game, power, costOf(game, p)));
+  // Двое на один форт не идут: второму правила откажут.
+  const begun = (p: ProvinceId): boolean => civ(game).works.some((w) => w.unit !== engineer.id && w.cell === board.provinces.get(p)!.town);
+  const p = weak(game, power).filter(within(game, power, where)).find((p) => affords(game, power, costOf(game, p)) && !begun(p));
   if (p === undefined) return [];
   const town = board.provinces.get(p)!.town!;
   return engineer.cell === town ? [{ power, order: 'fort', unit: engineer.id }] : [{ power, order: 'move', unit: engineer.id, x: board.cells[town]!.x, y: board.cells[town]!.y }];

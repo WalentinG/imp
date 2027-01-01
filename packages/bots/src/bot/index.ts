@@ -45,7 +45,7 @@ export const bot: Bot = (given, power, character = PLAIN) => {
   // Ъ77: деньги на поход отложены раньше всех трат; дальше их видит только война.
   // Ъ189: верфь любителя флота; деньги на медь и олово отложены ещё раньше.
   const yard = signsOf(whole, power).includes('capital') || stranded(whole, power) ? NO_YARD : yardOf(whole, power, character);
-  const chest = warChest(yard.hull.bronze ? spend(whole, power, { money: Math.max(0, Math.min(shelf(whole, power).money, YARD)) }) : whole, power, character);
+  const chest = warChest(yard.hull.bronze && !yard.floor ? spend(whole, power, { money: Math.max(0, Math.min(shelf(whole, power).money, YARD)) }) : whole, power, character);
   const game = chest ? spend(whole, power, { money: chest }) : whole;
   // Полк и корабль оплачиваются раньше хозяйства: ему остаётся то, что после них.
   // Ъ52: положение — одно на ход; в яме деньги и люди идут на выход из неё (Ъ54).
@@ -97,7 +97,7 @@ export const bot: Bot = (given, power, character = PLAIN) => {
   const lessons = train(spend(taught, power, { money: embassyCost(game, power, abroad) }), power);
   const goals = [goal, regimentGoal(left, power, ranked()), fortGoal(left, power), trainGoal(game, power), settler && missing(game, power) ? { paper: UNIT_COST.paper! } : {}];
   const rest = spend(lessons.game, power, lessons.cost);
-  const plans = economy(rest, power, count + Number(!!build || held), goals.reduce(atLeast), budget(game, power, 'market'), { hull: build ? {} : yard.hull, ore: yard.ore });
+  const plans = economy(rest, power, count + Number(!!build || held), goals.reduce(atLeast), budget(game, power, 'market'), { hull: build ? {} : yard.hull, ore: yard.ore, floor: yard.floor });
   // Ъ181: в железной яме трюмы и заявки — железу, а не верфи.
   const home = afloat(rest, power, shelf(whole, power).money, stranded(rest, power) ? plans : supplied(rest, power, character, plans));
   // Ъ46, Ъ47: дела за морем — из того, что осталось после домашних; кому нашлось дело за морем, дома не работает.

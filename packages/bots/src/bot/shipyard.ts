@@ -38,15 +38,17 @@ export function berth(game: Game, power: PowerId, character: Character): boolean
 export interface Yard {
   readonly hull: Bundle;
   readonly ore: number;
+  /** Ниже такой казны медь и олово не покупают. */
+  readonly floor: number;
 }
-export const NO_YARD: Yard = { hull: {}, ore: 0 };
+export const NO_YARD: Yard = { hull: {}, ore: 0, floor: FLOOR };
 const ORE = 6;
 
-/** Ъ189: любителю флота корабль нужен раньше полка; прочим — в свою очередь (Ъ142), и у них здесь пусто. */
+/** Ъ189: любителю флота корабль нужен раньше полка; прочим — в свою очередь (Ъ142), и у них здесь пусто. Кто зовёт племена в колонии (Ъ45), у того подарки раньше флота. */
 export function yardOf(game: Game, power: PowerId, character: Character): Yard {
   if (!naval(character) || !harbour(game, power)) return NO_YARD;
   const kind = due(game, power, character);
-  return { hull: kind ? SHIPS[kind].cost : {}, ore: ORE };
+  return { hull: kind ? SHIPS[kind].cost : {}, ore: ORE, floor: settles(game, character) ? RESERVE : 0 };
 }
 
 /** Ъ189: партия, в которой на верфь уже отложено: бронза — сразу, доски и ткань — когда бронза собрана: раньше они нужнее стройке. */
