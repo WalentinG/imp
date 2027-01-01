@@ -3,11 +3,11 @@ import type { Game, Order, PowerId } from '@imp/rules';
 import { RECIPES, REGIMENTS, SHIPS, type Bundle, type Good, type RecipeId, type ShipKind } from '@imp/rules/content';
 import { bidLimit } from '@imp/rules/modules/technology';
 import type { Character } from '../character.ts';
-import { due } from './armada.ts';
+import { due, harbour, naval } from './armada.ts';
 import { settles } from './estates.ts';
 import { young } from './growth.ts';
 import { tradeRoom } from './haul.ts';
-import { affords, labor, regimentsOf, shelf, tec, trd } from './parts.ts';
+import { affords, labor, regimentsOf, shelf, spend, tec, trd } from './parts.ts';
 import { FLOOR, RESERVE } from './purse.ts';
 
 const missing = (game: Game, power: PowerId, kind: ShipKind, good: Good): number => Math.max(0, ((SHIPS[kind].cost as Bundle)[good] ?? 0) - shelf(game, power)[good]);
@@ -33,6 +33,31 @@ export function berth(game: Game, power: PowerId, character: Character): boolean
   const kind = due(game, power, character);
   return kind !== null && armed(game, power) && affords(game, power, SHIPS[kind].cost);
 }
+
+/** Что любитель флота просит у хозяйства (Ъ189): материалы корабля и сколько меди и олова держать впрок. */
+export interface Yard {
+  readonly hull: Bundle;
+  readonly ore: number;
+}
+export const NO_YARD: Yard = { hull: {}, ore: 0 };
+const ORE = 6;
+
+/** Ъ189: любителю флота корабль нужен раньше полка; прочим — в свою очередь (Ъ142), и у них здесь пусто. */
+export function yardOf(game: Game, power: PowerId, character: Character): Yard {
+  if (!naval(character) || !harbour(game, power)) return NO_YARD;
+  const kind = due(game, power, character);
+  return { hull: kind ? SHIPS[kind].cost : {}, ore: ORE };
+}
+
+/** Ъ189: партия, в которой на верфь уже отложено: бронза — сразу, доски и ткань — когда бронза собрана: раньше они нужнее стройке. */
+export function laidUp(game: Game, power: PowerId, hull: Bundle): Game {
+  const own = shelf(game, power);
+  const ready = own.bronze >= (hull.bronze ?? 0);
+  return spend(game, power, Object.fromEntries(Object.entries(hull).filter(([good]) => ready || good === 'bronze').map(([good, n]) => [good, Math.min(n!, Math.max(0, own[good as Good]))])));
+}
+
+/** Ъ189: бронза на корабль уже есть — место за столом держат: не то его займёт рабочий. */
+export const seated = (game: Game, power: PowerId, { hull }: Yard): boolean => !!hull.bronze && shelf(game, power).bronze >= hull.bronze;
 
 /** Меди и олова за ход — не больше: остальные трюмы торгуют и возят хозяйству. */
 const LOAD = 3;
@@ -80,7 +105,7 @@ function cast(game: Game, power: PowerId, produce: Order): Order {
 
 /** Ъ142: приказы хозяйства, в которых верфь получила своё: сырьё и труд на бронзу корабля, а его материалы не на продажу. */
 export function supplied(game: Game, power: PowerId, character: Character, orders: readonly Order[]): Order[] {
-  const kind = due(game, power, character);
+  const kind = naval(character) ? null : due(game, power, character);
   // Ъ70: на мели материалы корабля продают вместе с прочим.
   if (!kind || shelf(game, power).money < FLOOR) return [...orders];
   const lack = missing(game, power, kind, 'bronze');

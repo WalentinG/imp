@@ -28,7 +28,7 @@ test('Ъ19: расчётливый из возможных целей берёт
   assert.deepEqual([wars(game, {}, FOE), wars(game, { sly: true }, FOE)], [[US], [THIRD]]);
 });
 
-test('Ъ19: купцов — сколько велит характер; боевых — по размеру державы (Ъ140), первый дешёвый (Ъ141)', () => {
+test('Ъ19: купцов — сколько велит характер; боевых — по размеру державы (Ъ140), первый дешёвый (Ъ141), у любителя флота — два (Ъ189)', () => {
   const { workers } = MAPS.islands(1).state.modules.industry as { workers: Record<string, { peasant: object }> };
   // Ъ66: боевые — когда держава уже не мала.
   const grown = patch(MAPS.islands(1), 'industry', { workers: { ...workers, [US]: { ...workers[US], peasant: { total: 9, sick: 0 } } } });
@@ -42,7 +42,7 @@ test('Ъ19: купцов — сколько велит характер; бое�
   // Девять рабочих острова — два боевых корабля.
   assert.deepEqual([wanted(fleet(1, 0), sweden), wanted(fleet(2, 0), sweden), wanted(fleet(2, 2), sweden)], ['carrack', 'sloop', null]);
   assert.deepEqual([wanted(fleet(3, 2), holland), wanted(fleet(4, 2), holland)], ['carrack', null]);
-  assert.deepEqual([wanted(fleet(3, 1), england), wanted(fleet(3, 2), england)], ['galleon', null]);
+  assert.deepEqual([wanted(fleet(3, 1), england), wanted(fleet(3, 2), england)], ['sloop', null]);
 });
 
 test('Ъ19: обхаживает столько малых стран, сколько велит характер', () => {
@@ -111,8 +111,7 @@ function eleven(): Eleven {
   return (known = sum);
 }
 
-// Боевых кораблей на партию один-два, и перевес любителя флота был в шуме: на одиннадцати раздачах 9 : 5,8, на 23 — 13 : 12,8. После Ч46 он строит их меньше прочих: 4 : 5,6 и 7 : 10,8.
-test('приёмка 10в: любитель флота строит боевых кораблей больше прочих', { todo: 'после Ч46 (орудия за пехотой) строит меньше прочих — править бота, HANDOFF п. 16' }, () => {
+test('приёмка 10в: любитель флота строит боевых кораблей больше прочих', () => {
   const { own, others } = eleven();
   assert.ok(own > others, `${own} против ${others}`);
 });

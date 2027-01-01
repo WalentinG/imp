@@ -8,7 +8,7 @@ import { capitalOf } from '@imp/rules/modules/politics';
 import type { Lots } from '@imp/rules/modules/trade';
 import { shipOpen } from '@imp/rules/modules/technology';
 import type { Character } from '../character.ts';
-import { due, rearm } from './armada.ts';
+import { due, naval, rearm } from './armada.ts';
 import { settles } from './estates.ts';
 import { freighters } from './haul.ts';
 import { affords, dip, eatersOf, ind, islander, isMerchant, pol, powersOf, regimentsOf, rich, shelf, shipsOf, tec, workersOf } from './parts.ts';
@@ -112,6 +112,6 @@ export function ship(game: Game, power: PowerId, recruits: number, character: Ch
   const room = armed ? fedBy(game, power) - 1 >= recruits : foodRoom(game, power) > recruits && (islander(game, power) || hunting(game, power) || workersOf(game, power) >= CREW);
   const fed = ind(game).workers[power]!.peasant.total > HANDS - 1 && room;
   const build = fed && affords(game, power, cost);
-  // Ъ142: материалы на боевой копит верфь; в срочном хозяйства они шли бы раньше чугуна на поля, и рост вставал.
-  return { build: build ? kind : null, goal: build || armed ? {} : (cost as Bundle) };
+  // Ъ142: материалы на боевой копит верфь; в срочном хозяйства они шли бы раньше чугуна на поля, и рост вставал. Любителю флота (Ъ189) они срочны.
+  return { build: build ? kind : null, goal: build || (armed && !naval(character)) ? {} : (cost as Bundle) };
 }

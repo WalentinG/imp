@@ -61,9 +61,9 @@ const RICH = (Object.keys(RICHES) as Rich[]).sort((a, b) => RICHES[b] - RICHES[a
 
 /**
  * П9: делит трюмы: сперва еда, но не больше половины — на столько рассчитывает `foodAfloat`, — потом богатства от дорогих к дешёвым, остальная еда и сырьё.
- * Ъ50: после первой еды — по два трюма на обученного торгам: под сырьё роскоши, без неё обученный не работает вовсе.
+ * Ъ50: после первой еды — по два трюма на обученного торгам: под сырьё роскоши, без неё обученный не работает вовсе. Ъ189: и `keep` — под медь и олово на боевой корабль.
  */
-export function splitOf(game: Game, power: PowerId): Cargo {
+export function splitOf(game: Game, power: PowerId, keep = 0): Cargo {
   const cargo = waiting(game, power);
   if (!total(cargo)) return {};
   let free = holdsOf(nav(game), power);
@@ -80,7 +80,7 @@ export function splitOf(game: Game, power: PowerId): Cargo {
   };
   load(FOODS, Math.floor(free / 2));
   // Ъ181: в железной яме трюмы нужны железу раньше богатств и сырья.
-  free -= Math.min(free, 2 * trainedOf(ind(game).workers[power]!) + 2 * Number(stranded(game, power)));
+  free -= Math.min(free, 2 * trainedOf(ind(game).workers[power]!) + 2 * Number(stranded(game, power)) + keep);
   load(RICH, rich(game, power) ? Math.max(0, free - BUYING) : free);
   load(FOODS, free);
   load(RAW.filter((good) => shelf(game, power)[good] < ENOUGH), free);
@@ -88,10 +88,10 @@ export function splitOf(game: Game, power: PowerId): Cargo {
 }
 
 /** Сколько трюмов остаётся торгам после груза по воде. */
-export const tradeRoom = (game: Game, power: PowerId): number => holdsOf(nav(game), power) - total(splitOf(game, power));
+export const tradeRoom = (game: Game, power: PowerId, keep = 0): number => holdsOf(nav(game), power) - total(splitOf(game, power, keep));
 
-export function haul(game: Game, power: PowerId): Order[] {
-  const split = splitOf(game, power);
+export function haul(game: Game, power: PowerId, keep = 0): Order[] {
+  const split = splitOf(game, power, keep);
   if (!total(split) && !total(waiting(game, power))) return [];
   const old = (game.state.modules.transport as TransportState).split[power];
   return JSON.stringify(old) === JSON.stringify(split) ? [] : [{ power, order: 'holds', split }];

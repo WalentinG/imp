@@ -12,6 +12,7 @@ import { develop } from './crew.ts';
 import { explore, landed, missing, purchase, settles } from './estates.ts';
 import { fortGoal } from './forts.ts';
 import { sealed, stranded, supplier } from './iron.ts';
+import { foodRoom } from './growth.ts';
 import { atLeast, refit, regiment, regimentGoal, ship, squad, times } from './muster.ts';
 import { sails, scout, scoutFor, withoutShip } from './overseas.ts';
 import { dip, powersOf, rich, shelf, spend } from './parts.ts';
@@ -20,13 +21,16 @@ import { dashing } from './race.ts';
 import { pledges } from './pledge.ts';
 import { budget } from './purse.ts';
 import { afloat } from './shoal.ts';
-import { berth, keel, supplied } from './shipyard.ts';
+import { NO_YARD, berth, keel, laidUp, seated, supplied, yardOf } from './shipyard.ts';
 import { signsOf } from './stance.ts';
 import { schooling, study } from './science.ts';
 import { dispatch } from './voyage.ts';
 import { warChest, warfare } from './war.ts';
 import { train, trainGoal } from './train.ts';
 import { worksCost } from './works.ts';
+
+/** Ъ189: столько денег держат на медь и олово к боевому кораблю. */
+const YARD = 300;
 
 /** Своя война и ответ на вызов одному врагу в один ход — один приказ. */
 const unique = (orders: Order[]): Order[] => orders.filter((o, i) => o.order !== 'war' || orders.findIndex((x) => x.order === 'war' && x.to === o.to) === i);
@@ -39,7 +43,9 @@ export const bot: Bot = (given, power, character = PLAIN) => {
   const whole = newWorld(given.state.settings).size ? seenBy(given, power) : given;
   if (!powersOf(whole).includes(power)) return [];
   // Ъ77: деньги на поход отложены раньше всех трат; дальше их видит только война.
-  const chest = warChest(whole, power, character);
+  // Ъ189: верфь любителя флота; деньги на медь и олово отложены ещё раньше.
+  const yard = signsOf(whole, power).includes('capital') || stranded(whole, power) ? NO_YARD : yardOf(whole, power, character);
+  const chest = warChest(yard.hull.bronze ? spend(whole, power, { money: Math.max(0, Math.min(shelf(whole, power).money, YARD)) }) : whole, power, character);
   const game = chest ? spend(whole, power, { money: chest }) : whole;
   // Полк и корабль оплачиваются раньше хозяйства: ему остаётся то, что после них.
   // Ъ52: положение — одно на ход; в яме деньги и люди идут на выход из неё (Ъ54).
@@ -54,10 +60,15 @@ export const bot: Bot = (given, power, character = PLAIN) => {
   const iron = powersOf(game).some((p) => p !== power && atWar(dip(game), power, p)) ? 0 : Math.min(sealed(game, power), shelf(game, power).castIron);
   const store = iron ? spend(game, power, { castIron: iron }) : game;
   // Ъ142: бронза и доски на корабль — не полкам, ни новым, ни переделке; материалы собраны — полк ждёт корабля.
-  const stocks = pit ? {} : keel(store, power, character);
-  const launch = !pit && berth(store, power, character);
-  const kind = launch ? null : regiment(Object.keys(stocks).length ? spend(store, power, stocks) : store, power, signs, ranked, !!character.rush);
-  const count = kind ? squad(store, power, kind, signs, dash) : 0;
+  const fond = !!yard.hull.bronze;
+  const stocks = pit || fond ? {} : keel(store, power, character);
+  const launch = !pit && !fond && berth(store, power, character);
+  // Ъ189: любителю флота корабль раньше полка, но нужнее всего орудие — бронза сперва ему: без него не взять форт.
+  const gun = fond && REGIMENTS[ranked()[0] ?? 'levies'].arm.endsWith('Artillery');
+  const held = fond && seated(store, power, yard);
+  const rack = fond && !gun ? laidUp(store, power, yard.hull) : Object.keys(stocks).length ? spend(store, power, stocks) : store;
+  const kind = launch || (held && foodRoom(game, power) < 1) ? null : regiment(rack, power, signs, ranked, !!character.rush);
+  const count = kind ? squad(fond ? rack : store, power, kind, signs, dash) : 0;
   const armed = kind ? spend(store, power, times(REGIMENTS[kind].cost, count), count) : store;
   const { build, goal } = ship(armed, power, count, character);
   const paid = iron ? spend(armed, power, { castIron: -iron }) : armed;
@@ -86,7 +97,7 @@ export const bot: Bot = (given, power, character = PLAIN) => {
   const lessons = train(spend(taught, power, { money: embassyCost(game, power, abroad) }), power);
   const goals = [goal, regimentGoal(left, power, ranked()), fortGoal(left, power), trainGoal(game, power), settler && missing(game, power) ? { paper: UNIT_COST.paper! } : {}];
   const rest = spend(lessons.game, power, lessons.cost);
-  const plans = economy(rest, power, count + Number(!!build), goals.reduce(atLeast), budget(game, power, 'market'));
+  const plans = economy(rest, power, count + Number(!!build || held), goals.reduce(atLeast), budget(game, power, 'market'), { hull: build ? {} : yard.hull, ore: yard.ore });
   // Ъ181: в железной яме трюмы и заявки — железу, а не верфи.
   const home = afloat(rest, power, shelf(whole, power).money, stranded(rest, power) ? plans : supplied(rest, power, character, plans));
   // Ъ46, Ъ47: дела за морем — из того, что осталось после домашних; кому нашлось дело за морем, дома не работает.
