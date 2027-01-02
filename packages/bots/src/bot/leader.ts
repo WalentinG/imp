@@ -3,7 +3,7 @@ import type { Game, PowerId } from '@imp/rules';
 import { atWar } from '@imp/rules/modules/diplomacy';
 import { newWorld, provincesHeld, provincesToWin } from '@imp/rules/modules/politics';
 import { armyOf } from './force.ts';
-import { civ, dip, pol, powersOf, tec, workersOf } from './parts.ts';
+import { civ, dip, ind, pol, powersOf, tec, workersOf } from './parts.ts';
 
 /** Ъ22: такая доля областей, нужных для победы, делает державу лидером. */
 const LEAD = 7 / 10;
@@ -12,6 +12,19 @@ const RISING = 3 / 8;
 /** Ъ132: во столько раз сильнее второго — отрыв; раньше этого хода силы ещё не разошлись. */
 const APART = 5 / 4;
 const SETTLED = 25;
+
+/** Силы держав спрашивают за ход сотни раз, а земля, застройка, люди, полки и науки при этом те же: один расчёт на них. */
+function once<T>(count: (game: Game) => T): (game: Game) => T {
+  const known = new WeakMap<object, { turn: number; parts: readonly object[]; value: T }>();
+  return (game) => {
+    const parts = [pol(game), civ(game), tec(game), game.state.modules.army as object, game.state.settings, game.board];
+    const old = known.get(ind(game));
+    if (old && old.turn === game.state.turn && parts.every((part, i) => part === old.parts[i])) return old.value;
+    const value = count(game);
+    known.set(ind(game), { turn: game.state.turn, parts, value });
+    return value;
+  };
+}
 
 const heldBy = (game: Game, power: PowerId): number => provincesHeld(game.state.settings, pol(game), power);
 
@@ -33,17 +46,20 @@ function worksOf(game: Game, power: PowerId): number {
 
 type Count = (game: Game, power: PowerId) => number;
 /** Сумма долей: каждое число — от среднего по державам. */
-const shares = (game: Game, power: PowerId, counts: readonly Count[]): number => {
+const shares = (counts: readonly Count[]) => once((game): ReadonlyMap<PowerId, number> => {
   const all = powersOf(game);
-  return counts.reduce((sum, count) => sum + (count(game, power) * all.length) / (all.reduce((n, p) => n + count(game, p), 0) || 1), 0);
-};
+  const lists = counts.map((count) => all.map((p) => count(game, p)));
+  return new Map(all.map((p, i) => [p, lists.reduce((sum, list) => sum + (list[i]! * all.length) / (list.reduce((n, x) => n + x, 0) || 1), 0)]));
+});
 const GROWTH: readonly Count[] = [heldBy, worksOf, workersOf, (g, p) => tec(g)[p]!.known.length];
+const grown = shares(GROWTH);
+const mighty = shares([...GROWTH, bandOf]);
 
 /** Ъ172: рост державы — области, застройка, рабочие и науки без войска; четыре — обычная держава. */
-export const growthOf = (game: Game, power: PowerId): number => shares(game, power, GROWTH);
+export const growthOf = (game: Game, power: PowerId): number => grown(game).get(power) ?? 0;
 
 /** Ъ132: сила державы одним числом — рост и годные полки, каждое в долях от среднего по державам; пять — обычная держава. Всё это видно каждому (Ъ5), поэтому и сильнейшего все видят одного. */
-export const mightOf = (game: Game, power: PowerId): number => shares(game, power, [...GROWTH, bandOf]);
+export const mightOf = (game: Game, power: PowerId): number => mighty(game).get(power) ?? 0;
 
 /** Первый по числу `of` и второй за ним; у двоих поровну — первого нет. */
 function topOf(game: Game, of: (power: PowerId) => number): { power: PowerId; first: number; second: number } | null {
@@ -52,13 +68,13 @@ function topOf(game: Game, of: (power: PowerId) => number): { power: PowerId; fi
 }
 
 /** Ъ22: держава, у которой областей больше, чем у каждой другой, и не меньше доли LEAD от нужных для победы; null — лидера нет. */
-export function leaderOf(game: Game): PowerId | null {
+export const leaderOf = once((game): PowerId | null => {
   const top = topOf(game, (p) => heldBy(game, p));
   return top && top.first >= LEAD * provincesToWin(game.board, game.state.settings) ? top.power : null;
-}
+});
 
 /** Ъ89, Ъ132: растущий — лидер (Ъ22), а нет его — сильнейший по `mightOf`, у которого уже не меньше доли RISING нужных областей или отрыв от второго не меньше APART. */
-export function risingOf(game: Game): PowerId | null {
+export const risingOf = once((game): PowerId | null => {
   const leader = leaderOf(game);
   if (leader !== null) return leader;
   const settled = game.state.turn >= SETTLED;
@@ -69,7 +85,7 @@ export function risingOf(game: Game): PowerId | null {
   if (!top) return null;
   const wide = heldBy(game, top.power) >= RISING * provincesToWin(game.board, game.state.settings);
   return wide || (settled && top.first >= APART * top.second) ? top.power : null;
-}
+});
 
 /** Ъ133: во столько раз растущий сильнее второго — отрыв, ради которого остальные бросают свои дела. */
 const GAP = 1.15;
