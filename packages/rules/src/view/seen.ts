@@ -20,7 +20,8 @@ import { realms, sightOf, type Sight } from './closed.ts';
 
 const NO_SHELF = Object.fromEntries([...GOODS, 'limit'].map((good) => [good, 0])) as Shelf;
 const NO_CREDIT: Credit = { incomes: [], rate: 0, inDebt: false, over: 0 };
-const NO_WORKERS = Object.fromEntries(WORKER_LEVELS.map((level) => [level, { total: 0, sick: 0 }])) as Workers;
+/** Сколько у державы рабочих, видно всем — как на экране «Сила»; сколько из них больных — нет. */
+const counted = (own: Workers): Workers => Object.fromEntries(WORKER_LEVELS.map((level) => [level, { total: own[level].total, sick: 0 }])) as Workers;
 /** Чужой корабль в море виден, а задание — нет: он будто стоит, как после перехода. Высадка у известной области видна (Щ53). */
 const AT_ANCHOR: Mission = { kind: 'anchor', courage: 'normal' };
 
@@ -39,7 +40,7 @@ function hidden(power: PowerId, sight: Sight): Readonly<Record<string, (part: ne
   return {
     [STOCK]: (stock: StockState) => others(stock, () => NO_SHELF),
     [CREDIT]: (credit: CreditState) => others(credit, () => NO_CREDIT),
-    [INDUSTRY]: ({ workers, plans }: IndustryState) => ({ workers: others(workers, () => NO_WORKERS), plans: others(plans, () => ({})) }),
+    [INDUSTRY]: ({ workers, plans }: IndustryState) => ({ workers: others(workers, counted), plans: others(plans, () => ({})) }),
     [TRADE]: (trade: TradeState) => ({ ...trade, plans: others(trade.plans, () => ({ bids: {}, offers: {} })) }),
     [TRANSPORT]: ({ split, used }: TransportState) => ({ split: others<TransportState['split'][string]>(split, () => null), used: others(used, () => 0) }),
     [DIPLOMACY]: (diplomacy: DiplomacyState) => ({ ...diplomacy, aid: others(diplomacy.aid, () => ({})) }),

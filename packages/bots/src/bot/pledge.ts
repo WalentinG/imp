@@ -6,7 +6,7 @@ import { foesOf, harms, helps, sharedFoes } from './aid.ts';
 import { armyOf } from './force.ts';
 import { garrison } from './garrison.ts';
 import { risingOf } from './leader.ts';
-import { isSoft } from './soft.ts';
+import { forsaken, isSoft } from './soft.ts';
 import { dip, homeOf, powersOf, provincesOf, regimentsOf } from './parts.ts';
 import { pointless } from './peace.ts';
 import { rivalsNear, strengthOf } from './threat.ts';
@@ -35,7 +35,8 @@ function couples(game: Game): [PowerId, PowerId][] {
 
 /** Ъ186: на кого зовёт союзник (Ы17), и есть чем ударить: полками, не занятыми столицей, и на свои деньги, — иначе через ход бот сам просил бы мира (Ъ102). Нечем — не отвечают: отказ стоит слова (Ы18), а пустая война — удара по себе. */
 export function answers(game: Game, power: PowerId): PowerId[] {
-  const calls = dip(game).calls.filter((c) => c.ally === power && !atWar(dip(game), power, c.attacker)).map((c) => c.attacker);
+  // Ъ174: за того, кого союз больше не прикрывает, не вступаются.
+  const calls = dip(game).calls.filter((c) => c.ally === power && !forsaken(game, c.victim) && !atWar(dip(game), power, c.attacker)).map((c) => c.attacker);
   const home = homeOf(game, power);
   return [...new Set(calls)].filter((to) => {
     const army = armyOf(game, power);
@@ -50,8 +51,10 @@ export function pledges(game: Game, power: PowerId): Order[] {
   const pair = game.state.turn < COURTSHIP ? undefined : couples(game).find((c) => c.includes(power));
   // Ъ186: помочь в беде нечем — из союза выходят заранее и без штрафа (Ы15): в час вызова выход стоил бы слова (Ы18). Из общей войны не выходят.
   const vain = alliesOf(state, power).filter((a) => !state.calls.some((c) => c.ally === power && c.victim === a) && !sharedFoes(game, power).some((f) => atWar(state, a, f)) && !helps(game, power, a));
+  // Ъ174: ушедшего в отрыв и беззащитного не прикрывают: выйти — в этот ход, идти на него — со следующего.
+  const left = alliesOf(state, power).filter((a) => forsaken(game, a) && !vain.includes(a) && !state.calls.some((c) => c.ally === power && c.victim === a));
   return [
-    ...vain.map((to) => ({ power, order: 'leave', to })),
+    ...[...vain, ...left].map((to) => ({ power, order: 'leave', to })),
     ...(pair ? [{ power, order: 'ally', to: pair.find((p) => p !== power)! }] : []),
     ...answers(game, power).map((to) => ({ power, order: 'war', to })),
   ];

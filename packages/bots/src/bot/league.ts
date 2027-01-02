@@ -1,6 +1,6 @@
 // Сговор без слов (Ъ133, Ъ136): поодиночке все слабее растущего, а вместе — сильнее. Партию все видят одну и ту же, поэтому, кто в сговоре, каждый считает сам, и войну объявляют в один ход.
 import type { Game, PowerId } from '@imp/rules';
-import { alliedWith, alliesOf, atWar } from '@imp/rules/modules/diplomacy';
+import { alliedWith, atWar } from '@imp/rules/modules/diplomacy';
 import { portZone } from '@imp/rules/board';
 import { berths } from './sea.ts';
 import { capitalOf } from '@imp/rules/modules/politics';
@@ -10,7 +10,7 @@ import { dip, isMerchant, pol, powersOf, shipsOf } from './parts.ts';
 
 /** Столько полков — и держава в сговоре: с меньшими она только подставится. */
 const BAND = 4;
-/** Во столько раз вместе надо быть сильнее растущего с его союзниками. */
+/** Во столько раз вместе надо быть сильнее растущего; союзник от него уйдёт (Ъ174). */
 const ENOUGH = 5 / 4;
 
 /** Ъ136: дольше сговор не держат: к концу партии каждый играет на свою победу, а вечная травля первого кончается ничьей. */
@@ -31,5 +31,5 @@ export function leagueOf(game: Game): League | null {
   if (foe === null || game.state.turn > TRUST) return null;
   const members = powersOf(game).filter((p) => p !== foe && !alliedWith(dip(game), p, foe) && bandOf(game, p) >= BAND && (atWar(dip(game), p, foe) || fronted(game, p, [foe]) || sails(game, p, foe)));
   const might = members.reduce((sum, p) => sum + bandOf(game, p), 0);
-  return members.length > 1 && might >= ENOUGH * [foe, ...alliesOf(dip(game), foe)].reduce((sum, p) => sum + bandOf(game, p), 0) ? { foe, members } : null;
+  return members.length > 1 && might >= ENOUGH * bandOf(game, foe) ? { foe, members } : null;
 }

@@ -3,7 +3,7 @@ import type { Game, PowerId } from '@imp/rules';
 import { atWar } from '@imp/rules/modules/diplomacy';
 import { newWorld, provincesHeld, provincesToWin } from '@imp/rules/modules/politics';
 import { armyOf } from './force.ts';
-import { civ, dip, pol, powersOf, tec } from './parts.ts';
+import { civ, dip, pol, powersOf, tec, workersOf } from './parts.ts';
 
 /** Ъ22: такая доля областей, нужных для победы, делает державу лидером. */
 const LEAD = 7 / 10;
@@ -21,7 +21,7 @@ export function bandOf(game: Game, power: PowerId): number {
   return armyOf(game, power).filter((r) => !overseas.has(r.province)).length;
 }
 
-/** Уровни клеток на земле державы в Старом Свете: чужих рабочих не видно (Ъ6), а поля и рудники — видно. */
+/** Уровни клеток на земле державы в Старом Свете: поля, рудники и леса. */
 function worksOf(game: Game, power: PowerId): number {
   const overseas = newWorld(game.state.settings);
   const { owners } = pol(game);
@@ -37,12 +37,12 @@ const shares = (game: Game, power: PowerId, counts: readonly Count[]): number =>
   const all = powersOf(game);
   return counts.reduce((sum, count) => sum + (count(game, power) * all.length) / (all.reduce((n, p) => n + count(game, p), 0) || 1), 0);
 };
-const GROWTH: readonly Count[] = [heldBy, worksOf, (g, p) => tec(g)[p]!.known.length];
+const GROWTH: readonly Count[] = [heldBy, worksOf, workersOf, (g, p) => tec(g)[p]!.known.length];
 
-/** Ъ172: рост державы — области, застройка и науки без войска; три — обычная держава. */
+/** Ъ172: рост державы — области, застройка, рабочие и науки без войска; четыре — обычная держава. */
 export const growthOf = (game: Game, power: PowerId): number => shares(game, power, GROWTH);
 
-/** Ъ132: сила державы одним числом — рост и годные полки, каждое в долях от среднего по державам; четыре — обычная держава. Всё это видно каждому (Ъ5), поэтому и сильнейшего все видят одного. */
+/** Ъ132: сила державы одним числом — рост и годные полки, каждое в долях от среднего по державам; пять — обычная держава. Всё это видно каждому (Ъ5), поэтому и сильнейшего все видят одного. */
 export const mightOf = (game: Game, power: PowerId): number => shares(game, power, [...GROWTH, bandOf]);
 
 /** Первый по числу `of` и второй за ним; у двоих поровну — первого нет. */

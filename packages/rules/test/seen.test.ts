@@ -54,7 +54,7 @@ test('Ъ4: seenBy отдаёт ту же партию: поля на месте,
   assert.throws(() => seenBy(busy, 'alba'), /Нет державы/);
 });
 
-test('Ъ5: карта, полки, корабли, форты, войны, отношения, цены и открытые науки видны всем', () => {
+test('Ъ5: карта, полки, корабли, форты, рабочие, войны, отношения, цены и открытые науки видны всем', () => {
   for (const power of SIX) {
     const seen = seenBy(busy, power);
     const same = (id: string, field: string): void => assert.deepEqual((seen.state.modules[id] as any)[field], (busy.state.modules[id] as any)[field], `${id}.${field}`);
@@ -66,17 +66,19 @@ test('Ъ5: карта, полки, корабли, форты, войны, от�
     const open = (game: Game): unknown => nav(game).ships.map(({ mission, ...rest }) => rest);
     assert.deepEqual(open(seen), open(busy));
     for (const p of SIX) assert.deepEqual(tec(seen)[p]!.known, tec(busy)[p]!.known);
+    const crews = (game: Game): unknown => Object.entries((game.state.modules.industry as any).workers).map(([p, own]) => [p, Object.values(own as object).map((crew) => crew.total)]);
+    assert.deepEqual(crews(seen), crews(busy));
     assert.deepEqual(viewFor(seen, power), viewFor(busy, power));
   }
 });
 
-test('Ъ6: скрыты чужие склад, долг, рабочие, планы, вложения и задания; месторождения и случайность — от всех', () => {
+test('Ъ6: скрыты чужие склад, долг, больные, планы, вложения и задания; месторождения и случайность — от всех', () => {
   const seen = seenBy(busy, ME);
   const paths = diff(busy.state, seen.state).map((p) => p.replace(/^modules\./, ''));
-  const allowed = /^(seed|rng\.\w+|(stock|credit)\.(?!england)\w+\..+|industry\.(workers|plans)\.(?!england).+|trade\.plans\.(?!england).+|transport\.(split|used)\.(?!england).+|diplomacy\.aid\.(?!england).+|technology\.(?!england)\w+\.(plan|saved)\..+|navy\.ships\.\d+\.mission\..+|civilians\.(deposits\..+|surveys\.(?!england).+|works\..+))$/;
+  const allowed = /^(seed|rng\.\w+|(stock|credit)\.(?!england)\w+\..+|industry\.(workers\.(?!england)\w+\.\w+\.sick|plans\.(?!england).+)|trade\.plans\.(?!england).+|transport\.(split|used)\.(?!england).+|diplomacy\.aid\.(?!england).+|technology\.(?!england)\w+\.(plan|saved)\..+|navy\.ships\.\d+\.mission\..+|civilians\.(deposits\..+|surveys\.(?!england).+|works\..+))$/;
   assert.deepEqual(paths.filter((p) => !allowed.test(p)), []);
   // И наоборот: всё это в партии было и стало пустым.
-  for (const [id, name] of [['stock', 'stock.france'], ['credit', 'credit.france'], ['workers', 'industry.workers.france'], ['plans', 'trade.plans.spain'], ['aid', 'diplomacy.aid.spain'], ['split', 'transport.split.spain'], ['science', 'technology.france'], ['fleet', 'navy.ships'], ['ore', 'civilians.deposits'], ['surveys', 'civilians.surveys.spain'], ['seed', 'seed'], ['rng', 'rng']])
+  for (const [id, name] of [['stock', 'stock.france'], ['credit', 'credit.france'], ['plans', 'trade.plans.spain'], ['aid', 'diplomacy.aid.spain'], ['split', 'transport.split.spain'], ['science', 'technology.france'], ['fleet', 'navy.ships'], ['ore', 'civilians.deposits'], ['surveys', 'civilians.surveys.spain'], ['seed', 'seed'], ['rng', 'rng']])
     assert.ok(paths.some((p) => p.startsWith(name!)), id);
   assert.ok(Object.values(shelf(seen, 'france')).every((n) => n === 0));
   assert.deepEqual(civ(seen).deposits, civ(seen).surveys[ME]);
@@ -95,7 +97,7 @@ test('Ъ6: чужое скрытое меняется — увиденное п�
   for (const id of ['stock', 'credit']) game = patch(game, id, swap(id));
   game = patch(game, 'trade', swap('trade', 'plans'));
   game = patch(game, 'diplomacy', swap('diplomacy', 'aid'));
-  game = patch(game, 'industry', { ...(swap('industry', 'workers') as object), plans: (swap('industry', 'plans') as any).plans });
+  game = patch(game, 'industry', swap('industry', 'plans') as object);
   game = patch(game, 'civilians', { ...civ(game), deposits: {} });
   assert.notEqual(saveGame(game), saveGame(busy));
   assert.deepEqual(seenBy(game, ME), seenBy(busy, ME));

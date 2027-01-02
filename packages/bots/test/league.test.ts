@@ -1,4 +1,4 @@
-// Против растущего: свод «Соперники», Ъ132–Ъ138, Ъ170–Ъ173. Карта border: у держав по три области, столицы 3, 6, 9, 12, 15, 18; соседи — 2 и 6, 5 и 9, 8 и 12; для победы нужно 10.
+// Против растущего: свод «Соперники», Ъ132–Ъ138, Ъ170–Ъ174. Карта border: у держав по три области, столицы 3, 6, 9, 12, 15, 18; соседи — 2 и 6, 5 и 9, 8 и 12; для победы нужно 10.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { seenBy, type Game } from '@imp/rules';
@@ -13,7 +13,7 @@ import { leagueOf } from '../src/bot/league.ts';
 import { growthOf, mightOf, risingOf, runaway } from '../src/bot/leader.ts';
 import { homeOf, minorsOf, neighboursOf, pol, powersOf, provincesOf } from '../src/bot/parts.ts';
 import { landings } from '../src/bot/sea.ts';
-import { isSoft, softFor } from '../src/bot/soft.ts';
+import { forsaken, isSoft, softFor } from '../src/bot/soft.ts';
 import { blockade } from '../src/bot/rear.ts';
 import { host, patch, troops, withArmy, withScience, withStock } from './state.ts';
 
@@ -129,4 +129,20 @@ test('Ъ173: до растущего за морем достаёт сговор
     return landings(scene(1), p, [q], armyOf(scene(1), p)).length > 0 && landings(scene(8), p, [q], armyOf(scene(8), p)).length === 0;
   }) ?? [];
   assert.ok(we && far);
+});
+
+test('Ъ170, Ъ174: выросший с малым войском — добыча; союз его не прикрывает: союзник уходит и через ход идёт на него сам', () => {
+  // Случай из партии автора: 18 рабочих против 5–11, четыре полка против семи, союз с соседом.
+  const crew = (game: Game, n: number): Game => patch(game, 'industry', { workers: Object.fromEntries(SIX.map((p) => [p, { ...(game.state.modules.industry as any).workers[p], peasant: { total: p === FOE ? n : 8, sick: 0 } }])) });
+  // Поля подняты у всех одинаково: по три клетки в столичной области.
+  const tilled = patch(border, 'civilians', { levels: Object.fromEntries([3, 6, 9, 12, 15, 18].flatMap((p) => border.board.provinces.get(p)!.cells.slice(0, 3).map((c) => [c, 1]))) });
+  const scene = (turn: number, n: number, ...pairs: [string, string][]): Game => patch(crew(withStock(at(withArmy(owned(tilled, { 8: US }), host(US, 8, 7), ...SIX.filter((p) => p !== US).map((p) => troops(p, 3 * SIX.indexOf(p) + 3, p === FOE ? 4 : 7, 'musketeers'))), turn), US, { money: 2000, grain: 300 }), n), 'diplomacy', { alliances: pairs.map(([a, b]) => pairKey(a, b)) });
+  assert.deepEqual([isSoft(scene(48, 8), FOE), isSoft(scene(48, 24), FOE)], [false, true]);
+  const friends = scene(48, 24, [US, FOE]);
+  assert.deepEqual([told(friends, US, 'leave'), told(friends, US, 'war')], [[FOE], []], 'сперва выйти');
+  assert.deepEqual(told(scene(49, 24), US, 'war'), [FOE], 'на следующий ход — война');
+  assert.deepEqual(softFor(scene(48, 24, [EAST, FOE]), US), [FOE], 'чужой союз с ней не в счёт');
+  // В начале союз бережёт и беззащитного.
+  const weak = (turn: number): Game => patch(bare(turn), 'diplomacy', { alliances: [pairKey(EAST, FOE)] });
+  assert.deepEqual([forsaken(weak(30), FOE), forsaken(weak(40), FOE)], [false, true]);
 });

@@ -1,5 +1,7 @@
 // Мерка «строитель»: на одном месте — бот, который только строит (не нанимает и не воюет), остальные пятеро — как в партии. Скоро ли его накажут.
 //   node tournament/builder.ts --worlds 1-4      из packages/bots; шесть партий на мир, по одной на место; --turns 100, --save файл.jsonl — дописывать партии и пропускать сыгранные
+//   node tournament/builder.ts --rich 618 --seat spain --friend portugal   сильный строитель с союзником: строка на пять ходов — цель ли он и кто на него идёт
+//   node tournament/builder.ts --journal файл.jsonl.gz                     то же по журналу партии человека («Скачать журнал»); --every 1 — каждый ход
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import type { GameEvent, PowerId } from '@imp/rules';
@@ -10,6 +12,9 @@ import { dip, islander, nav, pol, powersOf } from '../src/bot/parts.ts';
 import { portZone } from '@imp/rules/board';
 import { capitalOf } from '@imp/rules/modules/politics';
 import { realGame, worldOf } from './fair/game.ts';
+import { enriched } from './builder/rich.ts';
+import { WATCH, watchLine } from './builder/watch.ts';
+import { gameAt, readJournals } from './human/read.ts';
 import { play } from './play.ts';
 import { median } from './resist/count.ts';
 
@@ -56,7 +61,31 @@ function trial(number: number, seat: PowerId, turns: number): Line | null {
   return { world: number, seat, isle: islander(start, seat), struck, shut, fell, foes, lost };
 }
 
-const { values } = parseArgs({ options: { worlds: { type: 'string', default: '1-4' }, turns: { type: 'string', default: '100' }, save: { type: 'string' } } });
+const { values } = parseArgs({ options: { worlds: { type: 'string', default: '1-4' }, turns: { type: 'string', default: '100' }, save: { type: 'string' }, rich: { type: 'string' }, seat: { type: 'string', default: 'spain' }, friend: { type: 'string', default: 'portugal' }, journal: { type: 'string' }, every: { type: 'string', default: '5' } } });
+const every = Number(values.every);
+if (values.journal) {
+  for (const journal of readJournals(readFileSync(values.journal))) {
+    console.log(`${journal.name}: ${journal.me}, мир ${journal.world}\n${WATCH}`);
+    for (const turn of journal.turns.filter((t) => t.turn % every === 0)) console.log(watchLine(gameAt(journal, turn), journal.me, journal.world));
+  }
+  process.exit(0);
+}
+if (values.rich) {
+  const [number, seat] = [Number(values.rich), values.seat!];
+  const start = realGame(worldOf('real', number)!);
+  const cast = planned(powersOf(start), number);
+  console.log(`Мир ${number}, сильный строитель — ${seat}, союзник — ${values.friend}\n${WATCH}`);
+  play(start, (power) => (g, p) => (power === seat ? builder : bot)(g, p, cast[power]), Number(values.turns), (events, before) => {
+    if (!powersOf(before).includes(seat)) return;
+    for (const { type, data } of events) {
+      const d = data as { attacker?: string; province?: number; won?: boolean; country?: string; power?: string };
+      if (type === 'army/battle' && d.attacker !== seat && pol(before).owners[d.province!] === seat) console.log(`   ${before.state.turn}: удар ${d.attacker} по области ${d.province} — ${d.won ? 'взята' : 'отбит'}`);
+      if (type === 'politics/fallen' && d.country === seat) console.log(`   ${before.state.turn}: ${seat} пала от ${d.power}`);
+    }
+    if (before.state.turn % every === 0) console.log(watchLine(before, seat, number));
+  }, enriched(seat, values.friend!));
+  process.exit(0);
+}
 const [from, to = from] = values.worlds!.split('-').map(Number) as [number, number?];
 const lines: Line[] = values.save && existsSync(values.save) ? readFileSync(values.save, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l) as Line) : [];
 for (let n = from; n <= to!; n++)

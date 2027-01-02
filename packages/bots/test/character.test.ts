@@ -88,8 +88,8 @@ test('приёмка 10в: вперемешку характер держитс�
   const [late, early] = [who(CHARACTERS.portugal), who(CHARACTERS.sweden)];
   assert.ok(SIX[late] !== 'portugal' && SIX[early] !== 'sweden');
   const { wars: first } = cast('islands', 1, ROUND[0]!, bot, 120, mixed);
-  // Ъ64, Ъ76: наверняка — уже с двух пятых своего срока.
-  SIX.forEach((p, i) => assert.ok(first[i] === null || first[i]! >= (2 / 5) * mixed[p]!.since, `${p}: ${first[i]}`));
+  // Ъ64, Ъ76: наверняка — уже с двух пятых своего срока; на беззащитного — с 15-го хода (Ъ170, Ъ171).
+  SIX.forEach((p, i) => assert.ok(first[i] === null || first[i]! >= Math.min(15, (2 / 5) * mixed[p]!.since), `${p}: ${first[i]}`));
   // Кто воюет раньше, видно по нескольким раздачам: в одной партии ход первой войны решает и место.
   assert.ok(eleven().early < eleven().late, JSON.stringify(eleven()));
 });
