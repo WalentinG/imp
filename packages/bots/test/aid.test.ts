@@ -9,6 +9,7 @@ import { answers, pledges } from '../src/bot/pledge.ts';
 import { armyOf } from '../src/bot/force.ts';
 import { homeOf } from '../src/bot/parts.ts';
 import { blockade } from '../src/bot/rear.ts';
+import { landing } from '../src/bot/sea.ts';
 import { shoreOf } from '../src/bot/threat.ts';
 import { MAPS, SIX } from '../tournament/maps.ts';
 import { host, patch, troops, withArmy } from './state.ts';
@@ -41,6 +42,13 @@ test('Ъ186: на вызов отвечают, когда есть чем уда
   assert.deepEqual(told(pledges(called(6), US), 'leave'), []);
   const calm = (n: number): Game => diplomacy(base(n), { allies: [[US, EAST]] });
   assert.deepEqual([told(pledges(calm(14), US), 'leave'), told(pledges(calm(6), US), 'leave')], [[], [EAST]]);
+});
+
+test('Ъ195: помощь морем — только верная высадка: пустая область, к которой враг стянет всё войско, не в счёт', () => {
+  const home = homeOf(isles, US);
+  const game = (theirs: number): Game => patch(withArmy(isles, host(US, home, 9), troops(FOE, homeOf(isles, FOE), theirs, 'musketeers')), 'navy', { ships: ships(US, 'carrack', 3) });
+  assert.ok(landing(game(14), US, [FOE], armyOf(game(14), US)), 'высадиться есть куда');
+  assert.deepEqual([harms(game(1), US, FOE), harms(game(14), US, FOE)], [true, false]);
 });
 
 test('Ъ185: войско занято у границы, а союзник бьётся за морем — половина полков плывёт к общему врагу, сперва из столицы', () => {

@@ -36,7 +36,7 @@ function sailors(game: Game, power: PowerId, army: readonly Regiment[]): Regimen
   return ready.length < LEAST ? [] : ready;
 }
 
-/** Ъ184: есть ли чем ударить по державе: вылеченное войско берёт у неё область по суше или с моря, или флот запрёт её столицу. Чужой казны не видно (Ъ6), поэтому она не в счёт. */
+/** Ъ184: есть ли чем ударить по державе: вылеченное войско берёт у неё область по суше или с моря — наверняка (Ъ195), — или флот запрёт её столицу. Чужой казны не видно (Ъ6), поэтому она не в счёт. */
 export function harms(game: Game, power: PowerId, foe: PowerId): boolean {
   if (!reaches(game, power, foe)) return false;
   // Ъ186: кто уже воюет с другой державой, тому к этому врагу послать можно половину войска — ближнюю.
@@ -44,7 +44,7 @@ export function harms(game: Game, power: PowerId, foe: PowerId): boolean {
   const { owners } = pol(game);
   const near = (r: Regiment): number => Number(neighboursOf(game.board, r.province).some((p) => owners[p] === foe));
   const army = foesOf(game, power).some((f) => f !== foe) ? [...all].sort((a, b) => near(b) - near(a)).slice(0, Math.floor(all.length * ABROAD)) : all;
-  return locks(game, power, foe) || (army.length >= WEAK && (!!campaign(game, power, [foe], army.map((r) => ({ ...r, losses: 0 }))) || !!landing(game, power, [foe], sailors(game, power, all).map((r) => ({ ...r, losses: 0 })))));
+  return locks(game, power, foe) || (army.length >= WEAK && (!!campaign(game, power, [foe], army.map((r) => ({ ...r, losses: 0 }))) || !!landing(game, power, [foe], sailors(game, power, all).map((r) => ({ ...r, losses: 0 })))?.sure));
 }
 
 /** Ъ184: кто рядом с державой и сильнее её войска (Ъ11): от них союзник и защищает. */

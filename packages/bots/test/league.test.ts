@@ -9,7 +9,8 @@ import { realGame, worldOf } from '../tournament/fair/game.ts';
 import { PLAIN, bot } from '../src/index.ts';
 import { armyOf } from '../src/bot/force.ts';
 import { quarry } from '../src/bot/hunt.ts';
-import { leagueOf } from '../src/bot/league.ts';
+import { leagueOf, sworn } from '../src/bot/league.ts';
+import { answers } from '../src/bot/pledge.ts';
 import { growthOf, mightOf, risingOf, runaway } from '../src/bot/leader.ts';
 import { homeOf, minorsOf, neighboursOf, pol, powersOf, provincesOf } from '../src/bot/parts.ts';
 import { landings } from '../src/bot/sea.ts';
@@ -42,6 +43,16 @@ test('Ъ133: поодиночке слабее растущего, вместе 
   assert.equal(leagueOf(ahead(7, 3)), null, 'один — не сговор');
   assert.equal(leagueOf(ahead(5, 5)), null, 'и вместе слабее');
   assert.equal(leagueOf(patch(ahead(), 'diplomacy', { alliances: [pairKey(FOE, EAST)] })), null, 'союзник растущего не в счёт');
+});
+
+test('Ъ194: в сговоре друг на друга не нападают и на вызов против своего не идут', () => {
+  const game = ahead();
+  assert.deepEqual([sworn(game, US, EAST), sworn(game, US, FOE), sworn(game, WEST, US)], [true, false, false]);
+  // Португалия взяла у Англии область 2, и та зовёт союзника: пока он с Португалией в сговоре, не отвечает; кончился срок сговора (Ъ136) — идёт.
+  const called = (turn: number): Game => at(patch(withStock(withArmy(owned(border, { 13: FOE, 14: FOE, 2: EAST }), host(US, 6, 8), troops(FOE, 9, 9, 'musketeers'), host(EAST, 12, 6), troops(WEST, 3, 3)), US, { money: 5000 }), 'diplomacy', { wars: [[EAST, WEST], [EAST, FOE]], alliances: [pairKey(US, WEST)], calls: [{ ally: US, victim: WEST, attacker: EAST }] }), turn);
+  const both = [called(30), called(110)];
+  assert.deepEqual(both.map((g) => sworn(g, US, EAST)), [true, false]);
+  assert.deepEqual(both.map((g) => answers(g, US)), [[], [EAST]]);
 });
 
 test('Ъ134: растущий снимет к цели не больше половины полков, а связана половина другой войной — никого', () => {

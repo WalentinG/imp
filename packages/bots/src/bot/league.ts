@@ -5,7 +5,7 @@ import { portZone } from '@imp/rules/board';
 import { berths } from './sea.ts';
 import { capitalOf } from '@imp/rules/modules/politics';
 import { fronted } from './council.ts';
-import { bandOf, runaway } from './leader.ts';
+import { bandOf, menace, runaway } from './leader.ts';
 import { dip, isMerchant, pol, powersOf, shipsOf } from './parts.ts';
 
 /** Столько полков — и держава в сговоре: с меньшими она только подставится. */
@@ -23,6 +23,14 @@ const sails = (game: Game, power: PowerId, foe: PowerId): boolean =>
 export interface League {
   readonly foe: PowerId;
   readonly members: readonly PowerId[];
+}
+
+/** Ъ194: с кем держава помирится сама на следующий же ход: оба в сговоре против растущего (Ъ136) или есть лидер, и это не он (Ъ23). Войны с таким не начинают и на вызов против него не идут. */
+export function sworn(game: Game, power: PowerId, other: string): boolean {
+  const leader = menace(game, power);
+  if (leader !== null && powersOf(game).includes(other)) return other !== leader;
+  const league = leagueOf(game);
+  return !!league?.members.includes(power) && league.members.includes(other);
 }
 
 /** Ъ133: против кого сговор — против растущего с отрывом от второго — и кто в нём: у кого граница с ним, путь морем (Ъ173) или уже идёт война и есть войско, кроме его союзников; один — не сговор, и слабее растущего все вместе — тоже. */

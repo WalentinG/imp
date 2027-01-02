@@ -15,7 +15,6 @@ import { byWorth, garrison, homeGuard, take, type Posts } from './garrison.ts';
 import { quarry } from './hunt.ts';
 import { landTarget } from './land.ts';
 import { leagueOf } from './league.ts';
-import { menace } from './leader.ts';
 import { newest } from './roster.ts';
 import { preyOf, withoutShip, type Prey } from './overseas.ts';
 import { affords, arm, dip, homeOf, islander, minorsOf, neighboursOf, pol, powersOf, regimentsOf, shelf, shipsOf, tec } from './parts.ts';
@@ -90,7 +89,6 @@ function lasts(game: Game, power: PowerId, to: string, rivals: readonly PowerId[
 /** Улучшение полка, переходы, атаки, флот, мир и война; `chest` — сколько денег можно отдать за атаки. */
 export function warfare(game: Game, power: PowerId, left: Game | null, character: Character, signs: readonly Sign[], chest: number): Order[] {
   const rivals = powersOf(game).filter((p) => p !== power && atWar(dip(game), power, p));
-  const leader = menace(game, power);
   const enemies = [...rivals, ...minorsOf(game).filter((m) => atWar(dip(game), power, m))];
   // В мирное время по полку за ход — в новый вид; `left` — партия с остатком склада, null — материалы заняты стройкой.
   const better = enemies.length || !left ? undefined : regimentsOf(game, power).find((r) => {
@@ -148,7 +146,7 @@ export function warfare(game: Game, power: PowerId, left: Game | null, character
     ...land,
     ...sorties,
     ...sea,
-    ...truces(game, power, enemies, strike, character, signs, leader, land),
+    ...truces(game, power, enemies, strike, character, signs, land),
     ...wars,
   ];
 }

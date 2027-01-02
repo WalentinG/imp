@@ -98,8 +98,8 @@ export function fleetTechs(game: Game, power: PowerId, character: Character): Te
   const workers = workersOf(game, power);
   if (workers < SINCE[sea ? 'sea' : 'land'] - 2 || !harbour(game, power)) return [];
   const { known } = tec(game)[power]!;
-  // Ъ193: «каперские компании» морской державе — сразу за шлюпом: с ними та же стая ловит в полтора раза больше; прочим — после галеона.
-  const letters: TechId[] = ['privateeringCompanies'];
+  // Ъ193: «каперские компании» морской державе — как только есть первый боевой корабль: с ними та же стая ловит в полтора раза больше; прочим — после галеона.
+  const letters: TechId[] = warshipsOf(game, power).length ? ['privateeringCompanies'] : [];
   const goals: TechId[] = ['navigation', ...(sea ? letters : []), ...(workers >= SECOND ? [('convoying' as const), ...(ashore(character) ? [] : letters)] : []), ...(workers >= LINE ? (['shipOfTheLine'] as const) : []), ...(sea && workers >= SECOND ? (['advancedHullDesign'] as const) : [])];
   const goal = goals.find((id) => !known.includes(id));
   return goal ? [...new Set(path(goal))].filter((id) => !known.includes(id)) : [];

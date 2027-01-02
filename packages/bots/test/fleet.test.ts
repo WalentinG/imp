@@ -72,7 +72,8 @@ test('Ъ143: корабль дома переделывают в лучший о
 });
 
 test('Ъ144, Ъ193: заявка флота науке — шлюп, морской державе сразу каперские компании, потом галеон, выросшей — линейный корабль', () => {
-  const want = (n: number, ...known: string[]) => fleetTechs(withScience(crew(calm, n), US, ...known), US, PLAIN).at(-1);
+  const want = (n: number, ...known: string[]) => fleetTechs(withScience(crew(known.length ? fleet(calm, ship(US, 'sloop', 1)) : calm, n), US, ...known), US, PLAIN).at(-1);
+  assert.equal(fleetTechs(withScience(crew(fleet(calm), 5), US, 'navigation'), US, PLAIN).at(-1), undefined, 'каперствовать нечем');
   assert.equal(want(2), undefined);
   const letters = ['navigation', 'privateeringCompanies'];
   assert.deepEqual([want(4), want(5, 'navigation'), want(12, ...letters), want(16, 'convoying', ...letters)], ['navigation', 'privateeringCompanies', 'convoying', 'shipOfTheLine']);

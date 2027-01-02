@@ -10,7 +10,7 @@ import { WEAK, armyOf } from './force.ts';
 import { capitalOf } from '@imp/rules/modules/politics';
 import { dip, pol, powersOf, shelf, shipsOf, tec } from './parts.ts';
 import { chasing } from './hunt.ts';
-import { leagueOf } from './league.ts';
+import { leagueOf, sworn } from './league.ts';
 import { conqueror, holds, squeezes } from './rear.ts';
 import { landing } from './sea.ts';
 import type { Sign } from './stance.ts';
@@ -54,14 +54,13 @@ function waits(game: Game, power: PowerId, enemy: string): boolean {
 export const sunk = (game: Game, power: PowerId, enemy: string, signs: readonly Sign[]): boolean => (signs.includes('capital') || signs.includes('land')) && strengthOf(game, enemy) >= strengthOf(game, power);
 
 /** С кем мириться в этот ход. `army` — полки, не занятые в гарнизонах: удар считают по ним; `land` — приказы суши этого хода: по кому бьют, с тем не мирятся. */
-export function truces(game: Game, power: PowerId, enemies: readonly string[], army: readonly Regiment[], character: Character, signs: readonly Sign[], leader: PowerId | null, land: readonly Order[]): Order[] {
+export function truces(game: Game, power: PowerId, enemies: readonly string[], army: readonly Regiment[], character: Character, signs: readonly Sign[], land: readonly Order[]): Order[] {
   const { owners } = pol(game);
   const rivals = enemies.filter((e) => powersOf(game).includes(e));
   // Ъ23: против лидера остальные державы мирятся между собой.
   // Ъ136: в сговоре — тоже.
   const league = leagueOf(game);
-  const sworn = (e: string): boolean => !!league?.members.includes(power) && league.members.includes(e as PowerId);
-  const truce = (e: string): boolean => (leader !== null && e !== leader && rivals.includes(e)) || sworn(e);
+  const truce = (e: string): boolean => sworn(game, power, e);
   // Ъ54: из ямы — мир с каждым, кто не слабее.
   const pit = (e: string): boolean => sunk(game, power, e, signs);
   // Ъ102: враг сам предложил мир, а удара по нему нет ни в этот ход, ни в следующий — соглашаются, не дожидаясь, пока войско вылечится.

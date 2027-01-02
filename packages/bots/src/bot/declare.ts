@@ -9,6 +9,7 @@ import { armyOf } from './force.ts';
 import { campaign } from './campaign.ts';
 import { garrison } from './garrison.ts';
 import { sparedMinors } from './hunt.ts';
+import { sworn } from './league.ts';
 import { landTarget } from './land.ts';
 import { beset, menace, pinnedBy, risingOf } from './leader.ts';
 import { appeal } from './path.ts';
@@ -38,7 +39,9 @@ export const spares = (game: Game) => (to: ProvinceId): boolean => game.state.tu
 export function declare(game: Game, power: PowerId, army: readonly Regiment[], character: Character, enemies: readonly string[]): Order[] {
   if (game.state.turn < EARLY * character.since) return [];
   const early = game.state.turn < character.since;
-  const spared = [power, ...enemies, ...alliesOf(dip(game), power), ...sparedMinors(game, power)];
+  // Ъ194: с кем через ход всё равно помирятся, на того не нападают.
+  const friends = [power, ...enemies, ...alliesOf(dip(game), power), ...sparedMinors(game, power)];
+  const spared = [...friends, ...powersOf(game).filter((p) => p !== power && sworn(game, power, p))];
   const weaker = (p: string): boolean => !spared.includes(p) && strengthOf(game, power) + tied(game, power, p) > strengthOf(game, p);
   const leader = menace(game, power);
   // Ъ86: натиск меряет не всю силу державы, а бой за область: хватает и равных полков.

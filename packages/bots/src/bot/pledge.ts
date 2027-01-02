@@ -5,6 +5,7 @@ import { alliesOf, atWar, standingOf } from '@imp/rules/modules/diplomacy';
 import { foesOf, harms, helps, sharedFoes } from './aid.ts';
 import { armyOf } from './force.ts';
 import { garrison } from './garrison.ts';
+import { sworn } from './league.ts';
 import { risingOf } from './leader.ts';
 import { forsaken, isSoft } from './soft.ts';
 import { dip, homeOf, powersOf, provincesOf, regimentsOf } from './parts.ts';
@@ -36,7 +37,8 @@ function couples(game: Game): [PowerId, PowerId][] {
 /** Ъ186: на кого зовёт союзник (Ы17), и есть чем ударить: полками, не занятыми столицей, и на свои деньги, — иначе через ход бот сам просил бы мира (Ъ102). Нечем — не отвечают: отказ стоит слова (Ы18), а пустая война — удара по себе. */
 export function answers(game: Game, power: PowerId): PowerId[] {
   // Ъ174: за того, кого союз больше не прикрывает, не вступаются.
-  const calls = dip(game).calls.filter((c) => c.ally === power && !forsaken(game, c.victim) && !atWar(dip(game), power, c.attacker)).map((c) => c.attacker);
+  // Ъ194: с кем через ход всё равно помирятся, на того не идут: обычно мирится с ним и жертва, и вызов снимают без штрафа (Ы19).
+  const calls = dip(game).calls.filter((c) => c.ally === power && !forsaken(game, c.victim) && !sworn(game, power, c.attacker) && !atWar(dip(game), power, c.attacker)).map((c) => c.attacker);
   const home = homeOf(game, power);
   return [...new Set(calls)].filter((to) => {
     const army = armyOf(game, power);
