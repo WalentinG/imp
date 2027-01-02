@@ -95,11 +95,12 @@ test('Ъ146: врага у своих берегов бьют, когда фло
 });
 
 test('Ъ147: у берегов чисто — запирают столицу врага, который не меньше тебя; слабого не душат', () => {
-  const ours = ship(US, 'galleon', 1, { at: THEIRS, mission: { kind: 'anchor', courage: 'normal' } });
+  const ours = [1, 2].map((n) => ship(US, 'galleon', n, { at: THEIRS, mission: { kind: 'anchor', courage: 'normal' } }));
+  const ids = ours.map((s) => s.id);
   const prey = [1, 2].map((n) => ship(FOE, 'carrack', n)); // есть что ловить (Ъ188)
-  assert.deepEqual(moves(squadron(fleet(war, ours, ...prey), US, [FOE], [ours] as never)), [['mission', 'blockade', [ours.id]]]);
-  const bigger = patch(fleet(war, ours, ...prey), 'politics', { owners: { ...pol(war).owners, 10: US } });
-  assert.deepEqual(moves(squadron(bigger, US, [FOE], [ours] as never)), [['sail', 'home', [ours.id]]]);
+  assert.deepEqual(moves(squadron(fleet(war, ...ours, ...prey), US, [FOE], ours as never)), [['mission', 'blockade', ids]]);
+  const bigger = patch(fleet(war, ...ours, ...prey), 'politics', { owners: { ...pol(war).owners, 10: US } });
+  assert.deepEqual(moves(squadron(bigger, US, [FOE], ours as never)), [['sail', 'home', ids]]);
 });
 
 test('Ъ148: побитый корабль идёт домой и стоит, пока не починится; к сильному флоту не выходят', () => {
@@ -125,12 +126,12 @@ test('Ъ188: груза у порта ловят тем больше, чем о�
   assert.deepEqual([locks(port(2), US, FOE), locks(port(0), US, FOE)], [true, false]);
 });
 
-test('Ъ191: порт запирает стая не слабее всех, кто его держит, — купцов тоже; одиночку порт расстреляет', () => {
+test('Ъ191: порт запирает стая не слабее всех, кто его держит, — купцов тоже; меньше чем вдвоём не идут', () => {
   const go = (ours: number, theirs: number): boolean => {
     const sloops = Array.from({ length: ours }, (_, i) => ship(US, 'sloop', i));
     return squadron(fleet(war, ...sloops, ...Array.from({ length: theirs }, (_, i) => ship(FOE, 'carrack', i))), US, [FOE], sloops as never).some((o) => o.order === 'sail');
   };
-  assert.deepEqual([go(1, 1), go(1, 3), go(2, 3), go(3, 3)], [true, false, false, true]);
+  assert.deepEqual([go(1, 1), go(2, 1), go(2, 3), go(3, 3)], [false, true, false, true]);
 });
 
 test('Ъ192: кто запер порт, тот стоит: его не зовут ни на врага у своих берегов, ни в охрану десанта, и пустого порта он не бросает', () => {

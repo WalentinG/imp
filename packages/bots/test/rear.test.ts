@@ -53,6 +53,6 @@ test('Ъ80: боевые корабли без десанта запирают �
   // Идёт к порту, а придя, ставит блокаду.
   assert.ok(decide(strong, WEST).some((o) => o.order === 'sail'), 'вышли в море');
   const at = shoreOf(strong, homeOf(strong, US))!;
-  const there = sea({ ...ship(WEST, 'sloop', 1), at, mission: { kind: 'anchor', courage: 'normal' } }, ship(US, 'carrack', 1));
+  const there = sea(...[1, 2].map((n) => ({ ...ship(WEST, 'sloop', n), at, mission: { kind: 'anchor', courage: 'normal' } })), ship(US, 'carrack', 1));
   assert.deepEqual(decide(there, WEST).filter((o) => o.order === 'mission').map((o) => o.kind), ['blockade']);
 });

@@ -16,6 +16,8 @@ const player: Bot = values.bot === 'previous' ? previous : bot;
 
 /** Держава запирает столицу другой. */
 const shuts = (game: Game, power: PowerId, foe: PowerId): boolean => shipsOf(game, power).some((s) => s.mission?.kind === 'blockade' && s.mission.port === pol(game).capitals[foe]);
+/** Боевые корабли у столицы другой. Купцы после десанта тоже ждут у неё с тем же заданием, но это не блокада: без боевых в прогоне `--harm` они остались бы на месте. */
+const pack = (game: Game, power: PowerId, foe: PowerId): number => shipsOf(game, power).filter((s) => !isMerchant(s) && s.mission?.kind === 'blockade' && s.mission.port === pol(game).capitals[foe]).length;
 const armed = (game: Game, power: PowerId): number => shipsOf(game, power).filter((s) => !isMerchant(s)).length;
 /** «Войско у границы»: три полка в своей области рядом с землёй врага, но не в столице. */
 const GUARD = 3;
@@ -70,20 +72,20 @@ for (let n = from; n <= to!; n++) {
     }
     for (const p of alive) {
       const foes = alive.filter((q) => q !== p && atWar(dip(before), p, q));
-      for (const q of foes.filter((f) => shuts(before, p, f))) {
+      for (const q of foes.filter((f) => pack(before, p, f))) {
         caught.turns++;
         caught.starts += Number(!held.has(`${p}>${q}`));
-        caught.ships += shipsOf(before, p).filter((s) => s.mission?.kind === 'blockade' && s.mission.port === pol(before).capitals[q]).length;
+        caught.ships += pack(before, p, q);
       }
       if (turn === MARK && foes.length) {
         const seen = fleets.get(p) ?? { war: 0, armed: 0 };
         fleets.set(p, { war: seen.war + 1, armed: seen.armed + Number(armed(before, p) > 0) });
       }
       // Начала блокад — не чаще раза в `LAPSE` ходов на партию: иначе отрезки перекрывают друг друга.
-      const shut = foes.find((q) => shuts(before, p, q) && !starts.some(([, a, b]) => a === p && b === q));
+      const shut = foes.find((q) => pack(before, p, q) && !starts.some(([, a, b]) => a === p && b === q));
       if (values.harm && shut && turn - (starts.at(-1)?.[0].state.turn ?? 0) >= LAPSE) starts.push([before, p, shut]);
     }
-    held = new Set(alive.flatMap((p) => alive.filter((q) => shuts(before, p, q)).map((q) => `${p}>${q}`)));
+    held = new Set(alive.flatMap((p) => alive.filter((q) => pack(before, p, q)).map((q) => `${p}>${q}`)));
   });
   for (const [game, hunter, prey] of starts) {
     const run = (begin: Game): number[] => {
