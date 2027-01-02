@@ -5,7 +5,7 @@ import { might, placeOf, stepsBetween, type Ship } from '@imp/rules/modules/navy
 import { capitalOf } from '@imp/rules/modules/politics';
 import { sharedFoes } from './aid.ts';
 import { nav, pol, provincesOf } from './parts.ts';
-import { blockade } from './rear.ts';
+import { blockade, holds } from './rear.ts';
 import { shoreOf, strangers } from './threat.ts';
 import { dispatch } from './voyage.ts';
 
@@ -47,7 +47,9 @@ export function squadron(game: Game, power: PowerId, rivals: readonly PowerId[],
     const shared = sharedFoes(game, power);
     const big = rivals.filter((r) => shared.includes(r) || provincesOf(game, r).length >= provincesOf(game, power).length);
     // Ъ146: сперва те, кто у своих берегов ловит груз и держит высадку; потом блокада (Ъ80); потом флот врага в море.
-    return [...orders, ...(hunt(quarry(game, power, rivals, fit, near)) ?? blockade(game, power, big, fit) ?? hunt(quarry(game, power, rivals, fit)) ?? dispatch(game, power, fit, 'home'))];
+    // Ъ192: а кто уже запер порт, того оттуда не зовут.
+    const shut = big.filter((r) => holds(game, r, fit));
+    return [...orders, ...((shut.length ? blockade(game, power, shut, fit) : null) ?? hunt(quarry(game, power, rivals, fit, near)) ?? blockade(game, power, big, fit) ?? hunt(quarry(game, power, rivals, fit)) ?? dispatch(game, power, fit, 'home'))];
   }
   // Ъ149: мир — флот дома, а когда чужой флот встал у своего берега, выходит к нему, если не слабее.
   const others = strangers(game, power);

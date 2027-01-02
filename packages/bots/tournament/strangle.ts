@@ -30,7 +30,7 @@ const BRIEF = 3;
 
 const wars: War[] = [];
 const fleets = new Map<PowerId, { war: number; armed: number }>();
-const caught = { goods: 0, turns: 0 };
+const caught = { goods: 0, turns: 0, starts: 0, ships: 0 };
 const SPAN = 15;
 const LAPSE = 12;
 const FIELDS = ['поймано груза', 'потоплено судов', 'купцов', 'полков', 'рабочих'] as const;
@@ -44,6 +44,8 @@ for (let n = from; n <= to!; n++) {
   const each = (power: PowerId): Bot => (g, p) => player(g, p, cast[power]);
   const open = new Set<War>();
   const starts: [Game, PowerId, PowerId][] = [];
+  /** Кто кого запирал ход назад. */
+  let held = new Set<string>();
   play(start, each, Number(values.turns), (events, before) => {
     const { turn } = before.state;
     const alive = powersOf(before);
@@ -68,7 +70,11 @@ for (let n = from; n <= to!; n++) {
     }
     for (const p of alive) {
       const foes = alive.filter((q) => q !== p && atWar(dip(before), p, q));
-      caught.turns += foes.filter((q) => shuts(before, p, q)).length;
+      for (const q of foes.filter((f) => shuts(before, p, f))) {
+        caught.turns++;
+        caught.starts += Number(!held.has(`${p}>${q}`));
+        caught.ships += shipsOf(before, p).filter((s) => s.mission?.kind === 'blockade' && s.mission.port === pol(before).capitals[q]).length;
+      }
       if (turn === MARK && foes.length) {
         const seen = fleets.get(p) ?? { war: 0, armed: 0 };
         fleets.set(p, { war: seen.war + 1, armed: seen.armed + Number(armed(before, p) > 0) });
@@ -77,6 +83,7 @@ for (let n = from; n <= to!; n++) {
       const shut = foes.find((q) => shuts(before, p, q) && !starts.some(([, a, b]) => a === p && b === q));
       if (values.harm && shut && turn - (starts.at(-1)?.[0].state.turn ?? 0) >= LAPSE) starts.push([before, p, shut]);
     }
+    held = new Set(alive.flatMap((p) => alive.filter((q) => shuts(before, p, q)).map((q) => `${p}>${q}`)));
   });
   for (const [game, hunter, prey] of starts) {
     const run = (begin: Game): number[] => {
@@ -105,7 +112,7 @@ console.log(table(['Войны', 'Без атаки, высадки и блок�
   return row(name, pct(idle.length, all.length), pct(idle.filter((w) => !w.near).length, all.length), pct(long.filter((w) => !w.struck && !w.near).length, long.length), String(idle.reduce((sum, w) => sum + w.turns, 0)));
 })));
 console.log(table([`Держава на войне к ${MARK}-му ходу`, 'С боевыми кораблями'], [...fleets].map(([p, { war, armed }]) => row(p, pct(armed, war)))));
-console.log(`Блокад, держава × ход: ${caught.turns}; поймано груза: ${caught.goods}`);
+console.log(`Блокад, держава × ход: ${caught.turns}; поймано груза: ${caught.goods}; блокад: ${caught.starts}, ходов в одной: ${(caught.turns / caught.starts).toFixed(1)}, кораблей у порта: ${(caught.ships / caught.turns).toFixed(1)}`);
 if (harm.length) {
   const mean = (list: number[]): number => list.reduce((a, b) => a + b, 0) / list.length;
   console.log(table([`Жертва через ${SPAN} ходов (${harm.length} блокад)`, 'С блокадой', 'Без неё', 'Разница'], FIELDS.map((name, i) => {

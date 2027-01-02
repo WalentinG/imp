@@ -12,6 +12,7 @@ import { fortify } from '../src/bot/forts.ts';
 import { pol } from '../src/bot/parts.ts';
 import { pointless } from '../src/bot/peace.ts';
 import { besiegers } from '../src/bot/siege.ts';
+import { shoreOf } from '../src/bot/threat.ts';
 import { warChest } from '../src/bot/war.ts';
 import { MAPS } from '../tournament/maps.ts';
 import { host, patch, troops, withArmy, withStock } from './state.ts';
@@ -104,4 +105,12 @@ test('Ъ109: блокада держит войну, только пока фл�
   const idle = (game: Game): boolean => pointless(game, WEST, US, armyOf(game, WEST), true);
   const port = (power: string): number => capitalOf(pol(isles), power);
   assert.deepEqual([idle(sea()), idle(sea({ kind: 'blockade', port: port(US) })), idle(sea({ kind: 'blockade', port: port(FOE) }))], [false, false, true]);
+});
+
+test('Ъ192: стая запирает порт — с этим врагом не мирятся, даже если бить по нему больше нечем и он просит мира', () => {
+  const ship = (owner: string, kind: ShipKind, n: number, more: object = {}) => ({ id: `${owner}-${kind}-${n}`, owner, kind, damage: 0, points: 0, ...more });
+  const isles = patch(fighting(withArmy(at(MAPS.islands(1), 30), troops(WEST, 3, 2), troops(US, 6, 12)), [US, WEST]), 'diplomacy', { wars: [[US, WEST]], offers: [[US, WEST]] });
+  const mission = { at: shoreOf(isles, 6)!, mission: { kind: 'blockade', courage: 'normal', port: capitalOf(pol(isles), US) } };
+  const peace = (more?: object): unknown[] => bot(patch(isles, 'navy', { ships: [...[1, 2].map((n) => ship(WEST, 'sloop', n, more)), ship(US, 'carrack', 1)] }), WEST, PLAIN).filter((o) => o.order === 'peace').map((o) => o.to);
+  assert.deepEqual([peace(), peace(mission)], [[US], []]);
 });

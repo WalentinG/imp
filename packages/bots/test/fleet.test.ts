@@ -71,10 +71,11 @@ test('Ъ143: корабль дома переделывают в лучший о
   assert.equal(rearm(fleet(withStock(rich, US, { money: 500 }), ship(US, 'galleon', 1)), US, 1000), null);
 });
 
-test('Ъ144: заявка флота науке — шлюп, потом галеон, выросшей державе линейный корабль', () => {
+test('Ъ144, Ъ193: заявка флота науке — шлюп, морской державе сразу каперские компании, потом галеон, выросшей — линейный корабль', () => {
   const want = (n: number, ...known: string[]) => fleetTechs(withScience(crew(calm, n), US, ...known), US, PLAIN).at(-1);
   assert.equal(want(2), undefined);
-  assert.deepEqual([want(4), want(12, 'navigation'), want(16, 'convoying', 'navigation')], ['navigation', 'convoying', 'shipOfTheLine']);
+  const letters = ['navigation', 'privateeringCompanies'];
+  assert.deepEqual([want(4), want(5, 'navigation'), want(12, ...letters), want(16, 'convoying', ...letters)], ['navigation', 'privateeringCompanies', 'convoying', 'shipOfTheLine']);
 });
 
 test('Ъ145: боевые корабли идут к берегу врага с десантом и держат ту же высадку', () => {
@@ -121,6 +122,26 @@ test('Ъ188: груза у порта ловят тем больше, чем о�
   const port = (n: number): Game => fleet(war, ...sloops, ...Array.from({ length: n }, (_, i) => ship(FOE, 'carrack', i)));
   assert.deepEqual([0, 1, 2, 4].map((n) => haulFrom(port(n), FOE, sloops as never)), [0, 2, 4, 6]);
   assert.deepEqual([locks(port(2), US, FOE), locks(port(0), US, FOE)], [true, false]);
+});
+
+test('Ъ191: порт запирает стая не слабее всех, кто его держит, — купцов тоже; одиночку порт расстреляет', () => {
+  const go = (ours: number, theirs: number): boolean => {
+    const sloops = Array.from({ length: ours }, (_, i) => ship(US, 'sloop', i));
+    return squadron(fleet(war, ...sloops, ...Array.from({ length: theirs }, (_, i) => ship(FOE, 'carrack', i))), US, [FOE], sloops as never).some((o) => o.order === 'sail');
+  };
+  assert.deepEqual([go(1, 1), go(1, 3), go(2, 3), go(3, 3)], [true, false, false, true]);
+});
+
+test('Ъ192: кто запер порт, тот стоит: его не зовут ни на врага у своих берегов, ни в охрану десанта, и пустого порта он не бросает', () => {
+  const port = capitalOf(pol(war), FOE);
+  const held = [1, 2, 3].map((n) => ship(US, 'sloop', n, { at: THEIRS, mission: { kind: 'blockade', courage: 'normal', port } }));
+  const game = fleet(war, ...held, ship(FOE, 'sloop', 1, { at: OURS }), ship(FOE, 'carrack', 1));
+  assert.deepEqual(moves(squadron(game, US, [FOE], held as never)), []);
+  assert.deepEqual(moves(squadron(fleet(war, ...held), US, [FOE], held as never)), [], 'уйдут — и враг наберёт новых купцов');
+  const shore = shoreOf(calm, 1)!;
+  const carracks = [1, 2].map((n) => ship(US, 'carrack', n, { at: shore }));
+  const orders = bot(fleet(withArmy(war, troops(US, 6, 9, 'culverin')), ...carracks, ...held, ship(FOE, 'carrack', 1)), US, PLAIN);
+  assert.ok(!orders.some((o) => (o.order === 'sail' || o.order === 'mission') && (o.ships as string[]).some((id) => id.includes('sloop'))), JSON.stringify(moves(orders)));
 });
 
 test('Ъ189: любитель флота откладывает на корабль раньше полка и стройки: бронзу — сразу, доски — когда бронза есть; медь и олово покупает первыми', () => {

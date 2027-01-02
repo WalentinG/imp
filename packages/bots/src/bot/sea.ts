@@ -12,7 +12,7 @@ import { valueOf } from './council.ts';
 import { affordable, homeOf, isMerchant, nav, neighboursOf, overland, pol, powersOf, provincesOf, shipsOf, tec } from './parts.ts';
 import { isSoft } from './soft.ts';
 import type { Prey } from './overseas.ts';
-import { locks } from './rear.ts';
+import { holds, locks } from './rear.ts';
 import { seaworthy, squadron } from './squadron.ts';
 import { isHorse, noRide } from './tactics.ts';
 import { shoreOf } from './threat.ts';
@@ -129,7 +129,8 @@ export function seaOrders(game: Game, power: PowerId, rivals: readonly PowerId[]
   const aim = plans[0]?.aim ?? null;
   // Ъ145: к берегу державы годные боевые корабли идут одним флотом с купцами, с тем же заданием: бьются вместе (Щ1), и трюмы их — тоже места.
   // Ъ185: десант идёт к одному врагу, а союзник бьётся с другим — боевые не с десантом, а запирают другого.
-  const other = aim && sharedFoes(game, power).some((f) => f !== pol(game).owners[aim.to] && locks(game, power, f));
+  // Ъ192: и запертый порт ради десанта не бросают.
+  const other = aim && (sharedFoes(game, power).some((f) => f !== pol(game).owners[aim.to] && locks(game, power, f)) || rivals.some((r) => holds(game, r, raiders.filter(seaworthy)) && locks(game, power, r)));
   const escort = aim && !other && rivals.includes(pol(game).owners[aim.to] ?? '') ? [...plans[0]!.fleet, ...raiders.filter(seaworthy)] : [];
   // Ъ148: и вместе слабее врагов у берега — боевые туда не идут.
   if (aim && escort.length && might(escort) >= might(guards(aim.zone))) plans[0] = { aim, fleet: escort };

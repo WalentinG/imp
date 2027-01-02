@@ -1,12 +1,14 @@
 // Боевой флот державы (Ъ140–Ъ143): сколько боевых кораблей держать, какой вид строить и переделывать, каких наук ждать. Как флот ходит — squadron.ts.
 import type { Game, PowerId } from '@imp/rules';
 import { portZone } from '@imp/rules/board';
+import { atWar } from '@imp/rules/modules/diplomacy';
 import { SHIPS, SHIP_KINDS, TECHS, type ShipKind, type TechId } from '@imp/rules/content';
 import { might, stepsBetween, type Ship } from '@imp/rules/modules/navy';
 import { capitalOf } from '@imp/rules/modules/politics';
 import { recipeOpen, shipOpen } from '@imp/rules/modules/technology';
 import type { Character } from '../character.ts';
-import { affords, islander, isMerchant, pol, powersOf, shelf, shipsOf, tec, workersOf } from './parts.ts';
+import { young } from './growth.ts';
+import { affords, dip, islander, isMerchant, pol, powersOf, shelf, shipsOf, tec, workersOf } from './parts.ts';
 
 /** Боевые корабли державы. */
 export const warshipsOf = (game: Game, power: PowerId): Ship[] => shipsOf(game, power).filter((s) => !isMerchant(s));
@@ -59,10 +61,15 @@ const CHEAP = 1;
 /** Ъ189: у любителя флота — двое: пара шлюпов ловит груза больше галеона и встаёт раньше. */
 const PACK = 2;
 
+/** Ъ80: идёт война с державой, у чьей столицы есть море. */
+export const hunting = (game: Game, power: PowerId): boolean => powersOf(game).some((p) => p !== power && atWar(dip(game), power, p) && portZone(game.board, capitalOf(pol(game), p)) !== null);
+
 /** Ъ140: какой боевой корабль державе пора строить; null — флота хватает, строить нечего или купцов мало. */
-export function due(game: Game, power: PowerId, character: Character, least = 0): ShipKind | null {
+export function due(game: Game, power: PowerId, character: Character): ShipKind | null {
   const own = shipsOf(game, power);
   const armed = warshipsOf(game, power).length;
+  // Ъ80: на войне с приморской державой боевых — не меньше, чем в характере, и верфь копит на них (Ъ142); сухопутной и на войне — по росту (Ъ190).
+  const least = hunting(game, power) && !young(game, power) && !ashore(character) ? character.raiders : 0;
   const enough = armed >= Math.max(fleetSize(game, power, maritime(game, power, character), naval(character) ? 'naval' : maritime(game, power, character) ? 'sea' : ashore(character) ? 'shy' : 'land'), least);
   if (enough || own.length - armed < CONVOY) return null;
   return armed >= (naval(character) ? PACK : CHEAP) ? warship(game, power) : (warshipKinds(game, power).filter((kind) => !('steel' in SHIPS[kind].cost)).sort((a, b) => SHIPS[a].cost.lumber - SHIPS[b].cost.lumber)[0] ?? null);
@@ -91,7 +98,9 @@ export function fleetTechs(game: Game, power: PowerId, character: Character): Te
   const workers = workersOf(game, power);
   if (workers < SINCE[sea ? 'sea' : 'land'] - 2 || !harbour(game, power)) return [];
   const { known } = tec(game)[power]!;
-  const goals: TechId[] = ['navigation', ...(workers >= SECOND ? (['convoying'] as const) : []), ...(workers >= LINE ? (['shipOfTheLine'] as const) : []), ...(sea && workers >= SECOND ? (['advancedHullDesign'] as const) : [])];
+  // Ъ193: «каперские компании» морской державе — сразу за шлюпом: с ними та же стая ловит в полтора раза больше; прочим — после галеона.
+  const letters: TechId[] = ['privateeringCompanies'];
+  const goals: TechId[] = ['navigation', ...(sea ? letters : []), ...(workers >= SECOND ? [('convoying' as const), ...(ashore(character) ? [] : letters)] : []), ...(workers >= LINE ? (['shipOfTheLine'] as const) : []), ...(sea && workers >= SECOND ? (['advancedHullDesign'] as const) : [])];
   const goal = goals.find((id) => !known.includes(id));
   return goal ? [...new Set(path(goal))].filter((id) => !known.includes(id)) : [];
 }

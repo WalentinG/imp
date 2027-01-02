@@ -11,7 +11,7 @@ import { capitalOf } from '@imp/rules/modules/politics';
 import { dip, pol, powersOf, shelf, shipsOf, tec } from './parts.ts';
 import { chasing } from './hunt.ts';
 import { leagueOf } from './league.ts';
-import { conqueror, squeezes } from './rear.ts';
+import { conqueror, holds, squeezes } from './rear.ts';
 import { landing } from './sea.ts';
 import type { Sign } from './stance.ts';
 import { strengthOf } from './threat.ts';
@@ -22,6 +22,8 @@ export const strikeOn = (game: Game, power: PowerId, enemy: string, army: readon
 
 /** Ъ80, Ъ109: блокада держит войну, только пока она идёт: флот запирает столицу этого врага, а пока не запер ничью — любого, кого может. `mine` — флот свой: чужих заданий не видно (Ъ6), и чужая блокада не в счёт. */
 function chokes(game: Game, power: PowerId, enemy: string, choke: boolean, mine: boolean): boolean {
+  // Ъ192: стая уже у порта — с этим врагом не мирятся.
+  if (mine && powersOf(game).includes(enemy) && holds(game, enemy, shipsOf(game, power)) && squeezes(game, power, enemy)) return true;
   if (!(conqueror(game, enemy) || (choke && powersOf(game).includes(enemy))) || !squeezes(game, power, enemy)) return false;
   if (!mine) return true;
   const ports = shipsOf(game, power).flatMap((s) => (s.mission?.kind === 'blockade' ? [s.mission.port] : []));
@@ -64,7 +66,7 @@ export function truces(game: Game, power: PowerId, enemies: readonly string[], a
   const pit = (e: string): boolean => sunk(game, power, e, signs);
   // Ъ102: враг сам предложил мир, а удара по нему нет ни в этот ход, ни в следующий — соглашаются, не дожидаясь, пока войско вылечится.
   const struck = (e: string): boolean => land.some((o) => o.order === 'attack' && owners[o.to as ProvinceId] === e);
-  const asked = (e: string): boolean => dip(game).offers.some(([from, to]) => from === e && to === power) && !struck(e) && !strikeOn(game, power, e, army);
+  const asked = (e: string): boolean => dip(game).offers.some(([from, to]) => from === e && to === power) && !struck(e) && !strikeOn(game, power, e, army) && !chokes(game, power, e, !!character.choke, true);
   // Ъ136: с растущим, пока с ним воюет ещё кто-то, не мирятся, если своей столице ничто не грозит: связанные полки у границы нужны и тем, кто бьёт.
   const joint = signs.includes('capital') ? null : league?.members.includes(power) ? league.foe : null;
   return enemies.filter((e) => e !== joint && !chasing(game, power, e)).filter((e) => truce(e) || pit(e) || ((asked(e) || pointless(game, power, e, army, character.choke)) && !waits(game, power, e))).map((to) => ({ power, order: 'peace', to }));

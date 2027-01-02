@@ -1,17 +1,14 @@
 // Кого нанять и что построить: полк и корабль, не больше одного за ход, — и сколько чего на них держать.
 import type { Game, PowerId } from '@imp/rules';
 import { FOODS, REGIMENTS, SHIPS, SHIP_KINDS, type Bundle, type Good, type RegimentKind, type ShipKind } from '@imp/rules/content';
-import { portZone } from '@imp/rules/board';
-import { atWar } from '@imp/rules/modules/diplomacy';
 import type { Ship } from '@imp/rules/modules/navy';
-import { capitalOf } from '@imp/rules/modules/politics';
 import type { Lots } from '@imp/rules/modules/trade';
 import { shipOpen } from '@imp/rules/modules/technology';
 import type { Character } from '../character.ts';
-import { ashore, due, naval, rearm } from './armada.ts';
+import { due, hunting, naval, rearm } from './armada.ts';
 import { settles } from './estates.ts';
 import { freighters } from './haul.ts';
-import { affords, dip, eatersOf, ind, islander, isMerchant, pol, powersOf, regimentsOf, rich, shelf, shipsOf, tec, workersOf } from './parts.ts';
+import { affords, eatersOf, ind, islander, isMerchant, regimentsOf, rich, shelf, shipsOf, tec, workersOf } from './parts.ts';
 import { sails } from './overseas.ts';
 import { RESERVE, seaward } from './science.ts';
 import type { Sign } from './stance.ts';
@@ -87,13 +84,9 @@ export function refit(game: Game, power: PowerId, busy?: Ship): { ship: Ship; ki
   return ship && affords(game, power, SHIPS[kind].cost) ? { ship, kind } : rearm(game, power, RESERVE);
 }
 
-/** Ъ80: идёт война с державой, у чьей столицы есть море. */
-const hunting = (game: Game, power: PowerId): boolean => powersOf(game).some((p) => p !== power && atWar(dip(game), power, p) && portZone(game.board, capitalOf(pol(game), p)) !== null);
-
 /** Какой корабль нужен: боевой — пока их меньше положенного (Ъ140), потом купцы под товар и десант; их строит тот, кому до соперника только морем. */
 function wantedShip(game: Game, power: PowerId, character: Character): ShipKind | null {
-  // Ъ80: на войне с приморской державой боевых — не меньше, чем в характере; сухопутной и на войне — по росту (Ъ190).
-  const kind = due(game, power, character, hunting(game, power) && !young(game, power) && !ashore(character) ? character.raiders : 0);
+  const kind = due(game, power, character);
   if (kind) return kind;
   if (!seaward(game, power) && !sails(game, character)) return null;
   // Ъ140: боевой с трюмами каракки дома возит груз как купец (Щ12) — он вместо купца под груз, а не сверх него.
